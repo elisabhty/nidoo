@@ -5,7 +5,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { AUTRES, iconeDe, iconeDuRayon, lireArticle, qteLisible, RAYONS, rayonDe } from './courses'
 import { COULEUR_RAYON } from './coursesCouleurs'
-import { chargerImage, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', VIOLET = '#5634C2', TRAIT = '#E4DDF4', CASE = '#A996DC'
 const M = 15, L = 210 - 2 * M, ENTRE = 6, COL = (L - ENTRE) / 2, HAUT = 53, BAS = 284, PT = 0.3528
@@ -82,7 +82,7 @@ export async function pdfCourses(titres: string[], o: { famille?: string; mainte
 
   // ───── les mesures d'une ligne, à l'échelle k ─────
   const placeNom = (k: number, qte: string) => { police('Gras', 9.8 * k); return COL - (4 + 5 + 2.6 + 7.4 + 2.4) * k - 4 - (qte ? doc.getTextWidth(propre(qte)) + 5.4 * k : 0) }
-  const nomEnLignes = (k: number, a: RayonPdf['articles'][number]): string[] => { const l = placeNom(k, a.qte); police('Gras', 11 * k); return doc.splitTextToSize(propre(a.nom), l) as string[] }
+  const nomEnLignes = (k: number, a: RayonPdf['articles'][number]): string[] => { const l = placeNom(k, a.qte); police('Gras', 11 * k); return couper(doc, propre(a.nom), l) }
   /** à cette taille, chaque nom tient sur deux lignes, sans couper un mot */
   const aise = (k: number) => rayons.every((r) => r.articles.every((a) => { const l = placeNom(k, a.qte); police('Gras', 11 * k); return propre(a.nom).split(' ').every((x) => doc.getTextWidth(x) <= l) && nomEnLignes(k, a).length <= 2 }))
   const mesures = (k: number): Mesures => ({ k, tete: 11.4 * k, ecart: k < 0.9 ? 3.2 : 4.2, haut: (a) => 9.2 * k + (nomEnLignes(k, a).length - 1) * 11 * k * PT * 1.18 })

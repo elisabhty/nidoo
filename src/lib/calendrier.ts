@@ -1,4 +1,6 @@
 import { Capacitor } from '@capacitor/core'
+import { titreCalendrier } from './calendrierMots'
+import { fuseauIci, heureIci, regleIcs, reglesFuseau } from './exportAgenda'
 import { pont } from './pont'
 import { lieuUneLigne } from './lieuEvenement'
 import type { FamEvent } from './types'
@@ -12,20 +14,13 @@ import { finDe, nextOccurrence, repeteDe } from './util'
 // navigateur du tout, quel que soit celui choisi par défaut. Sinon (iPhone plus ancien, appli pas encore mise à jour) :
 // la page calendrier.html du site, l'événement rangé après le # (il ne part sur aucun serveur).
 
+export { prenomFete, titreCalendrier } from './calendrierMots'
+
 const deux = (n: number) => String(n).padStart(2, '0')
 const jourIcs = (d: Date) => `${d.getFullYear()}${deux(d.getMonth() + 1)}${deux(d.getDate())}`
 const heureUtc = (d: Date) => `${d.getUTCFullYear()}${deux(d.getUTCMonth() + 1)}${deux(d.getUTCDate())}T${deux(d.getUTCHours())}${deux(d.getUTCMinutes())}00Z`
 /** Dans un .ics, virgules, points-virgules et retours à la ligne s'échappent. */
 const texte = (s: string) => s.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n')
-
-/** Le prénom fêté, sans un « Anniversaire de » déjà tapé dans le nom. */
-export const prenomFete = (titre: string) => titre.replace(/^\s*anniversaire\s+(de\s+|d['’]\s*)/i, '').trim() || titre
-/** « Anniversaire de Léa », « Anniversaire d’Elisa » ; les autres événements gardent leur nom. */
-export const titreCalendrier = (e: Pick<FamEvent, 'kind' | 'title'>) => {
-  if (e.kind !== 'anniversaire') return e.title
-  const p = prenomFete(e.title)
-  return /^[aeiouyàâéèêëîïôûü]/i.test(p) ? `Anniversaire d’${p}` : `Anniversaire de ${p}`
-}
 
 /** Les notes du calendrier : le lien de la visio d'abord, puis les détails. */
 const notesCalendrier = (e: FamEvent) => [e.visio ? `Visio : ${e.visio}` : '', e.description ?? ''].filter(Boolean).join('\n\n')
@@ -39,10 +34,15 @@ export function fichierIcs(e: FamEvent): string {
     lendemainFin.setDate(lendemainFin.getDate() + 1) // la fin d'une journée entière est exclue
     lignes.push(`DTSTART;VALUE=DATE:${jourIcs(debut)}`, `DTEND;VALUE=DATE:${jourIcs(lendemainFin)}`)
   } else {
-    lignes.push(`DTSTART:${heureUtc(debut)}`, `DTEND:${heureUtc(new Date(debut.getTime() + 60 * 60000))}`)
+    const fin = new Date(debut.getTime() + 60 * 60000)
+    // ce qui se répète garde son heure toute l'année : écrit en temps universel, le judo de 18 h passait à 19 h en avril
+    if (r) {
+      lignes.splice(lignes.indexOf('BEGIN:VEVENT'), 0, ...reglesFuseau())
+      lignes.push(`DTSTART;TZID=${fuseauIci()}:${heureIci(debut)}`, `DTEND;TZID=${fuseauIci()}:${heureIci(fin)}`)
+    } else lignes.push(`DTSTART:${heureUtc(debut)}`, `DTEND:${heureUtc(fin)}`)
   }
-  const regle = { jour: 'FREQ=DAILY', semaine: 'FREQ=WEEKLY', '2semaines': 'FREQ=WEEKLY;INTERVAL=2', mois: 'FREQ=MONTHLY', annee: 'FREQ=YEARLY' } as const
-  if (r) lignes.push(`RRULE:${regle[r]}`)
+  const regle = regleIcs(e)
+  if (regle) lignes.push(`RRULE:${regle}`)
   lignes.push(`SUMMARY:${texte(titreCalendrier(e))}`)
   // le genre, pour la page « Ajouter au calendrier » (son image) ; les calendriers ignorent les lignes X-
   lignes.push(`X-NIDOO-GENRE:${e.kind}`)
@@ -65,10 +65,12 @@ export function versB64(s: string): string {
 }
 
 const SITE = 'https://elisabhty.github.io/nidoo/'
-const surIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+/** D'où s'ouvrent les pages du calendrier : le site dans l'appli, l'adresse où l'on est sinon. */
+export const baseDuSite = () => (Capacitor.isNativePlatform() ? SITE : new URL('./', location.href).href)
+export const surIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 /** L'adresse de la page qui ajoute l'événement (ouverte dans Safari). */
-export const pageCalendrier = (e: FamEvent) => `${Capacitor.isNativePlatform() ? SITE : new URL('./', location.href).href}calendrier.html#${versB64(fichierIcs(e))}`
+export const pageCalendrier = (e: FamEvent) => `${baseDuSite()}calendrier.html#${versB64(fichierIcs(e))}`
 
 /** La fiche du calendrier de l'iPhone, déjà remplie ; null si elle n'est pas disponible (on passe alors par la page). */
 async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {

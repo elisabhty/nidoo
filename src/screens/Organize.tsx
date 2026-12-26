@@ -4,13 +4,14 @@ import { SigneTache } from '../components/choixQui'
 import { Echeance, echeanceDite, jourEcheance } from '../components/choixEcheance'
 import { BarreLien } from '../components/lienAgenda'
 import { ImporterEvenementSheet } from '../components/importerEvenement'
+import { ExporterSheet } from '../components/exporter'
 import type { AVerifier } from '../lib/evenementLu'
 import { ActionModifier } from '../components/ActionModifier'
 import { peutModifierEvenement } from '../lib/droits'
 import { allergieArticle, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -1013,6 +1014,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       await partagerFichier(await pdfCourses(todo.map((i) => i.title), { famille: family.name }))
     } catch { toast('Le PDF n’a pas pu être préparé. Vérifie ta connexion et réessaie.', 'err') }
     finally { setPdf(false) }
+  }
+  const exporterTaches = async (liste: ListItem[]) => {
+    try {
+      const { pdfTaches } = await import('../lib/tachesPdf')
+      await partagerFichier(await pdfTaches(liste, { membres: members, famille: family.name }))
+    } catch { toast('Le PDF n’a pas pu être préparé. Vérifie ta connexion et réessaie.', 'err') }
   }
   // courses : les idées, et la liste rangée par rayon
   const nomsListe = todo.map((i) => lireArticle(i.title).nom)
@@ -2091,11 +2098,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         const pourMoi = todo.filter((i) => tachePourMoi(i, me.id)).length
         const options = async () => {
           tap()
-          const actions = [...(!rienAModifier ? [{ label: 'Modifier les tâches' }] : []), { label: 'Gérer les catégories' }, ...(done.length ? [{ label: 'Effacer les tâches terminées', destructive: true }] : [])]
+          const affichables = todo.filter(familial) // une feuille imprimée se voit : sans ce qui est privé
+          const actions = [...(!rienAModifier ? [{ label: 'Modifier les tâches' }] : []), { label: 'Gérer les catégories' }, ...(affichables.length ? [{ label: 'Imprimer ou envoyer en PDF' }] : []), ...(done.length ? [{ label: 'Effacer les tâches terminées', destructive: true }] : [])]
           const i = await choisir({ title: 'La liste', actions })
           const quoi = actions[i]?.label
           if (quoi === 'Modifier les tâches') setEditing(true)
           else if (quoi === 'Gérer les catégories') setGererCategories(true)
+          else if (quoi === 'Imprimer ou envoyer en PDF') void exporterTaches(affichables)
           else if (quoi === 'Effacer les tâches terminées') retirerAnime(done.filter((d) => peutModifierTache(d, me.id)).map((d) => d.id))
         }
         return (
@@ -2763,6 +2772,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   }
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [lienAgenda, setLienAgenda] = useState(false)
+  const [exporte, setExport] = useState(false)
   // les pièces jointes des événements, et l’image ouverte en grand
   const billetsMaison = useBilletsMaison(seg === 'agenda')
   // sa wishlist et son album, reliés à l'événement (Elisa, 15 déc.) : leurs pastilles, à côté du billet
@@ -2916,13 +2926,21 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
               {filtreAnniv && <X size={15} strokeWidth={2.6} aria-hidden="true" />}
             </button>
             {!agendaVide && !filtreAnniv && (
-              <button type="button" aria-haspopup="dialog" aria-label="Importer un événement" onClick={() => { tap(); setLienAgenda(true) }}
-                className="presse flex min-h-11 items-center gap-1.5 px-2 text-note font-semibold text-teinte-fonce">
-                <Paperclip size={16} aria-hidden="true" /> Importer
-              </button>
+              <span className="flex items-center">
+                <button type="button" aria-haspopup="dialog" aria-label="Importer un événement" onClick={() => { tap(); setLienAgenda(true) }}
+                  className="presse flex min-h-11 items-center gap-1.5 px-2 text-note font-semibold text-teinte-fonce">
+                  <Paperclip size={16} aria-hidden="true" /> Importer
+                </button>
+                {/* l'agenda d'un coup : calendrier de l'iPhone, Google, une page à imprimer (Elisa, 26 déc.) */}
+                <button type="button" aria-haspopup="dialog" aria-label="Exporter l’agenda" onClick={() => { tap(); setExport(true) }}
+                  className="presse flex min-h-11 items-center gap-1.5 px-2 text-note font-semibold text-teinte-fonce">
+                  <Share size={16} aria-hidden="true" /> <span className="max-[359px]:hidden">Exporter</span>
+                </button>
+              </span>
             )}
           </div>
         )}
+        {exporte && <ExporterSheet agenda onClose={() => setExport(false)} />}
         {lienAgenda && <ImporterEvenementSheet onClose={() => setLienAgenda(false)} onLu={(m, billet, aVerifier) => (setLienAgenda(false), setModeleLien({ m, billet, aVerifier }))} />}
         {billetVu && <BilletDirect eventId={billetVu.e.id} onClose={() => setBilletVu(null)} onFiche={() => (setOpen(billetVu), setBilletVu(null))} />}
         {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} aVerifier={modeleLien.aVerifier} onClose={() => setModeleLien(null)} />}

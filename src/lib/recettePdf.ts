@@ -10,7 +10,7 @@ import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, qteAcote, type Ligne, type Rece
 import { desAge } from './regimes'
 import { DIFFICULTES, difficulteDe, euros, reperesSurs } from './reperesRecettes'
 import { choisir } from '../components/ui'
-import { chargerImage, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import { partagerFichier } from './pdfPartage'
 export { prechargerPdf }
 
@@ -48,8 +48,7 @@ function emojiAuCentre(x: CanvasRenderingContext2D, emoji: string, cx: number, c
   x.fillText(emoji, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
 }
 /** Le plat, comme sur sa vignette dans l'appli (sa photo, ou son emoji sur la couleur de sa catégorie), en image. */
-async function vignettePdf(r: Recette): Promise<string | null> {
-  const cote = 620
+async function vignettePdf(r: Recette, cote = 620): Promise<string | null> {
   const dessiner = (photo: HTMLImageElement | null) => {
     const c = document.createElement('canvas')
     c.width = c.height = cote
@@ -91,15 +90,107 @@ type Bout = { t: string; gras: boolean }
 /** les durées et les températures, en gras, comme dans la fiche */
 const RE_TEMPS = /(\d+(?:\sà\s\d+)?(?:\smin\b|h(?:\d{2})?\b|\s°C))/
 
-/** Le PDF d'une recette, pour tant de personnes (les quantités de la fiche, telles qu'on les voit). */
-export async function pdfDeRecette(recette: Recette, o: { personnes: number; lignes: Ligne[]; famille?: string }): Promise<File> {
-  const [{ jsPDF, polices }, image] = await Promise.all([prechargerPdf(), vignettePdf(recette)])
+type Portions = { personnes: number; lignes: Ligne[]; famille?: string }
+async function nouveauDoc(titre: string, sujet: string, famille?: string): Promise<JsPDF> {
+  const { jsPDF, polices } = await prechargerPdf()
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   POLICES.forEach((p, i) => {
     doc.addFileToVFS(p.fichier, polices[i])
     doc.addFont(p.fichier, p.famille, p.style)
   })
-  doc.setProperties({ title: recette.nom, subject: 'Recette', creator: 'Nidoo', author: o.famille ?? 'Nidoo' })
+  doc.setProperties({ title: titre, subject: sujet, creator: 'Nidoo', author: famille ?? 'Nidoo' })
+  return doc
+}
+const enFichier = (doc: JsPDF, nom: string) => new File([doc.output('blob')], `${`Nidoo - ${nom}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim()}.pdf`, { type: 'application/pdf' })
+
+/** Le PDF d'une recette, pour tant de personnes (les quantités de la fiche, telles qu'on les voit). */
+export async function pdfDeRecette(recette: Recette, o: Portions): Promise<File> {
+  const doc = await nouveauDoc(recette.nom, 'Recette', o.famille)
+  const pages = await dessinerRecette(doc, recette, o)
+  if (pages > 1) for (let p = 1; p <= pages; p++) {
+    doc.setPage(p)
+    doc.setFont('Texte', 'bold')
+    doc.setFontSize(7.8)
+    doc.setTextColor(BRUME)
+    doc.text(`${p} / ${pages}`, A4.l / 2, 289.6, { align: 'center' })
+  }
+  return enFichier(doc, recette.nom)
+}
+
+/** Toutes les recettes de la famille dans un seul PDF (Elisa, 26 déc. : « liste recette ») : la liste d'abord, avec la page
+ *  de chacune, puis les recettes, chacune sur sa page. */
+export async function pdfDesRecettes(recettes: { recette: Recette; personnes: number; lignes: Ligne[] }[], o: { famille?: string; avance?: (n: number) => void } = {}): Promise<File> {
+  const doc = await nouveauDoc('Nos recettes', 'Recettes', o.famille)
+  const liste = [...recettes].sort((a, b) => a.recette.nom.localeCompare(b.recette.nom, 'fr'))
+  const police = (famille: 'Titre' | 'Texte' | 'Gras', taille: number, couleur = ENCRE) => (doc.setFont(famille === 'Titre' ? 'Titre' : 'Texte', famille === 'Texte' ? 'normal' : 'bold'), doc.setFontSize(taille), doc.setTextColor(couleur))
+  // la liste : combien de lignes prend chaque nom, donc combien de pages elle prend
+  police('Gras', 12)
+  const rangs = liste.map((r) => ({ ...r, nom: couper(doc, propre(r.recette.nom), LARGE - 42) }))
+  const places: { page: number; y: number }[] = []
+  let [page, y] = [1, 62]
+  for (const r of rangs) {
+    const h = Math.max(15, 9.4 + r.nom.length * 5.2)
+    if (y + h > BAS) [page, y] = [page + 1, 24]
+    places.push({ page, y })
+    y += h
+  }
+  const nbListe = page
+  for (let p = 1; p < nbListe; p++) doc.addPage()
+  const numeros: number[] = []
+  for (const [i, r] of liste.entries()) {
+    doc.addPage()
+    numeros.push(doc.getNumberOfPages())
+    await dessinerRecette(doc, r.recette, { personnes: r.personnes, lignes: r.lignes, famille: o.famille })
+    o.avance?.(i + 1)
+  }
+  doc.setPage(1)
+  doc.setFillColor(LAVANDE)
+  doc.rect(0, 0, A4.l, 50, 'F')
+  logo(doc, MARGE, 9.5, 26)
+  police('Titre', 30)
+  doc.text('Nos recettes', MARGE, 34)
+  police('Texte', 11, BRUME)
+  doc.text([`${liste.length} recette${liste.length > 1 ? 's' : ''}`, propre(o.famille ?? '')].filter(Boolean).join('  ·  '), MARGE, 41.6)
+  for (const [i, r] of rangs.entries()) {
+    const { page: p, y: yy } = places[i], h = Math.max(15, 9.4 + r.nom.length * 5.2), milieu = yy + h / 2, bloc = r.nom.length * 5.2 + 4.2
+    doc.setPage(p)
+    const image = await vignettePdf(r.recette, 180)
+    if (image) {
+      doc.saveGraphicsState()
+      doc.roundedRect(MARGE, milieu - 5.6, 11.2, 11.2, 2.8, 2.8, null)
+      doc.clip()
+      doc.discardPath()
+      doc.addImage(image, 'JPEG', MARGE, milieu - 5.6, 11.2, 11.2, undefined, 'FAST')
+      doc.restoreGraphicsState()
+    }
+    police('Gras', 12)
+    r.nom.forEach((t, k) => doc.text(t, MARGE + 16, milieu - bloc / 2 + 4 + k * 5.2))
+    police('Texte', 9, BRUME)
+    const prep = preparationDe(r.recette.id)
+    doc.text(propre([CATEGORIES.find((c) => c.key === r.recette.cat)?.label, prep && duree(prep.minutes)].filter(Boolean).join('  ·  ')), MARGE + 16, milieu - bloc / 2 + 4 + (r.nom.length - 1) * 5.2 + 4.6)
+    police('Titre', 12, VIOLET)
+    doc.text(String(numeros[i]), A4.l - MARGE - 1, milieu + 1.5, { align: 'right' })
+    // toucher un nom mène à sa recette
+    doc.link(MARGE, yy, LARGE, h, { pageNumber: numeros[i] })
+    if (rangs[i + 1] && places[i + 1].page === p) {
+      doc.setDrawColor(TRAIT)
+      doc.setLineWidth(0.25)
+      doc.line(MARGE + 16, yy + h, A4.l - MARGE, yy + h)
+    }
+  }
+  // un seul compte de pages pour tout le livre
+  const total = doc.getNumberOfPages()
+  for (let p = 1; p <= total; p++) {
+    doc.setPage(p)
+    police('Gras', 7.8, BRUME)
+    doc.text(`${p} / ${total}`, A4.l / 2, 289.6, { align: 'center' })
+  }
+  return enFichier(doc, 'Nos recettes')
+}
+
+/** Une recette, sur la page où l'on est (et les suivantes s'il en faut). Rend le nombre de pages. */
+async function dessinerRecette(doc: JsPDF, recette: Recette, o: Portions): Promise<number> {
+  const image = await vignettePdf(recette)
   const police = (famille: 'Titre' | 'Texte' | 'Gras', taille: number, couleur = ENCRE) => {
     doc.setFont(famille === 'Titre' ? 'Titre' : 'Texte', famille === 'Texte' ? 'normal' : 'bold')
     doc.setFontSize(taille)
@@ -162,7 +253,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   let titre: string[] = []
   for (; ; tailleTitre -= 2.5) {
     police('Titre', tailleTitre)
-    titre = doc.splitTextToSize(nom, lt) as string[]
+    titre = couper(doc, nom, lt)
     if (titre.length <= 2 || tailleTitre <= 23) break
   }
   const hl = tailleTitre * PT * 1.08
@@ -265,7 +356,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
       police('Gras', taille)
       const lq = q ? doc.getTextWidth(q) + 3 : 0
       police('Texte', taille)
-      return { q, noms: doc.splitTextToSize(propre(l.nom), interieur - retrait - lq) as string[] }
+      return { q, noms: couper(doc, propre(l.nom), interieur - retrait - lq) }
     })
   const serre = o.lignes.length > 13
   const pasIng = serre ? 6.1 : 7.2
@@ -312,7 +403,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   // avant de commencer : ce qui demande d'attendre, puis ce qu'il faut sortir
   const avant = prep ? propre([prep.repos, ...ustensilesDe(prep)].filter(Boolean).join('  ·  ')) : ''
   police('Texte', 8.8)
-  const avantLignes = avant ? (doc.splitTextToSize(avant, dl) as string[]) : []
+  const avantLignes = avant ? couper(doc, avant, dl) : []
   const debutEtapes = y0 + 9 + (avantLignes.length ? 0.6 + avantLignes.length * 4.2 : 0) + 8.4
   const mesurer = (taille: number) => {
     const pas = taille * PT * 1.42
@@ -479,17 +570,8 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
     for (let l = yn + 18.5; l < yn + h - 4; l += 8.6) doc.line(MARGE + 6, l, A4.l - MARGE - 6, l)
   }
   pied()
-  if (page > 1) {
-    for (let p = 1; p <= page; p++) {
-      doc.setPage(p)
-      police('Gras', 7.8, BRUME)
-      doc.text(`${p} / ${page}`, A4.l / 2, 289.6, { align: 'center' })
-    }
-  }
-  const nomFichier = `Nidoo - ${recette.nom}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim()
-  return new File([doc.output('blob')], `${nomFichier}.pdf`, { type: 'application/pdf' })
+  return page
 }
-
 
 
 export async function exporterRecettePdf(recette: Recette, o: { personnes: number; lignes: Ligne[]; famille?: string }): Promise<void> {

@@ -16,7 +16,7 @@ export function enRecette(a: RecetteAjoutee): Recette {
   const parts = Math.max(1, r.parts || 4)
   const ingredients = r.ingredients.map((i) => {
     const unit = UNITES.includes(i.unit as Unite) ? (i.unit as Unite) : undefined
-    const qty = unit && i.qty > 0 ? (r.plat ? i.qty : Math.round((i.qty / parts) * 1000) / 1000) : undefined
+    const qty = unit && i.qty > 0 ? (r.plat ? i.qty : Math.round((i.qty / parts) * 1e6) / 1e6) : undefined
     return { nom: i.nom, qty, unit: qty === undefined ? undefined : unit, placard: i.placard, base: false, parTete: false }
   })
   const lu = regimesDeduits(ingredients)
