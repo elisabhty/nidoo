@@ -49,7 +49,7 @@ import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { useSuivisDirect } from '../lib/direct'
 import { creerTimersListe } from '../lib/timersListe'
-import { PLI_MS, REPENTIR, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
+import { PLI_MS, REPENTIR, finDuPli, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
 import { CategoriesSheet, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
@@ -1636,7 +1636,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         faire: async () => {
           if (timers.vivant) {
             setPartants((p) => [...p, id])
-            await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+            await finDuPli()
           }
           await retirer([id])
           if (timers.vivant) setPartants((p) => p.filter((x) => x !== id))

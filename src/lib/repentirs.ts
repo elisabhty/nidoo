@@ -11,6 +11,9 @@ type Interne = Retrait & { faire: () => unknown; annule?: () => void; timer: Ret
 export const REPENTIR = 5000
 /** Le temps que la ligne s'efface et se replie (.depart-doux, 540 ms), avant que la liste change pour de bon. */
 export const PLI_MS = 560
+/** … sauf si l'appli s'en va : on n'attend rien, sinon ce qu'on vient de retirer revenait au prochain lancement (26 déc.). */
+let partie = false
+export const finDuPli = () => (partie || (typeof document !== 'undefined' && document.hidden) ? Promise.resolve() : new Promise<void>((ok) => setTimeout(ok, PLI_MS)))
 const APRES_MS = 120
 
 const enCours = new Map<string, Interne>()
@@ -62,7 +65,11 @@ export function reprendre(cle: string): boolean {
 export const toutConclure = () => [...enCours.keys()].forEach((cle) => void conclure(cle))
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => document.hidden && toutConclure())
-  window.addEventListener('pagehide', toutConclure)
+  window.addEventListener('pagehide', () => {
+    partie = true
+    toutConclure()
+  })
+  window.addEventListener('pageshow', () => void (partie = false))
 }
 
 const ecouter = (f: () => void) => {

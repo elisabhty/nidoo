@@ -23,7 +23,7 @@ import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../compo
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
 import { estEmoji, lesPlusDonnees, motDe, RAPIDES, reaction } from '../lib/reactions'
 import { choc, select, success, tap } from '../lib/haptic'
-import { PLI_MS, useRetraits } from '../lib/repentirs'
+import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerConfirme, retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from '../components/gestes'
 import { animationsCalmes, bravo } from '../lib/fete'
@@ -1939,7 +1939,7 @@ function Commentaire({ c, texte, vers, cite, onCite, aime, nbAime, nbReponses = 
               go: async () => {
                 const supprimer = () => run((api) => api.deleteMoment(c))
                 // des réponses partent avec lui : on demande ; sinon, il se barre et « Annuler » le rend (Elisa, 17 déc.)
-                if (!nbReponses) return choc(), void retirerSurPlace({ cle: `commentaire:${c.id}`, nom: extrait(c.body), feuille: true, faire: async () => (await new Promise((ok) => window.setTimeout(ok, PLI_MS)), await supprimer()) })
+                if (!nbReponses) return choc(), void retirerSurPlace({ cle: `commentaire:${c.id}`, nom: extrait(c.body), feuille: true, faire: async () => (await finDuPli(), await supprimer()) })
                 const message = nbReponses > 1 ? `Ses ${nbReponses} réponses partent avec lui.` : 'Sa réponse part avec lui.'
                 if (await confirmer({ title: 'Supprimer ce commentaire ?', message, confirm: 'Supprimer', destructive: true })) choc(), void retirerConfirme(`commentaire:${c.id}`, supprimer)
               },

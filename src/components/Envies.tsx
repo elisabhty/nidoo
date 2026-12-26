@@ -10,7 +10,7 @@ import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { animationsCalmes, coupDeCoeur, petille } from '../lib/fete'
 import { choc, select, tap, success } from '../lib/haptic'
-import { PLI_MS, useRetraits } from '../lib/repentirs'
+import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from './gestes'
 import { enGlissant, passerContenu } from '../lib/mouvement'
@@ -434,7 +434,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       nom: envie.title,
       feuille: true,
       faire: async () => {
-        await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+        await finDuPli()
         try {
           await api.retirerEnvie(fid, envie.id)
         } catch (e) {

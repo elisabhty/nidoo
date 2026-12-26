@@ -3,7 +3,7 @@
 .budget-ligne + .budget-ligne, .budget-ligne ~ .budget-ligne { box-shadow: inset 0 1px 0 rgba(150, 122, 235, 0.14); }
 .budget-poste, .budget-choix { background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(150, 122, 235, 0.12); }
 .budget-poste-on, .budget-choix-on { background: #f3edff; box-shadow: inset 0 0 0 1.8px #9a7be6; }
-.budget-rond { background: #fff; box-shadow: inset 0 0 0 1.6px #a29ab6; }
+.budget-rond { background: #fff; box-shadow: inset 0 0 0 1.6px #8f86a6; }
 .budget-papier { position: relative; display: block; width: 108px; height: 146px; flex: none; overflow: hidden; rotate: -3deg; border-radius: 8px; background: #fffefb; box-shadow: 0 0 0 1px rgba(60, 40, 110, 0.08), 0 8px 14px -8px rgba(60, 40, 110, 0.32); }
 .budget-papier img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .budget-doute { background: #fff8f2; box-shadow: inset 0 0 0 1.5px #f0b594; }

@@ -18,7 +18,7 @@ import { confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
 import { choc, feel, select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
-import { PLI_MS } from '../lib/repentirs'
+import { finDuPli } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { partagerTexte } from '../lib/share'
@@ -2140,7 +2140,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       nom: titreCalendrier(ev),
       feuille: true,
       faire: async () => {
-        await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+        await finDuPli()
         await run((api) => api.deleteEvent(ev.id))
       },
     })

@@ -29,7 +29,7 @@ import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
-import { PLI_MS, useRetraits } from '../lib/repentirs'
+import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
 import { LigneRetiree, Repli } from './gestes'
 import { enGlissant } from '../lib/mouvement'
@@ -461,7 +461,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
       nom: x.titre,
       feuille: true,
       faire: async () => {
-        await new Promise((ok) => window.setTimeout(ok, PLI_MS))
+        await finDuPli()
         try {
           await api.retirerEnvieLieu(fid, x.id)
         } catch (e) {
