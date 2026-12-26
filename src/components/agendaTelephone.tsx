@@ -88,7 +88,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
       {etat === 'refuse' ? (
         <>
           <p className="text-sous text-brume">Nidoo n’a pas accès à ton calendrier. Dans ses réglages, touche Calendriers et choisis « Accès complet ».</p>
-          <a href="app-settings:" onClick={() => tap()} className="presse mt-3 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir les Réglages</a>
+          <a href="app-settings:" onClick={() => tap()} className="presse mt-3 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir les réglages</a>
         </>
       ) : (
         <>

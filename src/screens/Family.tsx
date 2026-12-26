@@ -4,7 +4,7 @@ import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/all
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Palette, Baby, Bell, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -1079,7 +1079,7 @@ function SonsRow() {
 function AgendaRow({ onClick }: { onClick: () => void }) {
   const { state } = useHome()
   const etat = useEtatAgenda(state.family.id, state.me.id)
-  return <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" hint={etat === 'Coupé' ? 'À autoriser dans les Réglages de l’iPhone' : undefined} value={etat} onClick={onClick} />
+  return <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" hint={etat === 'Désactivé' ? 'À autoriser sur ton iPhone' : undefined} value={etat} onClick={onClick} />
 }
 
 /** L'activité en direct (appli iPhone, si iOS le permet) : le prochain rendez-vous s'affiche tout seul sur l'écran
@@ -1093,7 +1093,7 @@ function DirectRow() {
   const [on, setOn] = useState(autoActif)
   const [saut, sauter] = useSaut()
   if (!lu || (!possible && !connaitLeDirect())) return null
-  if (!possible) return <Row icon={<Smartphone size={17} strokeWidth={2.4} />} tint="#5AA3E0" label="Écran verrouillé" hint="À autoriser dans les Réglages de l’iPhone" value="Coupé" onClick={() => { tap(); window.location.href = 'app-settings:' }} />
+  if (!possible) return <Row icon={<Smartphone size={17} strokeWidth={2.4} />} tint="#5AA3E0" label="Écran verrouillé" hint="À autoriser sur ton iPhone" value="Désactivé" onClick={() => { tap(); window.location.href = 'app-settings:' }} />
   return (
     <Row
       icon={<Saute n={saut}><Smartphone size={17} strokeWidth={2.4} /></Saute>}
@@ -1131,7 +1131,7 @@ function NotificationsRow({ onClick }: { onClick: () => void }) {
       icon={<Bell size={17} strokeWidth={2.4} />}
       tint="#F5A623"
       label="Notifications"
-      value={e === 'oui' ? 'Activées' : e === 'non' ? 'Coupées' : e === 'a-demander' ? 'À activer' : undefined}
+      value={e === 'oui' ? 'Activées' : e === 'non' ? 'Désactivées' : e === 'a-demander' ? 'À activer' : undefined}
       onClick={onClick}
     />
   )
@@ -1182,20 +1182,21 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
     { titre: 'Rappels de tâches', detail: 'À 9 h, le jour limite des tâches qui te reviennent' },
   ]
   return (
-    <Sheet title="Notifications" onClose={onClose}>
+    <Sheet title="Gérer tes notifications" onClose={onClose}>
       <div className="groupe flex items-start gap-3 p-4 shadow-carte">
         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${e === 'oui' ? 'bg-vert-doux text-vert-fonce' : 'bg-[#FFF1DA] text-[#A86B08]'}`} aria-hidden="true">
-          {e === 'oui' ? <Check size={20} strokeWidth={3} /> : <Bell size={19} strokeWidth={2.4} />}
+          {e === 'oui' ? <Check size={20} strokeWidth={3} /> : e === 'non' ? <BellOff size={19} strokeWidth={2.4} /> : <Bell size={19} strokeWidth={2.4} />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-corps font-bold">
-            {e === 'oui' ? 'Les notifications sont activées' : e === 'non' ? 'Les notifications sont coupées' : e === 'a-demander' ? 'Les notifications ne sont pas encore activées' : 'Dans l’appli iPhone'}
+            {/* les textes d'Elisa (26 déc.) */}
+            {e === 'oui' ? 'Notifications activées' : e === 'non' ? 'Notifications désactivées' : e === 'a-demander' ? 'Notifications à activer' : 'Dans l’appli iPhone'}
           </p>
           <p className="mt-0.5 text-note text-brume">
-            {e === 'non' ? 'Tu peux réactiver les notifications dans les réglages de Nidoo sur ton iPhone.' : e === 'web' ? 'Tu recevras les notifications dans l’app Nidoo sur iPhone.' : 'Tu peux les couper à tout moment dans les Réglages de l’iPhone.'}
+            {e === 'non' ? 'Pour ne rien manquer de la vie de ta maison, réactive les notifications dans les réglages de ton iPhone.' : e === 'web' ? 'Tu recevras les notifications dans l’app Nidoo sur iPhone.' : 'Tu peux les désactiver à tout moment dans les réglages de ton iPhone.'}
           </p>
           {e === 'non' && (
-            <a href="app-settings:" onClick={() => tap()} className="presse mt-2.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir les Réglages</a>
+            <a href="app-settings:" onClick={() => tap()} className="presse mt-2.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir les réglages</a>
           )}
           {e === 'a-demander' && (
             <button
@@ -1291,7 +1292,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
-      <p className="mt-2 px-1 text-note text-brume">{compteCoupe ? 'Un événement n’envoie pas de notification, et son compte à rebours est coupé\u00a0: rien ne te préviendra. Rallume «\u00a0Écran verrouillé\u00a0» dans tes réglages. ' : 'Un événement n’envoie pas de notification : son compte à rebours s’affiche sur l’écran verrouillé, 2\u00a0h avant. '}{proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
+      <p className="mt-2 px-1 text-note text-brume">{compteCoupe ? 'Un événement n’envoie pas de notification, et son compte à rebours est désactivé\u00a0: rien ne te préviendra. Réactive «\u00a0Écran verrouillé\u00a0» dans tes réglages. ' : 'Un événement n’envoie pas de notification : son compte à rebours s’affiche sur l’écran verrouillé, 2\u00a0h avant. '}{proches ? `Le reste des nouvelles (${proches.gestes === undefined ? 'câlins, humeurs, photos' : 'humeurs, publications du fil'}) se découvre en ouvrant l’appli.` : 'Les nouvelles de la famille (messages, câlins, tâches) se découvrent en ouvrant l’appli.'}</p>
     </Sheet>
   )
 }

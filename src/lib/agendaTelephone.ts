@@ -60,8 +60,8 @@ export async function agendaCoupe(): Promise<boolean> {
   }
 }
 
-/** « Activé », « Coupé » (l'accès retiré depuis), ou rien : mon agenda n'est pas synchronisé. */
-export function useEtatAgenda(fid: string, moi: string): 'Activé' | 'Coupé' | undefined {
+/** « Activé », « Désactivé » (l'accès retiré depuis), ou rien : mon agenda n'est pas synchronisé. */
+export function useEtatAgenda(fid: string, moi: string): 'Activé' | 'Désactivé' | undefined {
   const suivi = !!lireSync(fid, moi)
   const [coupe, setCoupe] = useState(false)
   useEffect(() => {
@@ -70,7 +70,7 @@ export function useEtatAgenda(fid: string, moi: string): 'Activé' | 'Coupé' | 
     void agendaCoupe().then((x) => la && setCoupe(x))
     return () => void (la = false)
   }, [suivi])
-  return suivi ? (coupe ? 'Coupé' : 'Activé') : undefined
+  return suivi ? (coupe ? 'Désactivé' : 'Activé') : undefined
 }
 
 /** Ne plus suivre : ce qui est déjà dans l'agenda de la famille y reste. */
