@@ -84,11 +84,12 @@ function articles(l, d) {
     return l === 'en' && un ? `${/^[aeiou]/i.test(bas) ? 'an' : 'a'} ${bas}` : bas
   }).filter(Boolean))]
 }
-const catalogue = (cles, col) => JSON.stringify({
+/** `francais` : pour les clés qui ne sont pas du français (« NSCameraUsageDescription ») ; sans elle, l'iPhone affichait la clé elle-même. */
+const catalogue = (cles, col, francais) => JSON.stringify({
   sourceLanguage: 'fr', version: '1.0',
   strings: Object.fromEntries(cles.sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, c]) => [k, {
     extractionState: 'manual',
-    localizations: Object.fromEntries(COLONNES.flatMap((l, i) => LPROJ[l].map((x) => [x, { stringUnit: { state: 'translated', value: c[i + col] } }]))),
+    localizations: Object.fromEntries([...(francais ? [['fr', { stringUnit: { state: 'translated', value: francais(k) } }]] : []), ...COLONNES.flatMap((l, i) => LPROJ[l].map((x) => [x, { stringUnit: { state: 'translated', value: c[i + col] } }]))]),
   }])),
 }, null, 2) + '\n'
 
@@ -121,7 +122,13 @@ export async function fabriquer() {
     else if (/[à-ÿ’ ]/.test(t) && !/\\\(/.test(t) && !connus.has(t)) sorties['!manques'] = [...(sorties['!manques'] ?? []), t]
   }
   sorties['NidooWidgets/Localizable.xcstrings'] = catalogue([...galerie], 0)
-  sorties['App/InfoPlist.xcstrings'] = catalogue(tsv('autorisations.tsv').map((c) => [c[0], c]), 1)
+  // (le français est dans Info.plist : on le redit dans le catalogue, sinon fr.lproj reçoit le nom de la clé ; Apple, 27 déc., 90738)
+  const plist = readFileSync(`${IOS}/App/Info.plist`, 'utf8'), enClair = (x) => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+  sorties['App/InfoPlist.xcstrings'] = catalogue(tsv('autorisations.tsv').map((c) => [c[0], c]), 1, (k) => {
+    const m = new RegExp(`<key>${k}</key>\\s*<string>([^<]+)</string>`).exec(plist)
+    if (!m) throw new Error(`${k} : pas de texte français dans Info.plist`)
+    return enClair(m[1])
+  })
   // les phrases
   const phrases = tsv('siri-phrases.tsv'), echappe = (x) => x.replace(/"/g, '\\"')
   COLONNES.forEach((l, i) => { for (const x of LPROJ[l]) {
