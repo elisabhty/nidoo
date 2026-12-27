@@ -1,6 +1,7 @@
 import { RotateCcw, RotateCw } from 'lucide-react'
 import { elideDe } from '../lib/elision'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { animationsCalmes } from '../lib/fete'
 import { select, tap } from '../lib/haptic'
 import { PANDA, type PieceTour, type TourState } from '../lib/parties'
 import { compagnonJeu } from '../lib/compagnonJeu'
@@ -153,6 +154,9 @@ function dessinerSocle(ctx: CanvasRenderingContext2D, largeur: number, hauteur: 
   ctx.restore()
 }
 
+/** Toute la place qui reste entre les joueurs et les boutons. */
+const PLEINE = 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 392px)), 540px)'
+
 export function TourJeu({ p, me, members = [], busy, act }: Props) {
   const s0 = p.state as TourState
   const pieces = useMemo(() => s0.pieces ?? [], [s0.pieces])
@@ -161,6 +165,15 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
   const boite = useRef<HTMLDivElement>(null)
   const [largeur, setLargeur] = useState(358)
   const [hauteur, setHauteur] = useState(330)
+  /** la feuille garde sa taille quand la carte de fin arrive et que la scène rapetisse : la refaire à chaque image la vidait un
+   *  instant sur l'iPhone, et la tour clignotait (Elisa, 27 déc. : « quand le bravo est arrivé, ça a flashé »). Posée en bas
+   *  de la scène, elle suit d'elle-même ; seul un bout de ciel sort par le haut. */
+  const feuille = useRef({ l: 0, h: 0 })
+  /** la hauteur de la scène en pleine partie, connue même quand elle est rapetissée : la feuille est taillée une fois pour toutes */
+  const pleine = useRef<HTMLElement>(null)
+  /** la tour d'avant s'efface, le temps que la suivante commence (la revanche) */
+  const derniere = useRef<{ traces: { k: number; pts: { x: number; y: number }[] }[]; partie: string }>({ traces: [], partie: p.id })
+  const adieu = useRef<{ traces: { k: number; pts: { x: number; y: number }[] }[]; t0: number } | null>(null)
   const echelle = useRef(1)
   const cadrage = useRef<{ s: number; oy: number; t: number } | null>(null)
   const horloge = useRef({ t: 0, reste: 0 })
@@ -208,9 +221,12 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
   // une nouvelle tour (le coup d'un proche) : on repart du début, et la dernière pièce arrive en tombant
   const cle = `${p.id}:${pieces.length}:${p.status}`
   const vu = useRef<string>('')
-  useEffect(() => {
+  // (avant que ça s'affiche : sinon, une image de l'ancienne tour avec la nouvelle partie)
+  useLayoutEffect(() => {
     if (vu.current === cle) return
     const premier = !vu.current
+    if (!premier && derniere.current.partie !== p.id && !animationsCalmes()) adieu.current = { traces: derniere.current.traces, t0: 0 }
+    derniere.current.partie = p.id
     vu.current = cle
     horloge.current = { t: 0, reste: 0 }
     monde.current = null
@@ -224,7 +240,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
     setX(0)
     setAngle(0)
     if (pieces.length && s0.dernier && s0.dernier !== me && !(s0.dernier === PANDA && pandaVu) && !s0.tombe) arrivee.current = { i: pieces.length - 1, t0: performance.now() + (premier ? 250 : 0) }
-  }, [cle, pieces.length, s0.dernier, s0.tombe, me])
+  }, [cle, pieces.length, s0.dernier, s0.tombe, me, p.id])
 
   // ── le dessin ──
   const dessiner = (now: number) => {
@@ -233,10 +249,16 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
     const ctx = c.getContext('2d')
     if (!ctx) return false
     const dpr = window.devicePixelRatio || 1
-    if (c.width !== Math.round(largeur * dpr) || c.height !== Math.round(hauteur * dpr)) {
+    const T = feuille.current
+    const grande = Math.max(hauteur, pleine.current?.offsetHeight ?? 0)
+    if (T.l !== largeur || grande > T.h) {
+      T.l = largeur
+      T.h = grande
       c.width = Math.round(largeur * dpr)
-      c.height = Math.round(hauteur * dpr)
+      c.height = Math.round(grande * dpr)
+      c.style.height = `${grande}px`
     }
+    const H = T.h
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Un même repère pour la visée tactile, le socle et les pièces en mouvement.
     const m = monde.current
@@ -256,6 +278,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
       }
       return { k: q.k, pts: contour(piece), dort: ar?.i !== i }
     })
+    derniere.current.traces = traces
     let demiLargeur = BORD + RAYON_MAX
     let haut = depart - RAYON_MAX
     let bas = SOCLE.epaisseur + 12
@@ -273,7 +296,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
     const avant = cadrage.current
     const progression = avant ? 1 - Math.exp(-Math.min(32, now - avant.t) / 105) : 1
     const s = avant && Math.abs(cible - avant.s) > 0.0005 ? avant.s + (cible - avant.s) * progression : cible
-    const origine = hauteur - 12 - bas * s
+    const origine = H - 12 - bas * s
     const oy = avant && Math.abs(origine - avant.oy) > 0.15 ? avant.oy + (origine - avant.oy) * progression : origine
     cadrage.current = { s, oy, t: now }
     anime ||= s !== cible || oy !== origine
@@ -287,14 +310,14 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
       const x2 = f.getContext('2d')
       if (!x2) return false
       x2.setTransform(dpr, 0, 0, dpr, 0, 0)
-      dessinerCiel(x2, largeur, hauteur)
+      dessinerCiel(x2, largeur, H)
       ciel.current = { c: f, cle: cleCiel }
     }
-    const calque = (f: HTMLCanvasElement) => ctx.drawImage(f, 0, 0, largeur, hauteur)
+    const calque = (f: HTMLCanvasElement) => ctx.drawImage(f, 0, 0, largeur, H)
     calque(ciel.current.c)
     // le socle et les pièces qui dorment : redessinés seulement si l'une d'elles se réveille, ou pendant que la vue s'ajuste
     if (s !== cible || oy !== origine) {
-      dessinerSocle(ctx, largeur, hauteur, s, ox, oy)
+      dessinerSocle(ctx, largeur, H, s, ox, oy)
       for (const t of traces) if (t.dort) dessinerPiece(ctx, t, s, ox, oy)
       if (fixe.current) fixe.current.cle = ''
     } else {
@@ -304,11 +327,25 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
         const x2 = f.getContext('2d')
         if (!x2) return false
         x2.setTransform(dpr, 0, 0, dpr, 0, 0)
-        dessinerSocle(x2, largeur, hauteur, s, ox, oy)
+        dessinerSocle(x2, largeur, H, s, ox, oy)
         for (const t of traces) if (t.dort) dessinerPiece(x2, t, s, ox, oy)
         fixe.current = { c: f, cle: cleFixe }
       }
       calque(fixe.current.c)
+    }
+
+    // la tour d'avant s'efface en se tassant un peu
+    const part = adieu.current
+    if (part) {
+      part.t0 ||= now
+      const t = Math.min(1, (now - part.t0) / 260)
+      if (t < 1) {
+        anime = true
+        ctx.save()
+        ctx.globalAlpha = 1 - t
+        for (const q of part.traces) dessinerPiece(ctx, q, s, ox, oy + 26 * t * t)
+        ctx.restore()
+      } else adieu.current = null
     }
 
     // les pièces qui bougent
@@ -324,7 +361,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
       ctx.lineWidth = 1.5
       ctx.beginPath()
       ctx.moveTo(xs, oy + depart * s)
-      ctx.lineTo(xs, hauteur)
+      ctx.lineTo(xs, H)
       ctx.stroke()
       ctx.restore()
       dessinerPiece(ctx, { k: pv.k, pts: contour(pv) }, s, ox, oy, { fantome: true })
@@ -466,15 +503,16 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
           </div>
         )}
         {tombe && (
-          <div className="pointer-events-none text-center">
+          <div className="tour-patatras pointer-events-none text-center">
             <span className="rounded-full bg-white/95 px-5 py-2 font-rond text-titre2 text-[#E5484D] shadow-carte">Patatras !</span>
           </div>
         )}
       </div>
-      <div ref={boite} className="tour-boite relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: 'clamp(190px, min(135vw, calc(var(--libre, 100svh) - 392px)), 540px)', touchAction: aMoi ? 'none' : 'pan-y' }}>
+      <div ref={boite} className="tour-boite relative overflow-hidden rounded-[24px] shadow-carte" style={{ height: PLEINE, touchAction: aMoi ? 'none' : 'pan-y' }}>
+        <i ref={pleine} className="invisible absolute w-0" style={{ height: PLEINE }} aria-hidden="true" />
         <canvas
           ref={canvas}
-          style={{ width: '100%', height: '100%', display: 'block' }}
+          className="absolute inset-x-0 bottom-0 block w-full"
           role="img"
           aria-label={`La tour : ${posees} pièces, ${haut} centimètres de haut.${aMoi && phase === 'vise' ? ` Ta forme : ${forme.nom}.` : ''}`}
           onPointerDown={(e) => {

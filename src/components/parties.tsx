@@ -2,11 +2,12 @@ import { RegleDuJeu, RegleFilmee, regleFilmee } from './regleDuJeu'
 import { enMotFrancais, motDessine } from '../langues/dessin'
 import { AvecQui } from './avecQui'
 import { bandeauBataille, bandeauDessin, bandeauMoitie, boutonJeu } from '../lib/tourDeJeu'
-import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
+import { GamePresentation, GameStatus, placeNette, soleilDe } from './gamePresentation'
+import { SeriePetite } from './serie'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ReactionsJeu } from './reactionsJeu'
 import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import {
   aMoi,
@@ -53,7 +54,7 @@ import { CompteurEtoiles } from './stars'
 import { TeteCompagnon } from './teteCompagnon'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
-import { gainDePartie, victoiresDuJour } from '../lib/gainDePartie'
+import { gainDePartie, victoiresDAffilee, victoiresDuJour } from '../lib/gainDePartie'
 import { gainPrevu } from '../lib/etoilesDuJour'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
@@ -434,6 +435,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   const autres = p.players.filter((x) => x !== me.id)
   // une seule revanche, même touchée deux fois très vite
   const relance = useRef(false)
+  const [vide, setVide] = useState(false)
   const revanche = async () => {
     if (p.kind === 'annee') return onNouvelle('annee', autres)
     if (relance.current) return
@@ -443,10 +445,14 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       const id = await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard(QDN_MANCHES, themeDeQuestion((p.state as QdnState).q[0])) } : {})
       inviterDansSalle(api, state.family.id, me.id, p.players, id, PARTIES[p.kind].name)
       await reload()
+      // la partie finie s'en va, puis la nouvelle prend sa place sur la même page (Elisa, 27 déc. : « quand on fait la revanche, ça flash »)
+      setVide(true)
+      await placeNette()
       onOpen(id)
     } catch (e) {
       toast(errorText(e), 'err')
     } finally {
+      setVide(false)
       relance.current = false
       setBusy(false)
     }
@@ -456,18 +462,29 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   const enCours = p.status === 'en_cours'
   // dessiner ensemble : ni gagnant ni perdant, on ne parle ni de score ni de revanche
   const aDeux = p.kind === 'dessin' || p.kind === 'moitie'
-  const score = victoiresDuJour(state.parties.map((x) => ({ ...x, joueurs: x.players, winner: x.winner ?? (x.kind === 'tour' && (x.state as TourState).perdant ? x.players.find((y) => y !== (x.state as TourState).perdant) ?? null : null) })), { ...p, joueurs: p.players })
+  const comptees = state.parties.map((x) => ({ ...x, joueurs: x.players, winner: x.winner ?? (x.kind === 'tour' && (x.state as TourState).perdant ? x.players.find((y) => y !== (x.state as TourState).perdant) ?? null : null) }))
+  const suite = (x: string) => aDeux ? 0 : victoiresDAffilee(comptees, x, { ...p, joueurs: p.players })
+  const score = victoiresDuJour(comptees, { ...p, joueurs: p.players })
   // la salle de la partie : qui est là en ce moment (salle.tsx)
   const { presents } = useSalle(playing && enCours ? p.id : null, autres)
   const finiAuDebut = useRef(p.status === 'fini')
   // la carte de fin : juste après le dernier coup (ou tout de suite si on rouvre une partie finie)
   const [carte, setCarte] = useState(p.status === 'fini')
   const partieVue = useRef(p.id)
-  useEffect(() => {
+  const premiere = useRef(p.id)
+  // une autre partie sur la même page (la revanche) : tout repart, avant que ça se voie
+  useLayoutEffect(() => {
     if (partieVue.current === p.id) return
     partieVue.current = p.id
+    seen.current = p.updated_at
+    finiAuDebut.current = p.status === 'fini'
+    secCharge.current = false
+    setSec({})
+    setSecErreur(false)
+    setMsg(null)
+    setReunies(false)
     setCarte(p.status === 'fini')
-  }, [p.id, p.status])
+  }, [p.id, p.status, p.updated_at])
   useEffect(() => {
     if (p.status !== 'fini' || carte) return
     const t = window.setTimeout(() => setCarte(true), p.kind === 'moitie' ? 2600 : 1200)
@@ -535,7 +552,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
       // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
       trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" aria-label={deux ? 'Abandonner la partie' : 'Sortir de la partie'} className="jeu-barre-bouton w-10 justify-center" onClick={() => void arreter()}>{deux ? <Flag size={18} strokeWidth={2.6} /> : <LogOut size={18} strokeWidth={2.6} />}</button> : null}</>}>
       <style>{PARTIES_CSS}</style>
-      <GamePresentation kind={p.kind}>
+      <GamePresentation kind={p.kind} vide={vide}>
         <GameStatus art={PARTIES[p.kind].art} status={bandeau()} active={p.kind === 'dessin' ? playing && actif(me.id) : reunies || aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 && !(p.status === 'fini' && carte) ? <ReactionsJeu session={p.id} /> : undefined} />
         <div className="game-players game-players-family">
           {p.players.map((x) => {
@@ -564,6 +581,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
                   {/* toujours sur une ligne : la pastille garde sa hauteur quand un joueur arrive ou repart */}
                   <span className="block truncate text-mini text-brume">{ligne}</span>
                 </span>
+                {enCours && (la || x === me.id) && <SeriePetite n={suite(x)} />}
                 {gagne && p.kind !== 'tour' && <Crown size={16} className="shrink-0 text-[#D99A16] max-[350px]:hidden" fill="currentColor" aria-hidden />}
                 {/* pas encore là : on le relance d'un toucher, dans sa pastille (rien ne bouge au-dessus du plateau) */}
                 {enSalle && !la && x !== me.id && !reunies ? (
@@ -586,19 +604,19 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
             <button type="button" onClick={() => { tap(); void refresh() }} className="presse min-h-10 shrink-0 rounded-full bg-white px-3.5 text-note font-extrabold text-teinte-fonce shadow-carte">Réessayer</button>
           </div>
         )}
-        <div className="game-table relative">
+        <div className="game-table relative" data-neuf={p.id !== premiere.current || undefined}>
           {msg && p.kind !== 'bataille' && <p role="status" className="anim-pop annonce-jeu pointer-events-none absolute inset-x-0 top-3 z-20 mx-auto w-max max-w-[92%]">{msg}</p>}
-          {p.kind === 'bataille' && <Bataille p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} annonce={msg} />}
-          {p.kind === 'quidenous' && <QuiDeNous p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
-          {p.kind === 'dessin' && <DessineDevine p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
-          {p.kind === 'annee' && <DevineAnnee p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
-          {p.kind === 'telephone' && <Telephone p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
+          {p.kind === 'bataille' && <Bataille key={p.id} p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} annonce={msg} />}
+          {p.kind === 'quidenous' && <QuiDeNous key={p.id} p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
+          {p.kind === 'dessin' && <DessineDevine key={p.id} p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} />}
+          {p.kind === 'annee' && <DevineAnnee key={p.id} p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
+          {p.kind === 'telephone' && <Telephone key={p.id} p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} />}
           {p.kind === 'tour' && <TourJeu p={p} me={me.id} members={members} busy={busy} act={act} />}
-          {p.kind === 'moitie' && <Moitie p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} surReunies={setReunies} />}
+          {p.kind === 'moitie' && <Moitie key={p.id} p={p} sec={sec} me={me.id} members={members} busy={busy} act={act} dire={dire} surReunies={setReunies} />}
         </div>
 
         {p.status === 'fini' && carte && (
-          <CarteFin {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: deux && !aDeux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
+          <CarteFin serie={suite(me.id)} {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: deux && !aDeux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
         )}
         {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>

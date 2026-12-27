@@ -1,5 +1,6 @@
 import { UsersRound } from 'lucide-react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { animationsCalmes } from '../lib/fete'
 import { compagnonJeu } from '../lib/compagnonJeu'
 
 export const AMBIANCES: Record<string, [string, string]> = {
@@ -79,10 +80,39 @@ export const SOLEILS: Record<string, [string, string, string]> = {
 /** Les trois couleurs du fond d'un jeu, pour que sa page entière les prenne (Page, `soleil`). */
 export const soleilDe = (kind: string) => SOLEILS[kind] ?? SOLEILS.tour
 
-export function GamePresentation({ kind, children }: { kind: string; children: ReactNode }) {
+/** Entre deux parties : le temps que la finie s'en aille. */
+export const placeNette = () => new Promise<void>((r) => window.setTimeout(r, animationsCalmes() ? 0 : 230))
+
+/** `vide` : la partie finie s'en va (la carte de fin descend, le plateau se vide), juste avant que la suivante prenne sa place. */
+export function GamePresentation({ kind, children, vide = false }: { kind: string; children: ReactNode; vide?: boolean }) {
   const [accent, fond] = AMBIANCES[kind] ?? AMBIANCES.tour
   const [s0, s1, s2] = SOLEILS[kind] ?? SOLEILS.tour
-  return <div className="game-room" data-kind={kind} style={{ '--game-accent': accent, '--game-tint': fond, '--s0': s0, '--s1': s1, '--s2': s2 } as CSSProperties}>{children}</div>
+  // le plateau ne bouge pas pendant que la carte s'en va, puis glisse jusqu'à sa place de la partie suivante
+  const salle = useRef<HTMLDivElement>(null)
+  const haut = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    const el = salle.current, table = el?.querySelector<HTMLElement>(':scope > .game-table')
+    // (les autres jeux changent tout leur contenu : il s'efface sur place)
+    const plateau = table?.querySelector<HTMLElement>('.p4-grille, .morpion-cadre, .tour-boite'), repere = plateau ?? table?.lastElementChild
+    if (!el || !table || !repere) return
+    const y = () => repere.getBoundingClientRect().top
+    if (vide) {
+      el.removeAttribute('data-vide')
+      const avant = y()
+      el.setAttribute('data-vide', 'true')
+      table.style.setProperty('--haut', '0px')
+      table.style.setProperty('--haut', `${Math.max(0, avant - y())}px`)
+      haut.current = plateau ? avant : null
+    } else {
+      table.style.removeProperty('--haut')
+      if (haut.current === null || !plateau) return
+      const ecart = haut.current - y()
+      haut.current = null
+      const bouge = plateau.closest<HTMLElement>('.p4-cadre') ?? plateau
+      if (Math.abs(ecart) > 2 && !animationsCalmes()) bouge.animate([{ transform: `translateY(${ecart}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })
+    }
+  }, [vide])
+  return <div ref={salle} className="game-room" data-kind={kind} data-vide={vide || undefined} style={{ '--game-accent': accent, '--game-tint': fond, '--s0': s0, '--s1': s1, '--s2': s2 } as CSSProperties}>{children}</div>
 }
 
 /** Le bandeau d'une partie : à qui le tour, dit une seule fois (les pastilles des joueurs disent autre chose). VoiceOver

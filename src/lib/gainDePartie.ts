@@ -48,3 +48,16 @@ export function victoiresDuJour(finies: readonly { kind: string; status: string;
     if (x.kind === ici.kind && x.status === 'fini' && x.winner && x.winner in n && cle(x.joueurs) === cle(ici.joueurs) && new Date(x.updated_at).toDateString() === memeJour && x.updated_at <= ici.updated_at) n[x.winner] += 1
   return n
 }
+
+type Finie = { kind: string; status: string; winner: string | null; updated_at: string; joueurs: readonly string[] }
+/** Les victoires d'affilée de quelqu'un, au même jeu et contre la même personne : jusqu'à la partie qui vient de finir (comprise),
+ *  ou, pendant une partie, jusqu'à la dernière finie. Une défaite ou une égalité l'arrête. */
+export function victoiresDAffilee(finies: readonly Finie[], qui: string, ici: { kind: string; status: string; updated_at: string; joueurs: readonly string[] }): number {
+  if (ici.joueurs.length !== 2) return 0
+  const cle = [...ici.joueurs].sort().join()
+  const avant = finies
+    .filter((x) => x.kind === ici.kind && x.status === 'fini' && [...x.joueurs].sort().join() === cle && (ici.status !== 'fini' || x.updated_at <= ici.updated_at))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+  const fin = avant.findIndex((x) => x.winner !== qui)
+  return fin < 0 ? avant.length : fin
+}

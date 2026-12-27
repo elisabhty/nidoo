@@ -66,20 +66,27 @@ export function ReactionsJeu({ session, clair = false, onRecu, petit = false, ve
     salle.current?.send({ t: 'reac', who: moi.id, e })
     envoler(e, 'Toi')
     signaler.current?.(moi.id, e)
+    // envoyée : la rangée se range, on revoit les joueurs (Elisa, 27 déc. : « quand c'est bon, tu peux l'enlever »)
+    setOuvert(false)
   }
   return (
     <div ref={boite} className="relative shrink-0">
-      <button type="button" aria-label="Envoyer une réaction" aria-expanded={ouvert} onClick={() => { tap(); setOuvert((o) => !o) }}
-        className={`presse flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#111] ${clair ? 'bg-white' : 'bg-[#FEF9EE]'} text-[#111] shadow-[1px_2px_0_#111]`}>
-        <SmilePlus size={petit ? 17 : 20} strokeWidth={2.4} />
+      {/* le mot sous le bouton (Elisa, 27 déc. : « pour qu'on comprenne ce que c'est, ce truc ») ; dans la rangée serrée d'une
+          salle d'attente, le bouton seul */}
+      <button type="button" aria-label="Envoyer une réaction" aria-expanded={ouvert} onClick={() => { tap(); setOuvert((o) => !o) }} className="presse reac-bouton" data-clair={clair || undefined}>
+        <span className="reac-rond"><SmilePlus size={petit || !clair ? 18 : 20} strokeWidth={2.4} aria-hidden="true" /></span>
+        {!petit && !clair && <span className="reac-mot" aria-hidden="true">Réagir</span>}
       </button>
       {ouvert && (
-        <div role="group" aria-label="Réactions" className={`reac-rangee absolute right-0 z-30 flex gap-0.5 rounded-full border-2 border-[#111] bg-white p-1 shadow-[2px_3px_0_#111] ${versLeHaut ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+        <div data-sortie="bulle" role="group" aria-label="Réactions" className={`reac-rangee absolute right-0 z-30 rounded-[24px] border-2 border-[#111] bg-white px-1.5 pb-2 pt-1 shadow-[2px_3px_0_#111] ${versLeHaut ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+          <div className="flex gap-0.5">
           {REACTIONS.map((e) => (
             <button key={e} type="button" aria-label={`Réagir ${e}`} onClick={() => envoyer(e)} className="presse flex h-10 w-10 items-center justify-center rounded-full text-[24px] leading-none active:scale-90">
               {e}
             </button>
           ))}
+          </div>
+          <p className="text-center text-[13px] font-extrabold leading-tight text-[#111]" aria-hidden="true">Envoyer une réaction</p>
         </div>
       )}
       {createPortal(

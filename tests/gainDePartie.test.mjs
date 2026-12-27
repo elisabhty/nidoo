@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { gainDeDuel, gainDePartie, victoiresDuJour } = await loadTs('src/lib/gainDePartie.ts')
+const { gainDeDuel, gainDePartie, victoiresDAffilee, victoiresDuJour } = await loadTs('src/lib/gainDePartie.ts')
 
 const PANDA = '00000000-0000-4000-8000-00000000da7a'
 const T = '2026-12-23T10:00:00.123456+00:00'
@@ -64,4 +64,22 @@ test('la carte de fin ne promet plus un nombre écrit d’avance, et ne se rép�
   }
   assert.doesNotMatch(lire('components/jeuxCompagnon.tsx'), /juste avant toi|'Victoire'/)
   assert.match(lire('index.css'), /\n\.game-room:has\(\.fin-place\) > \.game-status \{ max-height: 0/)
+})
+
+test('les victoires d’affilée : la flamme compte jusqu’à la partie qui finit, et s’éteint à la première défaite', () => {
+  const f = (winner, min, x = {}) => ({ kind: 'tour', status: 'fini', winner, updated_at: a10(min), joueurs: ['a', PANDA], ...x })
+  const ici = { kind: 'tour', status: 'fini', updated_at: a10(0), joueurs: [PANDA, 'a'] }
+  assert.equal(victoiresDAffilee([f('a', 0), f('a', 5), f('a', 9)], 'a', ici), 3)
+  assert.equal(victoiresDAffilee([f('a', 0), f('a', 5), f(PANDA, 9), f('a', 12)], 'a', ici), 2, 'une défaite avant : on ne compte que depuis')
+  assert.equal(victoiresDAffilee([f(PANDA, 0), f('a', 5), f('a', 9)], 'a', ici), 0, 'celle-ci est perdue')
+  assert.equal(victoiresDAffilee([f('a', 0), f(null, 5), f('a', 9)], 'a', ici), 1, 'une égalité l’arrête')
+  assert.equal(victoiresDAffilee([f('a', 0), f('a', 5, { kind: 'bataille' }), f('a', 6, { joueurs: ['a', 'b'] }), f('a', 9)], 'a', ici), 2, 'un autre jeu, un autre adversaire : à part')
+  // une ancienne partie rouverte : ce qu'elle valait ce jour-là
+  assert.equal(victoiresDAffilee([f('a', 0), f('a', 5), f('a', 9)], 'a', { ...ici, updated_at: a10(5) }), 2)
+  // pendant la partie suivante : la série à défendre, des deux côtés
+  const encours = { ...ici, status: 'en_cours', updated_at: a10(60) }
+  assert.equal(victoiresDAffilee([f('a', 0), f('a', 5), { ...f(null, 0), status: 'en_cours' }], 'a', encours), 2)
+  assert.equal(victoiresDAffilee([f(PANDA, 0), f(PANDA, 5)], PANDA, encours), 2)
+  // à trois et plus, le perdant est désigné, pas un gagnant
+  assert.equal(victoiresDAffilee([f('a', 0, { joueurs: ['a', 'b', 'c'] })], 'a', { ...ici, joueurs: ['a', 'b', 'c'] }), 0)
 })

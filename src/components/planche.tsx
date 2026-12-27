@@ -13,6 +13,7 @@ import { select, success, tap, warn } from '../lib/haptic'
 import { MAX_STICKERS } from '../lib/stickers'
 import { POUR_TOUS } from '../lib/defisFil'
 import { useHome } from '../lib/store'
+import { AUTRE_CHOSE, jeuAuDemarrage } from '../lib/repriseJeu'
 import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
 import { THOUGHTS } from '../lib/data'
 import { prochaineScene } from '../lib/scenesRegles'
@@ -1224,6 +1225,18 @@ export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, 
     if (inv) success()
   }, [inv])
   const [porte, setPorte] = useState<{ session: string; avec: Member } | null>(null)
+  // le jeu où on était, si l'appli est repartie de zéro pendant qu'on était ailleurs (lib/repriseJeu.ts) : il est là dès le départ
+  const [reprise, setReprise] = useState<string | null>(() => {
+    const jeu = pause ? null : jeuAuDemarrage(fid, me)
+    const la = !jeu || !jeu.includes('-') || state.games.some((g) => g.id === jeu) || state.parties.some((p) => p.id === jeu)
+    return la ? jeu : null
+  })
+  useEffect(() => {
+    // l'appli s'est ouverte pour autre chose (une notification, un widget) : elle passe devant
+    const autre = () => setReprise(null)
+    window.addEventListener(AUTRE_CHOSE, autre)
+    return () => window.removeEventListener(AUTRE_CHOSE, autre)
+  }, [])
   const [salle, setSalle] = useState<string | null>(null)
   // une notification d'invitation touchée (App.tsx) : la même salle
   useEffect(() => {
@@ -1239,7 +1252,8 @@ export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, 
     window.addEventListener('nidoo-ouvrir-jeu', ouvrir)
     return () => window.removeEventListener('nidoo-ouvrir-jeu', ouvrir)
   }, [])
-  if (salle) return <JeuxPage start={salle} onClose={() => setSalle(null)} />
+  if (salle) return <JeuxPage key={salle} start={salle} onClose={() => setSalle(null)} />
+  if (reprise) return <JeuxPage key={`reprise-${reprise}`} start={reprise} reprise onClose={() => setReprise(null)} />
   if (porte) return <PorteJeu mode={{ k: 'direct', avec: porte.avec, session: porte.session, hote: false }} niveau={0} onClose={() => setPorte(null)} />
   if (open) return <DrawSheet live={open} to={open.partner} onClose={() => setOpen(null)} />
   if (!inv) return null

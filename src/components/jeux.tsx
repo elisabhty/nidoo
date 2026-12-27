@@ -1,10 +1,11 @@
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { elideDe, elideQue, placePrenom } from '../lib/elision'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
-import { AMBIANCES, GamePresentation, GameStatus, GameTile, soleilDe, type Joueurs } from './gamePresentation'
+import { AMBIANCES, GamePresentation, GameStatus, GameTile, placeNette, soleilDe, type Joueurs } from './gamePresentation'
+import { SeriePetite } from './serie'
 import { ListSuite, useListSuite } from './listNavigation'
 import { ChevronDown, Crown, Flag, Heart, Star, X } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, ROWS, type GameKind, type GridState } from '../lib/jeux'
 import { jouer } from '../lib/sons'
@@ -28,7 +29,8 @@ import { TeteCompagnon } from './teteCompagnon'
 import { enVue } from './demo'
 import { Repli } from './gestes'
 import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
-import { gainDeDuel, victoiresDuJour } from '../lib/gainDePartie'
+import { gainDeDuel, victoiresDAffilee, victoiresDuJour } from '../lib/gainDePartie'
+import { noterJeu, onSort } from '../lib/repriseJeu'
 
 // Jouer ensemble : Puissance 4 et morpion, avec un proche de la famille (le memory photos est retiré : Elisa, 21 déc.).
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
@@ -63,6 +65,9 @@ function statusLine(g: Game, members: Member[], me: string) {
 }
 
 // ───────── La page des jeux ─────────
+
+const DUELS = ['puissance4', 'morpion', 'bataille'] as const
+type DuelSeul = (typeof DUELS)[number]
 
 type Item = { t: 'g'; g: Game } | { t: 'p'; p: Partie }
 // (« Devine l'année », le téléphone dessiné et « Qui de nous ? » ont été retirés : leurs anciennes parties ne s'affichent
@@ -166,7 +171,7 @@ function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]
   )
 }
 
-export function JeuxPage({ onClose, start }: { onClose: () => void; start?: string }) {
+export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => void; start?: string; /** le jeu se rouvre tout seul (lib/repriseJeu.ts) : le quitter ramène à la liste des jeux, comme avant */ reprise?: boolean }) {
   const { state, run, api, reload, toast } = useHome()
   const [lancePanda, setLancePanda] = useState(false)
   const [fermeture, setFermeture] = useState<string | null>(null)
@@ -188,7 +193,8 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   }, [api, state.me.family_id, state.me.id, direct])
   const [porte, setPorte] = useState(start === 'porte')
   // seul contre le compagnon de la famille : Puissance 4, morpion ou bataille navale, sur ce téléphone
-  const [contreCompagnon, setContreCompagnon] = useState<'puissance4' | 'morpion' | 'bataille' | null>(null)
+  const [contreCompagnon, setContreCompagnon] = useState<DuelSeul | null>(() => DUELS.find((k) => start === `duel:${k}`) ?? null)
+  const duelRepris = useRef(reprise)
   const [combien, setCombien] = useState<Combien>('tous')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter(partieVisible).map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
     (b.t === 'g' ? b.g.updated_at : b.p.updated_at).localeCompare(a.t === 'g' ? a.g.updated_at : a.p.updated_at),
@@ -224,7 +230,19 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
   }
   const game = open ? state.games.find((g) => g.id === open) : null
   const partie = open ? state.parties.find((p) => p.id === open && partieVisible(p)) : null
-  const partieOuverteDepuisMaison = open === start && !!(game || partie)
+  const partieOuverteDepuisMaison = !reprise && open === start && !!(game || partie)
+  // le jeu ouvert est noté : si l'iPhone vide la mémoire pendant qu'on est ailleurs, il se rouvre (Elisa, 27 déc.)
+  const jeuOuvert = game?.id ?? partie?.id ?? direct?.id ?? (contreCompagnon ? `duel:${contreCompagnon}` : porte ? 'porte' : mot ? 'mot' : biscuits ? 'biscuits' : null)
+  const maison = state.family.id
+  useEffect(() => {
+    noterJeu(jeuOuvert ? { maison, moi: me.id, jeu: jeuOuvert } : null)
+    if (!jeuOuvert) return
+    const partir = () => { if (document.visibilityState === 'hidden') onSort() }
+    document.addEventListener('visibilitychange', partir)
+    return () => document.removeEventListener('visibilitychange', partir)
+  }, [jeuOuvert, maison, me.id])
+  // on quitte les jeux
+  useEffect(() => () => noterJeu(null), [])
   const quitterPartie = () => partieOuverteDepuisMaison ? onClose() : setOpen(null)
 
   const fermer = async (x: Item) => {
@@ -404,13 +422,13 @@ export function JeuxPage({ onClose, start }: { onClose: () => void; start?: stri
           {group('Dans la famille', famille)}
         </Page>
       )}
-      {game && <GameView key={game.id} game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
-      {partie && <PartieView key={partie.id} partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
+      {game && <GameView key={game.kind} game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
+      {partie && <PartieView key={partie.kind} partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
       {biscuits && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
       {porte && <PortePage onClose={() => setPorte(false)} />}
-      {(contreCompagnon === 'puissance4' || contreCompagnon === 'morpion') && <DuelCompagnon key={contreCompagnon} kind={contreCompagnon} onClose={() => setContreCompagnon(null)} />}
-      {contreCompagnon === 'bataille' && <BatailleCompagnon onClose={() => setContreCompagnon(null)} />}
+      {(contreCompagnon === 'puissance4' || contreCompagnon === 'morpion') && <DuelCompagnon key={contreCompagnon} kind={contreCompagnon} repris={duelRepris.current} onClose={() => { duelRepris.current = false; setContreCompagnon(null) }} />}
+      {contreCompagnon === 'bataille' && <BatailleCompagnon repris={duelRepris.current} onClose={() => { duelRepris.current = false; setContreCompagnon(null) }} />}
       {nouveau && (
         <NewGame
           kind={nouveau.k}
@@ -555,6 +573,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   const { members, me } = state
   const [busy, setBusy] = useState(false)
   const relance = useRef(false)
+  const [vide, setVide] = useState(false)
   const playing = [g.p1, g.p2].includes(me.id)
   const myTurn = g.status === 'en_cours' && g.turn === me.id
   const finiAuDebut = useRef(g.status === 'fini') // les confettis, seulement pour une victoire qu'on vient de vivre
@@ -562,11 +581,16 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   // quand on rouvre une partie finie
   const [carte, setCarte] = useState(g.status === 'fini')
   const partieVue = useRef(g.id)
-  useEffect(() => {
+  // la revanche se joue sur la même page : tout repart, avant que ça se voie (Elisa, 27 déc. : la page entière repartait, et
+  // l'écran de dessous apparaissait un instant)
+  useLayoutEffect(() => {
     if (partieVue.current === g.id) return
     partieVue.current = g.id
+    seen.current = g.updated_at
+    finiAuDebut.current = g.status === 'fini'
     setCarte(g.status === 'fini')
-  }, [g.id, g.status])
+    setSansAttendre(false)
+  }, [g.id, g.status, g.updated_at])
   const p1 = members.find((m) => m.id === g.p1)
   const p2 = members.find((m) => m.id === g.p2)
   const autre = g.p1 === me.id ? g.p2 : g.p1
@@ -614,10 +638,13 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
       const id = await api.startGame(state.family.id, other, g.kind)
       inviterDansSalle(api, state.family.id, me.id, [other], id, GAMES[g.kind].name)
       await reload()
+      setVide(true)
+      await placeNette()
       onOpen(id)
     } catch (e) {
       toast(errorText(e), 'err')
     } finally {
+      setVide(false)
       relance.current = false
       setBusy(false)
     }
@@ -625,7 +652,9 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
 
   // la partie finie, les pastilles comptent les victoires du jour entre nous (« Victoire » et « Tu as gagné ! » répétaient
   // la carte du bas)
-  const score = victoiresDuJour(state.games.map((x) => ({ ...x, joueurs: [x.p1, x.p2] })), { ...g, joueurs: [g.p1, g.p2] })
+  const comptees = state.games.map((x) => ({ ...x, joueurs: [x.p1, x.p2] }))
+  const score = victoiresDuJour(comptees, { ...g, joueurs: [g.p1, g.p2] })
+  const suite = (x: string) => victoiresDAffilee(comptees, x, { ...g, joueurs: [g.p1, g.p2] })
   const avant = g.turn === g.p1 ? g.p2 : g.p1
   const ligne = g.status !== 'en_cours' ? '' : ligneDuPlateau(g.kind, { dernier: (g.state as GridState).last, aMoi: myTurn, joue: playing, nomTour: nameOf(members, g.turn, me.id), nomAvant: nameOf(members, avant, me.id) })
   const chip = (m: Member | undefined, side: 1 | 2) => {
@@ -646,6 +675,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
             {absent ? 'Pas en ligne' : fini ? `Score : ${score[m?.id ?? ''] ?? 0}` : nomDuCamp(side)}
           </span>
         </span>
+        {g.status === 'en_cours' && m && !absent && <SeriePetite n={suite(m.id)} />}
         {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800] max-[350px]:hidden" fill="#FFD766" aria-hidden="true" />}
         {absent && m && <RelancerJoueur partie={g.id} nom={GAMES[g.kind].name} id={m.id} />}
       </div>
@@ -664,7 +694,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         }}><Flag size={18} strokeWidth={2.6} /></button>
       ) : null}</>}>
       <style>{JEUX_CSS}</style>
-      <GamePresentation kind={g.kind}>
+      <GamePresentation kind={g.kind} vide={vide}>
         <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} detail={ligne} active={myTurn} finished={g.status === 'fini'} extra={playing && !(g.status === 'fini' && carte) ? <ReactionsJeu session={g.id} /> : undefined} />
         <div className="game-players">
           {chip(p1, 1)}
@@ -691,7 +721,7 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         </div>
 
         {g.status === 'fini' && carte && (
-          <CarteFin {...finDeDuel(g, me.id, members, gainDeDuel(g, state.starLog))} revanche={playing ? { label: 'Revanche', onClick: () => void rematch(), disabled: busy } : undefined} reactions={<ReactionsJeu session={g.id} versLeHaut />} />
+          <CarteFin serie={suite(me.id)} {...finDeDuel(g, me.id, members, gainDeDuel(g, state.starLog))} revanche={playing ? { label: 'Revanche', onClick: () => void rematch(), disabled: busy } : undefined} reactions={<ReactionsJeu session={g.id} versLeHaut />} />
         )}
         {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
@@ -731,13 +761,19 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
         ))}
       </div>
       <div ref={plateau} className="relative rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #A08BF0, #7A5AE0)', border: '3px solid #111', boxShadow: '4px 5px 0 #111, inset 0 2px 0 rgba(255,255,255,0.35)' }}>
-        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+        <div className="p4-grille grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
           {st.g.map((v, i) => {
             const row = Math.floor(i / COLS)
             const col = i % COLS
             const win = st.line?.includes(i)
             const last = st.last === i
-            const style: CSSProperties = v
+            const trou: CSSProperties = {
+              // la case où le jeton va tomber s'éclaire à sa couleur ; la colonne visée, un peu
+              background: i === cible ? 'rgba(255,255,255,0.5)' : vise === col && canPlay ? 'rgba(255,255,255,0.2)' : 'rgba(40,20,110,0.35)',
+              boxShadow: i === cible ? `inset 0 0 0 2.5px ${color(side)}` : 'inset 0 3px 6px rgba(0,0,0,0.25)',
+              transition: 'background 0.12s ease',
+            }
+            const jeton: CSSProperties | undefined = v
               ? {
                   background: `radial-gradient(circle at 35% 30%, #fff8 0, transparent 38%), ${color(v)}`,
                   boxShadow: win ? undefined : 'inset 0 -3px 0 rgba(0,0,0,0.12)',
@@ -745,17 +781,14 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
                   transition: 'opacity 0.4s',
                   animation: [last ? 'p4tombe 0.45s cubic-bezier(.3,.6,.4,1)' : '', win ? 'jeubrille 1.4s ease-in-out infinite' : ''].filter(Boolean).join(', ') || undefined,
                   ['--de' as string]: `-${(row + 1) * 115}%`,
+                  ['--vers' as string]: `${(ROWS - row) * 115}%`,
                 }
-              : {
-                  // la case où le jeton va tomber s'éclaire à sa couleur ; la colonne visée, un peu
-                  background: i === cible ? 'rgba(255,255,255,0.5)' : vise === col && canPlay ? 'rgba(255,255,255,0.2)' : 'rgba(40,20,110,0.35)',
-                  boxShadow: i === cible ? `inset 0 0 0 2.5px ${color(side)}` : 'inset 0 3px 6px rgba(0,0,0,0.25)',
-                  transition: 'background 0.12s ease',
-                }
+              : undefined
             // le dernier jeton posé garde un anneau blanc ; chaque camp a son signe (pas seulement sa couleur)
             return (
-              <span key={i} className={`grid aspect-square place-items-center rounded-full ${last && !st.line ? 'p4-dernier' : ''}`} style={style}>
-                {v ? <SigneJeton cote={v as 1 | 2} /> : null}
+              // (la case est derrière le jeton : à la revanche, les jetons tombent du plateau, qui ne bouge pas)
+              <span key={i} className="grid aspect-square rounded-full" style={trou}>
+                {v ? <span className={`p4-jeton grid h-full w-full place-items-center rounded-full ${last && !st.line ? 'p4-dernier' : ''}`} style={jeton}><SigneJeton cote={v as 1 | 2} /></span> : null}
               </span>
             )
           })}
@@ -809,10 +842,10 @@ export function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 
             onClick={() => onPlay(i)}
             aria-label={v ? (v === 1 ? 'Cœur' : 'Étoile') : `Case ${i + 1}`}
             className="presse flex aspect-square items-center justify-center rounded-[18px] disabled:cursor-default"
-            style={{ background: win ? 'linear-gradient(150deg, #FFF3C4, #FFE08A)' : '#FFF8EC', boxShadow: win ? '0 0 0 3px #fff, 0 0 18px rgba(255,255,255,0.9)' : 'inset 0 -3px 0 rgba(0,0,0,0.06)', transition: 'background 0.4s' }}
+            style={{ backgroundColor: '#FFF8EC', backgroundImage: win ? 'linear-gradient(150deg, #FFF3C4, #FFE08A)' : undefined, boxShadow: win ? '0 0 0 3px #fff, 0 0 18px rgba(255,255,255,0.9)' : 'inset 0 -3px 0 rgba(0,0,0,0.06)', transition: 'background 0.4s' }}
           >
             {v !== 0 && (
-              <span className="block" style={{ animation: win ? 'jeugagne 1.3s ease-in-out infinite' : st.last === i ? 'jeupop 0.35s ease-out' : undefined, opacity: st.line && !win ? 0.38 : 1, transition: 'opacity 0.4s' }}>
+              <span className="morpion-signe block" style={{ animation: win ? 'jeugagne 1.3s ease-in-out infinite' : st.last === i ? 'jeupop 0.35s ease-out' : undefined, opacity: st.line && !win ? 0.38 : 1, transition: 'opacity 0.4s' }}>
                 {v === 1 ? <Heart size={54} fill={P1} color="#E8695A" strokeWidth={1.5} /> : <Star size={56} fill={P2} color="#E6A800" strokeWidth={1.5} />}
               </span>
             )}

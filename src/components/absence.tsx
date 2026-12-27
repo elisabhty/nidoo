@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { duNouveau, marquesDe, recus, type Marques, type Ou, type Recu } from '../lib/absence'
 import { select, tap } from '../lib/haptic'
+import { AUTRE_CHOSE } from '../lib/repriseJeu'
 import { autorisationNotifications, demanderNotifications, useNotifications } from '../lib/notifications'
 import type { FamilyState } from '../lib/types'
 import { Ago } from '../lib/util'
@@ -124,6 +125,7 @@ export function useAbsence(state: FamilyState | null, { pret, libre, filVu }: { 
     /** une notification ou un widget ouvre l'appli : il passe devant */
     pourAutreChose: useCallback(() => {
       lien.current = Date.now()
+      window.dispatchEvent(new Event(AUTRE_CHOSE))
       setDepuis((d) => {
         if (d) remis.current = true
         return null

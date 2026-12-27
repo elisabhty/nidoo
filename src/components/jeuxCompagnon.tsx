@@ -8,13 +8,15 @@ import { BN, flotte, PANDA, PARTIES, type BatailleState, type Secret } from '../
 import { jouer } from '../lib/sons'
 import { useHome } from '../lib/store'
 import type { Partie } from '../lib/types'
-import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
+import { GamePresentation, GameStatus, placeNette, soleilDe } from './gamePresentation'
 import { ConsigneDuel, JEUX_CSS, Morpion, nomDuCamp, Puissance4, SigneCamp } from './jeux'
 import { aFlot, Bataille, PARTIES_CSS } from './parties'
 import { TeteCompagnon } from './teteCompagnon'
 import { CarteFin } from './carteFin'
+import { SeriePetite } from './serie'
 import { bandeauBataille, ligneDuPlateau } from '../lib/tourDeJeu'
 import { Avatar, Confettis, Page } from './ui'
+import { duelGarde, garderDuel } from '../lib/repriseJeu'
 
 // Jouer seul contre le compagnon de la famille (Elisa, 21 déc. : « Puissance 4, morpion, bataille navale peuvent se
 // jouer avec Mochi également, et c'est pas Mochi mais l'animal de compagnie choisi, avec sa tête »). La partie se joue
@@ -28,7 +30,7 @@ const P2 = '#FFC93C'
 const REFLEXION = [650, 1150] as const
 const attente = () => REFLEXION[0] + Math.random() * (REFLEXION[1] - REFLEXION[0])
 
-function Joueur({ moi, cote, actif, fini, gagne, ligne, signe }: { moi: boolean; cote: 1 | 2; actif: boolean; fini: boolean; gagne: boolean; ligne: string; signe?: boolean }) {
+function Joueur({ moi, cote, actif, fini, gagne, ligne, signe, suite = 0 }: { suite?: number; moi: boolean; cote: 1 | 2; actif: boolean; fini: boolean; gagne: boolean; ligne: string; signe?: boolean }) {
   const { state } = useHome()
   const c = compagnonJeu()
   return (
@@ -41,6 +43,7 @@ function Joueur({ moi, cote, actif, fini, gagne, ligne, signe }: { moi: boolean;
           {ligne}
         </span>
       </span>
+      {!fini && <SeriePetite n={suite} />}
       {gagne && <Crown size={18} strokeWidth={2.4} className="shrink-0 text-[#E6A800] max-[350px]:hidden" fill="#FFD766" aria-hidden="true" />}
     </div>
   )
@@ -51,15 +54,25 @@ const NOTE_COMPAGNON = 'Contre un proche, gagner rapporte 2 étoiles.'
 
 // ───────── Puissance 4 et morpion ─────────
 
-export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion'; onClose: () => void }) {
+/** les victoires d'affilée : moi, le compagnon (une égalité remet tout à zéro) */
+type Suite = [number, number]
+const apres = (s: Suite, w: 1 | 2 | 0): Suite => [w === 1 ? s[0] + 1 : 0, w === 2 ? s[1] + 1 : 0]
+
+type DuelGarde = { suite: Suite; manche: number; st: GridState; trait: Side; fin: Side | 0 | null; victoires: [number, number] }
+
+export function DuelCompagnon({ kind, onClose, repris = false }: { kind: 'puissance4' | 'morpion'; onClose: () => void; /** l'appli est repartie de zéro : la partie reprend où elle en était (lib/repriseJeu.ts) */ repris?: boolean }) {
+  const [garde] = useState(() => (repris ? duelGarde<DuelGarde>(kind) : null))
   const { state } = useHome()
   const c = compagnonJeu()
   // à chaque revanche, celui qui commence change (on commence la première)
-  const [manche, setManche] = useState(0)
-  const [st, setSt] = useState<GridState>(() => newState(kind) as GridState)
-  const [trait, setTrait] = useState<Side>(1)
-  const [fin, setFin] = useState<Side | 0 | null>(null)
-  const [victoires, setVictoires] = useState<[number, number]>([0, 0])
+  const [manche, setManche] = useState(garde?.manche ?? 0)
+  const [st, setSt] = useState<GridState>(() => garde?.st ?? (newState(kind) as GridState))
+  const [trait, setTrait] = useState<Side>(garde?.trait ?? 1)
+  const [fin, setFin] = useState<Side | 0 | null>(garde?.fin ?? null)
+  const [victoires, setVictoires] = useState<[number, number]>(garde?.victoires ?? [0, 0])
+  const [suite, setSuite] = useState<Suite>(garde?.suite ?? [0, 0])
+  const [vide, setVide] = useState(false)
+  useEffect(() => garderDuel(kind, { suite, manche, st, trait, fin, victoires } satisfies DuelGarde), [kind, suite, manche, st, trait, fin, victoires])
   const enCours = fin === null
   // la carte de fin (carteFin.tsx), juste après le dernier coup, le temps de voir l'alignement
   const [carte, setCarte] = useState(false)
@@ -81,6 +94,7 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
     if (r.next === 'end') {
       const w = r.winner
       setFin(w)
+      setSuite((s) => apres(s, w ?? 0))
       if (w) setVictoires((v) => (w === 1 ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]))
       if (w === 1) { success(); jouer('etoiles') }
       else jouer('geste-mot', 0.5)
@@ -101,8 +115,13 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
     tap()
     coup(1, m)
   }
-  const revanche = () => {
+  const revanche = async () => {
+    if (vide) return
     select()
+    setVide(true)
+    await placeNette()
+    setVide(false)
+    setCarte(false)
     const n = manche + 1
     setManche(n)
     setSt(newState(kind) as GridState)
@@ -117,11 +136,11 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
   return (
     <Page title={GAMES[kind].name} back="Jeux" onClose={onClose} compact jeu soleil={soleilDe(kind)}>
       <style>{JEUX_CSS}</style>
-      <GamePresentation kind={kind}>
+      <GamePresentation kind={kind} vide={vide}>
         <GameStatus art={GAMES[kind].art} status={statut} detail={coupDAvant} active={aMoi} finished={fin !== null} />
         <div className="game-players">
-          <Joueur moi cote={1} actif={enCours && trait === 1} fini={fin !== null} gagne={fin === 1} ligne={ligne(1)} signe />
-          <Joueur moi={false} cote={2} actif={enCours && trait === 2} fini={fin !== null} gagne={fin === 2} ligne={ligne(2)} signe />
+          <Joueur moi cote={1} actif={enCours && trait === 1} fini={fin !== null} gagne={fin === 1} ligne={ligne(1)} suite={suite[0]} signe />
+          <Joueur moi={false} cote={2} actif={enCours && trait === 2} fini={fin !== null} gagne={fin === 2} ligne={ligne(2)} suite={suite[1]} signe />
         </div>
         {fin === 1 && <Confettis />}
         <div className="game-table relative">
@@ -136,7 +155,8 @@ export function DuelCompagnon({ kind, onClose }: { kind: 'puissance4' | 'morpion
             titre={fin === 1 ? 'Bravo, gagné !' : fin === 2 ? `${c.nom} a gagné !` : 'Égalité !'}
             texte={fin === 1 ? `${kind === 'puissance4' ? 'Quatre jetons' : 'Trois symboles'} alignés.` : fin === 2 ? `${kind === 'puissance4' ? 'Quatre jetons' : 'Trois symboles'} alignés. Bien joué quand même !` : kind === 'puissance4' ? 'La grille est pleine, sans quatre jetons alignés.' : 'Toutes les cases sont prises, sans alignement.'}
             note={fin === 1 ? NOTE_COMPAGNON : undefined}
-            revanche={{ label: 'Revanche', onClick: revanche }}
+            serie={suite[0]}
+            revanche={{ label: 'Revanche', onClick: () => void revanche() }}
           />
         )}
       </GamePresentation>
@@ -174,21 +194,33 @@ function tirer(plateau: number[], coules: number[][], fl: number[][], c: number)
   return { b, s, r, gagne: s.length === fl.length }
 }
 
-export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
+type BatailleGardee = { suite: Suite; s: BatailleState; mienne: number[][]; sienne: number[][]; trait: string; gagnant: string | null; victoires: [number, number] }
+
+export function BatailleCompagnon({ onClose, repris = false }: { onClose: () => void; repris?: boolean }) {
+  const [garde] = useState(() => (repris ? duelGarde<BatailleGardee>('bataille') : null))
   const { state } = useHome()
   const me = state.me
   const c = compagnonJeu()
   const debut = () => ({ phase: 'placement', pret: [false, true], b1: vide(), b2: vide(), s1: [], s2: [] }) as BatailleState
-  const [s, setS] = useState<BatailleState>(debut)
-  const [mienne, setMienne] = useState<number[][]>(() => flotte())
-  const sienne = useRef<number[][]>(flotte())
-  const [trait, setTrait] = useState<string>(me.id)
-  const [gagnant, setGagnant] = useState<string | null>(null)
+  const [s, setS] = useState<BatailleState>(() => garde?.s ?? debut())
+  const [mienne, setMienne] = useState<number[][]>(() => garde?.mienne ?? flotte())
+  const sienne = useRef<number[][]>(garde?.sienne ?? flotte())
+  const [trait, setTrait] = useState<string>(garde?.trait ?? me.id)
+  const [gagnant, setGagnant] = useState<string | null>(garde?.gagnant ?? null)
   // les parties d'affilée, comme au Puissance 4
-  const [victoires, setVictoires] = useState<[number, number]>([0, 0])
+  const [victoires, setVictoires] = useState<[number, number]>(garde?.victoires ?? [0, 0])
   const [bulle, setBulle] = useState<string | null>(null)
   // le temps de voir où tombe mon tir, avant que le compagnon vise : pas de second tir
   const [occupe, setOccupe] = useState(false)
+  const [suite, setSuite] = useState<Suite>(garde?.suite ?? [0, 0])
+  const [part, setPart] = useState(false)
+  const finir = (qui: string) => {
+    setGagnant(qui)
+    setSuite((x) => apres(x, qui === me.id ? 1 : 2))
+    setVictoires((v) => (qui === me.id ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]))
+  }
+  // (mon tir est parti : c'est déjà à lui, même si l'appli s'arrête pendant qu'on regarde où il tombe)
+  useEffect(() => garderDuel('bataille', { suite, s, mienne, sienne: sienne.current, trait: occupe ? PANDA : trait, gagnant, victoires } satisfies BatailleGardee), [suite, s, mienne, trait, occupe, gagnant, victoires])
   const enCours = gagnant === null
   const [carte, setCarte] = useState(false)
   useEffect(() => {
@@ -224,8 +256,7 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
       const t = tirer(s.b2, s.s2, sienne.current, cell)
       setS((x) => ({ ...x, b2: t.b, s2: t.s, dernier: { c: cell, par: 1 } }))
       if (t.gagne) {
-        setGagnant(me.id)
-        setVictoires((v) => [v[0] + 1, v[1]])
+        finir(me.id)
         success()
         jouer('etoiles')
       } else {
@@ -246,17 +277,19 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
       if (t.r === 'coule') { jouer('geste-courage', 0.6); dire(`${c.nom} a coulé un bateau !`) }
       else if (t.r === 'touche') { jouer('geste-coeur', 0.5); dire(`${c.nom} a touché !`) }
       else { jouer('arrosage', 0.4); dire('Dans l’eau !') }
-      if (t.gagne) {
-        setGagnant(PANDA)
-        setVictoires((v) => [v[0], v[1] + 1])
-      }
+      if (t.gagne) finir(PANDA)
       else window.setTimeout(() => setTrait(me.id), 1100)
     }, attente() + 300)
     return () => window.clearTimeout(t1)
   }, [trait, enCours, s.phase]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const rejouer = () => {
+  const rejouer = async () => {
+    if (part) return
     select()
+    setPart(true)
+    await placeNette()
+    setPart(false)
+    setCarte(false)
     setS(debut())
     setMienne(flotte())
     sienne.current = flotte()
@@ -269,14 +302,14 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
   return (
     <Page title={PARTIES.bataille.name} back="Jeux" onClose={onClose} compact jeu soleil={soleilDe('bataille')}>
       <style>{PARTIES_CSS}</style>
-      <GamePresentation kind="bataille">
+      <GamePresentation kind="bataille" vide={part}>
         <GameStatus art={PARTIES.bataille.art} status={statut} active={enCours && (s.phase === 'placement' || trait === me.id)} finished={fini} />
         <div className="game-players">
-          <Joueur moi cote={1} actif={enCours && s.phase === 'tirs' && trait === me.id} fini={fini} gagne={gagnant === me.id} ligne={fini ? `Score : ${victoires[0]}` : aFlot(s.s1.length)} />
-          <Joueur moi={false} cote={2} actif={enCours && s.phase === 'tirs' && trait === PANDA} fini={fini} gagne={gagnant === PANDA} ligne={fini ? `Score : ${victoires[1]}` : s.phase === 'placement' ? 'Prêt' : aFlot(s.s2.length)} />
+          <Joueur moi cote={1} actif={enCours && s.phase === 'tirs' && trait === me.id} fini={fini} gagne={gagnant === me.id} ligne={fini ? `Score : ${victoires[0]}` : aFlot(s.s1.length)} suite={suite[0]} />
+          <Joueur moi={false} cote={2} actif={enCours && s.phase === 'tirs' && trait === PANDA} fini={fini} gagne={gagnant === PANDA} ligne={fini ? `Score : ${victoires[1]}` : s.phase === 'placement' ? 'Prêt' : aFlot(s.s2.length)} suite={suite[1]} />
         </div>
         {gagnant === me.id && <Confettis />}
-        <div className="game-table">
+        <div className="game-table" data-neuf={victoires[0] + victoires[1] > 0 || undefined}>
           <Bataille p={p} sec={sec} me={me.id} members={state.members} busy={occupe} act={act} dire={dire} annonce={bulle} />
         </div>
         {fini && carte && (
@@ -285,7 +318,8 @@ export function BatailleCompagnon({ onClose }: { onClose: () => void }) {
             titre={gagnant === me.id ? 'Bravo, gagné !' : `${c.nom} a gagné !`}
             texte={gagnant === me.id ? `Toute la flotte ${elideDe(c.nom)} est au fond !` : 'Tes 4 bateaux sont au fond. Bien joué quand même !'}
             note={gagnant === me.id ? NOTE_COMPAGNON : undefined}
-            revanche={{ label: 'Revanche', onClick: rejouer }}
+            serie={suite[0]}
+            revanche={{ label: 'Revanche', onClick: () => void rejouer() }}
           />
         )}
       </GamePresentation>
