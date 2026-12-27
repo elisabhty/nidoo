@@ -21,6 +21,7 @@ import { jourDit } from '../lib/partages'
 import { errorText } from '../lib/util'
 import { ActionModifier } from './ActionModifier'
 import { ChampNumero } from './appeler'
+import { BoutonContacts, CHAMP, ETIQUETTE, repertoire } from './choisirContact'
 import { ChoixAcces } from './choixAcces'
 import { Repli } from './gestes'
 import { Avatar, Btn, confirmer, Etage, Sheet } from './ui'
@@ -203,13 +204,16 @@ function AutreContact({ depart, onFini, onRetirer, onClose }: { depart: { nom: s
   const [numero, setNumero] = useState(depart?.numero ?? '')
   const id = useId()
   const bon = numeroCanonique(numero)
+  const champ = useRef<HTMLInputElement>(null)
+  const annuaire = depart ? null : repertoire()
   return (
     <Sheet title={depart ? depart.nom : 'Un autre contact'} onClose={onClose} footer={
       <Btn manque={!nom.trim() ? 'son prénom' : !bon || !numeroValable(numero) ? 'son numéro' : null} onClick={() => (tap(), onFini({ nom: nom.trim().slice(0, 40), numero: bon! }))}>{depart ? 'Valider' : 'Ajouter'}</Btn>
     }>
-      <label htmlFor={id} className="mb-1.5 block px-1 text-sous font-bold">Son prénom</label>
-      <input id={id} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} autoComplete="off" enterKeyHint="next" placeholder="Nounou, Papi Jean…" className="mb-4 h-[54px] w-full rounded-[18px] bg-carte px-4 text-[16px] font-semibold shadow-[inset_0_0_0_1px_var(--color-trait)] outline-hidden placeholder:font-medium placeholder:text-pale focus:shadow-[inset_0_0_0_1.5px_var(--color-teinte)]" />
-      <ChampNumero valeur={numero} onChange={setNumero} label="Son numéro" />
+      {annuaire && <BoutonContacts ouvrir={annuaire} className="mb-5 mt-1" onChoix={(n, tel) => { success(); if (n) setNom(n.slice(0, 40)); setNumero(numeroCanonique(tel) ?? ''); if (!tel) window.setTimeout(() => champ.current?.focus(), 60) }} />}
+      <label htmlFor={id} className={ETIQUETTE}>Son prénom</label>
+      <input id={id} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} autoComplete="off" enterKeyHint="next" placeholder="Nounou, Papi Jean…" className={`mb-4 ${CHAMP}`} />
+      <ChampNumero valeur={numero} onChange={setNumero} label="Son numéro" inputRef={champ} />
       <p className="mt-2.5 px-1 text-note leading-snug text-brume">Pas besoin d’avoir Nidoo. Son numéro se voit seulement sur cette fiche.</p>
       {depart && <button type="button" onClick={() => (select(), onRetirer())} className="presse mx-auto mt-3 flex min-h-11 items-center rounded-full px-4 text-sous font-semibold text-rouge">Retirer de la fiche</button>}
     </Sheet>

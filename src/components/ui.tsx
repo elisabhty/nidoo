@@ -711,7 +711,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       const y = ancienne.querySelector('.nidoo-sheet-scroll')?.scrollTop ?? 0
       ancienne.getAnimations?.().forEach((a) => a.cancel())
       ancienne.setAttribute('inert', '')
-      ancienne.className = `${ancienne.className.replace(/\b(relative|anim-monte|feuille-relais|feuille-recule)\b/g, '')} feuille-ancienne`
+      ancienne.className = `${ancienne.className.replace(/\b(relative|anim-monte|feuille-relais)\b/g, '')} feuille-ancienne`
       ancienne.style.cssText += `;height:${relais.hauteur}px;transform:none;transition:none`
       p.appendChild(ancienne)
       const z = ancienne.querySelector('.nidoo-sheet-scroll')
@@ -749,17 +749,6 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       return () => { liberer(); focus() }
     }
   }, [cachee])
-  // ouverte par-dessus une autre (« Choisir une icône » sur « Nouvel événement ») : celle de dessous recule un peu,
-  // comme dans iOS, et revient quand on referme (la relecture du 6 déc.)
-  useEffect(() => {
-    const ici = root.current
-    const c = cadre.current
-    if (!ici || !c) return
-    const dessous = [...c.children].filter((el) => el !== ici && el.getAttribute('role') === 'dialog').pop()?.querySelector<HTMLElement>(':scope > .ios-sheet')
-    if (!dessous) return
-    dessous.classList.add('feuille-recule')
-    return () => dessous.classList.remove('feuille-recule')
-  }, [])
   // en partant, la feuille redescend et le voile s'efface (voir laisserFantome) ; pas si elle est déjà redescendue
   const ne = useRef(performance.now())
   const dejaPartie = useRef(ferme)

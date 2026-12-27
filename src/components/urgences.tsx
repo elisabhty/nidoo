@@ -4,7 +4,7 @@
 // (le message et ma position déjà écrits, rien ne part tout seul) ; les secours, le 112 en tête ; ma position (l'adresse
 // entière, à dire aux secours, à copier ou à partager) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
-import { BookOpen, BookUser, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adresseExacte, coordonnees, type AdresseExacte } from '../lib/adresseExacte'
@@ -18,8 +18,8 @@ import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
 import { secoursDe, DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
-import { pont } from '../lib/pont'
 import { AllergiesUrgence } from './allergies'
+import { BoutonContacts, CHAMP, CHOIX, ETIQUETTE, repertoire } from './choisirContact'
 import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
@@ -248,34 +248,6 @@ function ListeNumeros({ liste, sms }: { liste: readonly Urgence[]; sms?: string 
 /** Le contact qu'on ajoute (c : null) ou qu'on modifie, et sa place dans la liste. */
 type Fiche = { c: ContactUrgence | null; rang: number }
 
-/** Le répertoire du téléphone : dans l'appli iPhone, la fiche Contacts d'Apple (NidooPlugin.swift : rien à autoriser) ;
- *  sur le web, là où le navigateur sait l'ouvrir (Contact Picker : Chrome sur Android). Dans les deux cas, on ne reçoit
- *  que la personne et le numéro choisis. Ailleurs (Safari), le bouton n'apparaît pas. null : refermé sans choisir. */
-type Choisi = { nom: string; numero: string | null } | null
-type ContactPicker = { select: (proprietes: string[], options?: { multiple?: boolean }) => Promise<{ name?: string[]; tel?: string[] }[]> }
-export function repertoire(): (() => Promise<Choisi>) | null {
-  const iphone = pont
-  if (iphone) {
-    return async () => {
-      const r = await iphone.choisirContact()
-      return r.annule ? null : { nom: r.nom ?? '', numero: r.numero || null }
-    }
-  }
-  if (typeof navigator === 'undefined') return null
-  const web = (navigator as Navigator & { contacts?: Partial<ContactPicker> }).contacts
-  if (!web || typeof web.select !== 'function') return null
-  const picker = web as ContactPicker
-  return async () => {
-    const [p] = await picker.select(['name', 'tel'], { multiple: false })
-    return p ? { nom: p.name?.[0] ?? '', numero: p.tel?.[0] ?? null } : null
-  }
-}
-
-const CHAMP = 'h-[52px] w-full rounded-[14px] border border-[#E3DFEB] bg-carte px-4 text-corps text-encre outline-hidden placeholder:text-brume focus:border-teinte focus:ring-2 focus:ring-teinte/15'
-const ETIQUETTE = 'mb-1.5 block px-1 text-corps font-semibold text-encre'
-/** Les deux façons de ne rien retaper (la famille, le répertoire) : la ligne lilas de l'interface d'Elisa. */
-const CHOIX = 'presse flex min-h-[56px] w-full items-center gap-3 rounded-[16px] bg-teinte-doux px-4 text-left text-teinte-fonce'
-
 /** Ajouter ou modifier un contact d'urgence (Elisa, 3 déc., d'après l'interface qu'elle a envoyée) : d'abord un membre
  *  de la famille, sans rien retaper s'il a donné son numéro ; sinon à la main : son nom, son lien avec moi
  *  (facultatif), son téléphone (+33 devant) et s'il est le contact principal, dit en clair. Le premier contact l'est
@@ -316,18 +288,6 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
     setFamille(false)
     if (!tel) window.setTimeout(() => champNumero.current?.focus(), 60)
   }
-  const depuisRepertoire = async () => {
-    if (!annuaire) return
-    tap()
-    try {
-      const p = await annuaire()
-      // (le numéro réduit à ses chiffres et au + : un répertoire y glisse parfois des espaces ou des marques invisibles)
-      if (p) choisir(p.nom.trim() || nom, p.numero?.replace(/[^\d+]/g, '') || null)
-    } catch {
-      /* refermé sans choisir, ou pas de répertoire ici */
-    }
-  }
-
   // ce que dit « Contact principal » : à quoi il sert, et ce que le changer va faire
   const enPlace = contacts[0] && contacts[0].id !== contact?.id ? contacts[0] : null
   const suivant = contact && fiche.rang === 0 ? contacts[1] ?? null : null
@@ -387,11 +347,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
             </div>
           )}
           {annuaire && (
-            <button type="button" onClick={() => void depuisRepertoire()} className={`${CHOIX} ${proches.length ? 'mt-2' : ''}`}>
-              <BookUser size={21} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-corps font-semibold">Choisir dans mes contacts</span>
-              <ChevronRight size={19} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
-            </button>
+            <BoutonContacts ouvrir={annuaire} onChoix={(n, tel) => choisir(n || nom, tel)} className={proches.length ? 'mt-2' : ''} />
           )}
           <div className="my-5 flex items-center gap-3 text-note text-brume" aria-hidden="true">
             <span className="h-px flex-1 bg-trait" />
