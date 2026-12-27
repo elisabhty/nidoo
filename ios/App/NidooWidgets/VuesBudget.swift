@@ -140,7 +140,7 @@ struct MotsBudget {
     func prix(_ c: Int, rond: Bool = true) -> String { BudgetRegles.prix(c, rond: rond, devise: devise, langue: Langue.code) }
 
     /// À côté d'une image : « 116 350 F » (« F CFA » n'y tient pas), comme sur la page.
-    func court(_ c: Int) -> String { prix(c).replacingOccurrences(of: "F\u{00A0}CFA", with: "F") }
+    func court(_ c: Int) -> String { prix(c).replacingOccurrences(of: "F\u{00A0}CFA", with: "F").replacingOccurrences(of: "F CFA", with: "F") }
 
     enum Place { case court, petit, long }
 
@@ -643,7 +643,7 @@ struct VueBudget: View {
                         Art(BudgetRegles.poste(p.k).image).frame(width: 24 * u, height: 24 * u)
                         Text(verbatim: mots.court(p.t)).font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre)
                         // (une ou deux : il y a la place de dire laquelle)
-                        if parts.count < 3 { Text(BudgetRegles.poste(p.k).nom).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume) }
+                        if v.parts.count < 3 { Text(BudgetRegles.poste(p.k).nom).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -670,17 +670,17 @@ struct VueBudget: View {
     /// Un autre budget, en petite carte : le toucher le fait monter.
     private func basse(_ v: VuBudget, trois: Bool, _ u: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: (trois ? 5 : 8) * u) {
-                Art(v.image).frame(width: (trois ? 28 : 32) * u, height: (trois ? 28 : 32) * u)
+            HStack(spacing: (trois ? 4 : 8) * u) {
+                Art(v.image).frame(width: (trois ? 25 : 32) * u, height: (trois ? 25 : 32) * u)
                 nom(v, (trois ? 11 : 13) * u).multilineTextAlignment(.leading)
             }
             .frame(height: 32 * u)
             Spacer(minLength: 0)
             nombre(v, 21 * u)
             suite(v, .court, 11 * u)
-            if v.donne != nil { Barre(v: v, haut: 5.5 * u).padding(.top, 5 * u) }
+            if v.donne != nil { Barre(v: v, haut: 5.5 * u).padding(.top, 5 * u).padding(.trailing, (trois ? 3 : 0) * u) }
         }
-        .padding(.horizontal, (trois ? 9 : 12) * u).padding(.top, 8 * u).padding(.bottom, 10 * u)
+        .padding(.leading, (trois ? 9 : 12) * u).padding(.trailing, (trois ? 6 : 12) * u).padding(.top, 8 * u).padding(.bottom, 10 * u)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .modifier(Carte(rayon: 18 * u))
     }
