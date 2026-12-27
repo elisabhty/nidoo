@@ -10,11 +10,10 @@ import { ChoixAcces } from './choixAcces'
 import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
 import { conflitsAgenda } from '../lib/conflitsAgenda'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { attentionsEnAttente, joignables } from '../lib/attentions'
+import { attentionsEnAttente } from '../lib/attentions'
 import { sujet } from '../lib/deuxMots'
 import { rebond } from '../lib/rebond'
-import { MOODS, THOUGHTS } from '../lib/data'
-import { humeurDite } from '../lib/humeurDite'
+import { MOODS } from '../lib/data'
 import { Smiley } from './Smiley'
 import { confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
@@ -44,7 +43,7 @@ import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { AVerifier } from '../lib/evenementLu'
-import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, Thought, ThoughtKind } from '../lib/types'
+import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, Thought } from '../lib/types'
 import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
@@ -70,7 +69,7 @@ import { PreparationEvenement } from './preparatifsEvenement'
 import { ideesPreparatifs } from '../lib/preparatifs'
 import { dernierPareil, lirePhrase, memeEvenement, phraseComprise, type Phrase } from '../lib/phrase'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
-import { longueurDuMot, MOT_MAX, motPropre } from '../lib/petitMot'
+import { longueurDuMot, MOT_MAX } from '../lib/petitMot'
 import { prochaineScene, sceneDe } from '../lib/scenesRegles'
 import { IncomingDrawing, markDrawingsSeen, useUnseenDrawings } from './drawing'
 import { DrawSheet } from './planche'
@@ -750,122 +749,6 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           />
           <Btn className="mt-3" onClick={send} disabled={busy || !body.trim()}>
             {busy ? 'Envoi…' : 'Envoyer à la famille'}
-          </Btn>
-        </>
-      )}
-    </Sheet>
-  )
-}
-
-// ───────── On pense à toi ─────────
-
-const thoughtDrafts = new Map<string, {target?: string; kind: ThoughtKind; message: string}>()
-
-export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member }) {
-  const { state, run } = useHome()
-  const others = joignables(state.members, state.me.id)
-  const draftKey = `${state.family.id}:${state.me.id}:${to?.id ?? 'libre'}`
-  const draft = thoughtDrafts.get(draftKey)
-  const [target, setTarget] = useState<Member | undefined>(to ?? others.find(m => m.id === draft?.target) ?? (others.length === 1 ? others[0] : undefined))
-  const [kind, setKind] = useState<ThoughtKind>(draft?.kind ?? 'coeur')
-  const [message, setMessage] = useState(draft?.message ?? '')
-  const [busy, setBusy] = useState(false)
-  const [sent, setSent] = useState<{ k: ThoughtKind; n: number } | null>(null)
-  const art = message.trim() ? 'geste-mot' : `geste-${kind}`
-
-  useEffect(() => {if(!sent) thoughtDrafts.set(draftKey,{target:target?.id,kind,message})}, [draftKey,target?.id,kind,message,sent])
-  const send = async () => {
-    if (!target || busy) return
-    setBusy(true)
-    const k: ThoughtKind = message.trim() ? 'mot' : kind
-    const n = prochaineScene(state.thoughts, state.me.id, target.id, k, message.trim())
-    const ok = await run((api) => api.sendThought(state.family.id, state.me.id, target.id, k, message, n))
-    setBusy(false)
-    if (ok) {
-      success()
-      thoughtDrafts.delete(draftKey)
-      setSent({ k, n })
-    }
-  }
-  // ils sont prêts quand on touche « Envoyer »
-  useEffect(() => { if (target) prechaufferScene(state.me, target) }, [target?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (sent && target) {
-    return (
-      <>
-        <Envol art={art} />
-        <Sheet title="Envoyé" onClose={onClose}>
-          <div className="flex flex-col items-center pb-6 pt-3 text-center">
-            {/* ce qu'il verra */}
-            <CadreScene teinte={TEINTE_GESTE[sent.k]} className="rounded-feuille">{(large) => <SceneVivante large={large} s={{ ...sent, de: state.me, a: target, mot: message.trim() }} />}</CadreScene>
-            <p className="mt-4 font-rond text-titre2">{target.display_name} va le recevoir</p>
-            <p className="mt-1 text-sous text-brume">{sent.k === 'mot' ? 'Ton petit mot s’affiche aussi dans son widget.' : 'Sans un mot de plus, juste une présence.'}</p>
-          </div>
-          <Btn onClick={onClose}>C’est fait</Btn>
-        </Sheet>
-      </>
-    )
-  }
-
-  return (
-    <Sheet title="Faire signe" onClose={() => {if(!busy) onClose()}}>
-      {others.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sous text-brume">Invite d’abord un proche dans la maison pour lui envoyer une attention.</p>
-      ) : (
-        <>
-          <Rangee ecart={16} choisi={target?.id} className="rangee-persos -mx-5 px-5">
-            {others.map((m) => {
-              const on = target?.id === m.id
-              return (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    select()
-                    setTarget(m)
-                  }}
-                  aria-pressed={on}
-                  className="choix-perso presse flex w-[66px] shrink-0 flex-col items-center gap-2"
-                >
-                  <span className="rond-perso">
-                    <Avatar m={m} size={60} mood />
-                  </span>
-                  <span className={`prenom-2 text-legende ${on ? 'font-semibold text-encre' : 'text-brume'}`}>{m.display_name}</span>
-                </button>
-              )
-            })}
-          </Rangee>
-          <Etage ouvert={!!(target && isToday(target.mood_at) && humeurDite(target.mood))}>{target && isToday(target.mood_at) && humeurDite(target.mood) && (
-            <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-carte px-3.5 py-2.5 shadow-carte">
-              <Avatar m={target} size={42} mood />
-              <p className="min-w-0 flex-1 text-sous">
-                <span className="text-brume">Aujourd’hui, {target.display_name} {humeurDite(target.mood)!.debut} <span className="whitespace-nowrap font-semibold text-encre">{humeurDite(target.mood)!.mot}.</span></span>
-                {target.mood_note && <span className="block wrap-break-word text-note text-brume">« {target.mood_note} »</span>}
-                <span className="mt-0.5 block font-semibold">{humeurDite(target.mood)!.idee}</span>
-              </p>
-            </div>
-          )}</Etage>
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            {THOUGHTS.map((t) => {
-              const on = kind === t.key && !message.trim()
-              return (
-                <button
-                  key={t.key}
-                  onClick={() => {
-                    select()
-                    setKind(t.key)
-                  }}
-                  aria-pressed={on}
-                  className={`presse flex flex-col items-center gap-1.5 rounded-groupe px-1 pb-2.5 pt-3 ${on ? 'bg-teinte-doux ring-2 ring-teinte' : 'bg-carte'}`}
-                >
-                  <Art name={`geste-${t.key}`} size={50} />
-                  <span className={`text-center text-mini leading-tight ${on ? 'font-semibold text-teinte-fonce' : 'font-medium'}`}>{t.label}</span>
-                </button>
-              )
-            })}
-          </div>
-          <textarea enterKeyHint="done" aria-label="Ton petit mot" rows={3} className="champ mt-3 bg-carte! resize-none" placeholder="Ou glisse-lui un petit mot" maxLength={MOT_MAX} value={message} onChange={(e) => setMessage(motPropre(e.target.value))} />
-          <Btn className="mt-4" onClick={send} disabled={busy} manque={!target ? 'le proche à qui l’envoyer' : null}>
-            {busy ? 'Envoi…' : target ? `Envoyer à ${target.display_name}` : 'Choisis un proche'}
           </Btn>
         </>
       )}

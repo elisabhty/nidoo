@@ -993,8 +993,6 @@ la famille	the family	la familia	a família	la famiglia	die Familie
 Découvrir cette attention	Discover this gesture	Descubrir este detalle	Descobrir este carinho	Scopri questo pensiero	Diese Aufmerksamkeit entdecken
 Envoie-lui une carte toute prête	Send a ready-made card	Envíale una tarjeta ya lista	Envie um cartão prontinho	Mandagli una cartolina già pronta	Schick eine fertige Karte
 Partage une carte avec toute la famille	Share a card with the whole family	Comparte una tarjeta con toda la familia	Compartilhe um cartão com toda a família	Condividi una cartolina con tutta la famiglia	Teile eine Karte mit der ganzen Familie
-Essayer le mode simple ?	Try simple mode?	¿Probar el modo sencillo?	Testar o modo simples?	Provare la modalità semplice?	Einfachen Modus ausprobieren?
-L’essentiel en gros : les nouvelles, les photos, un bisou d’un toucher.	The essentials in large: news, photos, a kiss with one tap.	Lo esencial en grande: las noticias, las fotos, un beso con un toque.	O essencial em grande: as notícias, as fotos, um beijo com um toque.	L’essenziale in grande: le notizie, le foto, un bacio con un tocco.	Das Wichtigste in groß: Neuigkeiten, Fotos, ein Kuss mit einem Tipp.
 Essayer	Try	Probar	Testar	Prova	Ausprobieren
 Demain, c’est l’anniversaire {0}	Tomorrow is {0}’s birthday	Mañana es el cumpleaños de {0}	Amanhã é o aniversário de {0}	Domani è il compleanno di {0}	Morgen hat {0} Geburtstag
 Prépare une carte pour lui souhaiter son anniversaire.	Prepare a card to wish them a happy birthday.	Prepara una tarjeta para felicitarle el cumpleaños.	Prepare um cartão para dar os parabéns.	Prepara una cartolina per fare gli auguri.	Bereite eine Geburtstagskarte vor.
@@ -4113,13 +4111,8 @@ Ajoute une légende	Add a caption	Añade un pie de foto	Adicione uma legenda	Agg
 Envoyer une photo à la famille	Send a photo to the family	Enviar una foto a la familia	Enviar uma foto à família	Invia una foto alla famiglia	Foto an die Familie senden
 Ou écris juste un petit mot à toute la famille	Or just write a little note to the whole family	O escribe una notita a toda la familia	Ou só escreva um bilhetinho para toda a família	Oppure scrivi solo un bigliettino a tutta la famiglia	Oder schreib der ganzen Familie nur ein Zettelchen
 Envoyé	Sent	Enviado	Enviado	Inviato	Gesendet
-{0} va le recevoir	{0} will receive it	{0} lo recibirá	{0} vai receber	{0} lo riceverà	{0} bekommt es
-Sans un mot de plus, juste une présence.	Not one more word, just being there.	Sin una palabra más, solo una presencia.	Sem mais uma palavra, só uma presença.	Senza una parola in più, solo una presenza.	Ohne ein weiteres Wort, einfach da sein.
 Faire signe	Say hi	Dar señales	Dar um oi	Fai un cenno	Ein Zeichen geben
-Invite d’abord un proche dans la maison pour lui envoyer une attention.	First invite someone into the home to send them a sweet gesture.	Invita primero a alguien a la casa para enviarle un detalle.	Primeiro convide alguém para a casa para enviar um carinho.	Invita prima qualcuno in casa per mandargli un pensiero.	Lade zuerst jemanden ins Zuhause ein, um eine Aufmerksamkeit zu senden.
-Ou glisse-lui un petit mot	Or slip them a little note	O déjale una notita	Ou deixe um bilhetinho	Oppure lascia un bigliettino	Oder hinterlass ein Zettelchen
 Choisis un proche	Choose someone	Elige a alguien	Escolha alguém	Scegli qualcuno	Wähle jemanden
-le proche à qui l’envoyer	who to send it to	a quién enviarlo	para quem enviar	a chi inviarlo	an wen es geht
 Merci, {0}	Thank you, {0}	Gracias, {0}	Obrigado, {0}	Grazie, {0}	Danke, {0}
 Revoir plus tard	See again later	Verlo más tarde	Ver de novo depois	Rivedi più tardi	Später noch mal ansehen
 Les personnes concernées	The people concerned	Las personas implicadas	As pessoas envolvidas	Le persone interessate	Die beteiligten Personen
@@ -4651,16 +4644,8 @@ Le nouveau expirera dans 7 jours.	The new one will expire in 7 days.	El nuevo ca
 Personne n’entre sans l’accord d’un responsable.	No one enters without the approval of someone in charge.	Nadie entra sin el acuerdo de un responsable.	Ninguém entra sem a autorização de um responsável.	Nessuno entra senza il consenso di un responsabile.	Niemand kommt ohne Zustimmung einer verantwortlichen Person herein.
 Un responsable peut envoyer le lien ou le code et valider la demande.	Someone in charge can send the link or code and approve the request.	Un responsable puede enviar el enlace o el código y validar la solicitud.	Um responsável pode enviar o link ou o código e aprovar o pedido.	Un responsabile può inviare il link o il codice e approvare la richiesta.	Eine verantwortliche Person kann Link oder Code senden und die Anfrage bestätigen.
 Contacter {0}	Contact {0}	Contactar con {0}	Falar com {0}	Contatta {0}	{0} kontaktieren
-Texte agrandi inclus	Larger text included	Texto ampliado incluido	Texto ampliado incluído	Testo ingrandito incluso	Größerer Text inklusive
 Texte agrandi	Larger text	Texto ampliado	Texto ampliado	Testo ingrandito	Größerer Text
-En quittant ce mode, le texte reste agrandi	When you leave this mode, the text stays large	Al salir de este modo, el texto sigue ampliado	Ao sair deste modo, o texto continua ampliado	Uscendo da questa modalità, il testo resta ingrandito	Beim Verlassen dieses Modus bleibt der Text groß
-En quittant ce mode, le texte reprend sa taille	When you leave this mode, the text goes back to its size	Al salir de este modo, el texto recupera su tamaño	Ao sair deste modo, o texto volta ao tamanho	Uscendo da questa modalità, il testo riprende la sua dimensione	Beim Verlassen dieses Modus hat der Text wieder seine Größe
 Plus facile à lire	Easier to read	Más fácil de leer	Mais fácil de ler	Più facile da leggere	Leichter zu lesen
-reste agrandi	stays large	sigue ampliado	continua ampliado	resta ingrandito	bleibt groß
-reprend sa taille	goes back to its size	recupera su tamaño	volta ao tamanho	riprende la sua dimensione	hat wieder seine Größe
-Mode simplifié	Simplified mode	Modo sencillo	Modo simplificado	Modalità semplificata	Einfacher Modus
-L’essentiel, en grand	The essentials, in large	Lo esencial, en grande	O essencial, em grande	L’essenziale, in grande	Das Wichtigste in groß
-L’essentiel, en grand, sur l’accueil	The essentials, in large, on the home screen	Lo esencial, en grande, en el inicio	O essencial, em grande, no início	L’essenziale, in grande, nella home	Das Wichtigste in groß auf der Startseite
 Rien que pour toi	Just for you	Solo para ti	Só para você	Solo per te	Nur für dich
 Rappel de la question du jour	Question of the day reminder	Recordatorio de la pregunta del día	Lembrete da pergunta do dia	Promemoria della domanda del giorno	Erinnerung an die Frage des Tages
 Sons	Sounds	Sonidos	Sons	Suoni	Töne
@@ -4999,14 +4984,10 @@ Boutique	Store	Tienda	Loja	Negozio	Laden
 Faire un tour	Take a look around	Dar una vuelta	Dar uma volta	Fai un giro	Mal vorbeischauen
 Visiter	Visit	Visitar	Visitar	Visita	Besuchen
 Mon compte et réglages	My account and settings	Mi cuenta y ajustes	Minha conta e ajustes	Il mio account e impostazioni	Mein Konto und Einstellungen
-Ton humeur du jour	Your mood today	Tu ánimo de hoy	Seu humor de hoje	Il tuo umore di oggi	Deine Stimmung heute
-Voir les dates de la famille	See the family’s dates	Ver las fechas de la familia	Ver as datas da família	Vedi le date della famiglia	Termine der Familie ansehen
 Un câlin, un dessin ou une carte	A hug, a drawing or a card	Un abrazo, un dibujo o una tarjeta	Um abraço, um desenho ou um cartão	Un abbraccio, un disegno o una cartolina	Eine Umarmung, eine Zeichnung oder eine Karte
 Nos univers	Our worlds	Nuestros mundos	Nossos mundos	I nostri mondi	Unsere Welten
 Tous les jeux	All the games	Todos los juegos	Todos os jogos	Tutti i giochi	Alle Spiele
-Faire un bisou	Send a kiss	Dar un beso	Mandar um beijo	Manda un bacio	Kuss schicken
 Voir les photos	See the photos	Ver las fotos	Ver as fotos	Vedi le foto	Fotos ansehen
-Revenir à l’affichage habituel	Back to the usual display	Volver a la vista habitual	Voltar à exibição normal	Torna alla visualizzazione abituale	Zurück zur normalen Ansicht
 Elles reprennent {0}	They start again {0}	Vuelven {0}	Elas voltam {0}	Riprendono {0}	Sie gehen {0} weiter
 Ajoute ceux qui n’ont pas de téléphone.	Add those who don’t have a phone.	Añade a los que no tienen móvil.	Adicione quem não tem celular.	Aggiungi chi non ha un telefono.	Füge alle ohne Handy hinzu.
 Les autres arriveront avec ton invitation.	The others will arrive with your invitation.	Los demás llegarán con tu invitación.	Os outros vão chegar com seu convite.	Gli altri arriveranno con il tuo invito.	Die anderen kommen über deine Einladung.

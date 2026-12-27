@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, HeartPlus, Moon, Sun, Sunrise, Sunset, UserRoundPlus, Undo2 } from 'lucide-react'
+import { ChevronRight, HeartPlus, Moon, Sun, Sunrise, Sunset, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { BoiteFortuneCookies } from '../components/BoiteFortuneCookies'
@@ -17,33 +17,28 @@ import { myTurns } from '../components/jeux'
 import { useLieux, type Lieu } from '../components/lieux'
 import { PetFigure } from '../components/pet'
 import { PreparatifsSheet } from '../components/preparatifsEvenement'
-import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet, ThoughtSheet } from '../components/sheets'
+import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet } from '../components/sheets'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
 import { CarteDuMoment, type ActionMoment } from '../components/carteDuMoment'
 import { BilanSemaine, useArriveeDuDimanche, useBilan } from '../components/bilanSemaine'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
-import { useConfort, reglerModeSimple } from '../lib/confort'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Smiley } from '../components/Smiley'
 import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
-import { LigneUrgences } from '../components/urgences'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
-import { challengeOfDay, MOODS, nextStage, petStage } from '../lib/data'
-import { demanderUrgences, demanderInviter, demanderOrganiser, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
+import { challengeOfDay, nextStage, petStage } from '../lib/data'
+import { demanderInviter, demanderOrganiser, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
-import { homeStories } from '../lib/homeStories'
-import { progressionParEvenement, textePreparatifs } from '../lib/lienTaches'
 import { GAMES } from '../lib/jeux'
 import { PARTIES } from '../lib/parties'
 import { useHome } from '../lib/store'
-import { FeuilleDate, PileMaison } from '../components/pileMaison'
+import { PileMaison } from '../components/pileMaison'
 import { autreParent, estAdulte, estBebe, lireNuit, NuitsSheet, prenomBebe, resumeNuits, titreNuits, useAilleurs, useMaintenant, useNuits } from '../components/nuits'
 import { direJour } from '../lib/garde'
 import { enSolo, etatNuit, parentsPartis } from '../lib/nuits'
@@ -58,7 +53,6 @@ type Open =
   | null
   /** la mienne, ou celle d'un proche sans téléphone (`de`) */
   | { k: 'humeur'; de?: Member }
-  | { k: 'pensee'; to?: Member }
   /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean }
   | { k: 'dessins'; start?: Drawing }
@@ -212,7 +206,6 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     marquerScene(s.cle)
     setMoment(s)
   }, [active, jourRegle, sheet, moment, me, state.members, state.events])
-  const { simple } = useConfort()
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
   const [souvenirAccroche, setSouvenirAccroche] = useState<string | null>(null)
@@ -255,11 +248,6 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     ? 'p1' in partieAttendue ? GAMES[partieAttendue.kind] : PARTIES[partieAttendue.kind]
     : undefined
   const prochains = upcoming(state.events, 12)
-  const prochain = prochains[0] ?? null
-  const histoires = homeStories(state, me.id, prochain)
-  const evenementAvenir = histoires.find((h) => h.kind === 'evenement')
-  const prepAvenir = evenementAvenir?.event ? progressionParEvenement(state.items).get(evenementAvenir.event.id) : undefined
-  const humeurDuJour = isToday(me.mood_at) && me.mood ? MOODS.find((x) => x.key === me.mood) : undefined
   const organiser = (seg: 'agenda' | 'tache', tache?: string, saisir?: boolean) => {
     demanderOrganiser({ seg, tache, saisir })
     go('organiser', !tache)
@@ -450,7 +438,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
                 fete={fete}
                 ciels
                 enPause={!active || !!sheet || lieux.isOpen}
-                onInviter={seul && !simple ? allerInviter : undefined}
+                onInviter={seul ? allerInviter : undefined}
               />
             </div>
             {/* l'herbe se fond dans la page */}
@@ -462,112 +450,59 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
               {/* un enfant et ses deux maisons (Elisa, 24 déc.) : où il dort, et dans combien de dodos ça change */}
               <CarteDeux onOpen={(enfant) => setSheet({ k: 'deux', enfant })} onAttente={(jeton) => setSheet({ k: 'enfantRecu', jeton })} />
               {/* la nuit, la tétée de 3 h ne se cherche pas sous l'agenda : la ligne passe devant (regard UI UX, 26 déc.) */}
-              {!simple && bebes.length > 0 && <LignesNuits place="nuit" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
-              {simple && actifs === 0 && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
+              {bebes.length > 0 && <LignesNuits place="nuit" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
             </div>
           </section>
 
           {/* la pile du moment : l'agenda, les tâches, le repas (maquette d'Elisa, 15 déc.) */}
-          {!simple && (
-            <div className={`pile-place mx-4 ${cascade(2).className}`} style={cascade(2).style}>
-              <PileMaison go={go} prochains={prochains} onChangement={(enfant) => setSheet({ k: 'deux', enfant })} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onPreparatifs={(e, at) => setSheet({ k: 'preparatifs', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
-            </div>
-          )}
+          <div className={`pile-place mx-4 ${cascade(2).className}`} style={cascade(2).style}>
+            <PileMaison go={go} prochains={prochains} onChangement={(enfant) => setSheet({ k: 'deux', enfant })} onEvenement={(e, at) => setSheet({ k: 'evenement', e, at })} onPreparatifs={(e, at) => setSheet({ k: 'preparatifs', e, at })} onAjouter={() => setSheet({ k: 'nouvelEvenement' })} onAgenda={() => organiser('agenda')} onTaches={(id, saisir) => organiser('tache', id, saisir)} />
+          </div>
 
           <section className={`maison-pour-toi mx-4 mt-3.5 min-w-0 ${cascade(3).className}`} style={cascade(3).style} aria-label="Pour toi">
             <CarteDuMoment place="bas" onAction={surMoment} bilan={bilan.pages.length > 0} />
-            {!simple && bebes.length > 0 && <LignesNuits place="jour" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
-            {/* l'humeur : la maison la montre déjà (la mienne, ou « Comment vas-tu ? ») et la touche ouvre la même feuille
-                (Elisa, 12 déc. : « fusionne les redondances ») ; la ligne ne reste qu'en mode simple, plus facile à toucher */}
-            {simple && (
-              <LigneMaison
-                titre="Ton humeur du jour"
-                detail={humeurDuJour ? humeurDuJour.label : 'Partager mon humeur'}
-                accent={!humeurDuJour}
-                icone={humeurDuJour && me.mood ? <Smiley mood={me.mood} size={30} /> : <Art name="humeur-heureux" size={32} />}
-                teinte="creme"
-                onClick={() => setSheet({ k: 'humeur' })}
-              />
-            )}
-            {simple && (
-              <LigneMaison
-                titre={evenementAvenir?.title ?? 'Agenda'}
-                detail={evenementAvenir ? [evenementAvenir.label, prepAvenir ? textePreparatifs(prepAvenir) : ''].filter(Boolean).join(' · ') : 'Voir les dates de la famille'}
-                // la date se lit d'un coup d'œil : une petite feuille de calendrier
-                icone={evenementAvenir?.at ? <FeuilleDate d={evenementAvenir.at} /> : <CalendarDays size={20} />}
-                teinte="peche"
-                onClick={() => {
-                  if (!evenementAvenir?.event) return organiser('agenda')
-                  setSheet({ k: 'evenement', e: evenementAvenir.event, at: evenementAvenir.at })
-                }}
-              />
-            )}
+            {bebes.length > 0 && <LignesNuits place="jour" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
             {/* d'autres proches sont là : « Créer une attention », et au bout un cœur avec un petit + (Elisa, 25 déc. : l'ajout
                 d'une personne n'avait rien à faire sur cette ligne ; on invite depuis Compte). Personne n'a encore l'appli :
                 l'invitation elle-même (seul dans la maison, sa place l'attend au jardin) */}
-            {!simple && actifs > 0 && (
+            {actifs > 0 && (
               <LigneMaison titre="Créer une attention" detail="Un câlin, un dessin ou une carte" icone={<Art name="geste-coeur" size={35} />} teinte="creme" onClick={() => setSheet({ k: 'dessin', depuisAccueil: true })} accueil
                 fin={<span className="coeur-plus grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><HeartPlus size={20} strokeWidth={2.2} /></span>} />
             )}
-            {!simple && actifs === 0 && !seul && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
+            {actifs === 0 && !seul && <LigneMaison titre="Inviter un proche" icone={<UserRoundPlus size={20} />} teinte="lavande" onClick={allerInviter} accueil />}
           </section>
 
           {/* le rituel de la famille : la question, la photo, le mot (les défis du jour) */}
-          {!simple && (
-            <div className={`mx-4 mt-6 ${cascade(4).className}`} style={cascade(4).style}>
-              <DefisDuJour visible={active && !sheet && !lieux.isOpen} onOpen={(d) => setSheet({ k: d === 'photo' ? 'defiPhoto' : d })} />
-            </div>
-          )}
+          <div className={`mx-4 mt-6 ${cascade(4).className}`} style={cascade(4).style}>
+            <DefisDuJour visible={active && !sheet && !lieux.isOpen} onOpen={(d) => setSheet({ k: d === 'photo' ? 'defiPhoto' : d })} />
+          </div>
 
           {/* les univers de la maison, chacun avec où il en est (maquette d'Elisa, 15 déc. : les « portails ») */}
-          {!simple && (
-            <section className={`mx-4 mt-6 ${cascade(5).className}`} style={cascade(5).style} aria-labelledby="home-lieux">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-2 px-1">
-                <h2 id="home-lieux" className="font-rond text-titre3">Nos univers</h2>
-                {partieAttendue && (
-                  <button type="button" onClick={() => (tap(), lieux.open({ k: 'jeux' }))} className="presse -my-2.5 min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce">Tous les jeux</button>
-                )}
-              </div>
-              <div className="univers">
-                {lieuxMaison.map(({ k, label, icon, etat, court = etat, attend, action, game }) => (
-                  <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`univers-carte maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && attend ? 'maison-lieu-attend' : ''}`} aria-label={`${action ?? label}. ${lirePictos(etat)}`}>
-                    <span className="maison-lieu-image" aria-hidden="true" data-cible={k === 'compagnon' ? 'amour' : undefined}>{icon}</span>
-                    <span className="univers-texte">
-                      <span className="block truncate font-rond text-[16px] font-bold leading-tight">{label}</span>
-                      <span key={court} className={`univers-etat ${attend ? 'anim-pop' : ''}`}><Pictos taille={15}>{court}</Pictos></span>
-                    </span>
-                    <ChevronRight size={17} strokeWidth={2.4} className="univers-fleche text-brume/70" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {simple ? (
-            /* le mode simple : quatre grands boutons, l'essentiel d'un toucher (réunion UX du 29 novembre) */
-            <section className={`mx-4 mt-[17px] grid grid-cols-2 gap-3 ${cascade(3).className}`} style={cascade(3).style} aria-label="L’essentiel">
-              {[
-                ...(actifs ? [{ k: 'bisou', art: 'geste-bisou', label: 'Faire un bisou', go: () => setSheet({ k: 'pensee' }) }] : []),
-                { k: 'photos', art: 'picto-photo', label: 'Voir les photos', go: () => go('fil') },
-                ...(actifs ? [{ k: 'carte', art: 'picto-cadeau', label: 'Envoyer une carte', go: () => setSheet({ k: 'dessin' }) }] : []),
-                { k: 'question', art: 'picto-bulle', label: 'La question du jour', go: () => setSheet({ k: 'question' }) },
-              ].map((x) => (
-                <button key={x.k} onClick={() => (tap(), x.go())} className="presse flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-[24px] bg-carte p-3 text-center shadow-carte">
-                  <Art name={x.art} size={60} />
-                  <span className="text-appel font-bold leading-tight">{x.label}</span>
+          <section className={`mx-4 mt-6 ${cascade(5).className}`} style={cascade(5).style} aria-labelledby="home-lieux">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-2 px-1">
+              <h2 id="home-lieux" className="font-rond text-titre3">Nos univers</h2>
+              {partieAttendue && (
+                <button type="button" onClick={() => (tap(), lieux.open({ k: 'jeux' }))} className="presse -my-2.5 min-h-11 rounded-lg px-1 text-note font-bold text-teinte-fonce">Tous les jeux</button>
+              )}
+            </div>
+            <div className="univers">
+              {lieuxMaison.map(({ k, label, icon, etat, court = etat, attend, action, game }) => (
+                <button key={k} type="button" onClick={() => (tap(), lieux.open({ k, game }))} className={`univers-carte maison-lieu-${k} presse ${active && !sheet && !lieux.isOpen && attend ? 'maison-lieu-attend' : ''}`} aria-label={`${action ?? label}. ${lirePictos(etat)}`}>
+                  <span className="maison-lieu-image" aria-hidden="true" data-cible={k === 'compagnon' ? 'amour' : undefined}>{icon}</span>
+                  <span className="univers-texte">
+                    <span className="block truncate font-rond text-[16px] font-bold leading-tight">{label}</span>
+                    <span key={court} className={`univers-etat ${attend ? 'anim-pop' : ''}`}><Pictos taille={15}>{court}</Pictos></span>
+                  </span>
+                  <ChevronRight size={17} strokeWidth={2.4} className="univers-fleche text-brume/70" aria-hidden="true" />
                 </button>
               ))}
-              <div className="col-span-2 mt-1"><LigneUrgences onClick={() => demanderUrgences('appeler')} /></div>
-              {/* on l'a essayé d'un toucher : on en revient d'un toucher */}
-              <button type="button" onClick={() => (tap(), reglerModeSimple(false))} className="presse col-span-2 flex min-h-12 items-center justify-center gap-2 text-sous font-bold text-teinte-fonce"><Undo2 size={19} strokeWidth={2.4} aria-hidden="true" /> Revenir à l’affichage habituel</button>
-            </section>
-          ) : null}
+            </div>
+          </section>
 
         </div>
       </div>
 
       {sheet?.k === 'humeur' && <MoodSheet member={sheet.de} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'pensee' && <ThoughtSheet to={sheet.to} onClose={() => setSheet(null)} />}
       {sheet?.k === 'dessin' && (
         <DrawSheet
           to={sheet.to}

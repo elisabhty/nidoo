@@ -153,13 +153,30 @@ test('toujours un compliment, pour chaque chose reconnue, et jamais deux fois le
   assert.equal(decrire({}), '')
 })
 
-test('la photo et ce qu’on y a lu ne se gardent pas : la figurine choisie, et l’âge (Elisa, 27 déc.)', async () => {
+test('la photo et ce qu’on y a lu ne se gardent pas : la figurine choisie, et rien d’autre (Elisa, 27 déc.)', async () => {
   const { readFileSync } = await import('node:fs'), lis = (f) => readFileSync(f, 'utf8')
   const o = lis('src/screens/Onboarding.tsx')
-  assert.match(o, /setItem\('nidoo\.bienvenue', JSON\.stringify\(\{ age: pres\.age \}\)\)/)
+  // l'âge ne servait qu'à proposer le mode simplifié : parti avec lui, et ce qu'un téléphone en gardait s'efface
+  assert.doesNotMatch(o, /nidoo\.bienvenue/)
+  assert.match(lis('src/lib/confort.ts'), /removeItem\('nidoo\.bienvenue'\)/)
   // le brouillon de l'arrivée n'a jamais la photo
   assert.doesNotMatch(o.match(/garderBrouillon<Brouillon>\(\{[^}]*\}/)[0], /photo|lecture/)
   // et rien ne l'envoie : elle est lue par le téléphone
   assert.match(lis('src/lib/supabaseBackend.ts'), /async lirePhoto\(image\) \{\s*return \(await lecteur\(\)\)\.lirePhotoIci\(image\)\s*\}/)
   for (const f of ['src/lib/photoPersonnage.ts', 'src/lib/lecture/visage.ts', 'src/components/ressemblance.tsx']) assert.doesNotMatch(lis(f), /localStorage|\.upload\(|functions\.invoke|sendBeacon/)
+})
+
+test('le mode simplifié est parti : ceux qui l’avaient gardent un texte agrandi (Elisa, 27 déc.)', async () => {
+  const garde = new Map([['nidoo.mode-simple', '1'], ['nidoo.grand-texte', '0'], ['nidoo.bienvenue', '{"age":"senior"}']])
+  const avant = globalThis.localStorage
+  globalThis.localStorage = { getItem: (k) => garde.get(k) ?? null, setItem: (k, v) => void garde.set(k, String(v)), removeItem: (k) => void garde.delete(k) }
+  try {
+    const { oublierModeSimple } = await loadTs('src/lib/confort.ts', { sansReact: true })
+    oublierModeSimple()
+    assert.deepEqual([...garde], [['nidoo.grand-texte', '1']])
+    oublierModeSimple()
+    assert.deepEqual([...garde], [['nidoo.grand-texte', '1']])
+  } finally {
+    globalThis.localStorage = avant
+  }
 })

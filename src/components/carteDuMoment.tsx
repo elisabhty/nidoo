@@ -1,7 +1,7 @@
 import { lireInstallation } from '../lib/installation'
 import { Capacitor } from '@capacitor/core'
 import { elideDe } from '../lib/elision'
-import { ALargeSmall, ChevronRight, LayoutGrid, type LucideIcon, UserRoundPlus, Sparkles } from 'lucide-react'
+import { ChevronRight, LayoutGrid, type LucideIcon, UserRoundPlus, Sparkles } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { momentALaPlace } from '../lib/accueil'
 import { attentionsEnAttente } from '../lib/attentions'
@@ -11,7 +11,6 @@ import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/nais
 import { demanderNotifications, noterNotifications, premiereNotification, useNotifications } from '../lib/notifications'
 import { planifierRituels, HEURE_QUESTION } from '../lib/rituels'
 import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine } from '../lib/semaine'
-import { reglerModeSimple, useConfort } from '../lib/confort'
 import { useHome } from '../lib/store'
 import type { FamEvent, Member } from '../lib/types'
 import { nextOccurrence, todayKey } from '../lib/util'
@@ -49,18 +48,6 @@ export const marquerMoment = (k: string, v = '1') => {
     localStorage.setItem(VU + k, v)
   } catch {
     /* tant pis : elle reviendra */
-  }
-}
-
-/** Ce qu'on a dit de soi à l'accueil (l'âge : un grand-parent se voit proposer le mode simple). */
-function bienvenue(): { age?: string } {
-  try {
-    const b = JSON.parse(localStorage.getItem('nidoo.bienvenue') ?? '{}') as { age?: string }
-    // avant le 27 déc., on y gardait aussi ce que la photo avait montré : il n'en reste que l'âge
-    if (Object.keys(b).some((k) => k !== 'age')) localStorage.setItem('nidoo.bienvenue', JSON.stringify({ age: b.age }))
-    return { age: b.age }
-  } catch {
-    return {}
   }
 }
 
@@ -110,7 +97,6 @@ type Carte = {
 export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void; place?: 'haut' | 'bas'; /** la semaine de la famille a quelque chose à raconter */ bilan?: boolean }) {
   const { state } = useHome()
   const { me, members, events } = state
-  const confort = useConfort()
   const others = members.filter((m) => m.id !== me.id)
   const received = useUnseenDrawings(state)
   const attentions = attentionsEnAttente(state.thoughts, received, me.id)
@@ -150,16 +136,6 @@ export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { 
       texte: anniv.m?.user_id ? 'Envoie-lui une carte toute prête' : 'Partage une carte avec toute la famille',
       visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
-    })
-  // le mode simple d'abord : c'est l'écran entier qui devient plus lisible
-  if (!repos && bienvenue().age === 'senior' && !confort.simple && !vu('simple'))
-    cartes.push({
-      k: 'simple',
-      titre: 'Essayer le mode simple ?',
-      texte: 'L’essentiel en gros : les nouvelles, les photos, un bisou d’un toucher.',
-      visuel: <Pastille Icon={ALargeSmall} />,
-      cta: { label: 'Essayer', go: () => (success(), reglerModeSimple(true), ranger('simple')) },
-      plusTard: () => ranger('simple'),
     })
   const annivDemain = others.length && !anniv ? anniversaire(events, others, me, demain()) : undefined
   if (annivDemain && vu(`anniv-${annivDemain.e.id}`) !== todayKey())

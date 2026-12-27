@@ -51,20 +51,6 @@ const adresseDe = (i: Ici | null) => (i ? [i.rue, i.ville].filter(Boolean).join(
  *  à copier ou à partager. */
 type EtatPosition = 'attente' | 'cherche' | 'ok' | 'erreur'
 
-/** Au bas de la Maison, en mode simple seulement : ailleurs, les urgences sont dans Compte (Elisa, 25 déc.). */
-export function LigneUrgences({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" onClick={() => (select(), onClick())} aria-haspopup="dialog" className="presse urgences-bouton flex min-h-[68px] w-full items-center gap-3 rounded-[24px] bg-carte p-3 pr-4 text-left shadow-carte">
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#FDE8E8] text-[#C9252C]" aria-hidden="true"><Siren size={22} strokeWidth={2.3} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sous font-extrabold leading-snug">Urgences</span>
-        <span className="mt-0.5 block text-note leading-snug text-brume">Appeler les secours ou un proche</span>
-      </span>
-      <ChevronRight size={17} className="shrink-0 text-brume" aria-hidden="true" />
-    </button>
-  )
-}
-
 function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   ici: Ici | null; setIci: (i: Ici) => void; etat: EtatPosition; setEtat: (e: EtatPosition) => void
 }) {

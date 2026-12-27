@@ -154,6 +154,9 @@
 @utility groupe {
   @apply overflow-hidden rounded-groupe bg-carte;
 }
+/* la dernière ligne d'un groupe de réglages n'a pas de trait : il doublait le bord de la carte, même quand la ligne d'après
+   est absente (« Sons », Elisa, 27 déc.) */
+.groupe > :last-child > .ligne-trait { border-bottom-width: 0; }
 
 @utility champ {
   /* un champ : blanc, bordé d'un trait lavande ; plus de bloc gris sur le fond lavande (Elisa, 27 novembre : « les gris
@@ -287,7 +290,7 @@
     --t-mini: 12.5px;
     --l-mini: 15.5px;
   }
-  /* « Grand texte » (et le mode simple) : tout un cran plus gros, rien sous 15 px */
+  /* « Grand texte » : tout un cran plus gros, rien sous 15 px */
   html.grand-texte .onglet-nom {
     font-size: 13px;
   }
@@ -1644,7 +1647,7 @@ html.grand-texte .nidoo-home-salut-bas { display: block; }
   background: var(--color-carte);
   box-shadow: var(--ombre-maison);
 }
-/* Le mode simple peut n’avoir aucune action sous la scène. */
+/* Il peut n’y avoir aucune action sous la scène. */
 .maison-actions:has(> :not([aria-hidden="true"])) { position: relative; z-index: 1; margin-top: -14px; margin-bottom: 12px; }
 .pile-place { position: relative; z-index: 1; }
 .maison-fondu + .maison-actions:not(:has(> :not([aria-hidden="true"]))) { margin-top: -14px; }

@@ -4,14 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#F8F7FC" />
+    <meta name="theme-color" content="#E9E0FB" />
     <meta name="color-scheme" content="light" />
     <title>Ajouter au calendrier · NIDOO</title>
     <style>
       /* Une seule action principale, avec navigation et alternative en liens discrets. */
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-      html, body { margin: 0; background: #F8F7FC; color: #1D1A2B; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
-      body { background: radial-gradient(120% 60% at 50% -10%, #EDE7FD 0%, #F8F7FC 62%) no-repeat, #F8F7FC; min-height: 100vh; }
+      /* tout en haut, derrière l'heure et la batterie, Safari reprend la couleur de la page : la lavande du ciel, comme sur
+         les autres pages de Nidoo, pas une barre blanche (Elisa, 27 déc.) ; le reste est peint par .page */
+      html, body { margin: 0; background: #E9E0FB; color: #1D1A2B; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+      .page { min-height: 100vh; min-height: 100lvh; background: linear-gradient(#E9E0FB, #F3EEFD 200px, #FAF8FE 380px); }
       .rond { font-family: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, sans-serif; }
       main { max-width: 420px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 28px); }
       svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -20,7 +22,7 @@
       .tete { text-align: center; }
       .logo { position: relative; display: inline-block; animation: hop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
       .panda { display: block; width: 84px; height: 84px; object-fit: cover; border-radius: 24px; box-shadow: 0 14px 30px -14px rgba(102, 70, 204, 0.6); }
-      .badge { position: absolute; right: -8px; bottom: -6px; display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%; background: #7050D5; color: #fff; border: 3px solid #F6F3FD; animation: pop 0.5s 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+      .badge { position: absolute; right: -8px; bottom: -6px; display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%; background: #7050D5; color: #fff; border: 3px solid #F1EBFD; animation: pop 0.5s 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
       .badge svg { width: 16px; height: 16px; stroke-width: 2.6; }
       h1 { margin: 14px 0 4px; font-size: 25px; font-weight: 800; letter-spacing: -0.01em; }
       .sous { margin: 0 8px; color: rgba(60, 56, 82, 0.76); font-size: 15px; }
@@ -76,6 +78,7 @@
     </style>
   </head>
   <body>
+    <div class="page">
     <main>
       <a class="retour" id="retour" href="nidoo://ouvrir/organiser">
         <svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
@@ -131,6 +134,7 @@
       </a>
 
     </main>
+    </div>
     <script>
       // L'événement voyage après le # de l'adresse : il reste sur le téléphone (rien n'est envoyé à un serveur).
       ;(function () {

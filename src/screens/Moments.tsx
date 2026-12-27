@@ -50,8 +50,7 @@ export function Texte({ body, mine, emojis = false, repli = false, taille = 'tex
   const [long, setLong] = useState(false)
   const [ouvert, setOuvert] = useState(false)
   const mesure = useRef(false) // la dernière mesure (ce que vaut « long »)
-  const confort = useConfort()
-  const gros = confort.grand || confort.simple
+  const { grand: gros } = useConfort()
   // (la hauteur du texte entier se lit même replié : scrollHeight compte les lignes cachées)
   useLayoutEffect(() => {
     const el = p.current

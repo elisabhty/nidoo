@@ -813,12 +813,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       retenirNaissance(mmjj)
       retenirProfil(mmjj)
     }
-    try {
-      // l'âge seulement : ce qu'on a lu sur la photo (cheveux, peau…) ne se garde pas (Elisa, 27 déc.)
-      localStorage.setItem('nidoo.bienvenue', JSON.stringify({ age: pres.age }))
-    } catch {
-      /* rien */
-    }
   }
 
   const create = async () => {

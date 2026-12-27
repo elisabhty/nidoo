@@ -985,7 +985,7 @@ export function Row({
           {icon}
         </span>
       )}
-      <span className={`flex min-h-[48px] min-w-0 flex-1 items-center gap-2 py-2 pr-4 ${last ? '' : 'border-b border-trait'}`}>
+      <span className={`ligne-trait flex min-h-[48px] min-w-0 flex-1 items-center gap-2 py-2 pr-4 ${last ? '' : 'border-b border-trait'}`}>
         <span className="min-w-0 flex-1">
           {/* le texte passe à la ligne plutôt que d'être coupé, même en texte agrandi sur un petit iPhone (les testeurs,
               4 déc. : « Partage de posi… ») */}

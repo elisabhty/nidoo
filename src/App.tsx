@@ -372,7 +372,7 @@ export default function App() {
     return () => window.removeEventListener('statusTap', remonter)
   }, [])
   const [attention, setAttention] = useState<{ dessin?: string; /** depuis le récap : par-dessus n'importe quel onglet */ partout?: boolean } | null>(null)
-  // les urgences : par-dessus tout le reste, depuis Compte, la Maison en mode simple ou le widget
+  // les urgences : par-dessus tout le reste, depuis Compte ou le widget
   const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
   useDemandeUrgences(setUrgences)
   // « Sa wishlist » sur un anniversaire de l'agenda : l'onglet Wishlist, qui s'ouvre sur ce proche

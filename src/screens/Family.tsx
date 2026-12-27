@@ -4,7 +4,7 @@ import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/all
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -53,7 +53,7 @@ import { useNuits } from '../components/nuits'
 import { demanderUrgences, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, connaitLeDirect, etatDirectConnu, prevoirRendezVous, reglerAuto, retirerRendezVous, useEtatDirect } from '../lib/direct'
-import { reglerGrandTexte, reglerModeSimple, useConfort } from '../lib/confort'
+import { reglerGrandTexte, useConfort } from '../lib/confort'
 import { HEURE_QUESTION, reglerRituel, rituelActif } from '../lib/rituels'
 import { AgendaTelephoneSheet } from '../components/agendaTelephone'
 import { ExporterSheet } from '../components/exporter'
@@ -953,7 +953,6 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
   )
 }
 
-/** Le confort de lecture (réunion UX du 29 novembre) : tout en plus gros, ou le mode simple des grands-parents. */
 function GroupeReglages({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <section className="mt-4">
@@ -972,27 +971,18 @@ function Saute({ n, children }: { n: number; children: ReactNode }) {
   return <span key={n} className={`inline-flex ${n ? 'icone-saute' : ''}`}>{children}</span>
 }
 
+/** Le confort de lecture (réunion UX du 29 novembre) : tout en plus gros. */
 function ConfortRows() {
-  const { grand, simple } = useConfort()
+  const { grand } = useConfort()
   const [sautGrand, sauterGrand] = useSaut()
-  const [sautSimple, sauterSimple] = useSaut()
   return (
     <>
       <Row
         icon={<Saute n={sautGrand}><ALargeSmall size={18} strokeWidth={2.4} /></Saute>}
         tint="#E0892B"
-        // le mode simplifié écrit déjà en gros : plus d'interrupteur bloqué, on dit « inclus », et ce qui revient en sortant
-        // (le choix d'avant est gardé : lib/confort.ts)
-        label={simple ? 'Texte agrandi inclus' : 'Texte agrandi'}
-        hint={simple ? `En quittant ce mode, le texte ${grand ? 'reste agrandi' : 'reprend sa taille'}` : 'Plus facile à lire'}
-        value={simple ? <Check size={20} strokeWidth={2.8} className="anim-pop text-teinte" aria-hidden="true" /> : <Switch on={grand} label="Texte agrandi" onChange={(v) => (sauterGrand(), reglerGrandTexte(v))} />}
-      />
-      <Row
-        icon={<Saute n={sautSimple}><Glasses size={18} strokeWidth={2.4} /></Saute>}
-        tint="#34A37A"
-        label="Mode simplifié"
-        hint={simple ? 'L’essentiel, en grand' : 'L’essentiel, en grand, sur l’accueil'}
-        value={<Switch on={simple} label="Mode simplifié" onChange={(v) => (sauterSimple(), reglerModeSimple(v))} />}
+        label="Texte agrandi"
+        hint="Plus facile à lire"
+        value={<Switch on={grand} label="Texte agrandi" onChange={(v) => (sauterGrand(), reglerGrandTexte(v))} />}
       />
     </>
   )
