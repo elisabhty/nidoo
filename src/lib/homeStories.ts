@@ -49,10 +49,10 @@ const ago = (iso: string, now: Date) => {
   if (s < 60) return 'à l’instant'
   if (s < 3600) return `il y a ${Math.floor(s / 60)} min`
   if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`
-  const d = Math.floor(s / 86400)
+  const d = dayDifference(now, new Date(iso))
   return d === 1 ? 'hier' : `il y a ${d} j`
 }
-const duree = (s?: number | null) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '')
+const duree = (s?: number | null) => (s ? `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}` : '')
 
 export function homeStories(state: Sources, meId: string, next: NextEvent, now = new Date()): HomeStory[] {
   const result: HomeStory[] = []

@@ -665,7 +665,7 @@ const lireReplies = (): string[] => {
 
 /** « il y a 3 jours » */
 const ilYa = (t: number) => {
-  const j = Math.floor((Date.now() - t) / 86400000)
+  const j = joursAvantDate(new Date(), new Date(t))
   return j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 30 ? `il y a ${j} jours` : j < 60 ? 'il y a un mois' : `il y a ${Math.floor(j / 30)} mois`
 }
 

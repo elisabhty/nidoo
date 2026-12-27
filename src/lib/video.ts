@@ -32,9 +32,11 @@ export class ErreurVideo extends Error {
 }
 
 export const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-export const dureeEnMots = (s: number) => {
+export const dureeEnMots = (secondes: number) => {
+  // (arrondie d'abord : 59,7 s fait « 1 min », pas « 60 s »)
+  const s = Math.round(secondes)
   const m = Math.floor(s / 60)
-  const r = Math.round(s % 60)
+  const r = s % 60
   return m ? `${m} min${r ? ` ${String(r).padStart(2, '0')}` : ''}` : `${r} s`
 }
 

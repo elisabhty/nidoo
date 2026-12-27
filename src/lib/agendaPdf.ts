@@ -7,7 +7,7 @@ import { titreCalendrier } from './calendrierMots'
 import { categorieDe } from './categories'
 import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import type { FamEvent, Member } from './types'
-import { finDe, nextOccurrence, occursOn } from './util'
+import { finDe, nextOccurrence, occursOn, timeLabel } from './util'
 
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', VIOLET = '#5634C2', TRAIT = '#E4DDF4', LAVANDE = '#F3EEFD', PT = 0.3528
 const L = 297, H = 210, M = 9, HAUT = 29, TETES = 7.5, LARGE = (L - 2 * M) / 7, BAS = H - 8
@@ -22,13 +22,12 @@ export type Semaine = { cases: Case[]; rubans: Ruban[] }
 /** au-delà, un ruban de plus prendrait toute la case : il s'écrit alors jour par jour */
 const LIGNES_RUBANS = 3
 
-const heure = (d: Date) => `${d.getHours()} h${d.getMinutes() ? ` ${String(d.getMinutes()).padStart(2, '0')}` : ''}`
 /** Les semaines du mois, du lundi de la première au dimanche de la dernière. */
 export function semainesDuMois(events: readonly FamEvent[], annee: number, mois: number, membres: readonly Pick<Member, 'id' | 'display_name'>[] = []): Semaine[] {
   const premier = new Date(annee, mois, 1), avant = (premier.getDay() + 6) % 7, nb = Math.ceil((avant + new Date(annee, mois + 1, 0).getDate()) / 7)
   const lire = (e: FamEvent, at: Date): Fait => {
     const titre = titreCalendrier(e), noms = (e.members ?? []).map((id) => membres.find((m) => m.id === id)?.display_name).filter((x): x is string => !!x && !titre.toLowerCase().includes(x.toLowerCase()))
-    return { id: e.id, titre, heure: e.all_day ? '' : heure(at), art: categorieDe(e.kind).art, qui: noms.length > 3 ? '' : noms.join(', '), lieu: e.lieu?.split('\n')[0]?.trim() ?? '' }
+    return { id: e.id, titre, heure: e.all_day ? '' : timeLabel(at), art: categorieDe(e.kind).art, qui: noms.length > 3 ? '' : noms.join(', '), lieu: e.lieu?.split('\n')[0]?.trim() ?? '' }
   }
   return Array.from({ length: nb }, (_, s) => {
     const jours = Array.from({ length: 7 }, (_, c) => {

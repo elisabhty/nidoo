@@ -56,7 +56,7 @@ import { photosDuJour } from '../lib/photosDuJour'
 import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, StickerImg, StickerTray } from './stickers'
 import { vignettesCadres } from '../lib/cadres'
 import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
-import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
+import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, plusJours, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous, useEtatDirect } from '../lib/direct'
@@ -1160,7 +1160,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // les chiffres viennent de l'événement, on n'y a pas touché : changer d'endroit les traduit (17h30 à Bangkok devient 11h30 à
   // Paris), sans déplacer le rendez-vous. Ceux qu'on vient de dire restent : c'est l'endroit qui change.
   const chiffresDits = useRef(!dejaNote0)
-  const first0 = base ? new Date(base.starts_at) : (day ?? new Date(Date.now() + 86400000))
+  const first0 = base ? new Date(base.starts_at) : (day ?? plusJours(new Date(), 1))
   const first = loin && dejaNote0 && !dejaNote0.all_day && heureDou === 'maison' && !chiffresDits.current ? lireA(first0, loin.maison) : first0
   const pad = (n: number) => String(n).padStart(2, '0')
   const [date, setDate] = useState(aVerifier?.sansDate ? '' : `${first.getFullYear()}-${pad(first.getMonth() + 1)}-${pad(first.getDate())}`)
@@ -1174,7 +1174,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [fin, setFin] = useState(() => {
     if (base) return base.ends_on ?? ''
     if (!categorieDe(kind0).plusieurs) return ''
-    const d = day ?? new Date(Date.now() + 86400000)
+    const d = day ?? plusJours(new Date(), 1)
     const f = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)
     return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`
   })

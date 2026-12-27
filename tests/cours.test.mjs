@@ -137,10 +137,10 @@ test('le QR code scanné dans « Relier Pronote » : le lien du calendrier, jama
 })
 
 test('la vue Cours : la durée, « en ce moment », le nom court de la semaine', () => {
-  assert.equal(dureeDite('08:30', '11:30'), '3 h')
-  assert.equal(dureeDite('16:30', '18:00'), '1 h 30')
+  assert.equal(dureeDite('08:30', '11:30'), '3h')
+  assert.equal(dureeDite('16:30', '18:00'), '1h30')
   assert.equal(dureeDite('11:30', '12:15'), '45 min')
-  assert.equal(dureeDite('08:00', '09:05'), '1 h 05')
+  assert.equal(dureeDite('08:00', '09:05'), '1h05')
 
   const classe = { debut: '08:30', fin: '11:30', annule: false }
   const ven11 = new Date(2026, 11, 11)

@@ -292,13 +292,13 @@ export const vacancesDu = (jour: Date, liste: Vacances[]) => {
   return liste.find((v) => v.debut <= iso && iso < v.fin) ?? null
 }
 
-/** La durée d'un cours, en plus discret que ses heures : « 3 h », « 1 h 30 », « 45 min ». */
+/** La durée d'un cours, en plus discret que ses heures : « 3h », « 1h30 », « 45 min ». */
 export function dureeDite(debut: string, fin: string): string {
   const n = Math.max(0, minutes(fin) - minutes(debut))
   const h = Math.floor(n / 60)
   const m = n % 60
   if (!h) return `${m} min`
-  return m ? `${h} h ${deux(m)}` : `${h} h`
+  return m ? `${h}h${deux(m)}` : `${h}h`
 }
 
 /** Le cours a lieu en ce moment (ce jour-là, entre son début et sa fin) ; un cours annulé, jamais. */

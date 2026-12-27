@@ -13,7 +13,8 @@ export function ago(iso: string): string {
   if (s < 60) return 'à l’instant'
   if (s < 3600) return `il y a ${Math.floor(s / 60)} min`
   if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`
-  const d = Math.floor(s / 86400)
+  // des jours du calendrier, pas des tranches de 24 h : vendredi soir, lu dimanche matin, n'était pas « hier »
+  const d = joursAvantDate(new Date(), new Date(iso))
   if (d === 1) return 'hier'
   if (d < 7) return `il y a ${d} j`
   return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -81,9 +82,11 @@ function prochaineFois(q: Quand, from: Date): Date {
   if (r === 'annee') {
     // Le 29 février revient le 28 les années non bissextiles, sans perdre le 29 d’origine.
     const le = (a: number) => new Date(a, d.getMonth(), Math.min(d.getDate(), new Date(a, d.getMonth() + 1, 0).getDate()), d.getHours(), d.getMinutes())
-    let n = le(jour.getFullYear())
-    if (!encore(n)) n = le(jour.getFullYear() + 1)
-    return n
+    // celle de l'an dernier, si elle a passé le Nouvel An : « Au ski, du 28 décembre au 3 janvier »
+    const avant = le(jour.getFullYear() - 1)
+    if (duree && avant >= minuit(d) && encore(avant)) return avant
+    const n = le(jour.getFullYear())
+    return encore(n) ? n : le(jour.getFullYear() + 1)
   }
   if (minuit(d) >= jour || !r) return d
   if (r === 'mois') {
@@ -347,7 +350,7 @@ const ERRORS: Record<string, string> = {
   ENDROITS_COMPLET: 'Trente adresses au plus : retirez-en une d’abord.',
 }
 /** Le jour d'il y a n jours, au format AAAA-MM-JJ. */
-export const daysAgoKey = (n: number) => todayKey(new Date(Date.now() - n * 86400000))
+export const daysAgoKey = (n: number) => todayKey(plusJours(new Date(), -n))
 export function errorText(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
   const key = Object.keys(ERRORS).find((k) => msg.includes(k))

@@ -219,3 +219,7 @@ test('un nom de marque ou de lieu n’est pas une faute', () => {
   assert.equal(corrigerArticle('Yaourt à la framboize'), 'Yaourt à la framboise')
   for (const [faute, rayon] of [['Tomatte', 'fruits'], ['Consombre', 'fruits'], ['Epinnard', 'fruits'], ['Papricka', 'epicerie'], ['Litchie', 'fruits'], ['Fromaje', 'cremerie'], ['Shampoin', 'hygiene']]) assert.equal(rayonDe(faute).key, rayon, faute)
 })
+
+test('« 1/2 baguette » : la quantité est dans le nom, on n’en met pas deux', () => {
+  assert.equal(completer(comprendre('1/2 baguette')).qte, '')
+})

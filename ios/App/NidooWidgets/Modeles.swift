@@ -363,11 +363,11 @@ enum Temps {
         return m == 0 ? "\(h)\u{00A0}h" : String(format: "%d\u{00A0}h\u{00A0}%02d", h, m)
     }
 
-    /// « 09:00 » → « 9 h », « 12:30 » → « 12 h 30 » (l'heure d'un événement, telle que la base la donne)
+    /// « 09:00 » → « 9h00 », « 12:30 » → « 12h30 » : l'heure d'un événement, telle que la base la donne, écrite comme dans l'agenda de l'appli
     static func heureDe(_ hhmm: String) -> String {
         let p = hhmm.split(separator: ":").compactMap { Int($0) }
         guard p.count >= 2 else { return hhmm }
-        return p[1] == 0 ? "\(p[0])\u{00A0}h" : String(format: "%d\u{00A0}h\u{00A0}%02d", p[0], p[1])
+        return String(format: "%dh%02d", p[0], p[1])
     }
 
     static func numero(_ texte: String) -> String {
@@ -391,7 +391,8 @@ enum Temps {
         if s < 90 { return "à l’instant" }
         if s < 3600 { return "il y a \(Int(s / 60)) min" }
         if s < 86400 { return "il y a \(Int(s / 3600)) h" }
-        if s < 172800 { return "hier" }
+        let cal = Calendar.current
+        if let hier = cal.date(byAdding: .day, value: -1, to: depuis), cal.isDate(d, inSameDayAs: hier) { return "hier" }
         let f = DateFormatter()
         f.locale = fr
         f.dateFormat = "EEE d MMM"

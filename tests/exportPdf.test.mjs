@@ -26,7 +26,7 @@ test('ce qui dure est un ruban par semaine, jamais deux sur la même ligne', () 
   assert.deepEqual(lire(0), [['vacances', 4, 6, 0, true, false]])
   assert.deepEqual(lire(3), [['ski', 0, 6, 0, false, true], ['mamie', 2, 3, 1, false, false], ['travaux', 4, 6, 1, false, false]])
   assert.deepEqual(lire(4), [['ski', 0, 1, 0, true, false]])
-  assert.equal(s[3].rubans[1].fait.heure, '17 h 30')
+  assert.equal(s[3].rubans[1].fait.heure, '17h30')
   assert.deepEqual(s[3].cases[2].faits.map((f) => f.titre), ['judo'])
 })
 test('un quatrième événement long le même jour s’écrit jour par jour : rien ne disparaît', () => {

@@ -536,8 +536,13 @@ function noter(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
   const dit = heure ?? texte ?? quand
   if (!dit) return lire(d, ctx, null)
   // (« Etc/GMT-1 », venu de l'iPhone : c'est l'heure de la maison)
-  const zone = ctx.maison && dit.zone.startsWith('Etc/') && decalage(dit.zone, new Date()) === decalage(ctx.maison, new Date()) ? ctx.maison : dit.zone
-  const r = lire({ ...d, texte: texte?.texte ?? d.texte, quand: quand?.texte ?? d.quand, heure: heure?.texte ?? d.heure }, ctx, zone)
+  const la = (zone: string) => lire({ ...d, texte: texte?.texte ?? d.texte, quand: quand?.texte ?? d.quand, heure: heure?.texte ?? d.heure }, ctx, zone)
+  let r = la(dit.zone)
+  if (ctx.maison && dit.zone.startsWith('Etc/')) {
+    // le décalage du jour du rendez-vous, pas celui d'aujourd'hui : en mars, « GMT+1 » pour le 5 janvier est bien l'heure de Paris
+    const l0 = r.lignes[0], jour = l0?.genre === 'evenement' ? new Date(l0.starts_at) : new Date()
+    if (decalage(dit.zone, jour) === decalage(ctx.maison, jour)) r = la(ctx.maison)
+  }
   const l = r.lignes[0]
   return l && l.genre !== 'evenement' && !(l.genre === 'tache' && l.heure) ? lire(d, ctx, null) : r
 }

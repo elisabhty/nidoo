@@ -475,7 +475,8 @@ export function comprendre(saisie: string): Article {
 
 /** Sans quantité tapée : la quantité habituelle de l'article (« Œufs » → 12, « Pommes » → 1 kg, « Jambon » → 4 tranches). */
 export function completer(a: Article): Article {
-  if (a.qte) return a
+  // « 1/2 baguette » : la quantité est déjà dans le nom
+  if (a.qte || /^\d+\/\d/.test(a.nom)) return a
   const f = fiche(a.nom)
   if (!f || (f.d === 1 && !f.u)) return a
   return { nom: a.nom, qte: ecrireQte({ n: f.d, u: f.u }) }
