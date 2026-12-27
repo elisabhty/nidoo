@@ -65,21 +65,29 @@ struct Salut: View {
     private var place: Int { battement % 3 }
     private var angle: Double { [30.0, -30, 0][place] }
     var body: some View {
+        let main = vues.main.resizable()
         switch rang {
+        case 1:
+            geo(main.clair().rotationEffect(.degrees(angle), anchor: vues.coude).contentTransition(.interpolate)
+                .animation(.spring(duration: 0.9, bounce: 0.6), value: place))
         case 2:
-            geo(vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .animation(.spring(duration: 0.9, bounce: 0.6), value: battement)
+            GeometryReader { g in
+                let h = g.size.height, l = h * 300 / 264
+                ZStack { vues.corps.resizable().clair(); main.clair().rotationEffect(.degrees(angle), anchor: vues.coude) }
+                    .frame(width: l, height: h)
+                    .position(x: g.size.width / 2, y: h / 2)
+            }
+            .animation(.spring(duration: 0.9, bounce: 0.6), value: battement)
         case 3:
-            ZStack {
-                vues.corps.resizable().couleurs()
-                vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude)
-                    .animation(.easeInOut(duration: 0.9), value: battement)
-            }.aspectRatio(300 / 264, contentMode: .fill)
+            geo(main.couleurs().compositingGroup().rotationEffect(.degrees(angle), anchor: vues.coude)
+                .animation(.spring(duration: 0.9, bounce: 0.6), value: place))
         case 4:
-            geo(vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude))
+            geo(ZStack {
+                main.couleurs().rotationEffect(.degrees(angle), anchor: vues.coude).id(battement)
+                    .transition(.asymmetric(insertion: .modifier(active: Tourne(a: 40, o: vues.coude), identity: Tourne(a: 0, o: vues.coude)), removal: .identity))
+            }.animation(.spring(duration: 0.9, bounce: 0.6), value: battement))
         default:
-            geo(vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude)
+            geo(main.clair().rotationEffect(.degrees(angle), anchor: vues.coude)
                 .animation(.spring(duration: 0.9, bounce: 0.6), value: place))
         }
     }
@@ -93,9 +101,16 @@ struct Salut: View {
     }
 }
 
+struct Tourne: ViewModifier {
+    let a: Double, o: UnitPoint
+    func body(content: Content) -> some View { content.rotationEffect(.degrees(a), anchor: o) }
+}
+extension Image {
+    @ViewBuilder func clair() -> some View { if #available(iOS 18.0, *) { self.widgetAccentedRenderingMode(.fullColor) } else { self } }
+}
 struct EssaiNil: ViewModifier {
     let actif: Bool, v: Bool
-    func body(content: Content) -> some View { if actif { content.animation(nil, value: v) } else { content } }
+    func body(content: Content) -> some View { content }
 }
 
 struct FournisseurMaison: TimelineProvider {
