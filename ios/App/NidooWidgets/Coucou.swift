@@ -62,26 +62,40 @@ struct Salut: View {
     /// son rang dans la rangée : ils ne saluent pas tous du même côté en même temps
     let rang: Int
 
+    private var place: Int { battement % 3 }
+    private var angle: Double { [30.0, -30, 0][place] }
     var body: some View {
-        // Trois positions, pas deux : quand iOS saute un battement sur deux (il en a le droit), la main bouge quand même.
-        let place = (battement + rang) % 3
-        let angle = [15.0, -13, 3][place], saut = [0.014, 0, 0.007][place]
-        GeometryReader { g in
-            // (le cadre du coucou, 300 × 264, est plus large que celui de la silhouette, 180 × 264 : son bras dépasse)
-            let h = g.size.height, l = h * 300 / 264
+        switch rang {
+        case 2:
+            geo(vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.spring(duration: 0.9, bounce: 0.6), value: battement)
+        case 3:
             ZStack {
                 vues.corps.resizable().couleurs()
-                vues.main.resizable().couleurs()
-                    .rotationEffect(.degrees(angle), anchor: vues.coude)
-                    // (un ressort lâche : à chaque battement, la main fait deux ou trois allers-retours, comme un vrai coucou)
-                    .animation(.spring(duration: 0.46, bounce: 0.72), value: place)
-            }
-            .frame(width: l, height: h)
-            .offset(y: -h * saut)
-            .animation(.spring(duration: 0.85, bounce: 0.35), value: place)
-            .position(x: g.size.width / 2, y: h / 2)
+                vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude)
+                    .animation(.easeInOut(duration: 0.9), value: battement)
+            }.aspectRatio(300 / 264, contentMode: .fill)
+        case 4:
+            geo(vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude))
+        default:
+            geo(vues.main.resizable().couleurs().rotationEffect(.degrees(angle), anchor: vues.coude)
+                .animation(.spring(duration: 0.9, bounce: 0.6), value: place))
         }
     }
+    private func geo<V: View>(_ main: V) -> some View {
+        GeometryReader { g in
+            let h = g.size.height, l = h * 300 / 264
+            ZStack { vues.corps.resizable().couleurs(); main }
+                .frame(width: l, height: h)
+                .position(x: g.size.width / 2, y: h / 2)
+        }
+    }
+}
+
+struct EssaiNil: ViewModifier {
+    let actif: Bool, v: Bool
+    func body(content: Content) -> some View { if actif { content.animation(nil, value: v) } else { content } }
 }
 
 struct FournisseurMaison: TimelineProvider {

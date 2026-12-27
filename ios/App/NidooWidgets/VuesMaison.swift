@@ -88,7 +88,7 @@ struct Habitant: View {
         }
         .opacity(salut == nil ? 1 : 0)
         .overlay { if let salut { Salut(vues: salut, battement: e.coucou, rang: rang).transition(.identity) } }
-        .animation(nil, value: salut == nil)
+        .modifier(EssaiNil(actif: rang == 1, v: salut == nil))
         .shadow(color: .black.opacity(0.12), radius: 2, y: 2)
         .overlay(alignment: .top) {
             ZStack {
