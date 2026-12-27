@@ -31,3 +31,9 @@ test('le petit moteur dit la même chose que le vrai', async () => {
   }
 })
 
+
+// Essayé sur un vrai iOS 16.2 (27 déc.) : « from-image » lui est inconnu, la figurine à partir d'une photo répondait toujours « Cette photo ne s'ouvre pas »
+test('une photo s’ouvre toujours par ouvrirImage, qui a de quoi faire sur un vieil iPhone', () => {
+  for (const f of readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !/ouvrirImage\.ts$/.test(f)))
+    assert.ok(!/^(?!\s*\/\/).*createImageBitmap\(/m.test(readFileSync(`src/${f}`, 'utf8')), f)
+})

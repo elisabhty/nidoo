@@ -3,16 +3,17 @@
 // (presentation.ts). Rien n'est gardé : ni la photo, ni ce qu'on en a lu.
 import type { Presentation } from './presentation'
 import type { PhotoLue } from './types'
+import { ouvrirImage } from './ouvrirImage'
 
 /** La photo choisie, réduite à `max` px de côté au plus, en JPEG (data:image/jpeg;base64,…). */
 export async function photoEnJpeg(fichier: Blob, max = 1024): Promise<string> {
-  const img = await createImageBitmap(fichier, { imageOrientation: 'from-image' } as ImageBitmapOptions)
+  const img = await ouvrirImage(fichier)
   const k = Math.min(1, max / Math.max(img.width, img.height))
   const toile = document.createElement('canvas')
   toile.width = Math.max(1, Math.round(img.width * k))
   toile.height = Math.max(1, Math.round(img.height * k))
   toile.getContext('2d')!.drawImage(img, 0, 0, toile.width, toile.height)
-  img.close?.()
+  img.close()
   return toile.toDataURL('image/jpeg', 0.82)
 }
 

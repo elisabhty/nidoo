@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Images } from 'lucide-react'
 import { Btn, Etage } from './ui'
 import { success, warn } from '../lib/haptic'
+import { ouvrirImage, type ImageOuverte } from '../lib/ouvrirImage'
 
 type Decodeur = (typeof import('jsqr'))['default']
 let decodeur: Promise<Decodeur> | null = null
@@ -39,7 +40,7 @@ async function codeSurToile(toile: HTMLCanvasElement, toutEssayer: boolean, tour
 }
 
 /** Le QR code d'une photo, lue de plus en plus grande (le QR code n'est souvent qu'un coin d'une capture d'écran). */
-export async function qrDansImage(image: ImageBitmap, toile: HTMLCanvasElement = document.createElement('canvas')): Promise<string | null> {
+export async function qrDansImage(image: ImageOuverte, toile: HTMLCanvasElement = document.createElement('canvas')): Promise<string | null> {
   for (const cote of [1200, 2200, 3200]) {
     // à la dernière taille, les codes blancs sur fond noir aussi
     const derniere = cote === 3200 || Math.max(image.width, image.height) <= cote
@@ -127,7 +128,7 @@ export function ScanQr({ consigne, onLu, codes = false }: {
     if (!f) return
     setRate(false)
     try {
-      const image = await createImageBitmap(f)
+      const image = await ouvrirImage(f)
       // une photo, lue une fois : de plus en plus grande (le QR code n'est qu'un coin d'une capture d'écran)
       const texte = await qrDansImage(image, toile.current ?? undefined)
       // pas de QR code : le code-barres de l'article, cherché sur la photo de plus en plus grande

@@ -2,6 +2,7 @@
 // un QR code ») : la photo est réduite sur le téléphone (1600 px, JPEG) avant d'être lue, son QR code aussi (jsQR). Tout
 // se lit dans le téléphone (src/lib/lecture) : rien ne part, ni la photo, ni le PDF (7 Mo au plus). L'aperçu (480 px) sert de photo à une envie.
 import { qrDansImage } from '../components/scanQr'
+import { ouvrirImage, type ImageOuverte } from './ouvrirImage'
 import type { DocumentALire } from './lienImport'
 
 export type DocumentPrepare = { doc: DocumentALire; qr: string | null; apercu: string | null; pdf: boolean; nom: string }
@@ -14,7 +15,7 @@ export const enBase64 = (b: Blob) =>
     r.readAsDataURL(b)
   })
 
-export function reduire(image: ImageBitmap, cote: number, qualite: number): string {
+export function reduire(image: ImageOuverte, cote: number, qualite: number): string {
   const e = Math.min(1, cote / Math.max(image.width, image.height))
   const c = document.createElement('canvas')
   c.width = Math.round(image.width * e)
@@ -35,9 +36,9 @@ export async function preparerDocument(f: File, cote = 1600): Promise<DocumentPr
     if (f.size > 7_000_000) throw new Error('gros')
     return { doc: { fichier: { type: 'application/pdf', donnees: await enBase64(f) } }, qr: null, apercu: null, pdf: true, nom }
   }
-  let image: ImageBitmap
+  let image: ImageOuverte
   try {
-    image = await createImageBitmap(f)
+    image = await ouvrirImage(f)
   } catch {
     throw new Error('document')
   }

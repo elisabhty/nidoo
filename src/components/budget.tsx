@@ -9,6 +9,7 @@ import { animationsCalmes } from '../lib/fete'
 import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
 import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
+import { ouvrirImage } from '../lib/ouvrirImage'
 import { pont, pontSait, type TicketPhoto } from '../lib/pont'
 import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
@@ -86,7 +87,7 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
     try {
       const pdf = l.find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))
       const donnees = pdf ? [await enBase64(pdf)] : await Promise.all(l.slice(0, 5).map(async (f) => {
-        const i = await createImageBitmap(f)
+        const i = await ouvrirImage(f)
         try { return reduire(i, 3000, 0.9).replace(/^data:[^,]*,/, '') } finally { i.close() }
       }))
       poser(enTicket(await pont.ticketLire({ fichiers: donnees, pdf: !!pdf })))
