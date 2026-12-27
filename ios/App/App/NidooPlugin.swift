@@ -73,6 +73,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "sonNuit", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deux", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "budget", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
@@ -243,6 +244,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             for k in ["etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
             Fraicheur.oublier()
             DeuxMemoire.oublier()
+            BudgetMemoire.oublier()
             // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
             if chezQui != "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")" {
                 NuitsMemoire.oublier()
@@ -315,6 +317,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         Coffre.ecrire("siri_attente", nil)
         NuitsMemoire.oublier()
         DeuxMemoire.oublier()
+        BudgetMemoire.oublier()
         Fraicheur.oublier()
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
@@ -903,6 +906,15 @@ extension NidooPlugin {
         Task {
             let avant = DeuxMemoire.etat
             if await DeuxMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre) }
+            call.resolve()
+        }
+    }
+
+    /// Les budgets (Elisa, 27 déc.) : la page vient de les lire, et quelque chose a changé. Le widget les relit avec sa clé.
+    @objc func budget(_ call: CAPPluginCall) {
+        Task {
+            let avant = BudgetMemoire.etat
+            if await BudgetMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
             call.resolve()
         }
     }

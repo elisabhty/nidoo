@@ -65,6 +65,24 @@ struct Planche: View {
 
     private var e: Entree { .exemple() }
 
+    /// Les budgets d'exemple, toujours le 27 décembre : « 57 € par jour » ne change pas d'une capture à l'autre.
+    private func budget(_ n: Int, vu: String? = nil, _ change: (inout EntreeBudget) -> Void = { _ in }) -> EntreeBudget {
+        var x = EntreeBudget.exemple(n, vu: vu, date: Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: 10)) ?? Date())
+        change(&x)
+        return x
+    }
+
+    private func enFrancs(_ e: BudgetEtat) -> BudgetEtat {
+        var x = e
+        x.devise = "XOF"
+        for i in x.budgets.indices {
+            x.budgets[i].m = x.budgets[i].m.map { $0 * 650 }
+            x.budgets[i].d *= 650
+            for k in x.budgets[i].p.indices { x.budgets[i].p[k].t *= 650 }
+        }
+        return x
+    }
+
     /// 18 tâches à faire (Elisa, 20 déc.)
     private var dixHuit: Entree {
         var x = six
@@ -1153,6 +1171,68 @@ struct Planche: View {
             // le défi en entier : celui d'Elisa, le plus long, un court ; quatre proches, deux, un seul
             Cadre(f: .systemLarge) { VuePhoto(e: releve("Ce que tu vois en levant les yeux, là, maintenant"), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: releve("Le bazar de ta chambre ou de ton bureau, sans ranger avant", gens: 2), f: .systemLarge) }
+        // ───── « Budget » (27 déc.) : un seul budget, puis deux, trois, quatre, et beaucoup ─────
+        case 130:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(1), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(7, vu: "ski"), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(3), f: .systemMedium) }
+        case 131:
+            Cadre(f: .systemMedium) { VueBudget(e: budget(2), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(4), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(7), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(7) { $0.page = 1 }, f: .systemMedium) }
+        case 132:
+            Cadre(f: .systemLarge) { VueBudget(e: budget(1), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueBudget(e: budget(2), f: .systemLarge) }
+        case 133:
+            Cadre(f: .systemLarge) { VueBudget(e: budget(4), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueBudget(e: budget(7, vu: "ski"), f: .systemLarge) }
+        case 134:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(7, vu: "noel"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(7, vu: "travaux"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(7, vu: "poche"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(7, vu: "tom"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(7, vu: "rentree"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(0), f: .systemSmall) }
+            }
+        case 135:
+            Cadre(f: .systemLarge) { VueBudget(e: budget(3, vu: "noel"), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueBudget(e: budget(7, vu: "tom"), f: .systemLarge) }
+        case 136:
+            // des francs CFA, le 1er du mois, un petit iPhone, et l'écran verrouillé
+            Cadre(f: .systemMedium) { VueBudget(e: budget(4) { $0.etat = enFrancs($0.etat!) }, f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(4) { $0.etat = enFrancs($0.etat!) }, f: .systemSmall) }
+                VueBudget(e: budget(7, vu: "poche"), f: .systemSmall).frame(width: 148, height: 148).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+            VueBudget(e: budget(7), f: .systemMedium).frame(width: 321, height: 148).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            HStack(spacing: 24) {
+                Cadre(f: .accessoryCircular) { VueBudget(e: budget(1), f: .accessoryCircular) }
+                Cadre(f: .accessoryRectangular) { VueBudget(e: budget(1), f: .accessoryRectangular) }
+            }
+            .padding(16).background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(hex: 0x3B2C6E)))
+        case 137:
+            VueBudget(e: budget(7, vu: "travaux"), f: .systemLarge).frame(width: 321, height: 324).clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            Cadre(f: .systemLarge) { VueBudget(e: budget(4) { $0.etat = enFrancs($0.etat!) }, f: .systemLarge) }
+        case 138:
+            // un clic plus loin : les démonstrations de l'appli
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(4, vu: "maison"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(4, vu: "ski"), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(5), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(5) { $0.page = 1 }, f: .systemMedium) }
+        case 139:
+            Cadre(f: .systemLarge) { VueBudget(e: budget(4), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VueBudget(e: budget(4, vu: "ski"), f: .systemLarge) }
         case 88:
             Cadre(f: .systemLarge) { VuePhoto(e: releve("Ton petit-déjeuner du jour", gens: 1), f: .systemLarge) }
             reduit(329, 345) { VuePhoto(e: releve("Un objet que tout le monde cherche toujours à la maison", gens: 3), f: .systemLarge) }
