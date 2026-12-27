@@ -178,11 +178,6 @@ jobs:
           mkdir -p captures captures-hd && cd captures
           # en pleine taille dans l'artefact (scripts/demo_widgets.py y découpe les démonstrations de l'appli)
           cp page-*.png ../captures-hd/ || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Captures des widgets ($GITHUB_SHA)"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tmp-widgets-captures
       - if: always()
         uses: actions/upload-artifact@v4
         with:
