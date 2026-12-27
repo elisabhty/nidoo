@@ -109,3 +109,15 @@ test('les widgets : les cas donnés au Swift sont ceux de l’appli (sinon : nod
   assert.equal(attendu.en[i('Pour partager le planning de Léa et Tom')], 'To share Léa and Tom’s schedule')
   assert.equal(attendu.es[i('De retour vendredi à 18 h, chez Papa')], 'De vuelta el viernes a las 18:00, en casa de Papa')
 })
+
+test('« J’ai reconnu tes belles boucles brunes » : le compliment se dit dans les six langues', async () => {
+  const { loadTs } = await import('./loadTs.mjs')
+  const { decrire } = await loadTs('src/lib/presentation.ts')
+  assert.equal(dit('en', decrire({ cheveux: 'brun', texture: 'boucle', longueur: 'court', lunettes: true })), 'I recognized your beautiful brown curls and your lovely glasses!')
+  assert.equal(dit('de', decrire({ cheveux: 'gris', texture: 'raide', longueur: 'court', barbe: 'courte' }, true)), 'Ich habe die schönen silbernen Haare und den prächtigen Bart erkannt!')
+  for (const l of Object.keys(LOC)) for (const autre of [false, true]) for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve']) for (const texture of ['raide', 'boucle']) for (const longueur of ['court', 'long'])
+    for (const coiffure of ['libre', 'tresses', 'locks', 'queue']) for (const extra of [{}, { lunettes: true }, { barbe: 'moustache' }, { barbe: 'longue', lunettes: true }, { rousseur: true, grain: { u: 0.5, w: 0.7 } }]) {
+      const fr = decrire({ cheveux, texture, longueur, coiffure, ...extra }, autre), x = dit(l, fr)
+      assert.ok(x && !/reconnu|boucles|cheveux|lunettes|moustache et|regard|\b(?:tes|ses|ton|son)\b(?! )/i.test(x), `${l} : ${fr} → ${x}`)
+    }
+})
