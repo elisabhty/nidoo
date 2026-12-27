@@ -2,15 +2,17 @@
 régale, content d'un côté puis de l'autre, prêt à jouer. Les mêmes morceaux et les mêmes yeux fermés que dans l'appli
 (public/art/vie/<espèce>.webp, src/lib/membresAnimaux.ts, src/lib/gestesAnimaux.ts), posés à la bonne place : aucun dessin
 nouveau. Toutes ses poses gardent le même cadre : il ne saute pas de l'une à l'autre.
+Et chacune avec ce qu'il porte (le nœud, le bandana, le bonnet, le pull de la boutique) : posé comme dans l'appli
+(components/petVivant.tsx), aux mêmes endroits (src/lib/habitsAnimaux.ts).
     python3 scripts/widgets_compagnon.py"""
-import io, json, os, re, shutil
+import io, json, os, re, shutil, subprocess
 from PIL import Image
 import imagequant
 
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ART = os.path.join(RACINE, 'public', 'art')
 CAT = os.path.join(RACINE, 'ios', 'App', 'NidooWidgets', 'Assets.xcassets')
-COTE, TOILE, MARGE = 300, 1000, 100   # la taille dans le widget, celle où l'on dessine, et de la place autour
+COTE, TOILE, MARGE = 300, 1000, 260   # la taille dans le widget, celle où l'on dessine, et de la place autour
 
 # partie : (angle, x %, y %) ; le sens des angles est celui de gestesAnimaux.ts (une oreille s'ouvre vers le dehors)
 POSES = {
@@ -29,11 +31,21 @@ def membres():
     return out
 
 
-def pose(planche, M, parties, yeux, espece):
+def boites():
+    """Où va chaque habit, en fractions de l'image de l'animal : les calculs de l'appli."""
+    js = """const { loadTs } = await import('./tests/loadTs.mjs')
+const H = await loadTs('src/lib/habitsAnimaux.ts'), { ANIMAUX } = await loadTs('src/lib/animaux.ts')
+const o = {}
+for (const e of Object.keys(ANIMAUX)) { o[e] = {}; for (const h of H.HABITS) { const b = H.boiteHabit(h, e); if (b) o[e][h.slice(6)] = h === 'habit:bonnet' ? b : H.boiteImage(h, b) } }
+console.log(JSON.stringify(o))"""
+    return json.loads(subprocess.run(['node', '--input-type=module', '-e', js], cwd=RACINE, capture_output=True, text=True, check=True).stdout)
+
+
+def pose(planche, M, parties, yeux, espece, habit=None, boite=None, pull=None):
     c = TOILE + 2 * MARGE
     vide = lambda: Image.new('RGBA', (c, c), (0, 0, 0, 0))
 
-    def morceau(nom):
+    def morceau(nom, planche=planche):
         q, t = M[nom], vide()
         im = planche.crop((int(q['sx']), int(q['sy']), int(q['sx'] + q['sw']), int(q['sy'] + q['sh'])))
         im = im.resize((round(q['w'] * TOILE), round(q['h'] * TOILE)), Image.LANCZOS)
@@ -53,18 +65,28 @@ def pose(planche, M, parties, yeux, espece):
         t = t.convert('RGBa').rotate(-a, Image.BICUBIC, center=(MARGE + q['px'] * TOILE, MARGE + q['py'] * TOILE), translate=(x * TOILE / 100, y * TOILE / 100))
         return t.convert('RGBA')
 
+    def pose_sur(t):
+        im = Image.open(os.path.join(ART, f'habit-{habit}{"-" + espece if habit == "bonnet" else ""}.webp')).convert('RGBA')
+        im = im.convert('RGBa').resize((round(boite['w'] * TOILE), round(boite['h'] * TOILE)), Image.LANCZOS).convert('RGBA')
+        t.alpha_composite(im, (MARGE + round(boite['l'] * TOILE), MARGE + round(boite['t'] * TOILE)))
+
     corps = vide()
-    for nom in ('queue', 'corps', 'aileG', 'aileD'):
+    # (en pull, les ailes sont dans les manches ; un bonnet tient ses oreilles)
+    for nom in ('queue', 'corps') if pull else ('queue', 'corps', 'aileG', 'aileD'):
         if nom in M:
-            corps.alpha_composite(tourne(morceau(nom), nom))
+            corps.alpha_composite(morceau('pull', pull) if pull and nom == 'corps' else tourne(morceau(nom), nom))
     tete = vide()
     for nom in ('oreilleG', 'oreilleD'):
         if nom in M:
-            tete.alpha_composite(tourne(morceau(nom), nom))
+            tete.alpha_composite(morceau(nom) if habit == 'bonnet' else tourne(morceau(nom), nom))
     tete.alpha_composite(morceau('tete'))
     if yeux:
         tete.alpha_composite(morceau(yeux))
-    corps.alpha_composite(tourne_tete(morceau('menton'), M, parties))
+    corps.alpha_composite(tourne_tete(morceau('mentonPull', pull) if pull else morceau('menton'), M, parties))
+    if habit == 'bonnet':
+        pose_sur(tete)
+    elif boite:
+        pose_sur(corps)
     corps.alpha_composite(tourne_tete(tete, M, parties))
     return corps
 
@@ -114,19 +136,28 @@ def dessin(svg, cote):
 
 
 if __name__ == '__main__':
-    total = 0
+    total, ou = 0, boites()
     for esp, M in membres().items():
         planche = Image.open(os.path.join(ART, 'vie', f'{esp}.webp')).convert('RGBA')
         repos = Image.new('RGBA', (TOILE + 2 * MARGE,) * 2, (0, 0, 0, 0))
         repos.alpha_composite(Image.open(os.path.join(ART, f'pet-{esp}.webp')).convert('RGBA').resize((TOILE, TOILE), Image.LANCZOS), (MARGE, MARGE))
-        l = {'': repos, **{f'-{n}': pose(planche, M, p, y, esp) for n, (p, y) in POSES.items()}}
-        b = [im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox() for im in l.values()]
-        # (les pieds restent sur la même ligne : celle du repos)
-        cadre = (min(x[0] for x in b), min(x[1] for x in b), max(x[2] for x in b), b[0][3])
-        for n, im in l.items():
-            im = im.crop(cadre)
-            im.thumbnail((COTE, COTE), Image.LANCZOS)
-            total += ranger(f'pet-{esp}{n}', im)
+        cadre_nu = None
+        for habit in (None, 'noeud', 'bandana', 'pull', 'bonnet'):
+            pull = Image.open(os.path.join(ART, 'vie', f'{esp}-pull.webp')).convert('RGBA') if habit == 'pull' else None
+            dessine = lambda p, y: pose(planche, M, p, y, esp, habit, ou[esp].get(habit), pull)
+            l = {'': dessine({}, None) if habit else repos, **{f'-{n}': dessine(p, y) for n, (p, y) in POSES.items()}}
+            b = [im.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox() for im in l.values()]
+            # (les pieds restent sur la même ligne : celle du repos)
+            cadre = (min(x[0] for x in b), min(x[1] for x in b), max(x[2] for x in b), b[0][3])
+            if not habit:
+                cadre_nu = cadre
+            elif habit != 'bonnet':
+                # habillé, il garde sa taille ; un bonnet dépasse : lui et son bonnet rapetissent ensemble, comme dans l'appli
+                cadre = tuple(f(x, y) for f, x, y in zip((min, min, max, max), cadre, cadre_nu))
+            for n, im in l.items():
+                im = im.crop(cadre)
+                im.thumbnail((COTE, COTE), Image.LANCZOS)
+                total += ranger(f'pet-{esp}{"-" + habit if habit else ""}{n}', im)
     for n in ('balle', 'pelote', 'souris', 'os', 'plumeau'):
         im = Image.open(os.path.join(ART, f'jeu-{n}.webp')).convert('RGBA')
         im = im.crop(im.getbbox())

@@ -54,6 +54,13 @@ enum Soins {
         return courts[Int(s.le) % courts.count]
     }
 
+    /// Son dessin, avec ce qu'il porte dans l'appli (Elisa, 27 déc. : « c'est des vêtements que j'ai achetés dans la boutique »). Une
+    /// tenue que ce widget ne connaît pas encore : il ne porte rien.
+    static func dessin(_ c: Etat.Compagnon) -> String {
+        guard let t = c.tenue, ["habit:noeud", "habit:bandana", "habit:bonnet", "habit:pull"].contains(t) else { return "pet-\(c.e)" }
+        return "pet-\(c.e)-\(t.dropFirst(6))"
+    }
+
     /// Sa pose, temps par temps : il mange, il ferme les yeux sous la main, il saute après son jouet.
     static func pose(_ g: String, _ b: Int) -> String {
         guard b > 0 else { return "" }
