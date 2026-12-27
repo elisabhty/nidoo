@@ -36,7 +36,7 @@ export type Installation = {
   commence?: boolean
   /** ce qu'on a dit à sa maison (« La maison s'éveille ») : sa première tâche, et le jour s'il y en a un */
   dite?: { titre: string; jour: string | null; /** confiée à un autre que moi : c'est à lui qu'elle sera rappelée */ autre?: boolean }
-  /** « Finir plus tard » : elle ne se rouvre plus toute seule, on la retrouve dans Famille › Réglages */
+  /** « Finir plus tard » : elle ne se rouvre plus toute seule, on la retrouve sur la carte de l’accueil */
   pause?: boolean
 }
 

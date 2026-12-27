@@ -5,7 +5,7 @@ import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/all
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -62,7 +62,6 @@ import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
 import { SiriSheet } from '../components/siri'
 import { PartagerVersNidooSheet } from '../components/partagerVers'
 import { siriPossible } from '../lib/siri'
-import { lireInstallation } from '../lib/installation'
 import { planifierRappelsMaisons, rappelsMaisonsActifs, reglerRappelsMaisons } from '../lib/rappelsMaisons'
 import { planifierRappelsTaches, rappelsTachesActifs, reglerRappelsTaches } from '../lib/rappelsTaches'
 import { demanderNotifications, premiereNotification, useNotifications } from '../lib/notifications'
@@ -81,7 +80,7 @@ const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as 
 const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 
 /** Taille des widgets iOS : petit 158 × 158, moyen 338 × 158, grand 338 × 354. */
-export default function Family({ onGuide, onInstaller, retour }: { onGuide: () => void; /** les questions de départ de la maison, reprises ou refaites */ onInstaller: () => void; /** ouvert depuis la Maison (mon avatar) */ retour?: Retour }) {
+export default function Family({ onGuide, retour }: { onGuide: () => void; /** ouvert depuis la Maison (mon avatar) */ retour?: Retour }) {
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
   const [sheet, setSheet] = useState<Open>(null)
@@ -467,8 +466,6 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
           <Row icon={<UserCog size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="Gestion du compte" onClick={() => setSheet('gestion')} last />
         </GroupeReglages>
         <GroupeReglages titre="Aide et informations">
-          {/* les questions de l'accueil (famille, emplois du temps, repas, autorisations) : à finir, ou à refaire */}
-          <Row icon={<ListChecks size={17} strokeWidth={2.4} />} tint="#236345" label={lireInstallation(state.family.id)?.role === 'rejoint' ? 'Compléter mon profil' : 'Personnaliser ma maison'} value={lireInstallation(state.family.id) ? 'À finir' : undefined} onClick={onInstaller} />
           <Row icon={<CircleHelp size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Comment ça marche" onClick={onGuide} />
           <Row icon={<Share size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Partager un lien vers Nidoo" onClick={() => setSheet('partagerLien')} />
           <MiseAJourRow />

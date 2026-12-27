@@ -671,7 +671,7 @@ export default function App() {
     }
   })
   // « On installe la maison » (Elisa, 17 déc.) : les questions de départ, à la première entrée (elle est notée par
-  // Onboarding.tsx), ou redemandées depuis Famille › Réglages. Elles remplacent le guide : il ne suit pas derrière.
+  // Onboarding.tsx), ou reprises depuis la carte de l’accueil. Elles remplacent le guide : il ne suit pas derrière.
   const maison = state?.family.id
   const [installation, setInstallation] = useState<string | null>(null)
   // à la suite de la création, dans le même ciel : posées avant que la maison ne s'affiche, et sans fondu (on la voyait
@@ -823,7 +823,7 @@ export default function App() {
               </div>}
               {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><PageOrganiser vue={tab === 'organiser'} retour={retourDe('organiser')} /></div>}
               {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><PageEnvies vue={tab === 'envies'} retour={retourDe('envies')} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><PageFamille vue={tab === 'famille'} onGuide={guider} onInstaller={installerFixe} retour={retourDe('famille')} /></div>}
+              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><PageFamille vue={tab === 'famille'} onGuide={guider} retour={retourDe('famille')} /></div>}
               {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
             </div>
 
