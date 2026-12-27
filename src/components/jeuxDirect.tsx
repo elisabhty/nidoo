@@ -14,6 +14,8 @@ import type { Member } from '../lib/types'
 import { Avatar, Page, choisir } from './ui'
 import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
+import { Serie, SeriePetite } from './serie'
+import { apresManche, garderSerie, mancheReussie, serieGardee } from '../lib/series'
 import { JEUX_FAMILLE, JouerDilemme, JouerProbable, SeuleReponse, VerdictDilemme, VerdictProbable, Voix, bulleFamille, texteQuestionFamille } from './jeuxDirectFamille'
 import {
   JouerConnait, ValiderConnait, VerdictConnait, bulleDeux,
@@ -293,6 +295,15 @@ function Salon({ jeu }: { jeu: Def }) {
     return () => window.clearTimeout(t)
   }, [decompte])
   const suspense = decompte > 0 && phase === 'revele'
+  // la série (serie.tsx) : tous d'accord, ou la réponse de la vedette trouvée, plusieurs manches de suite. Elle n'avance qu'une
+  // fois le verdict sous les yeux, pas pendant le 3, 2, 1
+  const [serie, setSerie] = useState(() => serieGardee(moi.id, jeu.id))
+  const devoile = phase === 'revele' && !suspense
+  // (avant l'affichage : l'étiquette a sa place dès la première image du verdict)
+  useLayoutEffect(() => {
+    const salon = ref.current
+    if (devoile && salon?.reponses) setSerie((x) => garderSerie(moi.id, jeu.id, apresManche(x, salon, moi.id)))
+  }, [devoile, cleManche, moi.id, jeu.id])
   // une seule réponse (en solo, ou les autres sont partis) : le nom de celui qui l'a donnée ; on ne parle pas de la famille
   const verdict = s && s.reponses && essai && essai.manche === `${s.id}:${s.manche}` && seul ? { ...s, reponses: { [moi.id]: essai.v } } : s
   // en solo, on nomme quelqu'un de la maison : ceux qui ont Nidoo sur leur téléphone, comme dans tous les jeux (Elisa,
@@ -449,6 +460,7 @@ function Salon({ jeu }: { jeu: Def }) {
                 {aPrevenir.length ? '+ Inviter la famille' : '✓ Invitations envoyées'}
               </button>
             )}
+            {!seul && !devoile && <SeriePetite n={serie.n} />}
             <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} clair onRecu={reagi} />
           </div>
         )}
@@ -674,6 +686,7 @@ function Salon({ jeu }: { jeu: Def }) {
                   {jeu.id === 'dilemme' && <VerdictDilemme s={s} moi={moi.id} gens={gens} />}
                   {/* la suite, au dos de la carte : la place sous la carte ne change pas, rien ne saute */}
                   <div className="mt-auto pt-3">
+                    {!seul && serie.n >= 2 && serie.cle === `${s.id}:${s.manche}` && mancheReussie(s, moi.id) && <Serie n={serie.n} genre={jeu.id === 'connait' ? 'trouve' : 'accord'} place="page" />}
                     {derniere ? (
                       // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
                       <div className="soiree-suite flex gap-2">

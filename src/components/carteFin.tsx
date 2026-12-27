@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { tap } from '../lib/haptic'
 import { Serie } from './serie'
+import type { GenreSerie } from '../lib/series'
 
 // La fin d'un jeu, la même partout : une petite carte au bas de la page, avec Panda (Elisa, 23 déc., en montrant celle du
 // mot mystère : « je veux juste comme le petit message que t'as mis en bas »). Plus d'écran violet, ni de grande carte
@@ -40,7 +41,8 @@ export function CartePanda({ gagne, titre, texte, etoiles, note, children }: { g
 
 /** La carte au bas d'un jeu : elle se fait sa place en douceur (le plateau remonte un peu), et reste en vue si la page est
  *  plus longue que l'écran. */
-export function CarteFin({ issue, titre, texte, etoiles, note, revanche, reactions, serie = 0 }: Fin & {
+export function CarteFin({ issue, titre, texte, etoiles, note, revanche, reactions, serie = 0, genre }: Fin & {
+  genre?: GenreSerie
   /** les victoires d'affilée, celle-ci comprise : la flamme (serie.tsx) dès la deuxième */
   serie?: number
   /** rejouer ; sans, on regarde la partie d'un proche */
@@ -51,7 +53,7 @@ export function CarteFin({ issue, titre, texte, etoiles, note, revanche, reactio
   return (
     <div className="fin-place">
       <div className="relative min-h-0">
-        {issue === 'gagne' && serie >= 2 && <Serie n={serie} />}
+        {(issue === 'gagne' || issue === 'ensemble') && serie >= 2 && <Serie n={serie} genre={genre} />}
         <CartePanda gagne={issue === 'gagne' || issue === 'ensemble'} titre={titre} texte={texte} etoiles={etoiles} note={note}>
           {revanche && (
             <div className="mt-3 flex items-center gap-2.5">

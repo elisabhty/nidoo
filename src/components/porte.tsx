@@ -21,6 +21,9 @@ import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, Page, Segments } from './ui'
+import { Serie, SeriePetite } from './serie'
+import { duelGarde, garderDuel } from '../lib/repriseJeu'
+import { garderSerie, serieGardee } from '../lib/series'
 import { Rangee } from './rangee'
 import { CompteurEtoiles } from './stars'
 import { enVue } from './demo'
@@ -208,7 +211,7 @@ function Decor({ n, base }: { n: Niveau; base: number }) {
 type Phase = 'attente' | 'decompte' | 'jeu' | 'chute' | 'fin' | 'parti'
 
 /** La partie elle-même, en plein écran. */
-export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: ModePorte; niveau: number; onClose: () => void; onRecords?: (r: Records) => void }) {
+export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }: { mode: ModePorte; niveau: number; onClose: () => void; onRecords?: (r: Records) => void; /** on passe à un autre niveau */ onNiveau?: (i: number) => void }) {
   const { state, api, reload } = useHome()
   const { me, family } = state
   const direct = mode.k === 'direct'
@@ -222,6 +225,8 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   const n = NIVEAUX[idx]
   const [phase, setPhase] = useState<Phase>(direct ? 'attente' : 'decompte')
   const [compte, setCompte] = useState(3)
+  // les livraisons réussies d'affilée (la flamme, serie.tsx)
+  const [suite, setSuite] = useState(() => serieGardee(me.id, 'porte').n)
   const [bilan, setBilan] = useState<{
     gagne: boolean; e: number; temps: number; titre: string; mot: string; gain: number
     /** le record du niveau : battu à l'instant, ou celui qui reste à battre */
@@ -314,6 +319,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     vus.current = {}
     setBilan(null)
     setIdx(i)
+    onNiveau?.(i)
     setCompte(3)
     setPhase('decompte')
   }
@@ -364,6 +370,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
     const gagne = p.fin === 'gagne'
     const i = NIVEAUX.indexOf(niv.current)
     const e = gagne ? etoiles(niv.current, p.t, p.pic) : 0
+    setSuite(garderSerie(me.id, 'porte', { n: gagne ? serieGardee(me.id, 'porte').n + 1 : 0 }).n)
     // le record d'avant (meilleures étoiles, puis meilleur temps) : battu, ou à battre
     const avant = lireRecords(me.id)[i]
     const record = gagne ? (mieux({ e, t: p.t }, avant) ? { t: p.t, nouveau: true } : { t: avant!.t, nouveau: false }) : avant ? { t: avant.t, nouveau: false } : null
@@ -635,7 +642,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
   }
 
   return (
-    <div data-sortie="fondu" data-sans-place className="anim-fondu absolute inset-0 z-40 flex select-none flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={`À deux, on porte ! ${n.nom}`} style={{ background: `linear-gradient(to bottom, ${n.ciel[0]}, ${n.ciel[1]})`, touchAction: 'none' }}>
+    <div data-sortie="fondu" data-sans-place className="porte-page anim-fondu absolute inset-0 z-40 flex select-none flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={`À deux, on porte ! ${n.nom}`} style={{ ['--ciel-a' as string]: n.ciel[0], ['--ciel-b' as string]: n.ciel[1], touchAction: 'none' }}>
       <style>{STYLE}</style>
       {/* en haut : quitter, le niveau, le temps ; l'équilibre ; le chemin parcouru */}
       <div className="relative z-10 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
@@ -647,6 +654,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
             <p className="truncate font-rond text-titre3 leading-tight">{n.nom}</p>
             <p className="truncate text-legende text-brume">Avec {nomAutre} · niveau {idx + 1}</p>
           </div>
+          {phase !== 'fin' && <SeriePetite n={suite} doux />}
           <span ref={chrono} className="rounded-full bg-white/80 px-3 py-1.5 font-rond text-sous tabular-nums shadow-carte" aria-label="Temps">0:00</span>
         </div>
         <div className="mt-3 flex items-center gap-2">
@@ -775,7 +783,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
           seule grande action (la suite, ou réessayer), et « Rejouer » et « Quitter » plus discrets, côte à côte.
           Les confettis tombent derrière la carte, pas sur ses boutons. */}
       {phase === 'fin' && bilan && (
-        <div data-sortie="feuille" className="absolute inset-0 z-20 flex items-end justify-center bg-black/30 px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+        <div data-sortie="feuille" className="absolute inset-0 z-20 flex items-end justify-center px-4" style={{ paddingBottom: 'calc(var(--sab) + 14px)' }}>
+          {/* le voile vient en douceur : d'un coup, tout l'écran s'assombrissait (27 déc.) */}
+          <div className="anim-fondu absolute inset-0 bg-black/30" aria-hidden="true" />
           {bilan.gagne && <Confettis derriere />}
           <div className="anim-monte relative z-10 w-full max-w-[420px] rounded-[32px] bg-fond px-5 pb-5 pt-14 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]" role="status">
             {/* le médaillon : l'objet, et l'équipe en bas */}
@@ -787,7 +797,8 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
               <span className="absolute -bottom-1 -right-3 rounded-full ring-[3px] ring-fond">{autre ? <Avatar m={autre} size={34} /> : <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[34px] w-[34px] rounded-full bg-[#FFEDE2]" />}</span>
             </div>
             <p className="font-rond text-titre1 leading-tight">{bilan.titre}</p>
-            <p className="mx-auto mt-1 max-w-[320px] text-sous leading-snug text-brume [text-wrap:balance]">{bilan.mot}</p>
+            <p className={`mx-auto mt-1 max-w-[320px] text-sous leading-snug text-brume [text-wrap:balance] ${bilan.gagne && suite >= 2 ? 'porte-secondaire' : ''}`}>{bilan.mot}</p>
+            {bilan.gagne && suite >= 2 && <Serie n={suite} place="page" doux />}
             {bilan.gagne ? (
               <>
                 <div className="mt-3 flex items-end justify-center gap-1.5" aria-label={`${bilan.e} étoile${bilan.e > 1 ? 's' : ''} sur 3`}>
@@ -811,7 +822,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
                     <p className={`font-rond text-titre3 leading-tight ${bilan.record?.nouveau ? 'text-[#8A5A00]' : 'text-encre'}`}>{bilan.record?.nouveau ? 'Bravo !' : bilan.record ? enSecondes(bilan.record.t) : '—'}</p>
                   </div>
                 </div>
-                <p className={`mt-2.5 flex items-start justify-center gap-1.5 text-left text-note font-semibold ${bilan.e >= 3 ? 'text-[#2F7D4E]' : 'text-teinte-fonce'}`}>
+                <p className={`${suite >= 2 ? 'porte-secondaire' : ''} mt-2.5 flex items-start justify-center gap-1.5 text-left text-note font-semibold ${bilan.e >= 3 ? 'text-[#2F7D4E]' : 'text-teinte-fonce'}`}>
                   {bilan.e < 3 && <Lightbulb size={16} strokeWidth={2.4} className="mt-px shrink-0" aria-hidden="true" />}
                   <span>{etoileSuivante(bilan.e, n)}</span>
                 </p>
@@ -855,7 +866,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords }: { mode: M
 
 // ───────── Le choix : avec qui, où, quel niveau ─────────
 
-export function PortePage({ onClose }: { onClose: () => void }) {
+type PorteGardee = { avec: string | null; niveau: number }
+
+export function PortePage({ onClose, repris = false }: { onClose: () => void; /** l'appli est repartie de zéro : le niveau qu'on jouait repart du 3, 2, 1 (lib/repriseJeu.ts) */ repris?: boolean }) {
   const { state, api, reload, toast } = useHome()
   const { me, members, family } = state
   // seulement ceux qui ont Nidoo sur leur téléphone, comme dans tous les jeux (Elisa, 25 déc.)
@@ -897,7 +910,18 @@ export function PortePage({ onClose }: { onClose: () => void }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const [partie, setPartie] = useState<{ mode: ModePorte; niveau: number } | null>(null)
+  const [partie, setPartie] = useState<{ mode: ModePorte; niveau: number } | null>(() => {
+    const g = repris ? duelGarde<PorteGardee>('porte') : null
+    if (!g || !NIVEAUX[g.niveau]) return null
+    const m = g.avec ? members.find((x) => x.id === g.avec) : null
+    return g.avec && !m ? null : { mode: m ? { k: 'ensemble', avec: m } : { k: 'panda' }, niveau: g.niveau }
+  })
+  // (chacun sur son téléphone, l'autre n'attend pas : on revient sur la page du jeu)
+  const garderNiveau = (niveau: number) => partie && partie.mode.k !== 'direct' && garderDuel('porte', { avec: partie.mode.k === 'ensemble' ? partie.mode.avec.id : null, niveau } satisfies PorteGardee)
+  useEffect(() => {
+    if (partie) garderNiveau(partie.niveau)
+    else garderDuel('porte', null)
+  }, [partie]) // eslint-disable-line react-hooks/exhaustive-deps
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const proche = autres.find((m) => m.id === avec) ?? null
@@ -1028,7 +1052,7 @@ export function PortePage({ onClose }: { onClose: () => void }) {
           <Btn disabled={occupe} onClick={() => void jouerNiveau(niveau)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : MOCHI}`}</Btn>
         </div>
       </Page>
-      {partie && <PorteJeu key={`${partie.mode.k}-${partie.niveau}-${'session' in partie.mode ? partie.mode.session : ''}`} mode={partie.mode} niveau={partie.niveau} onClose={() => setPartie(null)} onRecords={setRecords} />}
+      {partie && <PorteJeu key={`${partie.mode.k}-${partie.niveau}-${'session' in partie.mode ? partie.mode.session : ''}`} mode={partie.mode} niveau={partie.niveau} onClose={() => setPartie(null)} onNiveau={garderNiveau} onRecords={setRecords} />}
     </>
   )
 }

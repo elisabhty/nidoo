@@ -426,7 +426,7 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
       {partie && <PartieView key={partie.kind} partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
       {biscuits && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
-      {porte && <PortePage onClose={() => setPorte(false)} />}
+      {porte && <PortePage repris={duelRepris.current} onClose={() => { duelRepris.current = false; setPorte(false) }} />}
       {(contreCompagnon === 'puissance4' || contreCompagnon === 'morpion') && <DuelCompagnon key={contreCompagnon} kind={contreCompagnon} repris={duelRepris.current} onClose={() => { duelRepris.current = false; setContreCompagnon(null) }} />}
       {contreCompagnon === 'bataille' && <BatailleCompagnon repris={duelRepris.current} onClose={() => { duelRepris.current = false; setContreCompagnon(null) }} />}
       {nouveau && (

@@ -2784,11 +2784,6 @@ Gérer sa place dans la maison	Manage their place in the home	Gestionar su lugar
 1 relais en plus	1 more handover	1 relevo más	1 troca a mais	1 passaggio in più	1 Übergabe mehr
 1 relais en moins	1 fewer handover	1 relevo menos	1 troca a menos	1 passaggio in meno	1 Übergabe weniger
 2 fois de suite !	2 times in a row!	¡2 veces seguidas!	2 vezes seguidas!	2 volte di fila!	2-mal in Folge!
-3 fois de suite, incroyable !	3 times in a row, incredible!	¡3 veces seguidas, increíble!	3 vezes seguidas, incrível!	3 volte di fila, incredibile!	3-mal in Folge, unglaublich!
-4 fois de suite, imbattable !	4 in a row, unbeatable!	¡4 seguidas, imbatible!	4 seguidas, imbatível!	4 di fila, imbattibile!	4-mal in Folge, unschlagbar!
-5 fois de suite, légendaire !	5 in a row, legendary!	¡5 seguidas, legendario!	5 seguidas, lendário!	5 di fila, leggendario!	5-mal in Folge, legendär!
-{0} fois de suite, du jamais vu !	{0} in a row, never seen before!	¡{0} seguidas, nunca visto!	{0} seguidas, nunca visto!	{0} di fila, mai visto!	{0}-mal in Folge, nie dagewesen!
-{0} victoires de suite	{0} wins in a row	{0} victorias seguidas	{0} vitórias seguidas	{0} vittorie di fila	{0} Siege in Folge
 Tes informations restent privées.	Your information stays private.	Tu información es privada.	Suas informações continuam privadas.	Le tue informazioni restano private.	Deine Angaben bleiben privat.
 Les noms renseignés ici restent sur ton téléphone et servent uniquement à créer ton PDF.	The names entered here stay on your phone and are only used to create your PDF.	Los nombres que escribes aquí se quedan en tu teléfono y solo sirven para crear tu PDF.	Os nomes informados aqui ficam no seu celular e servem apenas para criar o PDF.	I nomi inseriti qui restano sul tuo telefono e servono solo a creare il PDF.	Die hier eingetragenen Namen bleiben auf deinem Handy und dienen nur dazu, dein PDF zu erstellen.
 Personnalise ton document en indiquant les prénoms et noms de chacun.	Personalize your document by adding everyone’s first and last names.	Personaliza tu documento con el nombre y los apellidos de cada uno.	Personalize seu documento com o nome e o sobrenome de cada um.	Personalizza il documento con nome e cognome di ciascuno.	Passe dein Dokument an und trage die Vor- und Nachnamen aller ein.
@@ -2909,3 +2904,18 @@ chez {0} {1}	at {0}’s {@1}	en casa de {0} {@1}	na casa de {0} {@1}	da {0} {@1}
 {0} passe une nuit chez toi.	{0} spends one night at yours.	{0} pasa una noche en tu casa.	{0} passa uma noite na sua casa.	{0} passa una notte da te.	{0} verbringt eine Nacht bei dir.
 {0} passe {1} nuits chez {2}.	{0} spends {1} nights at {2}’s.	{0} pasa {1} noches en casa de {2}.	{0} passa {1} noites na casa de {2}.	{0} passa {1} notti da {2}.	{0} verbringt {1} Nächte bei {2}.
 {0} passe une nuit chez {1}.	{0} spends one night at {1}’s.	{0} pasa una noche en casa de {1}.	{0} passa uma noite na casa de {1}.	{0} passa una notte da {1}.	{0} verbringt eine Nacht bei {1}.
+3 fois de suite, incroyable !	3 times in a row, incredible!	3 veces seguidas, ¡increíble!	3 vezes seguidas, incrível!	3 volte di fila, incredibile!	3-mal in Folge, unglaublich!
+4 fois de suite, imbattable !	4 times in a row, unbeatable!	4 veces seguidas, ¡imbatible!	4 vezes seguidas, imbatível!	4 volte di fila, imbattibile!	4-mal in Folge, unschlagbar!
+5 fois de suite, légendaire !	5 times in a row, legendary!	5 veces seguidas, ¡legendario!	5 vezes seguidas, lendário!	5 volte di fila, leggendario!	5-mal in Folge, legendär!
+{0} fois de suite, du jamais vu !	{0} times in a row, never seen before!	{0} veces seguidas, ¡nunca visto!	{0} vezes seguidas, nunca visto!	{0} volte di fila, mai visto!	{0}-mal in Folge, nie dagewesen!
+Trouvé 2 fois de suite !	Found 2 times in a row!	¡Acertado 2 veces seguidas!	Acertou 2 vezes seguidas!	Indovinato 2 volte di fila!	2-mal in Folge erraten!
+Trouvé 3 fois de suite, incroyable !	Found 3 times in a row, incredible!	Acertado 3 veces seguidas, ¡increíble!	Acertou 3 vezes seguidas, incrível!	Indovinato 3 volte di fila, incredibile!	3-mal in Folge erraten, unglaublich!
+Trouvé 4 fois de suite, imbattable !	Found 4 times in a row, unbeatable!	Acertado 4 veces seguidas, ¡imbatible!	Acertou 4 vezes seguidas, imbatível!	Indovinato 4 volte di fila, imbattibile!	4-mal in Folge erraten, unschlagbar!
+Trouvé 5 fois de suite, légendaire !	Found 5 times in a row, legendary!	Acertado 5 veces seguidas, ¡legendario!	Acertou 5 vezes seguidas, lendário!	Indovinato 5 volte di fila, leggendario!	5-mal in Folge erraten, legendär!
+Trouvé {0} fois de suite, du jamais vu !	Found {0} times in a row, never seen before!	Acertado {0} veces seguidas, ¡nunca visto!	Acertou {0} vezes seguidas, nunca visto!	Indovinato {0} volte di fila, mai visto!	{0}-mal in Folge erraten, nie dagewesen!
+D’accord 2 fois de suite !	Agreed 2 times in a row!	¡De acuerdo 2 veces seguidas!	De acordo 2 vezes seguidas!	D’accordo 2 volte di fila!	2-mal in Folge einig!
+D’accord 3 fois de suite, incroyable !	Agreed 3 times in a row, incredible!	De acuerdo 3 veces seguidas, ¡increíble!	De acordo 3 vezes seguidas, incrível!	D’accordo 3 volte di fila, incredibile!	3-mal in Folge einig, unglaublich!
+D’accord 4 fois de suite, inséparables !	Agreed 4 times in a row, inseparable!	De acuerdo 4 veces seguidas, ¡inseparables!	De acordo 4 vezes seguidas, inseparáveis!	D’accordo 4 volte di fila, inseparabili!	4-mal in Folge einig, unzertrennlich!
+D’accord 5 fois de suite, légendaire !	Agreed 5 times in a row, legendary!	De acuerdo 5 veces seguidas, ¡legendario!	De acordo 5 vezes seguidas, lendário!	D’accordo 5 volte di fila, leggendario!	5-mal in Folge einig, legendär!
+D’accord {0} fois de suite, du jamais vu !	Agreed {0} times in a row, never seen before!	De acuerdo {0} veces seguidas, ¡nunca visto!	De acordo {0} vezes seguidas, nunca visto!	D’accordo {0} volte di fila, mai visto!	{0}-mal in Folge einig, nie dagewesen!
+{0} fois de suite	{0} times in a row	{0} veces seguidas	{0} vezes seguidas	{0} volte di fila	{0}-mal in Folge

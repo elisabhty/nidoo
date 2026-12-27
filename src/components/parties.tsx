@@ -55,6 +55,7 @@ import { TeteCompagnon } from './teteCompagnon'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
 import { gainDePartie, victoiresDAffilee, victoiresDuJour } from '../lib/gainDePartie'
+import { motsDAffilee } from '../lib/series'
 import { gainPrevu } from '../lib/etoilesDuJour'
 
 // Les jeux à plusieurs : bataille navale, Qui de nous ?, dessine et devine, devine l'année, téléphone dessiné.
@@ -463,7 +464,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   // dessiner ensemble : ni gagnant ni perdant, on ne parle ni de score ni de revanche
   const aDeux = p.kind === 'dessin' || p.kind === 'moitie'
   const comptees = state.parties.map((x) => ({ ...x, joueurs: x.players, winner: x.winner ?? (x.kind === 'tour' && (x.state as TourState).perdant ? x.players.find((y) => y !== (x.state as TourState).perdant) ?? null : null) }))
-  const suite = (x: string) => aDeux ? 0 : victoiresDAffilee(comptees, x, { ...p, joueurs: p.players })
+  // les victoires d'affilée de chacun ; en dessinant ensemble, les mots trouvés, les mêmes pour les deux ; à Moitié-moitié, rien
+  const suite = (x: string) => p.kind === 'dessin' ? motsDAffilee(state.parties, p) : aDeux ? 0 : victoiresDAffilee(comptees, x, { ...p, joueurs: p.players })
   const score = victoiresDuJour(comptees, { ...p, joueurs: p.players })
   // la salle de la partie : qui est là en ce moment (salle.tsx)
   const { presents } = useSalle(playing && enCours ? p.id : null, autres)
@@ -616,7 +618,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         </div>
 
         {p.status === 'fini' && carte && (
-          <CarteFin serie={suite(me.id)} {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: deux && !aDeux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
+          <CarteFin serie={suite(me.id)} genre={p.kind === 'dessin' ? 'trouve' : 'gagne'} {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: deux && !aDeux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
         )}
         {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>

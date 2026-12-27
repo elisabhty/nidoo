@@ -3661,6 +3661,17 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 /* les victoires d'affilée (serie.tsx) : une étiquette tamponnée en haut de la carte, la flamme devant */
 .serie { position: absolute; z-index: 2; top: -19px; left: 50%; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 5px 15px 5px 7px; border: 3px solid #111; border-radius: 99px; background: linear-gradient(180deg, #ffd84a, #ff9f3d); box-shadow: 3px 4px 0 #111; color: #111; font: 800 17px/1.1 var(--font-rond); white-space: nowrap; transform: translateX(-50%) rotate(-2deg); animation: serieTampon 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s both; }
 .serie .flamme { flex: none; margin: -20px 0 -3px; }
+/* posée dans la page, au-dessus du bouton ; `doux` : hors du style BD */
+.serie[data-place='page'] { position: relative; top: auto; left: auto; width: fit-content; margin: 22px auto 0; transform: rotate(-2deg); animation-name: serieTamponPage; }
+.serie[data-place='page'] { max-width: 100%; white-space: normal; text-align: center; text-wrap: balance; border-radius: 24px; }
+.soiree-scene .serie { font-size: 14.5px; margin: 14px auto 16px; }
+@media (max-height: 620px) { .soiree-scene .serie { margin-block: 8px 10px; } }
+@keyframes serieTamponPage { from { opacity: 0; transform: rotate(7deg) scale(1.9); } 60% { opacity: 1; } to { opacity: 1; transform: rotate(-2deg) scale(1); } }
+.serie[data-doux] { border-color: #fff; box-shadow: 0 6px 18px -6px rgba(200, 90, 10, 0.55); }
+.serie[data-doux][data-n='5'] { box-shadow: 0 6px 18px -6px rgba(90, 50, 200, 0.55); }
+.serie[data-doux] .flamme-dehors, .serie-petite[data-doux] .flamme-dehors { stroke: #fff; }
+.serie-petite[data-doux] { min-height: 32px; padding: 0 10px 0 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.8); color: var(--color-encre); }
+.soiree-scene .serie-petite { min-height: 34px; padding: 0 9px 0 7px; border: 2px solid #111; border-radius: 99px; background: #fff; box-shadow: 1px 2px 0 #111; }
 .serie[data-n='4'] { background: linear-gradient(180deg, #ffc53d, #ff7a3d); }
 .serie[data-n='5'] { background: linear-gradient(180deg, #d9c2ff, #a98bff); }
 
@@ -3668,7 +3679,7 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 .fin-place:has(.serie) .mot-carte { padding-top: 32px; }
 @keyframes serieTampon { from { opacity: 0; transform: translateX(-50%) rotate(7deg) scale(1.9); } 60% { opacity: 1; } to { opacity: 1; transform: translateX(-50%) rotate(-2deg) scale(1); } }
 .flamme { display: block; overflow: visible; transform-origin: 50% 92%; animation: flammeDanse 0.9s ease-in-out infinite alternate; }
-.flamme-dehors { fill: #ff7a1a; }
+.flamme-dehors { fill: #ff7a1a; stroke: #111; }
 .flamme-dedans { fill: #ffe04d; transform-box: fill-box; transform-origin: 50% 100%; animation: flammeCoeur 0.62s ease-in-out infinite alternate; }
 .flamme[data-n='4'] .flamme-dehors { fill: #f0503c; }
 .flamme[data-n='5'] .flamme-dehors { fill: #7a5ae0; }
@@ -3783,3 +3794,10 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 /* le « ? » d'une page qui a son guide, en haut à droite (components/boutonGuide.tsx) : rond, à la hauteur de « Retour » */
 .bouton-guide { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-teinte-fonce); }
 .bouton-guide[data-vert] { color: #1f6b46; }
+/* « On porte ! » : d'un niveau à l'autre, le ciel change de couleur en douceur (27 déc. : il passait d'un coup du bleu au rose) */
+@property --ciel-a { syntax: '<color>'; inherits: false; initial-value: #cfe9ff; }
+@property --ciel-b { syntax: '<color>'; inherits: false; initial-value: #f4fbff; }
+.porte-page { background: linear-gradient(to bottom, var(--ciel-a), var(--ciel-b)); transition: --ciel-a 0.5s ease, --ciel-b 0.5s ease; }
+@media (prefers-reduced-motion: reduce) { .porte-page { transition: none; } }
+/* un petit écran, et une série à fêter : la phrase et le conseil lui laissent la place, la carte tient en entier */
+@media (max-height: 640px) { .porte-secondaire { display: none; } }
