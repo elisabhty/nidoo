@@ -6,6 +6,7 @@ var tout: [String: Any] = [:]
 let dossier = CommandLine.arguments[1]
 for nom in try! FileManager.default.contentsOfDirectory(atPath: dossier).sorted() {
     let url = URL(fileURLWithPath: dossier).appendingPathComponent(nom)
+    let l = String(nom.prefix(2)); Langue.code = ["en", "es", "pt", "it", "de"].contains(l) ? l : "fr"
     guard let d = try? Data(contentsOf: url) else { continue }
     var images: [CGImage] = []
     if nom.hasSuffix(".pdf") { images = LireTicket.pages(pdf: d) }
