@@ -61,6 +61,8 @@ if __name__ == '__main__':
     p = open(PROJET, encoding='utf-8').read()
     for l in ['en', 'es', 'pt', 'it', 'de']:
         p = ajouter(p, f'langue-{l}.json', 'text.json', 'cerveau.js', ['appli', 'widgets', 'siri', 'partager'])
+    # (27 déc.) la ville de chaque fuseau, pour le ciel des widgets (Partage/Soleil.swift ; la même que src/lib/fuseaux.json)
+    p = ajouter(p, 'fuseaux.json', 'text.json', 'cerveau.js', ['appli', 'widgets'])
     p = ajouter(p, 'Localizable.xcstrings', 'text.json.xcstrings', 'SiriRaccourcis.swift', ['appli'], 'App/Localizable.xcstrings')
     p = ajouter(p, 'InfoPlist.xcstrings', 'text.json.xcstrings', 'SiriRaccourcis.swift', ['appli'], 'App/InfoPlist.xcstrings')
     # (les phrases de Siri : un fichier par langue, l'iPhone d'iOS 16 ne lit pas le catalogue)

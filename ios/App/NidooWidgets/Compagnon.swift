@@ -74,7 +74,7 @@ enum Soins {
 
     /// Les instants où il change de pose, puis se repose.
     static func chronologie(_ base: Entree) -> Timeline<Entree> {
-        let t = Source.chronologie(base)
+        let t = Source.chronologie(base, ciel: true)
         guard let s = base.local.soin, battement(base.local, base.date) > 0 else { return t }
         let maintenant = base.date
         let instants = (1...6).map { Date(timeIntervalSince1970: (s.debut ?? s.le) + Double($0) * temps) } + t.entries.dropFirst().map(\.date)

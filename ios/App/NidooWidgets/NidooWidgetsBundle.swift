@@ -58,7 +58,7 @@ struct RepasWidget: Widget {
 
 struct MaisonWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooMaison", provider: Fournisseur()) { e in
+        StaticConfiguration(kind: "NidooMaison", provider: FournisseurMaison()) { e in
             Selon { f in VueMaison(e: e, f: f) }
         }
         .configurationDisplayName("Notre maison")

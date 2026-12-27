@@ -64,6 +64,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "gesteFin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "gestesRendus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scenes", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ciel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "coucou", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "jetonDirect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirPhotos", returnType: CAPPluginReturnPromise),
@@ -126,6 +128,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             guard Partage.branche else { return }
             let images = Fraicheur.reprendre()
+            // on arrive sur l'écran d'accueil : la famille fait coucou, puis ne bouge plus (Elisa, 27 déc.)
+            Partage.reglages.set(Date().timeIntervalSince1970, forKey: "coucou_le")
+            WidgetCenter.shared.reloadTimelines(ofKind: "NidooMaison")
             var temps: UIBackgroundTaskIdentifier = .invalid
             let rendre = {
                 guard temps != .invalid else { return }
@@ -301,6 +306,28 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["telephone": Locale.preferredLanguages])
     }
 
+    /// Où est la maison, à une dizaine de kilomètres près (« 48.6,2.5 », ou rien) : le ciel des widgets suit son soleil, tant que
+    /// le téléphone est dans les parages (Partage/Soleil.swift).
+    @objc func ciel(_ call: CAPPluginCall) {
+        let maison = call.getString("maison") ?? ""
+        if maison != (Partage.reglages.string(forKey: "maison_lieu") ?? "") {
+            Partage.reglages.set(maison, forKey: "maison_lieu")
+            for k in ["NidooMaison", "NidooCompagnon"] { WidgetCenter.shared.reloadTimelines(ofKind: k) }
+        }
+        call.resolve()
+    }
+
+    /// Le coude de chacun, en part de son image : la famille fait coucou devant la maison (NidooWidgets/Coucou.swift).
+    @objc func coucou(_ call: CAPPluginCall) {
+        var tous = Partage.reglages.dictionary(forKey: "coudes") as? [String: [Double]] ?? [:]
+        for (id, v) in call.getObject("coudes") ?? [:] {
+            let p = (v as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }
+            tous[id] = p.count == 2 ? p : nil
+        }
+        Partage.reglages.set(tous, forKey: "coudes")
+        call.resolve()
+    }
+
     /// L'appli vient de changer quelque chose : les widgets se remettent à jour.
     @objc func rafraichir(_ call: CAPPluginCall) {
         Task {
@@ -312,7 +339,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// On quitte la maison ou on efface le compte : les widgets n'ont plus rien à montrer.
     @objc func oublier(_ call: CAPPluginCall) {
         let d = Partage.reglages
-        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte", "noms"] { d.removeObject(forKey: k) }
+        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte", "noms", "maison_lieu", "coudes", "coucou_le"] { d.removeObject(forKey: k) }
         Coffre.deposer()
         Coffre.ecrire("siri_attente", nil)
         NuitsMemoire.oublier()

@@ -39,6 +39,11 @@ export type Pont = {
   /** Les images des personnages déjà dans l'iPhone ; une coque qui sait répondre montre les scènes des attentions, chacune à
    *  son tour (lib/posesVoulues.ts). */
   scenes(): Promise<{ noms: string[] }>
+  /** Où est la maison, à une dizaine de kilomètres près (« 48.6,2.5 » ; vide : pas d'adresse) : le ciel des widgets. */
+  ciel(o: { maison: string }): Promise<void>
+  /** Le coude de chacun (en part de son image), pour la famille qui fait coucou devant la maison (lib/scenesVivantes.ts) ; vide : il
+   *  n'a plus d'image de coucou. */
+  coucou(o: { coudes: Record<string, number[]> }): Promise<void>
   /** Les gestes déjà rendus depuis le widget ou l'île dynamique. */
   gestesRendus(): Promise<{ ids: string[] }>
   /** Les nuits du bébé ont été lues, ou changées : l'iPhone les relit avec sa clé pour le widget « Les nuits », et si c'est ma

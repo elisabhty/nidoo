@@ -6,28 +6,35 @@ import WidgetKit
 // du moment (le jour, le soir, la nuit), et toute la famille devant, en pied, chacun avec son humeur — comme dans
 // l'appli. Toucher un proche lui dit « je pense à toi » ; toucher la maison ouvre l'appli sur la maison.
 
-/// Le décor : le ciel selon l'heure, le soleil ou la lune, l'herbe.
+/// Le décor : le ciel du moment, là où est le téléphone (Partage/Soleil.swift : la nuit tombe à la même heure que dans l'appli),
+/// le soleil ou la lune, l'herbe.
 struct Decor: View {
     let date: Date
     /// où est le soleil (ou la lune), en part du widget, et sa taille en part de sa hauteur : en haut à droite, sauf quand
     /// quelque chose y est déjà écrit ; derrière le compagnon, en grand.
     var astre: (x: CGFloat, y: CGFloat, t: CGFloat) = (0.84, 0.18, 0.2)
 
-    private var heure: Int { Calendar.current.component(.hour, from: date) }
-    private var nuit: Bool { heure < 7 || heure >= 21 }
-    private var soir: Bool { heure >= 18 && heure < 21 }
+    /// (les captures de ci/galerie, à l'heure de la montre : elles ne dépendent ni du Mac, ni de la saison)
+    private var ciel: Ciel { Soleil.ciel(date, Contexte.galerie ? nil : Soleil.ici) }
+
+    /// Les mêmes teintes que le ciel de l'accueil (SKY, src/components/House.tsx).
+    private static func haut(_ c: Ciel) -> [Color] {
+        switch c {
+        case .matin: return [Color(hex: 0xFFDCC4), Color(hex: 0xFBE6EC)]
+        case .jour: return [Color(hex: 0xBFDDFF), Color(hex: 0xEAF4FF)]
+        case .soir: return [Color(hex: 0xF9BC96), Color(hex: 0xEBB9CC)]
+        case .nuit: return [Color(hex: 0x2C1B70), Color(hex: 0x5A43B4)]
+        }
+    }
 
     var body: some View {
+        let ciel = ciel, nuit = ciel == .nuit
         GeometryReader { g in
             ZStack {
-                LinearGradient(
-                    colors: nuit ? [Color(hex: 0x2A2F6E), Color(hex: 0x5A4E9C)]
-                        : soir ? [Color(hex: 0xFFC6A5), Color(hex: 0xF9DDEB)]
-                        : [Color(hex: 0xBFDDFF), Color(hex: 0xEAF4FF)],
-                    startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: Self.haut(ciel), startPoint: .top, endPoint: .bottom)
                 // le soleil ou la lune
                 Circle()
-                    .fill(nuit ? Color(hex: 0xFFF4C9) : soir ? Color(hex: 0xFFB37A) : Color(hex: 0xFFE27A))
+                    .fill(nuit ? Color(hex: 0xFFF4C9) : ciel == .soir ? Color(hex: 0xFFD08F) : Color(hex: 0xFFE27A))
                     .frame(width: g.size.height * astre.t, height: g.size.height * astre.t)
                     .shadow(color: (nuit ? Color.white : Color(hex: 0xFFD25A)).opacity(0.7), radius: 14)
                     .position(x: g.size.width * astre.x, y: g.size.height * astre.y)
@@ -35,13 +42,13 @@ struct Decor: View {
                     ForEach(0..<9, id: \.self) { i in
                         Circle().fill(Color.white.opacity(0.75))
                             .frame(width: i % 3 == 0 ? 2.6 : 1.8, height: i % 3 == 0 ? 2.6 : 1.8)
-                            .position(x: g.size.width * CGFloat([0.08, 0.2, 0.33, 0.47, 0.58, 0.68, 0.14, 0.4, 0.62][i]),
-                                      y: g.size.height * CGFloat([0.12, 0.3, 0.08, 0.22, 0.1, 0.32, 0.45, 0.4, 0.42][i]))
+                            .position(x: g.size.width * CGFloat([0.08, 0.2, 0.33, 0.93, 0.58, 0.68, 0.14, 0.4, 0.62][i]),
+                                      y: g.size.height * CGFloat([0.12, 0.3, 0.08, 0.54, 0.06, 0.32, 0.45, 0.4, 0.42][i]))
                     }
                 }
                 // l'herbe
                 Ellipse()
-                    .fill(LinearGradient(colors: nuit ? [Color(hex: 0x4E7A5C), Color(hex: 0x3B5F48)] : [Color(hex: 0xCFEBC4), Color(hex: 0xA9D69C)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: nuit ? [Color(hex: 0x4E7A5C), Color(hex: 0x3B5F48)] : ciel == .soir ? [Color(hex: 0xBFDDAA), Color(hex: 0x9CC68F)] : [Color(hex: 0xCFEBC4), Color(hex: 0xA9D69C)], startPoint: .top, endPoint: .bottom))
                     .frame(width: g.size.width * 1.6, height: g.size.height * 0.62)
                     .position(x: g.size.width * 0.5, y: g.size.height * 1.02)
             }
@@ -64,9 +71,12 @@ struct Habitant: View {
     let m: Etat.Membre
     let moi: String
     let hauteur: CGFloat
+    /// sa place dans la rangée (pour son coucou)
+    var rang = 0
 
     var body: some View {
         let bulle = hauteur * 0.3
+        let salut = e.coucou > 0 ? Coucou.images(m) : nil
         // le personnage, posé en bas de sa case : rapetissé faute de place, il restait au milieu de sa case et semblait
         // flotter au-dessus de l'herbe (Elisa, 20 déc.). Son humeur est accrochée au haut de son dessin : elle le suit.
         let dessin = Group {
@@ -76,6 +86,9 @@ struct Habitant: View {
                 Pastille(m: m, taille: hauteur * 0.55, humeur: false)
             }
         }
+        .opacity(salut == nil ? 1 : 0)
+        .overlay { if let salut { Salut(vues: salut, battement: e.coucou, rang: rang).transition(.identity) } }
+        .animation(nil, value: salut == nil)
         .shadow(color: .black.opacity(0.12), radius: 2, y: 2)
         .overlay(alignment: .top) {
             ZStack {
@@ -125,7 +138,8 @@ struct VueMaison: View {
     /// Le soleil se pousse quand « +2 » ou « Invite ta famille » prend son coin.
     private func astre(_ etat: Etat) -> (x: CGFloat, y: CGFloat, t: CGFloat) {
         let pris = etat.membres.count > 6 || etat.autres.isEmpty
-        if f == .systemSmall { return etat.membres.count > 6 ? (0.13, 0.37, 0.17) : (0.84, 0.18, 0.2) }
+        // (en petit, il touchait le nom de la maison : il est à côté du toit, sous lui ; Elisa, 27 déc.)
+        if f == .systemSmall { return etat.membres.count > 6 ? (0.13, 0.37, 0.17) : (0.87, 0.33, 0.15) }
         return pris ? (0.1, 0.44, 0.19) : (0.84, 0.18, 0.2)
     }
 
@@ -178,13 +192,13 @@ struct VueMaison: View {
         let droite = Array(gens.enumerated().filter { $0.offset % 2 == 1 }.map(\.element))
         return HStack(alignment: .bottom, spacing: -perso * 0.12) {
             HStack(alignment: .bottom, spacing: -perso * 0.16) {
-                ForEach(Array(gauche.reversed())) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso) }
+                ForEach(Array(gauche.reversed())) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
             }
             Art("maison-\(etat.famille.m)")
                 .frame(width: maison, height: maison)
                 .padding(.bottom, -maison * 0.07)
             HStack(alignment: .bottom, spacing: -perso * 0.16) {
-                ForEach(droite) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso) }
+                ForEach(droite) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
             }
         }
     }
@@ -207,7 +221,7 @@ struct VueMaison: View {
             ZStack(alignment: .bottom) {
                 Art("maison-\(etat.famille.m)").frame(width: 112, height: 112)
                 HStack(alignment: .bottom, spacing: -h * 0.2) {
-                    ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h) }
+                    ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
                 }
                 .offset(y: 6)
             }
@@ -264,7 +278,7 @@ struct VueMaison: View {
                 .frame(width: maison, height: maison)
                 .padding(.bottom, h * 0.62)
             HStack(alignment: .bottom, spacing: -h * 0.2) {
-                ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h) }
+                ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
             }
         }
     }

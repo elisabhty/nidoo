@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { cielDe, lieuDuCiel, lieuDuFuseau, soleil } = await loadTs('src/lib/soleil.ts')
+const { cielDe, lieuDuCiel, lieuDuFuseau, maisonDuCiel, soleil } = await loadTs('src/lib/soleil.ts')
 
 const PARIS = lieuDuFuseau('Europe/Paris')
 /** à `min` minutes près */
@@ -84,4 +84,10 @@ test('l’adresse « Maison » compte, sauf loin de chez soi', () => {
   assert.deepEqual(lieuDuCiel([{ nom: 'Maison de Papi', lat: 43, lon: 5 }], 'Europe/Paris'), PARIS)
   assert.deepEqual(lieuDuCiel([brest], 'Indian/Reunion'), lieuDuFuseau('Indian/Reunion'), 'en voyage')
   assert.deepEqual(lieuDuCiel([{ nom: 'maison', lat: -17, lon: -179.5 }], 'Pacific/Fiji'), { lat: -17, lon: -179.5 }, 'de part et d’autre du 180e méridien')
+})
+
+test('ce que l’appli dit aux widgets : la maison, à une dizaine de kilomètres près, ou rien', () => {
+  assert.equal(maisonDuCiel([{ nom: 'École', lat: 1, lon: 2 }, { nom: 'Maison', lat: 48.6137, lon: 2.4825 }]), '48.6,2.5')
+  assert.equal(maisonDuCiel([{ nom: 'Travail', lat: 48.6, lon: 2.4 }]), '')
+  assert.equal(maisonDuCiel(), '')
 })

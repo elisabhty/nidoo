@@ -199,6 +199,40 @@ final class Gestes: XCTestCase {
     func testBudgetMoyen() { poserBudget(1); voirBudget("moyen", "label BEGINSWITH 'Voir les budgets d'", 2) }
     func testBudgetGrand() { poserBudget(2); voirBudget("grand", "label BEGINSWITH 'Vacances au ski' OR label BEGINSWITH 'Noël' OR label BEGINSWITH 'Travaux'", 2, bas: 420) }
 
+    /// « Notre maison » posée sur l'écran d'accueil : la famille fait coucou, puis ne bouge plus (27 déc.). C'est le premier widget de Nidoo
+    /// dans la galerie d'Apple. Les photos se suivent de près : on y voit les bras aller et venir.
+    func testCoucou() {
+        rodage()
+        point(0.5, 0.62).press(forDuration: 1.8); attendre(2.5)
+        for _ in 0..<3 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("modifier"))).firstMatch.exists { XCUIDevice.shared.press(.home); attendre(2); point(0.5, 0.62).press(forDuration: 2.4); attendre(3) }
+        toucher(m("modifier"), "modifier"); attendre(3)
+        for t in m("continuer") { let cc = sb.buttons[t].firstMatch; if cc.exists { cc.tap(); attendre(2); break } }
+        toucher(m("ajouter"), "ajouter"); attendre(9)
+        let c = sb.searchFields.firstMatch
+        if c.waitForExistence(timeout: 3) {
+            c.tap(); attendre(2)
+            for t in m("continuer") { let k = sb.buttons[t].firstMatch; if k.exists { k.tap(); attendre(1.5); break } }
+            c.typeText("Nidoo")
+        } else { note("RATÉ champ") }
+        attendre(5)
+        toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(8)
+        photo("maison-galerie")
+        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(8)
+        toucher(m("ok"), "ok", types: [.button]); attendre(20)
+        photo("maison-posee", arbre: false)
+        // on ouvre Nidoo (elle demande aux widgets de se redessiner), et on revient
+        for tour in 0..<3 {
+            let nidoo = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo.film")
+            nidoo.launch(); attendre(1.2)
+            // (la première fois, on revient sur la page où est l'icône de Nidoo ; la deuxième, sur la première)
+            XCUIDevice.shared.press(.home); attendre(0.9); XCUIDevice.shared.press(.home)
+            // (des photos le premier tour ; rien que la vidéo le deuxième : les photos ralentissent l'iPhone simulé)
+            if tour == 0 { for i in 0..<26 { photo("coucou-\(tour)-\(i)", arbre: false) } } else { attendre(9) }
+            attendre(3); photo("repos-\(tour)", arbre: false)
+            nidoo.terminate()
+        }
+    }
+
     /// Comme `toucher`, dans une autre appli.
     @discardableResult func dans(_ a: XCUIApplication, _ noms: [String], _ quoi: String, attente: Double = 5, contient: Bool = true) -> Bool {
         let fin = Date().addingTimeInterval(attente)

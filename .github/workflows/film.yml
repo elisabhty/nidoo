@@ -30,6 +30,8 @@ jobs:
           echo "UDID=$UDID" >> $GITHUB_ENV
           case "$LANGUE" in en) REGION=en-US ;; es) REGION=es-ES ;; pt) REGION=pt-BR ;; it) REGION=it-IT ;; de) REGION=de-DE ;; *) REGION=fr-FR ;; esac
           xcrun simctl list devices available | grep iPhone | head -12
+          # (le ciel des widgets suit le soleil : à l'heure de Paris, comme le téléphone d'Elisa)
+          case "$TESTS" in *testCoucou*) sudo systemsetup -settimezone Europe/Paris || true ;; esac
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array $REGION
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string ${REGION/-/_}

@@ -324,6 +324,13 @@ extension Image {
             self.contentTransition(.identity)
         }
     }
+
+    /// La même, pour une image que le widget fait bouger. `couleurs()` remplace l'image d'un coup, et ses tours et ses
+    /// déplacements avec : elle saute d'une place à l'autre, sans mouvement (filmé sur un iPhone simulé, 27 déc.).
+    @ViewBuilder
+    func couleursEnMouvement() -> some View {
+        if #available(iOS 18.0, *) { self.widgetAccentedRenderingMode(.fullColor) } else { self }
+    }
 }
 
 /// Une illustration de l'appli.
