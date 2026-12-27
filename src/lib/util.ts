@@ -318,6 +318,7 @@ const ERRORS: Record<string, string> = {
   // (avant PAS_TON_TOUR : la première clé contenue dans le message l'emporte)
   MOT_PAS_TON_TOUR: 'Laisse la main à un proche pour ce mot.',
   MOT_GRILLE_CHANGEE: 'Un proche vient de jouer : regarde son mot avant de valider le tien.',
+  MOT_LANGUE_CHANGEE: 'La langue du mot vient de changer : essaie avec le nouveau clavier.',
   MOT_DEJA_ESSAYE: 'Ce mot est déjà dans la grille.',
   MOT_ENSEMBLE_FINI: 'La grille du jour est finie : rendez-vous demain !',
   PAS_TON_TOUR: 'Patience, c’est à l’autre de jouer.',

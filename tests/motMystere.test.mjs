@@ -87,7 +87,7 @@ test('mot mystère : les règles disent les mots d’Elisa', () => {
   for (const x of ['Un mot par jour, à', 'Moins vous utilisez d’essais, plus vous gagnez d’étoiles pour votre maison.', 'La lettre est à la bonne place.', 'La lettre est dans le mot, mais ailleurs.', 'La lettre ne fait pas partie du mot.']) assert.ok(s.includes(x), x)
 })
 test('mot mystère : la légende est au milieu, entre la grille et le clavier (Elisa, 23 déc.)', () => {
-  const zone = s.indexOf('<div ref={zone}'), grille = s.indexOf('data-sans-place=""'), legende = s.indexOf('minHeight: LEGENDE_MIN }}'), clavier = s.indexOf('RANGEES.map')
+  const zone = s.indexOf('<div ref={zone}'), grille = s.indexOf('data-sans-place=""'), legende = s.indexOf('minHeight: LEGENDE_MIN }}'), clavier = s.indexOf('CLAVIERS[langue].map')
   assert.ok(zone > 0 && zone < grille && grille < legende && legende < clavier)
   assert.match(s, /grid w-full place-items-center/)
   assert.match(s, /z\.clientHeight - LEGENDE_MIN/, 'la grille lui garde sa place')
@@ -103,4 +103,28 @@ test('mot mystère : à dix, qui a trouvé et qui vient de jouer restent devant,
   assert.equal(motEquipe(dix, ['parti'], undefined, 5).devant.includes('parti'), false, 'quelqu’un qui a quitté la maison')
   const tous = motEquipe(dix, ['h', 'd', 'j', 'c', 'b', 'e'], undefined, 5)
   assert.equal(new Set([...tous.devant, ...tous.autres]).size, 10, 'personne ne manque')
+})
+
+test('mot mystère, dans la langue de la maison (Elisa, 27 déc.) : 220 mots par langue, qu’on peut tous taper', async () => {
+  const { loadTs } = await import('./loadTs.mjs')
+  const { CLAVIERS, MOTS_DEMO, langueDuMot } = await loadTs('src/lib/parties.ts')
+  const sql = readFileSync('supabase/migrations/20261227110000_mot_langues.sql', 'utf8')
+  const listes = Object.fromEntries([...sql.matchAll(/\('(\w\w)', '([A-Z ]+)'\)/g)].map((m) => [m[1], m[2].split(' ')]))
+  assert.deepEqual(Object.keys(listes).sort(), ['de', 'en', 'es', 'it', 'pt'])
+  for (const [l, mots] of Object.entries(listes)) {
+    assert.equal(mots.length, 220, l)
+    assert.equal(new Set(mots).size, 220, l)
+    for (const m of [...mots, ...MOTS_DEMO[l]]) assert.match(m, /^[A-Z]{5}$/, `${l} ${m}`)
+  }
+  for (const [l, r] of Object.entries(CLAVIERS)) {
+    assert.equal(new Set(r.join('')).size, 26, l)
+    assert.equal(MOTS_DEMO[l].length, 20, l)
+  }
+  // la grille commencée garde sa langue ; vide, c'est celle de la maison ; une maison d'avant : le français
+  assert.equal(langueDuMot({ mots: ['PLAYA'], langue: 'es' }, { langue: 'it' }), 'es')
+  assert.equal(langueDuMot({ mots: [], langue: 'fr' }, { langue: 'it' }), 'it')
+  assert.equal(langueDuMot(null, null), 'fr')
+  // le mot trouvé ne se traduit pas (« Savon » n'est pas « Soap »)
+  assert.match(s, /translate="no">\{grille\.solution\}/)
+  assert.match(readFileSync('src/components/defis.tsx', 'utf8'), /coche=\{trouve\} telQuel/)
 })

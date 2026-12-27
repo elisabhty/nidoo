@@ -3718,6 +3718,8 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 [data-signe="0"]::after { top:calc(50% - 1.5px); width:66%; height:max(1.5px,.075em); border-radius:9px; opacity:.75; transform:translate(-50%,-50%) rotate(-34deg) }
 [data-signe][data-revele]::after { animation:mot-signe .5s linear var(--mot-delai,0s) both }
 @keyframes mot-signe { 0%,49.9% { opacity:0 } }
+/* une rangée de neuf lettres (QWERTY) se centre : une demi-touche de chaque côté */
+.mot-neuf > :first-child { grid-column-start:2 }
 .mot-legende { display:grid; place-items:center; width:20px; height:20px; border-radius:6px; font-size:10.5px; font-weight:800; line-height:1; padding-bottom:3px }
 .mot-legende[data-signe="0"] { padding-bottom:0 }
 .mot-legende[data-signe="0"]::after { top:50% }

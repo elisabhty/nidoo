@@ -3,6 +3,7 @@
 // Les règles sont vérifiées par la base (supabase/migrations/0019_jeux_famille.sql) ; ce fichier les reprend
 // pour le mode démo, où les proches fictifs jouent aussi.
 
+import type { Langue } from '../langues/moteur'
 import { tirerCartes } from './tirageJeux'
 
 export type PartieKind = 'bataille' | 'quidenous' | 'dessin' | 'annee' | 'telephone' | 'tour' | 'moitie'
@@ -480,12 +481,23 @@ export function motif(essai: string, mot: string) {
 /** La grille du jour, une seule pour toute la maison (Elisa, 22 déc. : « tous ensemble ») : chacun propose un mot à son
  *  tour. `auteurs` : qui a proposé chaque mot ; `solution` : seulement une fois finie ; `reprise` : quand celui qui
  *  vient de jouer peut rejouer, si personne d'autre n'a pris la suite. */
-export type MotMaison = { day: string; mots: string[]; motifs: string[]; auteurs: string[]; trouve: boolean; etoiles: number; solution: string | null; reprise: string | null }
+export type MotMaison = { day: string; mots: string[]; motifs: string[]; auteurs: string[]; trouve: boolean; etoiles: number; solution: string | null; reprise: string | null; /** la langue de la grille (Elisa, 27 déc.) */ langue?: Langue }
 /** Ce que rapporte le mot trouvé à cette ligne (la première : 0) : de 6 étoiles au premier essai à 1 au dernier. */
 export const etoilesDuMot = (ligne: number) => MOT_ESSAIS - ligne
 /** La grille d'aujourd'hui (celle d'hier, gardée à l'écran après minuit, ne compte plus). */
 export const grilleDuJour = (g: MotMaison | null | undefined, jour = jourParis()) => (g && g.day === jour ? g : null)
 export const motFini = (g: MotMaison | null) => !!g && (g.trouve || g.mots.length >= MOT_ESSAIS)
+/** La langue du mot : celle de la grille commencée ; sinon, celle de la maison. */
+export const langueDuMot = (g: MotMaison | null, maison?: { langue: Langue } | null): Langue => (g?.mots.length ? g.langue : maison?.langue) ?? 'fr'
+/** Le clavier de chaque langue, en trois rangées. */
+export const CLAVIERS: Record<Langue, readonly [string, string, string]> = {
+  fr: ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'],
+  en: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  es: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  pt: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  it: ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+  de: ['QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'],
+}
 /** À qui de proposer : à moi, ou aux autres si je viens de jouer. Seul dans la maison, ou si personne n'a pris la suite à
  *  temps, c'est toujours à moi (la base a le dernier mot : public.mot_proposer). */
 export function tourDuMot(g: MotMaison | null, moi: string, joueurs: number, maintenant = Date.now()): 'fini' | 'moi' | 'autres' {
@@ -573,4 +585,11 @@ export const PHRASES_DEMO = [
 export const DEVINETTES_DEMO = ['Un gros soleil', 'Une maison', 'Un bateau sur la mer', 'Un chat tout rond', 'Une fleur', 'Un poisson qui sourit', 'Un cœur', 'La lune']
 
 /** Les mots du mot mystère (la vraie liste est dans la base ; celle-ci sert à la démo). */
-export const MOTS_DEMO = ['ARBRE', 'AVION', 'BALLE', 'CHIEN', 'FLEUR', 'GLACE', 'LAPIN', 'NEIGE', 'PLAGE', 'POMME', 'SAPIN', 'TABLE', 'TRAIN', 'VACHE', 'PIANO', 'ROBOT', 'CREPE', 'PANDA', 'HIBOU', 'SUCRE']
+export const MOTS_DEMO: Record<Langue, string[]> = {
+  fr: ['ARBRE', 'AVION', 'BALLE', 'CHIEN', 'FLEUR', 'GLACE', 'LAPIN', 'NEIGE', 'PLAGE', 'POMME', 'SAPIN', 'TABLE', 'TRAIN', 'VACHE', 'PIANO', 'ROBOT', 'CREPE', 'PANDA', 'HIBOU', 'SUCRE'],
+  en: ['TREES', 'PLANE', 'PUPPY', 'BEACH', 'APPLE', 'TABLE', 'TRAIN', 'PIANO', 'ROBOT', 'PANDA', 'SUGAR', 'CLOUD', 'HORSE', 'BREAD', 'MUSIC', 'SMILE', 'LEMON', 'TIGER', 'HOUSE', 'HONEY'],
+  es: ['ARBOL', 'AVION', 'PERRO', 'PLAYA', 'NIEVE', 'FRESA', 'SILLA', 'PIANO', 'ROBOT', 'PANDA', 'LIMON', 'NUBES', 'QUESO', 'LIBRO', 'BAILE', 'TIGRE', 'CIELO', 'DULCE', 'GATOS', 'FUEGO'],
+  pt: ['PRAIA', 'GATOS', 'LIVRO', 'FESTA', 'CHUVA', 'PEIXE', 'PORTA', 'PIANO', 'NOITE', 'PANDA', 'FRUTA', 'NUVEM', 'LEITE', 'BOLOS', 'VERDE', 'TIGRE', 'FOLHA', 'CIRCO', 'BANHO', 'MILHO'],
+  it: ['GATTO', 'LIBRO', 'PIZZA', 'FIORE', 'CIELO', 'TRENO', 'PORTA', 'PIANO', 'ROBOT', 'PANDA', 'LATTE', 'TORTA', 'VENTO', 'BOSCO', 'FESTA', 'TIGRE', 'MIELE', 'PONTE', 'VOLPE', 'PIUMA'],
+  de: ['APFEL', 'BLUME', 'KATZE', 'TISCH', 'WOLKE', 'STERN', 'TORTE', 'PIANO', 'INSEL', 'PANDA', 'MILCH', 'REGEN', 'BIRNE', 'KERZE', 'VOGEL', 'TIGER', 'SONNE', 'HAFEN', 'MUSIK', 'PFERD'],
+}
