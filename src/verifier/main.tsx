@@ -17,6 +17,9 @@ import { STATUTS, TEINTES, verre } from '../lib/deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, referenceValable, type Dossier, type Ligne, type Noms } from '../lib/deuxTrace'
 import { elideDe } from '../lib/elision'
 import { cetteAnnee, direDate, jourDe, type Cote, type Rythme } from '../lib/garde'
+import { aiderLesVieuxIphone } from '../lib/vieilIphone'
+
+aiderLesVieuxIphone()
 
 /** Une date ne se coupe pas entre le jour et le mois, ni une heure. */
 const entiere = (s: string) => s.replace(/(\d(?:er)?) (?=\p{L}+ \d{4})/gu, '$1\u00a0').replace(/(\d) h (?=\d)/g, '$1\u00a0h\u00a0').replace(/(\d) h\b/g, '$1\u00a0h').replace(/zone (?=[ABC])/g, 'zone\u00a0')

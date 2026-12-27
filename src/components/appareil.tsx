@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { rectangleCadre } from '../lib/cadre'
 import { prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
+import { cq } from '../lib/vieilIphone'
 
 /** La photo prise ; « galerie » : la personne préfère sa photothèque ; « natif » : pas de caméra possible ici,
  *  on passe par l'appareil du téléphone ; null : fermé sans photo. */
@@ -456,12 +457,13 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   return (
     <div
       data-sortie="bas"
+      data-boite="haute"
       className="appareil anim-plein absolute inset-0 z-65 flex flex-col bg-fond text-encre"
       role="dialog"
       aria-modal="true"
       aria-label={titre}
       // le cadre : toute la largeur, ou ce que laisse la hauteur une fois le haut (56) et les boutons (176) posés
-      style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)', containerType: 'size', '--cadre': `min(calc(100cqw - 32px), calc((100cqh - 232px) * ${filmer ? forme : 0.75}))` } as CSSProperties}
+      style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)', containerType: 'size', '--cadre': cq(`min(calc(100cqw - 32px), calc((100cqh - 232px) * ${filmer ? forme : 0.75}))`) } as CSSProperties}
     >
       {/* en haut : fermer, ce qu'on photographie, le retardateur */}
       {/* le titre est centré sur l'écran, quoi qu'il y ait sur les côtés : rien ne bouge quand le retardateur change

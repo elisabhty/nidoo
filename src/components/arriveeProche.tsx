@@ -7,6 +7,7 @@ import { jouer } from '../lib/sons'
 import type { Member } from '../lib/types'
 import { familyLabel } from '../lib/util'
 import { Avatar } from './ui'
+import { cq } from '../lib/vieilIphone'
 
 // L'arrivée d'un proche, côté famille (Elisa, 21 déc., sa maquette ; ses mots du 25 déc. : « La maison s'agrandit ! ») : Mochi tient le personnage
 // du nouveau venu dans un cadre, le nom de la maison en haut, des confettis discrets ; le
@@ -94,7 +95,7 @@ export function ArriveeProche({ membre, maison, onBienvenue, onContinuer }: {
         const [t0, x0, y0] = SUIVI[i - 1]
         const [t1, x1, y1] = SUIVI[i]
         const f = t1 > t0 ? Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : 0
-        el.style.translate = `${(x0 + (x1 - x0) * f) * 100}cqw ${(y0 + (y1 - y0) * f) * 100}cqw`
+        el.style.translate = cq(`${((x0 + (x1 - x0) * f) * 100).toFixed(3)}cqw ${((y0 + (y1 - y0) * f) * 100).toFixed(3)}cqw`)
       }
       id = requestAnimationFrame(pas)
     }

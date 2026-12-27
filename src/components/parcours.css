@@ -85,9 +85,11 @@
 .pc-sous strong { color:#fff }
 /* le dessin, au milieu : il prend la place qui reste, jamais plus */
 .pc-scene { position:relative; flex:1 1 0; min-height:var(--mini,150px); display:flex; align-items:center; justify-content:center; margin:10px 0 }
-/* --h : la hauteur libre (mesurée là où l'iPhone sait le faire, iOS 16 ; une part de l'écran avant) */
+/* --h : la hauteur libre, mesurée (une part de l'écran en attendant) */
 .pc-scene > * { --h:34vh }
 @supports (container-type:size) { .pc-scene { container-type:size } .pc-scene > * { --h:100cqh } }
+/* avant iOS 16, src/lib/vieilIphone.ts la mesure (sauf le dessin, à hauteur fixe tout en bas) */
+@supports not (container-type:size) { .pc-scene { contain:size } .pc-scene:not([data-dessin]) > * { --h:calc(100 * var(--cqh, .34vh)) } }
 .pc-note { margin:12px auto 0; max-width:36ch; font-size:13.5px; line-height:1.35; font-weight:650; color:var(--lavande); text-wrap:balance }
 .pc-note svg { display:inline; margin-right:6px; vertical-align:-2px }
 .pc-alerte { margin:10px auto 0; padding:9px 15px; border-radius:15px; background:#ffe9ea; color:#8d1c30; font-size:14.5px; line-height:1.3; font-weight:750 }

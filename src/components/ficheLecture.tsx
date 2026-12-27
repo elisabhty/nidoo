@@ -36,7 +36,7 @@ export function FicheLecture({ l, apercu = false, neuves, invite, signaler }: { 
   const complet = l.allergies?.statut === 'liste' || l.allergies?.statut === 'aucune'
   const ligne = (id: string) => ({ 'data-ligne': id }), lumiere = (id: string) => (neuves?.includes(id) ? ' ligne-neuve' : '')
   return (
-    <div className="flex flex-col gap-[18px]" style={{ containerType: 'inline-size' }}>
+    <div data-boite="large" className="flex flex-col gap-[18px]" style={{ containerType: 'inline-size' }}>
       {/* le personnage en petit, à côté : l'important remonte (Elisa, 25 déc.) */}
       <header className="px-2 pt-1">
         <div className="flex items-center gap-3.5"><Tete m={l.enfant} size={56} ring /><h1 className="min-w-0 font-rond text-[32px] font-extrabold leading-[1.05] tracking-[-0.015em] wrap-anywhere">{l.enfant.prenom}</h1></div>

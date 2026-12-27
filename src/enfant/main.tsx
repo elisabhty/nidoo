@@ -20,6 +20,9 @@ import { messageCode, sujet, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { direHeure, direRythme, jourDe } from '../lib/garde'
 import { partagerTexte } from '../lib/share'
+import { aiderLesVieuxIphone } from '../lib/vieilIphone'
+
+aiderLesVieuxIphone()
 
 const MAISONS: [string, string] = ['autre-maison', 'maison-maison']
 const lire = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }

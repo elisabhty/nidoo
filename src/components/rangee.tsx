@@ -76,7 +76,7 @@ export function Rangee({ ecart, choisi, boite, className = '', style, onScroll, 
         suivre()
         onScroll?.(e)
       }}
-      className={`no-bar flex overflow-x-auto ${bords.d ? 'mask-r-from-[calc(100%-22px)]' : ''} ${bords.g ? 'mask-l-from-[calc(100%-22px)]' : ''} ${className}`}
+      className={`no-bar flex overflow-x-auto ${bords.d || bords.g ? `rangee-fondu ${bords.g ? 'fondu-g' : ''} ${bords.d ? 'fondu-d' : ''}` : ''} ${className}`}
       style={{ ...style, columnGap: gap }}
     >
       {children}

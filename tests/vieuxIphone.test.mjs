@@ -37,3 +37,29 @@ test('une photo s’ouvre toujours par ouvrirImage, qui a de quoi faire sur un v
   for (const f of readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !/ouvrirImage\.ts$/.test(f)))
     assert.ok(!/^(?!\s*\/\/).*createImageBitmap\(/m.test(readFileSync(`src/${f}`, 'utf8')), f)
 })
+
+// ───── Avant iOS 16 : les tailles de boîte ─────
+const feuilles = () => readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => readFileSync(`src/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).join('\n')
+test('chaque boîte qui se mesure est connue de vieilIphone.ts', async () => {
+  const { LARGES, HAUTES } = await loadTs('src/lib/vieilIphone.ts')
+  let vues = 0
+  for (const m of feuilles().matchAll(/([^{};]+)\{[^{}]*container(?:-type)?\s*:\s*(?:\w+\s*\/\s*)?(size|inline-size)/g)) {
+    const s = m[1].trim().replace(/^@supports[^{]*$/, '').trim()
+    if (s) vues++, assert.ok((m[2] === 'size' ? HAUTES : LARGES).includes(s), `${s} (${m[2]})`)
+  }
+  assert.ok(vues > 8, String(vues))
+  // les tailles écrites dans le code passent par cq()
+  for (const f of readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !/vieilIphone/.test(f)))
+    for (const l of readFileSync(`src/${f}`, 'utf8').split('\n')) if (/\dcq[whib]\b|\}cq[whib]\b/.test(l) && !/^\s*(\/\/|\*)/.test(l)) assert.ok(/cq\(|text-\[/.test(l), `${f} : ${l.trim().slice(0, 90)}`)
+})
+test('une taille de boîte se lit en variable, et le style de rechange ne touche que les vieux iPhone', async () => {
+  const { cq } = await loadTs('src/lib/vieilIphone.ts'), { boites } = await import('../scripts/boites.mjs'), { default: postcss } = await import('postcss')
+  assert.equal(cq('min(27cqw, 40cqh)', true), 'min(calc(27 * var(--cqw)), calc(40 * var(--cqh)))')
+  assert.equal(cq('min(27cqw, 40cqh)', false), 'min(27cqw, 40cqh)')
+  const css = async (t) => (await postcss([boites()]).process(t, { from: undefined })).css.replace(/\s+/g, ' ')
+  assert.equal(await css('.a { width: 10cqw; color: red }'), '.a { width: 10cqw; color: red } @supports (not (container-type: inline-size)) { .a { width: calc(10 * var(--cqw)) } }')
+  assert.equal(await css('.a { width: 10px }'), '.a { width: 10px }')
+  assert.equal(await css('@supports (width:1cqw) { .a { width: 1cqw } }'), '@supports (width:1cqw) { .a { width: 1cqw } }')
+  assert.match(await css('@container entree (height < 620px) { .a { width: 5cqh } }'), /@supports \(not [^{]*\{ ?@media \(max-height: 619\.98px\) \{ \.a \{ width: calc\(5 \* var\(--cqh\)\) \} \} \}/)
+  assert.match(await css('@keyframes x { to { top: -5cqi } }'), /@supports \(not [^{]*\{ ?@keyframes x \{ to \{ top: calc\(-5 \* var\(--cqi\)\) \} \} \}/)
+})

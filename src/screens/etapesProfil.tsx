@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { Bulle, Titre } from '../components/parcours'
 import { select as cran } from '../lib/haptic'
 import { ZODIAQUE } from '../lib/zodiaque'
+import { cq } from '../lib/vieilIphone'
 
 /** Une phrase qui s'accorde : « attendue », « attendu », ou une tournure sans accord. */
 export const accorder = (genre: string | undefined, femme: string, homme: string, neutre: string) => (genre === 'femme' ? femme : genre === 'homme' ? homme : neutre)
@@ -60,7 +61,7 @@ function Constellation({ signe, dit }: { signe: string; dit: string }) {
   if (!f) return null
   return (
     <div key={signe} className="sv-voute" aria-hidden="true">
-      <div className="sv-ciel" style={{ width: `min(56cqw, 220px, calc(${(4400 / f.h).toFixed(1)}cqh - 10px))` }}>
+      <div className="sv-ciel" style={{ width: cq(`min(56cqw, 220px, calc(${(4400 / f.h).toFixed(1)}cqh - 10px))`) }}>
         <svg viewBox={`0 0 100 ${f.h}`}>
           {f.traits.map((t, i) => <polyline key={i} pathLength={1} style={{ '--k': i } as React.CSSProperties} points={t.map((k) => `${f.etoiles[k][0]},${f.etoiles[k][1]}`).join(' ')} />)}
           {f.etoiles.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.95} style={{ '--k': i } as React.CSSProperties} />)}

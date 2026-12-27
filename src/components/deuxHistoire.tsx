@@ -10,6 +10,7 @@ import { select } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { Character } from './Character'
 import { Bouton, Tete, TeteDe, type Perso } from './deuxBase'
+import { cq } from '../lib/vieilIphone'
 
 export type PourHistoire = {
   enfant: FicheEnfant
@@ -53,8 +54,8 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
     <>
       <span className="dh-tel"><span className="mx-auto block w-fit"><Tete m={o.enfant} size={46} /></span><b>{o.enfant.prenom} arrive vendredi</b><u style={{ width: '74%' }} /><u style={{ width: '56%' }} /><span className="dh-oui"><span>Accepter</span><span><Check size={16} strokeWidth={3.4} />Accepté</span></span><i className="dh-mini">{[...'bbbbaaaaaabbbb'].map((c, i) => <i key={i} data-c={c === 'a' ? 'ici' : 'la'} style={{ ['--i' as string]: i }} />)}</i></span>
       <span className="dh-doigt" />
-      <img className="dh-arrive" src={`./art/${m2}.webp`} alt="" style={{ right: '3%', bottom: '21%', width: 'min(27cqw, 40cqh)' }} />
-      <span className="dh-arrive" style={{ right: '5%', bottom: '9%', width: 'min(13cqw, 19cqh)' }}>{Lui}</span>
+      <img className="dh-arrive" src={`./art/${m2}.webp`} alt="" style={{ right: '3%', bottom: '21%', width: cq('min(27cqw, 40cqh)') }} />
+      <span className="dh-arrive" style={{ right: '5%', bottom: '9%', width: cq('min(13cqw, 19cqh)') }}>{Lui}</span>
     </>
   )
   if (s === 'echange') {

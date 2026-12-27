@@ -46,13 +46,6 @@ const rng = (seed: number) => {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296)
 }
 
-// roundRect n'existe pas sur les vieux iPhone : un rectangle simple suffit alors
-if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
-  CanvasRenderingContext2D.prototype.roundRect = function (x: number, y: number, w: number, h: number) {
-    this.rect(x, y, w, h)
-  }
-}
-
 /** Un bandeau tout autour : le rectangle entier moins l'intérieur. */
 function bande(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, r: number, b = t, l = t, rr = 0) {
   ctx.beginPath()

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { boites } from './scripts/boites.mjs'
 
 // La version de l'appli web : l'heure du commit, en chiffres (20261121104430). La même sur le site et dans l'appli
 // iPhone construite depuis ce commit : c'est elle que la mise à jour à distance compare (src/lib/majDistance.ts).
@@ -41,6 +42,8 @@ export default defineConfig({
       },
     },
   ],
+  // les tailles des boîtes, écrites aussi pour les iPhone d'avant iOS 16
+  css: { postcss: { plugins: [boites()] } },
   // la page de l'autre parent (enfant.html), celle qui vérifie un document (verifier.html), et la fiche confiée à quelqu'un (partage.html) : à part, sans l'appli
   build: { rollupOptions: { input: { index: 'index.html', enfant: 'enfant.html', verifier: 'verifier.html', partage: 'partage.html' } } },
   // le travailleur de la carte (MapLibre, « Où est la famille ») : un seul fichier, en module

@@ -12,6 +12,9 @@ import { suivreLaBandeDuHaut } from './lib/bandeDuHaut'
 import { installerCurseurAuBout } from './lib/curseur'
 import { animerLesApparitions } from './lib/apparitions'
 import { suivreLesDeplis } from './lib/suivreDepli'
+import { aiderLesVieuxIphone } from './lib/vieilIphone'
+
+aiderLesVieuxIphone()
 
 surveillerMiseAJour()
 preparerClavier()

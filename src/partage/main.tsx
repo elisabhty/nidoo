@@ -19,6 +19,9 @@ import { centrerMochi } from '../lib/mochiAxe'
 import { nouveautes, tracesDe, type Traces } from '../lib/nouveautes'
 import { jetonPartage, lireFichePartagee, signalerFiche, type Lecture, type VuePartage } from '../lib/partages'
 import { Enveloppe, Ouverture, preparerOuverture } from './ouverture'
+import { aiderLesVieuxIphone } from '../lib/vieilIphone'
+
+aiderLesVieuxIphone()
 
 /** Le secret de cet appareil : le lien et le code ne suffisent plus ailleurs, une fois la fiche ouverte ici. */
 let appareil = (() => {

@@ -2087,6 +2087,10 @@ button.choix-perso { outline: none; -webkit-tap-highlight-color: transparent; }
 .choix-perso .rond-perso { position: relative; display: block; border-radius: 9999px; padding: 3px; transition: box-shadow 0.2s ease; }
 .choix-perso[aria-pressed='true'] .rond-perso { box-shadow: 0 0 0 2.5px #7050d5; }
 .choix-perso:focus-visible .rond-perso { box-shadow: 0 0 0 2.5px #7050d5, 0 0 0 6px rgba(112, 80, 213, 0.22); }
+/* le fondu d'une rangée qui défile (rangee.tsx) : un seul dégradé. Plusieurs masques croisés effaçaient toute la rangée sur iOS 15 (vu le 27 déc.) */
+.rangee-fondu { --bord-g: #000; --bord-d: #000; -webkit-mask-image: linear-gradient(90deg, var(--bord-g), #000 22px, #000 calc(100% - 22px), var(--bord-d)); mask-image: linear-gradient(90deg, var(--bord-g), #000 22px, #000 calc(100% - 22px), var(--bord-d)); }
+.fondu-g { --bord-g: transparent; }
+.fondu-d { --bord-d: transparent; }
 .rangee-persos { padding-top: 6px; padding-bottom: 6px; }
 .rangee-persos > :first-child { margin-left: auto; }
 .rangee-persos > :last-child { margin-right: auto; }
@@ -3583,14 +3587,14 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes arriveeBat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.14); } 28% { transform: scale(1); } 42% { transform: scale(1.09); } 56% { transform: scale(1); } }
 @media (max-width: 360px) { .arrivee-titre { font-size: 31px; } }
 /* un petit écran : l'image rapetisse et ne touche plus les bords, ses côtés se fondent aussi dans le ciel */
-@media (max-height: 800px) {
+@supports (container-type: inline-size) { @media (max-height: 800px) {
   .arrivee-art {
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
     -webkit-mask-composite: source-in;
     mask-image: linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
     mask-composite: intersect;
   }
-}
+} }
 @media (prefers-reduced-motion: reduce) { .arrivee-maison, .arrivee-art, .arrivee-flotte, .arrivee-photo, .arrivee-coeur { animation: none; } }
 
 /* ───── La carte du mot mystère, la grille finie (Elisa, 22 déc.) : Panda dépasse du haut et tend l'étoile ───── */
