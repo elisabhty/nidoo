@@ -25,12 +25,26 @@ test('dans le jardin, on marche par une transformation : jamais une mise en page
 test('les tenues et les membres se préparent à côté de l’écran, et la page sait encore le faire seule', () => {
   assert.match(lire('src/main.tsx'), /ouvrirAtelier\(\)/)
   const habille = lire('src/lib/habille.ts'), marionnettes = lire('src/lib/marionnettes.ts')
-  assert.match(habille, /atelier\.tenue\?\.\(look\)\.catch\(\(\) => null\)/)
+  assert.match(habille, /atelier\.tenue\?\.\(look, avance\)\.catch\(\(\) => null\)/)
   assert.match(habille, /tour\(\(\) => rendre\(/)
   assert.match(marionnettes, /decoupe\.faire\?\.\(look, echelle\)\.catch\(\(\) => null\)/)
   // l'atelier ne connaît pas la page : ni document, ni window
   assert.doesNotMatch(lire('src/lib/atelier.worker.ts').replace(/\/\/.*$/gm, ''), /\b(document|window)\b/)
   assert.doesNotMatch(marionnettes.replace(/\/\/.*$/gm, ''), /document\./)
+})
+
+test('devant la glace : ce qu’on touchera se coud d’avance, et ce qu’on attend passe devant (Elisa, 27 déc.)', () => {
+  const atelier = lire('src/lib/atelier.ts'), habille = lire('src/lib/habille.ts'), choix = lire('src/components/pickers.tsx')
+  assert.match(atelier, /cleHabille\(x\.c\.look\) === atelier\.voulue \? -1/)
+  // prévue seulement : jamais dans la page, et jamais gardée sur l'appareil (elle chasserait la famille)
+  assert.match(habille, /avance \? null : await tour/)
+  assert.match(lire('src/lib/atelier.worker.ts'), /coudre\(look, !avance\)/)
+  assert.match(choix, /arreter = prevoir\(/)
+  // un nez ou une bouche changés se font aussi dans l'atelier, où une image n'a pas de naturalWidth
+  assert.doesNotMatch(habille, /naturalWidth(?! \|\| im\.width)/)
+})
+test('« Enregistrer » mon personnage : tout de suite, sans attendre le serveur (Elisa, 27 déc. : « bug »)', () => {
+  assert.match(lire('src/components/monPersonnage.tsx'), /a\.updateMember\(me\.id, neuf\), undefined, \(s\) =>/)
 })
 
 test('passer d’un onglet à l’autre ne recalcule pas les cinq pages', () => {

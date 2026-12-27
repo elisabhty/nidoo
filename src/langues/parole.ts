@@ -102,20 +102,23 @@ export const enPlus = (f: (l: Langue) => Promise<void>) => void avecLaLangue.pus
 const AMPM = /(à[ \u00a0\u202f])(\d{1,2}):(\d{2})[ \u00a0\u202f]?([ap])\.?[ \u00a0\u202f]?m\b\.?/gi
 const enFrancais = (t: string) => (/m\b/i.test(t) && t.includes('à') ? t.replace(AMPM, (_, a: string, h: string, m: string, x: string) => `${a}${(+h % 12) + (/p/i.test(x) ? 12 : 0)} h${m === '00' ? '' : ` ${m}`}`) : t)
 const heuresAmericaines = (x: Traducteur): Traducteur => ({ ...x, tr: (t) => { const f = enFrancais(t); if (f === t) return x.tr(t); const r = x.tr(f); return r === f ? t : r }, phrase: (t) => x.phrase(enFrancais(t)) })
-async function mettre(l: Langue) {
-  const plus = Promise.all(avecLaLangue.map((f) => f(l)))
-  if (l === 'fr') { mots = null; datesDites(null) }
-  else {
-    const { '#noms': noms, ...d } = (await DICOS[l]()).default
-    if (noms) apprendreNoms(noms)
-    const loc = locale(l)
-    mots = heuresAmericaines(traducteur(d, () => propres, datesDites(loc), (t) => sansMajuscule(t, l), () => dits, (t) => (l === 'es' ? `«${t}»` : l === 'de' ? `„${t}“` : `“${t}”`)))
+/** Lit les mots d'une langue ; ce qu'elle rend les met en place, d'un coup. */
+async function lire(l: Langue): Promise<() => void> {
+  const [dico] = await Promise.all([l === 'fr' ? null : DICOS[l](), ...avecLaLangue.map((f) => f(l))])
+  return () => {
+    if (!dico) { mots = null; datesDites(null) }
+    else {
+      const { '#noms': noms, ...d } = dico.default
+      if (noms) apprendreNoms(noms)
+      const loc = locale(l)
+      mots = heuresAmericaines(traducteur(d, () => propres, datesDites(loc), (t) => sansMajuscule(t, l), () => dits, (t) => (l === 'es' ? `«${t}»` : l === 'de' ? `„${t}“` : `“${t}”`)))
+    }
+    courante = l
+    vus = new WeakSet()
+    document.documentElement.lang = l
   }
-  await plus
-  courante = l
-  vus = new WeakSet()
-  document.documentElement.lang = l
 }
+const mettre = async (l: Langue) => (await lire(l))()
 /** Avant le premier affichage : le dictionnaire est là, rien ne clignote d'une langue à l'autre. */
 export async function preparerLangue(telephone: () => Promise<string[]> = async () => []): Promise<void> {
   const l = new URLSearchParams(location.search).get('langue')
@@ -126,11 +129,12 @@ export async function preparerLangue(telephone: () => Promise<string[]> = async 
     if (courante !== 'fr') abonnes.forEach((f) => f())
   } catch { courante = 'fr'; mots = null }
 }
-export async function changerLangue(l: Langue): Promise<void> {
+/** `montrer` : comment tout se réaffiche une fois les mots là (en fondu : lib/passage.ts). Rien ne change à l'écran avant. */
+export async function changerLangue(l: Langue, montrer: (f: () => void) => unknown = (f) => f()): Promise<void> {
   try { localStorage.setItem(CLE, l) } catch { /* elle vaut pour cette fois */ }
   if (l === courante) return
-  await mettre(l)
-  abonnes.forEach((f) => f())
+  const poser = await lire(l)
+  await montrer(() => { poser(); abonnes.forEach((f) => f()) })
 }
 export const suivre = (f: () => void) => { abonnes.add(f); return () => void abonnes.delete(f) }
 /** Prévenir l'iPhone (widgets, Siri, activités) : appelé au départ, puis à chaque changement. */

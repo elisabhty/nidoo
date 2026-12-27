@@ -50,12 +50,15 @@ export function arreterPistes<P extends string>(membres: Record<P, (HTMLElement 
   for (const partie of Object.keys(membres) as P[]) for (const el of membres[partie]) if (el) revenir(el, couper(el))
 }
 
-/** Montrer une image de t0 à t1 (des yeux fermés) : d'un coup, sans fondu. */
-export function montrer(el: HTMLElement | null, moments: [number, number][], duree: number) {
+/** Montrer une image de t0 à t1 (des yeux fermés) : d'un coup, sans fondu. Deux réglages à l'heure dite, pas une animation : une
+ *  animation qui ne change rien pendant deux secondes tenait le téléphone éveillé soixante fois par seconde, presque tout le temps
+ *  (Elisa, 27 déc. : « l'appli est lente en général »). */
+const prevus = new WeakMap<HTMLElement, number[]>()
+export function montrer(el: HTMLElement | null, moments: readonly (readonly [number, number])[], duree: number) {
   if (!el) return
-  el.getAnimations().forEach((a) => a.cancel())
-  if (!moments.length) return
-  el.animate([{ opacity: 0, offset: 0 }, ...moments.flatMap(([a, b]) => [{ opacity: 0, offset: a }, { opacity: 1, offset: a }, { opacity: 1, offset: b }, { opacity: 0, offset: b }]), { opacity: 0, offset: 1 }], { duration: duree })
+  prevus.get(el)?.forEach((t) => window.clearTimeout(t))
+  el.style.opacity = ''
+  prevus.set(el, moments.flatMap(([a, b]) => [window.setTimeout(() => { el.style.opacity = '1' }, a * duree), window.setTimeout(() => { el.style.opacity = '' }, b * duree)]))
 }
 
 /** Est-ce qu'on le voit ? (appli au premier plan, dans l'écran, pas dans un onglet caché) */

@@ -242,7 +242,7 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
             <Lock size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
             <p><span className="font-bold text-encre">Confidentialité</span><br />Tu peux afficher ton emploi du temps, celui des enfants sans téléphone et ceux partagés avec toi. Tes choix restent privés et ne modifient pas le calendrier des autres.</p>
           </div>
-          <div className="groupe bg-fond" role="group" aria-label="Les emplois du temps à afficher">
+          <div className="groupe shadow-carte" role="group" aria-label="Les emplois du temps à afficher">
             {h.membres.map((m, i) => {
               const on = h.actifs.includes(m)
               const touche = touches.includes(m.id)
@@ -1117,7 +1117,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
         <div className="anim-pop mt-4">
           <p className="entete px-0!">Avec qui ?</p>
           {proches.length ? (
-            <div className="groupe bg-fond">
+            <div className="groupe shadow-carte">
               {proches.map((m, i) => {
                 const oui = avec.includes(m.id)
                 return (
@@ -1317,7 +1317,7 @@ const estBebe = (m: Member) => !m.user_id && !estEnfant(m)
 function OptionsAjout({ onChoisir, pour }: { onChoisir: (k: Exclude<Mode, 'menu'>) => void; pour: Member }) {
   const options = estBebe(pour) ? OPTIONS_BEBE : estEnfant(pour) ? OPTIONS_AJOUT : OPTIONS_ADULTE
   return (
-    <div className="groupe bg-fond">
+    <div className="groupe shadow-carte">
       {options.map((o, i) => (
         <button key={o.k} type="button" onClick={() => (tap(), onChoisir(o.k))} className={`presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${i < options.length - 1 ? 'border-b border-trait' : ''}`}>
           <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-teinte-doux text-teinte-fonce"><o.icone size={20} strokeWidth={2.3} /></span>
@@ -1505,7 +1505,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
         {parJour.map((j) => (
           <div key={j.nom} className="mb-3">
             <p className="entete px-0! pb-1!">{j.nom}</p>
-            <div className="groupe bg-fond">
+            <div className="groupe shadow-carte">
               {j.l.map(({ x, k }, i) => (
                 <button key={k} type="button" aria-pressed={x.garde} onClick={() => (select(), setLus(lus.map((y, n) => (n === k ? { ...y, garde: !y.garde } : y))))} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3 py-2 text-left ${i < j.l.length - 1 ? 'border-b border-trait' : ''} ${x.garde ? '' : 'opacity-50'}`}>
                   <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full ${x.garde ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>{x.garde && <Check size={14} strokeWidth={3} />}</span>
@@ -1720,7 +1720,7 @@ function AjoutLien({ enfant, onClose, onRetour, onCapture }: { enfant: Member; o
         <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse flex h-[48px] shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce"><ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Coller</button>
       </div>
       {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
-      <div className="groupe mt-3 bg-fond">
+      <div className="groupe mt-3 shadow-carte">
         {/* si le site refuse les serveurs : le fichier .ics, téléchargé au même endroit */}
         <button type="button" onClick={() => (tap(), champFichier.current?.click())} disabled={enCours} className={`presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-50 ${adulte ? '' : 'border-b border-trait'}`}>
           <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
@@ -1786,7 +1786,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
   return (
     <Sheet title="Créer une semaine type" onClose={onClose} retour={onRetour} footer={<Btn onClick={() => void creer()} disabled={enCours}>{enCours ? 'Un instant…' : 'Créer la semaine'}</Btn>}>
       <p className="mb-3 text-sous text-brume">La même journée d’école du lundi au vendredi ; tu pourras changer un jour ensuite.</p>
-      <div className="groupe mb-3 bg-fond">
+      <div className="groupe mb-3 shadow-carte">
         <label className={`${ligne} border-b border-trait`}>
           <span className="min-w-0 flex-1 text-corps">Entrée en classe</span>
           <input type="time" className="rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte" value={entree} onChange={(e) => e.target.value && setEntree(e.target.value)} />
@@ -1796,7 +1796,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
           <input type="time" className="rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte" value={sortie} onChange={(e) => e.target.value && setSortie(e.target.value)} />
         </label>
       </div>
-      <div className="groupe mb-3 bg-fond">
+      <div className="groupe mb-3 shadow-carte">
         {(
           [
             ['Classe le mercredi matin', mercredi, setMercredi],
@@ -1879,7 +1879,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
           )
         })}
       </div>
-      <div className="groupe mb-3 bg-fond">
+      <div className="groupe mb-3 shadow-carte">
         <label className={`${ligne} border-b border-trait`}>
           <span className="min-w-0 flex-1 text-corps">Début</span>
           <input type="time" className={heure} value={debut} onChange={(e) => e.target.value && setDebut(e.target.value)} />
@@ -1889,7 +1889,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
           <input type="time" className={heure} value={fin} onChange={(e) => e.target.value && setFin(e.target.value)} />
         </label>
       </div>
-      <div className="groupe bg-fond">
+      <div className="groupe shadow-carte">
         <div className={ligne}>
           <span className="min-w-0 flex-1 text-corps">Une pause le midi</span>
           <Switch on={pause} onChange={setPause} label="Une pause le midi" />

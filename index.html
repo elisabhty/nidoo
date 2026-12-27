@@ -88,6 +88,9 @@
       @media (max-width: 639px) { html[data-premiere], html[data-premiere] body { background: #2e1b7b; } }
       /* la nuit, le fond est nuit dès la première image, jamais clair puis fondu (Elisa, 27 déc. : « ça clignote ») */
       @media (max-width: 639px) { html[data-nuit], html[data-nuit] body, html[data-nuit] .demarrage { background: #2c1b70; } }
+      /* … et une fois l'appli ouverte (src/App.tsx), il est clair comme elle : resté bleu nuit derrière, il se voyait un instant à
+         chaque écran dessiné avec un peu de retard (Elisa, 27 déc. : « l'appli flashe beaucoup ») */
+      @media (max-width: 639px) { html[data-nuit][data-chez], html[data-nuit][data-chez] body { background: #f8f7fc; } }
       html[data-recharge] .demarrage::before { animation: none; }
     </style>
   </head>

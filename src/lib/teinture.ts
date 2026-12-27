@@ -51,22 +51,38 @@ const long2 = (x: number, y: number) => Math.sqrt(x * x + y * y)
 
 /** Tout ce qui est à `r` pixels ou moins d'un pixel marqué (carré : bien assez précis pour 2 à 9 pixels). */
 export function autour(src: Uint8Array, W: number, H: number, r: number): Uint8Array {
-  const a = new Uint8Array(W * H), b = new Uint8Array(W * H)
+  const a = new Uint8Array(W * H)
+  // (seulement là où il y en a : une main, deux yeux ; le reste de l'image est loin de tout)
+  let x0 = W, x1 = -1, y0 = H, y1 = -1
   for (let y = 0; y < H; y++) {
+    const o = y * W, f = src.indexOf(1, o)
+    if (f < 0) break
+    if (f >= o + W) { y = ((f / W) | 0) - 1; continue }
+    if (y < y0) y0 = y
+    y1 = y
+    if (f - o < x0) x0 = f - o
+    let g = o + W - 1
+    while (!src[g]) g--
+    if (g - o > x1) x1 = g - o
+  }
+  if (x1 < 0) return a
+  x0 = Math.max(0, x0 - r); x1 = Math.min(W - 1, x1 + r); y0 = Math.max(0, y0 - r); y1 = Math.min(H - 1, y1 + r)
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, b = new Uint8Array(w * h)
+  for (let y = 0; y < h; y++) {
     let n = 0
-    for (let x = -r; x < W; x++) {
-      if (x + r < W) n += src[y * W + x + r]
-      if (x - r - 1 >= 0) n -= src[y * W + x - r - 1]
-      if (x >= 0) b[y * W + x] = n > 0 ? 1 : 0
+    const o = (y + y0) * W + x0, p = y * w
+    for (let x = -r; x < w; x++) {
+      if (x + r < w) n += src[o + x + r]
+      if (x - r - 1 >= 0) n -= src[o + x - r - 1]
+      if (x >= 0) b[p + x] = n > 0 ? 1 : 0
     }
   }
-  for (let x = 0; x < W; x++) {
-    let n = 0
-    for (let y = -r; y < H; y++) {
-      if (y + r < H) n += b[(y + r) * W + x]
-      if (y - r - 1 >= 0) n -= b[(y - r - 1) * W + x]
-      if (y >= 0) a[y * W + x] = n > 0 ? 1 : 0
-    }
+  // (de haut en bas, toutes les colonnes à la fois : la mémoire se lit dans l'ordre)
+  const n = new Int32Array(w)
+  for (let y = -r; y < h; y++) {
+    if (y + r < h) for (let x = 0, k = (y + r) * w; x < w; x++, k++) n[x] += b[k]
+    if (y - r - 1 >= 0) for (let x = 0, k = (y - r - 1) * w; x < w; x++, k++) n[x] -= b[k]
+    if (y >= 0) for (let x = 0, k = (y + y0) * W + x0; x < w; x++, k++) a[k] = n[x] > 0 ? 1 : 0
   }
   return a
 }
@@ -101,13 +117,12 @@ function flouDans(v0: Float32Array, w0: Float32Array, W0: number, H0: number, r:
         if (x >= 0) b[o + x] = t
       }
     }
-    for (let x = 0; x < W; x++) {
-      let t = 0
-      for (let y = -r; y < H; y++) {
-        if (y + r < H) t += b[(y + r) * W + x]
-        if (y - r - 1 >= 0) t -= b[(y - r - 1) * W + x]
-        if (y >= 0) c[y * W + x] = t
-      }
+    // (toutes les colonnes à la fois, comme dans `autour`)
+    const t = new Float64Array(W)
+    for (let y = -r; y < H; y++) {
+      if (y + r < H) for (let x = 0, k = (y + r) * W; x < W; x++, k++) t[x] += b[k]
+      if (y - r - 1 >= 0) for (let x = 0, k = (y - r - 1) * W; x < W; x++, k++) t[x] -= b[k]
+      if (y >= 0) for (let x = 0, k = y * W; x < W; x++, k++) c[k] = t[x]
     }
     return c
   }

@@ -4,7 +4,7 @@ import { coudre, reserve } from './habille'
 import type { Look } from './look'
 import { decouper, type Marionnette } from './marionnettes'
 
-export type Commande = { n: number; look: Look; /** pas d'échelle : sa tenue ; sinon ses membres, à cette échelle */ echelle?: number }
+export type Commande = { n: number; look: Look; /** pas d'échelle : sa tenue ; sinon ses membres, à cette échelle */ echelle?: number; /** personne ne l'a encore demandée : elle ne se garde pas sur l'appareil */ avance?: boolean }
 /** Une image demandée à la page, et sa réponse. */
 export type Demande = { image: string }
 export type Reponse = { image: string; donnees: Blob | null }
@@ -24,10 +24,10 @@ self.onmessage = async (e: MessageEvent<Commande | Reponse>) => {
     voulues.delete(e.data.image)
     return
   }
-  const { n, look, echelle } = e.data
+  const { n, look, echelle, avance } = e.data
   try {
     if (echelle === undefined) {
-      const tenue = await coudre(look)
+      const tenue = await coudre(look, !avance)
       return rendre(tenue ? { n, tenue } : { n, rate: true })
     }
     const { cv, pieces, rangee } = await decouper(look, echelle)

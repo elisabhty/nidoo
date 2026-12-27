@@ -17,7 +17,10 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
   const [color, setColor] = useState(me.color)
   // (Elisa, 20 déc. : « micro interaction à l'enregistrement ») le personnage fait un petit saut, des étincelles
   // autour de lui, des cœurs partent du bouton « Enregistré » ; la feuille reste le temps de les voir, puis redescend
-  const [etape, setEtape] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
+  const [etape, setEtape] = useState<'non' | 'fait' | 'ferme'>('non')
+  // (Elisa, 27 déc. : « le enregistrer du personnage bug ») le bouton attendait, muet, que le serveur ait répondu puis que toute la
+  // maison soit relue : une à trois secondes. Le nouveau personnage est posé tout de suite, partout ; si l'envoi échoue,
+  // l'ancien revient et on le dit (`run`)
   const bouton = useRef<HTMLDivElement>(null)
   const apercu = useRef<HTMLDivElement>(null)
   return (
@@ -31,20 +34,24 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
           <Btn
             manque={!name.trim() ? 'ton prénom' : null}
             onManque={() => document.querySelector<HTMLInputElement>('[role=dialog] input')?.focus()}
-            disabled={etape === 'envoi'}
             onClick={async () => {
               if (etape !== 'non') return
-              setEtape('envoi')
-              if (!(await run((a) => a.updateMember(me.id, { display_name: name.trim(), avatar, color })))) return setEtape('non')
-              success()
               setEtape('fait')
+              success()
               const perso = apercu.current?.querySelector('img')
               rebond(perso, 1.2)
               petille(perso)
-              coeurs(bouton.current, 8)
-              onSaved?.()
-              window.setTimeout(() => setEtape('ferme'), 900)
-              window.setTimeout(onClose, 1250)
+              coeurs(bouton.current, 6)
+              const neuf = { display_name: name.trim(), avatar, color }
+              let rate = false
+              const t1 = window.setTimeout(() => setEtape('ferme'), 620)
+              const t2 = window.setTimeout(() => { if (!rate) { onSaved?.(); onClose() } }, 960)
+              // (une image plus tard : « Enregistré » s'affiche d'abord, puis la maison change derrière)
+              await new Promise((ok) => requestAnimationFrame(() => window.setTimeout(ok, 0)))
+              if (await run((a) => a.updateMember(me.id, neuf), undefined, (s) => ({ ...s, me: { ...s.me, ...neuf }, members: s.members.map((m) => (m.id === me.id ? { ...m, ...neuf } : m)) }))) return
+              rate = true
+              window.clearTimeout(t1); window.clearTimeout(t2)
+              setEtape('non')
             }}
           >
             {etape === 'fait' || etape === 'ferme' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Enregistré</> : 'Enregistrer'}

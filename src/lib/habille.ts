@@ -180,6 +180,11 @@ function pixels(im: CanvasImageSource, sx: number, sy: number, w: number, h: num
 /** Laisser respirer la page entre deux gros calculs. */
 const souffler = () => new Promise<void>((ok) => setTimeout(ok, 0))
 
+/** Ce que l'atelier garde d'un essayage à l'autre (Elisa, 27 déc. : « très lent sur cette partie de personnalisation ») : en changeant
+ *  de cheveux ou de teint, ses habits, son relief et ses contours sont les mêmes, et l'image fixe vient d'assembler les calques que
+ *  la marionnette va découper. Il ferme quand il n'a plus rien à faire, et rend tout. Dans la page (un vieil iPhone), rien. */
+const souvenirs: { habits: Map<string, Habit>; relief: [string, Relief | null] | null; haut: [string, Uint8ClampedArray] | null; calques: [string, Calques] | null } = { habits: new Map(), relief: null, haut: null, calques: null }
+
 // ───────── la peau ─────────
 
 /** La couleur de peau de chaque figurine telle qu'elle est dessinée, et celle qu'on lui a choisie. */
@@ -207,7 +212,20 @@ export function teindrePeau(d: Uint8ClampedArray, w: (k: number) => number, n: n
 // ───────── les calques ─────────
 
 /** Un habit porté, amené sur le corps de la figurine : [image, où est la peau]. `dos` : le fond du col d'une veste (<nom>-d.webp). */
-async function habit(nom: string, q: Pose, peau: Lab, dos = false): Promise<{ d: Uint8ClampedArray; peau: Uint8ClampedArray | null }> {
+type Habit = { d: Uint8ClampedArray; peau: Uint8ClampedArray | null }
+async function habit(nom: string, q: Pose, peau: Lab, dos = false): Promise<Habit> {
+  const cle = `${nom}|${dos}|${peau}|${Object.values(q)}`
+  const vu = souvenirs.habits.get(cle)
+  // (une copie : l'assemblage coupe et raccourcit dedans)
+  if (vu) return { d: vu.d.slice(), peau: vu.peau }
+  const r = await couper(nom, q, peau, dos)
+  if (!DANS_LA_PAGE) {
+    souvenirs.habits.set(cle, { d: r.d.slice(), peau: r.peau })
+    if (souvenirs.habits.size > 6) souvenirs.habits.delete(souvenirs.habits.keys().next().value!)
+  }
+  return r
+}
+async function couper(nom: string, q: Pose, peau: Lab, dos: boolean): Promise<Habit> {
   const [x0, y0, x1, y1, montree] = COUTURE[nom], avecPeau = montree && !dos
   const w = x1 - x0, h = y1 - y0
   const [im, ip] = await Promise.all([charger(`./art/tenue/${nom}${dos ? '-d' : ''}.webp`), avecPeau ? charger(`./art/tenue/${nom}-p.webp`) : null])
@@ -1082,7 +1100,7 @@ async function sansTraits(d: Uint8ClampedArray, m: Uint8ClampedArray, p: Perso, 
   const im = await charger(base(p, '-v')).catch(() => null)
   if (!im) return
   const [px, py] = [v.p[0] * 2, v.p[1] * 2]
-  const w = im.naturalWidth, h = im.naturalHeight
+  const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height // (dans l’atelier, une image n’a que `width` : un nez ou une bouche changés y échouaient, et la page les refaisait elle-même)
   const s = pixels(im, 0, 0, w, h)
   const milieu = ((v.no[1] + v.mo[1]) / 2) * LH
   for (let y = 0; y < h; y++)
@@ -1114,11 +1132,30 @@ export async function tour<T>(f: () => Promise<T>): Promise<T> {
 }
 
 /** L'atelier, quand il est ouvert (la page l'installe : atelier.ts) : l'écran reste libre pendant qu'il coud. */
-export const atelier: { tenue?: (look: Look) => Promise<Blob> } = {}
-/** Dans l'atelier : la figurine habillée, en image, et déjà gardée sur l'appareil. */
-export const coudre = (look: Look) => rendre(persoOf(look), look, cleHabille(look))
+export const atelier: {
+  /** `avance` : on ne l'a pas encore demandée (voir `prevoir`) */
+  tenue?: (look: Look, avance: boolean) => Promise<Blob>
+  /** la tenue qu'on attend devant la glace (sa clé) : elle passe devant toutes les autres */
+  voulue?: string
+} = {}
+/** Dans l'atelier : la figurine habillée, en image, et déjà gardée sur l'appareil (sauf une qui n'est que prévue). */
+export const coudre = (look: Look, garder = true) => rendre(persoOf(look), look, cleHabille(look), garder)
 
-export function habiller(look: Look): Promise<string> {
+/** Pendant qu'on choisit, les tenues d'à côté (les autres teints, les autres couleurs de cheveux) se cousent d'avance, une à la fois,
+ *  quand l'atelier n'a rien d'autre à faire : au toucher, elles sont déjà là (Elisa, 27 déc. : « très lent sur cette partie de
+ *  personnalisation »). Rend de quoi s'arrêter. Sans atelier (un vieil iPhone), rien. */
+export function prevoir(looks: Look[]): () => void {
+  let fini = false
+  void (async () => {
+    for (const look of looks) {
+      if (fini || !atelier.tenue) return
+      if (cleHabille(look) && !habillePret(look)) await habiller(look, true).catch(() => '')
+    }
+  })()
+  return () => { fini = true }
+}
+
+export function habiller(look: Look, avance = false): Promise<string> {
   const p = persoOf(look)
   const cle = cleHabille(look)
   if (!cle) return Promise.resolve(figurineHD(p))
@@ -1126,8 +1163,8 @@ export function habiller(look: Look): Promise<string> {
   if (hit) return hit
   const job = lireTenue(`${VERSION}/${cle}`).then(async (u) => {
     if (u) return u
-    const image = await atelier.tenue?.(look).catch(() => null)
-    const faite = image ?? (await tour(() => rendre(p, look, cle)))
+    const image = await atelier.tenue?.(look, avance).catch(() => null)
+    const faite = image ?? (avance ? null : await tour(() => rendre(p, look, cle)))
     if (!faite) throw new Error('image')
     return URL.createObjectURL(faite)
   }).then((u) => {
@@ -1139,7 +1176,7 @@ export function habiller(look: Look): Promise<string> {
   return job
 }
 
-async function rendre(p: Perso, look: Look, cle: string): Promise<Blob | null> {
+async function rendre(p: Perso, look: Look, cle: string, garder = true): Promise<Blob | null> {
   const h = porteDe(look)
   const { cv, ctx } = toile(LW, LH)
   const sortie = async (o: Uint8ClampedArray) => {
@@ -1147,7 +1184,7 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<Blob | null> {
     id.data.set(o)
     ctx.putImageData(id, 0, 0)
     const bl = await enImage(cv)
-    if (bl) void garderTenue(`${VERSION}/${cle}`, bl)
+    if (bl && garder) void garderTenue(`${VERSION}/${cle}`, bl)
     return bl
   }
   // rien de la boutique sur le corps : la figurine entière, à ses couleurs
@@ -1163,6 +1200,8 @@ async function rendre(p: Perso, look: Look, cle: string): Promise<Blob | null> {
     return sortie(d)
   }
   const c = await calquesDe(p, look)
+  // (la marionnette de cette tenue suit souvent : elle les reprend. Seul `fond` change ici.)
+  if (!DANS_LA_PAGE) souvenirs.calques = [cle, { ...c, fond: c.fond.slice() }]
 
   // l'assemblage
   const o = new Uint8ClampedArray(N * 4)
@@ -1206,6 +1245,9 @@ export type Calques = {
 }
 
 export async function calquesDe(p: Perso, look: Look): Promise<Calques> {
+  const deja = souvenirs.calques
+  souvenirs.calques = null
+  if (deja && deja[0] === cleHabille(look)) return deja[1]
   const h = porteDe(look)
   const masque = pixels(await charger(base(p, '-m')), 0, 0, LW, LH)
   const q = poseDe(p)
@@ -1225,7 +1267,10 @@ export async function calquesDe(p: Perso, look: Look): Promise<Calques> {
   await sansTraits(tete, masque, p, look)
   const mt = masqueDeLaTete(masque, tete)
   const teinte = teintureDe(p, look)
-  const relief = reliefEntier(tete, mt, fond, mf, p, look)
+  const traits = `${p.id}|${+((look.n ?? 0) > 0)}${+((look.u ?? 0) > 0)}`
+  const cleRelief = `${traits}|${+!!(h.robe || h.haut || h.veste)}`
+  const relief = !teinte ? null : souvenirs.relief?.[0] === cleRelief ? souvenirs.relief[1] : reliefEntier(tete, mt, fond, mf, p, look)
+  if (teinte && !DANS_LA_PAGE) souvenirs.relief = [cleRelief, relief]
   const teints = coloris(tete, mt, p, look, true, relief)
   await souffler()
   const zone = (k: number) => masque[k * 4 + 2]
@@ -1244,7 +1289,8 @@ export async function calquesDe(p: Perso, look: Look): Promise<Calques> {
   let haut: Uint8ClampedArray, peauHaut: (k: number) => boolean
   if (mien.haut) {
     haut = calque(1)
-    const m1 = masqueDuHaut(masque, haut)
+    const m1 = souvenirs.haut?.[0] === traits ? souvenirs.haut[1] : masqueDuHaut(masque, haut)
+    if (!DANS_LA_PAGE) souvenirs.haut = [traits, m1]
     coloris(haut, m1, p, look, false)
     peauHaut = (k) => m1[k * 4] > 128
     if (h.bas && q.long) {

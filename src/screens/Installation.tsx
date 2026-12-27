@@ -197,7 +197,7 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
             {CLASSES[age].map((n) => <Puce key={n} on={n === niveau} onClick={() => setNiveau(n)}>{libelleNiveau(n)}</Puce>)}
           </div>
           <p className="mb-1.5 mt-4 px-1 text-sous font-semibold">Son emploi du temps</p>
-          <div className="groupe bg-fond" role="radiogroup" aria-label="Qui remplit son emploi du temps">
+          <div className="groupe shadow-carte" role="radiogroup" aria-label="Qui remplit son emploi du temps">
             {([[false, <UserRoundPlus key="m" />, 'Je m’en occupe', 'Pas encore de téléphone'], [true, <Smartphone key="t" />, 'Depuis son téléphone', 'Dès son arrivée, grâce à ton invitation']] as const).map(([v, icone, t, d], i) => (
               <button key={t} type="button" role="radio" aria-checked={telephone === v} onClick={() => (select(), setTelephone(v))} className={`presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 py-2 text-left ${i ? '' : 'border-b border-trait'}`}>
                 <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center [&>svg]:h-[21px] [&>svg]:w-[21px] ${telephone === v ? 'text-teinte' : 'text-encre'}`}>{icone}</span>
@@ -686,7 +686,7 @@ function ReponsesSheet({ cree, onOuvrir, onClose }: { cree: boolean; onOuvrir: (
   const anniv = monAnniversaire(state.me, state.events)
   return (
     <Sheet title="Tes réponses" onClose={onClose}>
-      <div className="groupe bg-fond">
+      <div className="groupe shadow-carte">
         <Ligne icone={<Smile />} titre="Ton prénom et ton personnage" detail={state.me.display_name} onClick={() => onOuvrir('perso')} />
         <Ligne icone={<Cake />} titre="Ton anniversaire" detail={anniv ? jourMois(anniv.mmjj) : 'Pas encore donné'} onClick={() => onOuvrir('anniversaire')} dernier={!cree} />
         {cree && <Ligne icone={<House />} titre="Ta maison" detail={state.family.name} onClick={() => onOuvrir('maison')} dernier />}

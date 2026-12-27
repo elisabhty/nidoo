@@ -297,6 +297,8 @@ export function createSupabaseBackend(): Backend {
     ch.subscribe()
     canauxEndroits.set(fid, ch)
   }
+  /** Quand on a regardé la cabane aux oiseaux, maison par maison. */
+  const cabaneVue = new Map<string, number>()
   const canauxCoeurs = new Map<string, RealtimeChannel>()
   const ecouterCoeurs = (fid: string) => {
     const onChange = abonnes.get(fid)
@@ -977,10 +979,14 @@ export function createSupabaseBackend(): Backend {
       // posait une quinzaine de questions l'une après l'autre, et la maison attendait ; Elisa, 27 déc.)
       const sait = Promise.all([commentairesEnBase(), videosEnBase(), photosEnBase(), horsFilEnBase(), modifiablesEnBase(), corbeilleEnBase()])
       sait.catch(() => undefined)
-      await sb.rpc('check_cabane', { p_family: fid }).then(
-        () => undefined,
-        () => undefined,
-      )
+      // (tous les quarts d'heure, pas à chaque case cochée : la maison attendait sa réponse avant de se lire. Elisa, 27 déc. : « lente »)
+      if (Date.now() - (cabaneVue.get(fid) ?? 0) > 15 * 60000) {
+        cabaneVue.set(fid, Date.now())
+        await sb.rpc('check_cabane', { p_family: fid }).then(
+          () => undefined,
+          () => undefined,
+        )
+      }
       const since = new Date(Date.now() - 14 * 86400000).toISOString()
       const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString()
       const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, stock, owned, games, jeux2, motJour, motLangue, flags, advent, positions, adresses] = await Promise.all([

@@ -59,8 +59,9 @@ export function PetitSheet({ depart, onClose, onRetirer }: { depart: Petit; onCl
           onClick={async () => {
             if (etape !== 'non') return
             setEtape('envoi')
+            const neuf = { display_name: petit.name.trim(), avatar: petit.avatar, color: petit.color }
             const ok = petit.m
-              ? await run((a) => a.updateMember(petit.m!.id, { display_name: petit.name.trim(), avatar: petit.avatar, color: petit.color }))
+              ? await run((a) => a.updateMember(petit.m!.id, neuf), undefined, (s) => ({ ...s, members: s.members.map((m) => (m.id === petit.m!.id ? { ...m, ...neuf } : m)) }))
               : await run((a) => a.addChild(state.family.id, { displayName: petit.name, avatar: petit.avatar, color: petit.color }))
             if (!ok) return setEtape('non')
             success()

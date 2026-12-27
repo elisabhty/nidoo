@@ -57,7 +57,9 @@ const TEINTURE: Partial<Record<Cheveux, number>> = { noir: 1, brun: 3, blond: 4,
 /** Les brunes et les bruns dont les cheveux sont plutôt châtains (les autres : foncés). */
 const CHATAINS = ['f08', 'f10', 'h02', 'h15', 'fa1', 'ga5']
 function teinture(pr: Presentation): number {
-  if (pr.cheveux === 'brun' && pr.nuance === 'fonce') return 2
+  // (une brune reste brune : le châtain, avec ses reflets dorés, seulement quand ses cheveux sont clairs. Elisa, 27 déc. : « réf 4,
+  // c'est pas brune », ses boucles brunes reconnues et trois figurines presque blondes)
+  if (pr.cheveux === 'brun' && pr.nuance && pr.nuance !== 'clair') return 2
   if (pr.cheveux === 'blond' && pr.nuance === 'clair') return 5
   if (pr.cheveux === 'gris' && pr.nuance === 'clair') return 8
   return TEINTURE[pr.cheveux!] ?? 0
@@ -142,7 +144,7 @@ export function noterFigurine(pr: Presentation, f: Fig, peaux: AutresPeaux): { s
     if (f.c === pr.cheveux) {
       score += 5
       // brune elle aussi, mais pas de la même nuance : on l'ajuste
-      if (pr.cheveux === 'brun' && ((pr.nuance === 'fonce' && CHATAINS.includes(f.id)) || (pr.nuance === 'clair' && !CHATAINS.includes(f.id)))) {
+      if (pr.cheveux === 'brun' && ((pr.nuance && pr.nuance !== 'clair' && CHATAINS.includes(f.id)) || (pr.nuance === 'clair' && !CHATAINS.includes(f.id)))) {
         x = teinture(pr)
         score -= 1.2
       }
@@ -244,7 +246,7 @@ export function decrire(pr: Presentation, autre = false): string {
   if (pr.cheveux === 'voile') mots.push('ton joli voile')
   else if (pr.cheveux && pr.cheveux !== 'chauve') {
     const boucles = pr.texture === 'boucle' || pr.texture === 'crepu'
-    const [ils, elles] = { blond: ['blonds', 'blondes'], roux: ['roux', 'rousses'], brun: ['bruns', 'brunes'], noir: ['noirs', 'noires'], gris: ['argentés', 'argentées'] }[pr.cheveux as 'blond']
+    const [ils, elles] = { blond: ['blonds', 'blondes'], roux: ['roux', 'rousses'], brun: pr.nuance === 'clair' ? ['châtains', 'châtain'] : ['bruns', 'brunes'], noir: ['noirs', 'noires'], gris: ['argentés', 'argentées'] }[pr.cheveux as 'blond']
     if (pr.coiffure === 'tresses') mots.push('tes jolies tresses')
     else if (pr.coiffure === 'locks') mots.push('tes belles locks')
     else if (pr.coiffure === 'queue') mots.push('ta jolie queue de cheval')

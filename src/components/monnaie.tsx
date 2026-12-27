@@ -25,7 +25,7 @@ function Liste({ ici, dabord, nom: titre, onChoisir }: { ici: string; dabord: st
   return (
     <>
       <input className="champ mb-3 w-full" placeholder="Chercher une monnaie" aria-label="Chercher une monnaie" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="groupe bg-fond" role="radiogroup" aria-label={titre}>
+      <div className="groupe shadow-carte" role="radiogroup" aria-label={titre}>
         {l.map(({ d, nom }, i) => (
           <button key={d} type="button" role="radio" aria-checked={d === ici} onClick={() => (select(), onChoisir(d))} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left ${i < l.length - 1 ? 'border-b border-trait' : ''}`}>
             <span aria-hidden="true" translate="no" className="w-[52px] shrink-0 whitespace-nowrap font-rond text-corps font-bold text-teinte">{signe(d)}</span>
@@ -98,7 +98,7 @@ export function LigneMonnaie({ dejaNote }: { dejaNote: boolean }) {
   if (dejaNote || state.me.role !== 'responsable') return null
   return (
     <>
-      <div className="groupe mb-4 bg-fond"><Row icon={<Coins size={17} strokeWidth={2.4} />} tint="#C98A1B" label="Monnaie" value={<MaMonnaie />} onClick={() => (tap(), setOuvre(true))} last /></div>
+      <div className="groupe mb-4 shadow-carte"><Row icon={<Coins size={17} strokeWidth={2.4} />} tint="#C98A1B" label="Monnaie" value={<MaMonnaie />} onClick={() => (tap(), setOuvre(true))} last /></div>
       {ouvre && <MonnaieSheet onClose={() => setOuvre(false)} />}
     </>
   )

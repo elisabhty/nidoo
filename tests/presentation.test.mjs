@@ -116,10 +116,22 @@ test('un serveur plus ancien (sans la coupe) : on propose quand même', () => {
   const pr = presentationDePhoto({ style: 'homme', age: 'adulte', cheveux: 'brun', teint: 1, lunettes: true }, {})
   assert.equal(figurinesPour(pr, PERSOS, TOUTES, 3, sansHasard).length, 3)
 })
+test('une brune reste brune : pas de reflets dorés, sauf si ses cheveux sont clairs (Elisa, 27 déc. : « c’est pas brune »)', () => {
+  const TEINTES = { 0: 'la sienne', 2: 'Brun foncé', 3: 'Châtain' }
+  for (const nuance of ['moyen', 'fonce', 'clair']) for (const texture of ['boucle', 'raide', 'crepu']) for (const teint of [1, 2, 3])
+    for (const f of trois({ nuance, texture, teint, longueur: 'long' })) {
+      const chatain = ['f08', 'f10', 'h02', 'h15', 'fa1', 'ga5'].includes(f.p.id)
+      if (f.p.c === 'brun') assert.equal(TEINTES[f.x], nuance === 'clair' ? (chatain ? 'la sienne' : 'Châtain') : chatain ? 'Brun foncé' : 'la sienne', `${nuance} ${f.p.id}`)
+      else if (f.x) assert.equal(TEINTES[f.x], nuance === 'clair' ? 'Châtain' : 'Brun foncé', `${nuance} ${f.p.id}`)
+    }
+})
 test('ce qu’on dit de la photo : gentil, jamais l’âge, la peau ni la calvitie', () => {
   const dit = (l) => decrire(presentationDePhoto({ ...LU, ...l }, {}))
   assert.match(dit({}), /^J’ai reconnu tes magnifiques longs cheveux bruns et (tes beaux yeux|ton regard pétillant|ton air chaleureux|ta belle allure)\u00a0!$/)
   assert.equal(dit({ texture: 'boucle', lunettes: true }), 'J’ai reconnu tes magnifiques longues boucles brunes et tes jolies lunettes\u00a0!')
+  // le mot va avec les cheveux qu'on lui met : châtain seulement quand ils sont clairs
+  assert.match(dit({ nuance: 'clair', texture: 'boucle' }), /^J’ai reconnu tes magnifiques longues boucles châtain et /)
+  assert.match(dit({ nuance: 'moyen', texture: 'boucle' }), /longues boucles brunes et /)
   assert.equal(dit({ style: 'homme', cheveux: 'chauve', longueur: 'ras' }), 'J’ai reconnu ton beau regard et ton air chaleureux\u00a0!')
   for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve'])
     for (const age of ['enfant', 'ado', 'jeune', 'adulte', 'senior'])

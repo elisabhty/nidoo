@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { aLEcran, animable, arreterPistes, jouerPistes, montrer, suivant } from '../lib/animer'
 import { VISAGE_PROCHE } from '../lib/data'
 import { gesteDe, gestesDe, type NomGeste, type Partie } from '../lib/gestesPersos'
-import { figurineHD, habiller, habillePret } from '../lib/habille'
+import { atelier, cleHabille, figurineHD, habiller, habillePret } from '../lib/habille'
 import { encodeLook, type Look } from '../lib/look'
 import { marionnetteDe, marionnettePrete, type Marionnette } from '../lib/marionnettes'
 import type { NomMembre } from '../lib/membres'
@@ -118,9 +118,11 @@ function DevantLaGlace(props: Props) {
   useEffect(() => {
     let live = true
     const fini = () => live && setHabille(cle)
+    const voulue = (atelier.voulue = cleHabille(look))
     habiller(look).then(fini, fini)
     return () => {
       live = false
+      if (atelier.voulue === voulue) atelier.voulue = undefined
     }
   }, [cle]) // eslint-disable-line react-hooks/exhaustive-deps
   const vivant = !!pret && la && (pret.cle === cle || habille !== cle)
@@ -186,8 +188,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
     calque('3')
     devant.current = mv.devant ? [window.setTimeout(() => calque('7'), mv.duree * 0.1), window.setTimeout(() => calque('3'), mv.duree * 0.9)] : []
     // … mais ils sortent toujours de dessous l'écharpe
-    echarpe.current?.getAnimations().forEach((a) => a.cancel())
-    if (mv.devant) echarpe.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 0.9 }, { opacity: 0 }], { duration: mv.duree })
+    montrer(echarpe.current, mv.devant ? [[0.1, 0.9]] : [], mv.duree)
     for (const [oeil, r] of [['dort', dort], ['rit', rit]] as const) montrer(r.current, (mv.yeux ?? []).filter((y) => y[2] === oeil).map(([a, b]) => [a, b]), mv.duree)
     const duree = mv.duree * fois
     occupe.current = performance.now() + duree
@@ -221,9 +222,9 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
       t = window.setTimeout(() => {
         const el = dort.current
         if (el && performance.now() > occupe.current && visible()) {
-          el.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 130 })
+          montrer(el, [[0, 1]], 130)
           // parfois deux fois de suite
-          if (Math.random() < 0.22) minuteurs.current.push(window.setTimeout(() => dort.current?.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 120 }), 260))
+          if (Math.random() < 0.22) minuteurs.current.push(window.setTimeout(() => performance.now() > occupe.current && montrer(dort.current, [[0, 1]], 120), 260))
         }
         suite()
       }, 2200 + Math.random() * 3600)

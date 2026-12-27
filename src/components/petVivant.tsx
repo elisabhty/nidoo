@@ -96,7 +96,7 @@ export function PetVivant({ species, planches, pull = false, dort = false, immob
     const suite = (attente: number) => {
       t = window.setTimeout(() => {
         const encore = Math.random() < 0.2
-        if (performance.now() > occupe.current && aLEcran(boite.current)) fermes.current?.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 130 })
+        if (performance.now() > occupe.current && aLEcran(boite.current)) montrer(fermes.current, [[0, 1]], 130)
         suite(encore ? 280 : 2400 + Math.random() * 3400)
       }, attente)
     }

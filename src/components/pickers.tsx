@@ -6,6 +6,7 @@ import { select, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { petille } from '../lib/fete'
 import { ACCESSORIES, AGE_SCALE, echelleCarrure, echelleTaille, encodeLook, enlever, lookOf, mettre, porteA, portes, toutEnlever, type Look } from '../lib/look'
+import { prevoir } from '../lib/habille'
 import { BLUSH, BOUCHES, CHEVEUX, labHex, LUNETTES, MONTURES, NEZ, nomPeau, peauOf, peauProche, peauxDe, persoImg, skinLab, VOILES, YEUX } from '../lib/personnalise'
 import { COULEURS_MONTURE, FORMES_LUNETTES } from '../lib/lunettes'
 import { grainEn, placeChoisie, placeGrain, placesDe, poserGrain, SANS_GRAIN, type Pose } from '../lib/grains'
@@ -44,14 +45,14 @@ function usePerso(avatar: string, setAvatar: (v: string) => void) {
     setZoom(false)
   }
   // en changeant de figurine, on garde à peu près la même couleur de peau si on en avait choisi une
+  const enLui = (p: Perso, t?: number): Partial<Look> => ({ k: PERSOS.indexOf(p) + 1, a: p.a, p: 0, q: t ?? (look.q ? peauProche(p, skinLab(mine, look)) : 0) })
   const pick = (p: Perso, t?: number) => {
-    const q = t ?? (look.q ? peauProche(p, skinLab(mine, look)) : 0)
-    set({ k: PERSOS.indexOf(p) + 1, a: p.a, p: 0, q })
+    set(enLui(p, t))
     setZoom(false)
   }
   // on règle son grain de beauté : sur le portrait, il se prend au doigt
   const [poser, setPoser] = useState(false)
-  return { look, mine, group, setGroup, zoom, setZoom, set, tune, corps, pick, poser, setPoser }
+  return { look, mine, group, setGroup, zoom, setZoom, set, tune, corps, pick, enLui, poser, setPoser }
 }
 type Perso_ = ReturnType<typeof usePerso>
 
@@ -220,6 +221,19 @@ const clair = (hex: string) => {
 }
 const nomTeinte = (labels: string[], valeur: number) => (valeur ? labels[valeur - 1] : 'D’origine')
 
+/** Une figurine de la galerie ; celle qu'on a choisie prend le teint choisi, quand il est prêt : l'image d'avant reste jusque-là (la case
+ *  se vidait une seconde. Elisa, 27 déc. : « ça flashe beaucoup »). */
+function Vignette({ p, look }: { p: Perso; look: Look | null }) {
+  const [prete, setPrete] = useState('')
+  const cle = look ? encodeLook(look) : ''
+  return (
+    <span className="relative block">
+      <img src={persoImg(p)} alt="" loading="lazy" draggable={false} className="block aspect-300/440 w-full select-none" style={cle && prete === cle ? { visibility: 'hidden', transition: 'visibility 0s 0.25s' } : undefined} />
+      {look && <span className="absolute inset-x-0 bottom-0"><Character look={look} still className="block w-full" onPret={() => setPrete(cle)} /></span>}
+    </span>
+  )
+}
+
 /** Tout ce qu'on peut choisir : la figurine (par catégorie et couleur de peau), sa taille, les détails, le fond. */
 function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, autre = false }: { ed: Perso_; color: string; setColor: (v: string) => void; owned?: string[]; pres?: Presentation; enfant?: boolean; autre?: boolean }) {
   const { look, mine, group, set, tune, pick } = ed
@@ -258,6 +272,20 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
   const list = PERSOS.filter((p) => p.g === group).sort(
     (p, q) => ressemblance(q) - ressemblance(p) || priorite(p) - priorite(q) || Number(!!p.s) - Number(!!q.s) || p.t - q.t,
   )
+  // ce qu'on touchera sans doute se prépare pendant qu'on regarde : les autres teints, les premières figurines, ou les couleurs de cheveux
+  const cheveux = section === 'details' && tab === 'cheveux' && !!vis?.ha
+  const cleLook = encodeLook(look)
+  useEffect(() => {
+    if (section !== 'personnage' && !cheveux) return
+    let arreter = () => {}
+    const t = window.setTimeout(() => {
+      const ici = peaux.findIndex((x) => x.t === peau), proche = (a: number, b: number) => Math.abs(a - ici) - Math.abs(b - ici)
+      arreter = prevoir(cheveux
+        ? (mine.c === 'voile' ? VOILES : CHEVEUX).map((_, i) => ({ ...look, x: i + 1 }))
+        : [...[...peaux.keys()].sort(proche).map((i) => ({ ...look, q: peaux[i].t })), ...list.slice(0, 5).map((p) => ({ ...look, ...ed.enLui(p) }))])
+    }, 700)
+    return () => { window.clearTimeout(t); arreter() }
+  }, [cleLook, section, cheveux, group]) // eslint-disable-line react-hooks/exhaustive-deps
   const galerie = useRef<HTMLDivElement>(null)
   const galerieId = useId()
   // « Tout afficher » (Elisa, 3 déc.) : toutes les figurines de la catégorie, cinq par ligne ; sinon une seule ligne,
@@ -371,7 +399,7 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
               style={tout ? undefined : { flexBasis: 'calc((100% - 16px) / 5)', minWidth: 44 }}
               className={`presse relative shrink-0 snap-start overflow-hidden rounded-[12px] px-0.5 pb-1 pt-2 transition-shadow ${pres ? 'choix-pop' : ''} ${on ? 'bg-teinte-doux ring-[2.5px] ring-inset ring-teinte' : 'bg-carte'}`}
             >
-              {on && peau ? <Character look={{ ...toutEnlever(look), x: 0, y: 0, j: 0, G: 0, L: 0 }} still className="block w-full" /> : <img src={persoImg(p)} alt="" loading="lazy" draggable={false} className="block aspect-300/440 w-full select-none" />}
+              <Vignette p={p} look={on && peau ? { ...toutEnlever(look), x: 0, y: 0, j: 0, G: 0, L: 0 } : null} />
               {on && (
                 <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-teinte text-white shadow-carte" aria-hidden="true">
                   <Check size={10} strokeWidth={3.2} />

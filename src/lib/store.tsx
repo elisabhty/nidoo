@@ -3,6 +3,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { ecrireCopie, effacerCopies, lireCopie, sansLiens } from './cacheEtat'
 import { createLocalBackend } from './localBackend'
 import { createSupabaseBackend } from './supabaseBackend'
+import { memesObjets } from './memesObjets'
 import { retenirCompagnon } from './compagnonJeu'
 import type { Fournisseur } from './connexionRegles'
 import { rangerNuits } from './copieNuits'
@@ -96,8 +97,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // cochée qui revenait un instant dans la liste puis repartait : « ça saute », Elisa, 4 déc.)
   const tours = useRef(0)
   const dernierPose = useRef(0)
-  const poser = useCallback((next: FamilyState | null) => {
-    if (pareil(etat.current, next)) return
+  const poser = useCallback((lu: FamilyState | null) => {
+    // (ce qui n'a pas changé reste le même objet : seul ce qui a bougé se redessine)
+    const next = memesObjets(etat.current, lu)
+    if (etat.current === next) return
     etat.current = next
     // (tous les montants de l'appli s'écrivent dans la monnaie de la maison ouverte)
     mettreDevise(next ? next.family.devise ?? deviseDuTelephone(next.me?.telephone) : null)
@@ -127,6 +130,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       uid.current = await (boot = backend.start())
       aCeCompte(uid.current)
     }
+    // (la maison qu'on regardait se lit en même temps que la liste de mes maisons, sans l'attendre : c'est presque toujours elle)
+    const ici = current.current
+    const maison = ici ? backend.load(ici).then((v) => ({ v }), (e: unknown) => ({ e })) : null
     const [cs, rq] = await Promise.all([backend.circles(), backend.myRequests()])
     // Une demande qui disparaît alors que la famille est là : on vient d'être accepté, on y entre.
     const welcomed = asked.current.find((r) => r.status === 'attente' && !rq.some((x) => x.id === r.id) && cs.some((c) => c.family.id === r.family_id))
@@ -164,7 +170,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       return
     }
-    const next = await backend.load(wanted)
+    const lue = maison && wanted === ici ? await maison : { v: await backend.load(wanted) }
+    if ('e' in lue) throw lue.e
+    const next = lue.v
     // (lu peut-être avant une action montrée d'avance : on le laisse au rechargement qui la suit)
     if (pendant || enCours.current > 0 || changements.current !== depart || tour < dernierPose.current) return
     dernierPose.current = tour

@@ -23,7 +23,8 @@ export function nomPeau(L: number) {
   if (L >= 73) return 'Claire'
   if (L >= 63) return 'Dorée'
   if (L >= 53) return 'Caramel'
-  if (L >= 36) return 'Brune'
+  // (pas « Brune » : on lisait la couleur des cheveux. Elisa, 27 déc.)
+  if (L >= 36) return 'Cannelle'
   return 'Foncée'
 }
 

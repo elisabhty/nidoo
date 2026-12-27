@@ -105,7 +105,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
           {comptes.map((compte) => (
             <section key={compte} className="mt-4" aria-label={compte}>
               <h3 className="mb-1.5 px-1 text-note font-semibold text-brume">{compte || 'Sur cet iPhone'}</h3>
-              <div className="groupe bg-fond" role="group">
+              <div className="groupe shadow-carte" role="group">
                 {liste.filter((c) => c.compte === compte).map((c, i, l) => {
                   const on = choix.includes(c.id)
                   return (

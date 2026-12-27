@@ -5,6 +5,7 @@ import { Check, Globe } from 'lucide-react'
 import { useState } from 'react'
 import { changerLangue, langue, langueChoisie, langueDuTelephone, LANGUES, tr, type Langue } from '../langues/parole'
 import { select, tap } from '../lib/haptic'
+import { fondreVers } from '../lib/passage'
 import { PAYS, type Pays } from '../lib/telephone'
 import { Sheet } from './ui'
 
@@ -18,16 +19,17 @@ export function LangueSheet({ onClose, change }: { onClose: () => void; /** just
     if (l === ici) { if (!langueChoisie()) void changerLangue(l); return onClose() }
     setChoix(l)
     change?.()
-    // la coche se pose, puis tout passe dans cette langue
-    window.setTimeout(() => { onClose(); void changerLangue(l) }, 180)
+    // la coche se pose pendant que les mots se lisent, puis tout passe dans cette langue, en fondu, la feuille avec
+    const pose = new Promise((r) => window.setTimeout(r, 180))
+    void changerLangue(l, (f) => pose.then(() => fondreVers(() => { onClose(); f() }, auMemeEndroit)))
   }
   return (
     <Sheet title="Langue" onClose={onClose}>
-      <div className="groupe bg-fond" role="radiogroup" aria-label="Langue">
+      <div className="groupe shadow-carte" role="radiogroup" aria-label="Langue">
         {LANGUES.map((l, i) => {
           const choisie = l.code === choix
           return (
-            <button key={l.code} type="button" role="radio" aria-checked={choisie} lang={l.code} onClick={() => choisir(l.code)} className={`presse-ligne group relative flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left transition-colors duration-150 ${choisie ? 'bg-teinte-doux' : ''}`}>
+            <button key={l.code} type="button" role="radio" aria-checked={choisie} lang={l.code} onClick={() => choisir(l.code)} className={`presse-ligne group relative flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left transition-colors duration-150 ${choisie ? 'bg-[#F7F3FE]' : ''}`}>
               <span aria-hidden="true" translate="no" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-note font-extrabold tracking-wide transition-transform duration-150 group-active:scale-95 ${choisie ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>{l.code.toUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className={`block text-corps ${choisie ? 'font-extrabold' : 'font-semibold'}`} translate="no">{l.nom}</span>
@@ -66,7 +68,7 @@ export function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir:
   return (
     <Sheet title="Ton pays" onClose={onClose} tall>
       <input className="champ mb-3 w-full" placeholder="Chercher un pays" aria-label="Chercher un pays" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="groupe bg-fond" role="radiogroup" aria-label="Ton pays">
+      <div className="groupe shadow-carte" role="radiogroup" aria-label="Ton pays">
         {l.map(({ p, nom }, i) => (
           <button key={p.code} type="button" role="radio" aria-checked={p.code === pays.code} onClick={() => (select(), onChoisir(p), onClose())} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left ${i < l.length - 1 ? 'border-b border-trait' : ''}`}>
             <span aria-hidden="true" className="text-[22px]">{p.drapeau}</span>
@@ -81,6 +83,8 @@ export function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir:
 }
 
 /** La langue changée depuis les réglages : tout se réaffiche, et on y revient. */
-let retour = false
-export const revenirAuxReglages = () => { retour = true; window.setTimeout(() => { retour = false }, 4000) }
+let retour = false, hauteur = 0
+const page = () => document.querySelector<HTMLElement>('[data-tab="famille"] .nidoo-screen-scroll')
+export const revenirAuxReglages = () => { retour = true; hauteur = page()?.scrollTop ?? 0; window.setTimeout(() => { retour = false }, 15000) }
+const auMemeEndroit = () => { if (retour && hauteur) page()?.scrollTo(0, hauteur) }
 export const revientAuxReglages = () => retour

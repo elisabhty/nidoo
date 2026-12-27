@@ -117,7 +117,10 @@ function ecouter(attendre: (f: () => void) => number, annuler: (n: number) => vo
         regarder()
       })
   }
-  const observateur = new MutationObserver(planifier)
+  // (au jardin, un bras qui passe devant, des yeux qui se ferment : cela ne change jamais le haut de l'écran, et le regarder faisait
+  // recalculer toute la page, plusieurs fois par seconde. Elisa, 27 déc. : « l'appli est lente en général »)
+  const auJardin = (m: MutationRecord) => m.type === 'attributes' && !!(m.target as Element).closest('.maison-scene')
+  const observateur = new MutationObserver((l) => { if (!l.every(auJardin)) planifier() })
   observateur.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] })
   document.addEventListener('animationend', planifier, true)
   document.addEventListener('transitionend', planifier, true)

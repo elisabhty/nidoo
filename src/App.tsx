@@ -163,6 +163,10 @@ const PageOrganiser = memo(function PageOrganiser({ vue: _, ...p }: ComponentPro
 const PageEnvies = memo(function PageEnvies({ vue: _, ...p }: ComponentProps<typeof Wishlist> & Vue) { return <Wishlist {...p} /> })
 const PageFamille = memo(function PageFamille({ vue: _, ...p }: ComponentProps<typeof Family> & Vue) { return <Family {...p} /> })
 /** La même fonction d'un affichage à l'autre, qui fait toujours ce que dit la dernière version. */
+/** L'appli est déjà ouverte : elle se réaffiche (la langue change) sans repasser par l'écran « nidoo », bleu nuit le soir (Elisa,
+ *  27 déc. : « quand j'ai changé de langue, la transition a complètement flashé en noir »). */
+let dejaOuverte = false
+
 function useFixe<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R {
   const derniere = useRef(f)
   derniere.current = f
@@ -194,9 +198,10 @@ export default function App() {
   const accueil = status === 'ready' && !state && !requests.length && !resteDevant
   // l'écran « nidoo » ne disparaît plus d'un coup : il tient DEMARRAGE_MIN depuis l'ouverture, puis s'efface en fondu
   const chargeEncore = status === 'loading' || (accueil && avantFilm)
-  const [demarrage, setDemarrage] = useState<'la' | 'part' | null>('la')
+  const [demarrage, setDemarrage] = useState<'la' | 'part' | null>(() => (dejaOuverte && !chargeEncore ? null : 'la'))
   useEffect(() => {
     if (chargeEncore) return setDemarrage('la')
+    if (!demarrage) return
     // la première ouverture a déjà attendu (CHARGEMENT_MIN) et son film prend le relais : on ne le fait pas attendre
     if (premiereOuverture() || status === 'error') return setDemarrage(null)
     const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -211,7 +216,13 @@ export default function App() {
   // l'écran de chargement de la première ouverture est dans le ciel de l'accueil (index.html) : plus une fois chez soi, et
   // seulement quand il a fini de s'effacer (retiré avant, il repassait au clair d'un coup, juste avant la maison)
   const chezSoi = status === 'ready' && !!state && !demarrage
-  useEffect(() => { if (chezSoi) delete document.documentElement.dataset.premiere }, [chezSoi])
+  // (« chez soi », le fond de la page redevient clair, même la nuit : resté bleu nuit derrière toute l'appli, il se voyait un
+  // instant dès que l'iPhone dessinait un écran avec un peu de retard. Elisa, 27 déc. : « l'appli flashe beaucoup »)
+  useEffect(() => {
+    if (!demarrage && !chargeEncore) dejaOuverte = true
+    const d = document.documentElement.dataset
+    if (chezSoi) { delete d.premiere; d.chez = '' } else delete d.chez
+  }, [chezSoi, demarrage, chargeEncore])
   // là où on regarde le ciel, pour que l'écran de chargement sache la prochaine fois s'il fait nuit (index.html)
   useEffect(() => {
     if (!state) return

@@ -3,7 +3,7 @@
 // faisaient dans l'écran, entre deux touchers. Elles se font maintenant à côté (atelier.worker.ts), une à la fois, la plus
 // attendue d'abord. Un iPhone trop vieux pour ça, ou un atelier qui tombe : la page le fait elle-même, comme avant.
 import type { Commande, Demande, Livraison, Reponse } from './atelier.worker'
-import { atelier } from './habille'
+import { atelier, cleHabille } from './habille'
 import type { Look } from './look'
 import { decoupe } from './marionnettes'
 
@@ -37,9 +37,13 @@ function tomber() {
 function suivante() {
   window.clearTimeout(garde)
   if (enCours) return
-  const a = file.sort((x, y) => x.rang - y.rang || x.c.n - y.c.n).shift()
+  // (celle qu'on attend devant la glace d'abord, même demandée la dernière : trois touchers de suite, et c'est le troisième qu'on voit)
+  const rang = (x: Attente) => (x.c.echelle === undefined && atelier.voulue && cleHabille(x.c.look) === atelier.voulue ? -1 : x.rang)
+  const a = file.sort((x, y) => rang(x) - rang(y) || x.c.n - y.c.n).shift()
   if (!a) {
-    garde = window.setTimeout(fermer, FERMETURE)
+    // (devant la glace, il reste ouvert : au prochain toucher, il a déjà tout sous la main)
+    const partir = () => { if (atelier.voulue !== undefined) garde = window.setTimeout(partir, FERMETURE); else fermer() }
+    garde = window.setTimeout(partir, FERMETURE)
     return
   }
   enCours = a
@@ -70,10 +74,10 @@ function suivante() {
   }
 }
 let n = 0
-const confier = (look: Look, rang: number, echelle?: number) =>
+const confier = (look: Look, rang: number, echelle?: number, avance?: boolean) =>
   new Promise<Livraison>((ok, ko) => {
     if (chutes >= 2) return ko(new Error('atelier'))
-    file.push({ c: { n: ++n, look, echelle }, rang, ok, ko: () => ko(new Error('atelier')) })
+    file.push({ c: { n: ++n, look, echelle, avance }, rang, ok, ko: () => ko(new Error('atelier')) })
     suivante()
   })
 
@@ -85,7 +89,7 @@ export function ouvrirAtelier() {
     return
   }
   // ce qu'on voit d'abord : la tenue ; puis de quoi bouger. (En grand, il est devant la glace : il passe devant tout le monde.)
-  atelier.tenue = async (look) => (await confier(look, 1)).tenue!
+  atelier.tenue = async (look, avance) => (await confier(look, avance ? 3 : 1, undefined, avance)).tenue!
   decoupe.faire = async (look, echelle) => {
     const l = await confier(look, echelle === 1 ? 0 : 2, echelle)
     return { planche: l.planche!, pieces: l.pieces! }
