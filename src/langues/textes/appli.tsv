@@ -802,13 +802,13 @@ Accessoires	Accessories	Accesorios	Acessórios	Accessori	Accessoires
 À moi	Mine	Mío	Meu	Miei	Meins
 le look « {0} »	the “{0}” look	el look «{0}»	o look “{0}”	il look “{0}”	den Look „{0}“
 ces {0} pièces	these {0} pieces	estas {0} prendas	estas {0} peças	questi {0} capi	diese {0} Teile
-Tu essaies : {0}	You’re trying on: {0}	Te pruebas: {0}	Você está provando: {0}	Stai provando: {0}	Du probierst an: {0}
+En aperçu : {0}	Preview: {0}	Vista previa: {0}	Pré-visualização: {0}	Anteprima: {0}	Vorschau: {0}
 Ta tenue	Your outfit	Tu conjunto	Sua roupa	Il tuo outfit	Dein Outfit
 Cabine d’essayage	Fitting room	Probador	Provador	Camerino	Umkleide
 Acheter {0}	Buy {0}	Comprar {0}	Comprar {0}	Compra {0}	{0} kaufen
 Ta tenue du jour.	Your outfit of the day.	Tu conjunto del día.	Sua roupa do dia.	Il tuo outfit del giorno.	Dein Outfit des Tages.
-Touche une pièce ou un look pour l’essayer.	Tap a piece or a look to try it on.	Toca una prenda o un look para probártelo.	Toque em uma peça ou um look para provar.	Tocca un capo o un look per provarlo.	Tippe auf ein Teil oder einen Look zum Anprobieren.
-Touche une pièce ou un look pour l’essayer sur toi, avant de l’acheter.	Tap a piece or a look to try it on yourself before buying it.	Toca una prenda o un look para probártelo antes de comprarlo.	Toque em uma peça ou um look para provar em você antes de comprar.	Tocca un capo o un look per provarlo su di te prima di comprarlo.	Tippe auf ein Teil oder einen Look, um es vor dem Kauf anzuprobieren.
+Touche une pièce ou un look pour le voir en aperçu.	Tap a piece or a look to preview it.	Toca una prenda o un look para verlo en vista previa.	Toque em uma peça ou um look para ver a pré-visualização.	Tocca un capo o un look per vederlo in anteprima.	Tippe auf ein Teil oder einen Look, um die Vorschau zu sehen.
+Touche une pièce ou un look pour le voir en aperçu sur toi, avant de l’acheter.	Tap a piece or a look to preview it on yourself before buying it.	Toca una prenda o un look para verlo en vista previa en ti, antes de comprarlo.	Toque em uma peça ou um look para ver a pré-visualização em você, antes de comprar.	Tocca un capo o un look per vederlo in anteprima su di te, prima di comprarlo.	Tippe auf ein Teil oder einen Look, um die Vorschau an dir zu sehen, bevor du ihn kaufst.
 Tout enlever	Take everything off	Quitarlo todo	Tirar tudo	Togli tutto	Alles ausziehen
 Rayons	Aisles	Secciones	Seções	Reparti	Abteilungen
 Collection 2026	2026 collection	Colección 2026	Coleção 2026	Collezione 2026	Kollektion 2026
@@ -816,8 +816,8 @@ Look {0} : {1}. {2}	{0} look: {1}. {2}	Look {0}: {1}. {2}	Look {0}: {1}. {2}	Loo
 Look {0} : {1}.	{0} look: {1}.	Look {0}: {1}.	Look {0}: {1}.	Look {0}: {1}.	Look {0}: {1}.
 Enlever {0}	Take off {0}	Quitar {0}	Tirar {0}	Togli {0}	{0} ausziehen
 Porter {0}	Wear {0}	Llevar {0}	Usar {0}	Indossa {0}	{0} tragen
-Ne plus essayer {0}	Stop trying on {0}	Dejar de probar {0}	Parar de provar {0}	Smetti di provare {0}	{0} nicht mehr anprobieren
-Essayer {0}, {1}	Try on {0}, {1}	Probar {0}, {1}	Provar {0}, {1}	Prova {0}, {1}	{0} anprobieren, {1}
+Retirer {0} de l’aperçu	Remove {0} from the preview	Quitar {0} de la vista previa	Tirar {0} da pré-visualização	Togli {0} dall’anteprima	{0} aus der Vorschau entfernen
+Voir {0} en aperçu, {1}	Preview {0}, {1}	Ver {0} en vista previa, {1}	Ver {0} em pré-visualização, {1}	Vedi {0} in anteprima, {1}	{0} in der Vorschau sehen, {1}
 Nouveau	New	Nuevo	Novo	Nuovo	Neu
 Porter	Wear	Llevar	Usar	Indossa	Tragen
 Porté	Worn	Puesto	Usando	Indossato	Getragen
@@ -993,7 +993,7 @@ la famille	the family	la familia	a família	la famiglia	die Familie
 Découvrir cette attention	Discover this gesture	Descubrir este detalle	Descobrir este carinho	Scopri questo pensiero	Diese Aufmerksamkeit entdecken
 Envoie-lui une carte toute prête	Send a ready-made card	Envíale una tarjeta ya lista	Envie um cartão prontinho	Mandagli una cartolina già pronta	Schick eine fertige Karte
 Partage une carte avec toute la famille	Share a card with the whole family	Comparte una tarjeta con toda la familia	Compartilhe um cartão com toda a família	Condividi una cartolina con tutta la famiglia	Teile eine Karte mit der ganzen Familie
-Essayer	Try	Probar	Testar	Prova	Ausprobieren
+Voir en aperçu	Preview	Ver vista previa	Ver pré-visualização	Vedi anteprima	Vorschau sehen
 Demain, c’est l’anniversaire {0}	Tomorrow is {0}’s birthday	Mañana es el cumpleaños de {0}	Amanhã é o aniversário de {0}	Domani è il compleanno di {0}	Morgen hat {0} Geburtstag
 Prépare une carte pour lui souhaiter son anniversaire.	Prepare a card to wish them a happy birthday.	Prepara una tarjeta para felicitarle el cumpleaños.	Prepare um cartão para dar os parabéns.	Prepara una cartolina per fare gli auguri.	Bereite eine Geburtstagskarte vor.
 Préparer une carte	Prepare a card	Preparar una tarjeta	Preparar um cartão	Prepara una cartolina	Karte vorbereiten
@@ -1165,11 +1165,11 @@ Installer	Set up	Instalar	Instalar	Sistema	Aufstellen
 Lui mettre	Put it on	Ponérselo	Colocar	Metti	Anziehen
 Son coin	Its corner	Su rincón	O cantinho	Il suo angolo	Seine Ecke
 À vous	Yours	Vuestro	De vocês	Vostro	Eures
-{0} essaie : {1}	{0} is trying on: {1}	{0} se prueba: {1}	{0} está provando: {1}	{0} prova: {1}	{0} probiert an: {1}
-À l’essai : pas encore à {0}.	Just trying: not {0}’s yet.	A prueba: aún no es de {0}.	Só provando: ainda não é de {0}.	In prova: non è ancora di {0}.	Nur zur Probe: gehört {0} noch nicht.
+{0} en aperçu : {1}	{0} preview: {1}	{0} en vista previa: {1}	{0} em pré-visualização: {1}	{0} in anteprima: {1}	{0} in der Vorschau: {1}
+Pas encore à {0}.	Not {0}’s yet.	Aún no es de {0}.	Ainda não é de {0}.	Non è ancora di {0}.	Gehört {0} noch nicht.
 {0} porte son {1}.	{0} is wearing: {1}.	{0} lleva: {1}.	{0} está usando: {1}.	{0} indossa: {1}.	{0} trägt: {1}.
 Touche un article pour changer.	Tap an item to change.	Toca un artículo para cambiar.	Toque em um item para trocar.	Tocca un articolo per cambiare.	Tippe auf einen Artikel zum Wechseln.
-Touche un article pour l’essayer sur {0} avant de l’acheter.	Tap an item to try it on {0} before buying it.	Toca un artículo para probárselo a {0} antes de comprarlo.	Toque em um item para provar em {0} antes de comprar.	Tocca un articolo per provarlo su {0} prima di comprarlo.	Tippe auf einen Artikel, um ihn vor dem Kauf an {0} anzuprobieren.
+Touche un article pour le voir en aperçu sur {0} avant de l’acheter.	Tap an item to preview it on {0} before buying it.	Toca un artículo para verlo en vista previa en {0} antes de comprarlo.	Toque em um item para ver a pré-visualização em {0} antes de comprar.	Tocca un articolo per vederlo in anteprima su {0} prima di comprarlo.	Tippe auf einen Artikel, um die Vorschau an {0} zu sehen, bevor du ihn kaufst.
 Lieu	Place	Lugar	Lugar	Luogo	Ort
 Adresse localisée sur la carte	Address found on the map	Dirección localizada en el mapa	Endereço localizado no mapa	Indirizzo trovato sulla mappa	Adresse auf der Karte gefunden
 Effacer le lieu	Clear the place	Borrar el lugar	Apagar o lugar	Cancella il luogo	Ort löschen
@@ -1302,15 +1302,15 @@ Découvrir sa nouvelle maison	Discover its new home	Descubrir su nueva casa	Desc
 Faire connaissance	Get to know each other	Conocerse	Se conhecer	Fare conoscenza	Kennenlernen
 Ses croquettes et ses friandises	Its kibble and treats	Sus croquetas y sus chuches	A ração e os petiscos	Le sue crocchette e i bocconcini	Futter und Leckerlis
 Sa garde-robe	Its wardrobe	Su armario	O guarda-roupa	Il suo guardaroba	Seine Garderobe
-Touche une tenue pour l’essayer	Tap an outfit to try it on	Toca un conjunto para probarlo	Toque em uma roupa para provar	Tocca un outfit per provarlo	Tippe auf ein Outfit zum Anprobieren
+Touche une tenue pour la voir en aperçu	Tap an outfit to preview it	Toca un conjunto para verlo en vista previa	Toque em uma roupa para ver a pré-visualização	Tocca un outfit per vederlo in anteprima	Tippe auf ein Outfit, um die Vorschau zu sehen
 Son nid	Its nest	Su nido	O ninho	Il suo nido	Sein Nest
-Touche un coin pour l’essayer	Tap a corner to try it	Toca un rincón para probarlo	Toque em um cantinho para testar	Tocca un angolo per provarlo	Tippe auf eine Ecke zum Ausprobieren
+Touche un coin pour le voir en aperçu	Tap a corner to preview it	Toca un rincón para verlo en vista previa	Toque em um cantinho para ver a pré-visualização	Tocca un angolo per vederlo in anteprima	Tippe auf eine Ecke, um die Vorschau zu sehen
 L’animalerie	The pet store	La tienda de animales	O pet shop	Il negozio di animali	Die Tierhandlung
 Ses jouets et sa gamelle dorée	Its toys and golden bowl	Sus juguetes y su comedero dorado	Os brinquedos e a tigela dourada	I suoi giochi e la ciotola dorata	Spielzeug und goldener Napf
 Placard plein	Cupboard full	Armario lleno	Armário cheio	Dispensa piena	Schrank voll
 Il manque {0}	{0} missing	Faltan {0}	Faltam {0}	Mancano {0}	Es fehlen {0}
-Essayer : {0}	Try: {0}	Probar: {0}	Provar: {0}	Prova: {0}	Anprobieren: {0}
-Ne plus essayer	Stop trying	Dejar de probar	Parar de provar	Smetti di provare	Nicht mehr anprobieren
+Voir en aperçu : {0}	Preview: {0}	Ver vista previa: {0}	Ver pré-visualização: {0}	Vedi anteprima: {0}	Vorschau sehen: {0}
+Retirer de l’aperçu	Remove the preview	Quitar la vista previa	Tirar a pré-visualização	Togli l’anteprima	Vorschau entfernen
 {0} repas en réserve	{0} meals in stock	{0} comidas en reserva	{0} refeições em estoque	{0} pasti di scorta	{0} Mahlzeiten auf Vorrat
 Servir {0}	Serve {0}	Servir {0}	Servir {0}	Servi {0}	{0} servieren
 Garde-robe	Wardrobe	Armario	Guarda-roupa	Guardaroba	Garderobe
@@ -1731,7 +1731,7 @@ La maison et le ciel	The house and the sky	La casa y el cielo	A casa e o céu	La
 Retour à la maison	Back to the home	Volver a la casa	Voltar para a casa	Torna alla casa	Zurück zum Zuhause
 Décorer la maison	Decorate the home	Decorar la casa	Decorar a casa	Decora la casa	Zuhause dekorieren
 {0} étoiles : comment en gagner	{0} stars: how to earn some	{0} estrellas: cómo ganarlas	{0} estrelas: como ganhar	{0} stelle: come guadagnarne	{0} Sterne: so verdienst du welche
-Touche une décoration pour l’essayer sur ta maison.	Tap a decoration to try it on your home.	Toca un adorno para probarlo en tu casa.	Toque em um enfeite para testar na sua casa.	Tocca una decorazione per provarla sulla tua casa.	Tippe auf eine Deko, um sie an deinem Zuhause zu testen.
+Touche une décoration pour la voir en aperçu sur ta maison.	Tap a decoration to preview it on your home.	Toca un adorno para verlo en vista previa en tu casa.	Toque em um enfeite para ver a pré-visualização na sua casa.	Tocca una decorazione per vederla in anteprima sulla tua casa.	Tippe auf eine Deko, um die Vorschau an deinem Zuhause zu sehen.
 Encore {0} étoiles	{0} more stars	{0} estrellas más	Mais {0} estrelas	Ancora {0} stelle	Noch {0} Sterne
 Encore {0} étoile	{0} more star	{0} estrella más	Mais {0} estrela	Ancora {0} stella	Noch {0} Stern
 Acheter : {0}, {1} étoiles	Buy: {0}, {1} stars	Comprar: {0}, {1} estrellas	Comprar: {0}, {1} estrelas	Compra: {0}, {1} stelle	Kaufen: {0}, {1} Sterne
@@ -1739,8 +1739,8 @@ Vous avez assez d’étoiles	You have enough stars	Tenéis suficientes estrellas
 Un compagnon	A pet	Una mascota	Um bichinho	Un compagno	Ein Haustier
 À nourrir chaque jour	To feed every day	Dar de comer cada día	Alimentar todo dia	Da nutrire ogni giorno	Täglich füttern
 À arroser chaque jour	To water every day	Regar cada día	Regar todo dia	Da annaffiare ogni giorno	Täglich gießen
-Ne plus essayer : {0}, {1} étoiles	Stop trying: {0}, {1} stars	Dejar de probar: {0}, {1} estrellas	Parar de testar: {0}, {1} estrelas	Smetti di provare: {0}, {1} stelle	Nicht mehr testen: {0}, {1} Sterne
-Essayer : {0}, {1} étoiles	Try: {0}, {1} stars	Probar: {0}, {1} estrellas	Testar: {0}, {1} estrelas	Prova: {0}, {1} stelle	Testen: {0}, {1} Sterne
+Retirer de l’aperçu : {0}, {1} étoiles	Remove the preview: {0}, {1} stars	Quitar la vista previa: {0}, {1} estrellas	Tirar a pré-visualização: {0}, {1} estrelas	Togli l’anteprima: {0}, {1} stelle	Vorschau entfernen: {0}, {1} Sterne
+Voir en aperçu : {0}, {1} étoiles	Preview: {0}, {1} stars	Ver vista previa: {0}, {1} estrellas	Ver pré-visualização: {0}, {1} estrelas	Vedi anteprima: {0}, {1} stelle	Vorschau sehen: {0}, {1} Sterne
 Nourri	Fed	Alimentado	Alimentado	Nutrito	Gefüttert
 Arrosé	Watered	Regado	Regado	Annaffiato	Gegossen
 Ta maison est au niveau {0}.	Your home is at level {0}.	Tu casa está en el nivel {0}.	Sua casa está no nível {0}.	La tua casa è al livello {0}.	Dein Zuhause ist auf Stufe {0}.

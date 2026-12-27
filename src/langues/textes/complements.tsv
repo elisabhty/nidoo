@@ -1263,8 +1263,8 @@ Ajouter les {0} adresses	Add the {0} places	Añadir los {0} sitios	Adicionar os 
 Ajouter cette adresse	Add this place	Añadir este sitio	Adicionar este lugar	Aggiungi questo posto	Diesen Ort hinzufügen
 Ajouter aux restos	Add to restaurants	Añadir a restaurantes	Adicionar aos restaurantes	Aggiungi ai ristoranti	Zu den Restaurants
 Ajouter aux sorties	Add to outings	Añadir a planes	Adicionar aos passeios	Aggiungi alle uscite	Zu den Ausflügen
-À l’essai	Trying on	En prueba	Experimentando	In prova	Anprobe
-Retirer ce que j’essaie	Take off what I’m trying	Quitar lo que me pruebo	Tirar o que estou experimentando	Togli quello che provo	Anprobiertes ablegen
+En aperçu	Preview	Vista previa	Pré-visualização	Anteprima	Vorschau
+Retirer l’aperçu	Remove the preview	Quitar la vista previa	Tirar a pré-visualização	Togli l’anteprima	Vorschau entfernen
 Des looks entiers, portés par toi	Full looks, worn by you	Looks completos, en ti	Looks completos, em você	Look interi, addosso a te	Ganze Looks, von dir getragen
 {0} dépensés sur {1}. Changer le budget du mois	{0} spent out of {1}. Change this month’s budget	{0} gastados de {1}. Cambiar el presupuesto del mes	{0} gastos de {1}. Mudar o orçamento do mês	{0} spesi su {1}. Cambia il budget del mese	{0} von {1} ausgegeben. Monatsbudget ändern
 {0} sur {1} d’ici le {2}	{0} of {1} by {2}	{0} de {1} hasta el {2}	{0} de {1} até {2}	{0} su {1} entro il {2}	{0} von {1} bis {2}
@@ -2642,7 +2642,7 @@ Propose un autre planning de garde.	Suggests another custody schedule.	Propone o
 {0} t’attend 💜	{0} is waiting for you 💜	{0} te espera 💜	{0} espera você 💜	{0} ti aspetta 💜	{0} wartet auf dich 💜
 La dernière fois, c’était avec {0}, pas avec {1}.	Last time, it was with {0}, not with {1}.	La última vez era con {0}, no con {1}.	Da última vez, foi com {0}, não com {1}.	L’ultima volta era con {0}, non con {1}.	Letztes Mal war es mit {0}, nicht mit {1}.
 C’est l’anniversaire {0} !	It’s {0}’s birthday!	¡Es el cumpleaños de {0}!	É o aniversário de {0}!	È il compleanno di {0}!	{0} hat Geburtstag!
-Essayer {0} sur {1}	Try {0} on {1}	Probar {0} en {1}	Provar {0} em {1}	Prova {0} su {1}	{0} an {1} anprobieren
+Voir {0} en aperçu sur {1}	Preview {0} on {1}	Ver {0} en vista previa en {1}	Ver {0} em pré-visualização em {1}	Vedi {0} in anteprima su {1}	{0} in der Vorschau an {1} sehen
 Pour le planning {0}, en attente de réponse	For {0}’s schedule, awaiting an answer	Para el calendario de {0}, a la espera de respuesta	Para o calendário de {0}, aguardando resposta	Per il calendario di {0}, in attesa di risposta	Für den Plan von {0}, Antwort steht noch aus
 Photo {0}, choisie	Photo {0}, selected	Foto {0}, elegida	Foto {0}, escolhida	Foto {0}, scelta	Foto {0}, ausgewählt
 Enlever : {0}	Remove: {0}	Quitar: {0}	Remover: {0}	Togli: {0}	Entfernen: {0}

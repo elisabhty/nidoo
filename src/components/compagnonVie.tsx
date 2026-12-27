@@ -284,7 +284,7 @@ export function VieCompagnon({ pet, rayon, ouvrir }: { pet: Pet; rayon: Rayon | 
         <section aria-labelledby="son-univers" className="mt-6">
           <h2 id="son-univers" className="mb-2.5 px-1 font-rond text-titre3">Son univers</h2>
           <div className="grid grid-cols-2 gap-2.5">
-            <Univers titre="Sa garde-robe" sous={tenue?.name ?? 'Aucune tenue'} action="Essayer" fond="linear-gradient(135deg, #F1EAFF, #FDEBF3)" onClick={() => ouvrir('tenues')}>
+            <Univers titre="Sa garde-robe" sous={tenue?.name ?? 'Aucune tenue'} action="Voir en aperçu" fond="linear-gradient(135deg, #F1EAFF, #FDEBF3)" onClick={() => ouvrir('tenues')}>
               <span className="block w-[58px]"><PetFigure pet={pet} className="w-full" /></span>
             </Univers>
             <Univers titre="Son nid" sous={coin?.name ?? 'Prairie fleurie'} action="Aménager" fond="linear-gradient(135deg, #E2F3E6, #F3F8E4)" onClick={() => ouvrir('nid')}>

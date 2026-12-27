@@ -156,7 +156,7 @@ export function BoutiqueMode() {
           jamais (rien ne saute quand on met ou enlève quelque chose). */}
       <div className="bm-colle">
         <div className="bm-cabine">
-          <span className="bm-miroir" aria-label={manque.length ? `Tu essaies : ${manque.map((i) => i.name).join(', ')}` : 'Ta tenue'}>
+          <span className="bm-miroir" aria-label={manque.length ? `En aperçu : ${manque.map((i) => i.name).join(', ')}` : 'Ta tenue'}>
             <span className="bm-sol" />
             <span ref={scene} className="bm-perso">
               {/* il danse dans ce qu'il essaie (Elisa, 25 déc. : « faire bouger les personnages ») */}
@@ -164,7 +164,7 @@ export function BoutiqueMode() {
             </span>
           </span>
           <div className="flex min-w-0 flex-1 flex-col justify-center">
-            <p className="text-legende font-semibold uppercase tracking-wide text-brume">{manque.length ? 'À l’essai' : 'Cabine d’essayage'}</p>
+            <p className="text-legende font-semibold uppercase tracking-wide text-brume">{manque.length ? 'En aperçu' : 'Cabine d’essayage'}</p>
             {manque.length ? (
               <>
                 <p className="mt-0.5 line-clamp-2 text-appel font-semibold">{essai?.nom ?? (manque.length === 1 ? manque[0].name : `${manque.length} pièces`)}</p>
@@ -179,14 +179,14 @@ export function BoutiqueMode() {
                   <button disabled={!assez} onClick={() => void toutPrendre()} className={`presse bm-acheter disabled:opacity-100 ${assez ? 'bg-teinte text-white' : 'bg-remplissage text-brume'}`} aria-label={`Acheter ${manque.map((i) => i.name).join(', ')} : ${etoilesDe(total)}`}>
                     Acheter {assez ? <Art name="picto-etoile" size={16} /> : <Lock size={12} strokeWidth={2.6} />} {total}
                   </button>
-                  <button onClick={() => { tap(); setEssai(null) }} aria-label="Retirer ce que j’essaie" className="presse grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/75 text-brume">
+                  <button onClick={() => { tap(); setEssai(null) }} aria-label="Retirer l’aperçu" className="presse grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/75 text-brume">
                     <X size={18} strokeWidth={2.4} aria-hidden="true" />
                   </button>
                 </div>
               </>
             ) : (
               <>
-                <p className="mt-1 line-clamp-3 text-sous">{surSoi.length ? 'Ta tenue du jour. Touche une pièce ou un look pour l’essayer.' : 'Touche une pièce ou un look pour l’essayer sur toi, avant de l’acheter.'}</p>
+                <p className="mt-1 line-clamp-3 text-sous">{surSoi.length ? 'Ta tenue du jour. Touche une pièce ou un look pour le voir en aperçu.' : 'Touche une pièce ou un look pour le voir en aperçu sur toi, avant de l’acheter.'}</p>
                 {surSoi.length > 0 && (
                   <div className="mt-2">
                     <button onClick={() => { tap(); porter(toutEnlever(look)) }} className="presse h-10 rounded-full bg-white/75 px-4 text-sous font-semibold text-brume">
@@ -271,7 +271,7 @@ function Article({ it, look, aLui, porte, alEssai, etoiles, onToucher }: { it: S
   const acc = nomDe(it)
   // ce qui se porte sur la tête ou le visage : en aperçu sur son personnage ; le reste se voit dans la cabine
   const surTete = aLui && ['T', 'Y', 'O', 'C'].includes(placeDe(acc) ?? '')
-  const libelle = aLui ? (porte ? `Enlever ${it.name}` : `Porter ${it.name}`) : alEssai ? `Ne plus essayer ${it.name}` : `Essayer ${it.name}, ${etoilesDe(it.cost)}`
+  const libelle = aLui ? (porte ? `Enlever ${it.name}` : `Porter ${it.name}`) : alEssai ? `Retirer ${it.name} de l’aperçu` : `Voir ${it.name} en aperçu, ${etoilesDe(it.cost)}`
   return (
     <button onClick={onToucher} aria-label={libelle} aria-pressed={porte || alEssai} className={`presse groupe bm-article ${porte || alEssai ? 'ring-2 ring-teinte' : ''}`}>
       {it.neuf && !aLui && <span className="bm-neuf">Nouveau</span>}
@@ -286,7 +286,7 @@ function Article({ it, look, aLui, porte, alEssai, etoiles, onToucher }: { it: S
       {aLui ? (
         <span className={`bm-etat ${porte ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>{porte ? <><Check size={13} strokeWidth={3} /> Porté</> : 'Porter'}</span>
       ) : alEssai ? (
-        <span className="bm-etat bg-teinte text-white"><Check size={13} strokeWidth={3} /> À l’essai</span>
+        <span className="bm-etat bg-teinte text-white"><Check size={13} strokeWidth={3} /> En aperçu</span>
       ) : (
         <span className="bm-etat bg-remplissage text-encre">{etoiles >= it.cost ? <Art name="picto-etoile" size={15} /> : <Lock size={11} strokeWidth={2.6} />} {it.cost}</span>
       )}

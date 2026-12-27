@@ -17,8 +17,8 @@ import { Pictos } from './gains'
 export type Rayon = 'superette' | 'tenues' | 'nid' | 'animalerie'
 const TITRES: Record<Rayon, { titre: string; sous: string }> = {
   superette: { titre: 'La supérette', sous: 'Ses croquettes et ses friandises' },
-  tenues: { titre: 'Sa garde-robe', sous: 'Touche une tenue pour l’essayer' },
-  nid: { titre: 'Son nid', sous: 'Touche un coin pour l’essayer' },
+  tenues: { titre: 'Sa garde-robe', sous: 'Touche une tenue pour la voir en aperçu' },
+  nid: { titre: 'Son nid', sous: 'Touche un coin pour le voir en aperçu' },
   animalerie: { titre: 'L’animalerie', sous: 'Ses jouets et sa gamelle dorée' },
 }
 const est = (prefixe: string) => SHOP.filter((i) => i.key.startsWith(prefixe))
@@ -107,7 +107,7 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
     return (
       <li key={cle} className={`flex gap-2 rounded-[20px] ${o.dessous ? 'flex-col' : 'items-center'} bg-carte p-2 pr-2.5 transition-shadow duration-200 ${o.alEssai || o.porte ? 'shadow-[0_0_0_2px_var(--color-teinte)]' : 'shadow-carte'}`}>
         {o.essayer ? (
-          <button type="button" onClick={o.essayer} aria-pressed={!!o.alEssai} aria-label={`${o.alEssai ? 'Ne plus essayer' : 'Essayer'} : ${nom.toLowerCase()}`} className="presse flex min-w-0 flex-1 items-center gap-3 rounded-[16px] text-left">{dedans}</button>
+          <button type="button" onClick={o.essayer} aria-pressed={!!o.alEssai} aria-label={`${o.alEssai ? 'Retirer de l’aperçu' : 'Voir en aperçu'} : ${nom.toLowerCase()}`} className="presse flex min-w-0 flex-1 items-center gap-3 rounded-[16px] text-left">{dedans}</button>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-3">{dedans}</div>
         )}
@@ -140,7 +140,7 @@ export function BoutiqueCompagnon({ pet, rayon, onRayon, onClose, onServir }: {
             {ARTICLES[rayon].map((it) => {
               const a = owned.includes(it.key)
               const porte = pet.outfit === it.key || pet.bed === it.key
-              const reserve = it.key === 'friandises' && stock.friandises ? <><Nombre n={stock.friandises} /> en réserve</> : null
+              const reserve = essai === it.key ? <span className="inline-flex items-center gap-1"><Check size={13} strokeWidth={3} aria-hidden="true" /> En aperçu</span> : it.key === 'friandises' && stock.friandises ? <><Nombre n={stock.friandises} /> en réserve</> : null
               const action = !a ? prix(it) : seMet ? (
                 <button type="button" onClick={() => mettre(it)} aria-pressed={porte} className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3.5 text-note font-bold ${porte ? 'bg-vert-doux text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>
                   {porte ? <>{rayon === 'nid' ? 'Installé' : 'Porté'} <Check size={14} strokeWidth={3} aria-hidden="true" /></> : rayon === 'nid' ? 'Installer' : 'Lui mettre'}

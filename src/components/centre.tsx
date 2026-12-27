@@ -327,7 +327,8 @@ function Animalerie() {
               const essayable = !!pet && sEssaie(it.key) && (!mine || wearable)
               const image = <Art name={it.art} size={58} className={!mine && family.stars < it.cost ? 'opacity-55' : ''} />
               return (
-                <div key={it.key} className={`groupe flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte ${worn || alEssai ? 'ring-2 ring-teinte' : ''}`}>
+                <div key={it.key} className={`groupe relative flex flex-col items-center px-1.5 pb-2.5 pt-3 text-center shadow-carte ${worn || alEssai ? 'ring-2 ring-teinte' : ''}`}>
+                  {alEssai && <span className="absolute left-1/2 top-1.5 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-teinte px-2 py-0.5 text-mini font-bold text-white"><Check size={11} strokeWidth={3} aria-hidden="true" /> En aperçu</span>}
                   {essayable ? (
                     <button
                       onClick={() => {
@@ -346,8 +347,8 @@ function Animalerie() {
                               ? `Installer ${it.name}`
                               : `Mettre ${it.name} à ${pet!.name}`
                           : alEssai
-                            ? `Ne plus essayer ${it.name}`
-                            : `Essayer ${it.name} sur ${pet!.name}`
+                            ? `Retirer ${it.name} de l’aperçu`
+                            : `Voir ${it.name} en aperçu sur ${pet!.name}`
                       }
                     >
                       {image}
@@ -416,7 +417,7 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
     // le fond de la page, d'un bord à l'autre : plus de bande grise derrière la carte (Elisa, 22 déc.)
     <div className="bm-colle pb-2">
       <div className="flex h-[176px] items-stretch gap-3 overflow-hidden rounded-[24px] px-3 shadow-carte" style={{ background: 'linear-gradient(160deg, #EFE9FF 0%, #FFF4EC 100%)' }}>
-        <span className="relative block w-[148px] shrink-0" aria-label={essaye ? `${pet.name} essaie : ${essaye.name}` : `${pet.name}${habit ? `, avec ${habit.name}` : ''}`} role="img">
+        <span className="relative block w-[148px] shrink-0" aria-label={essaye ? `${pet.name} en aperçu : ${essaye.name}` : `${pet.name}${habit ? `, avec ${habit.name}` : ''}`} role="img">
           {/* leur ombre, dessinée d'un dégradé : floutée, l'iPhone la coupait net */}
           {bed && <span className="cabine-ombre" style={dedans ? { left: 30, width: 128, bottom: -1 } : { left: grand ? -4 : -2, width: grand ? 84 : 74, bottom: 6 }} aria-hidden="true" />}
           {!dedans && <span className="cabine-ombre" style={{ right: 4, width: 96, bottom: 7 }} aria-hidden="true" />}
@@ -439,11 +440,11 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
           {gamelle && <img src="./art/shop-gamelle.webp" alt="" className="anim-pop absolute bottom-2 right-0 block w-[30px]" draggable={false} />}
         </span>
         <div className="flex min-w-0 flex-1 flex-col justify-center py-3">
-          <p className="text-legende font-semibold uppercase tracking-wide text-brume">Cabine d’essayage</p>
+          <p className="text-legende font-semibold uppercase tracking-wide text-brume">{essaye ? 'En aperçu' : 'Cabine d’essayage'}</p>
           {essaye ? (
             <>
               <p className="mt-1 line-clamp-2 text-appel font-semibold">{essaye.name}</p>
-              <p className="mt-0.5 text-legende text-brume">À l’essai : pas encore à {pet.name}.</p>
+              <p className="mt-0.5 text-legende text-brume">Pas encore à {pet.name}.</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   disabled={etoiles < essaye.cost}
@@ -461,7 +462,7 @@ function CabineAnimal({ pet, essaye, gold, etoiles, onBuy, onStop, onUndress }: 
           ) : (
             <>
               <p className="mt-1 line-clamp-3 text-sous">{/* ses habits sont tous au masculin (nœud papillon, bandana, bonnet, petit pull) */}
-                {habit ? `${pet.name} porte son ${habit.name.toLowerCase()}. Touche un article pour changer.` : `Touche un article pour l’essayer sur ${pet.name} avant de l’acheter.`}</p>
+                {habit ? `${pet.name} porte son ${habit.name.toLowerCase()}. Touche un article pour changer.` : `Touche un article pour le voir en aperçu sur ${pet.name} avant de l’acheter.`}</p>
               <div className="mt-2">
                 <button onClick={onUndress} disabled={!pet.outfit} className="presse h-9 rounded-full bg-white/70 px-3.5 text-sous font-semibold text-brume disabled:opacity-40">
                   Enlever l’habit

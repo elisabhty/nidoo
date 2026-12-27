@@ -72,7 +72,7 @@ export function DecorPage({ onClose }: { onClose: () => void }) {
         }
       >
         <p className="-mt-1 px-5 text-sous text-brume">
-          Touche une décoration pour l’essayer sur ta maison.
+          Touche une décoration pour la voir en aperçu sur ta maison.
         </p>
 
         <div ref={maison} className="mx-4 mt-4 overflow-hidden rounded-[28px] bg-carte shadow-carte">
@@ -95,7 +95,7 @@ export function DecorPage({ onClose }: { onClose: () => void }) {
                 <>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-bold leading-tight">{essai.name}</span>
-                    <span className="mt-0.5 block text-note leading-snug text-brume">{family.stars < essai.cost ? <>Encore {essai.cost - family.stars} étoile{essai.cost - family.stars > 1 ? 's' : ''}</> : 'À l’essai'}</span>
+                    <span className="mt-0.5 block text-note leading-snug text-brume">{family.stars < essai.cost ? <>Encore {essai.cost - family.stars} étoile{essai.cost - family.stars > 1 ? 's' : ''}</> : 'En aperçu'}</span>
                   </span>
                   <button type="button" disabled={family.stars < essai.cost} onClick={() => void acheter(essai)} aria-label={`Acheter : ${essai.name.toLowerCase()}, ${essai.cost} étoiles`}
                     className={`presse flex min-h-11 shrink-0 items-center gap-1 rounded-full px-4 text-note font-bold tabular-nums disabled:opacity-100 ${family.stars < essai.cost ? 'bg-remplissage text-brume' : 'bg-teinte text-white'}`}>
@@ -108,7 +108,7 @@ export function DecorPage({ onClose }: { onClose: () => void }) {
                     <span className="block text-sous font-bold leading-tight">{next.name}</span>
                     <span className="mt-0.5 block text-note leading-snug text-brume">Vous avez assez d’étoiles</span>
                   </span>
-                  <button type="button" onClick={() => essayer(next.key)} className="presse min-h-11 shrink-0 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">Essayer</button>
+                  <button type="button" onClick={() => essayer(next.key)} className="presse min-h-11 shrink-0 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce">Voir en aperçu</button>
                 </>
               ) : next && (
                 <div className="min-w-0 flex-1">
@@ -172,10 +172,10 @@ export function DecorPage({ onClose }: { onClose: () => void }) {
                 const pastille = 'mt-1.5 flex h-[26px] items-center gap-1 rounded-full px-2.5 text-legende font-semibold'
                 if (!owned)
                   return (
-                    <button key={key} type="button" onClick={() => essayer(key)} aria-pressed={vedette} aria-label={`${vedette ? 'Ne plus essayer' : 'Essayer'} : ${d.name.toLowerCase()}, ${d.cost} étoiles`}
+                    <button key={key} type="button" onClick={() => essayer(key)} aria-pressed={vedette} aria-label={`${vedette ? 'Retirer de l’aperçu' : 'Voir en aperçu'} : ${d.name.toLowerCase()}, ${d.cost} étoiles`}
                       className={`presse ${cadre} transition-shadow duration-200 ${vedette ? 'shadow-[0_0_0_2px_var(--color-teinte)]' : 'shadow-carte'}`}>
                       {dedans}
-                      <span className={`${pastille} ${vedette ? 'bg-teinte-doux text-teinte-fonce' : 'text-encre shadow-[inset_0_0_0_1.5px_#ddd5f0]'}`}>{vedette ? 'À l’essai' : <>{!can && <Lock size={11} strokeWidth={2.6} className="text-brume" aria-hidden="true" />} {d.cost} <Art name="picto-etoile" size={15} /></>}</span>
+                      <span className={`${pastille} ${vedette ? 'bg-teinte-doux text-teinte-fonce' : 'text-encre shadow-[inset_0_0_0_1.5px_#ddd5f0]'}`}>{vedette ? 'En aperçu' : <>{!can && <Lock size={11} strokeWidth={2.6} className="text-brume" aria-hidden="true" />} {d.cost} <Art name="picto-etoile" size={15} /></>}</span>
                     </button>
                   )
                 return (
@@ -194,7 +194,6 @@ export function DecorPage({ onClose }: { onClose: () => void }) {
             </div>
           </div>
         ))}
-        <p className="px-5 pt-5 text-note text-brume">Ta maison est au niveau {houseItems.length + 1}. Chaque décoration installée la fait monter d’un niveau.</p>
       </Page>
 
       {adopt && (
