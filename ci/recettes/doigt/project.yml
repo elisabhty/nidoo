@@ -1,0 +1,7 @@
+name: Doigt
+options: { bundleIdPrefix: com.getupworkspace.nidoo.essai, deploymentTarget: { iOS: "17.0" } }
+settings: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" }
+targets:
+  Hote: { type: application, platform: iOS, sources: [Hote.swift], settings: { INFOPLIST_KEY_UILaunchScreen_Generation: YES } }
+  Doigt: { type: bundle.ui-testing, platform: iOS, sources: [Doigt.swift], dependencies: [{ target: Hote }], settings: { TEST_TARGET_NAME: Hote } }
+schemes: { Doigt: { build: { targets: { Hote: all, Doigt: [test] } }, test: { targets: [Doigt] } } }

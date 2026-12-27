@@ -1,0 +1,64 @@
+name: Essai du clavier (branche)
+on:
+  push:
+    branches: [essai-recettes]
+permissions:
+  contents: read
+concurrency: { group: essai-recettes, cancel-in-progress: true }
+jobs:
+  clavier:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Les langues d'Apple sur ce Mac
+        run: swiftc -parse-as-library ci/recettes/langues.swift -o "$RUNNER_TEMP/langues" && "$RUNNER_TEMP/langues" || true
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Les deux versions de la page
+        run: |
+          python3 -c "import re;s=open('ci/recettes/essai.js').read();open('/tmp/essai.js','w').write(s.replace('MAISON',open('ci/recettes/maison.json').read(),1))"
+          git worktree add ../avant origin/main; ln -s "$PWD/node_modules" ../avant/node_modules
+          for t in . ../avant; do
+            python3 ci/recettes/poser.py $t
+            (cd $t && npx vite build --mode demo | tail -1 && cp /tmp/essai.js dist/essai.js && python3 -c "s=open('dist/index.html').read();open('dist/index.html','w').write(s.replace('</head>','<script src=\"./essai.js\"></script></head>',1))")
+          done
+          npx cap sync ios
+      - name: Construire l'appli et le doigt
+        run: |
+          brew install xcodegen 2>&1 | tail -1
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual ENABLE_DEBUG_DYLIB=NO build > "$RUNNER_TEMP/a.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/a.log" | sort -u | head -20; exit 1; }
+          grep -E "NidooTraduction.*warning" "$RUNNER_TEMP/a.log" | head -5 || true
+          cd ../../ci/recettes/doigt && xcodegen generate && xcodebuild build-for-testing -project Doigt.xcodeproj -scheme Doigt -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd2" 2>&1 | grep -E "error|BUILD" || true
+      - name: Valider au clavier, avant et maintenant
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')];c=[x for k,x in l if x['name'].endswith(' Pro')] or [x for k,x in l];print(c[0]['udid'])")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl spawn $U defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn $U defaults write -g AppleLocale fr_FR
+          xcrun simctl spawn $U defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
+          xcrun simctl spawn $U defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true || true
+          xcrun simctl shutdown $U; sleep 3; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          A="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"; mkdir -p captures
+          for v in chauffe maintenant avant; do
+            rm -rf App.app; cp -R "$A" App.app
+            if [ $v = avant ]; then rm -rf App.app/public; cp -R ../avant/dist App.app/public; cp "$A/public/cordova.js" "$A/public/cordova_plugins.js" App.app/public/ 2>/dev/null || true; codesign -f -s - App.app 2>/dev/null || true; fi
+            xcrun simctl uninstall $U com.getupworkspace.nidoo 2>/dev/null || true; xcrun simctl install $U App.app
+            (xcrun simctl launch --console-pty $U com.getupworkspace.nidoo > console-$v.txt 2>&1 &)
+            for i in $(seq 1 170); do sleep 1; grep -aq "ESSAI PRET\|PAS DE CHAMP\|ESSAI RATE" console-$v.txt && break; done
+            xcrun simctl io $U screenshot captures/$v-pret.png >/dev/null 2>&1
+            [ $v = chauffe ] && { sleep 5; xcrun simctl terminate $U com.getupworkspace.nidoo || true; continue; }
+            (xcrun simctl io $U recordVideo --codec h264 -f captures/$v.mp4 > /dev/null 2>&1 & echo $! > film.pid)
+            sleep 2
+            xcodebuild test-without-building -project ci/recettes/doigt/Doigt.xcodeproj -scheme Doigt -destination "id=$U" -derivedDataPath "$RUNNER_TEMP/dd2" -resultBundlePath "captures/$v.xcresult" 2>&1 | grep -E "ESSAI|error|passed|failed" | cut -c1-600 || true
+            kill -INT $(cat film.pid) || true; sleep 4
+            echo "=== $v"; grep -a "ESSAI" console-$v.txt | cut -c1-900 || true
+            xcrun xcresulttool export attachments --path captures/$v.xcresult --output-path captures/$v-photos >/dev/null 2>&1 || true
+            rm -rf captures/$v.xcresult
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: clavier, path: "captures\nconsole-*.txt" }
