@@ -2355,7 +2355,6 @@ Rien de noté	Nothing yet	Nada aún	Nada ainda	Ancora niente	Noch nichts
 {0}, rien de noté	{0}, nothing yet	{0}, nada aún	{0}, nada ainda	{0}, ancora niente	{0}, noch nichts
 Grain de beauté	Beauty mark	Lunar	Pinta	Neo	Muttermal
 Ou touche le visage, là où tu le veux.	Or tap the face, wherever you want it.	O toca la cara, donde lo quieras.	Ou toque no rosto, onde você quiser.	Oppure tocca il viso, dove lo vuoi.	Oder tippe aufs Gesicht, wo du es möchtest.
-Grain de{0}beauté	Beauty{0}mark	Lunar	Pinta	Neo	Mutter-{0}mal
 Sans grain de beauté	No beauty mark	Sin lunar	Sem pinta	Senza neo	Ohne Muttermal
 Grain de beauté : {0}	Beauty mark: {0}	Lunar: {0}	Pinta: {0}	Neo: {0}	Muttermal: {0}
 Près des lèvres	Near the lips	Junto a los labios	Perto dos lábios	Vicino alle labbra	Nahe den Lippen
@@ -2365,3 +2364,4 @@ Joue droite	Right cheek	Mejilla derecha	Bochecha direita	Guancia destra	Rechte W
 Menton	Chin	Barbilla	Queixo	Mento	Kinn
 Front	Forehead	Frente	Testa	Fronte	Stirn
 Ailleurs	Elsewhere	Otro sitio	Outro lugar	Altrove	Woanders
+Grain de{0}beauté	Beauty{0}mark	Lunar{0}	Pinta{0}	Neo{0}	Mutter-{0}mal
