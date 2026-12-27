@@ -121,3 +121,15 @@ test('« J’ai reconnu tes belles boucles brunes » : le compliment se dit dans
       assert.ok(x && !/reconnu|boucles|cheveux|lunettes|moustache et|regard|\b(?:tes|ses|ton|son)\b(?! )/i.test(x), `${l} : ${fr} → ${x}`)
     }
 })
+
+test('en espagnol, une phrase qui finit par « ! » ou « ? » s’ouvre aussi (« ¡Vamos! »), même quand un prénom la termine', () => {
+  const es = (t) => T.es.phrase(t)
+  assert.equal(es('C’est parti !'), '¡Vamos!')
+  assert.equal(es('Avec qui ?'), '¿Con quién?')
+  assert.equal(es('Coucou Léa !'), '¡Hola, Léa!')
+  assert.equal(es('Joyeux anniversaire !'), '¡Feliz cumpleaños!')
+  assert.equal(es('Touché !'), '¡Tocado!')
+  assert.match(es('Coucou ! C’est comme ça que je te dirai quand un proche pense à toi.'), /^¡Hola! /)
+  assert.equal(T.pt.phrase('C’est parti !').includes('¡'), false)
+  assert.equal(T.de.phrase('Retirer Léa ?'), 'Léa entfernen?')
+})

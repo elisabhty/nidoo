@@ -58,6 +58,12 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
   for (const l of index.values()) l.sort((a, b) => b.lettres - a.lettres || a.trous - b.trous)
 
   const cache = new Map<string, string>()
+  /** « Copié » puis « ! » : en espagnol, la phrase s'ouvre aussi (« ¡Copiado! », « ¿Con quién? ») ; la dernière, s'il y en a plusieurs */
+  const ESPAGNOL = Object.values(dico).some((v) => v.includes('¿'))
+  const ouvrir = (r: string, fin: string) => {
+    const d = !ESPAGNOL ? null : fin === '!' ? '¡' : fin === '?' ? '¿' : null, x = /^([\s\S]*[.!?…] )?([^a-zA-ZÀ-ÿ¡¿«\d]*)([\s\S]*)$/.exec(r)
+    return !d || !x || x[3].includes(d) ? r + fin : (x[1] ?? '') + x[2] + d + x[3] + fin
+  }
   const manques = new Map<string, number>()
 
   const enTete = (t: string | null) => (t === null ? null : maj(t))
@@ -110,7 +116,7 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
   }
   const mele = (m: Modele, g: RegExpExecArray, fond: number) => g.slice(1).some((x, i) => {
     const n = normal(x ?? '')
-    if (/^(?:[·:,;]|[!?]$)/.test(n)) return true
+    if (/^(?:[·:,;]|[!?](?: |$))/.test(n)) return true
     // « Anniversaire de Léa · Dans 5 jours » n'est pas l'anniversaire de « Léa · Dans 5 jours » : les morceaux d'abord
     if (n.includes(' · ') && !m.cites.includes(i)) return true
     // une icône prise avec du texte inconnu (« Papa ce soir » + un cadenas)
@@ -147,6 +153,10 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
     // « Accueillir Moka → » : la flèche du bouton reste au bout, elle ne suit pas le nom (« Mokka → aufnehmen »)
     const bout = /^([\s\S]*\S) *([\ue100-\ue1ff]+)$/.exec(t), dernier = normal(g[g.length - 1] ?? '')
     if (bout && /[a-zA-ZÀ-ÿ]/.test(dernier) && dernier.endsWith(bout[2]) && fond < 3) { const r = chercher(bout[1], fond + 1, net); if (r !== null) return `${r} ${bout[2]}` }
+    // « Retirer Léa ? » dans « Retirer {0} » : le signe est à la phrase, pas au prénom (« ¿Quitar a Léa? »), sauf dans ce que quelqu'un a écrit
+    // (en allemand, le verbe passe après : « Léa entfernen? », pas « Léa? entfernen »)
+    const q = ESPAGNOL || !/\{@?\d+\}$/.test(m.vers) ? /^([\s\S]*[^.…:!?\s])\s?([!?])$/.exec(t) : null
+    if (q && /[!?]$/.test(dernier) && !m.cites.includes(g.length - 2) && !dits().has(dernier)) { const r = parModele(q[1], fond, net); if (r !== null) return ouvrir(r, q[2]) }
     const dit = m.vers.replace(/\{(@?)(\d+)\}/g, (_, quand: string, i: string) => {
       const x = g[Number(i) + 1] ?? ''
       // « revient chez toi {1} » : « vendredi » y devient « el viernes », « am Freitag » ; « demain » reste « mañana »
@@ -235,7 +245,7 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
     const p = /^([^a-zA-ZÀ-ÿœŒ«]+)([\s\S]*?)((?: \(\+?[\d ]+\))?[^a-zA-ZÀ-ÿœŒ»?!.…)]*)$/.exec(t)
     if (p && (p[1] || p[3]) && p[2]) { const r = chercher(p[2], fond + 1, net); if (r !== null) return p[1] + r + p[3] }
     const f = /^(.*[^.…:!?])(\.|…|\.\.\.| :|:| !| \?)$/.exec(t)
-    if (f) { const r = mot(f[1]) ?? parModele(f[1], fond, net); if (r !== null) return r + f[2].replace(/^ /, '') }
+    if (f) { const r = mot(f[1]) ?? parModele(f[1], fond, net); if (r !== null) return ouvrir(r, f[2].trim()) }
     // « 2 à 6 » (joueurs, ans, personnes)
     const plage = /^(\d+) à (\d+)$/.exec(t)
     if (plage) return `${plage[1]}–${plage[2]}`
