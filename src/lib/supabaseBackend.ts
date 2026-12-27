@@ -61,6 +61,8 @@ async function colonneEnBase(colonne: 'reply_to' | 'video_path' | 'deleted_at' |
 const lecteur = () => import('./lecture/lecteur')
 /** Ce qui fait d'un lien une recette, une envie ou un événement, dans le téléphone. */
 const duLien = () => import('./lecture/lien')
+/** Avant de lire ce qu'une page dit : sa langue et celle du téléphone (une recette en anglais se lit en français). */
+const dansSaLangue = async (t: LienLu) => { if (!('carte' in t)) await import('../langues/lectureLangue').then((m) => m.preparerLecture([t.titre, t.legende || t.page.slice(0, 4000), t.recette?.nom, t.recette?.ingredients.join(' '), t.recette?.etapes.join(' ')].filter(Boolean).join(' '))).catch(() => undefined); return t }
 const commentairesEnBase = () => colonneEnBase('reply_to')
 const videosEnBase = () => colonneEnBase('video_path')
 // …et plusieurs photos par publication (colonne photos, supabase/migrations/20261129120000_plusieurs_photos.sql)
@@ -176,7 +178,7 @@ export function createSupabaseBackend(): Backend {
   const lireTexte = async (url: string): Promise<LienLu> => {
     const vu = lus.get(url)
     if (vu && Date.now() - vu.quand < 180_000) return vu.l
-    const l = await demanderTexte(url)
+    const l = await dansSaLangue(await demanderTexte(url))
     if (!('carte' in l)) {
       l.lien = lienDurable(l.lien)
       // un diaporama : les noms sont souvent écrits sur les photos, le téléphone les lit

@@ -8,12 +8,13 @@ import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'r
 import { preparerDocument } from '../lib/documentALire'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
-import { lienDans, lienDuCode, nomDuSite } from '../lib/lienImport'
+import { lienDans, lienDuCode, nomDuSite, type VersLien } from '../lib/lienImport'
 import { decouperPlat } from '../lib/photoDuPlat'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { type Recette } from '../lib/recettes'
 import { ecrireQuantite, enRecette, lireQuantite, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { useHome } from '../lib/store'
+import { exact } from '../langues/parole'
 import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
 import { photoDuLien } from './importerLien'
 import { ScanQr } from './scanQr'
@@ -21,8 +22,8 @@ import { Btn, Sheet, Etage } from './ui'
 
 type Brouillon = {
   nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; difficulte: RecetteEcrite['difficulte']
-  ingredients: { cle: number; nom: string; qte: string; placard: boolean }[]
-  etapes: { cle: number; texte: string }[]
+  ingredients: { cle: number; nom: string; qte: string; placard: boolean; /** ce qui est écrit à l'écran, dans la langue du téléphone, et ce qu'il veut dire */ vrai?: { nom: string; qte: string; ditNom: string; ditQte: string } }[]
+  etapes: { cle: number; texte: string; vrai?: { texte: string; dit: string } }[]
   site: string; image: string | null; lien: string
 }
 type Souci = 'verrou' | 'lien' | 'page' | 'pas-assez' | 'photo' | 'document' | 'gros' | 'limite' | 'indisponible' | 'reseau'
@@ -60,8 +61,9 @@ const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [
 let cles = 0
 const brouillonDe = (r: RecetteEcrite, image: string | null, lien: string): Brouillon => ({
   nom: r.nom, emoji: r.emoji, cat: r.cat, plat: r.plat, parts: r.parts, minutes: r.minutes, difficulte: r.difficulte, site: r.site, image, lien,
-  ingredients: r.ingredients.map((i) => ({ cle: ++cles, nom: i.nom, qte: ecrireQuantite(i.qty, i.unit), placard: i.placard })),
-  etapes: r.etapes.map((texte) => ({ cle: ++cles, texte })),
+  // (« Œufs », « 2 c. à soupe » : dans la langue de l'appli ; le nom français, celui de toute la maison, revient à l'enregistrement)
+  ingredients: r.ingredients.map((i) => { const qte = ecrireQuantite(i.qty, i.unit), ditNom = exact(i.nom) ?? i.nom, ditQte = exact(qte) ?? qte; return { cle: ++cles, nom: ditNom, qte: ditQte, placard: i.placard, vrai: { nom: i.nom, qte, ditNom, ditQte } } }),
+  etapes: r.etapes.map((texte) => { const dit = exact(texte) ?? texte; return { cle: ++cles, texte: dit, vrai: { texte, dit } } }),
 })
 const recetteDe = (b: Brouillon): RecetteEcrite => ({
   nom: b.nom.trim().slice(0, 60),
@@ -72,8 +74,8 @@ const recetteDe = (b: Brouillon): RecetteEcrite => ({
   minutes: b.minutes,
   difficulte: b.difficulte,
   site: b.site,
-  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: i.nom.trim().slice(0, 60), ...lireQuantite(i.qte), placard: i.placard })),
-  etapes: b.etapes.map((e) => e.texte.replace(/\s+/g, ' ').trim()).filter(Boolean).map((e) => e.slice(0, 400)),
+  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: (i.nom === i.vrai?.ditNom ? i.vrai.nom : i.nom).trim().slice(0, 60), ...lireQuantite(i.qte === i.vrai?.ditQte ? i.vrai.qte : i.qte), placard: i.placard })),
+  etapes: b.etapes.map((e) => (e.texte === e.vrai?.dit ? e.vrai.texte : e.texte).replace(/\s+/g, ' ').trim()).filter(Boolean).map((e) => e.slice(0, 400)),
 })
 
 /** Un champ de texte qui grandit avec ce qu'on écrit (une étape sur deux ou trois lignes). */
@@ -107,7 +109,7 @@ function Pas({ valeur, moins, plus, label, unite }: { valeur: string; moins: () 
   )
 }
 
-export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGardee }: { depart?: RecetteAjoutee; /** un lien déjà collé ailleurs (le champ de recherche des recettes) : on le lit tout de suite */ lien?: string; onClose: () => void; onGardee: (r: Recette) => void }) {
+export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onClose, onGardee }: { depart?: RecetteAjoutee; /** un lien déjà collé ailleurs (le champ de recherche des recettes) : on le lit tout de suite */ lien?: string; /** ce lien n'est pas une recette (un resto, une sortie, des idées de repas) : la suite se passe dans son formulaire ; `false` : non, on le lit quand même */ onAilleurs?: (vers: Exclude<VersLien, 'recette'>, lien: string) => void | false; onClose: () => void; onGardee: (r: Recette) => void }) {
   const { api, state } = useHome()
   const ajoutees = useRecettesAjoutees(api, state.family.id)
   useLecteurPret('mots')
@@ -170,6 +172,13 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
     setEtape({ k: 'lecture' })
     setMot(0)
     try {
+      // un resto, une sortie, un cadeau, une liste de repas : on le reconnaît tout seul (Elisa, 27 déc.) ; la page n'est lue qu'une fois
+      if (u && !t && onAilleurs) {
+        const quoi = await api.lireLien(u, 'courses').catch(() => null)
+        if (!vivant.current || n !== demande.current) return
+        const vers = quoi?.pour === 'wishlist' ? 'cadeau' : quoi?.pour === 'rien' ? quoi.vers : undefined
+        if (vers && vers !== 'recette' && onAilleurs(vers, u) !== false) return select()
+      }
       const l = await api.lireRecette(u ?? '', t || undefined)
       if (!vivant.current || n !== demande.current) return
       success()
@@ -613,8 +622,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
                   </button>
                 </div>
                 {/* changer l'ordre : seulement quand on écrit dans l'étape (le reste du temps, rien ne charge la liste) */}
-                {enCours === e.cle && b.etapes.length > 1 && (
-                  <div className="anim-fondu mt-1 flex gap-1 pl-[34px]">
+                <Etage ouvert={enCours === e.cle && b.etapes.length > 1}>
+                  <div className="mt-1 flex gap-1 pl-[34px]">
                     {n > 0 && (
                       <button type="button" onPointerDown={(ev) => ev.preventDefault()} onClick={() => (select(), maj((x) => { const l = [...x.etapes]; [l[n - 1], l[n]] = [l[n], l[n - 1]]; return { ...x, etapes: l } }))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-remplissage px-2.5 text-note font-bold text-encre">
                         <ArrowUp size={14} strokeWidth={2.6} aria-hidden="true" /> Monter
@@ -626,7 +635,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onClose, onGard
                       </button>
                     )}
                   </div>
-                )}
+                </Etage>
               </li>
             ))}
           </ol>

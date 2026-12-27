@@ -677,8 +677,14 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
     const c = contenuSuivi.current
     if (!p || !c || typeof ResizeObserver === 'undefined') return
     const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // le cadre bouge (le clavier monte ou descend) : la feuille le suit, sans glisser en plus. Le bouton du bas qui revient en
+    // même temps passait pour du contenu : elle tombait de 190 px puis remontait (Elisa, 27 déc. : « saut quand je clique sur
+    // valider du clavier »).
+    let cadreVu = root.current?.clientHeight ?? 0, cadreBouge = -1000
     const ro = new ResizeObserver((entrees) => {
-      const glisse = animHauteur.current
+      const glisse = animHauteur.current, cadreIci = root.current?.clientHeight ?? 0
+      if (Math.abs(cadreIci - cadreVu) > 0.5) { cadreVu = cadreIci; cadreBouge = performance.now() }
+      if (performance.now() - cadreBouge < 160) { if (glisse?.anim.playState === 'running') glisse.anim.cancel(); hauteurVue.current = p.getBoundingClientRect().height; return }
       const duContenu = entrees.some((e) => e.target !== p)
       const enCours = glisse?.anim.playState === 'running'
       if (enCours && !duContenu) return

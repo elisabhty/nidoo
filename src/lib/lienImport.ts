@@ -39,9 +39,11 @@ export type LectureLien = {
   devine?: boolean
   /** ni des ingrédients ni un produit, mais on sait où ça se range : un resto, une sortie, un événement daté, une recette sans liste */
   vers?: VersLien
+  /** « plats » : une liste de repas (« idées de recettes pour la semaine »), chacun son nom ; `jour` : 0 pour lundi, si la vidéo le dit */
+  plats?: { nom: string; jour?: number }[]
 }
 /** Où un lien partagé peut se ranger, en plus des courses. */
-export type VersLien = 'recette' | 'resto' | 'lieu' | 'cadeau' | 'evenement'
+export type VersLien = 'recette' | 'plats' | 'resto' | 'lieu' | 'cadeau' | 'evenement'
 /** Pourquoi la lecture n'a rien donné. */
 export type SouciLien = 'lien' | 'page' | 'rien' | 'limite' | 'reseau' | 'connexion'
 

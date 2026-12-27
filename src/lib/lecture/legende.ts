@@ -38,10 +38,19 @@ function parQuantites(t: string): string[] {
   const bouts = [t.slice(0, ou[0]), ...ou.map((i, k) => t.slice(i, ou[k + 1]))]
   return bouts.map((x) => x.replace(/[\s,;+]+$|\s(?:et|puis|avec)\s*$/i, '').trim()).filter(Boolean)
 }
+/** « Coriandre / citron » : deux choses à acheter, une ligne chacune (Elisa, 27 déc.). « Beurre / margarine », « lait / crème » : l'un ou
+ *  l'autre, on laisse ; « 1/2 », « 6/8 olives » aussi. */
+const L_UN_OU_L_AUTRE = [/^(?:beurre|margarine|huile|ghee)/, /^(?:lait|creme|yaourt|fromage blanc|boisson)/, /^(?:sucre|miel|sirop|cassonade|edulcorant)/, /^(?:maizena|fecule|farine)/, /^(?:poulet|dinde|boeuf|porc|agneau|veau|viande)/, /^(?:persil|coriandre|basilic|ciboulette)/, /^(?:bouillon|cube)/, /^(?:parmesan|emmental|gruyere|comte|mozzarella|cheddar|fromage)/]
+export const barres = (t: string): string => {
+  const l = t.split(/\s*\/\s*/)
+  if (l.length < 2 || l.length > 5 || l.some((x) => !/^\p{L}/u.test(x.trim()) || /\d$/.test(x.trim())) || !l.every((x) => alimentsDans(x).length > 0)) return t
+  const p = l.map((x) => platNet(x)), meme = p.some((x, i) => i > 0 && (x.split(' ')[0] === p[i - 1].split(' ')[0] || L_UN_OU_L_AUTRE.some((r) => r.test(x) && r.test(p[i - 1]))))
+  return meme ? t : l.join(', ')
+}
 /** « sel, poivre, ail » ou « sel poivre » : un ingrédient chacun ; ce qui est entre parenthèses ne se coupe pas. */
 const MANIERE = /^(?:coup[ée]|hach|[ée]minc|r[âa]p|fondu|mou|[àa] temp|bien (?:froid|chaud|m[ûu]r)|pel[ée]|[ée]pluch|cuit|en (?:d[ée]s|morceaux|cubes|poudre$)|au choix|ou |de pr[ée]f|finement|pr[ée]alable|[ée]goutt|lav[ée]|ramolli|tamis|d[ée]coup|selon|environ|facultatif|si )/i
 const alaSuite = (t: string): string[] => {
-  const u = t.replace(/\bsel\s*[/ ]\s*poivre\b/i, 'sel, poivre').replace(/\bpoivre\s*[/ ]\s*sel\b/i, 'poivre, sel')
+  const u = barres(t.replace(/\bsel\s*[/ ]\s*poivre\b/i, 'sel, poivre').replace(/\bpoivre\s*[/ ]\s*sel\b/i, 'poivre, sel'))
   // « épices : sel, poivre » ; « 80 g de beurre, coupé en morceaux » : la fin raconte, elle ne s'achète pas
   const e = u.match(/^[\p{L} ]{3,22}\s?:\s(.*,.*)$/u)
   if (e) return alaSuite(e[1])
@@ -59,8 +68,8 @@ const FINI = /^(?:bon app|bonne d[ée]gust|r[ée]gale[zr]?|abonne|enregistre|sui
 const DONNE = /^(?:pour )?(?:environ )?\d+\s?(?:-|à|\/)?\s?\d*\s(?:grandes? |petite?s? |beaux |belles )?(?:cr[êe]pes?|pancakes?|cookies?|gaufres?|muffins?|biscuits?|parts?|portions?|pers\p{L}*|pi[èe]ces?|boulettes?|feuillet[ée]s?|cupcakes?|beignets?|donuts?|brioches?|pains?|burgers?|wraps?|verrines?|sabl[ée]s?|madeleines?|cannel[ée]s?|macarons?|galettes?|nems?|samoussas?)$/iu
 const INFO = /^(?:temps (?:de |total)?|pr[ée]paration|cuisson|repos|(?:au )?four|air ?fryer)\s?\S*\s?:?\s*(?=.*\d)/i
 
-/** La légende rangée : ce qui la commence, les ingrédients, les gestes. */
-export function lireLegende(brute: string): Legende {
+/** La légende, une ligne par chose écrite : TikTok colle souvent tout sur une seule. `plusieurs` : elle avait les siennes. */
+export function lignesDeLegende(brute: string): { texte: string; plusieurs: boolean } {
   let t = sansHashtags(mesuresEcrites(brute).replace(/^\s*r[ée]ponse [àa] @?\S+/i, '').replace(/\r/g, '').replace(/[\u00a0\u2009\u202f]/g, ' ').replace(/[’`´]/g, "'").replace(/(\d)\uFE0F?\u20E3/g, '\n$1. ')).replace(/#+\S*/g, ' ')
     // « 40' », « 210 C », « 6/8 olives »
     .replace(/(\d)\s?'(?=[\s,.)]|$)/g, '$1 min').replace(/(\d{3})\s?[°•]?\s?[cC](?=[\s,.)]|$)/g, '$1 °C')
@@ -81,6 +90,11 @@ export function lireLegende(brute: string): Legende {
       // « … hachée. 2. Ajouter », « 1) Verser »
       .replace(/(?<=[\s.!])(\d{1,2}\s?[.)/])\s?(?=\p{Lu}\p{Ll})/gu, '\n$1 ')
   }
+  return { texte: t, plusieurs: lignes }
+}
+/** La légende rangée : ce qui la commence, les ingrédients, les gestes. */
+export function lireLegende(brute: string): Legende {
+  const { texte: t, plusieurs: lignes } = lignesDeLegende(brute)
   const r: Legende = { tete: [], ingredients: [], etapes: [], infos: [] }
   let zone: 'tete' | 'ing' | 'pas' | 'fin' = 'tete', libre = true
   for (const brut of t.split('\n')) {

@@ -166,6 +166,7 @@ export function useKeyboardViewport() {
       ouvert = true
       zone = zoneDe(document.activeElement)
       root.classList.add('kb-ouvert', 'kb-visible')
+      root.style.setProperty('--haut-feuille', `max(${(window.innerHeight * 0.08).toFixed(2)}px, calc(var(--sat) + 8px))`)
       root.style.setProperty('--app-height', `${window.innerHeight - Math.max(0, Math.round(keyboardHeight))}px`)
       // la hauteur du clavier, pour ce qui doit monter avec lui sans que rien d'autre ne bouge (la légende d'une photo)
       root.style.setProperty('--clavier', `${Math.max(0, Math.round(keyboardHeight))}px`)
