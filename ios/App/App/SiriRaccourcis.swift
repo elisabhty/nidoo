@@ -187,8 +187,8 @@ struct AjouterAuxCourses: AppIntent {
         let confirmer: Confirmer = { try await requestConfirmation(result: .result(dialog: $0), confirmationActionName: $1) }
         let demander: (IntentDialog) async throws -> String = { try await $suite.requestValue($0) }
         if articles == nil, let article {
-            let l = Dit.articles(article.id)
-            return .result(dialog: await SiriReponse.panier(l, demander: demander, confirmer: confirmer), view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
+            let l = Dit.articles(article.id), idee = try? await SiriReponse.comprendre("course", article.id).suite
+            return .result(dialog: await SiriReponse.panier(l, idee: idee, demander: demander, confirmer: confirmer), view: CarteSiri(emoji: "🛒", titre: l.joined(separator: ", "), detail: "Dans les courses"))
         }
         guard let dit = articles else { throw $articles.needsValueError("Qu’est-ce qu’il faut acheter ?") }
         // sans le cerveau, la lecture simple des courses suffit
