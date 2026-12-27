@@ -125,11 +125,11 @@ struct SondageWidget: Widget {
 
 struct CompagnonWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooCompagnon", provider: Fournisseur()) { e in
+        StaticConfiguration(kind: "NidooCompagnon", provider: FournisseurCompagnon()) { e in
             Selon { f in VueCompagnon(e: e, f: f) }
         }
         .configurationDisplayName("Notre compagnon")
-        .description("Une friandise pour le compagnon de la famille.")
+        .description("Caresse-le, nourris-le, joue avec lui : il te répond.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

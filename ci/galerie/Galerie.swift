@@ -185,7 +185,24 @@ struct Planche: View {
     private var sansVote: Entree { apres { e, _ in if var s = e.sondage { if let m = s.moi { s.voix[m] -= 1 }; s.moi = nil; e.sondage = s } } }
     private var sansLaPremiere: Entree { apres { e, _ in if let i = e.liste.firstIndex(where: { $0.k == "tache" }) { e.liste.remove(at: i) } } }
     private var sansLaCourse: Entree { apres { e, _ in if let i = e.liste.firstIndex(where: { $0.k == "course" }) { e.liste.remove(at: i) } } }
-    private var nourri: Entree { apres { e, _ in if var c = e.compagnon { c.a = min(100, c.a + 6); c.friandises -= 1; e.compagnon = c } } }
+    /// Son repas vient d'être servi : il se régale.
+    private var nourri: Entree { soigne("repas", 1, gain: 2) { $0.repas = true; $0.croquettes = 3; $0.a += 2 } }
+    /// Le compagnon juste après un geste : à quel temps de sa réaction (1 à 6), et l'amour gagné.
+    private func soigne(_ g: String, _ b: Int, gain: Int? = nil, jouet: String? = nil, _ change: (inout Etat.Compagnon) -> Void = { _ in }) -> Entree {
+        var x = Entree.exemple()
+        if var c = x.etat?.compagnon { change(&c); x.etat?.compagnon = c }
+        x.local.soin = Local.Soin(g: g, j: jouet, le: (x.date.timeIntervalSince1970 / 6).rounded(.down) * 6, gain: gain)
+        x.battement = b
+        return x
+    }
+    /// Mochi, comme chez Elisa : un panda adulte, déjà nourri, trois friandises, une balle.
+    private func mochi(_ x: Entree, _ change: (inout Etat.Compagnon) -> Void = { _ in }) -> Entree {
+        var x = x
+        var c = Etat.Compagnon(e: "panda", n: "Mochi", a: 86, tenue: nil, friandises: 3, repas: true, croquettes: 4, jouets: ["jeu:balle"])
+        change(&c)
+        x.etat?.compagnon = c
+        return x
+    }
 
     private var pasBranche: Entree { Entree(date: Date(), etat: nil, branche: false) }
 
@@ -803,6 +820,34 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueMaison(e: vers(11), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueMaison(e: coeurDuMatin, f: .systemSmall) }
             }
+        case 127:
+            // Mochi (Elisa, 27 déc.) : au repos, puis ce qu'il fait à chaque geste
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(.exemple()), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("friandise", 1, gain: 3)), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("caresse", 2, gain: 1)), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("jeu", 3, gain: 2, jouet: "jeu:balle")), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("brosse", 1, gain: 1)), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("repas", 5, gain: 2)), f: .systemSmall) }
+            }
+        case 128:
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(.exemple()), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(soigne("friandise", 1, gain: 3)), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(soigne("caresse", 2)), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(soigne("jeu", 3, gain: 2, jouet: "jeu:pelote")), f: .systemMedium) }
+        case 129:
+            // les cas limites : ni friandises ni jouet, pas encore nourri, un long nom, la nuit
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(.exemple()) { $0.friandises = 0; $0.jouets = [] }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(sixA(22)) { $0.n = "Princesse Cannelle"; $0.a = 1204; $0.repas = false; $0.friandises = 48 }, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(.exemple()) { $0.friandises = 0; $0.jouets = []; $0.repas = false; $0.croquettes = 0; $0.a = 12 }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(sixA(22)) { $0.n = "Princesse Cannelle"; $0.a = 1204; $0.repas = false; $0.e = "hibou" }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(sixA(19)) { $0.repas = nil; $0.jouets = nil; $0.croquettes = nil; $0.e = "lapin" }, f: .systemMedium) }
         case 61:
             Cadre(f: .systemMedium) { VueFamille(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueFamille(e: coeurA("mamie"), f: .systemMedium) }

@@ -2,8 +2,9 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Le compagnon de la famille, dans son jardin (le ciel suit l'heure, comme « Notre maison ») : une friandise depuis l'écran
-/// d'accueil, et où il en est (bébé, jeune, adulte : il grandit avec l'amour qu'on lui donne).
+/// Le compagnon de la famille, dans son jardin (le ciel suit l'heure, comme « Notre maison ») : le caresser, le nourrir, jouer
+/// avec lui et le brosser depuis l'écran d'accueil ; il réagit tout de suite (Compagnon.swift). En moyen, où il en est (bébé,
+/// jeune, adulte : il grandit avec l'amour qu'on lui donne).
 struct VueCompagnon: View {
     let e: Entree
     let f: WidgetFamily
@@ -15,7 +16,7 @@ struct VueCompagnon: View {
             }
             .bandeau(e)
             // il est assis devant la lune (le jour, devant le soleil)
-            .fond(f) { Decor(date: e.date, astre: f == .systemMedium ? (0.215, 0.46, 0.7) : (0.5, 0.46, 0.56)) }
+            .fond(f) { Decor(date: e.date, astre: f == .systemMedium ? (0.185, 0.36, 0.54) : (0.5, 0.45, 0.54)) }
             // le toucher ouvre sa page (Elisa, 15 déc.) : le nourrir, le caresser, racheter des friandises, ou en adopter un
             .widgetURL(Partage.lien("compagnon"))
         } else {
@@ -41,7 +42,7 @@ struct VueCompagnon: View {
     /// Le « ♥ » d'une phrase, dessiné : la police ne l'a pas, iOS y mettrait un gros cœur rouge d'emoji.
     private func avecCoeur(_ phrase: String) -> Text {
         let bouts = Langue.tr(phrase).components(separatedBy: "♥")
-        return bouts.dropFirst().reduce(Text(verbatim: bouts[0])) { $0 + Text(Image(systemName: "heart.fill")) + Text(verbatim: $1) }
+        return bouts.dropFirst().reduce(Text(verbatim: bouts[0])) { $0 + Text(Image(systemName: "heart.fill")).font(.system(size: 9)) + Text(verbatim: $1) }
     }
 
     /// Les étapes de sa vie (PET_STAGES, src/lib/data.ts) : bébé, jeune à 20 cœurs, adulte à 60.
@@ -59,85 +60,245 @@ struct VueCompagnon: View {
         .foregroundStyle(Color(hex: 0xC2416F))
     }
 
-    /// Lui, posé dans l'herbe avec son ombre ; il prend la hauteur qu'on lui laisse.
+    // ───────── Lui, et ce qu'on lui fait ─────────
+
+    private var b: Int { e.battement }
+    private var soin: Local.Soin? { b > 0 ? e.local.soin : nil }
+
+    /// Lui, posé dans l'herbe avec son ombre ; il prend la hauteur qu'on lui laisse. Un geste : il change de pose à chaque temps
+    /// (il mange, il ferme les yeux sous la main, il saute après sa balle), et des cœurs s'envolent.
     private func animal(_ c: Etat.Compagnon) -> some View {
-        Art("pet-\(c.e)")
-            .background {
-                GeometryReader { g in
-                    Ellipse().fill(Color.black.opacity(0.14)).blur(radius: 2)
-                        .frame(width: g.size.width * 0.72, height: g.size.height * 0.1)
-                        .position(x: g.size.width / 2, y: g.size.height * 0.975)
-                }
+        let nom = "pet-\(c.e)", g = soin?.g ?? "", impair = b % 2 == 1
+        return GeometryReader { r in
+            let h = r.size.height, x = r.size.width / 2
+            let taille = UIImage(named: nom)?.size ?? CGSize(width: 1, height: 1)
+            let l = min(r.size.width, h * taille.width / taille.height)
+            let saut: CGFloat = g == "jeu" && impair ? h * 0.1 : 0
+            ZStack {
+                Ellipse().fill(Color.black.opacity(saut > 0 ? 0.09 : 0.14)).blur(radius: 2)
+                    .frame(width: l * (saut > 0 ? 0.6 : 0.72), height: h * 0.1)
+                    .position(x: x, y: h * 0.975)
+                Art(nom + Soins.pose(g, b))
+                    .id(Soins.pose(g, b))
+                    .transition(.opacity.animation(.easeInOut(duration: 0.18)))
+                    .frame(width: l, height: h, alignment: .bottom)
+                    .scaleEffect(x: souffle(g, impair).x, y: souffle(g, impair).y, anchor: .bottom)
+                    .rotationEffect(.degrees(g == "caresse" || g == "brosse" ? (impair ? 2.5 : -2.5) : 0), anchor: .bottom)
+                    .position(x: x, y: h / 2 - saut)
+                if let s = soin { autour(s, l: l, h: h, x: x, impair: impair) }
             }
-            .frame(maxHeight: .infinity, alignment: .bottom)
-    }
-
-    private func friandise(_ c: Etat.Compagnon, court: Bool) -> some View {
-        Button(intent: DonnerFriandise()) {
-            HStack(spacing: 5) {
-                Art("friandises").frame(width: 17, height: 19)
-                Text(court ? "Friandise" : "Une friandise").font(rond(13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
-                Text("×\(c.friandises)").font(rond(11.5)).foregroundStyle(.white.opacity(0.85)).contentTransition(.numericText()).invalidatableContent()
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: court ? 33 : 38)
-            .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.3), flou: 3, y: 2)
+            .animation(.spring(duration: 0.55, bounce: 0.38), value: b)
         }
-        .buttonStyle(.plain)
+        .frame(maxHeight: .infinity)
     }
 
-    /// Le moyen (20 déc.) : lui en grand à gauche, son nom et la friandise à droite.
+    /// Il mâche : un peu plus rond, un peu plus haut.
+    private func souffle(_ g: String, _ impair: Bool) -> (x: CGFloat, y: CGFloat) {
+        g == "repas" || g == "friandise" ? (impair ? (1.03, 0.97) : (0.99, 1.02)) : (1, 1)
+    }
+
+    /// Ce qu'on lui donne ou ce qu'on lui fait, à la même place que sur sa page, et les cœurs.
+    @ViewBuilder
+    private func autour(_ s: Local.Soin, l: CGFloat, h: CGFloat, x: CGFloat, impair: Bool) -> some View {
+        switch s.g {
+        case "repas":
+            Art("gamelle").frame(width: h * 0.42).position(x: x + l * 0.42, y: h * 0.88)
+        case "friandise":
+            Art("friandises").frame(height: h * 0.44).rotationEffect(.degrees(impair ? -16 : -6)).position(x: x + l * (impair ? 0.52 : 0.6), y: h * (impair ? 0.63 : 0.68))
+        case "jeu":
+            Art("jouet-\((s.j ?? "jeu:balle").replacingOccurrences(of: "jeu:", with: ""))").frame(width: h * 0.36, height: h * 0.36)
+                .rotationEffect(.degrees(Double(b) * 70)).position(x: x - l * (impair ? 0.6 : 0.46), y: h * (impair ? 0.5 : 0.82))
+        case "brosse":
+            Art("brosse").frame(width: h * 0.5).rotationEffect(.degrees(impair ? -10 : 8)).position(x: x + l * (impair ? 0.52 : 0.46), y: h * (impair ? 0.2 : 0.62))
+        default:
+            if let main = Soins.main(e) {
+                main.resizable().couleurs().scaledToFit().frame(width: h * 0.5).rotationEffect(.degrees(impair ? 8 : -8)).position(x: x + l * (impair ? 0.16 : -0.12), y: h * 0.06)
+            }
+        }
+        // (ils montent sur les côtés : jamais sur son visage)
+        if b < 6 {
+            ForEach(s.g == "jeu" ? [1] : [0, 1, 2], id: \.self) { i in
+                Image(systemName: "heart.fill").couleurs()
+                    .font(.system(size: h * CGFloat([0.15, 0.19, 0.13][i]), weight: .bold))
+                    .foregroundStyle(Color(hex: [0xEE6E97, 0xE2507F, 0xF394B2][i]))
+                    .rotationEffect(.degrees([-14, 10, 16][i]))
+                    .position(x: x + l * CGFloat([-0.62, 0.66, -0.5][i]), y: h * (CGFloat([0.66, 0.56, 0.92][i]) - CGFloat(b) * 0.1))
+                    .opacity(b == 5 ? 0.35 : 1)
+            }
+        }
+    }
+
+    /// Ce qu'il répond, et l'amour gagné.
+    private func reponse(_ s: Local.Soin, _ taille: CGFloat, lignes: Int = 1, max: Int = 60) -> some View {
+        HStack(spacing: 5) {
+            Text(Soins.mot(s, max: max)).font(rond(taille)).foregroundStyle(Theme.encre).lineLimit(lignes).minimumScaleFactor(0.62)
+            if let n = s.gain, n > 0 {
+                HStack(spacing: 2) {
+                    Text(verbatim: "+\(n)").font(rond(taille))
+                    Image(systemName: "heart.fill").font(.system(size: taille * 0.86))
+                }
+                .foregroundStyle(Color(hex: 0xC2416F))
+                .fixedSize()
+            }
+        }
+    }
+
+    // ───────── Les gestes ─────────
+
+    private struct Bouton: Identifiable {
+        var id: String
+        var mot: String
+        /// ce qu'il en reste (les friandises)
+        var reste: Int? = nil
+        /// on peut le faire d'ici ; sinon (plus de friandises, pas de jouet), toucher ouvre sa page
+        var pret = true
+        var fait = false
+        var jouet = ""
+    }
+
+    /// Le repas du jour, tant que personne ne l'a servi ; après, les friandises. En moyen, les deux.
+    private func boutons(_ c: Etat.Compagnon) -> [Bouton] {
+        let nourri = c.repas ?? true, jouets = (c.jouets ?? []).filter { Soins.jouets.contains($0.replacingOccurrences(of: "jeu:", with: "")) }
+        // un jouet différent à chaque fois
+        let jouet = jouets.isEmpty ? "" : jouets[(Int(e.local.soin?.le ?? 0) + 1) % jouets.count]
+        let repas = Bouton(id: "repas", mot: "Nourrir", pret: !nourri && (c.croquettes ?? 0) > 0, fait: nourri)
+        let friandise = Bouton(id: "friandise", mot: "Friandise", reste: c.friandises, pret: c.friandises > 0)
+        let manger = f == .systemMedium ? (c.repas == nil ? [friandise] : [repas, friandise]) : [repas.pret ? repas : friandise]
+        return [Bouton(id: "caresse", mot: "Caresser")] + manger + [Bouton(id: "jeu", mot: "Jouer", pret: !jouet.isEmpty, jouet: jouet), Bouton(id: "brosse", mot: "Brosser")]
+    }
+
+    @ViewBuilder
+    private func icone(_ x: Bouton) -> some View {
+        switch x.id {
+        case "repas": Art("gamelle")
+        case "friandise": Art("friandises")
+        case "jeu": Art("jouet-\(x.jouet.isEmpty ? "balle" : x.jouet.replacingOccurrences(of: "jeu:", with: ""))")
+        case "brosse": Art("brosse")
+        default: if let main = Soins.main(e) { main.resizable().couleurs().scaledToFit() } else { Art("geste-coeur") }
+        }
+    }
+
+    private func teinte(_ id: String) -> Color {
+        switch id {
+        case "repas": return Color(hex: 0xFFE9E4)
+        case "friandise": return Color(hex: 0xFFF3DC)
+        case "jeu": return Color(hex: 0xEEE8FB)
+        case "brosse": return Color(hex: 0xE6F0FD)
+        default: return Color(hex: 0xFDE8EF)
+        }
+    }
+
+    @ViewBuilder
+    private func touche<V: View>(_ x: Bouton, _ dessin: V) -> some View {
+        if x.pret {
+            Button(intent: SoignerCompagnon(x.id, jouet: x.jouet)) { dessin }.buttonStyle(.plain).accessibilityLabel(x.mot)
+        } else if f == .systemMedium {
+            Link(destination: Partage.lien("compagnon")) { dessin }.accessibilityLabel(x.mot)
+        } else {
+            dessin.accessibilityLabel(x.mot)
+        }
+    }
+
+    /// La pastille d'un bouton : ce qu'il en reste, « + » s'il faut en racheter, ou c'est fait.
+    @ViewBuilder
+    private func pastille(_ x: Bouton) -> some View {
+        if x.fait {
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white, Color(hex: 0x58A67B))
+        } else if !x.pret {
+            Image(systemName: "plus.circle.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white, Color(hex: 0x6D4AD6))
+        } else if let n = x.reste {
+            Text(verbatim: n > 99 ? "99" : "\(n)").font(rond(9.5, .heavy)).foregroundStyle(.white).contentTransition(.numericText()).invalidatableContent()
+                .padding(.horizontal, 3).frame(minWidth: 15, minHeight: 15)
+                .socle(Capsule(), Color(hex: 0x6D4AD6))
+        }
+    }
+
+    // ───────── Les deux tailles ─────────
+
+    /// Le moyen : lui à gauche, sa vie à droite (ou ce qu'il répond), et les cinq gestes sur toute la largeur.
     private func moyen(_ c: Etat.Compagnon) -> some View {
         let s = etape(c.a)
-        return HStack(alignment: .bottom, spacing: 14) {
-            animal(c).frame(width: 126)
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    Text(c.n).font(rond(21, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
-                    Spacer(minLength: 0)
-                    amour(c, 16)
-                }
-                // sa vie, de bébé à adulte
+        return VStack(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 12) {
+                animal(c).frame(width: 104)
                 VStack(alignment: .leading, spacing: 5) {
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color(hex: 0xE9E0FF))
-                            Capsule().fill(Color(hex: 0xE77BA0)).frame(width: max(10, g.size.width * min(1, s.part)))
-                        }
+                    HStack(spacing: 6) {
+                        Text(c.n).font(rond(19, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                        Spacer(minLength: 0)
+                        amour(c, 15)
                     }
-                    .frame(height: 10)
-                    avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                    if let s = soin {
+                        reponse(s, 14, lignes: 2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
+                    } else {
+                        VStack(alignment: .leading, spacing: 5) {
+                            GeometryReader { g in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color(hex: 0xE9E0FF))
+                                    Capsule().fill(Color(hex: 0xE77BA0)).frame(width: max(9, g.size.width * min(1, s.part)))
+                                }
+                            }
+                            .frame(height: 9)
+                            avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxHeight: .infinity, alignment: .center)
+                        .transition(.opacity)
+                    }
                 }
-                Spacer(minLength: 0)
-                if c.friandises > 0 {
-                    friandise(c, court: false)
-                } else {
-                    Text("Plus de friandises : passe à la boutique").font(rond(11, .semibold)).foregroundStyle(Theme.brume).lineLimit(2)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .socle(RoundedRectangle(cornerRadius: 18, style: .continuous), .white.opacity(0.92), ombre: .black.opacity(0.1), flou: 5, y: 2)
+            }
+            HStack(spacing: 7) {
+                ForEach(boutons(c)) { x in
+                    touche(x, VStack(spacing: 1) {
+                        icone(x).frame(width: 27, height: 25).overlay(alignment: .topTrailing) { pastille(x).fixedSize().offset(x: 9, y: -4) }
+                        Text(x.mot).font(rond(10.5, .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.65)
+                    }
+                    .opacity(x.fait ? 0.55 : 1)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 45)
+                    .socle(RoundedRectangle(cornerRadius: 15, style: .continuous), soin?.g == x.id ? .white : .white.opacity(0.9), ombre: Theme.violetFonce.opacity(0.16), flou: 3, y: 2))
                 }
             }
-            .padding(11)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .socle(RoundedRectangle(cornerRadius: 19, style: .continuous), .white.opacity(0.92), ombre: .black.opacity(0.1), flou: 5, y: 2)
         }
     }
 
+    /// Le petit : son nom (ou ce qu'il répond), lui, et quatre gestes sous le pouce.
     private func petit(_ c: Etat.Compagnon) -> some View {
-        VStack(spacing: 5) {
-            HStack(spacing: 6) {
-                Text(c.n).font(rond(13, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
-                amour(c, 11.5)
+        VStack(spacing: 4) {
+            Group {
+                if let s = soin {
+                    reponse(s, 12.5, max: 22).transition(.scale(scale: 0.8).combined(with: .opacity))
+                } else {
+                    HStack(spacing: 6) {
+                        Text(c.n).font(rond(13, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                        amour(c, 11.5)
+                    }
+                    .transition(.opacity)
+                }
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .socle(Capsule(), .white.opacity(0.92), ombre: .black.opacity(0.08), flou: 3, y: 1)
+            .frame(height: 24)
+            .socle(Capsule(), .white.opacity(0.94), ombre: .black.opacity(0.08), flou: 3, y: 1)
+            .padding(.horizontal, -7)
+            .padding(.top, -4)
             animal(c)
-            if c.friandises > 0 {
-                friandise(c, court: true)
-            } else {
-                Text("Plus de friandises").font(rond(10.5)).foregroundStyle(Theme.encre).lineLimit(1)
-                    .padding(.horizontal, 9).padding(.vertical, 4)
-                    .socle(Capsule(), .white.opacity(0.92))
+            HStack(spacing: 4) {
+                ForEach(boutons(c)) { x in
+                    touche(x, icone(x).frame(width: 23, height: 23)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 35)
+                        .socle(Circle(), teinte(x.id), ombre: Theme.violetFonce.opacity(0.2), flou: 3, y: 2)
+                        .overlay { Circle().strokeBorder(.white.opacity(soin?.g == x.id ? 1 : 0.85), lineWidth: soin?.g == x.id ? 2.5 : 1.5) }
+                        .overlay(alignment: .topTrailing) { pastille(x).fixedSize().offset(x: 2, y: -3) }
+                        .contentShape(Rectangle()))
+                }
             }
+            .padding(.horizontal, -7)
+            .padding(.bottom, -5)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

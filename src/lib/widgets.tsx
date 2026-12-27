@@ -200,6 +200,16 @@ async function photographierProches(famille: string, membres: Member[], moi: str
   }
 }
 
+/** Ma main, pour caresser le compagnon dans son widget (Elisa, 27 déc.) : la couleur de mon personnage, comme sur sa page. */
+async function donnerMaMain(famille: string, membres: Member[], moi: string): Promise<void> {
+  const avatar = membres.find((m) => m.id === moi)?.avatar
+  if (!pont || !avatar || lire('ma-main') === avatar) return
+  const png = await (await import('./mainCaresse')).mainDe(avatar)
+  if (!png.startsWith('data:')) return
+  await pont.personnages({ images: { 'ma-main': png }, garder: aGarder(famille, membres, moi) })
+  ecrire('ma-main', avatar)
+}
+
 /** Ce que l'iPhone garde : le buste (pastilles) et le personnage en pied (« Notre maison ») de chacun, leurs poses, et ceux
  *  de mes autres maisons. */
 function aGarder(famille: string, membres: Member[], moi: string): string[] {
@@ -215,7 +225,7 @@ function aGarder(famille: string, membres: Member[], moi: string): string[] {
     // (les poses d'avant restent le temps que toutes les scènes soient là : le widget n'est jamais sans personne)
     gestes = scenes.every((p) => faites.includes(`"${cleDePose(p)}"`)) ? scenes : [...scenes, ...gestes]
   }
-  return [...membres.flatMap((m) => [m.id, `pied-${m.id}`]), ...gestes.map(cleDePose), ...imagesDesAutres(listes, famille)]
+  return ['ma-main', ...membres.flatMap((m) => [m.id, `pied-${m.id}`]), ...gestes.map(cleDePose), ...imagesDesAutres(listes, famille)]
 }
 
 /** L'appli installée montre les scènes, chacune à son tour ; sinon, une pose par geste (une coque d'avant). */
@@ -283,6 +293,7 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
         if (!(await brancher(api, s.family.id, s.me.id))) return
         await donnerFuseau(api, s.family.id, s.me.id)
         await photographierProches(s.family.id, s.members, s.me.id)
+        await donnerMaMain(s.family.id, s.members, s.me.id)
         // les gestes, un peu plus tard : ils sont plus longs à dessiner, et l'ouverture de l'appli passe d'abord
         window.clearTimeout(plusTard)
         plusTard = window.setTimeout(() => void dessinerPlusTard(), 6000)
