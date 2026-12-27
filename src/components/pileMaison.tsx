@@ -1,7 +1,8 @@
 // La pile du moment, juste sous la maison (maquette d'Elisa, 15 déc. : « édition immersive ») : l'agenda, les tâches et
 // le repas dans une seule carte, un onglet chacun, dans cet ordre (Elisa, 15 déc. au soir). Elle réunit « Ton quotidien » et « Ce soir, on mange quoi ? » : on
 // coche une tâche, on règle les convives ou on ouvre un rendez-vous sans quitter la Maison.
-import { CalendarDays, Check, ChevronRight, CircleCheck, ListChecks, Plus, Utensils } from 'lucide-react'
+import { MochiLa } from './mochiVide'
+import { CalendarDays, Check, ChevronRight, ListChecks, Plus, Utensils } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Go } from '../App'
 import { assignes, tachePourMoi } from '../lib/ajoutTache'
@@ -216,7 +217,7 @@ function VueTaches({ taches, maintenant, onTaches }: { taches: ListItem[]; maint
   if (!lignes.length)
     return (
       <div ref={racine} className="flow-root"><div data-glisse="rien" className="flex items-center gap-3 py-1">
-        <span className="coche-faite grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-vert-doux text-vert-fonce" aria-hidden="true"><CircleCheck size={24} strokeWidth={2.2} /></span>
+        <MochiLa pose="fait" taille={62} />
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-extrabold">Tout est fait</span>
           <span className="block text-note text-brume">Rien à faire pour l’instant</span>

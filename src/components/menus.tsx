@@ -3,6 +3,7 @@
 // déplace vers un autre repas (« Déplacer », ou un appui long et un glissé : deplacerRepas.tsx). « Composer ma
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
+import { MochiVide } from './mochiVide'
 import { Baby, ArrowRight, BookOpen, Trash2, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, Refrigerator, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Users, Wheat, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -879,6 +880,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           </div>
         </div>
       )}
+      {/* une semaine sans aucun plat : Mochi, en toque (Elisa, 27 déc. : « ça fait triste… vérifie ailleurs aussi ») */}
+      {semaine.charge && !menus.length && (jours[6] < aujourdHui
+        ? <MochiVide key="passee" petit pose="dort" texte="Rien au menu cette semaine-là." />
+        : <MochiVide key="libre" petit pose="chef" titre="On mange quoi ?" texte="Touche « Composer » : je te propose des idées pour la semaine." />)}
       {menus.length > 0 && <p data-glisse="astuce" className="mt-4 px-2 text-center text-mini leading-snug text-brume">💡 Reste appuyé sur un plat pour le glisser vers un autre repas.</p>}
 
       {/* le plat soulevé suit le doigt, et la petite semaine où le lâcher */}

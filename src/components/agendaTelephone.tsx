@@ -1,5 +1,6 @@
 // « Synchroniser mon agenda » (Elisa, 17 déc.) : choisir les calendriers de l'iPhone à suivre, et les relire à chaque
 // ouverture de l'appli (lib/agendaTelephone.ts). Dans l'accueil d'une maison et dans Famille › Réglages.
+import { MochiVide } from './mochiVide'
 import { CalendarSync, Check } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { agendaPossible, arreterSync, lireSync, mesCalendriers, synchroniser, type Calendrier } from '../lib/agendaTelephone'
@@ -121,7 +122,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
               </div>
             </section>
           ))}
-          {etat === 'choix' && !liste.length && <p className="py-6 text-center text-sous text-brume">Aucun calendrier sur cet iPhone.</p>}
+          {etat === 'choix' && !liste.length && <MochiVide petit pose="ici" texte="Aucun calendrier sur cet iPhone." />}
           {etat !== 'lecture' && (
             <p className="mt-4 flex gap-2.5 px-1 text-note leading-snug text-brume">
               <CalendarSync size={17} strokeWidth={2.3} className="mt-px shrink-0" aria-hidden="true" />

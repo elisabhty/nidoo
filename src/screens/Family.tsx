@@ -1,3 +1,4 @@
+import { MochiVide } from '../components/mochiVide'
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
 import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/allergies'
@@ -329,7 +330,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
                 </div>
               ))}
             </div>
-          ) : <p role="status" className="groupe px-4 py-3 text-sous text-brume">Aucun proche ne correspond à cette recherche.</p>}
+          ) : <MochiVide className="groupe" petit pose="cherche" texte="Aucun proche ne correspond à cette recherche." />}
         </section>
 
         </div>}

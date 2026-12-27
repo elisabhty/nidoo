@@ -1,5 +1,6 @@
 // La langue de NIDOO (Elisa, 27 déc. : « langue possible de changer onboarding ou dans réglage ») : chaque langue écrite
 // dans ses propres mots, celle du téléphone reconnue toute seule. Le choix ne vaut que pour ce téléphone.
+import { MochiVide } from './mochiVide'
 import { Check, Globe } from 'lucide-react'
 import { useState } from 'react'
 import { changerLangue, langue, langueChoisie, langueDuTelephone, LANGUES, tr, type Langue } from '../langues/parole'
@@ -69,7 +70,7 @@ export function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir:
           </button>
         ))}
       </div>
-      {!l.length && <p className="py-6 text-center text-sous text-brume">Ce pays n’est pas dans la liste. Choisis le plus proche.</p>}
+      {!l.length && <MochiVide petit pose="cherche" texte="Ce pays n’est pas dans la liste. Choisis le plus proche." />}
     </Sheet>
   )
 }

@@ -1,5 +1,6 @@
 // « Budget » (Elisa, 26 déc. : « mettre des tickets de caisse… que ça soit intelligent ») : le total du mois, ses postes, les
 // dernières dépenses. On ajoute un ticket en le photographiant (lu sur l'iPhone), ou on l'écrit. Qui voit quoi : lib/budget.ts.
+import { MochiVide } from './mochiVide'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArchiveRestore, Camera, Check, ChevronDown, ChevronRight, FileDown, FileText, Lock, Minus, MoreHorizontal, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
@@ -296,7 +297,7 @@ export function Budget() {
             : !filtre && depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setToutes({ p: null, mois: budget && !tout ? mois : undefined, ecrire: true }) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80 text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.16)]"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>}
         </div>
         <div className="budget-carte overflow-hidden">
-          {!passees.length && <p className="budget-dit px-4 py-5 text-center">Rien de noté{tout ? ' pour l’instant' : mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</p>}
+          {!passees.length && <MochiVide petit pose="note" texte={<>Rien de noté{tout ? ' pour l’instant' : mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</>} />}
           {lignes.map((d) => ligne(d))}
           {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes({ p: budget && !tout ? duMoisAuMois(mois) : null, poste: filtre, mois: budget && !tout ? mois : undefined }))} className="budget-ligne presse-ligne flex min-h-[52px] w-full items-center justify-center gap-1 text-sous font-bold text-teinte-fonce">Tout voir · {passees.length} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" /></button>}
         </div>

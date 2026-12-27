@@ -1,3 +1,4 @@
+import { MochiVide } from '../components/mochiVide'
 import { initialesJours, langue, locale } from '../langues/parole'
 import { familial } from '../lib/accesAgenda'
 import { elideDe } from '../lib/elision'
@@ -11,7 +12,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { allergieArticle, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CookingPot, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingBasket, ShoppingCart, Sparkles, Timer, Trash2, Users, Wallet, X, UsersRound } from 'lucide-react'
+import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CookingPot, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingBasket, ShoppingCart, Timer, Trash2, Users, Wallet, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, articlesEcrits, AUTRES, cle, completer, comprendre, corrigerArticle, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeAchat, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -129,7 +130,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
   const today = todayKey()
   const jours = sansPasseVide ? tous.filter(({ day, list }) => list.length > 0 || todayKey(day) >= today || !!horaires?.(day).length || !!ferie(day) || !!changements?.some((c) => c.jour === todayKey(day))) : tous
   // une semaine passée où il ne s'est rien passé
-  if (!jours.length) return <p role="status" className="groupe mx-4 px-4 py-4 text-sous text-pale shadow-carte">Rien cette semaine-là</p>
+  if (!jours.length) return <MochiVide className="groupe mx-4 shadow-carte" petit pose="dort" texte="Rien cette semaine-là" />
   return (
     <div className="groupe mx-4 shadow-carte">
       {jours.map(({ day, list }, n) => {
@@ -2244,11 +2245,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       })()}
       {tache && items.length > 0 && choisies.length === 0 && (categorieVue ? (
         // une catégorie vide ici : on le dit, et on revient à toutes d'un toucher
-        <div role="status" className="anim-entre mx-5 flex flex-col items-center gap-1 py-6 text-center">
-          <p className="text-note text-brume">{filtre === 'terminees' ? `Aucune tâche « ${categorieVue.nom} » terminée.` : `Rien à faire dans « ${categorieVue.nom} ».`}</p>
-          <button type="button" onClick={() => (tap(), setCategorieFiltre(null))} className="presse min-h-11 px-3 text-note font-bold text-teinte-fonce">Voir toutes les tâches</button>
-        </div>
-      ) : <p role="status" className="anim-entre mx-5 py-6 text-center text-note text-brume">{filtre === 'moi' ? 'Aucune tâche pour toi ou pour toute la maison.' : filtre === 'terminees' ? 'Les tâches cochées apparaîtront ici.' : 'Tout est fait !'}</p>)}
+        <MochiVide key={`${filtre}-${categorieVue.cle}`} className="anim-entre" pose={filtre === 'terminees' ? 'note' : 'repos'} texte={filtre === 'terminees' ? `Aucune tâche « ${categorieVue.nom} » terminée.` : `Rien à faire dans « ${categorieVue.nom} ».`}>
+          <button type="button" onClick={() => (tap(), setCategorieFiltre(null))} className="presse mt-1 min-h-11 px-3 text-sous font-bold text-teinte-fonce">Voir toutes les tâches</button>
+        </MochiVide>
+      ) : filtre === 'moi' ? <MochiVide key="moi" className="anim-entre" pose="repos" titre="Rien pour toi !" texte="Aucune tâche pour toi ou pour toute la maison." />
+        : filtre === 'terminees' ? <MochiVide key="terminees" className="anim-entre" pose="note" titre="Rien de terminé pour l’instant" texte="Les tâches cochées apparaîtront ici." />
+          : <MochiVide key="fait" className="anim-entre" pose="fait" titre="Tout est fait !" texte="Plus rien à faire à la maison. Profites-en !" />)}
       {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
       {!tache &&
         rayons.map(({ r, items: dans }) => {
@@ -3136,7 +3138,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           {/* « Anniversaires » : ceux des proches qui manquent, à ajouter d'un toucher */}
           {filtreAnniv && (
             <div className="mb-6">
-              {coming.length === 0 && <p className="mx-5 mb-3 text-sous text-brume">Aucun anniversaire dans l’agenda pour l’instant.</p>}
+              {coming.length === 0 && <MochiVide pose="gateau" texte="Aucun anniversaire dans l’agenda pour l’instant." />}
               {sansAnniv.length > 0 && (
                 <div className="groupe agenda-entre mx-4 shadow-carte" style={entree(rangDuJour.size)}>
                   {sansAnniv.map((m, i) => (

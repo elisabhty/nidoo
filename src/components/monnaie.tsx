@@ -1,6 +1,7 @@
 // La monnaie de la maison (Elisa, 27 déc. : « la monnaie en fonction du pays détecté ») : trouvée toute seule, elle se change ici, par un
 // responsable, pour tout le monde. S'il y a déjà des montants, on choisit : les convertir au taux du jour (on a déménagé), ou garder leurs
 // chiffres (la monnaie trouvée était la mauvaise). La même liste sert à dire dans quelle monnaie est un ticket de vacances.
+import { MochiVide } from './mochiVide'
 import { ArrowRight, Check, Coins, RefreshCw } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { convertir, jourDuTaux, sansCentimes, taux } from '../lib/change'
@@ -33,7 +34,7 @@ function Liste({ ici, dabord, nom: titre, onChoisir }: { ici: string; dabord: st
           </button>
         ))}
       </div>
-      {!l.length && <p className="py-6 text-center text-sous text-brume">Cette monnaie n’est pas dans la liste.</p>}
+      {!l.length && <MochiVide petit pose="cherche" texte="Cette monnaie n’est pas dans la liste." />}
     </>
   )
 }

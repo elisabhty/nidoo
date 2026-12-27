@@ -1,3 +1,4 @@
+import { MochiVide } from './mochiVide'
 import { Lock, Share, Check, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { estPrive, nomsDe } from '../lib/deuxMaisons'
@@ -162,7 +163,7 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
       <HauteurDouce className="-mx-5 px-5 pb-1">
         <div key={etape.k} ref={haut} tabIndex={-1} className={`outline-hidden ${etape.k === 'voir' && premiere.current ? '' : 'anim-fondu'}`}>
           {etape.k === 'voir' && (!state.requests.length && !sortants.length && !carte ? (
-            <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Personne n’attend ta réponse.</p>
+            <MochiVide petit pose="coeur" texte="Personne n’attend ta réponse." />
           ) : <>
             {!places && <p className="mb-3 rounded-[14px] bg-peche-doux px-3 py-2.5 text-sous font-semibold text-peche-fonce">Toutes les places sont prises. Une place doit se libérer pour accepter une demande.</p>}
             {carte ? <>

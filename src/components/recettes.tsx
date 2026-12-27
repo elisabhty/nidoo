@@ -1,3 +1,4 @@
+import { MochiLa, MochiVide } from './mochiVide'
 import { Baby, BellRing, Bookmark, CalendarPlus, House, TriangleAlert, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X, Link2 } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -3007,8 +3008,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       ) : (
         !q.trim() && cat === 'sauvegardees' && !liste.length ? (
           <div className="anim-entre flex flex-col items-center px-6 pt-8 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-groupe bg-teinte-doux text-teinte" aria-hidden="true"><Bookmark size={30} strokeWidth={2.2} /></span>
-            <p className="mt-3 font-rond text-titre3">Aucune recette sauvegardée</p>
+            <MochiLa pose="chef" taille={156} />
+            <p className="font-rond text-titre2">Aucune recette sauvegardée</p>
             <p className="mt-1 max-w-[280px] text-sous text-brume">Touche le marque-page d’une recette pour la retrouver ici.</p>
           </div>
         ) : (
@@ -3044,9 +3045,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
             ) : liste.length ? (
               grille(liste)
             ) : (
-              <p className="mt-3 rounded-[18px] bg-carte px-4 py-6 text-center text-sous text-brume shadow-carte">
-                {filtre ? 'Aucune recette ici avec ces filtres.' : !q.trim() ? 'Aucune recette ici ne va à toute la maison.' : ecartees ? `Aucune recette pour « ${q} » ne va à toute la maison.` : `Aucune recette pour « ${q} ».`}
-              </p>
+              <MochiVide className="mt-3 rounded-[18px] bg-carte shadow-carte" pose="chef"
+                texte={filtre ? 'Aucune recette ici avec ces filtres.' : !q.trim() ? 'Aucune recette ici ne va à toute la maison.' : ecartees ? `Aucune recette pour « ${q} » ne va à toute la maison.` : `Aucune recette pour « ${q} ».`} />
             )}
             {/* une recherche : celles que les préférences de la maison écartent, à voir quand même d'un toucher */}
             {ecartees > 0 && (

@@ -16,6 +16,7 @@
 // personne choisie et ses droits de partage disent ce qu'on voit et ce qu'on change. Un enfant qui a plus tard son
 // téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
+import { MochiVide } from './mochiVide'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { enBase64 } from '../lib/documentALire'
 import { useLecteurPret } from '../lib/lecture/preparer'
@@ -928,8 +929,8 @@ function depuisQuand(iso: string | null): string {
 }
 
 function ListeDuJour({ creneaux, date, maintenant, cascade, vacances, prenom, estPret, cocher, ouvrir }: { creneaux: Creneau[]; date: Date; maintenant: Date; cascade: boolean; vacances: boolean; prenom: string; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
-  if (vacances) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas d’école : c’est les vacances.</p>
-  if (!creneaux.length) return <p className="mx-5 py-6 text-center text-sous text-brume">Pas de cours {nomJour(date)} pour {prenom}.</p>
+  if (vacances) return <MochiVide pose="fait" texte="Pas d’école : c’est les vacances." />
+  if (!creneaux.length) return <MochiVide pose="repos" texte={<>Pas de cours {nomJour(date)} pour {prenom}.</>} />
   return (
     <ol data-liste-cours="" className="mx-4 flex flex-col gap-2" aria-label={`Les cours ${elideDe(prenom)}, ${nomJour(date)}`}>
       {creneaux.map((c, i) => {

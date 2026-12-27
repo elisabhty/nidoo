@@ -1,3 +1,4 @@
+import { MochiLa, type PoseMochi } from './mochiVide'
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X, type LucideIcon } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -1009,11 +1010,11 @@ export function Row({
   )
 }
 
-export function Vide({ art, title, text, children }: { art: string; title: string; text: string; children?: ReactNode }) {
+export function Vide({ mochi, title, text, children }: { mochi: PoseMochi; title: string; text: string; children?: ReactNode }) {
   return (
     <div className="mx-4 flex flex-col items-center rounded-groupe bg-carte px-6 pb-6 pt-7 text-center shadow-carte" style={{ backgroundImage: 'radial-gradient(ellipse 75% 55% at 50% 22%, #f1ebff, transparent)' }}>
-      <span className="vide-art block"><Art name={art} size={104} /></span>
-      <p className="mt-4 font-rond text-titre2">{title}</p>
+      <MochiLa pose={mochi} />
+      <p className="font-rond text-titre2">{title}</p>
       <p className="mt-1.5 text-sous text-brume">{text}</p>
       {children && <div className="mt-5 w-full max-w-[280px]">{children}</div>}
     </div>

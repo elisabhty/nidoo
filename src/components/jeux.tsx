@@ -1,3 +1,4 @@
+import { MochiVide } from './mochiVide'
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { elideDe, elideQue, placePrenom } from '../lib/elision'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
@@ -158,7 +159,7 @@ function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]
           <div className="border-t border-trait">
             {parties.length > 0
               ? suite.visible.map(ligne)
-              : <p role="status" className="px-5 py-8 text-center text-note text-brume">{FILTRES_PARTIES.find((f) => f.id === filtre)?.vide}</p>}
+              : <MochiVide key={filtre} petit pose={filtre === 'attente' ? 'attend' : 'biscuit'} texte={FILTRES_PARTIES.find((f) => f.id === filtre)?.vide} />}
           </div>
           {suite.reste > 0 && (
             <div className="border-t border-trait px-3 py-2">

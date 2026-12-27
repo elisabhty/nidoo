@@ -1,5 +1,6 @@
 // « Consulter l'historique des accès » (Elisa, 25 déc. au soir) : quand la fiche a été ouverte et relue, et ce qu'on a changé,
 // jour par jour. Rien du contenu de la fiche.
+import { MochiVide } from './mochiVide'
 import { Clock, Eye, KeyRound, Link2, Pause, Pencil, Play, Plus, ShieldAlert, type LucideProps } from 'lucide-react'
 import { useEffect, useState, type ComponentType } from 'react'
 import { MOTS_JOURNAL, type Evenement, type LigneJournal } from '../lib/journalPartage'
@@ -37,7 +38,7 @@ export function HistoriqueSheet({ p, onClose }: { p: Partage; onClose: () => voi
           </ul>
         </section>
       ))}
-      {l && <p className="px-1 pb-2 text-center text-note leading-snug text-brume" style={{ textWrap: 'balance' }}>{l.length ? 'Cet historique s’efface avec le partage.' : 'Rien pour l’instant.'}</p>}
+      {l && (l.length ? <p className="px-1 pb-2 text-center text-note leading-snug text-brume" style={{ textWrap: 'balance' }}>Cet historique s’efface avec le partage.</p> : <MochiVide petit pose="attend" texte="Rien pour l’instant." />)}
     </Sheet>
   )
 }

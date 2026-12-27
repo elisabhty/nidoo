@@ -1,4 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
+import { MochiLa } from '../components/mochiVide'
 import { locale } from '../langues/parole'
 import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smartphone, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { elideDe } from '../lib/elision'
@@ -579,14 +580,15 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
           {visibles.length === 0 &&
             (entrees.length === 0 && !q && filtre === 'tout' ? (
               <div className="flex flex-col items-center px-8 pb-6 pt-8 text-center">
-                <Art name="picto-bulle" size={72} className="anim-flotte" />
-                <p className="mt-3 font-rond text-titre3">À toi de lancer le fil</p>
+                <MochiLa pose="photo" />
+                <p className="font-rond text-titre2">À toi de lancer le fil</p>
                 <p className="mt-1 max-w-[290px] text-sous text-brume">Une photo, une nouvelle ou une pensée à partager avec toute la maison.</p>
                 <Btn className="mt-5 max-w-[240px]" onClick={() => setCompose({})}>Créer une publication</Btn>
               </div>
             ) : (
-              <div className="px-8 py-10 text-center">
-                <h2 className="font-rond text-titre3">{chercher ? 'Aucun résultat' : 'Aucune publication ici'}</h2>
+              <div key={chercher ? 'recherche' : filtre} className="flex flex-col items-center px-8 pb-8 pt-6 text-center">
+                <MochiLa pose={chercher ? 'cherche' : 'ici'} />
+                <h2 className="font-rond text-titre2">{chercher ? 'Aucun résultat' : 'Aucune publication ici'}</h2>
                 <p className="mt-1 text-sous text-brume">{chercher ? 'Essaie un autre mot ou le prénom d’un proche.' : 'Rien dans cette catégorie pour le moment.'}</p>
                 <button type="button" onClick={chercher ? fermerRecherche : () => setFiltre('tout')} className="presse mt-3 min-h-11 text-sous font-semibold text-teinte-fonce">Revenir au fil</button>
               </div>
@@ -1843,9 +1845,9 @@ function FeuilleCommentaires({ post, ecrire, repondre, onPhoto, onClose }: { pos
         </div>
       )}
       {liste.length === 0 ? (
-        <div className="mt-4 px-6 py-8 text-center">
-          <Art name="picto-bulle" size={56} className="mx-auto" />
-          <p className="mt-2 font-rond text-titre3">Pas encore de commentaire</p>
+        <div className="mt-2 flex flex-col items-center px-6 py-6 text-center">
+          <MochiLa pose="chut" taille={118} />
+          <p className="font-rond text-titre3">Pas encore de commentaire</p>
           <p className="mt-1 text-sous text-brume">Écris le premier : toute la famille le verra.</p>
         </div>
       ) : (

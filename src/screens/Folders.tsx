@@ -1,3 +1,4 @@
+import { MochiLa, MochiVide } from '../components/mochiVide'
 import { ActionModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
 import { ProgressiveList } from '../components/listNavigation'
@@ -18,7 +19,7 @@ import { ChoixAcces } from '../components/choixAcces'
 import { accesEnvoye, peutQuitterAlbum, quiVoitAlbum, useAlbumsPrives } from '../lib/accesAlbums'
 import type { Acces } from '../lib/accesTaches'
 import { DessinSurPapier } from '../components/dessinPapier'
-import { Art, Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
+import { Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
 import { contentLine, DESCRIPTION_MAX, descriptionPropre, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { abandonner, caseDe, rangDe, reessayer, useEnvoisAlbum, type EtatEnvoi } from '../lib/envoisAlbum'
 import { changerCouverture, modifierAlbum, retirerAlbum, useAlbumsDecrits } from '../lib/gererAlbum'
@@ -69,7 +70,7 @@ export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; 
         tete={<p className="ciel-phrase">Rassemble tes plus beaux souvenirs en photos, vidéos, dessins et petits mots. {prives ? 'Garde-les pour toi ou partage-les avec tes proches.' : 'Partage-les avec tes proches.'}</p>}
       >
         {total === 0 ? (
-          <Vide art="picto-photo" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
+          <Vide mochi="photo" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
             <Btn onClick={() => setCreating(true)}>Créer un album</Btn>
           </Vide>
         ) : (
@@ -77,7 +78,7 @@ export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; 
             <SearchField value={query} onChange={setQuery} placeholder="Rechercher un album" label="Rechercher un album" />
             <div className="mx-5 mb-4 flex items-center justify-between"><h2 className="font-rond text-titre2">{query ? 'Résultats' : 'Tous les albums'}</h2><span key={roots.length} className="chiffre-monte inline-block text-note text-brume">{roots.length} album{roots.length > 1 ? 's' : ''}</span></div>
             {roots.length === 0 ? (
-              <p className="anim-fondu px-8 py-10 text-center text-sous text-brume">Aucun album ne correspond à « {query.trim()} ».</p>
+              <MochiVide className="anim-fondu" pose="cherche" texte={<>Aucun album ne correspond à « {query.trim()} ».</>} />
             ) : (
               // en cherchant, les albums qui restent ne bougent pas ; ceux qui reviennent arrivent en glissant
               <ProgressiveList items={roots} size={6}>{(pageRoots) => <div className="cascade space-y-3 px-4">
@@ -512,8 +513,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
             {preparing && <p role="status" className="mx-4 mt-3 rounded-[14px] bg-teinte-doux p-3 text-sous text-teinte-fonce">Préparation de l’image…</p>}
 
             {!hasResults && (q || filter !== 'photos') && <div data-glisse="album-vide" className="px-5 py-7 text-center">
-              <Art name={filter === 'notes' ? 'picto-missions' : 'picto-photo'} size={64} className="mx-auto" />
-              <h2 className="mt-3 font-rond text-titre2">{q ? 'Aucun résultat' : filter === 'notes' ? 'Ta première note' : filter === 'audio' ? 'Une histoire à écouter' : filter === 'video' ? 'Un moment à regarder' : filter === 'photos' ? 'Vos photos auront leur place ici' : 'Des moments à garder précieusement'}</h2>
+              <MochiLa pose={q ? 'cherche' : filter === 'notes' ? 'note' : filter === 'audio' ? 'chut' : 'photo'} taille={132} />
+              <h2 className="font-rond text-titre2">{q ? 'Aucun résultat' : filter === 'notes' ? 'Ta première note' : filter === 'audio' ? 'Une histoire à écouter' : filter === 'video' ? 'Un moment à regarder' : filter === 'photos' ? 'Vos photos auront leur place ici' : 'Des moments à garder précieusement'}</h2>
               {/* les mots d'Elisa (21 déc.) ; « cette journée » quand l'album est celui d'un événement d'un jour */}
               <p className="mx-auto mt-2 max-w-[310px] text-sous text-brume">{q ? 'Essaie un autre mot ou retrouve tout le contenu de l’album.' : `Ajoute des photos ou des vidéos depuis ton téléphone ou le fil de la maison. Tu peux aussi écrire un petit mot ou faire un dessin pour immortaliser ${(() => { const ev = folder.event_id ? state.events.find((e) => e.id === folder.event_id) : undefined; return ev && !joursEnPlus(ev) ? 'cette journée' : 'ces moments' })()}.`}</p>
               {q ? <button onClick={() => { setQuery(''); setFilter('tout') }} className="presse mt-4 min-h-11 text-sous font-semibold text-teinte-fonce">Effacer la recherche</button> : <Btn className="mt-5" onClick={addCurrent}>{filter === 'photos' ? 'Ajouter des photos' : filter === 'notes' ? 'Écrire une note' : filter === 'video' ? 'Ajouter une vidéo' : <><Plus size={19} strokeWidth={2.6} aria-hidden="true" /> Ajouter un premier souvenir</>}</Btn>}

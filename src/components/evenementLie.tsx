@@ -1,3 +1,4 @@
+import { MochiVide } from './mochiVide'
 import { CalendarDays, Check, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { titreCalendrier } from '../lib/calendrier'
@@ -82,8 +83,8 @@ export function ChoixEvenement({ folder, onClose }: { folder: Folder; onClose: (
   return (
     <Sheet title="Quel événement ?" onClose={onClose}>
       {total > 8 && <div className="-mx-4 mb-1"><SearchField value={cherche} onChange={setCherche} placeholder="Rechercher un événement" label="Rechercher un événement" /></div>}
-      {!total && <p className="px-3 py-8 text-center text-sous text-brume">Aucun événement dans l’agenda pour l’instant. Ajoute-le d’abord, puis reviens ici.</p>}
-      {!!total && !groupes.length && <p className="px-3 py-8 text-center text-sous text-brume">Aucun événement ne correspond à « {cherche.trim()} ».</p>}
+      {!total && <MochiVide petit pose="idee" texte="Aucun événement dans l’agenda pour l’instant. Ajoute-le d’abord, puis reviens ici." />}
+      {!!total && !groupes.length && <MochiVide petit pose="cherche" texte={<>Aucun événement ne correspond à « {cherche.trim()} ».</>} />}
       {groupes.map(([nom, l]) => (
         <section key={nom} className="mb-5">
           <h3 className="mb-1.5 px-1 text-note font-bold text-brume">{nom}</h3>

@@ -1,5 +1,6 @@
 // « Partager la fiche de Noé » (Elisa, 25 déc.) : la confier à quelqu'un qui n'est pas sur Nidoo, avec ou sans planning de
 // garde. À qui, quoi, combien de temps ; puis le lien d'un côté, le code de l'autre. Et la liste des accès encore ouverts.
+import { MochiVide } from './mochiVide'
 import { Baby, CalendarDays, Check, ChevronRight, Clock, Eye, Heart, KeyRound, Link2, Lock, Pause, MoreHorizontal, Plus, RefreshCw, School, Send, UserRound, Users } from 'lucide-react'
 import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { cleContact, type FicheAllergies, peutGererAllergies } from '../lib/allergies'
@@ -419,7 +420,7 @@ export function EspacePartages({ membre, depart, onClose, onFiche }: { membre: M
       ))}
       {actifs.length > 0 && <><h3 className="mb-2 mt-1 px-1 font-rond text-titre3">En cours</h3><div className="groupe shadow-carte">{actifs.map((p, i) => ligne(p, i, actifs.length))}</div></>}
       {finis.length > 0 && <><h3 className="mb-2 mt-6 px-1 font-rond text-titre3">Anciens partages</h3><div className="groupe shadow-carte">{finis.map((p, i) => ligne(p, i, finis.length))}</div><p className="mt-2 px-1 text-note leading-snug text-brume">Ils disparaissent d’ici au bout de 30 jours.</p></>}
-      {liste && !liste.length && <p className="groupe px-4 py-5 text-center text-sous text-brume shadow-carte">La fiche n’est partagée avec personne en ce moment.</p>}
+      {liste && !liste.length && <MochiVide className="groupe shadow-carte" petit pose="lettre" texte="La fiche n’est partagée avec personne en ce moment." />}
       {forme && <PartageSheet key={forme.p?.id ?? 'neuf'} membre={membre} partage={forme.p} prolonger={forme.prolonger} onClose={() => setForme(null)} onChange={relire} />}
       {voir && lectureDuPartage(voir) && <ApercuSheet titre={`Ce que voit ${voir.nom}`} l={lectureDuPartage(voir)!} onClose={() => setVoir(null)} />}
       {histoire && <HistoriqueSheet p={histoire} onClose={() => setHistoire(null)} />}

@@ -1,4 +1,5 @@
-import { ChevronDown, Plus, Sparkles } from 'lucide-react'
+import { MochiLa } from './mochiVide'
+import { ChevronDown, Plus } from 'lucide-react'
 import { Btn } from './ui'
 import { UneLigne } from './uneLigne'
 
@@ -53,8 +54,8 @@ export function CarteListeFinie({ titre, description, ajout }: {
 }) {
   return (
     <div className="anim-entre mt-3 flex flex-col items-center rounded-groupe border-[1.5px] border-dashed border-[#D8CDF5] bg-carte/70 px-5 py-5 text-center">
-      <span className="grid size-10 place-items-center rounded-full bg-teinte-doux text-teinte" aria-hidden="true"><Sparkles size={20} strokeWidth={2.2} /></span>
-      <p className="mt-2.5 text-sous font-bold wrap-anywhere">{titre}</p>
+      <MochiLa pose="fait" taille={112} />
+      <p className="font-rond text-titre3 wrap-anywhere">{titre}</p>
       <p className="mt-1 max-w-[32ch] text-balance text-note text-brume">{description}</p>
       {ajout && <div className="mt-3.5 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={ajout.ouvrir} className="presse flex min-h-10 items-center gap-1.5 rounded-full bg-teinte px-4 text-note font-bold text-white">
