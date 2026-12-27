@@ -29,13 +29,13 @@ test('Dessine et devine : le bandeau dit ce que je peux faire', () => {
   assert.equal(T.bandeauMoitie({ reunies: true, aDessiner: true, joue: true, autre: 'Papa' }), 'Vos deux moitiés sont réunies')
   assert.equal(T.bandeauBataille(true, 'Olivier'), 'Tire sur la flotte d’Olivier')
 })
-test('On porte ! : la consigne suit la marche, avec les deux façons d’avancer', () => {
+test('On porte ! : la consigne suit la marche', () => {
   const g = (a, b, bloque = false) => ({ ...P.nouvellePartie(), a: { x: a, v: 0, bloque }, b: { x: b + P.LONG, v: 0, bloque: false } })
   assert.equal(P.allureDe(g(0, 0), 'a', 'va'), 'va'); assert.equal(P.allureDe(g(20, 0), 'a', 'va'), 'vite'); assert.equal(P.allureDe(g(20, 0), 'b', 'va'), 'retard'); assert.equal(P.allureDe(g(0, 0, true), 'a', 'va'), 'bloque')
   // elle ne clignote pas à la limite : sortie à 14, retour à 7
   assert.equal(P.allureDe(g(10, 0), 'a', 'vite'), 'vite'); assert.equal(P.allureDe(g(10, 0), 'a', 'va'), 'va'); assert.equal(P.allureDe(g(6, 0), 'a', 'vite'), 'va')
-  assert.equal(P.consigneMarche('vite', true, 'maintenir', 'Mochi'), 'Relâche pour attendre Mochi'); assert.equal(P.consigneMarche('va', false, 'maintenir', 'Mochi'), 'Maintiens pour avancer')
-  assert.equal(P.consigneMarche('vite', true, 'toucher', 'Mochi'), 'Touche pour attendre Mochi'); assert.equal(P.consigneMarche('retard', false, 'maintenir', ''), 'Rattrape')
+  assert.equal(P.consigneMarche('vite', true, 'Mochi'), 'Relâche pour attendre Mochi'); assert.equal(P.consigneMarche('va', false, 'Mochi'), 'Maintiens pour avancer')
+  assert.equal(P.consigneMarche('retard', false, ''), 'Rattrape'); assert.equal(P.consigneMarche('vite', false, 'Mochi'), 'Attends Mochi…')
 })
 test('en solo, un résultat n’est jamais celui de « la famille » ; les votes disent ce qui se dévoile', () => {
   const s = readFileSync(new URL('../src/components/jeuxDirect.tsx', import.meta.url), 'utf8')

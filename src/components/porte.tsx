@@ -5,28 +5,27 @@
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { placePrenom } from '../lib/elision'
-import { ArrowRight, Check, ChevronDown, Hand, Lightbulb, Lock, OctagonAlert, Pointer, RotateCcw, Smartphone, Star, Timer, TriangleAlert, Trophy, UsersRound, X } from 'lucide-react'
+import { ArrowRight, Check, Hand, Lightbulb, Lock, OctagonAlert, Pointer, RotateCcw, Smartphone, Star, Timer, TriangleAlert, Trophy, UsersRound, X } from 'lucide-react'
 import { CORPS } from '../lib/corps'
 import { select, success, tap, warn } from '../lib/haptic'
 import { lookOf, type Look } from '../lib/look'
 import { MAINS } from '../lib/mains'
 import { persoOf } from '../lib/persos'
 import {
-  allureDe, animalLa, consigneMarche, E_MAX, E_OK, ecart, enSecondes, etoileSuivante, etoiles, LONG, motsDeFin, NIVEAUX, nouveauRobot, nouvellePartie, pas, robot, Seance, sol,
-  type Allure, type Commande, type Etape, type Niveau, type Partie, type Robot, type Suite, type Zone,
+  allureDe, animalLa, consigneMarche, E_MAX, E_OK, ecart, enSecondes, etoileSuivante, etoiles, LONG, motsDeFin, NIVEAUX, nouveauRobot, nouvellePartie, pas, robot, sArreter, Seance, sol,
+  type Allure, type Etape, type Niveau, type Partie, type Robot, type Suite, type Zone,
 } from '../lib/porte'
 import { jouer, precharger, type Son } from '../lib/sons'
 import { EN_LIGNE, useHome } from '../lib/store'
 import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
-import { Avatar, Btn, Confettis, Page, Segments } from './ui'
+import { Avatar, Btn, Confettis, Page } from './ui'
 import { Serie, SeriePetite } from './serie'
 import { duelGarde, garderDuel } from '../lib/repriseJeu'
 import { garderSerie, serieGardee } from '../lib/series'
 import { Rangee } from './rangee'
 import { CompteurEtoiles } from './stars'
-import { enVue } from './demo'
 import { Repli } from './gestes'
 
 // ───────── Les records : sur le compte (la base), avec une copie sur l'appareil ─────────
@@ -60,22 +59,6 @@ function noterRecord(membre: string, i: number, e: number, t: number) {
   if (mieux(neuf, r[i])) r[i] = neuf
   ecrireRecords(membre, r)
   return r
-}
-/** Garder le doigt posé, ou un toucher pour partir et un autre pour s'arrêter : le choix reste sur ce téléphone. */
-const CLE_COMMANDE = 'nidoo.porte.commande'
-function lireCommande(): Commande {
-  try {
-    return localStorage.getItem(CLE_COMMANDE) === 'toucher' ? 'toucher' : 'maintenir'
-  } catch {
-    return 'maintenir'
-  }
-}
-function garderCommande(c: Commande) {
-  try {
-    localStorage.setItem(CLE_COMMANDE, c)
-  } catch {
-    /* tant pis : le choix vaut pour cette fois */
-  }
 }
 /** Le meilleur des deux, niveau par niveau. */
 function fusion(x: Records, y: Records): Records {
@@ -247,7 +230,6 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
   // ───── l'état du jeu, hors de React (60 images par seconde) ─────
   const g = useRef<Partie>(nouvellePartie())
   const appui = useRef({ a: false, b: false })
-  const [commande] = useState(lireCommande)
   /** où en est chacun par rapport à l'autre : la consigne au-dessus de son bouton en vient */
   const allures = useRef<{ a: Allure; b: Allure }>({ a: 'va', b: 'va' })
   const [allure, setAllure] = useState(allures.current)
@@ -401,6 +383,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
     if (!dims) return
     let raf = 0
     let avant = performance.now()
+    let fige = false
     const boucle = (ts: number) => {
       const dt = Math.min(0.05, Math.max(0, (ts - avant) / 1000))
       avant = ts
@@ -413,7 +396,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
       const p = g.current
       if (!seance.current && ph.current === 'jeu' && !p.fin) {
         if (mode.k === 'ensemble') pas(nv, p, appui.current.a, appui.current.b, dt)
-        else pas(nv, p, appui.current.a, robot(nv, p, 'b', rb.current, mode.k === 'panda'), dt)
+        else pas(nv, p, appui.current.a, robot(nv, p, 'b', rb.current, mode.k === 'panda', Math.random, appui.current.a), dt)
       }
       if (ph.current === 'jeu' && p.fin) {
         if (p.fin === 'tombe') {
@@ -434,7 +417,10 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
           finir()
         }
       }
-      dessiner(dt)
+      // fini, ou l'autre est parti : ils s'arrêtent de marcher ; une fois immobiles, plus rien à redessiner
+      const immobile = (!!p.fin || ph.current === 'parti') && sArreter(p, dt) && ph.current !== 'chute'
+      if (!immobile || !fige) dessiner(dt)
+      fige = immobile
       raf = requestAnimationFrame(boucle)
     }
     const dessiner = (dt: number) => {
@@ -545,9 +531,13 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dims, ech, base, tA, tB])
 
-  // ───── les commandes : on appuie pour avancer, on lâche pour s'arrêter ─────
+  // ───── les commandes : on appuie pour avancer, on lâche pour s'arrêter (Elisa, 27 déc. : toujours ; le réglage « Toucher »,
+  // un toucher pour partir et un autre pour s'arrêter, la faisait marcher toute seule) ─────
   const [enfonce, setEnfonce] = useState({ a: false, b: false })
+  /** le doigt posé sur chaque bouton */
+  const doigts = useRef<{ a: number | null; b: number | null }>({ a: null, b: null })
   const presser = (c: 'a' | 'b', on: boolean) => {
+    if (!on) doigts.current[c] = null
     if (appui.current[c] === on) return
     appui.current[c] = on
     setEnfonce({ ...appui.current })
@@ -577,7 +567,25 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
     window.addEventListener('keydown', bas)
     window.addEventListener('keyup', haut)
     window.addEventListener('blur', lache)
+    // un doigt levé arrête toujours, même si le bouton ne l'a pas su (deux doigts, une alerte de l'iPhone, l'appli quittée)
+    const leve = (e: PointerEvent) => {
+      for (const c of ['a', 'b'] as const) if (doigts.current[c] === e.pointerId) presser(c, false)
+    }
+    const plusUn = (e: TouchEvent) => {
+      if (!e.touches.length) for (const c of ['a', 'b'] as const) if (doigts.current[c] !== null) presser(c, false)
+    }
+    const cachee = () => { if (document.hidden) lache() }
+    window.addEventListener('pointerup', leve)
+    window.addEventListener('pointercancel', leve)
+    window.addEventListener('touchend', plusUn)
+    window.addEventListener('touchcancel', plusUn)
+    document.addEventListener('visibilitychange', cachee)
     return () => {
+      window.removeEventListener('pointerup', leve)
+      window.removeEventListener('pointercancel', leve)
+      window.removeEventListener('touchend', plusUn)
+      window.removeEventListener('touchcancel', plusUn)
+      document.removeEventListener('visibilitychange', cachee)
       window.removeEventListener('keydown', bas)
       window.removeEventListener('keyup', haut)
       window.removeEventListener('blur', lache)
@@ -588,7 +596,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
   const touche = (c: 'a' | 'b', qui: Member | null, teinte: [string, string], seul: boolean) => {
     // à deux sur ce téléphone, chacun n'a que la moitié de la largeur : « l'autre » se passe de prénom
     const attendu = !seul ? '' : c === 'a' ? (droite?.display_name ?? MOCHI) : (gauche?.display_name ?? '')
-    const consigne = consigneMarche(allure[c], enfonce[c], commande, attendu)
+    const consigne = consigneMarche(allure[c], enfonce[c], attendu)
     const arret = allure[c] === 'vite' || allure[c] === 'bloque'
     return (
       <div className="flex min-w-0 flex-1 flex-col items-center gap-2">
@@ -603,13 +611,15 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
         <button
           type="button"
           data-appui={enfonce[c] ? '1' : '0'}
-          aria-label={commande === 'maintenir' ? `${qui && !seul ? `${qui.display_name}, avancer` : 'Avancer'} : garder le doigt posé` : enfonce[c] ? 'S’arrêter' : 'Avancer'}
+          aria-label={`${qui && !seul ? `${qui.display_name}, avancer` : 'Avancer'} : garder le doigt posé`}
           aria-pressed={enfonce[c]}
           // VoiceOver et les commutateurs ne savent pas garder le doigt posé : leur toucher fait partir, puis arrête
           onClick={(e) => { if (e.detail === 0) presser(c, !appui.current[c]) }}
           onPointerDown={(e) => {
             e.preventDefault()
-            if (commande === 'toucher') return presser(c, !appui.current[c])
+            // (un second doigt sur le même bouton ne compte pas : c'est le premier qui marche)
+            if (doigts.current[c] !== null && appui.current[c]) return
+            doigts.current[c] = e.pointerId
             try {
               e.currentTarget.setPointerCapture(e.pointerId)
             } catch {
@@ -617,9 +627,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
             }
             presser(c, true)
           }}
-          onPointerUp={() => commande === 'maintenir' && presser(c, false)}
-          onPointerCancel={() => commande === 'maintenir' && presser(c, false)}
-          onLostPointerCapture={() => commande === 'maintenir' && presser(c, false)}
+          onLostPointerCapture={(e) => { if (doigts.current[c] === e.pointerId) presser(c, false) }}
           onContextMenu={(e) => e.preventDefault()}
           className="porte-touche flex h-[96px] w-full min-w-0 select-none items-center justify-center gap-3 rounded-[30px] px-4 text-left shadow-[0_10px_24px_-10px_rgba(29,26,43,0.45)]"
           style={{ background: `linear-gradient(160deg, ${teinte[0]}, ${teinte[1]})`, WebkitUserSelect: 'none', WebkitTouchCallout: 'none' } as CSSProperties}
@@ -925,15 +933,12 @@ export function PortePage({ onClose, repris = false }: { onClose: () => void; /*
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const proche = autres.find((m) => m.id === avec) ?? null
-  const [commande, setCommande] = useState(lireCommande)
   // le niveau proposé par le bouton : le premier pas encore réussi, sinon le dernier
   const proposition = Math.max(0, NIVEAUX.findIndex((_, i) => !records[i]) === -1 ? NIVEAUX.length - 1 : NIVEAUX.findIndex((_, i) => !records[i]))
   // celui que je choisis à la place ; un niveau réussi, et la page propose le suivant
   const [choisi, setNiveau] = useState<number | null>(null)
   useEffect(() => setNiveau(null), [proposition])
   const niveau = choisi ?? proposition
-  const [reglages, setReglages] = useState(false)
-  const boiteReglages = useRef<HTMLDivElement>(null)
 
   const jouerNiveau = async (i: number) => {
     if (occupe) return
@@ -969,18 +974,9 @@ export function PortePage({ onClose, repris = false }: { onClose: () => void; /*
             <span className="grid h-[76px] w-[76px] shrink-0 place-items-center rounded-[18px] bg-[#FDEBEF] max-[359px]:hidden"><img src="./art/jeu-porte.webp" alt="" className="h-[62px] w-[62px] object-contain" /></span>
             <div className="min-w-0 flex-1">
               <p className="text-corps font-semibold leading-snug">Ramenez l’objet fragile à la maison, sans le faire tomber.</p>
-              <button type="button" aria-expanded={reglages} onClick={() => { tap(); setReglages((v) => !v); if (!reglages) enVue(boiteReglages.current) }} className="presse -mb-2 -ml-2 mt-0.5 flex min-h-11 items-center gap-1 px-2 text-left text-note font-bold text-teinte-fonce">
-                {commande === 'maintenir' ? 'Reste appuyé pour avancer' : 'Touche pour avancer'}
-                <ChevronDown size={16} strokeWidth={2.6} aria-hidden="true" className={`shrink-0 transition-transform duration-200 ${reglages ? 'rotate-180' : ''}`} />
-              </button>
+              <p className="mt-1 text-note text-brume">Garde le doigt posé pour marcher, lève-le pour t’arrêter.</p>
             </div>
           </div>
-          <Repli ferme={!reglages}>
-            <div ref={boiteReglages} className="scroll-mb-28 pt-3">
-              <Segments value={commande} onChange={(c) => { select(); setCommande(c); garderCommande(c) }} options={[{ key: 'maintenir', label: 'Garder appuyé' }, { key: 'toucher', label: 'Toucher' }]} />
-              <p className="mt-2 px-1 text-note text-brume">{commande === 'maintenir' ? 'Garde le doigt posé pour marcher, lève-le pour t’arrêter.' : 'Un toucher pour partir, un autre pour t’arrêter.'}</p>
-            </div>
-          </Repli>
         </div>
 
         <h2 className="mt-6 text-center font-rond text-titre3">Avec qui ?</h2>

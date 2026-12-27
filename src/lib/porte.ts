@@ -14,7 +14,10 @@ export const V_MAX = 96
 /** La vitesse au-dessus de laquelle une bosse secoue. */
 export const V_BOSSE = 52
 const ACCEL = 240
-const FREIN = 380
+/** (Elisa, 27 déc. : « quand on s'arrête, ça s'arrête » : le doigt levé, on est arrêté en un pas) */
+const FREIN = 640
+/** sur le verglas, on glisse encore un peu : c'est le jeu */
+const FREIN_GLACE = 76
 /** Devant un animal assis sur le chemin, on s'arrête à cette distance. */
 const R_ANIMAL = 30
 
@@ -214,13 +217,17 @@ export function vitesseMax(n: Niveau, x: number) {
   return V_MAX * (terrain(n, x) === 'boue' ? 0.5 : 1) * Math.max(0.55, Math.min(1.3, 1 - 1.5 * pente))
 }
 
+/** Comme on freine à cet endroit : net, sauf sur le verglas et en descente. */
+const freinA = (n: Niveau, x: number) => (terrain(n, x) === 'glace' ? FREIN_GLACE : FREIN) * (sol(n, x).pente < -0.05 ? 0.6 : 1)
+/** Le chemin qu'il fera encore, le doigt levé. */
+const glissade = (n: Niveau, p: Porteur) => (p.v * p.v) / (2 * freinA(n, p.x))
+
 /** Un porteur avance d'un pas de temps. Renvoie la secousse qu'il vient de donner (0 : aucune, 1 : une grosse). */
 export function pasPorteur(n: Niveau, p: Porteur, appui: boolean, t: number, dt: number): number {
   const sur = terrain(n, p.x)
-  const { pente } = sol(n, p.x)
   const cible = appui ? vitesseMax(n, p.x) : 0
   const acc = ACCEL * (sur === 'glace' ? 0.4 : 1)
-  const frein = FREIN * (sur === 'glace' ? 0.2 : 1) * (pente < -0.05 ? 0.6 : 1)
+  const frein = freinA(n, p.x)
   p.v = p.v < cible ? Math.min(cible, p.v + acc * dt) : Math.max(cible, p.v - frein * dt)
   let nx = p.x + p.v * dt
   let secousse = 0
@@ -241,9 +248,6 @@ export function pasPorteur(n: Niveau, p: Porteur, appui: boolean, t: number, dt:
 /** L'écart entre les deux porteurs, par rapport à la planche : plus de zéro, celui de devant s'éloigne. */
 export const ecart = (g: Partie) => g.b.x - g.a.x - LONG
 
-/** Comment on fait avancer son porteur : garder le doigt posé, ou un toucher pour partir et un autre pour s'arrêter (sans
- *  appui long : audit du 25 déc.). */
-export type Commande = 'maintenir' | 'toucher'
 /** va : on est ensemble ; vite : je suis trop loin devant ; retard : l'autre m'attend ; bloque : un animal est assis là. */
 export type Allure = 'va' | 'vite' | 'retard' | 'bloque'
 /** Où j'en suis par rapport à l'autre. Une fois sorti de l'équilibre, il faut revenir à la moitié de l'écart permis : la
@@ -255,19 +259,18 @@ export function allureDe(g: Partie, cote: 'a' | 'b', avant: Allure): Allure {
   return avance > seuil('vite') ? 'vite' : -avance > seuil('retard') ? 'retard' : 'va'
 }
 /** La consigne juste au-dessus du bouton : quoi faire du doigt, maintenant. */
-export function consigneMarche(allure: Allure, appui: boolean, commande: Commande, autre: string): string {
-  const tenir = commande === 'maintenir'
+export function consigneMarche(allure: Allure, appui: boolean, autre: string): string {
   // (sans prénom : les deux boutons côte à côte, sur un seul téléphone ; la place est comptée, un mot suffit)
   if (!autre) {
     if (allure === 'bloque') return 'Attends…'
-    if (allure === 'vite') return !appui ? 'Attends…' : tenir ? 'Relâche' : 'Arrête-toi'
+    if (allure === 'vite') return appui ? 'Relâche' : 'Attends…'
     if (allure === 'retard') return appui ? 'Continue' : 'Rattrape'
-    return tenir ? 'Maintiens' : appui ? 'Continue' : 'Avance'
+    return 'Maintiens'
   }
   if (allure === 'bloque') return 'Attends que le chemin se libère'
-  if (allure === 'vite') return appui ? `${tenir ? 'Relâche' : 'Touche'} pour attendre ${autre}` : `Attends ${autre}…`
-  if (allure === 'retard') return appui ? `Continue, rattrape ${autre}` : `${tenir ? 'Maintiens' : 'Touche'} pour rattraper ${autre}`
-  return tenir ? 'Maintiens pour avancer' : appui ? 'Touche pour t’arrêter' : 'Touche pour avancer'
+  if (allure === 'vite') return appui ? `Relâche pour attendre ${autre}` : `Attends ${autre}…`
+  if (allure === 'retard') return appui ? `Continue, rattrape ${autre}` : `Maintiens pour rattraper ${autre}`
+  return 'Maintiens pour avancer'
 }
 
 /** L'objet réagit : il tangue quand les porteurs ne sont plus ensemble, se calme quand ils le sont.
@@ -298,6 +301,14 @@ export function pas(n: Niveau, g: Partie, appuiA: boolean, appuiB: boolean, dt: 
   g.t += dt
   const s = Math.max(pasPorteur(n, g.a, appuiA, g.t, dt), pasPorteur(n, g.b, appuiB, g.t, dt))
   pasObjet(n, g, s, dt)
+}
+
+/** La partie est finie (ou l'autre est parti) : plus personne n'avance, ils s'arrêtent de marcher. Sans ça, ils gardaient leur
+ *  dernière vitesse et se dandinaient sur place derrière la carte de fin (Elisa, 27 déc.). Vrai quand tout est immobile. */
+export function sArreter(g: Partie, dt: number): boolean {
+  g.a.v = Math.max(0, g.a.v - FREIN * dt)
+  g.b.v = Math.max(0, g.b.v - FREIN * dt)
+  return !g.a.v && !g.b.v
 }
 
 /** Les étoiles d'une partie gagnée : arrivé ; sans grosse frayeur ; et dans les temps. */
@@ -366,9 +377,12 @@ export const nouveauRobot = (): Robot => ({ appui: false, revoir: 0, distrait: 0
 /**
  * Le robot décide s'il appuie. `cote` : le côté qu'il porte. Il reste avec l'autre, ralentit avant les bosses,
  * et, si `reveur`, s'arrête de temps en temps pour regarder un papillon (à l'autre de l'attendre).
+ * `autreMarche` : l'autre a le doigt posé. Quand il le lève, le robot s'arrête avec lui (Elisa, 27 déc. : Mochi faisait encore
+ * un bout de chemin, et l'équilibre se perdait alors qu'on s'était arrêté).
  */
-export function robot(n: Niveau, g: Partie, cote: 'a' | 'b', r: Robot, reveur: boolean, hasard: () => number = Math.random): boolean {
+export function robot(n: Niveau, g: Partie, cote: 'a' | 'b', r: Robot, reveur: boolean, hasard: () => number = Math.random, autreMarche = true): boolean {
   const moi = g[cote]
+  const autre = g[cote === 'a' ? 'b' : 'a']
   if (reveur && g.t >= r.prochaine && g.t > r.distrait) {
     // pas au milieu d'une bosse ni devant l'arrivée
     const calme = !n.zones.some((z) => z.k === 'bosse' && Math.abs(z.x - moi.x) < 90) && moi.x < n.long - 200
@@ -378,6 +392,12 @@ export function robot(n: Niveau, g: Partie, cote: 'a' | 'b', r: Robot, reveur: b
     } else r.prochaine = g.t + 1
   }
   if (g.t < r.distrait) return (r.appui = false)
+  if (!autreMarche) {
+    // il ne reste pas en arrière pour autant : il finit de rattraper (là où chacun s'arrêtera), et profite de l'arrêt pour
+    // sortir de la boue. Sinon chacun attendrait que l'autre reparte
+    const avance = (cote === 'b' ? ecart(g) : -ecart(g)) + glissade(n, moi) - glissade(n, autre)
+    if (avance >= 0 && vitesseMax(n, moi.x) >= vitesseMax(n, autre.x) * 0.9) return (r.appui = false)
+  }
   // une bosse juste devant : on la passe doucement (là, il ne quitte pas sa vitesse des yeux)
   for (const z of n.zones) {
     if (z.k !== 'bosse') continue

@@ -267,3 +267,52 @@ test('les durées en toutes lettres, et l’étoile suivante', () => {
   assert.match(P.etoileSuivante(2, P.NIVEAUX[0]), /^Livrez en moins de \d+ secondes pour décrocher la troisième étoile !$/)
   assert.equal(P.etoileSuivante(3, P.NIVEAUX[0]), 'Trois étoiles : un sans-faute !')
 })
+
+// Elisa, 27 déc. : « on avance en appuyant, mais quand on s'arrête, ça s'arrête ; là, même quand on arrête d'appuyer, ça avance »
+test('le doigt levé, tout s’arrête : moi en un pas, et Mochi avec moi', () => {
+  const n = P.NIVEAUX[0]
+  for (const lache of [1, 1.7, 2.4, 3.3]) {
+    const g = P.nouvellePartie(), r = P.nouveauRobot()
+    r.prochaine = 999
+    while (g.t < lache) P.pas(n, g, P.ecart(g) > -5, P.robot(n, g, 'b', r, true), DT)
+    const [a, b] = [g.a.x, g.b.x]
+    for (let i = 0; i < 0.2 / DT; i++) P.pas(n, g, false, P.robot(n, g, 'b', r, true, Math.random, false), DT)
+    assert.equal(g.a.v, 0)
+    assert.equal(g.b.v, 0)
+    assert.ok(g.a.x - a < 9 && g.b.x - b < 9, `${lache} s : moi +${(g.a.x - a).toFixed(0)}, Mochi +${(g.b.x - b).toFixed(0)}`)
+    // et s'arrêter ne fait pas perdre l'équilibre, aussi longtemps qu'on attend
+    const w = g.w
+    for (let i = 0; i < 3 / DT; i++) P.pas(n, g, false, P.robot(n, g, 'b', r, true, Math.random, false), DT)
+    assert.ok(g.w <= w && Math.abs(P.ecart(g)) <= P.E_OK)
+  }
+})
+
+test('dans la boue, Mochi profite de l’arrêt pour en sortir : on n’est jamais bloqué', () => {
+  for (const n of P.NIVEAUX) {
+    const g = P.nouvellePartie(), r = P.nouveauRobot()
+    let h = 11
+    const hasard = () => ((h = (h * 16807) % 2147483647) / 2147483647)
+    let appui = false
+    while (!g.fin && g.t < 240) {
+      // quelqu'un qui regarde la consigne : il lâche quand il est trop près, reprend quand c'est bon ; et lève au pas des bosses
+      const e = P.ecart(g), bosse = n.zones.some((z) => z.k === 'bosse' && z.x - g.a.x > 0 && z.x - g.a.x < 40)
+      const la = n.zones.some((z) => z.k === 'animal' && z.x - 30 - g.a.x > 0 && z.x - 30 - g.a.x < 40 && P.animalLa(z, g.t).la)
+      appui = la ? false : bosse && e > -9 ? g.a.v < P.V_BOSSE - 10 : appui ? e > -9 : e > -2
+      P.pas(n, g, appui, P.robot(n, g, 'b', r, true, hasard, appui), DT)
+    }
+    // (chacun qui attend que l'autre reparte : la partie ne finirait jamais ; les derniers niveaux, eux, ont le droit d'être durs)
+    assert.ok(g.fin, `${n.nom} : arrêtés à ${Math.round(g.a.x)}, écart ${P.ecart(g).toFixed(1)}`)
+    if (n.fragile <= 1) assert.equal(g.fin, 'gagne', `${n.nom} : ${g.fin} (${g.cause}) à ${Math.round(g.a.x)}, équilibre ${g.pic.toFixed(2)}`)
+  }
+})
+
+test('la partie finie, ils s’arrêtent de marcher, sans bouger de place', () => {
+  const n = P.NIVEAUX[1], g = P.nouvellePartie()
+  while (!g.fin) P.pas(n, g, true, false, DT)
+  assert.equal(g.fin, 'tombe')
+  assert.ok(g.a.v > 0)
+  const x = g.a.x
+  let i = 0
+  while (!P.sArreter(g, DT)) assert.ok(++i < 20)
+  assert.deepEqual([g.a.v, g.b.v, g.a.x], [0, 0, x])
+})
