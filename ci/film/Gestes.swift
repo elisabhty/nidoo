@@ -122,8 +122,12 @@ final class Gestes: XCTestCase {
         if mamie.exists { note("touche mamie \(mamie.frame) \(mamie.label)"); mamie.tap() } else { note("RATÉ mamie") }
         // le cœur arrive quand l'iPhone a fini de le ranger (jusqu'à trente secondes ici), et reste six secondes
         let parti = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Envoyé à' OR label CONTAINS[c] 'Sent to' OR label CONTAINS[c] 'Enviado a' OR label CONTAINS[c] 'Inviato a' OR label CONTAINS[c] 'gesendet'")).firstMatch
-        if parti.waitForExistence(timeout: 45) { note("le cœur est parti"); attendre(1); photo("coeur", arbre: false) }
-        else { note("RATÉ cœur"); photo("sans-coeur"); if mamie.exists { mamie.tap() }; for i in 0..<14 { attendre(1.8); photo("coeur-\(i)", arbre: false) } }
+        // (sur un iPhone lent, le premier appui se perd parfois : on retouche)
+        for k in 0..<4 {
+            if parti.waitForExistence(timeout: 40) { note("le cœur est parti (\(k))"); attendre(1); photo("coeur", arbre: false); return }
+            note("on retouche mamie"); if mamie.exists { mamie.tap() }
+        }
+        note("RATÉ cœur"); for i in 0..<14 { attendre(1.8); photo("coeur-\(i)", arbre: false) }
     }
 
     /// Comme `toucher`, dans une autre appli.
