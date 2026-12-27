@@ -133,3 +133,16 @@ test('en espagnol, une phrase qui finit par « ! » ou « ? » s’ouvre aussi (
   assert.equal(T.pt.phrase('C’est parti !').includes('¡'), false)
   assert.equal(T.de.phrase('Retirer Léa ?'), 'Léa entfernen?')
 })
+
+test('les marques, dans chaque langue (Elisa, 27 déc.)', async () => {
+  const { comprendre, iconeDe, rayonDe } = await import('../src/lib/courses.ts')
+  await import('../src/langues/comprendre.ts')
+  const attendus = {
+    en: { 'Fanta lemon': 'soda-citron', 'Diet Coke': 'soda-zero', 'Barilla tomato sauce': 'sauce-tomate', 'Ben and Jerry’s': 'glace', 'Persil': 'lessive', 'Granola': 'muesli', '2 bottles of coke': 'soda' },
+    // un mot du pays l'emporte sur la marque : « manzana » est une pomme, « cornetto » un croissant
+    es: { 'Manzana': 'pomme', 'Fanta limón': 'soda-citron', 'Coca-Cola Zero': 'soda-zero' }, pt: { 'Amora': 'mure', 'Fanta laranja': 'soda-orange' }, it: { 'Cornetto': 'croissant', 'Aranciata': 'soda-orange' }, de: { 'Persil': 'lessive', 'Fanta Zitrone': 'soda-citron', 'Haribo': 'bonbons' },
+  }
+  try {
+    for (const [l, mots] of Object.entries(attendus)) { await parole.changerLangue(l); for (const [nom, icone] of Object.entries(mots)) { const n = comprendre(nom).nom; assert.equal(iconeDe(n), icone, `${l} ${nom}`); assert.notEqual(rayonDe(n).key, 'autres', nom) } }
+  } finally { await parole.changerLangue('fr') }
+})

@@ -4,7 +4,7 @@
 // lit ceci sans page.
 //
 // La règle : ce qu'on ne trouve pas se dit, et rien ne se supprime sans l'avoir demandé.
-import { emojiDe, lireArticle, memeArticle } from './courses'
+import { emojiDe, lireArticle, trouverAchat } from './courses'
 import { NOM_ENTENDU, sansPolitesse } from './demande'
 import { elideDe } from './elision'
 import { ailleurs, instantA, lireA, vraiJour } from './fuseau'
@@ -257,7 +257,7 @@ function courses(t: string, o: Outils): ComprisSiri {
   // « est-ce qu'il y a du lait sur la liste ? », « il faut du lait ? »
   const m = /(?:est ce qu (?:il |on )?|^il |^)(?:y a(?: t il)?|on a (?:mis|note)|a t on (?:mis|note)|faut (?:acheter|prendre)?|a (?:mis|note)) ?(?:du|de la|de l|des|un|une|le|la|les|l|d) (.+?)(?: (?:dans|sur|a) (?:la|ma|notre) liste.*| dans les courses| a acheter)?$/.exec(t.replace(/^(?:me )?(?:dire|dis moi) si /, 'est ce qu '))
   if (m && !/^(?:courses|liste|choses|trucs)/.test(m[1])) {
-    const x = (o.ctx.courses ?? []).find((c) => memeArticle(lireArticle(c.titre).nom, m[1])) ?? trouver(m[1], o.ctx.courses ?? [], (c) => c.titre)[0]
+    const x = trouverAchat(o.ctx.courses ?? [], m[1], (c) => lireArticle(c.titre).nom) ?? trouver(m[1], o.ctx.courses ?? [], (c) => c.titre)[0]
     return x ? reponse(emojiDe(lireArticle(x.titre).nom), lireArticle(x.titre).nom, lireArticle(x.titre).qte || 'Sur la liste', `Oui, ${LE_TITRE(lireArticle(x.titre).nom)} est sur la liste.`) : reponse('🛒', majuscule(m[1]), 'Pas sur la liste', `Non, ${LE_TITRE(telQueDit(m[1], o.dite))} n’est pas sur la liste.`)
   }
   if (!l.length) return reponse('🛒', 'Les courses', 'La liste est vide', 'Il n’y a rien à acheter : la liste est vide.')
@@ -378,7 +378,7 @@ function supprimer(reste: string, o: Outils): ComprisSiri {
   const ou = OU_CA.exec(` ${reste}`)?.[0] ?? '', dit = ` ${reste}`.replace(OU_CA, '').trim().replace(/^(?:le |la |les |l |du |des |un |une |mon |ma |mes |notre )/, '')
   if (!dit || /^(?:tout|toute la liste|la liste|liste|courses|toutes les courses)$/.test(dit)) return VIDE
   if (!/agenda|calendrier|planning|taches|menu/.test(ou)) {
-    const c = (ctx.courses ?? []).find((x) => memeArticle(lireArticle(x.titre).nom, dit)) ?? (/courses|liste/.test(ou) ? trouver(dit, ctx.courses ?? [], (x) => x.titre)[0] : undefined)
+    const c = trouverAchat(ctx.courses ?? [], dit, (x) => lireArticle(x.titre).nom) ?? (/courses|liste/.test(ou) ? trouver(dit, ctx.courses ?? [], (x) => x.titre)[0] : undefined)
     if (c) { const n = lireArticle(c.titre).nom; return changer(emojiDe(n), n, 'Enlevé des courses', `C’est enlevé : ${minuscule(n)}.`, [{ action: 'supprimer', sorte: 'course', id: c.id, titre: n }], `Enlever ${LE_TITRE(n)} des courses ?`) }
     if (/courses|liste/.test(ou)) return pasFait(`${LE_TITRE(telQueDit(dit, o.dite))} n’est pas dans la liste de courses.`)
   }
@@ -412,7 +412,7 @@ function cocher(i: { sorte: 'cocher' | 'decocher'; reste: string; siTrouve?: boo
     return changer('✅', x.titre, 'Fait', `C’est coché : ${minuscule(x.titre)}.`, [{ action: 'cocher', sorte: 'tache', id: x.id, titre: x.titre }])
   }
   const lots = nom.split(/ et | ,|, /).map((x) => x.replace(/^(?:le |la |les |l |du |de la |de l |des |un |une )/, '').trim()).filter(Boolean)
-  const c = lots.map((n) => (ctx.courses ?? []).find((x) => memeArticle(lireArticle(x.titre).nom, n))).filter((x): x is NonNullable<typeof x> => !!x)
+  const c = lots.map((n) => trouverAchat(ctx.courses ?? [], n, (x) => lireArticle(x.titre).nom)).filter((x): x is NonNullable<typeof x> => !!x)
   if (c.length) {
     const noms = c.map((x) => lireArticle(x.titre).nom)
     return changer('🛒', liste(noms), 'Dans le panier', `C’est coché : ${liste(noms.map(minuscule))}.`, c.map((x) => ({ action: 'cocher', sorte: 'course', id: x.id, titre: lireArticle(x.titre).nom })))

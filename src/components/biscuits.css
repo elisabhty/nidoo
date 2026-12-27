@@ -4,7 +4,7 @@
   background: radial-gradient(ellipse 90% 45% at 50% 30%, #ffffff 0%, rgba(255, 255, 255, 0) 70%),
     linear-gradient(180deg, #efe8ff 0%, #f6f5fb 62%);
 }
-.ios-sheet:has(.biscuit-jeu) .nidoo-sheet-scroll { padding: 0 16px 10px; }
+.ios-sheet:has(.biscuit-jeu) .nidoo-sheet-scroll { padding: 0 16px calc(var(--sab) + 24px); }
 .biscuit-jeu {
   position: relative;
   max-width: 410px;

@@ -2,6 +2,7 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 're
 import { Check, ChevronDown, Plus } from 'lucide-react'
 import { nombreArticles, chercherArticles, coinsDuRayon, comprendre, iconeDuRayon, RAYONS, type Rayon } from '../lib/courses'
 import { COULEUR_RAYON } from '../lib/coursesCouleurs'
+import { tr } from '../langues/parole'
 import { select, tap } from '../lib/haptic'
 import { IconeArticle } from './iconeArticle'
 import { SearchField, Sheet } from './ui'
@@ -21,12 +22,17 @@ export function PastilleRayon({ rayon, taille = 30 }: { rayon: string; taille?: 
   )
 }
 
+/** Un mot ne se coupe pas en deux sur une tuile (« champignon-s », « hot- dog ») : les longs s'écrivent un peu plus serré, et
+ *  seuls les très longs (« hydroalcoolique ») prennent un vrai trait d'union, s'il le faut. */
+const ecriture = (t: string) => { const n = Math.max(...t.split(/[ -]/).map((m) => m.length)); return n > 11 ? 'hyphens-auto text-[11px] tracking-[-0.045em]' : n > 10 ? 'text-[11px] tracking-[-0.035em]' : 'text-[11.5px] tracking-[-0.01em]' }
+const entier = (t: string) => t.replace(/\S*-\S+/g, (m) => (m.length < 12 ? m.replace(/-/g, '-\u2060') : m))
 const Tuile = memo(function Tuile({ nom, icone, pris, onToucher }: { nom: string; icone: string; pris: boolean; onToucher: (nom: string, pris: boolean) => void }) {
+  const dit = nom.includes('-') ? entier(tr(nom)) : nom
   return (
     <button type="button" aria-pressed={pris} aria-label={pris ? `${nom}, dans la liste. Retirer` : `Ajouter ${nom}`} onClick={() => onToucher(nom, pris)}
       className={`presse relative flex min-h-[92px] min-w-0 flex-col items-center justify-start rounded-[16px] px-1 pb-2 pt-2 text-center transition-[background-color,box-shadow] duration-200 ${pris ? 'bg-teinte-doux shadow-[inset_0_0_0_1.5px_#6840cc]' : 'bg-carte shadow-carte'}`}>
       <Image icone={icone} taille={46} />
-      <span className="mt-1 line-clamp-3 w-full pb-0.5 hyphens-auto wrap-break-word text-[11.5px] font-semibold leading-[1.18] tracking-[-0.01em] text-encre">{nom}</span>
+      <span className={`-mx-0.5 mt-1 line-clamp-3 w-[calc(100%+4px)] pb-0.5 text-pretty wrap-break-word font-semibold leading-[1.18] text-encre ${ecriture(tr(nom))}`}>{dit}</span>
       <span className={`absolute right-1 top-1 flex h-[19px] w-[19px] items-center justify-center rounded-full ${pris ? 'bg-teinte text-white' : 'bg-doux text-teinte'}`} aria-hidden="true">
         {pris ? <Check key="oui" size={11} strokeWidth={3.6} className="anim-pop" /> : <Plus size={11} strokeWidth={3.2} />}
       </span>

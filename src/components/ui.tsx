@@ -589,7 +589,7 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, enTete, sansFilet = false, sombre = false, jusquAuBord = false, aCote, lieu, hors, onglet }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, enTete, sansFilet = false, sombre = false, aCote, lieu, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
@@ -610,8 +610,6 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   sansFilet?: boolean
   /** Une feuille de nuit, sombre et tamisée (« Les nuits de Lou » : rien qui éblouisse à 3 h du matin). */
   sombre?: boolean
-  /** Une longue liste sans bouton en bas : elle file jusqu'au bord de l'écran, au lieu d'être tranchée juste avant. */
-  jusquAuBord?: boolean
   /** En petit, juste à côté du titre (« Pour Lou · Changer ») */
   aCote?: ReactNode
   /** Où on en était dans la feuille : quand elle revient (on a fermé « Modifier »), on la retrouve au même endroit. */
@@ -817,7 +815,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
         ref={panel}
         tabIndex={-1}
         className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
-        style={{ paddingBottom: jusquAuBord ? 0 : 'calc(var(--sab) + 14px)', transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
+        style={{ paddingBottom: footer ? 'calc(var(--sab) + 14px)' : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
           className={`sheet-header touch-none shrink-0 rounded-t-feuille ${contentScrolled ? 'sheet-header-scrolled' : ''}`}
@@ -861,8 +859,10 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
             {action && <div className="absolute right-5 flex items-center" onPointerDown={(e) => e.stopPropagation()}>{action}</div>}
           </div>
         </div>
-        {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre) */}
-        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : jusquAuBord ? 'pb-[calc(var(--sab)+34px)]' : 'pb-4'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
+        {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre).
+            Sans bouton en bas, ce qu'on lit file jusqu'au bord de l'écran : la marge est dans la zone qui défile, plus sous elle, où
+            elle tranchait la liste au-dessus d'une bande vide (Elisa, 27 déc. : « pas top la barre blanche en bas ») */}
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : 'pb-[calc(var(--sab)+30px)]'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
         {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>

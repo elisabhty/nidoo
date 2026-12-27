@@ -1,7 +1,7 @@
 // Ce que Siri a gardé dans l'iPhone (src/lib/siri.ts) → ce qu'il reste à écrire ; et ce que Siri sait de la maison. À part :
 // rien ici ne touche à l'iPhone.
 import { assignes } from './ajoutTache'
-import { cle, comprendre, decouperListe, ecrireArticle, lireArticle, memeArticle } from './courses'
+import { cle, comprendre, decouperListe, ecrireArticle, lireArticle, memeAchat } from './courses'
 import { presqueMeme } from './orthographe'
 import { memeEvenement } from './phrase'
 import type { ContexteSiri, LigneSiri } from './siriCerveau'
@@ -22,7 +22,7 @@ const jour = (iso: string) => new Date(iso).toDateString()
 /** La même chose, dite deux fois ou déjà notée. */
 const pareilles = (a: LigneSiri, b: LigneSiri) => {
   if (a.genre !== b.genre) return false
-  if (a.genre === 'course') return memeArticle(lireArticle(a.titre).nom, lireArticle(b.titre).nom)
+  if (a.genre === 'course') return memeAchat(lireArticle(a.titre).nom, lireArticle(b.titre).nom)
   if (a.genre === 'evenement' && b.genre === 'evenement') return jour(a.starts_at) === jour(b.starts_at) && memeEvenement(a.titre, b.titre)
   return JSON.stringify(a) === JSON.stringify(b)
 }
@@ -35,7 +35,7 @@ export function aAjouter(dits: readonly DitASiri[], famille: string, vu: Vu): { 
     if (d.famille && d.famille !== famille) continue
     const l = lire(d)
     const deja = !l
-      || (l.genre === 'course' && vu.items.some((i) => i.kind === 'course' && !i.done && memeArticle(lireArticle(i.title).nom, lireArticle(l.titre).nom)))
+      || (l.genre === 'course' && vu.items.some((i) => i.kind === 'course' && !i.done && memeAchat(lireArticle(i.title).nom, lireArticle(l.titre).nom)))
       || (l.genre === 'tache' && vu.items.some((i) => i.kind === 'tache' && !i.done && (i.heure ?? null) === (l.heure ?? null) && presqueMeme(i.title, l.titre)))
       || (l.genre === 'evenement' && vu.events.some((e) => jour(e.starts_at) === jour(l.starts_at) && (e.kind === 'anniversaire') === (l.kind === 'anniversaire') && memeEvenement(e.title, l.titre)))
     if (deja) {
