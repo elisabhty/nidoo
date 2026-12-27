@@ -97,3 +97,5 @@ html.pe-fixe .pe-bandeau { z-index:auto }
 @keyframes pe-point { 0%,55%,100% { opacity:.25; transform:none } 28% { opacity:1; transform:translateY(-5px) } }
 @keyframes pe-flotte { 50% { transform:translateY(-6px) } }
 @media (prefers-reduced-motion:reduce) { .pe-porte, .pe-replie, .pe-bandeau, .pe-ouverture p { transition:none } .pe-onde::after { content:none } }
+/* (le navigateur remet l'espace entre les mots à zéro dans un bouton : src/index.css) */
+.pe button { word-spacing:inherit }
