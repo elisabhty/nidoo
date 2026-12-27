@@ -62,10 +62,18 @@ test('agenda et calendrier : un seul retour, celui du haut, page qui tient sans 
   for (const page of [agenda, calendrier]) {
     assert.equal(page.match(/Retour à Nidoo/g).length, 1)
     assert.doesNotMatch(page, /100lvh/)
-    assert.match(page, /\.panda \{[^}]*width: 72px/)
+    // l'air suit la hauteur de l'écran ; plus de règle « petit écran », qui resserrait tout même sur un grand iPhone dans Safari
+    assert.match(page, /--air: clamp\(12px, 2\.25svh, 24px\)/)
+    assert.doesNotMatch(page, /@media \(max-height/)
+    // pas de barre en bas : la page finit dans la couleur que Safari met sous ses boutons (celle du fond)
+    const fond = page.match(/html, body \{[^}]*background: (#\w+)/)[1]
+    assert.match(page, new RegExp(`\\.page \\{[^}]*linear-gradient\\(${fond}, .*, ${fond}\\)`))
   }
   // le bouton du bas invisible ne prend pas de place dans la page : fixe, pas collant
   assert.match(agenda, /\.barre-bas \{ position: fixed/)
   assert.doesNotMatch(agenda, /\.barre-bas \{ position: sticky/)
   assert.match(agenda, /body\.barre-la main/)
+  // « Janvier 2027 », et une adresse qui passe à la ligne après sa virgule
+  assert.match(agenda, /m\.charAt\(0\)\.toUpperCase\(\)/)
+  for (const page of [agenda, calendrier]) assert.match(page, /\.bout \{ display: inline-block/)
 })
