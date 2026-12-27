@@ -38,6 +38,7 @@ struct Organisation: WidgetBundle {
     var body: some Widget {
         DatesWidget()
         AFaireWidget()
+        BudgetWidget()
         SondageWidget()
         RepasWidget()
     }

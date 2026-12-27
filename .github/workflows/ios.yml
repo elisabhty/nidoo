@@ -47,6 +47,8 @@ jobs:
         run: swiftc ios/App/Partage/NuitsRegles.swift ci/nuits/essais.swift -parse-as-library -o "$RUNNER_TEMP/nuits" && TZ=Europe/Paris "$RUNNER_TEMP/nuits" ci/nuits/cas.json
       - name: Le widget et l'appli disent la même chose des deux maisons
         run: swiftc ios/App/Partage/DeuxRegles.swift ci/deux/essais.swift -parse-as-library -o "$RUNNER_TEMP/deux" && TZ=Europe/Paris "$RUNNER_TEMP/deux" ci/deux/cas.json
+      - name: Le widget et l'appli disent la même chose des budgets
+        run: swiftc ios/App/Partage/BudgetRegles.swift ci/budget/essais.swift -parse-as-library -o "$RUNNER_TEMP/budget" && TZ=Europe/Paris "$RUNNER_TEMP/budget" ci/budget/cas.json
       - name: « Partager › NIDOO » trouve le bon lien
         run: swiftc ios/App/NidooPartager/LienPartage.swift ci/partager/essais.swift -parse-as-library -o "$RUNNER_TEMP/partager" && "$RUNNER_TEMP/partager"
       - name: Compiler (simulateur, sans signature)
@@ -122,7 +124,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dg/Build/Products/Debug-iphonesimulator/Galerie.app"
           mkdir -p captures
-          [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 11 14 15 16 17 20 21 22 24 25 26 27 28 29 30 31 32 33 34 40 41 42 43 44 45 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91"
+          [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 11 14 15 16 17 20 21 22 24 25 26 27 28 29 30 31 32 33 34 40 41 42 43 44 45 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 130 131 132 133 134 135 136 137 138"
           for l in $LANGUES; do
             case "$l" in fr|en|es|pt|it|de) ;; *) continue ;; esac
             S=""; [ "$l" = fr ] || S="-$l"
