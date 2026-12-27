@@ -152,3 +152,23 @@ test('la porte d’un site fermé n’est pas un titre', () => {
   const t = texteDeLaPage('<title>Just a moment...</title>', new URL('https://exemple.fr/x'), new URL('https://exemple.fr/x'), null, () => '')
   assert.equal(t.titre, '')
 })
+
+test('un blog sans fiche recette : on lit la page', () => {
+  const page = ['Accueil', 'Nos idées', 'Gâteau aux pommes de mamie', 'Un gâteau simple, à faire le dimanche.', 'Ingrédients', '3 pommes', '200 g de farine', '100 g de beurre ramolli', '2 œufs', '1 demi-litre de lait', 'Une pincée de sel', 'Préparation', 'Préchauffez le four à 180 °C.', 'Mélangez la farine, les œufs et le lait.', 'Ajoutez les pommes coupées en morceaux.', 'Enfournez 40 minutes.', 'À lire aussi', 'Dix idées de tartes', 'Commentaires'].join('\n')
+  const r = recetteDe(lien({ site: 'monblog.fr', titre: 'Gâteau aux pommes de mamie - Mon blog', legende: 'Un gâteau simple, à faire le dimanche.', page }))
+  assert.match(r.nom, /Gâteau aux pommes/)
+  assert.ok(noms(r).some((n) => /^pommes?$/i.test(n)) && noms(r).some((n) => /farine/i.test(n)) && noms(r).some((n) => /lait/i.test(n)), JSON.stringify(noms(r)))
+  assert.ok(r.etapes.some((e) => /40 min/.test(e)) && !r.etapes.some((e) => /tartes|Commentaires/.test(e)), JSON.stringify(r.etapes))
+})
+
+test('une billetterie : l’artiste, la salle, la ville, le jour', () => {
+  const de = (titre) => { const e = evenementDuLien(lien({ site: 'billets.fr', titre }), new Date(2026, 11, 27)); return [e.titre, e.date, e.lieu] }
+  assert.deepEqual(de('Les Lucioles en concert à Paris Zénith le 13 mars 2027'), ['Concert des Lucioles', '2027-03-13', 'Zénith, Paris'])
+  assert.deepEqual(de('Olga Martin en spectacle au Zénith de Lille le 3 avril 2027'), ['Spectacle d’Olga Martin', '2027-04-03', 'Zénith, Lille'])
+  assert.deepEqual(de('Alba en concert à Lyon le 5 mars 2027'), ['Concert d’Alba', '2027-03-05', 'Lyon'])
+})
+
+test('l’article retiré du site n’est pas « Tous nos produits »', () => {
+  const l = lectureDuLien(lien({ site: 'magasin.fr', titre: 'Tous nos produits - Magasin' }), 'wishlist')
+  assert.ok(!(l?.cadeaux ?? []).some((c) => /tous nos produits/i.test(c.nom)), JSON.stringify(l))
+})

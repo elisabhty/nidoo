@@ -23,7 +23,8 @@ const NOMS_AUSSI = /^(?:beurre|farine|sucre|sale|poivre|huile|coupe|glace|marina
 const FILS = String.raw`(?:(?:puis|ensuite|enfin|et|bien|alors|maintenant|pour finir|pour commencer|pour terminer|commence[rz]? par|n'oubliez pas de|il (?:vous |te )?(?:suffit|faut) (?:de )?|vous (?:pouvez|allez)|tu (?:peux|vas))[\s,]+)*`
 /** Le geste par lequel commence ce bout de texte : « Déposer les boulettes », « Puis ajoutez », « Dans un bol, battez ». */
 const commenceParUnGeste = (t: string) => {
-  const u = t.replace(/^(?:\d{1,2}\s?[.)/:-]\s?|[ée]tape \d+\s?:?\s?)/i, ''), m = u.match(new RegExp(`^${FILS}(?:(?:les?|la|l'|y|en)\\s?)?([\\p{L}-]+)`, 'iu'))
+  const u = t.replace(/^(?:\d{1,2}\s?[.)/:-]\s?|[ée]tape \d+\s?:?\s?)/i, ''), m = u.match(new RegExp(`^${FILS}(?:(?:les?|la|y|en)\\s|l'\\s?)?([\\p{L}-]+)`, 'iu'))
+  // (« Enfournez », « Laissez » : le début du mot n'est ni « en » ni « la »)
   if (m && verbeDe(m[1]) && !NOMS_AUSSI.test(m[1])) return true
   // « Dans un grand bol, battez les œufs », « Une fois cuit, sortez… », « Dans le cookeo : faire rissoler »
   const d = u.match(/^(?:dans|sur|[àa]|avec|pendant|une fois|apr[èe]s|au bout|quand|en|c[ôo]t[ée]|[àa] part)\s[^.]{2,70}?(?:[\s,:]+([\p{L}-]{2,}ez)|[,:]\s*([\p{L}-]{3,}(?:er|re|ir)))(?![\p{L}])/iu)

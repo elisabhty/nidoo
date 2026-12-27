@@ -223,3 +223,11 @@ test('un nom de marque ou de lieu n’est pas une faute', () => {
 test('« 1/2 baguette » : la quantité est dans le nom, on n’en met pas deux', () => {
   assert.equal(completer(comprendre('1/2 baguette')).qte, '')
 })
+
+test('dictée du téléphone : la liste arrive sans virgules', async () => {
+  const { decouperParle } = await loadTs('src/lib/courses.ts')
+  assert.equal(decouperParle('du lait 6 œufs et 2 kg de pommes').length, 3)
+  assert.equal(decouperParle('du pain des tomates et du beurre').length, 3)
+  assert.equal(decouperParle('lait').length, 1)
+  assert.equal(decouperParle('des pommes de terre').length, 1)
+})

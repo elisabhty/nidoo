@@ -15,9 +15,16 @@ const PLACARD = /\b(?:sel|poivre|huile|sucre|farine|levure|vinaigre|cannelle|cum
 const PUCE = /^[\s•·*\-–—▢☐□○●▪►✓]+/
 const QUANTITE = /^(?:(\d+(?:[.,]\d+)?)(?!\d*\/\d)\s*)?([½¼¾⅓⅔]|\d\/\d)?\s*(?:(?:à|-)\s*\d+(?:[.,]\d+)?\s*)?/
 
+/** « un demi-litre de lait », « 1/4 de litre de crème », « 1 l et demi d'eau » → des chiffres et une unité ; « un peu d'eau », « quelques
+ *  feuilles de basilic » : on en a, sans compter (Elisa, 27 déc., sur de vraies pages : « 0,25 Litre de lait », « 1 Peu d'eau »). */
+const enChiffres = (t: string) => t
+  .replace(/^(?:une?\s+)?demi[- ]?(?=(?:litre|kilo|sachet|cuill|citron|oignon|baguette|verre|tasse))/i, '1/2 ').replace(/^(?:un|1)\s+quart\s+(?=de?\b|d['’])/i, '1/4 ').replace(/^(?:trois|3)\s+quarts?\s+(?=de?\b|d['’])/i, '3/4 ')
+  .replace(/^(\d\/\d|[½¼¾])\s+de\s+(?=(?:litre|kilo))/i, '$1 ').replace(/^(\d+)\s*(l|litres?|kg|kilos?)\s+et\s+demie?\s+/i, '$1,5 $2 ')
+  .replace(/^(?:une?\s+|1\s+)?(dizaine|douzaine|quinzaine|vingtaine|trentaine)\s+(?:de\s+|d['’]\s?)/i, (_, n: string) => `${{ dizaine: 10, douzaine: 12, quinzaine: 15, vingtaine: 20, trentaine: 30 }[n.toLowerCase() as 'dizaine']} `)
+  .replace(/^(?:un|1)\s+peu\s+(?:de\s+|d['’]\s?)/i, '').replace(/^quelques?\s+(?:(?:feuille|brin|goutte|tige|branche|pluche|morceau|grain)[sx]?\s+(?:de\s+|d['’]\s?))?/i, '')
 /** « 1,2 kg de pommes de terre » → 1,2 · kg · Pommes de terre. */
 export function ingredientDe(ligne: string): IngredientEcrit {
-  let t = ligne.replace(PUCE, '').replace(/^une?\s+(?=\S)/i, '1 ').trim(), qty = 0, unit = ''
+  let t = enChiffres(ligne.replace(PUCE, '').trim()).replace(/^une?\s+(?=\S)/i, '1 '), qty = 0, unit = ''
   const m = t.match(QUANTITE)
   if (m && (m[1] || m[2])) {
     const f = m[2] ? FRACTIONS[m[2]] ?? Number(m[2][0]) / (Number(m[2][2]) || 1) : 0
@@ -29,11 +36,12 @@ export function ingredientDe(ligne: string): IngredientEcrit {
   if (qty && poids && /^(?:bo[îi]tes?|bocal|sachets?|briques?|paquets?|barquettes?|conserves?)\b/i.test(t)) return { nom: majuscule(sansArticle(t.replace(/^\S+\s+/, '').replace(poids[0], '')).slice(0, 60)), qty: Math.round(qty * Number(poids[1].replace(',', '.')) * 100) / 100, unit: poids[2].toLowerCase(), placard: false }
   if (qty) for (const [r, u] of UNITE) if (r.test(t)) { unit = u; t = t.replace(r, ''); break }
   // une pincée, un filet, un sachet de levure : on en a, sans compter
-  const peu = /^(?:pinc[ée]es?|filets?(?=\s+d['’]huile|\s+de (?:citron|vinaigre|sauce|miel))|noix|noisettes?|sachets?|brins?|branches?|feuilles?|bo[îi]tes?|briques?|paquets?|zestes?|morceaux?)\s+(?:de |d['’])/i
-  if (qty && !unit && peu.test(t)) { if (/^(?:pinc|filet|noi|zeste)/i.test(t)) qty = 0; t = t.replace(peu, '') }
+  const peu = /^(?:pinc[ée]es?|poign[ée]es?|blocs?|filets?(?=\s+d['’]huile|\s+de (?:citron|vinaigre|sauce|miel))|noix|noisettes?|sachets?|brins?|branches?|feuilles?|bo[îi]tes?|briques?|paquets?|zestes?|morceaux?)\s+(?:de |d['’])/i
+  if (qty && !unit && peu.test(t)) { if (/^(?:pinc|poign|filet|noi|zeste)/i.test(t)) qty = 0; t = t.replace(peu, '') }
   if (qty && !unit) unit = 'pce'
   // (« Œuts », mal lu : le catalogue des courses connaît le bon mot)
-  const lu = sansArticle(t.replace(/\s*\([^)]*\)/g, '')).slice(0, 60), nom = majuscule(/\s/.test(lu) ? lu : corrigerArticle(lu))
+  // (« beurre non salé, ramolli » : le geste n'est pas dans le nom)
+  const lu = sansArticle(t.replace(/\s*\([^)]*\)/g, '').replace(/,\s+(?:(?:bien|finement|grossièrement|très)\s+)?(?:\p{L}+(?:és?|ées?|is?|ies?|us?|ues?|ites?)(?![\p{L}])|en\s|à\s(?:température|soupe)|au goût|pour\s).*$/iu, '')).slice(0, 60), nom = majuscule(/\s/.test(lu) ? lu : corrigerArticle(lu))
   return { nom, qty, unit, placard: PLACARD.test(plat(nom)) && !/^(?:g|kg)$/.test(unit) || /^(?:sel|poivre|huile|sucre|farine|levure)/.test(plat(nom)) }
 }
 const sansArticle = (t: string) => t.trim().replace(/^(?:de la |de l['’]|du |des |de |d['’]|la |le |les |l['’])\s*/i, '').replace(/[\s,;:.]+$/, '').trim()
@@ -46,6 +54,8 @@ export function tutoyer(mot: string): string | null {
   const c = mot.match(CLITIQUE), v = c ? c[1] : mot, p = plat(v), ir = IRREGULIERS[p]
   let r: string | null = ir ?? null
   if (!r && p.length > 4 && /(ez|er)$/.test(p) && !/^(hiver|cuiller|quartier|panier|dernier|premier|entier|laurier|assez|chez|papier|poivrier|saladier|beurrier|leger|boulanger|verger|fraisier|tablier|mortier)$/.test(p)) {
+    // « choisissez » → « choisis », « remplissez » → « remplis » ; « glissez », lui, reste « glisse »
+    if (/issez$/.test(p) && !/^(?:g|p|ta|de)?(?:l|t|v|h)issez$|^(?:pl|gl|l|h|t|v|tap|cr|esqu)issez$/.test(p)) return c ? `${v.slice(0, -4)}s-${c[2]}` : `${v.slice(0, -4)}s`
     r = v.slice(0, -2)
     // « plongez » → « plonge », « commencez » → « commence »
     r += 'e'

@@ -14,7 +14,7 @@ import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
 import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
-import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperListe, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
+import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperParle, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, motsPreparatifs, progressionParEvenement, resteAPreparer, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, type Acces, type AccesTache } from '../lib/accesTaches'
@@ -1049,7 +1049,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const lienTape = !tache && !!title.trim() && !!lienDans(title)
   const saisie = !tache && title.trim() && !lienTape ? completer(comprendre(title)) : null
   /** « 2 kg de carottes, du lait et des yaourts » : l'aperçu montre chaque article, comme ils arriveront (Elisa, 24 déc.) */
-  const morceaux = saisie ? decouperListe(title) : []
+  const morceaux = saisie ? decouperParle(title) : []
   const saisies = morceaux.length > 1 ? morceaux.slice(0, 15).map((m) => completer(comprendre(m))) : null
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
@@ -1217,12 +1217,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     })
   }, [state.items, changes])
 
-  /** Une liste dite ou écrite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau, qui
+  /** Une liste dite ou écrite d'une traite (« du lait six œufs et des pommes ») : un article par morceau, qui
    *  arrivent l'un après l'autre. */
   const ajouterPlusieurs = (texte: string) => {
     // une tâche dictée reste une tâche (« Appeler Mamie, lui souhaiter sa fête » ne se coupe pas en deux)
     if (tache) return false
-    const morceaux = decouperListe(texte)
+    // (l'iPhone n'écrit pas les virgules qu'on ne dit pas : « du lait 6 œufs et 2 kg de pommes » en fait trois)
+    const morceaux = decouperParle(texte)
     if (morceaux.length < 2) return false
     setTitle('')
     setDicte(null)

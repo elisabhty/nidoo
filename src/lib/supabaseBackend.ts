@@ -377,6 +377,8 @@ export function createSupabaseBackend(): Backend {
       return { ...l, titre: accentuer(l.titre), adresse: accentuer(l.adresse), liste: l.liste?.map((e) => ({ ...e, titre: accentuer(e.titre), adresse: accentuer(e.adresse) })) }
     },
     async chercherArticle(code) {
+      // un code qui commence par 2 est celui du magasin (le fromage à la coupe, la viande pesée) : deux magasins, deux articles
+      if (/^2(?:\d{7}|\d{11,12})$/.test(code)) return null
       const { data, error } = await sb.functions.invoke('chercher-prix', { body: { code } })
       if (error) {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
@@ -384,7 +386,7 @@ export function createSupabaseBackend(): Backend {
       }
       const r = data as { nom?: string; prix?: string; marchand?: string; image?: string | null; erreur?: string } | null
       if (!r || r.erreur !== undefined) throw new Error(r?.erreur ?? 'reseau')
-      return r.nom ? { nom: r.nom, prix: r.prix ?? '', marchand: r.marchand ?? '', image: r.image ?? null } : null
+      return r.nom ? { nom: r.nom.replace(/^[A-ZÀ-Ý][A-ZÀ-Ý&' -]+\s(?:SA\/NV|SAS|SA|SARL|GMBH|LTD|INC|NV|BV|SPA)\s+(?=\S)/, ''), prix: r.prix ?? '', marchand: r.marchand ?? '', image: r.image ?? null } : null
     },
     // ───── Un lien, puis une photo, un PDF, un texte (lus dans le téléphone : src/lib/lecture) ─────
     async lireEvenement(url) {
@@ -506,6 +508,8 @@ export function createSupabaseBackend(): Backend {
       }
       const a = data as (ApercuDistant & { erreur?: undefined }) | { erreur: string } | null
       if (!a || a.erreur !== undefined) throw new Error(a?.erreur ?? 'reseau')
+      // (un profil Instagram ne montre que sa page de connexion : la carte dirait « Connexion • Instagram »)
+      if (/^(?:connexion|se connecter|log ?in|sign in)\b/i.test(a.titre ?? '') && /\/(?:accounts\/)?(?:login|connexion)/.test(a.lien ?? '')) throw new Error('page')
       return a as ApercuDistant
     },
 

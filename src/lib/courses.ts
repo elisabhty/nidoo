@@ -644,7 +644,8 @@ export function decouperListe(texte: string): string[] {
 
 /** Un article du catalogue, exactement (« pain », « crème fraîche ») : pas une ressemblance. */
 const auCatalogue = (nom: string) => connuTelQuel(cle(nom))
-const DEVANT = /^(?:de la|de l’|du|des|une?|le|la|les|l’|deux|trois|quatre|cinq|six|sept|huit|dix|douze|\d+)\s*/i
+// (« lait » ne commence pas par « la »)
+const DEVANT = /^(?:(?:de la|du|des|une?|le|la|les|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|\d+)\s+|(?:de l’|l’)\s*)/i
 /** À voix haute, on ne dit pas les virgules (Elisa, 26 déc.) : « du pain de l'huile d'olive du lait », « pain beurre confiture ».
  *  Coupé seulement si chaque morceau est un article connu : « confiture de fraises des bois » reste entière. */
 export function decouperParle(texte: string): string[] {
