@@ -21,7 +21,7 @@ import { useApercu } from './CarteLienFil'
 import { photoDApercu, titreCourt } from '../lib/apercuLien'
 import { ScanQr } from './scanQr'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
-import { lienDans } from '../lib/lienImport'
+import { lienDans, lienDurable } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
 import { CarteEnvieVide, CarteListeFinie, IllustrationEnvie, TitreDeja } from './CarteEnvieVide'
 import { PartagerFil, RetirerEnvie, ValiderEnvie } from './champsEnvie'
@@ -1006,6 +1006,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
     } finally { setLoadingPhoto(false) }
   }
   const url = lienEnvie(link)
+  // l'adresse où mène un lien court (TikTok) : c'est elle qu'on garde
+  const lienLu = useRef({ de: '', vers: '' })
   const nouveau = !!url && url !== (initial ? lienEnvie(initial.link) : '')
   // l'aperçu du lien (1 à 3 s) : la carte, puis le nom et la photo s'ils sont vides
   const apercu = useApercu(url ?? '', !!url, carteLien)
@@ -1030,6 +1032,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       try {
         const l = await api.lireLien(url, 'wishlist')
         if (!encore) return
+        lienLu.current = { de: url, vers: lienDurable(url, l.lien) }
         const c = l.cadeaux[0]
         const remplis: string[] = []
         if (c) {
@@ -1133,7 +1136,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
       const montant = price === initial?.price ? price : formaterPrixEnvie(price)
       if (montant === null) { setPrixTouche(true); prixInput.current?.focus(); return }
       setError('')
-      onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: url, photo: photoBroken ? null : photo, favorite }, !initial && partager, message)
+      onSave({ owner_id: pour, occasion: liste, title: title.trim(), price: montant, link: lienLu.current.de === url && url ? lienLu.current.vers : lienDurable(url), photo: photoBroken ? null : photo, favorite }, !initial && partager, message)
     }}>
       {/* 1. Pour qui, dans quelle liste : une ligne, et un toucher pour changer, à l'ajout comme après. */}
       <div className="flex flex-wrap items-center gap-2">

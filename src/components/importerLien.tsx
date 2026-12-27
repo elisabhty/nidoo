@@ -10,7 +10,7 @@ import { type Article } from '../lib/courses'
 import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
 import { select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
-import { MOTS_SOUCI, articlesPourCourses, lienDans, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien, type VersLien } from '../lib/lienImport'
+import { MOTS_SOUCI, MOT_TIKTOK_REFUSE, articlesPourCourses, lienDans, lienDurable, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien, type VersLien } from '../lib/lienImport'
 import { useHome } from '../lib/store'
 import { blobToDataUrl, compressImage } from '../lib/util'
 import { IconeArticle } from './iconeArticle'
@@ -176,7 +176,7 @@ export function ImporterLienSheet({
     try {
       for (const [i, c] of lu.cadeaux.entries()) {
         if (!choisis.has(i)) continue
-        await api.ajouterEnvie(state.family.id, { owner_id: state.me.id, occasion, title: c.nom.slice(0, 100), price: formaterPrixEnvie(c.prix) ?? '', link: lienEnvie(lu.lien), photo: i === 0 ? photo : null, favorite: false })
+        await api.ajouterEnvie(state.family.id, { owner_id: state.me.id, occasion, title: c.nom.slice(0, 100), price: formaterPrixEnvie(c.prix) ?? '', link: lienEnvie(lienDurable(lu.lien)), photo: i === 0 ? photo : null, favorite: false })
       }
     } catch {
       if (!vivant.current) return
@@ -330,7 +330,7 @@ export function ImporterLienSheet({
           <div className="anim-entre mt-4">
             {source(etape.l)}
             <h3 className="mt-6 text-center font-rond text-titre3">Tu veux en faire quoi ?</h3>
-            {etape.s && <p role="status" className="mt-1 text-balance text-center text-sous text-brume">{MOTS_SOUCI[etape.s]}</p>}
+            {etape.s && <p role="status" className="mt-1 text-balance text-center text-sous text-brume">{etape.s === 'page' && /tiktok\.com/i.test(lien ?? '') ? MOT_TIKTOK_REFUSE : MOTS_SOUCI[etape.s]}</p>}
             <div className="mt-4 grid grid-cols-6 gap-2.5 pb-4">
               {OU.map((o, i) => (
                 <button key={o.vers} type="button" onClick={() => (tap(), onVers(o.vers, etape.l?.lien || lien || '', true))}

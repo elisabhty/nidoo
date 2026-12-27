@@ -119,6 +119,25 @@ export function extrairePartage(adresse: URL): { url: string | null; chemin: str
   return { url, chemin: adresse.pathname + adresse.search + adresse.hash }
 }
 
+/** Le lien à garder. TikTok partage des liens courts (vm.tiktok.com, tiktok.com/t/…) qui cessent de marcher au bout d'un an ou
+ *  deux (essayé le 27 déc. 2026 : ceux d'avant 2025 mènent tous à l'accueil) ; l'adresse de la vidéo, elle, reste. Et sans ce que
+ *  TikTok et Instagram ajoutent derrière sur la personne qui partage. `lu` : l'adresse où le lien a mené. */
+export function lienDurable(brut: string, lu = ''): string {
+  for (const l of [lu, brut]) {
+    try {
+      const u = new URL(l), h = u.hostname.toLowerCase()
+      if (/(^|\.)tiktok\.com$/.test(h)) {
+        const v = u.pathname.match(/^\/(@[\w.-]*)\/(video|photo)\/(\d{15,})/), ancien = u.pathname.match(/^\/v\/(\d{15,})/)
+        if (v) return `https://www.tiktok.com/${v[1]}/${v[2]}/${v[3]}`
+        if (ancien) return `https://www.tiktok.com/@/video/${ancien[1]}`
+      }
+      const i = /(^|\.)instagram\.com$/.test(h) && u.pathname.match(/^\/(?:[\w.]+\/)?(p|reel|tv)\/([\w-]{6,})/)
+      if (i) return `https://www.instagram.com/${i[1]}/${i[2]}/`
+    } catch { /* pas une adresse : on garde ce qu'on a */ }
+  }
+  return brut
+}
+
 /** « TikTok », « Instagram », « YouTube », sinon le site (« marmiton.org »). */
 export function nomDuSite(site: string): string {
   const s = site.replace(/^(www|m|vm|fr)\./, '').toLowerCase()
@@ -169,6 +188,8 @@ export const MOTS_SOUCI: Record<SouciLien, string> = {
   reseau: 'Vérifie ta connexion et réessaie.',
   connexion: 'Vérifie ta connexion et réessaie.',
 }
+/** Une vidéo TikTok qui ne se lit pas (enquête du 27 déc. : toutes celles que TikTok montre se lisent). */
+export const MOT_TIKTOK_REFUSE = 'Cette vidéo est privée, supprimée ou bloquée par TikTok. Nidoo garde le lien.'
 export const souciDe = (e: unknown): SouciLien => {
   const m = e instanceof Error ? e.message : String(e)
   return (['lien', 'page', 'rien', 'limite', 'connexion'] as const).find((k) => k === m) ?? 'reseau'

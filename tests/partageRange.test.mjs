@@ -69,3 +69,17 @@ test('aucun cul-de-sac : chaque réponse de la lecture mène quelque part', () =
   const r = readFileSync(new URL('../src/components/rangerLien.tsx', import.meta.url), 'utf8')
   assert.match(r, /genreSur=\{va\.choisi\}/)
 })
+
+test('un lien court de TikTok meurt un jour : on garde l’adresse de la vidéo, sans ce qui suit la personne qui partage', async () => {
+  const { lienDurable } = await loadTs('src/lib/lienImport.ts'), { cleLienEnvie } = await loadTs('src/lib/envies.ts')
+  const long = 'https://www.tiktok.com/@/video/7492066609645899038'
+  assert.equal(lienDurable('https://vm.tiktok.com/ZMabc1234/', `${long}?_r=1&_d=secret&sec_user_id=moi`), long)
+  assert.equal(lienDurable('https://vm.tiktok.com/ZMabc1234/', 'https://m.tiktok.com/v/7492066609645899038.html?_d=x'), long)
+  assert.equal(lienDurable('https://www.instagram.com/reel/DAbc_12345/?igsh=MWx5'), 'https://www.instagram.com/reel/DAbc_12345/')
+  // le lien court dont on ne connaît pas la suite, une boutique, un profil : tels quels
+  for (const l of ['https://vm.tiktok.com/ZMabc1234/', 'https://www.boutique.fr/p/12?couleur=bleu', 'https://www.instagram.com/chezrosa/']) assert.equal(lienDurable(l), l)
+  assert.equal(lienDurable('https://vm.tiktok.com/ZMabc1234/', 'https://www.tiktok.com/?_r=1'), 'https://vm.tiktok.com/ZMabc1234/')
+  // la même vidéo, partagée deux fois : reconnue
+  assert.equal(cleLienEnvie(`${long}?_r=1`), cleLienEnvie('https://www.tiktok.com/@lou/video/7492066609645899038'))
+  assert.notEqual(cleLienEnvie(long), cleLienEnvie('https://www.tiktok.com/@lou/video/7492066609645899039'))
+})

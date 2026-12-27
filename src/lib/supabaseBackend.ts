@@ -24,7 +24,7 @@ import { createSignedUrlCache } from './signedUrls'
 import { ancienGenre } from './categories'
 import { fuseauDici, type Changement, type ReglageNuits, type Reveil } from './nuits'
 import type { ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
-import type { DocumentALire } from './lienImport'
+import { lienDurable, type DocumentALire } from './lienImport'
 import type { LienLu } from './lecture/lien'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu } from './envies'
@@ -177,6 +177,7 @@ export function createSupabaseBackend(): Backend {
     const vu = lus.get(url)
     if (vu && Date.now() - vu.quand < 180_000) return vu.l
     const l = await demanderTexte(url)
+    if (!('carte' in l)) l.lien = lienDurable(l.lien)
     if (lus.size > 5) lus.delete(lus.keys().next().value!)
     lus.set(url, { quand: Date.now(), l })
     return l

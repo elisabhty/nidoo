@@ -336,7 +336,7 @@ export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new 
   if (prefere === 'wishlist' && e.titre) return { ...base, pour: 'wishlist', titre: e.titre, cadeaux: [{ nom: e.titre, prix: e.prix }] }
   if (e.genre === 'cadeau') return { ...base, pour: 'wishlist', titre: e.titre, cadeaux: [{ nom: e.titre, prix: e.prix }] }
   if (prefere === 'wishlist' && t.titre && !/tiktok|insta|youtu/.test(t.site)) { const nom = nomDuTitre(t.titre); if (nom) return { ...base, pour: 'wishlist', titre: nom, cadeaux: [{ nom, prix: prixDans(t.legende) }] } }
-  return { ...base, pour: 'rien', titre: e.titre || titreVu(t), vers: versDuLien(t, e, maintenant) }
+  return { ...base, pour: 'rien', titre: e.titre || titreVu(t) || sansEmojis(t.auteur), vers: versDuLien(t, e, maintenant) }
 }
 
 // ───── Un événement ─────

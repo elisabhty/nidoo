@@ -10,7 +10,7 @@ import { PartagerEnvieSheet, publierEnvie } from './partagerEnvie'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
 import { BasculeEnvie, ChoixEnvie, DetailsEnvie, PartagerFil, RetirerEnvie, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
-import { lienDans, lienDuCode, type DocumentALire } from '../lib/lienImport'
+import { lienDans, lienDuCode, lienDurable, type DocumentALire } from '../lib/lienImport'
 import { ImporterRecetteSheet } from './importerRecette'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
@@ -959,15 +959,22 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
     setReperes([])
     setPoint(null)
     // déjà rangé ? (même lien, dans les restos, les sorties ou ma wishlist)
-    void Promise.all([api.enviesLieux(fid).catch(() => []), api.envies(fid).catch(() => null)]).then(([lieux, envies]) => {
+    const ranges = Promise.all([api.enviesLieux(fid).catch(() => []), api.envies(fid).catch(() => null)])
+    const verifier = (lien: string) => void ranges.then(([lieux, envies]) => {
       if (n !== tour.current || !vivant.current) return
-      const cle = cleLienEnvie(l)
+      const cle = cleLienEnvie(lien)
       const x = lieux.find((y) => cleLienEnvie(y.lien) === cle)
       if (x) setDeja({ u: x.genre, lieu: x })
       else if (envies?.wishes.some((w) => w.owner_id === moi && cleLienEnvie(w.link) === cle)) setDeja({ u: 'cadeau' })
     })
+    verifier(l)
     try {
-      appliquer(await api.lireEnvie(l), n, null)
+      const r = await api.lireEnvie(l)
+      if (n !== tour.current || !vivant.current) return
+      // un lien court mourra un jour : on garde l'adresse où il mène (et deux partages de la même vidéo se reconnaissent)
+      const durable = lienDurable(l, r.lien)
+      if (durable !== l) { setUrl(durable); verifier(durable) }
+      appliquer(r, n, null)
     } catch (e) {
       if (n !== tour.current || !vivant.current) return
       const m = e instanceof Error ? e.message : ''

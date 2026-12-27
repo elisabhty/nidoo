@@ -1,3 +1,4 @@
+import { lienDurable } from './lienImport'
 export { nomsEnsemble } from './personnes'
 export type Envie = {
   id: string
@@ -181,9 +182,12 @@ export function enviesVisibles(data: Envies, me: string): Envies {
 
 /** Identité d'un lien, sans les paramètres publicitaires usuels. */
 export function cleLienEnvie(raw: string): string {
-  const lien = lienEnvie(raw)
+  const lien = lienDurable(lienEnvie(raw))
   if (!lien) return ''
   const u = new URL(lien)
+  // la même vidéo, partagée deux fois : « @/video/12 » et « @lou/video/12 »
+  const video = u.hostname === 'www.tiktok.com' && u.pathname.match(/\/(?:video|photo)\/(\d{15,})$/)
+  if (video) return `tiktok.com/${video[1]}`
   for (const key of [...u.searchParams.keys()]) if (/^utm_|^(gclid|fbclid|msclkid)$/i.test(key)) u.searchParams.delete(key)
   u.searchParams.sort()
   return u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '') + u.search
