@@ -1,11 +1,11 @@
-// Les recettes de Nidoo (src/lib/recettesDonnees.ts et src/lib/recettesRegimes.ts, comme LES_RECETTES dans recettes.ts)
+// Les recettes de Nidoo (src/lib/recettesDonnees.ts et src/lib/recettesRegimes.ts, recettesTendances.ts, comme LES_RECETTES dans recettes.ts)
 // pour le widget « Repas de la semaine » : leur nom, leur émoji et leur catégorie (le widget laisse de côté les plats
 // pour bébé, comme l'onglet Repas), en lignes SQL (fonction private.recette_nidoo).
 // À relancer quand on ajoute une recette : node scripts/recettes_widget_sql.mjs
 // tests/widgetRepas.test.mjs dit quand la liste de la base n'est plus celle de l'appli.
 import { readFileSync } from 'node:fs'
 
-const FICHIERS = ['recettesDonnees.ts', 'recettesRegimes.ts']
+const FICHIERS = ['recettesDonnees.ts', 'recettesRegimes.ts', 'recettesTendances.ts']
 
 export function recettesNidoo() {
   return FICHIERS.flatMap((f) => {

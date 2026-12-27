@@ -7,7 +7,7 @@
 import { preparationDe } from './etapes'
 import { LES_RECETTES, type Recette } from './recettes'
 
-export type CleCollection = 'vite' | 'ensemble' | 'enfants' | 'budget' | 'dimanche' | 'reconfort' | 'desserts' | 'entrees'
+export type CleCollection = 'vite' | 'reseaux' | 'ensemble' | 'enfants' | 'budget' | 'dimanche' | 'reconfort' | 'desserts' | 'entrees'
 
 export const COLLECTIONS: { key: CleCollection; titre: string; ids?: string[]; filtre?: (r: Recette) => boolean }[] = [
   {
@@ -19,6 +19,8 @@ export const COLLECTIONS: { key: CleCollection; titre: string; ids?: string[]; f
       return (r.cat === 'quotidien' || r.cat === 'weekend') && !!p && p.minutes <= 20 && (!p.repos || p.reposFacultatif)
     },
   },
+  // ce que tout le monde refait après l'avoir vu en vidéo (Elisa, 27 déc. : « des recettes TikTok à insérer ? genre tomate mozza »)
+  { key: 'reseaux', titre: 'Vu sur les réseaux', ids: ['TK02', 'TK15', 'TK06', 'VG01', 'TK08', 'TK23', 'TK17', 'TK13', 'TK05', 'TK07', 'TK09', 'TK12', 'TK01', 'TK03', 'TK04', 'TK20', 'TK11', 'TK10', 'KT03', 'TK18', 'VG02', 'TK16', 'TK14', 'TK19', 'TK21', 'VG09', 'KT08', 'VG13', 'TK22'] },
   // à faire avec les enfants : on étale, on garnit, on roule, on façonne
   { key: 'ensemble', titre: 'Ce soir, on cuisine ensemble', ids: ['Q24', 'D01', 'Q23', 'D17', 'Q22', 'D05', 'Q33', 'MX1', 'D04', 'Q41', 'D27', 'Q29', 'VN1', 'E08'] },
   { key: 'enfants', titre: 'Les incontournables des enfants', ids: ['Q01', 'Q03', 'Q06', 'Q04', 'Q15', 'US1', 'Q11', 'Q13', 'FR3', 'Q31', 'D09', 'D03'] },

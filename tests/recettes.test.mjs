@@ -6,8 +6,8 @@ const { estVague, fiche, iconeDe, pourAllerAvec, precisions, souvent } = await l
 const r = (id) => LES_RECETTES.find((x) => x.id === id)
 const ligne = (res, nom) => res.lignes.find((l) => l.nom === nom)
 
-test('222 recettes et 6 listes, chaque ingrédient connu du référentiel, aucun nom vague', () => {
-  assert.equal(LES_RECETTES.filter((x) => x.cat !== 'liste').length, 222)
+test('245 recettes et 6 listes, chaque ingrédient connu du référentiel, aucun nom vague', () => {
+  assert.equal(LES_RECETTES.filter((x) => x.cat !== 'liste').length, 245)
   assert.equal(new Set(LES_RECETTES.map((x) => x.id)).size, LES_RECETTES.length)
   for (const x of LES_RECETTES) for (const i of x.ingredients) assert.ok(!estVague(i.nom), `${x.nom} : ${i.nom} est trop vague`)
   assert.equal(LES_RECETTES.filter((x) => x.cat === 'liste').length, 6)

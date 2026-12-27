@@ -7,6 +7,7 @@ import { fautesMot, plusProche } from './orthographe'
 import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
 import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
+import { RECETTES_TENDANCES } from './recettesTendances'
 import { BRUNCH, etiquettes, grossesseDe, regimesDeduits, type Objectif, type Regime } from './regimes'
 import { preparationDe, tempsDe } from './etapes'
 
@@ -110,7 +111,7 @@ function assaisonner(r: Recette): Recette {
   return plus.length ? { ...r, ingredients: [...r.ingredients, ...plus] } : r
 }
 
-export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES.trim()}`
+export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES.trim()}\n\n${RECETTES_TENDANCES.trim()}`
   .split(/\n(?=# )/)
   .map((bloc) => {
     const [tete, ...lignes] = bloc.trim().split('\n')

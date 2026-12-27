@@ -1501,7 +1501,7 @@ Coriandre P
 Nuoc-mâm P
 Sucre P
 
-# IN1 | Poulet tikka masala | quotidien | pers | 1-12 | 🍛 | tikka masala, poulet tikka, butter chicken | | inde
+# IN1 | Poulet tikka masala | quotidien | pers | 1-12 | 🍛 | tikka masala, poulet tikka | | inde
 Blanc de poulet 150 g
 Yaourts 0.5 pce
 Tomates concassées 100 g

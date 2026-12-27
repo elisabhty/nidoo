@@ -3,6 +3,7 @@ import { ETAPES_2 } from './partie2'
 import { ETAPES_3 } from './partie3'
 import { ETAPES_4 } from './partie4'
 import { ETAPES_5 } from './partie5'
+import { ETAPES_6 } from './partie6'
 
 /** La préparation d'une recette (Elisa, 2 déc. : « il n'y a pas les étapes des recettes »), recoupée avec des
  *  recettes de référence en ligne (750g, sites de cuisine du Maghreb et d'Afrique, Santé publique France pour bébé) :
@@ -90,7 +91,7 @@ export const net = (t: string) =>
     .replace(/(\d) (min|°C|cl|l|g|ml)\b/g, '$1\u00a0$2')
 
 const PREPARATIONS = new Map<string, Preparation>()
-for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5].join('\n').split(/^# /m).slice(1)) {
+for (const bloc of [ETAPES_1, ETAPES_2, ETAPES_3, ETAPES_4, ETAPES_5, ETAPES_6].join('\n').split(/^# /m).slice(1)) {
   const [tete, ...lignes] = bloc.trim().split('\n')
   const [id, minutes, difficulte, repos = ''] = tete.split('|').map((x) => x.trim())
   PREPARATIONS.set(id, {

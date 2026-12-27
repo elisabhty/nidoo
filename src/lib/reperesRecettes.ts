@@ -271,6 +271,19 @@ Skyr|60|10|4|0.2|5|
 Nouilles soba|340|14|70|1|9|
 Pak choï|13|1.5|2|0.2|6|150
 Pâtes alphabet|355|12|70|1.5|3|
+Feuilles de nori|300|35|40|3|250|3
+Crème de pistache|560|9|45|38|35|
+Cheveux d’ange|360|12|72|2|4|
+Croûtons|450|11|60|17|9|
+Spéculoos|480|6|70|20|7|
+Fromage ail et fines herbes|400|7|3|40|17|
+Pain de campagne|255|9|51|1.5|5|50
+Gyozas|200|8|24|7.5|13|20
+Sauce burger|400|1|12|38|6|
+Riz à sushi|350|7|78|0.6|4|
+Chocolat au lait|540|7|57|31|10|
+Croissants|410|8|46|21|12|50
+Sirop d’érable|260|0|67|0|22|
 `
 
 type Valeurs = { kcal: number; p: number; g: number; l: number; prix: number; piece?: number }

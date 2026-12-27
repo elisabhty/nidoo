@@ -57,14 +57,14 @@ export const OBJECTIFS: { key: Objectif; label: string; emoji: string }[] = [
 // Les mots qui trahissent un ingrédient (sur la forme comparable : minuscules, sans accents ni pluriel).
 export const re = (mots: string) => new RegExp(`(?:^| )(?:${mots})(?: |$)`)
 const VIANDE = re(
-  'viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde',
+  'viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde|gyoza',
 )
 const POISSON = re(
   'poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump',
 )
 // le porc, et ce qui en contient presque toujours (charcuterie, saucisses, gélatine) ; la merguez, le jambon de dinde, non
 export const PORC = re(
-  'porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille',
+  'porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille|gyoza',
 )
 export const PAS_PORC = re('jambon de dinde|jambon de poulet|saucisse de volaille|merguez')
 export const LAITIER = re(
@@ -76,11 +76,11 @@ const OEUF = re('oeuf|mayonnaise')
 const MIEL = re('miel')
 export const GLUTEN = re(
   // les saucisses en contiennent souvent (liants) : prudence
-  'saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan',
+  'saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan|crouton|speculoo|speculoos|petit beurre|cheveu d ange|cheveux d ange|kadaif|gyoza',
 )
 export const SANS_GLUTEN_SUR = re('pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner')
 const SUCRE = re(
-  'sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote',
+  'sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote|speculoo|speculoos|petit beurre|creme de pistache',
 )
 const SANS_SUCRE_SUR = re('compote sans sucre|compote bebe')
 
@@ -228,6 +228,8 @@ const PRECAUTION_GROSSESSE: Record<string, string> = {
   MA3: OEUFS_CUITS, TN1: OEUFS_CUITS, TN2: OEUFS_CUITS, TN3: OEUFS_CUITS, Q29: OEUFS_CUITS, SG03: OEUFS_CUITS, Q07: OEUFS_CUITS, F04: OEUFS_CUITS,
   FR3: VIANDE_CUITE, F03: VIANDE_CUITE, W19: VIANDE_CUITE, F10: VIANDE_CUITE,
   F09: 'fais cuire le filet à cœur, sans le laisser rosé',
+  TK01: 'choisis une mozzarella au lait pasteurisé', TK06: VIANDE_CUITE, TK10: OEUFS_CUITS, TK14: OEUFS_CUITS,
+  TK19: 'laisse cuire 20 secondes de plus, pour que l’œuf soit cuit à cœur',
   Q22: 'râpe toi-même un comté ou un emmental plutôt qu’un fromage râpé en sachet',
 }
 // l'alcool qu'on peut retirer ou remplacer
@@ -256,5 +258,6 @@ export function grossesseDe(r: { id: string; cat: string; ingredients: { nom: st
  *  la table d'un brunch, et le brunch tout prêt. */
 export const BRUNCH = new Set([
   'F04', 'D01', 'D02', 'D04', 'D11', 'D18', 'D19', 'D21', 'D27', 'VG13', 'VG14', 'VG15', 'EQ04', 'BB07',
+  'TK10', 'TK14', 'TK18', 'TK20', 'TK21',
   'Q05', 'Q40', 'Q06', 'Q07', 'Q28', 'Q29', 'Q20', 'E03', 'E08', 'ES1', 'TN3', 'KT04', 'KT07',
 ])
