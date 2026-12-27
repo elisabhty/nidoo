@@ -51,11 +51,13 @@ export function autreJour(ecart: number): string | null {
   return ` ${ecart < 0 ? avant : apres}`
 }
 
+/** Dans un champ, « 12,40 » s'écrit « 12.40 » en anglais. */
+export const virgule = () => (locale?.startsWith('en') ? '.' : ',')
 /** « 12,40 € » se lit « €12.40 » en anglais ; ailleurs, comme en français. */
 export function prixLocal(t: string): string {
   if (!locale?.startsWith('en')) return t
   const x = /^([−+-]?)(\d[\d\s\u00a0\u202f]*)(?:,(\d{1,2}))?[\s\u00a0\u202f]?€$/.exec(t.trim())
-  return x ? `${x[1]}€${x[2].replace(/[\s\u00a0\u202f]/g, ',')}${x[3] ? `.${x[3]}` : ''}` : t
+  return x ? `${x[1]}€${x[2].trim().replace(/[\s\u00a0\u202f]/g, ',')}${x[3] ? `.${x[3]}` : ''}` : t
 }
 
 const rang = (long: string[], court: string[], x: string) => { const t = x.toLowerCase(); return Math.max(long.indexOf(t), court.indexOf(t)) }

@@ -1,7 +1,7 @@
 // Le budget de la maison (Elisa, 26 déc. : « tout le monde a son budget commun ») : un seul pot, vu par ceux qu'on choisit ;
 // une dépense « moi uniquement » n'est vue que de moi et n'entre dans aucun total. On note des dépenses, jamais des revenus,
 // et jamais « qui doit combien ». Les règles sont dans la base (20261226203000_budget.sql) : ici, les mêmes, pour la démo.
-import { prixLocal } from '../langues/dates'
+import { prixLocal, virgule } from '../langues/dates'
 import type { Acces } from './accesTaches'
 import { lireArticle, lireQte } from './courses'
 
@@ -45,7 +45,7 @@ export function lireMontant(t: string): number | null {
   return c > 0 && c <= 100_000_000 ? c : null
 }
 /** Dans le champ : « 84,20 », « 12 ». */
-export const ecrireMontant = (c: number) => (c % 100 ? `${Math.trunc(c / 100)},${String(c % 100).padStart(2, '0')}` : String(c / 100))
+export const ecrireMontant = (c: number) => (c % 100 ? `${Math.trunc(c / 100)}${virgule()}${String(c % 100).padStart(2, '0')}` : String(c / 100))
 
 /** « +25,00 € » : ce qui revient. */
 export const euroSigne = (c: number, rond = false) => (c < 0 ? `+${euro(-c, rond)}` : euro(c, rond))
@@ -94,7 +94,7 @@ export function posteHabituel(ou: string, l: readonly Depense[]): Poste | null {
 }
 
 /** Ce qu'on achète pour un enfant, reconnu sur un ticket de courses. */
-const ENFANT = /COUCHE|PAMPERS|LINGETTES? (?:BB|BEBE)|LAIT (?:[123](?:ER|E|EME)? AGE|CROISS|INFANT|SUITE)|PETITS? POTS?\b|BLEDI|\bBEBE\b|\bBB\b|BIBERON|TETINE|JOUET|CAHIER|CARTABLE|CLASSEUR/
+const ENFANT = /COUCHE|PAMPERS|LINGETTES? (?:BB|BEBE)|LAIT (?:[123](?:ER|E|EME)? AGE|CROISS|INFANT|SUITE)|PETITS? POTS?\b|BLEDI|\bBEBE\b|\bBB\b|BIBERON|TETINE|JOUET|CAHIER|CARTABLE|CLASSEUR|NAPP(?:Y|IES)|DIAPER|\bBABY|PACIFIER|\bTOYS?\b|WINDEL|SCHNULLER|SPIELZEUG|SAUGLING|PANAL(?:ES)?\b|CHUPETE|JUGUETE|FRALDA|CHUPETA|MAMADEIRA|BRINQUEDO|PANNOLIN|CIUCCIO|GIOCATTOL|OMOGENEIZZAT/
 /** Les articles rangés tout seuls : comme la dernière fois ; sinon, sur un ticket de courses, ce qui est pour un enfant va dans « Enfants ». */
 export function rangerArticles(articles: readonly ArticleTicket[], poste: Poste, l: readonly Depense[]): ArticleTicket[] {
   const connus = new Map<string, Poste>()

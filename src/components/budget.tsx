@@ -16,6 +16,10 @@ import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { lireTicket, posteDit, type TicketLu } from '../lib/ticket'
+import { MONNAIES, SIGNES_MONNAIE } from '../lib/ticketLangues'
+import { paysConfirme, paysDuTelephone } from '../lib/pays'
+import { langue } from '../langues/parole'
+import { virgule } from '../langues/dates'
 import type { ListItem, Member } from '../lib/types'
 import { MOIS_MAX, moisPlus } from '../lib/budgetVivant'
 import { useBudget, type BudgetVivant } from '../lib/useBudget'
@@ -51,7 +55,12 @@ const Tetes = ({ l, taille }: { l: readonly Member[]; taille: number }) => (
 
 // ───── Ajouter ─────
 type Depart = { n: number; /** « lit » : l'iPhone est en train de lire */ etat: 'lit' | 'lu' | 'main'; /** choisie dans les fichiers */ facture?: boolean; /** pourquoi rien n'a été lu */ souci?: string; lu: TicketLu | null; vue: string | null; /** « Noter un remboursement », depuis cette dépense */ rembourse?: Depense }
-const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => ({ etat: 'lu', lu: lireTicket(r.mots ?? [], todayKey()), vue: r.vue ?? null })
+const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => {
+  const lu = lireTicket(r.mots ?? [], todayKey(), langue()), vue = r.vue ?? null
+  // (un ticket de Londres dans un budget en euros : 14,75 £ ne font pas 14,75 €)
+  if (!lu.total || !lu.devise || lu.devise === 'EUR' || lu.devise === MONNAIES[(paysConfirme() ?? paysDuTelephone()).code]) return { etat: 'lu', lu, vue }
+  return { etat: 'lu', lu: { ...lu, total: null, articles: [] }, vue, souci: `${ecrireMontant(Math.abs(lu.total))}\u00a0${SIGNES_MONNAIE[lu.devise]} sur le ticket. Écris le montant en euros.` }
+}
 
 /** Une facture reçue en PDF, ou une photo déjà là : on la choisit, Mochi la lit. */
 const ChoisirFacture = ({ onFichiers, className = '' }: { onFichiers: (l: File[]) => void; className?: string }) => {
@@ -465,8 +474,8 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
   ) }
   const montant = (
     <label className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap font-rond text-[38px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[30px] ${illisible || doute ? 'budget-doute mt-1.5 rounded-[18px] px-3' : ''}`}>
-      <span className="budget-montant" data-v={f.texte || '0,00'}><input ref={champ} value={f.texte} onChange={(e) => (setCorrige(true), changer({ texte: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) }))} onFocus={(e) => e.target.select()} onBlur={() => montantLu && changer({ texte: ecrireMontant(montantLu) })}
-        inputMode="decimal" enterKeyHint="done" placeholder="0,00" aria-label="Montant en euros" aria-describedby={photo ? 'budget-total-dit' : undefined} /></span>
+      <span className="budget-montant" data-v={f.texte || `0${virgule()}00`}><input ref={champ} value={f.texte} onChange={(e) => (setCorrige(true), changer({ texte: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) }))} onFocus={(e) => e.target.select()} onBlur={() => montantLu && changer({ texte: ecrireMontant(montantLu) })}
+        inputMode="decimal" enterKeyHint="done" placeholder={`0${virgule()}00`} aria-label="Montant en euros" aria-describedby={photo ? 'budget-total-dit' : undefined} /></span>
       <span aria-hidden="true">€</span>{!!f.texte && <PenLine size={17} strokeWidth={2.4} className="ml-1 shrink-0 text-teinte-fonce" aria-hidden="true" />}
     </label>
   )
@@ -629,7 +638,7 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
               {(Object.entries(textes) as [Poste, string][]).map(([k, t]) => (
                 <div key={k} className="budget-ligne flex min-h-[58px] items-center gap-3 pl-3.5 pr-1.5">
                   <ImagePoste poste={k} taille={34} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{posteDe(k).nom}</span>
-                  <label className="flex items-center gap-1 text-corps font-bold tabular-nums"><span className="budget-montant" data-v={t || '0,00'}><input value={t} ref={(e) => { if (e && nouveau.current === k) (nouveau.current = null, e.focus({ preventScroll: true })) }} onChange={(e) => setTextes({ ...textes, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) })} inputMode="decimal" enterKeyHint="done" placeholder="0,00" aria-label={`Montant pour ${posteDe(k).nom}, en euros`} /></span> €</label>
+                  <label className="flex items-center gap-1 text-corps font-bold tabular-nums"><span className="budget-montant" data-v={t || `0${virgule()}00`}><input value={t} ref={(e) => { if (e && nouveau.current === k) (nouveau.current = null, e.focus({ preventScroll: true })) }} onChange={(e) => setTextes({ ...textes, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) })} inputMode="decimal" enterKeyHint="done" placeholder={`0${virgule()}00`} aria-label={`Montant pour ${posteDe(k).nom}, en euros`} /></span> €</label>
                   <button type="button" aria-label={`Retirer ${posteDe(k).nom}`} onClick={() => { tap(); const { [k]: _, ...x } = textes; setTextes(x) }} className="presse grid h-11 w-11 place-items-center text-brume"><X size={17} strokeWidth={2.5} aria-hidden="true" /></button>
                 </div>
               ))}
