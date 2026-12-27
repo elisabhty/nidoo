@@ -35,6 +35,7 @@ import { brancherPush, type OuvrirPush } from './lib/push'
 import { retirerRappelsEvenements } from './lib/rappelsEvenements'
 import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
+import { fenetreOuverte, noterDepart } from './lib/sousLaFeuille'
 import { suivreGestes } from './lib/gesteDirect'
 import { demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
@@ -243,7 +244,7 @@ export default function App() {
   // quitte ne disparaît plus d'un coup, elle s'efface par-dessus l'autre, déjà là, sur place
   // (une page ouverte depuis une autre se pousse par la droite, comme une page iOS, et repart par où elle est venue).
   const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
-  const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | null>(null)
+  const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | 'fondu' | 'fondu-page' | null>(null)
   const finParti = useRef(0)
   const aRemonter = useRef<Tab | null>(null)
   // Organiser ouvert depuis la Maison (« Tout l'agenda », une tâche, le repas du soir) : une page poussée, avec
@@ -270,7 +271,10 @@ export default function App() {
     setVisited(current => current.includes(next) ? current : [...current, next])
     if (next !== tab) {
       const rang = (t: Tab) => TABS.findIndex((x) => x.key === t)
-      const entre = mode === 'pousse'
+      // une feuille (ou une page) s'en va au même moment : la page change dessous, en fondu (lib/sousLaFeuille.ts)
+      const fenetre = mode === 'retour' || mode === 'glisse' ? null : fenetreOuverte()
+      if (fenetre) noterDepart()
+      const entre = mode === 'pousse' && !fenetre
       const sort = !entre && mode === 'retour'
       // (la page qu'on quitte garde son bouton de retour jusqu'à ce qu'elle soit partie : son titre remontait de 43 px
       // pendant qu'elle glissait dehors)
@@ -284,7 +288,7 @@ export default function App() {
         setSens('droite')
         setParti(null)
       } else {
-        setSens(entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
+        setSens(fenetre ? (fenetre === 'page' ? 'fondu-page' : 'fondu') : entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
         const n = Date.now()
         setParti({ tab, n })
         finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 1500)
@@ -305,10 +309,11 @@ export default function App() {
   }
   // d'un onglet de la barre à l'autre : image par image (lib/mouvement.ts), une fois la nouvelle page dessinée dessous
   useEffect(() => {
-    if (!parti || (sens !== 'droite' && sens !== 'gauche')) return
+    if (!parti || !sens || sens === 'pousse' || sens === 'retire' || sens === 'fondu') return
     const el = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${parti.tab}"]`)
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const arreter = effacer(el, 200, () => setParti((p) => (p?.n === parti.n ? null : p)))
+    const fin = () => setParti((p) => (p?.n === parti.n ? null : p))
+    const arreter = effacer(el, 200, fin)
     return () => { arreter(); el.style.opacity = '' }
   }, [parti]) // eslint-disable-line react-hooks/exhaustive-deps
   // la page qui arrive est là tout de suite, entière : ses cartes ne rejouent pas leur entrée sous celle qui s'en va
@@ -317,6 +322,15 @@ export default function App() {
     if (!parti) return
     const el = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${tab}"]`)
     if (el) [...el.children].forEach(finirEntrees)
+    // sous une feuille qui descend : l'autre page est déjà là quand elle la découvre ; celle qu'on quitte ne se voit plus que
+    // tout en haut, elle s'y efface en même temps que le voile
+    if (sens !== 'fondu') return
+    const quittee = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${parti.tab}"]`)
+    const fin = () => setParti((p) => (p?.n === parti.n ? null : p))
+    const a = quittee?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'forwards' })
+    if (!a) return fin()
+    a.onfinish = fin
+    return () => a.cancel()
   }, [parti?.n]) // eslint-disable-line react-hooks/exhaustive-deps
   const ongletClasse = (t: Tab) => (!parti ? '' : parti.tab === t && tab !== t ? 'onglet-part' : tab === t ? 'onglet-arrive' : '')
   // les onglets se préparent en coulisse, un par un, quand l'iPhone n'a rien d'autre à faire : le premier passage sur

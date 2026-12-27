@@ -9,15 +9,15 @@ import { SearchField, Sheet } from './ui'
 
 
 /** L'image d'une icône de courses, par le nom de son fichier. */
-const Image = ({ icone, taille }: { icone: string; taille: number }) => (
-  <img src={`./art/courses/${icone}.webp`} alt="" width={taille} height={taille} loading="lazy" decoding="async" draggable={false} className="pointer-events-none shrink-0 select-none object-contain" style={{ width: taille, height: taille }} />
+const Image = ({ icone, taille, tout = false }: { icone: string; taille: number; tout?: boolean }) => (
+  <img src={`./art/courses/${icone}.webp`} alt="" width={taille} height={taille} loading={tout ? 'eager' : 'lazy'} decoding={tout ? 'sync' : 'async'} draggable={false} className="pointer-events-none shrink-0 select-none object-contain" style={{ width: taille, height: taille }} />
 )
 
 /** L'icône d'un rayon (en feutrine, comme ses articles), dans sa pastille de couleur. */
 export function PastilleRayon({ rayon, taille = 30 }: { rayon: string; taille?: number }) {
   return (
     <span className="flex shrink-0 items-center justify-center" style={{ width: taille, height: taille, borderRadius: Math.round(taille * 0.32), background: COULEUR_RAYON[rayon] ?? '#EFEDF5' }} aria-hidden="true">
-      <Image icone={iconeDuRayon(rayon)} taille={Math.round(taille * 0.8)} />
+      <Image tout icone={iconeDuRayon(rayon)} taille={Math.round(taille * 0.8)} />
     </span>
   )
 }

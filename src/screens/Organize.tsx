@@ -22,7 +22,7 @@ import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, ty
 import { FicheTache, QuestionsTache } from '../components/ficheTache'
 import { RecetteSheet, RecettesPage } from '../components/recettes'
 import { MenusSemaine } from '../components/menus'
-import { IconeArticle } from '../components/iconeArticle'
+import { IconeArticle, useIconesPretes } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
 import { isoJour } from '../lib/cours'
@@ -49,7 +49,8 @@ import { Budget, EstimeListe, TicketDesCourses } from '../components/budget'
 import { dicteNette } from '../lib/demande'
 import { Dictee, dicteeDansLAppli, entendu, suiteDictee, suiteListe, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
-import { passerContenu } from '../lib/mouvement'
+import { passerContenu, prendreEnMain } from '../lib/mouvement'
+import { noterDessous } from '../lib/sousLaFeuille'
 import { bravo, confettis } from '../lib/fete'
 import { useHome } from '../lib/store'
 import { useSuivisDirect } from '../lib/direct'
@@ -521,13 +522,13 @@ const garderLeClavier = (e: React.PointerEvent) => e.preventDefault()
  *  Au plus bas, le − s'éteint : retirer un article se fait à part (le glisser vers la gauche, ou « Modifier »), pour ne
  *  pas le perdre d'un toucher de trop (Elisa, 30 nov. : « pas de poubelle rouge à la place du − »). Sur un lilas très
  *  clair, comme le reste de la page. */
-function Quantite({ qte, nom, onChange }: { qte: string; nom: string; onChange: (q: string) => void }) {
+function Quantite({ qte, nom, attente = false, onChange }: { qte: string; nom: string; /** pas encore enregistré : elle se voit, elle ne se touche pas */ attente?: boolean; onChange: (q: string) => void }) {
   const q = lireQte(qte)
   if (!q) return <span className="ml-2.5 mr-3 shrink-0 rounded-full bg-teinte-doux px-2.5 py-1 text-note font-bold text-teinte-fonce">{qte}</span>
   const moins = moinsUn(nom, qte)
   const plus = plusUn(nom, qte)
   return (
-    <span className="ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-[#F3EEFB] p-0.5" role="group" aria-label={`Quantité ${elideDe(nom)}`}>
+    <span className={`ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-[#F3EEFB] p-0.5 ${attente ? 'pointer-events-none' : ''}`} role="group" aria-label={`Quantité ${elideDe(nom)}`}>
       <button
         type="button"
         onPointerDown={garderLeClavier}
@@ -1147,8 +1148,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         ? { r: saisons[0], texte: 'Idée de saison · tout pour le repas' }
         : null
   const dansLaListe = (nom: string) => todo.some((i) => memeArticle(lireArticle(i.title).nom, nom))
+  // Une recette, les courses de la semaine, un lien : quand la feuille qui les envoie s'en va, la liste dessous a déjà tous ses
+  // articles, à leur place, éclairés un instant (Elisa, 27 déc. : « du menu du soir aux courses, ça flashe » : ils arrivaient
+  // ensuite, un par un, et chaque rayon se refermait puis se rouvrait). Ils partent au serveur l'un après l'autre.
+  const ajouterLot = (articles: { nom: string; qte: string }[]) => {
+    noterDessous()
+    // (rien ne se fait de la place ni ne glisse sous la feuille : la liste est simplement là : lib/apparitions.ts)
+    prendreEnMain(champ.current?.closest('.overflow-y-auto'))
+    articles.slice(0, 80).forEach((a, n) => ajouter(ecrireArticle(a), { exact: true, discret: true, enPlace: true, apres: n * 60 }))
+  }
   const ajouterRecette = (r: Recette, articles: { nom: string; qte: string }[]) => {
-    for (const a of articles) ajouter(ecrireArticle(a), { exact: true, discret: true })
+    ajouterLot(articles)
     success()
     confettis()
     setRecette(null)
@@ -1156,10 +1166,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     setToutesRecettes(false)
     setTitle('')
   }
-  // les ingrédients d'un lien : ils arrivent l'un après l'autre, quand la feuille est redescendue
+  // les ingrédients d'un lien
   const ajouterDepuisLien = (articles: { nom: string; qte: string }[]) => {
     fermerLienImport()
-    articles.slice(0, 30).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 320 + n * 140, true))
+    ajouterLot(articles.slice(0, 30))
   }
   // une recette choisie depuis la Maison (« Ce soir, on mange quoi ? ») : ses ingrédients arrivent ici, une seule fois
   // (même si la liste se redessine ou se remonte : la demande est notée comme faite)
@@ -1167,8 +1177,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const a = raccourci?.ajouter
     if (!raccourci || !a || ajoutsFaits.has(raccourci)) return
     ajoutsFaits.add(raccourci)
-    // les courses du batch ou de la semaine, choisies depuis la Maison : elles arrivent l'une après l'autre
-    if (!a.recette) return a.articles.slice(0, 80).forEach((x, n) => timers.planifier(() => ajouter(ecrireArticle(x), { exact: true, discret: true }), 360 + n * 90, true))
+    // les courses du batch ou de la semaine, choisies depuis la Maison
+    if (!a.recette) return ajouterLot(a.articles)
     const r = trouverRecette(a.recette)
     if (r) ajouterRecette(r, a.articles)
   }, [raccourci]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1226,18 +1236,20 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     })
   }, [state.items, changes])
 
-  /** Une liste dite ou écrite d'une traite (« du lait six œufs et des pommes ») : un article par morceau, qui
-   *  arrivent l'un après l'autre. */
+  /** Une liste dite ou écrite d'une traite (« du lait six œufs et des pommes ») : un article par morceau, tous d'un même
+   *  mouvement (un par un, la liste sautait à chaque fois). */
   const ajouterPlusieurs = (texte: string) => {
     // une tâche dictée reste une tâche (« Appeler Mamie, lui souhaiter sa fête » ne se coupe pas en deux)
     if (tache) return false
     // (l'iPhone n'écrit pas les virgules qu'on ne dit pas : « du lait 6 œufs et 2 kg de pommes » en fait trois)
     const morceaux = articlesEcrits(texte, !!dicte)
     if (morceaux.length < 2) return false
-    setTitle('')
-    setDicte(null)
     tap()
-    morceaux.slice(0, 15).forEach((m, n) => timers.planifier(() => ajouter(m, { discret: true }), n * 140, true))
+    passerContenu(zonePlus.current, () => {
+      setTitle('')
+      setDicte(null)
+      morceaux.slice(0, 15).forEach((m, n) => ajouter(m, { discret: true, enPlace: true, apres: n * 60 }))
+    })
     return true
   }
   /** Le micro : sur le site, la dictée du navigateur ; dans l'appli, le micro du clavier (on ouvre le clavier et on le
@@ -1302,7 +1314,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
 
   const oublierRythme = () => (setRythmeAjout(null), setHeureAjout(null))
   /** depuisLeChamp : on a écrit et validé (le clavier reste ouvert pour la suite) ; sinon, une idée touchée. */
-  const ajouter = (texte?: string, o: { exact?: boolean; discret?: boolean } = {}) => {
+  const ajouter = (texte?: string, o: { exact?: boolean; discret?: boolean; /** sa ligne est déjà là, à sa place (on arrive sur la liste avec elle) */ enPlace?: boolean; /** envoyé au serveur un peu plus tard (ms), après ceux d'avant */ apres?: number } = {}) => {
     const brut = (texte ?? title).trim()
     if (!brut) return
     // le nom de la tâche, sans le jour ni la personne que la phrase a donnés
@@ -1400,7 +1412,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     // une catégorie regardée qui n'est pas la sienne : on revient à toutes, la nouvelle tâche se voit
     if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
     const tmp = { categorie, echeance: pourQuand, ...(sonHeure ? { heure: sonHeure } : {}), ...(rythmeChoisi ? { repete: rythmeChoisi } : {}), id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
-    if (timers.vivant) nouvelles.current.add(tmp.id)
+    if (timers.vivant && !o.enPlace) nouvelles.current.add(tmp.id)
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
@@ -1412,7 +1424,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       setTacheRevelee(tmp.id)
     }
     const pour = tache ? destinataires : null
-    void fond(
+    const envoyer = () => void fond(
       () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand, categorie, rythmeChoisi, sonHeure),
       () => {
         modifierAjouts((a) => a.filter((x) => x.id !== tmp.id))
@@ -1429,6 +1441,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         timers.planifier(() => modifierAjouts((a) => a.filter((x) => x.id !== tmp.id)), 8000)
       },
     )
+    if (o.apres) timers.planifier(envoyer, o.apres, true)
+    else envoyer()
   }
   const changerQuantite = (i: ListItem, q: string) => {
     if (i.id.startsWith('attente-')) return
@@ -1802,7 +1816,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
               {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
               {/* son icône, comme dans le mode courses : maintenant chaque article a la sienne (Elisa, 23 déc.) */}
-              {!tache && <IconeArticle nom={art.nom} taille={34} className="-mx-0.5 max-[350px]:hidden" />}
+              {!tache && <IconeArticle tout nom={art.nom} taille={34} className="-mx-0.5 max-[350px]:hidden" />}
               <span className="min-w-0 flex-1">
                 {/* (un long mot se coupe avec un tiret, à la française, plutôt que de passer sous la tête d'à côté) */}
                 <span className="block text-corps hyphens-auto"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
@@ -1822,8 +1836,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             </button>
           )}
           {/* « Légumes » n'a pas de quantité : on le décompose */}
-          {!tache && !editing && !attente && !estVague(art.nom) && <Quantite qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} />}
-          {!tache && attente && art.qte && <span className="ml-2.5 mr-3 shrink-0 text-note font-bold text-brume">{qteLisible(art.qte)}</span>}
+          {/* (la même dès le premier instant, avant que le serveur réponde : la ligne changeait de hauteur) */}
+          {!tache && !editing && !estVague(art.nom) && <Quantite attente={attente} qte={art.qte} nom={art.nom} onChange={(q) => changerQuantite(i, q)} />}
           {editing && tache && !attente && (
             <button type="button" disabled={occupee} onClick={() => ouvrirEditionTache(i)} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-teinte-fonce" aria-label={`Modifier ${i.title}`}>
               <Pencil size={18} strokeWidth={2.2} />
@@ -1895,7 +1909,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             onCourses={(articles) => {
               success()
               onVoirCourses?.()
-              articles.slice(0, 80).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 360 + n * 90, true))
+              ajouterLot(articles)
             }}
           />
           {/* un peu d'air au-dessus de la barre des onglets */}
@@ -2711,12 +2725,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               retour="Organiser"
               semaine={recettesSemaine}
               onClose={() => (setToutesRecettes(false), setRecettesSemaine(false))}
-              // les courses de toute la semaine (Elisa, 14 déc.) : la page se ferme, les articles arrivent l'un après l'autre
+              // les courses de toute la semaine (Elisa, 14 déc.) : la page se ferme, les articles sont dans la liste
               onCourses={(articles) => {
                 setToutesRecettes(false)
                 setRecettesSemaine(false)
                 success()
-                articles.slice(0, 80).forEach((a, n) => timers.planifier(() => ajouter(ecrireArticle(a), { exact: true, discret: true }), 360 + n * 90, true))
+                ajouterLot(articles)
               }}
               onChoisir={(r, pour) => {
                 // le clavier se ferme avant d'ouvrir la recette (sinon l'écran se recale au retour)
@@ -2875,6 +2889,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const preparations = progressionParEvenement(state.items)
   // ce qu'il reste, sur les onglets « À faire » et « Courses »
   const resteAFaire = tachesAFaire(state.items).filter((i) => !retraits.has(`article:${i.id}`)).length
+  useIconesPretes(state.items.filter((i) => i.kind === 'course' && !i.done).map((i) => lireArticle(i.title).nom), true)
   const resteCourses = state.items.filter((i) => i.kind === 'course' && !i.done && !retraits.has(`article:${i.id}`)).length
   // Le filtre Anniversaires garde les mêmes occurrences que l’agenda, triées comme les badges.
   // Sans filtre, on conserve le regroupement habituel par mois.

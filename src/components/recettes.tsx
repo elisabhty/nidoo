@@ -17,6 +17,7 @@ import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection 
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
+import { useIconesPretes } from './iconeArticle'
 import { devise } from '../lib/devise'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
 import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet, Etage } from './ui'
@@ -1801,6 +1802,8 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
   const avisMaison = (prefsMaison.fait || prefsMaison.allergies.length > 0) && recette.cat !== 'liste' ? avertissement(conflitsDe(recette, prefsMaison)) : null
   // pour bébé, seulement une allergie (le régime et les appareils de la maison ne le concernent pas)
   const alerteMaison = recette.cat === 'bebe' && !avisMaison?.grave ? null : avisMaison
+  // les images de ses ingrédients aussi : la liste de courses s'ouvre toute prête
+  useIconesPretes(recette.ingredients.map((i) => i.nom))
   // jsPDF et ses polices se préparent pendant qu'on lit la fiche : l'export part tout de suite
   useEffect(() => {
     const t = window.setTimeout(() => void prechargerPdf().catch(() => {}), 900)

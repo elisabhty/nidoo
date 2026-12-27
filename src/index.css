@@ -3312,10 +3312,12 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes pageRecule { to { transform: translateX(-30%); } }
 @keyframes pageRevient { from { transform: translateX(-30%); } to { transform: none; } }
 @keyframes pageRetiree { to { transform: translateX(100%); } }
-.nidoo-panes:is([data-sens='droite'], [data-sens='gauche']) > [data-tab]:not([hidden]) { animation: none; }
+.nidoo-panes:is([data-sens='droite'], [data-sens='gauche'], [data-sens^='fondu']) > [data-tab]:not([hidden]) { animation: none; }
 .nidoo-panes[data-sens='pousse'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: pagePoussee 0.38s var(--ease-ressort) backwards; }
 .nidoo-panes[data-sens='retire'] > [data-tab]:not([hidden]):not(.onglet-part) { animation: pageRevient 0.36s var(--ease-ressort) backwards; }
-.nidoo-panes:is([data-sens='droite'], [data-sens='gauche']) > .onglet-part { z-index: 2; }
+.nidoo-panes:is([data-sens='droite'], [data-sens='gauche'], [data-sens^='fondu']) > .onglet-part { z-index: 2; }
+/* (une page ouverte par-dessus cachait aussi la barre du bas : elle s'efface avec la page, elle ne surgit pas devant) */
+.nidoo-panes[data-sens='fondu-page'] > .onglet-part { z-index: 35; }
 .nidoo-panes[data-sens='pousse'] > .onglet-part { animation: pageRecule 0.38s var(--ease-ressort) forwards; }
 .nidoo-panes[data-sens='retire'] > .onglet-part { animation: pageRetiree 0.34s var(--ease-ressort) forwards; }
 .nidoo-panes > .onglet-arrive, .nidoo-panes > .onglet-part { will-change: transform, opacity; }

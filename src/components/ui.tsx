@@ -7,6 +7,7 @@ import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
 import { glisserHauteur, neResteraPas, type Glisse } from '../lib/hauteurFeuille'
 import { passerContenu, redessiner } from '../lib/mouvement'
+import { dessousChange, ongletQuitte } from '../lib/sousLaFeuille'
 import { animationsCalmes, etincelles } from '../lib/fete'
 import { useStore } from '../lib/store'
 import type { Member } from '../lib/types'
@@ -380,8 +381,10 @@ export function Page({ title, back = 'Retour', onClose, trailing, guide, childre
   useLayoutEffect(
     () => () => {
       laisserFantome(page.current, ne.current, (c) => {
+        // (on change d'onglet : elle s'efface sur place, avec le sien)
+        if (ongletQuitte()) return
         c.animate([{ transform: c.style.transform || 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
-      })
+      }, ongletQuitte() ? 1500 : 320)
     },
     [],
   )
@@ -411,6 +414,7 @@ export function Page({ title, back = 'Retour', onClose, trailing, guide, childre
       onAnimationEnd={(e) => e.target === e.currentTarget && setPose(true)}
       // (les jeux ont leurs propres enchaînements : lib/apparitions.ts n'y touche pas)
       data-sans-place={jeu ? '' : undefined}
+      data-nidoo-page=""
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -782,7 +786,8 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       r.copie = laisserFantome(el, ne.current, (c) => {
         const voile = c.children[0] as HTMLElement | undefined
         const feuille = c.children[1] as HTMLElement | undefined
-        voile?.animate([{ opacity: getComputedStyle(voile).opacity }, { opacity: 0 }], { duration: 280, easing: 'ease-out', fill: 'forwards' })
+        // (la page change dessous : le voile la laisse tout de suite claire, au lieu de la montrer grise)
+        voile?.animate([{ opacity: getComputedStyle(voile).opacity }, { opacity: 0 }], { duration: dessousChange() ? 110 : 280, easing: 'ease-out', fill: 'forwards' })
         feuille?.animate([{ transform: feuille.style.transform || 'translateY(0)' }, { transform: 'translateY(105%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
       })
     },

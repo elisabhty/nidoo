@@ -9,6 +9,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { enGlissant, passerContenu } from '../lib/mouvement'
+import { useIconesPretes } from './iconeArticle'
 import { useHome } from '../lib/store'
 import { isoJour, plusJours } from '../lib/cours'
 import { lireArticle, memeArticle } from '../lib/courses'
@@ -1293,6 +1294,8 @@ export function CoursesSheet({ titre, aide = 'Tous les plats additionnés, aux f
   const lignes = useMemo(() => coursesDeLaSemaine(menus, ages, planning), [menus, ages, planning])
   const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche && !deja?.(l.nom)).map((l) => l.nom))
   const n = coches.length
+  // (la liste de courses arrive juste après, avec toutes ses images)
+  useIconesPretes(lignes.map((l) => l.nom))
   const ligne = (l: (typeof lignes)[number]) => {
     const on = coches.includes(l.nom)
     return (
