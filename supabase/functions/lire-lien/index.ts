@@ -152,7 +152,10 @@ async function lireTexte(lien: URL): Promise<TexteLien | { carte: EnvieLue } | {
   }
   const hote = lien.hostname.replace(/^www\./, '').toLowerCase()
   const youtube = /(^|\.)(youtube\.com|youtu\.be)$/.test(hote), instagram = /(^|\.)instagram\.com$/.test(hote)
-  const [page, titres] = await Promise.all([chercher(lien, { ua: instagram ? APERCU : youtube ? BUREAU : NAVIGATEUR }), youtube ? oembed('https://www.youtube.com/oembed', lien) : null])
+  // YouTube montre la description d'un « short » aux aperçus de liens ; pour une vidéo ordinaire, il ferme sa page au serveur (vu le
+  // 27 déc.) : on n'insiste pas, il reste le titre
+  const court = youtube && lien.pathname.startsWith('/shorts/')
+  const [page, titres] = await Promise.all([chercher(lien, { ua: instagram || court ? APERCU : youtube ? BUREAU : NAVIGATEUR, max: court ? 2_500_000 : undefined }), youtube ? oembed('https://www.youtube.com/oembed', lien) : null])
   const ici = page?.url ?? lien, html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
   let vid = titres, t = texteDeLaPage(html, lien, ici, vid, prixLisible)
   // TikTok rend parfois une page vide, une fois sur cinquante : on redemande (10204 : la vidéo est retirée ou privée)

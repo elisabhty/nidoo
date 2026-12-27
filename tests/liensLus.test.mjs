@@ -104,15 +104,15 @@ test('une liste de courses depuis une recette', () => {
 })
 
 // ───── La fonction elle-même : la page, et rien d'autre ─────
-const laFonction = async (reponses, corps) => {
+const laFonction = async (reponses, corps, desordre = false) => {
   const avant = globalThis.fetch, appels = []
   let handler
   globalThis.__clientLienTest = { auth: { getUser: async () => ({ data: { user: { id: 'test' } } }) }, rpc: async () => ({ data: null }), from: () => ({ select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: null }), gte: async () => ({ count: 0 }), insert: async () => ({}), upsert: async () => ({}) }) }
   globalThis.Deno = { env: { get: () => 'cle' }, serve: (f) => { handler = f } }
   globalThis.fetch = async (u) => {
     const href = String(u); appels.push(href)
-    const r = reponses.shift()
-    if (!r || r.url !== href) throw Error(`Requête imprévue : ${href}`)
+    const r = desordre ? reponses.find((x) => href.startsWith(x.url.split('?')[0])) : reponses.shift()
+    if (!r || (!desordre && r.url !== href)) throw Error(`Requête imprévue : ${href}`)
     return new Response(r.corps, { headers: { 'content-type': r.type ?? 'text/html' } })
   }
   try {
@@ -140,6 +140,12 @@ test('TikTok rend une page vide : on redemande une fois', async () => {
   const { lu, appels } = await laFonction([{ url: VIDEO, corps: '<html><title>TikTok - Make Your Day</title></html>' }, { url: VIDEO, corps: pageTiktok(item) }], { url: VIDEO, mode: 'texte' })
   assert.equal(lu.legende, 'Soupe de potiron')
   assert.deepEqual(appels, [VIDEO, VIDEO])
+})
+
+test('un « short » YouTube : sa description, comme aux aperçus de liens', async () => {
+  const u = 'https://www.youtube.com/shorts/abcdefghijk'
+  const { lu } = await laFonction([{ url: u, corps: '<title>Crêpes - YouTube</title><script>var a={"shortDescription":"250 g de farine\\n4 œufs"}</script>' }, { url: 'https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', corps: '{"title":"Crêpes","author_name":"Lou"}', type: 'application/json' }], { url: u, mode: 'texte' }, true)
+  assert.equal(lu.legende, '250 g de farine\n4 œufs')
 })
 
 test('la porte d’un site fermé n’est pas un titre', () => {
