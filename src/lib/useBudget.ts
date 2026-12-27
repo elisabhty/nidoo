@@ -1,6 +1,7 @@
 // Le budget vivant (budgetVivant.ts), pour les écrans : le même partout, à part pour chaque membre de chaque maison.
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { creerBudget } from './budgetVivant'
+import { vuDans } from './enveloppes'
 import type { Backend } from './types'
 
 type Vivant = ReturnType<typeof creerBudget>
@@ -21,6 +22,16 @@ export function useBudget(api: Backend, fid: string, moi: string) {
   }, [api, fid, moi])
   const vue = useSyncExternalStore(v.ecouter, v.lire)
   useEffect(() => void v.relire(), [v])
-  return { ...vue, noter: v.noter, retirer: v.retirer, reglerRepere: v.reglerRepere, reglerAcces: v.reglerAcces, voirMois: v.voirMois, jusqua: v.jusqua, relire: v.relire }
+  return { ...vue, noter: v.noter, retirer: v.retirer, reglerRepere: v.reglerRepere, reglerAcces: v.reglerAcces, voirMois: v.voirMois, jusqua: v.jusqua, relire: v.relire, garderEnveloppe: v.garderEnveloppe, rangerEnveloppe: v.rangerEnveloppe, supprimerEnveloppe: v.supprimerEnveloppe }
 }
 export type BudgetVivant = ReturnType<typeof useBudget>
+
+/** Le même, un seul budget à la fois (null : la maison) : son total, ses dépenses, ceux qui le voient. */
+export const dansBudget = (b: BudgetVivant, id: string | null): BudgetVivant => ({
+  ...b, etat: b.etat && vuDans(b.etat, id),
+  jusqua: async (m) => { const e = await b.jusqua(m); return e && vuDans(e, id) },
+  noter: (d) => b.noter({ ...d, enveloppe: d.enveloppe === undefined ? id : d.enveloppe }),
+  ...(id && {
+    reglerAcces: async (acces) => { const x = b.etat?.autres?.find((y) => y.id === id); return !!x && b.garderEnveloppe({ id, nom: x.nom, image: x.image, montant: x.montant, mensuel: x.mensuel, acces }) },
+  }),
+})

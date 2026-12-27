@@ -796,12 +796,12 @@ export function createSupabaseBackend(): Backend {
       ch.subscribe()
       return () => void sb.removeChannel(ch)
     },
-    // ───── Le budget (supabase/migrations/20261226203000_budget.sql) ─────
+    // ───── Le budget (supabase/migrations/20261226203000_budget.sql, 20261227170000_plusieurs_budgets.sql) ─────
     async budget(fid, depuis) {
-      return check(await sb.rpc('lire_budget', { p_family: fid, p_depuis: depuis })) as EtatBudget
+      return check(await sb.rpc('lire_budgets', { p_family: fid, p_depuis: depuis })) as EtatBudget
     },
     async noterDepense(fid, d) {
-      check(await sb.rpc('noter_depense', { p_family: fid, p_id: d.id, p_ou: d.ou, p_total: d.total, p_jour: d.jour, p_poste: d.poste, p_articles: d.articles, p_prive: d.prive, p_mensuel: d.mensuel }))
+      check(await sb.rpc('noter_depense', { p_family: fid, p_id: d.id, p_ou: d.ou, p_total: d.total, p_jour: d.jour, p_poste: d.poste, p_articles: d.articles, p_prive: d.prive, p_mensuel: d.mensuel, p_enveloppe: d.enveloppe ?? null }))
     },
     async retirerDepense(_fid, id, suite = false) {
       check(await sb.rpc('retirer_depense', { p_id: id, p_suite: suite }))
@@ -812,9 +812,18 @@ export function createSupabaseBackend(): Backend {
     async reglerAccesBudget(fid, a) {
       check(await sb.rpc('regler_acces_budget', { p_family: fid, p_visibilite: a.visibilite, p_visible_par: a.visible_par }))
     },
+    async garderEnveloppe(fid, e) {
+      check(await sb.rpc('garder_enveloppe', { p_family: fid, p_id: e.id, p_nom: e.nom, p_image: e.image, p_montant: e.montant, p_mensuel: e.mensuel, p_visibilite: e.acces?.visibilite ?? null, p_visible_par: e.acces?.visible_par ?? null }))
+    },
+    async rangerEnveloppe(_fid, id, ranger) {
+      check(await sb.rpc('ranger_enveloppe', { p_id: id, p_ranger: ranger }))
+    },
+    async supprimerEnveloppe(_fid, id) {
+      check(await sb.rpc('supprimer_enveloppe', { p_id: id }))
+    },
     ecouterBudget(fid, cb) {
       const ch = sb.channel(`budget:${fid}:${uid()}`)
-      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'budgets', filter: `family_id=eq.${fid}` }, () => cb())
+      for (const table of ['budgets', 'enveloppes']) ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${fid}` }, () => cb())
       ch.subscribe()
       return () => void sb.removeChannel(ch)
     },

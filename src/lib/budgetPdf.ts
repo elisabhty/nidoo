@@ -13,11 +13,11 @@ const euro = (c: number, rond = false) => lisible(enChiffres(c, rond)), euroSign
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', TRAIT = '#E4DDF4', VERT = '#2F7A55', PT = 0.3528
 const M = 15, L = 210 - 2 * M, BAS = 283
 
-export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famille?: string; /** « Santé », « « couches » » : seulement ce qu'on a cherché */ filtre?: string; repere?: number | null; prenom: (id: string | null) => string }): Promise<File> {
-  const l = deLaPeriode(tout, p), mois = moisDe(l), nom = nomDePeriode(p), plusieurs = p.du.slice(0, 7) !== p.au.slice(0, 7)
+export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famille?: string; /** « Vacances » : un budget à part ; absent, celui de la maison */ budget?: string; /** son image, en haut */ image?: string; /** son montant vaut pour tout, pas pour un mois */ enTout?: boolean; /** « Santé », « « couches » » : seulement ce qu'on a cherché */ filtre?: string; repere?: number | null; prenom: (id: string | null) => string }): Promise<File> {
+  const nomme = [o.budget, o.filtre].filter(Boolean).join(' '), l = deLaPeriode(tout, p), mois = moisDe(l), nom = nomDePeriode(p), plusieurs = p.du.slice(0, 7) !== p.au.slice(0, 7)
   const total = l.reduce((s, d) => s + d.total, 0)
   const postes = POSTES.map((x) => ({ ...x, total: mois.reduce((s, m) => s + (parPoste(l, m).find((y) => y.k === x.k)?.total ?? 0), 0) })).filter((x) => x.total !== 0).sort((a, b) => b.total - a.total)
-  const [{ jsPDF, polices }, ...images] = await Promise.all([prechargerPdf(), chargerImage('./art/picto-courses.webp'), ...postes.map((x) => chargerImage(`./art/${x.art}.webp`))])
+  const [{ jsPDF, polices }, ...images] = await Promise.all([prechargerPdf(), chargerImage(`./art/${o.image ?? 'picto-courses'}.webp`), ...postes.map((x) => chargerImage(`./art/${x.art}.webp`))])
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   POLICES.forEach((x, i) => { doc.addFileToVFS(x.fichier, polices[i]); doc.addFont(x.fichier, x.famille, x.style) })
   const police = (f: 'Titre' | 'Texte' | 'Gras', t: number, c = ENCRE) => { doc.setFont(f === 'Titre' ? 'Titre' : 'Texte', f === 'Texte' ? 'normal' : 'bold'); doc.setFontSize(t); doc.setTextColor(c) }
@@ -31,17 +31,17 @@ export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famill
     const e = cote / Math.max(c.width, c.height)
     doc.addImage(dessins.get(i)!, 'PNG', x + (cote - c.width * e) / 2, y + (cote - c.height * e) / 2, c.width * e, c.height * e, i.src, 'FAST')
   }
-  doc.setProperties({ title: `Budget ${nomDuFichier(p, o.filtre)}`, subject: 'Budget', creator: 'Nidoo', author: propre(o.famille ?? '') || 'Nidoo' })
+  doc.setProperties({ title: `Budget ${nomDuFichier(p, nomme)}`, subject: 'Budget', creator: 'Nidoo', author: propre(o.famille ?? '') || 'Nidoo' })
   doc.setFillColor('#F3EEFD'); doc.rect(0, 0, 210, 43, 'F')
   logo(doc, M, 8.5, 24)
-  police('Titre', 25); ecrire('Budget', M, 28)
-  police('Texte', 11, BRUME); ecrire([o.filtre ?? '', nom, `${l.length} dépense${l.length > 1 ? 's' : ''}`, o.famille ?? ''].filter(Boolean).join('  ·  '), M, 35.6)
+  police('Titre', 25); ecrire(o.budget ?? 'Budget', M, 28)
+  police('Texte', 11, BRUME); ecrire([o.budget ? 'Budget' : '', o.filtre ?? '', nom, `${l.length} dépense${l.length > 1 ? 's' : ''}`, o.famille ?? ''].filter(Boolean).join('  ·  '), M, 35.6)
   image(images[0], 210 - M - 27, 8, 27)
 
   // le total, et ce qu'on s'était donné (un mois entier seulement : plusieurs mois, ou quinze jours, n'ont pas ce repère)
   let y = 57
   police('Titre', 30); ecrire(euro(total), M, y)
-  if (!plusieurs && o.repere && total > 0) {
+  if ((!plusieurs || o.enTout) && o.repere && total > 0) {
     const w = doc.getTextWidth(propre(euro(total)))
     police('Texte', 11.5, BRUME); ecrire(`sur ${euro(o.repere, true)}, ${total > o.repere ? `${euro(total - o.repere, true)} de plus que prévu` : `il reste ${euro(o.repere - total, true)}`}`, M + w + 5, y)
   } else if (moisEntiers(p) && mois.length > 1) {
@@ -96,5 +96,5 @@ export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famill
     y += 11
   }
   if (page > 1) for (let i = 1; i <= page; i++) { doc.setPage(i); police('Texte', 9, BRUME); doc.text(`${i} / ${page}`, 210 - M, 291, { align: 'right' }) }
-  return fichierPdf(doc.output('blob'), 'Budget', nomDuFichier(p, o.filtre))
+  return fichierPdf(doc.output('blob'), 'Budget', nomDuFichier(p, nomme))
 }

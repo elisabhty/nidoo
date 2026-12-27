@@ -1,7 +1,7 @@
 // « Budget » (Elisa, 26 déc. : « mettre des tickets de caisse… que ça soit intelligent ») : le total du mois, ses postes, les
 // dernières dépenses. On ajoute un ticket en le photographiant (lu sur l'iPhone), ou on l'écrit. Qui voit quoi : lib/budget.ts.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, ChevronDown, ChevronRight, FileDown, FileText, House, Lock, Minus, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { ArchiveRestore, Camera, Check, ChevronDown, ChevronRight, FileDown, FileText, Lock, Minus, MoreHorizontal, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { combien, dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne, lireMontant, lusSurLeTicket, nomArticle, PART, parPoste, partDe, parts, peutRetirer, posteDe, posteHabituel, POSTES, rangerArticles, rythme, surLeTicket, totalDuMois, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
 import { enBase64, reduire, SOUCIS_DOCUMENT } from '../lib/documentALire'
@@ -20,11 +20,13 @@ import { convertir, sansCentimes } from '../lib/change'
 import { chiffres, devise, ecrireChamp, lirePrix, nomDevise, pasDuMois, prix, prixBarre, prixCourt, signe, signeDevant, taper } from '../lib/devise'
 import { LigneMonnaie, MonnaieTicketSheet } from './monnaie'
 import { langue } from '../langues/parole'
+import type { Enveloppe } from '../lib/enveloppes'
 import type { ListItem, Member } from '../lib/types'
 import { MOIS_MAX, moisPlus } from '../lib/budgetVivant'
-import { useBudget, type BudgetVivant } from '../lib/useBudget'
+import { dansBudget, useBudget, type BudgetVivant } from '../lib/useBudget'
 import { daysAgoKey, errorText, todayKey, uid } from '../lib/util'
-import { ImagePoste, Montant } from './budgetPieces'
+import { autresComptes, Champ, ChoixPersonnes, ImageBudget, ImagePoste, Montant, quitterQuandMeme, Rond, Tetes } from './budgetPieces'
+import { BudgetSheet, BudgetsRanges, RangeeBudgets } from './budgets'
 import { ChoixDate } from './choixDate'
 import { ExporterBudget } from './exporterBudget'
 import { LigneRetiree, Repli } from './gestes'
@@ -42,16 +44,6 @@ const moisDit = (m: string) => maj(new Date(`${m}-15T12:00`).toLocaleDateString(
 const quiVoit = (b: BudgetVivant, membres: readonly Member[], moi: string) =>
   membres.filter((m) => b.etat?.voient.includes(m.id)).sort((x, y) => Number(y.id === moi) - Number(x.id === moi))
 const nomDe = (id: string | null, membres: readonly Member[]) => membres.find((m) => m.id === id)?.display_name ?? 'quelqu’un'
-/** Quitter sans perdre ce qu'on vient d'écrire : rester est le grand bouton (Josette, 71 ans, allait toucher « Quitter »). */
-const quitterQuandMeme = async (title: string, message: string, quitter: string) =>
-  (await choisir({ title, message, actions: [{ label: 'Continuer' }, { label: quitter }], confirmation: { icone: <PenLine size={24} strokeWidth={2.3} />, second: true } })) === 1
-const autresComptes = (membres: readonly Member[], moi: string) => membres.filter((m) => m.user_id && m.id !== moi)
-const Tetes = ({ l, taille }: { l: readonly Member[]; taille: number }) => (
-  <span className="flex shrink-0 items-center">
-    {l.slice(0, l.length > 4 ? 3 : 4).map((m, i) => <span key={m.id} className={`rounded-full bg-carte p-[2px] ${i ? '-ml-2.5' : ''}`}><Avatar m={m} size={taille} /></span>)}
-    {l.length > 4 && <span className="-ml-2.5 grid shrink-0 place-items-center rounded-full bg-[#f3edff] text-[10.5px] font-bold text-teinte-fonce shadow-[0_0_0_2px_#fff]" style={{ width: taille, height: taille }}>+{l.length - 3}</span>}
-  </span>
-)
 
 // ───── Ajouter ─────
 type Depart = { n: number; /** « lit » : l'iPhone est en train de lire */ etat: 'lit' | 'lu' | 'main'; /** choisie dans les fichiers */ facture?: boolean; /** pourquoi rien n'a été lu */ souci?: string; lu: TicketLu | null; vue: string | null; /** ce que l'iPhone a lu : relu si on dit la monnaie */ mots?: TicketPhoto['mots']; /** « Noter un remboursement », depuis cette dépense */ rembourse?: Depense }
@@ -65,21 +57,40 @@ const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => {
 /** Ses articles, dans la monnaie de la maison. */
 const chezNous = (lu: TicketLu): ArticleTicket[] => lu.articles.map((a) => ({ ...a, p: convertir(a.p, lu.devise || devise()) }))
 
-/** Une facture reçue en PDF, ou une photo déjà là : on la choisit, Mochi la lit. */
-const ChoisirFacture = ({ onFichiers, className = '' }: { onFichiers: (l: File[]) => void; className?: string }) => {
+/** Une photo déjà là, un ticket reçu en PDF : on les choisit, Mochi les lit. `photo` : l'appareil photo, quand l'iPhone n'a pas son scanner. */
+const Fichiers = ({ onFichiers, photo = false, nom, className = '', children }: { onFichiers: (l: File[], photo: boolean) => void; photo?: boolean; nom?: string; className?: string; children: ReactNode }) => {
   useLecteurPret('mots')
   return (
-    <label className={`presse flex min-h-11 cursor-pointer items-center justify-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce ${className}`}>
-      <FileText size={17} strokeWidth={2.3} aria-hidden="true" /> Une facture, PDF ou photo
-      <input type="file" accept="image/*,application/pdf" multiple className="sr-only" onClick={() => tap()} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l) }} />
+    <label className={`presse flex cursor-pointer items-center justify-center gap-2 ${className}`}>
+      {children}
+      <input type="file" aria-label={nom} accept={photo ? 'image/*' : 'image/*,application/pdf'} multiple={!photo} capture={photo ? 'environment' : undefined} className="sr-only" onClick={() => tap()} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l, photo) }} />
     </label>
   )
 }
 
+/** « Une dépense à ajouter ? » (les mots d'Elisa, 27 déc. : « pour que chacun comprenne qu'il peut ajouter n'importe quel justificatif ») :
+ *  une photo, un fichier, ou à la main. `explique` : rien n'est encore noté ici, on dit tout ; ensuite, les mêmes en plus court. */
+function Ajouter({ ajout, explique }: { ajout: ReturnType<typeof useAjoutDepense>; explique: boolean }) {
+  const plein = 'ios-primary min-h-[52px] w-full rounded-full px-3 text-appel font-bold text-white', contour = 'budget-contour min-h-[52px] w-full rounded-full px-3 text-corps font-bold leading-tight text-teinte-fonce'
+  const photo = <><Camera size={20} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Prendre une photo</>
+  return (
+    <div className={`grid gap-2 ${explique ? '' : 'mt-3 grid-cols-2'}`}>
+      {ajout.scanne ? <button type="button" onClick={ajout.ticket} className={`presse flex items-center justify-center gap-2 ${plein} ${explique ? '' : 'col-span-2'}`}>{photo}</button>
+        : <Fichiers photo onFichiers={ajout.fichiers} className={`${plein} ${explique ? '' : 'col-span-2'}`}>{photo}</Fichiers>}
+      <Fichiers onFichiers={ajout.fichiers} nom={explique ? undefined : 'Importer une photo ou un PDF'} className={contour}><FileText size={19} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {explique ? 'Importer une photo ou un PDF' : 'Importer'}</Fichiers>
+      <button type="button" onClick={ajout.main} aria-label={explique ? undefined : 'Saisir une dépense manuellement'} className={`presse flex items-center justify-center gap-2 ${contour}`}><PenLine size={18} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> {explique ? 'Saisir une dépense manuellement' : 'Saisir'}</button>
+    </div>
+  )
+}
+const Accueil = () => <>
+  <h2 className="font-rond text-titre2 text-balance">Une dépense à ajouter ?</h2>
+  <p className="budget-dit mx-auto mb-4 mt-1.5 max-w-[34ch]"><span className="block text-balance">Ticket, facture, reçu… Mochi repère les informations importantes pour toi.</span> <span className="mt-0.5 block text-balance">Il ne te reste plus qu’à vérifier et valider !</span></p>
+</>
+
 /** Ajouter une dépense, de la page Budget ou de la fin des courses : le scanner de l'iPhone puis le ticket lu ; sans lui, à la main. */
-export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => void) {
+export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => void, /** le budget qu'on regarde (null : la maison) */ dans: string | null = null) {
   const { state, toast } = useHome()
-  const [depart, setDepart] = useState<Depart | null>(null), [qui, setQui] = useState(false)
+  const [depart, setDepart] = useState<Depart | null>(null), [qui, setQui] = useState<{ de: string | null } | null>(null)
   const n = useRef(0), occupe = useRef(false), [note, setNote] = useState<Depense | SaisieDepense | null>(null)
   const poser = (d: Omit<Depart, 'n'>) => setDepart({ ...d, n: ++n.current })
   const main = () => (tap(), poser({ etat: 'main', lu: null, vue: null }))
@@ -107,9 +118,9 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
   }
   // (une facture reçue par e-mail, une photo déjà prise : le lecteur d'Apple pour une image s'il est là, celui de l'appli sinon ; un PDF
   // a déjà son vrai texte, on ne le devine pas sur une image)
-  const fichiers = async (l: File[]) => {
+  const fichiers = async (l: File[], photo = false) => {
     if (!l.length) return
-    poser({ etat: 'lit', facture: true, lu: null, vue: null })
+    poser({ etat: 'lit', facture: !photo, lu: null, vue: null })
     try {
       const pdf = l.find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))
       if (pdf && pdf.size > 7_000_000) throw new Error('gros')
@@ -121,25 +132,36 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       const ici = pdf || !apple ? await lireDepenseIci(donnees.map((d) => ({ type: pdf ? 'application/pdf' : 'image/jpeg', donnees: d })), !!apple) : null
       poser(enTicket(ici ?? (await apple!.ticketLire({ fichiers: donnees, pdf: !!pdf }))))
     } catch (e) {
-      poser({ etat: 'lu', facture: true, lu: null, vue: null, souci: SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] })
+      poser({ etat: 'lu', facture: !photo, lu: null, vue: null, souci: SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] })
     }
   }
   const fermer = () => setDepart(null)
   const feuille = <>
-    {depart && <DepenseSheet b={b} depart={depart} onClose={fermer} onReprendre={scanne ? () => void ticket() : undefined} onFichiers={(l) => void fichiers(l)}
-      onNote={(d, ouvre) => { fermer(); setNote(d); onNote?.(d); if (ouvre && autresComptes(state.members, state.me.id).length) window.setTimeout(() => setQui(true), 700) }} />}
-    {qui && <QuiVoit b={b} onClose={() => setQui(false)} />}
+    {depart && <DepenseSheet b={b} dans={dans} depart={depart} onClose={fermer} onReprendre={scanne ? () => void ticket() : undefined} onFichiers={(l) => void fichiers(l)}
+      onNote={(d, ouvre) => { fermer(); setNote(d); onNote?.(d); if (ouvre && autresComptes(state.members, state.me.id).length) window.setTimeout(() => setQui({ de: null }), 700) }} />}
+    {qui && <QuiVoit b={dansBudget(b, qui.de)} onClose={() => setQui(null)} />}
   </>
-  return { ticket: () => void ticket(), main, fichiers: (l: File[]) => void fichiers(l), rembourser, scanne, note, feuille, voirQui: () => (tap(), setQui(true)) }
+  return { ticket: () => void ticket(), main, fichiers: (l: File[], photo?: boolean) => void fichiers(l, photo), rembourser, scanne, note, feuille, voirQui: () => (tap(), setQui({ de: dans })) }
 }
 
 // ───── La page ─────
+/** Le budget regardé la dernière fois, par maison. */
+const dernierVu = new Map<string, string | null>()
 export function Budget() {
-  const { state, api } = useHome()
+  const { state, api, toast } = useHome()
   const moi = state.me.id
-  const b = useBudget(api, state.family.id, moi)
-  // notée pour un autre mois (le loyer du 5 janvier) : la page y va, sinon elle semble perdue
-  const ajout = useAjoutDepense(b, (d) => { const m = d.jour.slice(0, 7); if (budget && m !== mois) (setMois(m), b.voirMois(m)); if (filtre && !partDe(d, filtre)) setFiltre(null) })
+  const tous = useBudget(api, state.family.id, moi)
+  // un seul budget à la fois : la maison, ou un autre ; le même la prochaine fois, tant que l'appli reste ouverte
+  const [vu, setVu] = useState<string | null>(() => dernierVu.get(state.family.id) ?? null)
+  const env = tous.etat?.autres?.find((x) => x.id === vu) ?? null, dans = env?.id ?? null, b = dansBudget(tous, dans)
+  /** « En tout » : pas de mois, tout ce qu'il a coûté */
+  const tout = !!env && !env.mensuel
+  const voir = (id: string | null) => { dernierVu.set(state.family.id, id); setVu(id); if (id !== dans) (setFiltre(null), setMois(todayKey().slice(0, 7)), setBande(false)) }
+  // notée pour un autre mois (le loyer du 5 janvier), ou dans un autre budget : la page y va, sinon elle semble perdue
+  const suivre = (d: SaisieDepense) => { const m = d.jour.slice(0, 7), e = d.enveloppe ?? null; if (e !== dans) voir(e); if ((e || tous.etat?.budget) && (m !== mois || e !== dans)) (setMois(m), tous.voirMois(m)); if (filtre && !partDe(d, filtre)) setFiltre(null) }
+  const ajout = useAjoutDepense(tous, suivre, env?.range ? null : dans)
+  /** la feuille d'un budget : un nouveau, ou celui-là ; ceux qui sont rangés */
+  const [sheet, setSheet] = useState<{ id: string | null } | 'ranges' | null>(null)
   const retraits = useRetraits(), responsable = state.me.role === 'responsable'
   const [mois, setMois] = useState(() => todayKey().slice(0, 7)), [filtre, setFiltre] = useState<Poste | null>(null)
   const [ouverte, setOuverte] = useState<string | null>(null), [repere, setRepere] = useState(false), [exporte, setExporte] = useState(false), [bande, setBande] = useState(false)
@@ -152,8 +174,8 @@ export function Budget() {
   const budget = b.etat?.budget ?? null
   const courant = todayKey().slice(0, 7), loin = moisPlus(courant, -MOIS_MAX)
   // rien de récent : on regarde plus loin (sinon, revenue après trois mois, elle verrait une page vide)
-  const recent = !b.etat || b.etat.depenses.some((d) => d.jour < `${courant}-01`)
-  useEffect(() => { if (!recent) b.voirMois(loin) }, [recent]) // eslint-disable-line react-hooks/exhaustive-deps
+  const recent = !b.etat || (!env?.range && b.etat.depenses.some((d) => d.jour < `${courant}-01`))
+  useEffect(() => { if (!recent) tous.voirMois(loin) }, [recent, dans]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!b.etat) return (
     <div className="budget-carte mx-4 grid min-h-[196px] place-items-center px-6 text-center">
       {b.erreur ? <div><p className="text-corps font-semibold">Le budget ne s’affiche pas</p><p className="mt-1 text-sous text-brume">Vérifie ta connexion.</p><button type="button" onClick={() => (tap(), void b.relire())} className="presse mt-2 min-h-11 px-4 text-sous font-bold text-teinte-fonce">Réessayer</button></div>
@@ -165,37 +187,33 @@ export function Budget() {
   const comptees = depenses.filter((d) => !retraits.has(cleDepense(d.id)))
   const feuilles = <>
     {ajout.feuille}
-    {fiche && <DepenseSheet b={b} depense={fiche} onRembourser={() => { setOuverte(null); window.setTimeout(() => ajout.rembourser(fiche), 260) }} onClose={() => setOuverte(null)} onNote={(d) => { setOuverte(null); const m = d.jour.slice(0, 7); if (budget && m !== mois) (setMois(m), b.voirMois(m)) }} />}
-    {exporte && <ExporterBudget b={b} mois={budget ? mois : undefined} onClose={() => setExporte(false)} />}
+    {fiche && <DepenseSheet b={tous} dans={dans} depense={fiche} onRembourser={() => { setOuverte(null); window.setTimeout(() => ajout.rembourser(fiche), 260) }} onClose={() => setOuverte(null)} onNote={(d) => { setOuverte(null); suivre(d) }} />}
+    {exporte && <ExporterBudget b={tous} dans={dans} mois={budget && !tout ? mois : undefined} p={tout ? null : undefined} onClose={() => setExporte(false)} />}
+    {sheet === 'ranges' ? <BudgetsRanges b={tous} onVoir={voir} onClose={() => setSheet(null)} /> : sheet && <BudgetSheet b={tous} id={sheet.id} onGarde={voir} onClose={() => setSheet(null)} />}
     {repere && budget && <Repere b={b} mois={mois} onClose={() => setRepere(false)} />}
   </>
-  const Ajouter = ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> Ajouter un ticket</> : <><PenLine size={19} strokeWidth={2.4} aria-hidden="true" /> Noter une dépense</>
-  if (!depenses.length && !(budget && (budget.repere || mois !== todayKey().slice(0, 7)))) return (
-    <div className="budget-carte mx-4 flex flex-col items-center px-5 pb-4 pt-4 text-center">
-      <img src="./art/mochi-photo.webp" alt="" width={168} height={168} className="flotte-doux" draggable={false} />
-      <h2 className="mt-2 font-rond text-titre2">{ajout.scanne ? 'Un ticket, une photo' : 'Ce que la maison dépense'}</h2>
-      <p className="budget-dit mt-1.5 max-w-[30ch] text-balance">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : responsable || budget ? 'Note une dépense, le total du mois se fait tout seul.' : 'Note une dépense, elle ira dans le budget de la maison.'}</p>
-      <Btn className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
-      {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter à la main</button> : null}
-      <ChoisirFacture onFichiers={ajout.fichiers} />
+  const rangee = <RangeeBudgets b={tous} vu={dans} onVoir={voir} onNouveau={() => setSheet({ id: null })} onRanges={() => setSheet('ranges')} />
+  if (!env && !depenses.length && !(budget && (budget.repere || mois !== todayKey().slice(0, 7)))) return (
+    <div className="flex flex-col gap-4 px-4 pb-6">
+      {rangee}
+      <div className="budget-carte flex flex-col items-stretch px-5 pb-5 pt-4 text-center">
+        <img src="./art/mochi-photo.webp" alt="" width={148} height={148} className="budget-mochi flotte-doux mx-auto mb-2" draggable={false} />
+        <Accueil />
+        <Ajouter ajout={ajout} explique />
+      </div>
       {feuilles}
     </div>
   )
-  const boutons = (
-    <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: ajout.scanne ? '1fr 1fr' : '1fr' }}>
-      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full ios-primary px-2 text-appel font-bold text-white">{ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> Un ticket</> : Ajouter}</button>
-      {ajout.scanne && <button type="button" onClick={ajout.main} className="presse budget-contour flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-2 text-appel font-bold text-teinte-fonce"><Plus size={20} strokeWidth={2.6} aria-hidden="true" /> À la main</button>}
-    </div>
-  )
-  const total = totalDuMois(comptees, mois), postes = budget ? parPoste(comptees, mois) : []
+  // (« en tout » : le mois vide les prend tous)
+  const periode = tout ? '' : mois, total = totalDuMois(comptees, periode), postes = budget ? parPoste(comptees, periode) : []
   // ce qu'on s'est donné : le mois en cours seulement
-  const donne = mois === courant ? budget?.repere ?? null : null, reste = donne ? donne - total : 0, allure = donne && reste > 0 ? rythme(reste, todayKey()) : null
+  const actuel = tout || mois === courant, donne = actuel && !env?.range ? budget?.repere ?? null : null, reste = donne ? donne - total : 0, allure = donne && !tout && reste > 0 ? rythme(reste, todayKey()) : null
   // (sans le budget, on ne voit que les siennes : pas de mois ni de total, qui feraient croire à celui de la maison)
-  const vues = (budget ? duMois(depenses, mois) : depenses).filter((d) => !filtre || partDe(d, filtre) !== 0)
+  const vues = (budget ? duMois(depenses, periode) : depenses).filter((d) => !filtre || partDe(d, filtre) !== 0)
   // déjà comptées, mais pas encore passées (le loyer du 26, remis dès le 1er) : à part, sous les autres
-  const prevues = mois === courant ? vues.filter((d) => d.jour > todayKey()).reverse() : [], passees = vues.filter((d) => !prevues.includes(d))
+  const prevues = actuel ? vues.filter((d) => d.jour > todayKey()).reverse() : [], passees = vues.filter((d) => !prevues.includes(d))
   const lignes = passees.length > 7 ? passees.slice(0, 6) : passees
-  const duPoste = filtre ? duMois(comptees, moisPlus(mois, -1)).reduce((s, d) => s + (d.prive ? 0 : partDe(d, filtre)), 0) : 0, lesMiennes = duMois(comptees, courant).reduce((s, d) => s + d.total, 0)
+  const duPoste = filtre && !tout ? duMois(comptees, moisPlus(mois, -1)).reduce((s, d) => s + (d.prive ? 0 : partDe(d, filtre)), 0) : 0, lesMiennes = duMois(comptees, courant).reduce((s, d) => s + d.total, 0)
   /** `article` : c'est lui qui a répondu à la recherche ; on lit son prix, pas celui du ticket. `dehors` : dans « Toutes les dépenses » */
   const ligne = (d: Depense, { article, poste = filtre, dehors = false }: { article?: ArticleTicket; poste?: Poste | null; dehors?: boolean } = {}) => {
     const montre = article ? article.p : poste ? partDe(d, poste) : d.total
@@ -214,22 +232,26 @@ export function Budget() {
   const moisVus = depenses.map((d) => d.jour.slice(0, 7)), plusieursMois = moisVus.some((m) => m !== courant) || mois !== courant
   return (
     <div className="flex flex-col gap-4 px-4 pb-6">
+      {rangee}
       {budget ? (
         <section className="budget-carte overflow-hidden px-4 pb-4 pt-2">
           <div className="flex min-h-11 items-center justify-between gap-3">
-            {plusieursMois ? <button type="button" aria-expanded={bande} aria-label={`${moisDit(mois)}. Voir les autres mois`} onClick={() => { select(); setBande(!bande); b.voirMois(loin) }} className="presse flex min-h-11 items-center gap-1.5 pr-3 font-rond text-corps font-bold">{moisDit(mois)} <ChevronDown size={18} strokeWidth={2.6} className={`text-teinte-fonce transition-transform duration-300 ${bande ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
+            {tout ? <h2 className="min-w-0 wrap-break-word font-rond text-corps font-bold">{env!.nom}</h2> : plusieursMois ? <button type="button" aria-expanded={bande} aria-label={`${moisDit(mois)}. Voir les autres mois`} onClick={() => { select(); setBande(!bande); b.voirMois(loin) }} className="presse flex min-h-11 items-center gap-1.5 pr-3 font-rond text-corps font-bold">{moisDit(mois)} <ChevronDown size={18} strokeWidth={2.6} className={`text-teinte-fonce transition-transform duration-300 ${bande ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
               : <span className="font-rond text-corps font-bold">{moisDit(mois)}</span>}
+            <span className="flex shrink-0 items-center gap-1.5">
             {autres.length > 0 && (budget.regle || voient.length > 1) && (
               <button type="button" aria-label={`Qui voit ce budget : ${voient.map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}`} onClick={ajout.voirQui} className="presse flex min-h-11 items-center">
                 <Tetes l={voient} taille={30} />
                 {budget.regle && voient.length < 2 && <span className="-ml-2 grid h-[30px] w-[30px] place-items-center rounded-full bg-[#f3edff] text-teinte-fonce shadow-[0_0_0_2px_#fff]"><Plus size={16} strokeWidth={2.8} /></span>}
               </button>
             )}
+            {env && <button type="button" aria-label={`Changer « ${env.nom} »`} onClick={() => (tap(), setSheet({ id: env.id }))} className="presse grid h-11 w-9 place-items-center text-teinte-fonce"><MoreHorizontal size={22} strokeWidth={2.4} aria-hidden="true" /></button>}
+            </span>
           </div>
           <Etage ouvert={bande} deborde={16}><BandeMois depenses={comptees} mois={mois} onChoisir={(m) => { select(); setMois(m); setFiltre(null); window.setTimeout(() => setBande(false), 220) }} /></Etage>
-          <p className="budget-dit mt-1">{donne ? (reste < 0 ? 'De plus que prévu' : 'Il reste') : mois > courant ? 'Déjà noté' : 'Dépensé'}</p>
+          <p className="budget-dit mt-1">{donne ? (reste < 0 ? 'De plus que prévu' : 'Il reste') : !tout && mois > courant ? 'Déjà noté' : 'Dépensé'}</p>
           <div className="flex flex-wrap items-baseline gap-x-3">
-            <Montant key={`${mois}${donne ? Math.sign(reste) : ''}`} c={donne ? Math.abs(reste) : total} className="font-rond text-[46px] font-extrabold leading-[1.08] tracking-[-0.035em] tabular-nums" />
+            <Montant key={`${dans}${periode}${donne ? Math.sign(reste) : ''}`} c={donne ? Math.abs(reste) : total} className="font-rond text-[46px] font-extrabold leading-[1.08] tracking-[-0.035em] tabular-nums" />
             {allure && <span className="budget-dit">soit {euro(allure.c, true)} par {allure.par}</span>}
           </div>
           {donne && (
@@ -238,21 +260,22 @@ export function Budget() {
             </div>
           )}
           {/* (dit tel quel, sans rouge ni alerte : au magasin, on ne fait pas la soustraction) */}
-          {mois === courant && (
-            <button type="button" onClick={() => (tap(), setRepere(true))} aria-label={donne ? `${euro(total)} dépensés sur ${euro(donne, true)}. Changer le budget du mois` : undefined} className="presse budget-dit flex min-h-11 w-full items-center gap-2 text-left">
-              <span className={donne ? '' : 'font-semibold text-teinte-fonce'}>{donne ? <><b className="font-bold text-encre">{euro(total, true)}</b> {prevues.length ? 'sur' : 'dépensés sur'} {euro(donne, donne % 100 === 0)}{prevues.length > 0 && ` d’ici le ${finDuMois(mois).slice(8)}`}</> : 'Fixer un budget'}</span><PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          {env?.range && <p className="budget-dit mt-1">{budget.repere && !env.mensuel ? `Sur les ${euro(budget.repere, true)} prévus. ` : ''}Rangé le {new Date(env.range).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.</p>}
+          {actuel && !env?.range && (
+            <button type="button" onClick={() => (tap(), env ? setSheet({ id: env.id }) : setRepere(true))} aria-label={donne ? (env ? `${euro(total)} dépensés sur ${euro(donne, true)}. Changer le montant` : `${euro(total)} dépensés sur ${euro(donne, true)}. Changer le budget du mois`) : undefined} className="presse budget-dit flex min-h-11 w-full items-center gap-2 text-left">
+              <span className={donne ? '' : 'font-semibold text-teinte-fonce'}>{donne ? <><b className="font-bold text-encre">{euro(total, true)}</b> {prevues.length ? 'sur' : 'dépensés sur'} {euro(donne, donne % 100 === 0)}{prevues.length > 0 && !tout && ` d’ici le ${finDuMois(mois).slice(8)}`}</> : env ? 'Fixer un montant' : 'Fixer un budget'}</span><PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
             </button>
           )}
-          {mois > courant && <p className="budget-dit mt-1">Tes dépenses « chaque mois » s’ajouteront au début du mois.</p>}
-          <div className={mois === courant ? '-mt-1.5' : ''}>{boutons}</div>
-          <ChoisirFacture onFichiers={ajout.fichiers} className="-mb-2.5 mt-1" />
+          {!tout && mois > courant && <p className="budget-dit mt-1">Tes dépenses « chaque mois » s’ajouteront au début du mois.</p>}
+          {env?.range ? <Btn kind="teinte" className="mt-4" onClick={() => { success(); void tous.rangerEnveloppe(env.id, false).then((ok) => ok || toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err')) }}><ArchiveRestore size={19} strokeWidth={2.4} aria-hidden="true" /> Ressortir ce budget</Btn>
+            : env && !depenses.length ? <div className="mt-3 border-t border-[rgba(150,122,235,0.14)] pt-5 text-center"><Accueil /><Ajouter ajout={ajout} explique /></div>
+            : <div className={actuel ? '-mt-1.5' : ''}><Ajouter ajout={ajout} explique={false} /></div>}
         </section>
       ) : (
         <section className="budget-carte px-4 pb-4 pt-3.5">
           {lesMiennes > 0 && <><p className="budget-dit">Ce mois-ci</p><Montant c={lesMiennes} exact={lesMiennes < 10000} className="block font-rond text-[40px] font-extrabold leading-[1.1] tracking-[-0.035em] tabular-nums" /></>}
-          {boutons}
-          <ChoisirFacture onFichiers={ajout.fichiers} className="mt-1" />
-          <p className="budget-dit mt-1 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
+          <Ajouter ajout={ajout} explique={false} />
+          <p className="budget-dit mt-3 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
         </section>
       )}
 
@@ -263,29 +286,29 @@ export function Budget() {
       )}
 
       {/* une seule carte, le jour sous chaque nom : un titre par jour faisait un bloc par ticket */}
-      <section>
+      {(!env || depenses.length > 0) && <section>
         <div className="mb-2.5 flex min-h-11 items-center justify-between gap-3 pl-1">
           {filtre ? <h3><button type="button" onClick={() => (select(), setFiltre(null))} aria-label={`${posteDe(filtre).nom}. Tout reprendre`} className="presse budget-choix-on anim-fondu flex min-h-11 items-center gap-2 rounded-full pl-4 pr-3 text-corps font-bold text-teinte-fonce">{posteDe(filtre).nom} <X size={16} strokeWidth={2.8} aria-hidden="true" /></button></h3>
-            : <h3 className="min-w-0 font-rond text-titre3">{!budget ? 'Tes dépenses' : mois === courant ? 'Les dernières dépenses' : `En ${moisDit(mois).toLowerCase()}`}</h3>}
+            : <h3 className="min-w-0 font-rond text-titre3">{!budget ? 'Tes dépenses' : actuel ? 'Les dernières dépenses' : `En ${moisDit(mois).toLowerCase()}`}</h3>}
           {/* une catégorie choisie : le mois d'avant à côté, sans avoir à le retenir */}
           {filtre && budget && duPoste ? <p className="budget-dit shrink-0">{euro(duPoste, true)} en {moisDit(moisPlus(mois, -1)).toLowerCase()}</p>
-            : !filtre && depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setToutes({ p: null, mois: budget ? mois : undefined, ecrire: true }) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80 text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.16)]"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>}
+            : !filtre && depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setToutes({ p: null, mois: budget && !tout ? mois : undefined, ecrire: true }) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80 text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.16)]"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>}
         </div>
         <div className="budget-carte overflow-hidden">
-          {!passees.length && <p className="budget-dit px-4 py-5 text-center">Rien de noté{mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</p>}
+          {!passees.length && <p className="budget-dit px-4 py-5 text-center">Rien de noté{tout ? ' pour l’instant' : mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</p>}
           {lignes.map((d) => ligne(d))}
-          {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes({ p: budget ? duMoisAuMois(mois) : null, poste: filtre, mois: budget ? mois : undefined }))} className="budget-ligne presse-ligne flex min-h-[52px] w-full items-center justify-center gap-1 text-sous font-bold text-teinte-fonce">Tout voir · {passees.length} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" /></button>}
+          {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes({ p: budget && !tout ? duMoisAuMois(mois) : null, poste: filtre, mois: budget && !tout ? mois : undefined }))} className="budget-ligne presse-ligne flex min-h-[52px] w-full items-center justify-center gap-1 text-sous font-bold text-teinte-fonce">Tout voir · {passees.length} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" /></button>}
         </div>
-      </section>
+      </section>}
       {prevues.length > 0 && (
         <section>
-          <h3 className="mb-2.5 px-1 font-rond text-titre3">À venir ce mois-ci</h3>
+          <h3 className="mb-2.5 px-1 font-rond text-titre3">{tout ? 'À venir' : 'À venir ce mois-ci'}</h3>
           <div className="budget-carte overflow-hidden">{prevues.map((d) => ligne(d))}</div>
         </section>
       )}
       {comptees.length > 0 && <button type="button" onClick={() => (tap(), setExporte(true))} className="presse mx-auto -mt-1 flex min-h-11 items-center gap-2 px-4 text-sous font-semibold text-teinte-fonce"><FileDown size={18} strokeWidth={2.3} aria-hidden="true" /> Exporter</button>}
-      <p role="status" className="sr-only">{ajout.note ? `${euro(ajout.note.total)} noté.${budget ? ` Total de ${moisDit(mois).toLowerCase()} : ${euro(total, true)}.${donne ? (reste < 0 ? ` ${euro(-reste, true)} de plus que prévu.` : ` Il reste ${euro(reste, true)}.`) : ''}` : ''}` : ''}</p>
-      {toutes && <ToutesDepenses b={b} depart={toutes} depenses={depenses} partie={(d) => retraits.has(cleDepense(d.id))} membres={state.members} ligne={(d, v) => ligne(d, { ...v, dehors: true })} onClose={() => setToutes(null)} />}
+      <p role="status" className="sr-only">{ajout.note ? `${euro(ajout.note.total)} noté.${budget ? `${tout ? ` Total : ${euro(total, true)}.` : ` Total de ${moisDit(mois).toLowerCase()} : ${euro(total, true)}.`}${donne ? (reste < 0 ? ` ${euro(-reste, true)} de plus que prévu.` : ` Il reste ${euro(reste, true)}.`) : ''}` : ''}` : ''}</p>
+      {toutes && <ToutesDepenses b={tous} dans={dans} depart={toutes} depenses={depenses} partie={(d) => retraits.has(cleDepense(d.id))} membres={state.members} ligne={(d, v) => ligne(d, { ...v, dehors: true })} onClose={() => setToutes(null)} />}
       {feuilles}
     </div>
   )
@@ -351,35 +374,32 @@ export function TicketDesCourses() {
 }
 
 // ───── Une dépense : le ticket lu, écrite à la main, ou rouverte ─────
-const Champ = ({ nom, ouvert, children, onClick }: { nom: string; ouvert?: boolean; children: ReactNode; onClick: () => void }) => (
-  <button type="button" aria-expanded={ouvert} onClick={onClick} className="budget-ligne presse-ligne flex min-h-[54px] w-full items-center gap-3 px-4 text-left">
-    <span className="flex-1 text-corps text-brume">{nom}</span><span className="flex min-w-0 items-center gap-2 text-corps font-semibold">{children}</span><ChevronDown size={16} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
-  </button>
-)
 
 /** Le total en grand, tout se corrige en touchant ; « Noter 84,20 € » fait relire le montant. */
-function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFichiers, onRembourser }: {
-  b: BudgetVivant; depense?: Depense; depart?: Depart; onClose: () => void; /** `ouvre` : elle vient d'ouvrir le budget */ onNote: (d: SaisieDepense, ouvre: boolean) => void; onReprendre?: () => void; onFichiers?: (l: File[]) => void; onRembourser?: () => void
+function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, onFichiers, onRembourser }: {
+  /** tous les budgets ; `dans` : celui qu'on regarde */ b: BudgetVivant; dans: string | null; depense?: Depense; depart?: Depart; onClose: () => void; /** `ouvre` : elle vient d'ouvrir le budget */ onNote: (d: SaisieDepense, ouvre: boolean) => void; onReprendre?: () => void; onFichiers?: (l: File[], photo?: boolean) => void; onRembourser?: () => void
 }) {
   const { state, run, toast } = useHome()
-  const moi = state.me.id, depenses = b.etat?.depenses ?? [], budget = b.etat?.budget ?? null, responsable = state.me.role === 'responsable'
+  const moi = state.me.id, depenses = b.etat?.depenses ?? [], responsable = state.me.role === 'responsable'
   const lu = depart?.lu, lit = depart?.etat === 'lit', photo = !!depart && depart.etat !== 'main'
   const de = depart?.rembourse
   const posteDuDepart = (): Poste => depense?.poste ?? (lu ? posteHabituel(lu.ou, depenses) ?? lu.poste : de?.poste ?? 'autres')
   const partir = () => ({
     /** la monnaie du ticket ; le montant tapé est dans celle-là, et la dépense se note dans celle de la maison */ dev: (lu?.total && lu.devise) || devise(),
+    /** le budget où elle compte */ enveloppe: (depense ? depense.enveloppe : de ? de.enveloppe : dans) ?? null,
     /** « Un remboursement » : il se retire du total */ rembourse: depense ? depense.total < 0 : !!de || (lu?.total ?? 0) < 0,
     ou: depense?.ou ?? lu?.ou ?? de?.ou ?? '', jour: depense?.jour ?? lu?.jour ?? todayKey(), texte: depense ? ecrireMontant(Math.abs(depense.total)) : lu?.total ? ecrireChamp(Math.abs(lu.total), lu.devise || devise()) : de ? ecrireMontant(de.total) : '',
     poste: posteDuDepart(), articles: (depense?.articles ?? (lu ? rangerArticles(chezNous(lu), posteDuDepart(), depenses) : [])) as ArticleTicket[], prive: depense?.prive ?? de?.prive ?? false, mensuel: depense?.mensuel ?? false,
   })
   const [f, setF] = useState(partir)
+  const vuIci = dansBudget(b, f.enveloppe), budget = vuIci.etat?.budget ?? null, source = depense ? dansBudget(b, depense.enveloppe ?? null).etat?.budget ?? null : null
   const [id] = useState(() => depense?.id ?? uid())
-  const [volet, setVolet] = useState<'poste' | null>(null), [date, setDate] = useState(false), [grand, setGrand] = useState(false), [repartir, setRepartir] = useState(false)
+  const [volet, setVolet] = useState<'poste' | 'budget' | null>(null), [date, setDate] = useState(false), [grand, setGrand] = useState(false), [repartir, setRepartir] = useState(false)
   const [payeEn, setPayeEn] = useState(false), [cocher, setCocher] = useState(true), [doublon, setDoublon] = useState<Depense | null>(null), [occupe, setOccupe] = useState(false)
   /** le poste choisi à la main n'est plus deviné ; le total retouché n'est plus à vérifier */
   const touche = useRef({ poste: !!depense || !!de, autre: false }), [corrige, setCorrige] = useState(false)
   // écrite à la main : le clavier des chiffres est là dès l'ouverture
-  const champ = useFocusPose<HTMLInputElement>(depart?.etat === 'main'), postes = useRef<HTMLDivElement>(null)
+  const champ = useFocusPose<HTMLInputElement>(depart?.etat === 'main'), postes = useRef<HTMLDivElement>(null), budgets = useRef<HTMLDivElement>(null)
   const montantLu = lirePrix(f.texte, f.dev), ailleurs = f.dev !== devise(), ici = montantLu && convertir(montantLu, f.dev), total = ici && (f.rembourse ? -ici : ici)
   // rangé en « Santé » : ce qu'on y a pris ne se garde pas (comme pour une pharmacie reconnue)
   const articles = f.rembourse ? [] : (f.poste === 'sante' ? f.articles.filter((a) => a.n === PART) : f.articles).map((a) => (a.k === 'sante' && a.n !== PART ? { ...a, n: 'Santé' } : a))
@@ -391,31 +411,33 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     if (!depart || depart.n === vu.current) return
     vu.current = depart.n
     const neuf = partir()
-    setF((v) => ({ ...neuf, prive: v.prive }))
+    setF((v) => ({ ...neuf, prive: v.prive, enveloppe: v.enveloppe }))
     setCorrige(false)
     setVolet(null)
     touche.current = { poste: false, autre: false }
-    setDoublon(lu?.total ? dejaNote({ id, total: convertir(lu.total, neuf.dev), jour: neuf.jour }, depenses) ?? null : null)
+    setDoublon(lu?.total ? dejaNote({ id, total: convertir(lu.total, neuf.dev), jour: neuf.jour, enveloppe: f.enveloppe }, depenses) ?? null : null)
     if (depart.etat === 'lu') (lu?.total ? success : choc)()
   }, [depart]) // eslint-disable-line react-hooks/exhaustive-deps
   const surListe: ListItem[] = lus.length && !depense && !f.prive ? state.items.filter((i) => i.kind === 'course' && !i.done && !i.id.startsWith('attente-') && surLeTicket(i.title, lus) >= 0) : []
   const illisible = depart?.etat === 'lu' && !total && !corrige, doute = depart?.etat === 'lu' && !!total && !lu?.sur && !corrige
-  const change = !!depense && !!total && (depense.ou !== f.ou.trim() || depense.total !== total || depense.jour !== f.jour || depense.poste !== f.poste || depense.prive !== f.prive || depense.mensuel !== f.mensuel || JSON.stringify(depense.articles) !== JSON.stringify(articles))
+  const change = !!depense && !!total && (depense.ou !== f.ou.trim() || depense.total !== total || depense.jour !== f.jour || depense.poste !== f.poste || depense.prive !== f.prive || (depense.enveloppe ?? null) !== f.enveloppe || depense.mensuel !== f.mensuel || JSON.stringify(depense.articles) !== JSON.stringify(articles))
   // (ce qui revient chaque mois va dans une seule catégorie : une répartition ne se remettrait pas)
   const mensualiser = (mensuel: boolean) => (select(), changer({ mensuel, ...(mensuel ? { articles: f.articles.filter((a) => a.n !== PART) } : {}) }))
   const auteur = !depense || depense.par === moi
-  const voient = quiVoit(b, state.members, moi)
+  const voient = quiVoit(vuIci, state.members, moi)
+  // plusieurs budgets : on dit lequel (la changer de budget, c'est l'enlever du premier : le même droit que la retirer)
+  const possibles = (b.etat?.autres ?? []).filter((x) => !x.range || x.id === depense?.enveloppe), leBudget = possibles.find((x) => x.id === f.enveloppe), choixBudget = possibles.length > 0 && (!depense || peutRetirer(depense, !!source?.regle, moi))
   // le choix n'apparaît que s'il veut dire quelque chose : seule à voir son budget, tout y est déjà « moi uniquement »
   // (un cadeau, si : il serait vu le jour où elle partage son budget ; et la toute première dépense, qu'on partage juste après)
   const choixVisible = auteur && (f.prive || (autresComptes(state.members, moi).length > 0 && (!budget || voient.length > 1 || f.poste === 'cadeaux')))
   const noter = async () => {
     if (!total || occupe) return
-    const d = { id, ou: f.ou.trim(), total, jour: f.jour, poste: f.poste, articles, prive: f.prive, mensuel: f.mensuel }
+    const d = { id, ou: f.ou.trim(), total, jour: f.jour, poste: f.poste, articles, prive: f.prive, mensuel: f.mensuel, enveloppe: f.enveloppe }
     const deja = depense || touche.current.autre ? null : dejaNote(d, depenses)
     if (deja) return void (await clavierRange(), setDoublon(deja))
     setOccupe(true)
     // (la feuille ne se ferme qu'une fois la dépense enregistrée : dans un magasin sans réseau, le ticket lu n'est pas perdu)
-    const ouvre = !b.etat?.ouvert && !d.prive && responsable
+    const ouvre = !b.etat?.ouvert && !d.enveloppe && !d.prive && responsable
     if (!(await b.noter(d))) return void (setOccupe(false), toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err'))
     success()
     if (cocher && surListe.length) {
@@ -454,7 +476,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     if (await (depense ? quitterQuandMeme('Tu n’as pas enregistré', 'Tes changements ne seront pas gardés.', 'Quitter sans enregistrer') : quitterQuandMeme('Ce n’est pas encore noté', `${euro(Math.abs(total!))} ne ${f.rembourse ? 'se retirera pas du' : 'sera pas dans le'} budget.`, 'Quitter sans noter'))) onClose()
   }
   const papier = lu?.papier ?? (depart?.facture && !lu ? 'facture' : 'ticket'), facture = papier !== 'ticket'
-  const titre = photo ? { ticket: 'Ton ticket', facture: 'Ta facture', avoir: 'Un remboursement', devis: 'Un devis' }[papier] : f.rembourse ? 'Un remboursement' : 'Une dépense'
+  const titre = lit ? 'Une dépense' : photo && !lu ? 'Ton justificatif' : photo ? { ticket: 'Ton ticket', facture: 'Ta facture', avoir: 'Un remboursement', devis: 'Un devis' }[papier] : f.rembourse ? 'Un remboursement' : 'Une dépense'
   if (doublon) return (
     <Sheet title={titre} onClose={onClose} footer={<><Btn onClick={() => (tap(), onClose())}>{facture ? 'Ne pas la remettre' : 'Ne pas le remettre'}</Btn><Btn kind="teinte" className="mt-2" onClick={() => (tap(), (touche.current.autre = true), setDoublon(null))}>{photo && !facture ? 'C’est un autre ticket' : facture ? 'C’est une autre facture' : 'C’est une autre dépense'}</Btn></>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
@@ -468,7 +490,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     <Sheet title={titre} onClose={onClose} footer={<Btn disabled neutreDesactive>Noter</Btn>}>
       <div className="flex flex-col items-center pb-6 pt-8 text-center" role="status">
         <div className="budget-lecture" aria-hidden="true"><i /><i /><i /><i /><i /><b /></div>
-        <h2 className="mt-6 font-rond text-titre2">Mochi lit {depart?.facture ? 'ta facture' : 'ton ticket'}</h2>
+        <h2 className="mt-6 font-rond text-titre2">Mochi lit ton justificatif</h2>
         <p className="mt-1.5 text-sous text-brume">Il reste sur ton iPhone.</p>
       </div>
     </Sheet>
@@ -502,9 +524,9 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         {change && <Btn onClick={() => void noter()} disabled={occupe}>Enregistrer</Btn>}
         <div className="flex justify-center gap-2 pt-1">
           {depense.total > 0 && !change && onRembourser && <button type="button" onClick={onRembourser} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-teinte-fonce"><Undo2 size={17} strokeWidth={2.4} aria-hidden="true" /> On m’a remboursé</button>}
-          {peutRetirer(depense, !!budget?.regle, moi) && <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-[#4a4458]"><Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer</button>}
+          {peutRetirer(depense, !!source?.regle, moi) && <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-[#4a4458]"><Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer</button>}
         </div>
-        {!peutRetirer(depense, !!budget?.regle, moi) && !change && <p className="budget-dit pt-1 text-center">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
+        {!peutRetirer(depense, !!source?.regle, moi) && !change && <p className="budget-dit pt-1 text-center">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
       </> : <Btn onClick={() => void noter()} disabled={occupe} manque={total ? null : 'le total'} onManque={() => champ.current?.focus()}>{total ? `Noter ${euro(Math.abs(total))}` : 'Noter'}{doute && <span className="sr-only">, total à vérifier</span>}</Btn>
     }>
       {photo ? (
@@ -521,7 +543,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         <div className="flex flex-col items-center pt-1">
           {montant}
           {depense && (depense.par !== moi || depense.modif) && <p className="budget-dit mt-1 text-center">{[depense.par !== moi && `Ajouté par ${depense.par ? nomDe(depense.par, state.members) : 'quelqu’un qui a quitté la maison'}`, depense.modif && `${depense.par !== moi ? 'corrigé' : 'Corrigé'} par ${depense.modif === moi ? 'toi' : nomDe(depense.modif, state.members)}`].filter(Boolean).join(', ')}</p>}
-          {onFichiers && !depense && !f.rembourse && !f.texte && <ChoisirFacture onFichiers={onFichiers} className="mt-1" />}
+          {onFichiers && !depense && !f.rembourse && !f.texte && <Fichiers onFichiers={onFichiers} className="mt-1 min-h-11 px-3 text-sous font-semibold text-teinte-fonce"><FileText size={17} strokeWidth={2.3} aria-hidden="true" /> Importer une photo ou un PDF</Fichiers>}
         </div>
       )}
       <div className="budget-carte mt-4 overflow-hidden">
@@ -544,8 +566,16 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
             {facture ? `Répartir ${lus.length > 1 ? `${lus.length} lignes` : 'cette ligne'}` : combien(lus) > 1 ? `Répartir ${combien(lus)} articles` : 'Répartir 1 article'} <ChevronRight size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
           </button>
         )}
+        {choixBudget && <>
+          <Champ nom="Budget" ouvert={volet === 'budget'} onClick={async () => { select(); await clavierRange(); setVolet(volet === 'budget' ? null : 'budget'); if (volet !== 'budget') window.setTimeout(() => montrerDans(budgets.current), 360) }}><ImageBudget key={f.enveloppe ?? 'maison'} className="anim-pop" image={leBudget?.image ?? null} taille={26} /> <span className="truncate">{leBudget?.nom ?? 'La maison'}</span></Champ>
+          <Etage ouvert={volet === 'budget'}>
+            <div ref={budgets} className="flex flex-wrap gap-2 px-3 pb-3 pt-1" role="radiogroup" aria-label="Dans quel budget">
+              {[null, ...possibles].map((x: Enveloppe | null) => <button key={x?.id ?? 'maison'} type="button" role="radio" aria-checked={f.enveloppe === (x?.id ?? null)} onClick={() => { select(); changer({ enveloppe: x?.id ?? null }); window.setTimeout(() => setVolet(null), 160) }} className={`presse flex min-h-[48px] max-w-full items-center gap-2 rounded-full pl-2.5 pr-4 text-left text-sous font-semibold ${f.enveloppe === (x?.id ?? null) ? 'budget-choix-on text-teinte-fonce' : 'budget-choix'}`}><ImageBudget image={x?.image ?? null} taille={30} /> {x?.nom ?? 'La maison'}</button>)}
+            </div>
+          </Etage>
+        </>}
         {/* loyer, cantine, électricité : les ressaisir chaque mois, c'est ce qui fait abandonner un budget */}
-        {(!photo || papier === 'facture') && !lus.length && !f.rembourse && (
+        {(!photo || papier === 'facture') && !lus.length && !f.rembourse && (f.mensuel || !leBudget || leBudget.mensuel) && (
           <div className="budget-ligne">
             <div className="flex min-h-[54px] items-center justify-between gap-3 px-4"><button type="button" tabIndex={-1} aria-hidden="true" onClick={() => mensualiser(!f.mensuel)} className="min-h-[54px] flex-1 text-left text-corps text-brume">Chaque mois</button><Switch on={f.mensuel} onChange={mensualiser} label="Chaque mois" /></div>
             <Etage ouvert={f.mensuel}><p className="budget-dit px-4 pb-3">Elle se remet toute seule, dès le 1er du mois.</p></Etage>
@@ -583,7 +613,6 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
 }
 /** On en a pris plusieurs : « ×2 », à côté du nom ; le prix de la ligne est celui des deux. */
 const Fois = ({ a }: { a: ArticleTicket }) => <span className="shrink-0 rounded-full bg-[#ece4fb] px-2 py-0.5 text-sous font-bold leading-snug tabular-nums text-teinte-fonce" role="img" aria-label={`${a.q} fois`}>×{a.q}</span>
-const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${on ? 'bg-vert text-white' : 'budget-rond text-transparent'}`}><Check size={16} strokeWidth={3.2} aria-hidden="true" /></span>
 
 /** Répartir un ticket : on touche les articles, puis la catégorie. Sans article lu, on donne un montant à chaque catégorie. Ce qui
  *  reste va dans la catégorie du ticket : la somme fait toujours le total. */
@@ -711,7 +740,6 @@ function QuiVoit({ b, onClose }: { b: BudgetVivant; onClose: () => void }) {
   const { state, toast } = useHome()
   const autres = autresComptes(state.members, state.me.id), budget = b.etat?.budget
   const [avec, setAvec] = useState<string[]>(() => autres.filter((m) => voitBudget(budget, m.id)).map((m) => m.id))
-  const tous = avec.length === autres.length
   const valider = async () => {
     // (« toute la maison » : ceux d'aujourd'hui ; quelqu'un qui arrive plus tard ne le voit pas d'office)
     const a: Acces = avec.length ? { visibilite: 'selection', visible_par: avec } : { visibilite: 'prive', visible_par: [] }
@@ -734,21 +762,7 @@ function QuiVoit({ b, onClose }: { b: BudgetVivant; onClose: () => void }) {
   )
   return (
     <Sheet title="Qui voit ce budget ?" onClose={() => void fermer()} footer={<Btn onClick={() => void valider()}>{avec.length ? 'C’est bon' : 'Garder pour moi'}</Btn>}>
-      <div className="budget-carte overflow-hidden">
-        {autres.length > 1 && (
-          <button type="button" role="checkbox" aria-checked={tous} onClick={() => (select(), setAvec(tous ? [] : autres.map((m) => m.id)))} className={`budget-ligne budget-qui presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${tous ? 'budget-qui-on' : ''}`}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f6f2ff] text-teinte-fonce"><House size={19} strokeWidth={2.3} aria-hidden="true" /></span><span className="flex-1 text-corps font-semibold">Toute la maison</span><Rond on={tous} />
-          </button>
-        )}
-        {autres.map((m, i) => {
-          const on = avec.includes(m.id)
-          return (
-            <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => (select(), setAvec(on ? avec.filter((x) => x !== m.id) : [...avec, m.id]))} style={{ transitionDelay: `${(i + 1) * 45}ms` }} className={`budget-ligne budget-qui presse-ligne flex min-h-[62px] w-full items-center gap-3 px-3.5 text-left ${on ? 'budget-qui-on' : ''}`}>
-              <Avatar m={m} size={40} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.display_name}</span><Rond on={on} />
-            </button>
-          )
-        })}
-      </div>
+      <div className="budget-carte overflow-hidden"><ChoixPersonnes autres={autres} avec={avec} onChange={setAvec} /></div>
       <p className="budget-dit mt-3 px-1">{avec.some((x) => !depart.includes(x)) && !!b.etat?.depenses.length ? 'Ceux que tu ajoutes voient aussi les dépenses déjà notées, sauf celles pour toi uniquement.' : 'Les autres ajoutent, sans voir le total.'}</p>
     </Sheet>
   )

@@ -55,7 +55,7 @@ export function MonnaieSheet({ onClose }: { onClose: () => void }) {
   const { state, api, run } = useHome(), b = useBudget(api, state.family.id, state.me.id)
   const ici = devise(), [vers, setVers] = useState<string | null>(null)
   // (un budget que quelqu'un d'autre garde pour lui compte aussi : on sait qu'il existe, sans voir ses montants)
-  const montants = b.etat?.depenses ?? [], notes = !b.etat || b.etat.ouvert || montants.length > 0
+  const montants = b.etat?.depenses ?? [], notes = !b.etat || b.etat.ouvert || montants.length > 0 || !!b.etat.autres?.length
   const changer = (d: string, avec: boolean) => {
     onClose()
     void run(() => api.reglerDevise(state.family.id, d, avec ? { de: ici, taux: taux(ici, d) ?? undefined, rond: sansCentimes(d) } : {}), 'C’est changé pour toute la maison', (s) => ({ ...s, family: { ...s.family, devise: d } })).then(() => b.relire())

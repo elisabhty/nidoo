@@ -3,6 +3,7 @@
 // et jamais « qui doit combien ». Les règles sont dans la base (20261226203000_budget.sql) : ici, les mêmes, pour la démo.
 import { ecrireChamp, lirePrix, prix } from './devise'
 import type { Acces } from './accesTaches'
+import type { Enveloppe } from './enveloppes'
 import { lireArticle, lireQte } from './courses'
 
 export type Poste = 'courses' | 'logement' | 'enfants' | 'transports' | 'sante' | 'sorties' | 'cadeaux' | 'autres'
@@ -26,11 +27,11 @@ export const combien = (l: readonly ArticleTicket[]) => l.reduce((s, a) => s + (
 /** Une partie du montant mise ailleurs, sans article lu (« 20 € d'Enfants »). */
 export const PART = 'Une partie'
 export const lusSurLeTicket = (l: readonly ArticleTicket[]) => l.filter((a) => a.n !== PART)
-export type SaisieDepense = { id: string; ou: string; /** en centimes ; négatif : un remboursement */ total: number; jour: string; poste: Poste; articles: ArticleTicket[]; prive: boolean; /** elle se remet toute seule au début du mois */ mensuel: boolean }
+export type SaisieDepense = { id: string; ou: string; /** en centimes ; négatif : un remboursement */ total: number; jour: string; poste: Poste; articles: ArticleTicket[]; prive: boolean; /** elle se remet toute seule au début du mois */ mensuel: boolean; /** le budget où elle compte ; null ou absent : la maison (enveloppes.ts) */ enveloppe?: string | null }
 export type Depense = SaisieDepense & { par: string | null; /** quelqu'un d'autre l'a corrigée */ modif?: string | null; le: string }
 export type ReglageBudget = { /** le montant qu'on se donne pour le mois, en centimes */ repere: number | null; par: string | null; /** je choisis qui le voit */ regle: boolean; acces: Acces }
 /** `budget` : null si je ne le vois pas (`ouvert`), ou si personne ne l'a encore ouvert. `depenses` : seulement ce que je peux voir. */
-export type EtatBudget = { ouvert: boolean; /** ceux qui voient le budget (on sait à qui on confie sa dépense, même sans voir le total) */ voient: string[]; budget: ReglageBudget | null; depenses: Depense[] }
+export type EtatBudget = { ouvert: boolean; /** ceux qui voient le budget (on sait à qui on confie sa dépense, même sans voir le total) */ voient: string[]; budget: ReglageBudget | null; depenses: Depense[]; /** les budgets à part que je vois : « Vacances », « Noël »… ; leurs dépenses sont dans `depenses` */ autres?: Enveloppe[] }
 
 /** « 84,20 € », ou dans la monnaie de la maison (src/lib/devise.ts) ; `rond` : « 412 € », sans les centimes. */
 export const euro = (c: number, rond = false): string => prix(c, rond)
@@ -76,8 +77,8 @@ export function parPoste(l: readonly Depense[], mois: string) {
 const jours = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00Z`) - Date.parse(`${b}T12:00Z`)) / 864e5
 /** Le même ticket, déjà là : le même total, à un jour près (la date d'un ticket se lit parfois mal) ; ou ce qui se remet chaque mois, et dont
  *  la facture arrive ensuite (le loyer noté le 5, sa quittance du 7). */
-export const dejaNote = (d: Pick<SaisieDepense, 'id' | 'total' | 'jour'>, l: readonly Depense[]) =>
-  l.find((x) => x.id !== d.id && x.total === d.total && (jours(x.jour, d.jour) <= 1 || (!!x.mensuel && x.jour.slice(0, 7) === d.jour.slice(0, 7))))
+export const dejaNote = (d: Pick<SaisieDepense, 'id' | 'total' | 'jour' | 'enveloppe'>, l: readonly Depense[]) =>
+  l.find((x) => x.id !== d.id && x.total === d.total && (jours(x.jour, d.jour) <= 1 || (!!x.mensuel && (x.enveloppe ?? null) === (d.enveloppe ?? null) && x.jour.slice(0, 7) === d.jour.slice(0, 7))))
 
 /** Rangé la dernière fois : le même endroit va au même poste. */
 export function posteHabituel(ou: string, l: readonly Depense[]): Poste | null {
@@ -135,7 +136,7 @@ export const peutRetirer = (d: Pick<Depense, 'par' | 'prive'>, regle: boolean, m
 
 // ───── Chaque mois ─────
 /** Ce qui se remet tout seul (loyer, cantine) ; `dernier` : le dernier mois où elle a été posée. Comme dans la base, pour la démo. */
-export type Mensuelle = Pick<SaisieDepense, 'ou' | 'total' | 'poste' | 'prive'> & { id: string; jour: number; par: string | null; dernier: string }
+export type Mensuelle = Pick<SaisieDepense, 'ou' | 'total' | 'poste' | 'prive' | 'enveloppe'> & { id: string; jour: number; par: string | null; dernier: string }
 export function aReporter(m: Mensuelle, mois: string): string[] {
   const jours: string[] = []
   let [a, n] = m.dernier.split('-').map(Number)

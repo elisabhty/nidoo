@@ -7,6 +7,7 @@ import type { ActionDeux, ApercuDeux, Deux, CopieDeux, Historique, Piece } from 
 import type { Nuits, ReglageNuits, Reveil } from './nuits'
 import type { Menu } from './menus'
 import type { EtatBudget, SaisieDepense } from './budget'
+import type { SaisieEnveloppe } from './enveloppes'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheAllergies, SaisieAllergies } from './allergies'
 import type { FicheHabitudes, Habitude } from './habitudes'
@@ -638,6 +639,12 @@ export interface Backend {
   /** Le montant qu'on se donne pour le mois, en centimes ; null : on n'en veut plus. */
   reglerRepere(familyId: string, repere: number | null): Promise<void>
   reglerAccesBudget(familyId: string, a: Acces): Promise<void>
+  /** Un budget à part (« Vacances ») : le créer, ou le changer. */
+  garderEnveloppe(familyId: string, e: SaisieEnveloppe): Promise<void>
+  /** Fini : il quitte la liste, ses dépenses restent. */
+  rangerEnveloppe(familyId: string, id: string, ranger: boolean): Promise<void>
+  /** Avec ses dépenses. */
+  supprimerEnveloppe(familyId: string, id: string): Promise<void>
   /** Appelé quand une dépense commune, le repère ou les personnes changent (pour ceux qui voient le budget). */
   ecouterBudget(familyId: string, cb: () => void): () => void
   start(): Promise<string>
