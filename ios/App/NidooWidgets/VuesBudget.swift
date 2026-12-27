@@ -139,6 +139,9 @@ struct MotsBudget {
 
     func prix(_ c: Int, rond: Bool = true) -> String { BudgetRegles.prix(c, rond: rond, devise: devise, langue: Langue.code) }
 
+    /// À côté d'une image : « 116 350 F » (« F CFA » n'y tient pas), comme sur la page.
+    func court(_ c: Int) -> String { prix(c).replacingOccurrences(of: "F\u{00A0}CFA", with: "F") }
+
     enum Place { case court, petit, long }
 
     /// (les accords : « 1 € restant », « 2 € restants »)
@@ -304,15 +307,19 @@ struct VueBudget: View {
         Text(verbatim: mots.prix(v.montre)).font(rond(taille, .heavy)).tracking(-taille * 0.03).foregroundStyle(encre)
             .lineLimit(1).minimumScaleFactor(0.45)
             .contentTransition(.numericText())
+            // (des chiffres n'ont ni accent ni jambage : la ligne rend la place qu'ils ne prennent pas)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, -taille * 0.09)
     }
 
     private func suite(_ v: VuBudget, _ p: MotsBudget.Place, _ taille: CGFloat) -> some View {
         Text(mots.suite(v, p)).font(rond(taille, .semibold)).foregroundStyle(brume).lineLimit(1).minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Le nom sur une ligne, ou deux : jamais coupé.
     private func nom(_ v: VuBudget, _ taille: CGFloat, lignes: Int = 2, _ poids: Font.Weight = .bold) -> some View {
-        Text(verbatim: v.nom).font(rond(taille, poids)).foregroundStyle(encre).lineLimit(lignes).minimumScaleFactor(0.72)
+        Text(verbatim: v.nom).font(rond(taille, poids)).foregroundStyle(encre).lineLimit(lignes).minimumScaleFactor(0.72).multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -465,7 +472,7 @@ struct VueBudget: View {
                         HStack(spacing: 8 * u) {
                             Art(x.image).frame(width: 27 * u, height: 27 * u)
                             Text(x.nom).font(rond(12.5 * u, .semibold)).foregroundStyle(Theme.encre).frame(maxWidth: .infinity, alignment: .leading)
-                            Text(verbatim: mots.prix(p.t)).font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre).layoutPriority(1)
+                            Text(verbatim: mots.court(p.t)).font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre).layoutPriority(1)
                         }
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxHeight: 38 * u)
@@ -563,7 +570,7 @@ struct VueBudget: View {
         if let donne = v.donne {
             let somme = mots.prix(v.depense), sur = mots.prix(donne)
             let dit = Langue.tr(v.depense < 200 ? "\(somme) dépensé sur \(sur)" : "\(somme) dépensés sur \(sur)")
-            Text(Self.gras(dit, somme, 13 * u)).font(rond(13 * u, .semibold)).foregroundStyle(CouleurBudget.brume).lineLimit(1).minimumScaleFactor(0.7)
+            Text(Self.gras(dit, somme, 13 * u)).font(rond(13 * u, .semibold)).foregroundStyle(CouleurBudget.brume).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -621,20 +628,26 @@ struct VueBudget: View {
 
     /// Où l'argent est parti, sur une ligne : l'image et le montant.
     private func file(_ v: VuBudget, _ u: CGFloat) -> some View {
-        VStack(spacing: 8 * u) {
+        // (de gros montants, en francs CFA : les trois premières plutôt que quatre à moitié lisibles)
+        var place: CGFloat = 330 * u, parts: [BudgetEtat.Part] = []
+        for p in v.parts {
+            place -= (42 * u + Self.largeur(mots.court(p.t), 13.5 * u))
+            if place >= 0 || parts.isEmpty { parts.append(p) } else { break }
+        }
+        return VStack(spacing: 8 * u) {
             Rectangle().fill(CouleurBudget.trait.opacity(0.6)).frame(height: 1)
             HStack(spacing: 0) {
-                ForEach(Array(v.parts.enumerated()), id: \.element.k) { k, p in
+                ForEach(Array(parts.enumerated()), id: \.element.k) { k, p in
                     if k > 0 { Spacer(minLength: 4) }
                     HStack(spacing: 5 * u) {
                         Art(BudgetRegles.poste(p.k).image).frame(width: 24 * u, height: 24 * u)
-                        Text(verbatim: mots.prix(p.t)).font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre)
+                        Text(verbatim: mots.court(p.t)).font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre)
                         // (une ou deux : il y a la place de dire laquelle)
-                        if v.parts.count < 3 { Text(BudgetRegles.poste(p.k).nom).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume) }
+                        if parts.count < 3 { Text(BudgetRegles.poste(p.k).nom).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.6)
                 }
-                if v.parts.count < 4 { Spacer(minLength: 0) }
+                if parts.count < 4 { Spacer(minLength: 0) }
             }
         }
     }
@@ -646,9 +659,9 @@ struct VueBudget: View {
                 VStack(spacing: 1 * u) {
                     Art(x.image).frame(width: 27 * u, height: 27 * u)
                     Text(x.nom).font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume)
-                    Text(verbatim: mots.prix(p.t)).font(rond(14 * u, .heavy)).foregroundStyle(Theme.encre)
+                    Text(verbatim: mots.court(p.t)).font(rond(14 * u, .heavy)).foregroundStyle(Theme.encre)
                 }
-                .lineLimit(1).minimumScaleFactor(0.6)
+                .lineLimit(1).minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -710,9 +723,9 @@ struct VueBudget: View {
                         VStack(spacing: 1 * u) {
                             Art(x.image).frame(width: 37 * u, height: 37 * u)
                             Text(x.nom).font(rond(11.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume)
-                            Text(verbatim: mots.prix(p.t)).font(rond(14.5 * u, .heavy)).foregroundStyle(Theme.encre)
+                            Text(verbatim: mots.court(p.t)).font(rond(14.5 * u, .heavy)).foregroundStyle(Theme.encre)
                         }
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 4 * u).padding(.vertical, 7 * u)
                         .frame(maxWidth: .infinity)
                         .modifier(Carte(rayon: 17 * u))

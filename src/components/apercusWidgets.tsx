@@ -2,9 +2,12 @@
 // (Ceux de l'écran d'accueil sont montrés pour de vrai depuis le 25 déc. : voir demo.tsx.)
 import { BicepsFlexed, CalendarDays, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Heart, HeartHandshake, Leaf, Mail, Moon, PartyPopper, Siren, Sparkles, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { euro, totalDuMois } from '../lib/budget'
+import { depenseDans } from '../lib/enveloppes'
 import { useHome } from '../lib/store'
+import { useBudget } from '../lib/useBudget'
 import type { Member, ThoughtKind } from '../lib/types'
-import { isToday } from '../lib/util'
+import { isToday, todayKey } from '../lib/util'
 import { upcoming } from '../screens/Home'
 import { GESTE_DIT, useGeste } from './scenesGestes'
 import { Avatar } from './ui'
@@ -43,6 +46,29 @@ function PoseVerrou({ k, de, a }: { k: ThoughtKind; de: Member; a: Member }) {
   const deux = k === 'calin' || k === 'bisou'
   const u = useGeste(deux ? k : k === 'coeur' ? 'pense' : 'joie', de, deux ? a : undefined)
   return <span className={`block h-[52px] shrink-0 ${deux ? 'w-[74px]' : 'w-[52px]'}`}>{u && <img src={u} alt="" draggable={false} className="anim-fondu h-full w-full object-contain opacity-95 [filter:grayscale(1)_brightness(1.3)]" />}</span>
+}
+
+/** « Budget » : le premier qu'on voit, comme le widget (VuesBudget.swift) ; rien encore : un exemple. */
+function BudgetVerrou() {
+  const { state, api } = useHome(), { etat } = useBudget(api, state.family.id, state.me.id), mois = todayKey().slice(0, 7)
+  const autre = etat?.autres?.find((x) => !x.range), l = etat?.depenses ?? []
+  const [nom, montant, depense] = etat?.budget ? ['La maison', etat.budget.repere, totalDuMois(l.filter((d) => !d.enveloppe), mois)] : autre ? [autre.nom, autre.montant, depenseDans(l, autre, mois)] : ['La maison', 60000, 31200]
+  const reste = (montant ?? 0) - depense, part = montant ? Math.min(1, Math.max(0, depense / montant)) : 0, prix = euro(montant ? Math.abs(reste) : depense, true)
+  return (
+    <Verrouille>
+      <Rond>
+        <span className="relative grid h-full w-full place-items-center">
+          {!!montant && <svg viewBox="0 0 68 68" className="absolute inset-0 -rotate-90" fill="none" stroke="#fff" strokeWidth="6" aria-hidden="true"><circle cx="34" cy="34" r="30" opacity=".28" /><circle cx="34" cy="34" r="30" strokeLinecap="round" strokeDasharray={`${part * 188.5} 188.5`} /></svg>}
+          <span className="flex flex-col items-center leading-none"><span className={`font-extrabold ${prix.length > 6 ? 'text-[10.5px]' : 'text-[15px]'}`}>{prix}</span><span className="mt-0.5 text-[9px] font-semibold opacity-85">{!montant ? 'dépensé' : reste < 0 ? 'de plus' : 'reste'}</span></span>
+        </span>
+      </Rond>
+      <Rect>
+        <span className="truncate text-[13px] font-bold leading-tight">{nom}</span>
+        <span className="truncate leading-tight"><span className="text-[19px] font-extrabold">{prix}</span> <span className="text-[12px] font-semibold opacity-85">{!montant ? 'dépensés' : reste < 0 ? 'de plus' : 'restants'}</span></span>
+        {!!montant && <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/25"><span className="block h-full rounded-full bg-white" style={{ width: `${part * 100}%` }} /></span>}
+      </Rect>
+    </Verrouille>
+  )
 }
 
 /** Les versions d'écran verrouillé d'un widget (null : il n'en a pas). */
@@ -93,6 +119,7 @@ export function ApercuVerrouille({ kind }: { kind: string }) {
       </Verrouille>
     )
   }
+  if (kind === 'NidooBudget') return <BudgetVerrou />
   if (kind === 'NidooUrgences') return <Verrouille><Rond label="Urgences : qui appeler ?"><Siren size={26} strokeWidth={2.2} /></Rond></Verrouille>
   if (kind === 'NidooHumeur') {
     const mienne = isToday(state.me.mood_at) ? state.me.mood : null

@@ -2792,10 +2792,12 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const [deux, setDeux] = useState<string | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   const [raccourciCourses, setRaccourciCourses] = useState<DemandeOrganiser>()
+  const [raccourciBudget, setRaccourciBudget] = useState<DemandeOrganiser>()
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
+    setRaccourciBudget(d.seg === 'budget' ? d : undefined)
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
     if (d.seg === 'agenda') { setVue('liste'); setFiltreAnniv(false) }
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
@@ -3152,7 +3154,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           )}
           </>
         ) : null}
-        {seg === 'budget' && <Budget />}
+        {seg === 'budget' && <Budget demande={raccourciBudget} onPris={() => setRaccourciBudget(undefined)} />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
             <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />

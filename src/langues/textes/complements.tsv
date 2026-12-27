@@ -2909,3 +2909,42 @@ chez {0} {1}	at {0}’s {@1}	en casa de {0} {@1}	na casa de {0} {@1}	da {0} {@1}
 {0} passe une nuit chez toi.	{0} spends one night at yours.	{0} pasa una noche en tu casa.	{0} passa uma noite na sua casa.	{0} passa una notte da te.	{0} verbringt eine Nacht bei dir.
 {0} passe {1} nuits chez {2}.	{0} spends {1} nights at {2}’s.	{0} pasa {1} noches en casa de {2}.	{0} passa {1} noites na casa de {2}.	{0} passa {1} notti da {2}.	{0} verbringt {1} Nächte bei {2}.
 {0} passe une nuit chez {1}.	{0} spends one night at {1}’s.	{0} pasa una noche en casa de {1}.	{0} passa uma noite na casa de {1}.	{0} passa una notte da {1}.	{0} verbringt eine Nacht bei {1}.
+Choisir le budget	Choose the budget	Elegir el presupuesto	Escolher o orçamento	Scegli il budget	Budget auswählen
+Le budget que ce widget montre. Sans choix, tous.	The budget this widget shows. Leave it empty to see them all.	El presupuesto que muestra este widget. Si no eliges, todos.	O orçamento que este widget mostra. Sem escolha, todos.	Il budget che mostra questo widget. Senza scelta, tutti.	Das Budget, das dieses Widget zeigt. Ohne Auswahl alle.
+Voir un autre budget	See another budget	Ver otro presupuesto	Ver outro orçamento	Vedi un altro budget	Anderes Budget ansehen
+Voir le budget {0}	See the {0} budget	Ver el presupuesto {0}	Ver o orçamento {0}	Vedi il budget {0}	Budget {0} ansehen
+Voir les budgets d’avant	See the previous budgets	Ver los presupuestos anteriores	Ver os orçamentos anteriores	Vedi i budget precedenti	Vorherige Budgets ansehen
+Voir les budgets d’après	See the next budgets	Ver los presupuestos siguientes	Ver os próximos orçamentos	Vedi i budget successivi	Nächste Budgets ansehen
+Place	Place	Lugar	Lugar	Posto	Platz
+Sens	Direction	Sentido	Sentido	Verso	Richtung
+dépensé	spent	gastado	gasto	speso	ausgegeben
+dépensés	spent	gastados	gastos	spesi	ausgegeben
+dépensé ce mois-ci	spent this month	gastado este mes	gasto este mês	speso questo mese	diesen Monat ausgegeben
+dépensés ce mois-ci	spent this month	gastados este mes	gastos este mês	spesi questo mese	diesen Monat ausgegeben
+de plus	over	de más	a mais	in più	drüber
+de plus que prévu	more than planned	más de lo previsto	a mais que o previsto	in più del previsto	mehr als geplant
+reste	left	quedan	restam	restano	übrig
+restant	left	restante	restante	rimasto	übrig
+restants	left	restantes	restantes	rimasti	übrig
+restant sur {0}	left of {0}	restante de {0}	restante de {0}	rimasto su {0}	übrig von {0}
+restants sur {0}	left of {0}	restantes de {0}	restantes de {0}	rimasti su {0}	übrig von {0}
+restants · {0}/jour	left · {0}/day	restantes · {0}/día	restantes · {0}/dia	rimasti · {0}/giorno	übrig · {0}/Tag
+restants · {0}/semaine	left · {0}/week	restantes · {0}/semana	restantes · {0}/semana	rimasti · {0}/settimana	übrig · {0}/Woche
+restants, soit {0} par jour	left, or {0} a day	restantes, o sea {0} al día	restantes, ou {0} por dia	rimasti, cioè {0} al giorno	übrig, also {0} pro Tag
+restants, soit {0} par semaine	left, or {0} a week	restantes, o sea {0} a la semana	restantes, ou {0} por semana	rimasti, cioè {0} a settimana	übrig, also {0} pro Woche
+{0} dépensé sur {1}	{0} spent of {1}	{0} gastado de {1}	{0} gasto de {1}	{0} speso su {1}	{0} von {1} ausgegeben
+{0} dépensés sur {1}	{0} spent of {1}	{0} gastados de {1}	{0} gastos de {1}	{0} spesi su {1}	{0} von {1} ausgegeben
+Rien de noté pour l’instant	Nothing noted yet	Nada anotado por ahora	Nada anotado por enquanto	Niente segnato per ora	Noch nichts notiert
+Ce qu’il reste dans chaque budget. En grand, où part l’argent, et de quoi noter une dépense.	What’s left in each budget. In large, where the money goes, and a way to add an expense.	Lo que queda en cada presupuesto. En grande, adónde va el dinero y cómo anotar un gasto.	O que resta em cada orçamento. No grande, para onde vai o dinheiro e como anotar um gasto.	Quanto resta in ogni budget. In grande, dove vanno i soldi e come segnare una spesa.	Was in jedem Budget übrig ist. Groß: wohin das Geld geht, und eine Ausgabe notieren.
+Ce qu’il reste dans chaque budget	What’s left in each budget	Lo que queda en cada presupuesto	O que resta em cada orçamento	Quanto resta in ogni budget	Was in jedem Budget übrig ist
+Seulement les budgets que tu vois, jamais tes dépenses « moi uniquement ». Pour n’en garder qu’un, reste appuyé sur le widget, puis « Modifier le widget ».	Only the budgets you can see, never your “only me” expenses. To keep just one, press and hold the widget, then “Edit Widget”.	Solo los presupuestos que ves, nunca tus gastos «solo yo». Para dejar uno solo, mantén pulsado el widget y toca «Editar widget».	Só os orçamentos que você vê, nunca seus gastos “só eu”. Para deixar apenas um, segure o widget e toque em “Editar Widget”.	Solo i budget che vedi, mai le tue spese “solo io”. Per tenerne uno solo, tieni premuto il widget e poi “Modifica widget”.	Nur die Budgets, die du siehst, nie deine Ausgaben „nur ich“. Für ein einziges: Widget gedrückt halten, dann „Widget bearbeiten“.
+Touche pour en créer un	Tap to create one	Toca para crear uno	Toque para criar um	Tocca per crearne uno	Tippe, um eins zu erstellen
+Ton premier budget	Your first budget	Tu primer presupuesto	Seu primeiro orçamento	Il tuo primo budget	Dein erstes Budget
+Touche pour le créer	Tap to create it	Toca para crearlo	Toque para criar	Tocca per crearlo	Tippe, um es zu erstellen
+Boulangerie des Lilas	Lilac Bakery	Panadería Las Lilas	Padaria dos Lilases	Panificio dei Lillà	Bäckerei Flieder
+Travaux de la cuisine	Kitchen makeover	Obras de la cocina	Obras da cozinha	Lavori in cucina	Küchenumbau
+Argent de poche de Léa	Léa’s pocket money	Paga de Léa	Mesada da Léa	Paghetta di Léa	Léas Taschengeld
+Anniversaire de Tom	Tom’s birthday	Cumpleaños de Tom	Aniversário do Tom	Compleanno di Tom	Toms Geburtstag
+Les flèches passent d’un budget à l’autre.	The arrows go from one budget to the next.	Las flechas pasan de un presupuesto a otro.	As setas passam de um orçamento a outro.	Le frecce passano da un budget all’altro.	Mit den Pfeilen wechselst du das Budget.
+Touche un budget pour l’ouvrir. Plus de quatre ? Les flèches montrent la suite.	Tap a budget to open it. More than four? The arrows show the rest.	Toca un presupuesto para abrirlo. ¿Más de cuatro? Las flechas muestran el resto.	Toque em um orçamento para abri-lo. Mais de quatro? As setas mostram o resto.	Tocca un budget per aprirlo. Più di quattro? Le frecce mostrano gli altri.	Tippe auf ein Budget, um es zu öffnen. Mehr als vier? Die Pfeile zeigen den Rest.
+Touche un autre budget : il passe en haut.	Tap another budget: it moves to the top.	Toca otro presupuesto: pasa arriba.	Toque em outro orçamento: ele vai para cima.	Tocca un altro budget: passa in alto.	Tippe auf ein anderes Budget: Es rückt nach oben.

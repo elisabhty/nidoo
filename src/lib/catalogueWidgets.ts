@@ -34,6 +34,8 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooUrgences', nom: 'Urgences', court: 'Appeler ou prévenir, d’un toucher', long: 'En moyen, « Prévenir » prépare un message à ton contact principal, avec ta position.', art: 'picto-cloche', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooDates', nom: 'Prochaines dates', court: 'Le compte à rebours', long: 'Avant, il compte les jours : anniversaire, repas, vacances… « Y aller » ouvre l’itinéraire.', art: 'picto-agenda', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'] },
+  // (Elisa, 27 déc. : « les widgets les plus lisibles, plusieurs budgets, avec des flèches s'il y en a beaucoup »)
+  { kind: 'NidooBudget', nom: 'Budget', court: 'Ce qu’il reste dans chaque budget', long: 'Seulement les budgets que tu vois, jamais tes dépenses « moi uniquement ». Pour n’en garder qu’un, reste appuyé sur le widget, puis « Modifier le widget ».', art: 'budget/tirelire', tailles: ['petit', 'moyen', 'grand'], verrouille: true },
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
   { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours. En grand, les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
