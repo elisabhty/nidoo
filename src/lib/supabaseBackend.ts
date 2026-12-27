@@ -1699,16 +1699,21 @@ export function createSupabaseBackend(): Backend {
         poses.push(chemin)
         return chemin
       }
-      const photo_path = photo ? await poser(photo) : null
       // telle qu'on la voit, pour le widget « Photos et dessins » de celui qui la reçoit (une photo nue : la photo elle-même) ;
-      // si cette image échoue, l'attention part quand même
-      const ligne = { family_id: fid, from_member: from, to_member: to, data, photo_path }
+      // si cette image échoue, l'attention part quand même. Les deux fichiers partent en même temps, pas l'un après l'autre
       const avec = Date.now() - sansVignette > 15 * 60e3
-      let vignette_path: string | null = null
-      if (avec) {
-        const { estNue, vignetteDe } = await import('./vignette')
-        vignette_path = photo_path && estNue(data) ? photo_path : await vignetteDe(data, photo ?? null).then((b) => (b ? poser(b) : null)).catch(() => null)
+      const [envoiPhoto, envoiVignette] = await Promise.allSettled([
+        photo ? poser(photo) : null,
+        avec ? import('./vignette').then(({ estNue, vignetteDe }) => (photo && estNue(data) ? null : vignetteDe(data, photo ?? null).then((b) => (b ? poser(b) : null)))) : null,
+      ])
+      if (envoiPhoto.status === 'rejected') {
+        if (poses.length) await instants.remove(poses).catch(() => undefined)
+        throw envoiPhoto.reason
       }
+      const photo_path = envoiPhoto.value
+      const nue = avec && envoiVignette.status === 'fulfilled' && !envoiVignette.value && photo_path && (await import('./vignette')).estNue(data)
+      const vignette_path = nue ? photo_path : envoiVignette.status === 'fulfilled' ? envoiVignette.value : null
+      const ligne = { family_id: fid, from_member: from, to_member: to, data, photo_path }
       let r = await sb.from('drawings').insert({ ...ligne, ...(avec ? { vignette_path } : {}) })
       if (avec && r.error && colonneAbsente(r.error)) {
         sansVignette = Date.now()

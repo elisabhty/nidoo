@@ -48,9 +48,10 @@ export function PetitMot({ de, a, gestes, valeur, onChange, onEnvoyer }: { de: M
         />
         <span id="petit-mot-compte" className={`pointer-events-none absolute bottom-2 right-3.5 text-legende tabular-nums ${plein ? 'font-bold text-teinte-fonce' : 'text-brume'}`}>{n}/{MOT_MAX}<span className="sr-only"> caractères</span></span>
       </div>
-      <div className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-0.5" role="group" aria-label="Des mots tout prêts">
+      {/* tous là d'un coup d'œil, plus rien à aller chercher à droite (Elisa, 28 déc.) */}
+      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Des mots tout prêts">
         {MOTS_PRETS.map((m) => (
-          <button key={m} type="button" onClick={() => (select(), onChange(m))} aria-pressed={valeur === m} className={`presse h-10 shrink-0 rounded-full px-4 text-sous font-semibold shadow-carte ${valeur === m ? 'bg-teinte-doux text-teinte-fonce' : 'bg-carte text-encre'}`}>{m}</button>
+          <button key={m} type="button" onClick={() => (select(), onChange(m))} aria-pressed={valeur === m} className={`presse min-h-11 min-w-0 text-balance rounded-[16px] px-1 py-1.5 text-note font-semibold leading-tight shadow-carte transition-colors duration-200 ${valeur === m ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}>{m}</button>
         ))}
       </div>
     </div>

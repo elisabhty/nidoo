@@ -28,12 +28,26 @@ export function changerDeForme(s: Stroke[], k: Sticker[], de: number, vers: numb
 /** Au-delà, la feuille est pleine (la base refuse les dessins trop lourds). */
 export const MAX_POINTS = 14000
 
-export const INKS = ['#1D1A2B', '#E5484D', '#F76B15', '#FFC53D', '#46A758', '#12A594', '#3E9BE9', '#6E56CF', '#D6409F', '#8D6E63', '#FFFFFF']
+/** Les couleurs, toutes sur une page, huit par rangée (Elisa, 28 déc. : « on peut mettre toutes les couleurs dans une page,
+ *  on serait pas obligé d'aller vers la droite ; s'il y a des trous, mettre des couleurs en plus ») : les vives, la même en
+ *  doux juste en dessous, puis les neutres. */
+export const COULEURS: { nom: string; c: string }[] = [
+  { nom: 'Rouge', c: '#E5484D' }, { nom: 'Orange', c: '#F76B15' }, { nom: 'Jaune', c: '#FFC53D' }, { nom: 'Vert', c: '#46A758' },
+  { nom: 'Turquoise', c: '#12A594' }, { nom: 'Bleu', c: '#3E9BE9' }, { nom: 'Violet', c: '#6E56CF' }, { nom: 'Fuchsia', c: '#D6409F' },
+  { nom: 'Corail', c: '#FF9C9C' }, { nom: 'Pêche', c: '#FFCB9A' }, { nom: 'Jaune doux', c: '#FFEB99' }, { nom: 'Vert tendre', c: '#B2F2BB' },
+  { nom: 'Menthe', c: '#A3E6DD' }, { nom: 'Bleu ciel', c: '#A5D8FF' }, { nom: 'Lavande', c: '#D0BFFF' }, { nom: 'Rose', c: '#FFB3D1' },
+  { nom: 'Noir', c: '#1D1A2B' }, { nom: 'Gris foncé', c: '#5B5668' }, { nom: 'Gris', c: '#A6A1B3' }, { nom: 'Chocolat', c: '#5E3B2C' },
+  { nom: 'Marron', c: '#8D6E63' }, { nom: 'Camel', c: '#C8A27A' }, { nom: 'Beige', c: '#F3DCC4' }, { nom: 'Blanc', c: '#FFFFFF' },
+]
+/** Les papiers : une rangée pleine, elle aussi. */
 export const PAPERS: { key: string; label: string; bg: string }[] = [
   { key: 'blanc', label: 'Blanc', bg: '#FFFFFF' },
   { key: 'creme', label: 'Crème', bg: '#FFF6E5' },
+  { key: 'peche', label: 'Pêche', bg: '#FFE8DA' },
   { key: 'rose', label: 'Rose', bg: '#FFE9EF' },
+  { key: 'lavande', label: 'Lavande', bg: '#EEE7FF' },
   { key: 'ciel', label: 'Ciel', bg: '#E6F2FF' },
+  { key: 'menthe', label: 'Menthe', bg: '#E1F6EC' },
   { key: 'nuit', label: 'Nuit', bg: '#1E1B33' },
 ]
 export const WIDTHS: Record<DrawTool, [number, number, number]> = {

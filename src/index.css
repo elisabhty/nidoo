@@ -3769,21 +3769,47 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 .mot-equipe-tas > span { border-radius: 99px; box-shadow: 0 0 0 2px var(--color-carte); }
 .mot-equipe-tas > span + span { margin-left: -9px; }
 
-/* ── « Envoyé à Mamie Jo » (components/planche.tsx) : une seule carte, qui s'en va toute seule ── */
-.partie { position:absolute; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:0 28px; background:rgba(41,27,72,.3); animation:partie-fond .22s ease-out both }
-.partie-carte { position:relative; z-index:51 /* les cœurs passent derrière : les mots restent lisibles */; display:flex; flex-direction:column; align-items:center; width:100%; max-width:310px; padding:30px 22px 26px; border-radius:32px; background:linear-gradient(180deg,#efe8fd 0,#fff 62%); text-align:center; box-shadow:0 30px 80px -24px rgba(41,27,72,.55) }
-.partie-carte > p { margin-top:20px; font-family:var(--font-rond); font-size:24px; font-weight:800; line-height:1.18; text-wrap:balance; overflow-wrap:anywhere }
-/* la scène qu'il verra, en haut de la carte ; dessous, « Envoyé à Mamie » */
-.partie-scene { max-width:330px; padding:0; overflow:hidden; background:#fff }
-.partie-scene > p { display:flex; align-items:center; justify-content:center; gap:10px; margin:0; padding:17px 18px 19px; font-size:21px }
-.partie-scene .partie-coche { position:static; flex:none; width:29px; height:29px }
-.partie-tetes { position:relative; display:flex; align-items:center }
-.partie-tetes > span { display:flex; border-radius:50%; box-shadow:0 0 0 4px #fff,0 12px 26px -12px rgba(41,27,72,.5) }
-.partie-geste { position:absolute; left:-30px; bottom:-10px; width:52px; height:52px; object-fit:contain; z-index:4; animation:partie-geste .5s .16s var(--ressort) both }
-.partie-coche { position:absolute; right:-10px; bottom:-4px; z-index:4; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; color:#1c7049; background:#eefaf3; border:2.5px solid #57b487; box-shadow:0 0 0 3px #fff; animation:partie-geste .42s .3s var(--ressort) both }
-@keyframes partie-fond { from { opacity:0 } }
-@keyframes partie-geste { from { opacity:0; transform:scale(.3) } }
-@media (prefers-reduced-motion:reduce) { .partie, .partie-geste, .partie-coche { animation-duration:.01s; animation-delay:0s } }
+/* ── Une attention : la préparer (components/planche.tsx), puis « Envoi à Papa » et sa coche (components/attentionEnvoi.tsx) ── */
+/* La page de dessin (Elisa, 28 déc. : « toutes les couleurs dans une page ») */
+.planche-touches { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px }
+.planche-touches > button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:46px; padding:0 4px; border-radius:16px; background:var(--color-carte); color:var(--color-teinte-fonce); font-size:.9375rem; font-weight:600; white-space:nowrap; box-shadow:var(--shadow-carte); transition:background-color .2s,color .2s }
+.planche-touches > button[aria-pressed=true] { background:var(--color-teinte); color:#fff }
+.planche-touches:has(> :nth-child(4)) > button { flex-direction:column; gap:2px; min-height:54px; font-size:.8125rem }
+.palette { padding:9px 8px 10px; border-radius:22px; background:var(--color-carte); box-shadow:var(--shadow-carte) }
+.palette-rang { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)) }
+.palette-rang > button { display:grid; place-items:center; height:42px; -webkit-tap-highlight-color:transparent }
+.palette-rang i { display:block; width:min(30px,84%); aspect-ratio:1; border-radius:50%; background:var(--c); box-shadow:0 0 0 0 #fff,0 0 0 0 var(--anneau,var(--c)); transition:box-shadow .2s var(--ressort),scale .2s var(--ressort) }
+.palette-rang i[data-clair] { box-shadow:inset 0 0 0 1px rgba(29,26,43,.16) }
+.palette-rang > [aria-pressed=true] i { scale:.88; box-shadow:0 0 0 3px #fff,0 0 0 5.5px var(--anneau,var(--c)) }
+.palette-rang > [aria-pressed=true] i[data-clair] { --anneau:var(--color-teinte); box-shadow:inset 0 0 0 1px rgba(29,26,43,.16),0 0 0 3px #fff,0 0 0 5.5px var(--anneau) }
+.palette-titre { margin:7px 0 1px; padding:9px 6px 0; border-top:1px solid var(--color-trait); color:var(--color-brume); font-size:.8125rem; font-weight:600 }
+@media (max-height:700px) { .palette-rang > button { height:37px } .palette-rang i { width:27px }
+  /* petit iPhone : la photo laisse sa place aux couleurs, tout tient sans défiler */
+  .planche-feuille[data-photo] { width:70%; margin-inline:auto } .palette:last-child { padding-block:6px } .palette:last-child .palette-rang > button { height:34px } }
+@media (prefers-reduced-motion:reduce) { .palette-rang i { transition:none } }
+
+.envoi { display:flex; flex-direction:column; align-items:center; padding-top:2px }
+.envoi-geste { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; transition:opacity .4s }
+/* (une scène déjà prête arrive avant lui : il ne fait pas d'apparition éclair) */
+.envoi-geste[data-patient] { animation:envoi-patient .25s .3s ease-out backwards }
+@keyframes envoi-patient { from { opacity:0 } }
+.envoi-geste > img { animation:envoi-respire 1.6s ease-in-out infinite }
+.envoi-tetes { display:flex }
+.envoi-tetes > * + * { margin-left:-10px }
+.envoi-tirage { width:min(78%,270px); padding:8px; border-radius:18px; background:#fffdf8; box-shadow:0 14px 30px -14px rgba(49,32,83,.4),0 1px 3px rgba(49,32,83,.12); rotate:-1.5deg; margin:8px 0 4px }
+/* où elle en est : les deux phrases à la même place, l'une se fond dans l'autre */
+.envoi-mot { display:grid; width:100%; margin-top:18px; font-family:var(--font-rond); font-size:22px; font-weight:800; line-height:1.2; text-align:center; overflow-wrap:anywhere }
+.envoi-mot > p { grid-area:1/1; display:flex; align-items:center; justify-content:center; gap:11px; min-height:34px; opacity:0; transition:opacity .22s }
+.envoi-mot > p[data-la] { opacity:1 }
+.envoi-points { display:flex; flex:none; gap:5px }
+.envoi-points > i { width:8px; height:8px; border-radius:50%; background:var(--color-teinte); animation:envoi-point 1s ease-in-out infinite }
+.envoi-points > i:nth-child(2) { animation-delay:.14s } .envoi-points > i:nth-child(3) { animation-delay:.28s }
+.envoi-coche { flex:none; display:grid; place-items:center; width:31px; height:31px; border-radius:50%; color:#1c7049; background:#eefaf3; border:2.5px solid #57b487; scale:.4; transition:scale .42s var(--ressort) }
+[data-la] > .envoi-coche { scale:1 }
+.envoi-long { margin-top:4px; min-height:20px; font-size:.875rem; color:var(--color-brume); transition:opacity .3s }
+@keyframes envoi-point { 0%,60%,100% { transform:none; opacity:.45 } 30% { transform:translateY(-6px); opacity:1 } }
+@keyframes envoi-respire { 50% { transform:scale(1.07) } }
+@media (prefers-reduced-motion:reduce) { .envoi-points > i, .envoi-geste > img { animation:none; opacity:1 } .envoi-coche, .envoi-mot > p { transition:none } }
 
 /* ── Mot mystère : un signe par lettre, en plus de la couleur (components/motmystere.tsx) ── */
 /* la lettre et son signe forment un tout, au milieu de la case (sans compter son bord d'en bas, 3 px plus foncés) : la lettre

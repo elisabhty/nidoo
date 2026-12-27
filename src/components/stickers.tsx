@@ -247,7 +247,7 @@ export function StickerImg({ cle, className, style }: { cle: string; className?:
 
 // ═════════════════════════ La planche de stickers ═════════════════════════
 
-export function StickerTray({ onPick, onClose, start, hauteurGrille = 200, sansTitre = false }: { onPick: (key: string, t?: string, c?: number) => void; onClose: () => void; start?: string; /** la hauteur des stickers (ils défilent dedans) : plus petite là où tout doit tenir dans l'écran */ hauteurGrille?: number; /** sans « Stickers ✕ » : là où le bouton « Stickers » qui l'a ouvert le referme (le défi photo) */ sansTitre?: boolean }) {
+export function StickerTray({ onPick, onClose, start, hauteurGrille = 200, sansTitre = false }: { onPick: (key: string, t?: string, c?: number) => void; onClose: () => void; start?: string; /** la hauteur des stickers (ils défilent dedans) : plus petite là où tout doit tenir dans l'écran */ hauteurGrille?: number | string; /** sans « Stickers ✕ » : là où le bouton « Stickers » qui l'a ouvert le referme (le défi photo) */ sansTitre?: boolean }) {
   const [cat, setCat] = useState(start ?? CATS[0].key)
   const [, bump] = useState(0)
   const piles = useRef<HTMLDivElement>(null)
@@ -432,6 +432,25 @@ export function FilterRow({ f, setF, vignettes, busy, editeur = false }: { f: Fi
           >
             {/* le filtre choisi : son liseré violet arrive en douceur et la vignette se soulève un peu */}
             <span className={`vignette-image block h-12 w-12 overflow-hidden rounded-[14px] bg-remplissage transition-shadow duration-200 ${on ? 'ring-[2.5px] ring-teinte ring-offset-2 ring-offset-fond' : 'ring-1 ring-black/5'}`}>
+              {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
+            </span>
+            <span className={`text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Les mêmes filtres, tous visibles, en grille (la page de dessin). */
+export function GrilleFiltres({ f, setF, vignettes, busy }: { f: FiltreKey; setF: (f: FiltreKey) => void; vignettes: Record<FiltreKey, string> | null; busy?: boolean }) {
+  return (
+    <div className="mt-1.5 grid grid-cols-3 gap-x-2 gap-y-2.5 p-[3px]" aria-busy={busy}>
+      {FILTRES.map((x) => {
+        const on = f === x.key
+        return (
+          <button key={x.key} type="button" onClick={() => { select(); setF(x.key) }} disabled={busy} aria-pressed={on} className="presse flex flex-col items-center gap-1">
+            <span className={`block aspect-[2/1] w-full overflow-hidden rounded-[14px] bg-remplissage transition-shadow duration-200 ${on ? 'ring-[2.5px] ring-teinte' : 'ring-1 ring-black/5'}`}>
               {vignettes ? <img src={vignettes[x.key]} alt="" className="h-full w-full object-cover" /> : null}
             </span>
             <span className={`text-legende ${on ? 'font-semibold text-teinte-fonce' : 'text-brume'}`}>{x.label}</span>

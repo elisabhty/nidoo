@@ -43,7 +43,7 @@ import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
 import { lienAppel, numeroAvecDrapeau } from '../lib/telephone'
 import type { AVerifier } from '../lib/evenementLu'
-import type { BilletALier, EventKind, FamEvent, Member, Repete, Sticker, Thought } from '../lib/types'
+import type { FamilyState, BilletALier, EventKind, FamEvent, Member, Repete, Sticker, Thought } from '../lib/types'
 import { nomPiece } from '../lib/piecesAgenda'
 import { BilletsEvenement, billetDuFichier } from './billets'
 import { LiensEvenement } from './liensEvenement'
@@ -778,6 +778,7 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   const [enCours, setEnCours] = useState(false)
   // le geste qu'on vient de rendre reste un instant : on se voit s'enlacer, les cœurs s'envolent, puis le suivant
   const [rendu, setRendu] = useState<Thought | null>(null)
+  const [prete, setPrete] = useState<string | null>(null)
   const verrou = useRef(false)
   const retourScene = useRef<{ id: string; n: number } | null>(null)
   const drawings = useUnseenDrawings(state)
@@ -829,18 +830,29 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
   // ce que je lui rends : c'est moi qui l'embrasse, moi qui pense à lui ; pour un câlin, chacun reste à sa place
   const retour = from && { k: dit.retour, n: suivante, ...(dit.retour === 'calin' ? { de: from, a: state.me } : { de: state.me, a: from }) }
   // rendre le geste (le même que le widget : un câlin pour un câlin, un bisou pour un bisou…), ou juste le regarder
+  // Vu tout de suite, sans attendre le serveur (Elisa, 28 déc. : « c'est lent surtout ») : « Merci » ferme au toucher. Si ça
+  // n'est pas passé, l'attention revient.
+  const vu = (s: FamilyState): FamilyState => ({ ...s, thoughts: s.thoughts.map((x) => (x.id === t.id ? { ...x, seen_at: x.seen_at ?? new Date().toISOString() } : x)) })
   const avancer = async (rendre = false) => {
     if (verrou.current) return
     verrou.current = true
+    if (!rendre) {
+      void run((api) => api.markSeen([t.id]), undefined, vu, { relireApres: true })
+      if (!restant) onClose?.()
+      // (un double toucher ne passe pas aussi la suivante)
+      window.setTimeout(() => (verrou.current = false), 350)
+      return
+    }
     setEnCours(true)
+    setRendu(t)
+    success()
     const debut = Date.now()
-    if (rendre) (setRendu(t), success())
     try {
       const ok = await run(async (api) => {
-        if (rendre && from) await api.sendThought(state.family.id, state.me.id, from.id, dit.retour, undefined, suivante)
+        if (from) await api.sendThought(state.family.id, state.me.id, from.id, dit.retour, undefined, suivante)
         await api.markSeen([t.id])
-      })
-      if (ok && rendre) await new Promise((r) => setTimeout(r, Math.max(0, RENDU_MS - (Date.now() - debut))))
+      }, undefined, vu, { relireApres: true })
+      if (ok) await new Promise((r) => setTimeout(r, Math.max(0, RENDU_MS - (Date.now() - debut))))
       if (ok && !restant) onClose?.()
     } finally {
       setRendu(null)
@@ -861,7 +873,9 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
         <CadreScene teinte={teinte}>
           {(large) => from && retour ? (
             <div key={t.id}>
-              <div className={`transition-opacity duration-500 ${rendu ? 'opacity-0' : ''}`}><SceneVivante large={large} s={{ k: t.kind, de: from, a: state.me, mot: t.message, n: sceneDe(t) }} /></div>
+              <div className={`transition-opacity duration-500 ${rendu ? 'opacity-0' : ''}`}><SceneVivante large={large} s={{ k: t.kind, de: from, a: state.me, mot: t.message, n: sceneDe(t) }} onPret={() => setPrete(t.id)} /></div>
+              {/* le temps que les personnages se préparent : l'image du geste, jamais un cadre vide */}
+              <span aria-hidden="true" data-patient className={`envoi-geste ${prete === t.id ? 'opacity-0' : ''}`}><Art name={art} size={large * 0.34} /></span>
               {/* déjà prête derrière : elle commence quand on touche « Rendre » */}
               <div className={`absolute inset-0 transition-opacity duration-500 ${rendu ? '' : 'opacity-0'}`}><SceneVivante large={large} s={retour} joue={!!rendu} /></div>
             </div>

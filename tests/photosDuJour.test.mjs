@@ -54,5 +54,6 @@ test('qui a aimé : « Toi et Mamie aimez », « Mamie, Papa et 1 autre aiment �
 test('à une seule personne, on ne demande jamais le fil', () => {
   const planche = readFileSync('src/components/planche.tsx', 'utf8')
   assert.match(planche, /if \(!to && !sur\) return setDemande\(true\)/)
-  assert.match(planche, /if \(ok && !to && \(dansFil \|\| state\.defiHorsFil\)\)/)
+  // (à une personne : l'envoi s'arrête là, rien n'est publié)
+  assert.match(planche, /if \(to \|\| !\(dansFil \|\| state\.defiHorsFil\)\) return/)
 })

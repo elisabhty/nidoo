@@ -1,31 +1,30 @@
-import { ArrowLeftRight, Brush, Check, ChevronLeft, Eraser, Frame, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { ArrowLeftRight, Brush, Check, Eraser, Frame, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound, Wand2, X } from 'lucide-react'
 import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CADRES, vignettesCadres } from '../lib/cadres'
 import { carteDe, CARTES, prenom } from '../lib/cartes'
 import { coloriageUrl, COLORIAGES } from '../lib/coloriages'
-import { changerDeForme, DRAW_H, DRAW_W, fit, forme, INKS, MAX_POINTS, paint, PAPERS, PHOTO_H, photoBox, pointCount, setPageCourante, strokePath, WIDTHS } from '../lib/drawing'
+import { changerDeForme, DRAW_H, COULEURS, DRAW_W, fit, forme, MAX_POINTS, paint, PAPERS, PHOTO_H, photoBox, pointCount, setPageCourante, strokePath, WIDTHS } from '../lib/drawing'
 import { photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { select, success, tap, warn } from '../lib/haptic'
 import { MAX_STICKERS } from '../lib/stickers'
 import { POUR_TOUS } from '../lib/defisFil'
 import { useHome } from '../lib/store'
 import { AUTRE_CHOSE, jeuAuDemarrage } from '../lib/repriseJeu'
-import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
+import type { Backend, DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
 import { THOUGHTS } from '../lib/data'
 import { prochaineScene } from '../lib/scenesRegles'
 import { compressImage, errorText, isToday, uid } from '../lib/util'
 import { DrawingCanvas, usePhoto } from './drawing'
 import { PetitMot } from './petitMot'
 import { humeurDite } from '../lib/humeurDite'
-import { TEINTE_GESTE } from './scenesGestes'
-import { CadreScene, prechaufferScene, SceneVivante, type SceneJouee } from './sceneVivante'
+import { AttentionEnvoi, type Depart } from './attentionEnvoi'
+import { prechaufferScene } from './sceneVivante'
 import { JeuxPage } from './jeux'
 import { PorteJeu } from './porte'
-import { FilterRow, nouveauSticker, StickerStage, StickerTray } from './stickers'
+import { GrilleFiltres, nouveauSticker, StickerStage, StickerTray } from './stickers'
 import { Art, Avatar, Btn, choisir, confirmer, Envol, Sheet, Switch } from './ui'
 import { prendrePhoto } from './appareil'
 
@@ -42,8 +41,8 @@ const TOOLS: { key: DrawTool; label: string; icon: typeof Pencil }[] = [
 ]
 const POT = { key: 'remplir' as DrawTool, label: 'Pot de peinture', icon: PaintBucket }
 const ARC = 'linear-gradient(135deg, #FF6B6B, #FFC53D, #46A758, #3E9BE9, #6E56CF)'
-/** Des couleurs douces en plus pour colorier */
-const COULEURS_COLORIAGE = ['#FFB3C7', '#FFD8A8', '#FFF3A3', '#B2F2BB', '#A5D8FF', '#D0BFFF', '#C8A27A', '#F1F3F5']
+/** Sur le blanc de la carte, un trait fin en fait le tour. */
+const CLAIRES = new Set(['#FFFFFF', '#FFEB99', '#F3DCC4'])
 
 /** La photo de fond : celle qu'on montre (filtrée), l'originale et son filtre. */
 type Pic = { blob: Blob; url: string; orig: Blob; f: FiltreKey }
@@ -54,45 +53,6 @@ const attentionDrafts = new Map<string, Brouillon>()
 export type Live = { session: string; partner: string; hote: boolean }
 
 type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edition'
-
-/** « Envoyé à Mamie Jo » : sa tête, le geste, une coche. La carte s'en va toute seule ; un toucher la ferme tout de suite. */
-const RESTE_MS = 2000, SCENE_MS = 4400
-function AttentionPartie({ art, pour, dit, scene, onFini }: { art: string | null; pour: Member[]; dit: string; /** ce qu'il verra */ scene?: SceneJouee | null; onFini: () => void }) {
-  // VoiceOver l'entend une fois : la zone est déjà là quand les mots y arrivent
-  const [annonce, setAnnonce] = useState('')
-  const fini = useRef(onFini)
-  fini.current = onFini
-  // la scène commence : la carte reste le temps de la voir (sans elle, deux secondes)
-  const [joue, setJoue] = useState(false)
-  useEffect(() => {
-    const t = window.setTimeout(() => setAnnonce(dit), 80)
-    return () => window.clearTimeout(t)
-  }, [dit])
-  useEffect(() => {
-    const t = window.setTimeout(() => fini.current(), scene ? SCENE_MS : RESTE_MS)
-    return () => window.clearTimeout(t)
-  }, [joue, !!scene]) // eslint-disable-line react-hooks/exhaustive-deps
-  return createPortal(
-    <div data-sortie="carte" className="partie" onClick={onFini}>
-      <Envol art={art ?? 'geste-coeur'} count={8} />
-      {scene ? (
-        <div className="partie-carte partie-scene anim-pop" aria-hidden="true">
-          <CadreScene teinte={TEINTE_GESTE[scene.k]}>{(large) => <SceneVivante large={large} s={scene} onPret={() => setJoue(true)} />}</CadreScene>
-          <p><i className="partie-coche"><Check size={15} strokeWidth={3.4} /></i>{dit}</p>
-        </div>
-      ) : <div className="partie-carte anim-pop" aria-hidden="true">
-        <span className="partie-tetes">
-          {pour.slice(0, 3).map((m, k) => <span key={m.id} style={{ marginLeft: k ? -26 : 0, zIndex: 3 - k }}><Avatar m={m} size={pour.length > 1 ? 72 : 92} /></span>)}
-          <img src={`./art/${art ?? 'geste-coeur'}.webp`} alt="" className="partie-geste" />
-          <i className="partie-coche"><Check size={17} strokeWidth={3.4} /></i>
-        </span>
-        <p>{dit}</p>
-      </div>}
-      <p role="status" className="sr-only">{annonce}</p>
-    </div>,
-    document.querySelector('.app-frame') ?? document.body,
-  )
-}
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
 /** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Photos et dessins », Elisa, 25 déc.). */
@@ -110,20 +70,19 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const [phase, setPhase] = useState<Phase>(() =>
     liveInit || modele || draft?.strokes.length || draft?.stickers.length || draft?.pic ? 'edition' : to || pourTous ? 'format' : 'destinataire',
   )
-  const [sent, setSent] = useState<false | 'moi' | 'partenaire'>(false)
-  // un signe d'un toucher (un câlin, des bisous…) ou un petit mot, envoyés tout de suite : l'image qui s'envole
-  const [geste, setGeste] = useState<string | null>(null)
-  const [sceneEnvoyee, setSceneEnvoyee] = useState<SceneJouee | null>(null)
+  /** elle part, ou elle est partie : la même feuille le dit (attentionEnvoi.tsx) */
+  const [depart, setDepart] = useState<Depart | null>(null)
+  const la = useRef(true)
+  useEffect(() => { la.current = true; return () => void (la.current = false) }, [])
   const [rate, setRate] = useState(false)
   /** le doigt trace : l'aide s'efface dès qu'il touche la feuille, sans attendre qu'il se lève */
   const [trace, setTrace] = useState(false)
-  const [envoiGeste, setEnvoiGeste] = useState(false)
   /** le petit mot qu'on écrit (gardé si on change de proche, ou d'avis) */
   const [petitMot, setPetitMot] = useState('')
   const [strokes, setStrokes] = useState<Stroke[]>(() => draft?.strokes ?? [])
   const [stickers, setStickers] = useState<Sticker[]>(() => draft?.stickers ?? modele?.k ?? [])
   const [sel, setSel] = useState<number | null>(null)
-  const [panel, setPanel] = useState<null | 'stickers' | 'cadres'>(null)
+  const [panel, setPanel] = useState<null | 'stickers' | 'cadres' | 'filtres'>(null)
   const [tool, setTool] = useState<Outil>('feutre')
   const [pic, setPic] = useState<Pic | null>(() => draft?.pic ?? null)
   const [vignettes, setVignettes] = useState<Record<FiltreKey, string> | null>(null)
@@ -139,9 +98,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const drag = useRef<{ id: number; y: number; py: number } | null>(null)
 
   const [size, setSize] = useState<0 | 1 | 2>(1)
-  const [color, setColor] = useState(INKS[1])
+  const [color, setColor] = useState(COULEURS[0].c)
   const [bg, setBg] = useState(draft?.bg ?? modele?.bg ?? PAPERS[0].bg)
-  const [busy, setBusy] = useState(false)
   const base = useRef<HTMLCanvasElement>(null)
   const remote = useRef<HTMLCanvasElement>(null)
   const liveCanvas = useRef<HTMLCanvasElement>(null)
@@ -164,7 +122,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   // Annuler : on garde les états précédents (traits et stickers ensemble).
   const hist = useRef<{ s: Stroke[]; k: Sticker[] }[]>([])
-  const [, setHistN] = useState(0)
+  const [histN, setHistN] = useState(0)
   const now = useRef({ s: strokes, k: stickers })
   now.current = { s: strokes, k: stickers }
   const snap = () => {
@@ -282,7 +240,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           if (e.col) setTool('remplir')
           break
         case 'fin':
-          setSent('partenaire')
+          setDepart({ etat: 'parti', part: '', parti: `${partner?.display_name ?? 'Ton proche'} a envoyé votre dessin`, dessin: { data: dessinActuel.current() } })
           break
       }
     })
@@ -483,8 +441,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   useEffect(() => {
-    if (!sent && !live) attentionDrafts.set(draftKey, { strokes, stickers, pic, bg, py, to, fr, col, h: H })
-  }, [draftKey, strokes, stickers, pic, bg, py, to, sent, fr, col, live, H])
+    if (!depart && !live) attentionDrafts.set(draftKey, { strokes, stickers, pic, bg, py, to, fr, col, h: H })
+  }, [draftKey, strokes, stickers, pic, bg, py, to, depart, fr, col, live, H])
 
   const recipient = to ? members.find((m) => m.id === to) : null
   // un signe part d'un toucher : leur scène est déjà prête. Repoussé après l'ouverture de la feuille : lancé tout de
@@ -503,41 +461,69 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   // moi, ne pas avoir ce toggle »)
   const [demande, setDemande] = useState(false)
   const [dansFil, setDansFil] = useState(false)
-  const envoyer = async (sur = false) => {
-    if (empty || busy) return
+  const dessinActuel = useRef<() => DrawingData>(() => ({ v: 1, bg, s: [] }))
+  dessinActuel.current = () => ({ v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(H !== DRAW_H ? { h: H } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) })
+
+  /** Elle part : on le voit au toucher, sans attendre le serveur. On peut fermer la feuille, l'envoi continue ; s'il rate, on
+   *  retrouve ce qu'on préparait (ou, feuille fermée, un message propose de réessayer). */
+  const partir = (d: Omit<Depart, 'etat'>, op: (api: Backend) => Promise<unknown>, reussi?: () => void, rateDe?: () => void) => {
+    setDepart({ ...d, etat: 'part' })
+    const lancer = async () => {
+      // (l'image de la feuille d'abord : préparer une photo occupe le téléphone un instant)
+      await new Promise((r) => window.setTimeout(r, 60))
+      let pourquoi = ''
+      const ok = await run(op, undefined, undefined, { relireApres: true, erreur: (texte) => (pourquoi = texte) })
+      if (ok) {
+        reussi?.()
+        if (la.current) (success(), setDepart((x) => x && { ...x, etat: 'parti' }))
+        else toast(d.parti)
+        return
+      }
+      rateDe?.()
+      if (la.current) (setDepart(null), toast(pourquoi, 'err'))
+      else toast('Ton attention n’est pas partie.', 'err', { label: 'Réessayer', run: () => void lancer() })
+    }
+    void lancer()
+  }
+
+  const envoyer = (sur = false) => {
+    if (empty || depart) return
     if (to && !recipient) {
       toast('Ce proche ne fait plus partie de la maison. Choisis un autre destinataire.', 'err')
       setPhase('destinataire')
       return
     }
     if (!to && !sur) return setDemande(true)
-    setBusy(true)
-    const data: DrawingData = { v: 1, bg, s: strokes, ...(stickers.length ? { k: stickers } : {}), ...(pic ? { py: Math.round(py * 1000) / 1000 } : {}), ...(H !== DRAW_H ? { h: H } : {}), ...(fr ? { fr } : {}), ...(col ? { col } : {}) }
-    const ok = await run((api) => api.sendDrawing(family.id, me.id, to, data, pic?.blob ?? null))
-    // pour tous : elle va aussi dans les photos du jour (la carte du défi) et sur le widget, où chacun peut l'aimer ; le fil,
-    // seulement si on l'a demandé (src/lib/photosDuJour.ts)
-    if (ok && !to && (dansFil || state.defiHorsFil))
-      await run(async (api) => {
-        const { estNue, vignetteDe } = await import('../lib/vignette')
-        const blob = pic && estNue(data) ? pic.blob : await vignetteDe(data, pic?.blob ?? null)
-        if (blob) await api.postMoment(family.id, me.id, { blob, challenge: POUR_TOUS[pic ? 'photo' : fr && !strokes.length ? 'carte' : 'dessin'], horsFil: !dansFil, widget: true })
-      })
-    setBusy(false)
+    const data = dessinActuel.current(), photo = pic?.blob ?? null
+    const garde: Brouillon = { strokes, stickers, pic, bg, py, to, fr, col, h: H }
     setDemande(false)
-    // pas parti : le dessin reste là, et le bouton propose de réessayer
-    setRate(!ok)
-    if (ok) {
-      success()
-      send({ t: 'fin', who: me.id })
-      attentionDrafts.delete(draftKey)
-      setSent('moi')
-    }
+    setRate(false)
+    // (parti de la feuille : rouverte tout de suite, elle est vierge)
+    attentionDrafts.delete(draftKey)
+    partir(
+      { part: recipient ? `Envoi à ${recipient.display_name}` : 'Envoi à toute la famille', parti: live ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyé à ${recipient.display_name}` : 'Envoyé à toute la famille', dessin: { data, photo: pic?.url } },
+      async (api) => {
+        await api.sendDrawing(family.id, me.id, to, data, photo)
+        // pour tous : elle va aussi dans les photos du jour (la carte du défi) et sur le widget, où chacun peut l'aimer ; le fil,
+        // seulement si on l'a demandé (src/lib/photosDuJour.ts)
+        if (to || !(dansFil || state.defiHorsFil)) return
+        try {
+          const { estNue, vignetteDe } = await import('../lib/vignette')
+          const blob = photo && estNue(data) ? photo : await vignetteDe(data, photo)
+          if (blob) await api.postMoment(family.id, me.id, { blob, challenge: POUR_TOUS[photo ? 'photo' : fr && !strokes.length ? 'carte' : 'dessin'], horsFil: !dansFil, widget: true })
+        } catch (e) {
+          // (l'attention est partie, elle : seule la publication a raté)
+          toast(errorText(e), 'err')
+        }
+      },
+      () => send({ t: 'fin', who: me.id }),
+      // pas parti : le dessin reste là, et le bouton propose de réessayer
+      () => { setRate(true); if (!live) attentionDrafts.set(draftKey, garde) },
+    )
   }
 
-  // parti : une seule confirmation, et on revient d'où l'on vient tout seul (l'audit du 25 déc. : plus de fenêtre à fermer)
-  if (sent)
-    return <AttentionPartie art={geste} scene={sceneEnvoyee} pour={recipient ? [recipient] : others} onFini={onClose}
-      dit={sent === 'partenaire' ? `${partner?.display_name ?? 'Ton proche'} a envoyé votre dessin` : live ? `Votre dessin est envoyé à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyé à ${recipient.display_name}` : 'Envoyé à toute la famille'} />
+  const titre = recipient ? `Pour ${recipient.display_name}` : 'Pour toute la famille'
+  if (depart) return <AttentionEnvoi titre={live ? 'Dessiner à deux' : titre} d={depart} pour={recipient ? [recipient] : others} onFini={onClose} />
 
   if (phase === 'destinataire')
     return (
@@ -580,7 +566,6 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       </Sheet>
     )
 
-  const titre = recipient ? `Pour ${recipient.display_name}` : 'Pour toute la famille'
   // le destinataire est choisi : « Changer », en petit à côté de son nom, laisse respirer le titre (Elisa, 18 déc.)
   const changer = (
     <button type="button" onClick={() => (tap(), setPhase('destinataire'))} aria-label="Changer de destinataire" className="presse -my-2 flex min-h-11 shrink-0 items-center">
@@ -605,29 +590,28 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   // un signe d'un toucher, pour ce proche ou pour toute la famille (ce que faisait « Faire signe »)
-  const envoyerGeste = async (k: ThoughtKind, message?: string) => {
-    if (envoiGeste) return
-    setEnvoiGeste(true)
+  const envoyerGeste = (k: ThoughtKind, message?: string) => {
+    if (depart) return
     const ids = to ? [to] : others.map((m) => m.id)
     // celle qu'on lui montre, là et dans son widget : la suivante, à tour de rôle
     const scenes = Object.fromEntries(ids.map((id) => [id, prochaineScene(state.thoughts, me.id, id, k, message)]))
-    const ok = await run((api) => api.sendThoughts(family.id, me.id, ids, k, message, scenes))
-    setEnvoiGeste(false)
-    if (!ok) return
-    success()
-    setGeste(message ? 'geste-mot' : `geste-${k}`)
-    if (recipient) setSceneEnvoyee({ k, de: me, a: recipient, mot: message, n: scenes[recipient.id] })
-    setSent('moi')
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    partir(
+      { part: recipient ? `Envoi à ${recipient.display_name}` : 'Envoi à toute la famille', parti: recipient ? `Envoyé à ${recipient.display_name}` : 'Envoyé à toute la famille', geste: { k, scene: recipient ? { k, de: me, a: recipient, mot: message, n: scenes[recipient.id] } : null } },
+      (api) => api.sendThoughts(family.id, me.id, ids, k, message, scenes),
+    )
   }
 
   if (phase === 'format') {
     // (son humeur du jour, dite en une phrase, et une idée pour y répondre : Elisa, 27 déc.)
     const humeur = recipient && isToday(recipient.mood_at) ? humeurDite(recipient.mood) : null
     const lui = recipient ? 'lui' : 'leur'
+    // revenu de la feuille avec un dessin commencé : « Un dessin » le rend, il ne se perd pas
+    const entame = !empty && histN > 0
     // les images de Nidoo, plus des icônes ; le petit mot a pris la place du coloriage, qui attend sur la feuille du dessin
     const tuiles: { k: string; label: string; hint: string; art: string; go: () => void }[] = [
       { k: 'mot', label: 'Un petit mot', hint: `Ton message apparaîtra aussi sur ${recipient ? 'son' : 'leur'} widget.`, art: 'geste-mot', go: () => setPhase('mot') },
-      { k: 'dessin', label: 'Un dessin', hint: 'Laisse parler ton imagination.', art: 'geste-dessin', go: () => (vierge(), setPhase('edition'), setTool('feutre')) },
+      { k: 'dessin', label: 'Un dessin', hint: entame ? 'Reprends là où tu en étais.' : 'Laisse parler ton imagination.', art: 'geste-dessin', go: () => (entame || (vierge(), setTool('feutre')), setPhase('edition')) },
       { k: 'photo', label: 'Une photo', hint: 'Ajoute ta touche personnelle.', art: 'picto-photo', go: () => (vierge(), void photoMenu()) },
       { k: 'carte', label: 'Une carte', hint: 'Pour toutes les occasions.', art: 'picto-cadeau', go: () => setPhase('cartes') },
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
@@ -652,8 +636,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           {THOUGHTS.map((t) => (
             <button
               key={t.key}
-              disabled={envoiGeste}
-              onClick={() => (tap(), void envoyerGeste(t.key))}
+              onClick={() => (tap(), envoyerGeste(t.key))}
               aria-label={`${t.label} : l’envoyer ${recipient ? `à ${recipient.display_name}` : 'à toute la famille'}`}
               className="presse geste-touche flex flex-col items-center gap-1 rounded-[18px] bg-carte px-0.5 pb-2 pt-2.5 shadow-carte disabled:opacity-60"
             >
@@ -679,14 +662,14 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   if (phase === 'mot') {
-    const envoyerLeMot = () => { if (petitMot.trim()) void envoyerGeste('mot', petitMot.trim()) }
+    const envoyerLeMot = () => { if (petitMot.trim()) envoyerGeste('mot', petitMot.trim()) }
     return (
       <Sheet
         title={titre}
         onClose={onClose}
         retour={() => (tap(), setPhase('format'))}
         aCote={recipient ? changer : undefined}
-        footer={<Btn onClick={envoyerLeMot} disabled={envoiGeste} manque={petitMot.trim() ? null : 'ton petit mot'}>{envoiGeste ? 'Envoi…' : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}</Btn>}
+        footer={<Btn onClick={envoyerLeMot} manque={petitMot.trim() ? null : 'ton petit mot'}>{recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}</Btn>}
       >
         <PetitMot de={me} a={recipient ?? others[0] ?? me} gestes={state.thoughts} valeur={petitMot} onChange={setPetitMot} onEnvoyer={envoyerLeMot} />
       </Sheet>
@@ -695,10 +678,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   if (phase === 'cartes')
     return (
-      <Sheet title="Une carte" onClose={onClose} tall>
-        <button onClick={() => (tap(), setPhase('format'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
-          <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Retour
-        </button>
+      <Sheet title="Une carte" onClose={onClose} retour={() => (tap(), setPhase('format'))} tall>
         <p className="mb-4 text-corps text-brume">{prenomCarte ? `Le prénom ${elideDe(prenomCarte)} s’écrit tout seul quand il le faut. ` : ''}Tu pourras tout bouger, ajouter une photo ou dessiner dessus.</p>
         <div className="cascade grid grid-cols-2 gap-3">
           {CARTES.map((c) => {
@@ -733,10 +713,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   if (phase === 'coloriages')
     return (
-      <Sheet title="Un coloriage" onClose={onClose} tall>
-        <button onClick={() => (tap(), setPhase('edition'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
-          <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Retour
-        </button>
+      <Sheet title="Un coloriage" onClose={onClose} retour={() => (tap(), setPhase('edition'))} tall>
         <p className="mb-4 text-corps text-brume">Touche une zone avec le pot de peinture pour la remplir, ou colorie au feutre.</p>
         <div className="cascade grid grid-cols-2 gap-3">
           {COLORIAGES.map((c) => (
@@ -752,10 +729,10 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 setPic(null)
                 setH(DRAW_H)
                 setTool('remplir')
-                setColor('#FFB3C7')
+                setColor('#FFB3D1')
                 setPhase('edition')
               })}
-              className="presse modele text-left"
+              className="presse modele text-left last:odd:col-span-2"
             >
               <span className="modele-image block overflow-hidden rounded-[16px] bg-white shadow-carte ring-1 ring-black/5" style={{ aspectRatio: RATIO }}>
                 <img src={coloriageUrl(c.key)} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -767,7 +744,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       </Sheet>
     )
 
-  // annuler, tout effacer : au bout des papiers ; avec une photo ou un coloriage (pas de papier à choisir), à côté de l'outil
+  // annuler, tout effacer : à côté du nom de l'outil ; avec une photo, posés sur elle
   const annulerOuEffacer = (
     <>
       <button
@@ -808,7 +785,6 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   const sansPapier = !!pic || !!col
   const outils = col ? [POT, ...TOOLS] : TOOLS
-  const encres = col ? [...COULEURS_COLORIAGE, ...INKS] : INKS
   const outilNom = tool === 'cadrer' ? 'Glisse la photo pour la cadrer' : outils.find((t) => t.key === tool)?.label
 
   return (
@@ -816,17 +792,16 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     <Sheet
       title={live ? 'Dessiner à deux' : titre}
       aCote={live ? undefined : changer}
-      onClose={() => {
-        if (!busy) onClose()
-      }}
+      onClose={onClose}
+      retour={live ? undefined : () => (tap(), setPanel(null), setSel(null), setPhase(col ? 'coloriages' : 'format'))}
       tall
       footer={
         <>
-          <Btn onClick={() => void envoyer()} disabled={empty || busy}>
-            {busy ? 'Envoi…' : rate ? 'Réessayer' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
+          <Btn onClick={() => envoyer()} disabled={empty}>
+            {rate ? 'Réessayer' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
           </Btn>
           {/* (à qui, c'est déjà le titre et le bouton) */}
-          {(live || (rate && !busy)) && <p className={`pt-2 text-center text-note ${rate && !busy ? 'font-semibold text-encre' : 'text-brume'}`}>{rate && !busy ? 'Pas encore envoyé. Ton dessin est gardé.' : 'Vous dessinez sur la même feuille, en direct.'}</p>}
+          {(live || rate) && <p className={`pt-2 text-center text-note ${rate ? 'font-semibold text-encre' : 'text-brume'}`}>{rate ? 'Pas encore envoyé. Ton dessin est gardé.' : 'Vous dessinez sur la même feuille, en direct.'}</p>}
         </>
       }
     >
@@ -844,56 +819,34 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         </div>
       )}
 
-      {/* photo, stickers, cadres */}
-      <div className="mt-3 flex gap-1.5">
+      {/* photo, filtres, stickers, cadres : des touches égales ; celle dont le panneau est ouvert se colore */}
+      <div className="planche-touches mt-1">
         {!live && !col && (
-          <button
-            onClick={() => {
-              tap()
-              void photoMenu()
-            }}
-            className="presse flex h-10 min-w-0 flex-auto items-center justify-center gap-1 rounded-full bg-carte px-1.5 text-sous font-semibold text-teinte shadow-carte"
-          >
-            <Images size={17} strokeWidth={2.3} className="shrink-0" /> <span className="truncate">Photo</span>
+          <button type="button" onClick={() => { tap(); setPanel(null); void photoMenu() }} className="presse">
+            <Images size={19} strokeWidth={2.2} aria-hidden="true" /> Photo
           </button>
         )}
         {(
           [
-            ['stickers', 'Stickers', StickerIcon],
-            ['cadres', 'Cadres', Frame],
-          ] as const
+            ...(pic ? [['filtres', 'Filtres', Wand2] as const] : []),
+            ['stickers', 'Stickers', StickerIcon] as const,
+            ['cadres', 'Cadres', Frame] as const,
+          ]
         ).map(([k, label, Icon]) => (
-          <button
-            key={k}
+          <button key={k} type="button" className="presse" aria-pressed={panel === k}
             onClick={() => {
               select()
               setPanel(panel === k ? null : k)
               setSel(null)
-            }}
-            aria-pressed={panel === k}
-            className={`presse flex h-10 min-w-0 flex-auto items-center justify-center gap-1 rounded-full px-1.5 text-sous font-semibold shadow-carte transition-colors ${panel === k ? 'bg-teinte text-white' : 'bg-carte text-teinte'}`}
-          >
-            <Icon size={17} strokeWidth={2.3} className="shrink-0" /> <span className="truncate">{label}</span>
+              if (tool === 'cadrer') setTool('feutre')
+            }}>
+            <Icon size={19} strokeWidth={2.2} aria-hidden="true" /> {label}
           </button>
         ))}
-        {pic ? (
-          <button
-            onClick={() => {
-              select()
-              setTool(tool === 'cadrer' ? 'feutre' : 'cadrer')
-              setSel(null)
-            }}
-            aria-pressed={tool === 'cadrer'}
-            aria-label="Cadrer la photo"
-            className={`presse flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-carte transition-colors ${tool === 'cadrer' ? 'bg-teinte text-white' : 'bg-carte text-encre'}`}
-          >
-            <Move size={17} strokeWidth={2.3} />
-          </button>
-        ) : null}
       </div>
 
       {/* la feuille ; avec une photo, à la forme de son tirage dans le widget « Photos et dessins » */}
-      <div ref={feuille} className="relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme({ h: H }), background: pic ? '#1D1A2B' : bg }}>
+      <div ref={feuille} data-photo={pic ? '' : undefined} className="planche-feuille relative -mx-1.5 mt-3 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme({ h: H }), background: pic ? '#1D1A2B' : bg }}>
         <canvas ref={base} className="absolute inset-0 h-full w-full" />
         {live && <canvas ref={remote} className="pointer-events-none absolute inset-0 h-full w-full" />}
         <canvas
@@ -1016,7 +969,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
         />
         {/* l'aide s'efface en fondu dès le premier trait (ou sticker, ou photo), et revient si la feuille redevient vide */}
         {!col && (
-          <p aria-hidden={!empty || trace} className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sous font-medium transition-opacity duration-150 ${empty && !trace ? 'opacity-100' : 'opacity-0'} ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
+          <p aria-hidden={!empty || trace} className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 ${live || pic ? '' : 'pb-[52px]'} text-center text-sous font-medium transition-opacity duration-150 ${empty && !trace ? 'opacity-100' : 'opacity-0'} ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
             {live ? 'Dessinez ici, chacun avec son doigt' : 'Dessine ici avec ton doigt, ajoute une photo ou des stickers'}
           </p>
         )}
@@ -1031,24 +984,42 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             {pleine.texte}
           </p>
         )}
+        {/* avec une photo, la page est plus haute : annuler et effacer se posent sur elle, et seulement quand il y a de quoi */}
+        {pic && (
+          <div className={`absolute bottom-2.5 left-2.5 z-3 flex gap-2 transition-opacity duration-200 ${(live ? miens.current.length : hist.current.length) && !trace ? '' : 'pointer-events-none opacity-0'}`} aria-hidden={!(live ? miens.current.length : hist.current.length) || undefined}>
+            {annulerOuEffacer}
+          </div>
+        )}
+        {pic && (
+          <button type="button" aria-pressed={tool === 'cadrer'} aria-label="Cadrer la photo"
+            onClick={() => {
+              select()
+              setTool(tool === 'cadrer' ? 'feutre' : 'cadrer')
+              setSel(null)
+              setPanel(null)
+            }}
+            className={`presse cible absolute bottom-2.5 right-2.5 z-3 flex h-9 w-9 items-center justify-center rounded-full shadow-carte transition-colors ${tool === 'cadrer' ? 'bg-teinte text-white' : 'bg-white/90 text-encre'}`}>
+            <Move size={16} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        )}
         {tool === 'cadrer' && (
-          <p className="verre pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-legende font-semibold text-encre">
+          <p className="verre pointer-events-none absolute left-1/2 top-2.5 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-legende font-semibold text-encre">
             <Move size={13} strokeWidth={2.4} /> Glisse pour cadrer la photo
           </p>
         )}
       </div>
 
       {panel === 'stickers' ? (
-        <StickerTray onPick={addSticker} onClose={() => setPanel(null)} />
+        <StickerTray onPick={addSticker} onClose={() => setPanel(null)} hauteurGrille="max(200px, calc(100dvh - 543px - var(--sat) - var(--sab)))" />
       ) : panel === 'cadres' ? (
         <div className="anim-fondu mt-3 rounded-groupe bg-carte p-2.5 shadow-carte">
           <div className="flex items-center justify-between px-1">
-            <p className="text-sous font-semibold">Cadres</p>
-            <button onClick={() => setPanel(null)} className="h-8 rounded-full px-2 text-note font-semibold text-teinte-fonce">
-              Fermer
+            <p className="text-sous font-bold text-encre">Cadres</p>
+            <button onClick={() => (tap(), setPanel(null))} aria-label="Fermer les cadres" className="presse flex h-8 w-8 items-center justify-center rounded-full bg-doux text-encre/70">
+              <X size={15} strokeWidth={2.8} />
             </button>
           </div>
-          <div className="mt-1.5 grid max-h-[230px] grid-cols-3 gap-2 overflow-y-auto">
+          <div className="no-bar mt-1.5 grid grid-cols-3 gap-2 overflow-y-auto p-[3px]" style={{ maxHeight: 'max(230px, calc(100dvh - 492px - var(--sat) - var(--sab)))' }}>
             {CADRES.map((c) => {
               const on = (fr ?? 'aucun') === c.key
               return (
@@ -1061,6 +1032,16 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               )
             })}
           </div>
+        </div>
+      ) : panel === 'filtres' && pic ? (
+        <div className="anim-fondu mt-3 rounded-groupe bg-carte p-2.5 shadow-carte" role="group" aria-label="Filtre">
+          <div className="flex items-center justify-between px-1">
+            <p className="text-sous font-bold text-encre">Filtres</p>
+            <button onClick={() => (tap(), setPanel(null))} aria-label="Fermer les filtres" className="presse flex h-8 w-8 items-center justify-center rounded-full bg-doux text-encre/70">
+              <X size={15} strokeWidth={2.8} />
+            </button>
+          </div>
+          <GrilleFiltres f={pic.f} setF={(f) => void filtrer(f)} vignettes={vignettes} busy={filtering} />
         </div>
       ) : (
         <>
@@ -1080,7 +1061,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                     aria-pressed={on}
                     aria-label={t.label}
                     title={t.label}
-                    className={`appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow] duration-200 ${on ? 'bg-white text-teinte-fonce shadow-[0_2px_6px_rgba(0,0,0,0.1)]' : 'text-brume'}`}
+                    className={`appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow] max-[350px]:w-[30px] duration-200 ${on ? 'bg-white text-teinte-fonce shadow-[0_2px_6px_rgba(0,0,0,0.1)]' : 'text-brume'}`}
                   >
                     <span key={String(on)} className={`flex ${on ? 'icone-saute' : ''}`}><t.icon size={17} strokeWidth={2.3} /></span>
                   </button>
@@ -1097,7 +1078,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   }}
                   aria-label={['Fin', 'Moyen', 'Épais'][i]}
                   aria-pressed={size === i}
-                  className={`appui-grossit flex h-9 ${col ? 'w-7' : 'w-8'} items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${size === i ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_rgba(104,64,204,0.35)]' : ''}`}
+                  className={`appui-grossit flex h-9 ${col ? 'w-7' : 'w-8 max-[350px]:w-7'} items-center justify-center rounded-full transition-[background-color,box-shadow] duration-200 ${size === i ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_rgba(104,64,204,0.35)]' : ''}`}
                 >
                   <span
                     key={size === i ? 'on' : 'off'}
@@ -1108,66 +1089,56 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
               ))}
             </div>
           </div>
-          <div className={`flex items-center gap-2 ${sansPapier ? 'mt-1.5' : 'mt-1'}`}>
-            <p className="min-w-0 flex-1 px-1 text-legende font-medium text-brume">
-              {outilNom}
-              {tool === 'arcenciel' ? ' : les couleurs changent toutes seules' : tool === 'remplir' ? ' : touche une zone pour la remplir' : ''}
+          {!pic && <div className="mt-1.5 flex items-center gap-2">
+            <p className="min-w-0 flex-1 px-1 text-note font-medium text-brume">
+              {tool === 'arcenciel' ? 'Les couleurs changent toutes seules' : tool === 'remplir' ? 'Touche une zone pour la remplir' : outilNom}
             </p>
-            {sansPapier && annulerOuEffacer}
-          </div>
-
-          <div className="no-bar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 py-1">
-            {encres.map((c) => {
-              const on = color === c && tool !== 'gomme' && tool !== 'arcenciel'
-              return (
-                <button
-                  key={c}
-                  onClick={() => {
-                    select()
-                    setColor(c)
-                    if (tool === 'gomme' || tool === 'cadrer' || tool === 'arcenciel') setTool(col ? 'remplir' : 'feutre')
-                  }}
-                  aria-label={`Couleur ${c}`}
-                  aria-pressed={on}
-                  className="appui-grossit flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-shadow duration-200"
-                  style={{ boxShadow: on ? `0 0 0 2.5px #F4F1F9, 0 0 0 4.5px ${c === '#FFFFFF' ? '#CFCADB' : c}` : '0 0 0 0 transparent' }}
-                >
-                  <span key={on ? 'on' : 'off'} className={`h-[30px] w-[30px] rounded-full ${on ? 'icone-saute' : ''}`} style={{ background: c, boxShadow: c === '#FFFFFF' ? 'inset 0 0 0 1px #CFCADB' : 'inset 0 -3px 6px rgba(0,0,0,0.12)' }} />
-                </button>
-              )
-            })}
-          </div>
-
-          {pic && (
-            <div className="mt-2" role="group" aria-label="Filtre">
-              <FilterRow f={pic.f} setF={(f) => void filtrer(f)} vignettes={vignettes} busy={filtering} />
-            </div>
-          )}
-
-          {!sansPapier && <div className="mt-3 flex items-center gap-2">
-            <span className="text-note font-medium text-brume">Fond</span>
-            <div className="flex flex-1 gap-1.5">
-              {PAPERS.map((p) => (
-                <button
-                  key={p.key}
-                  onClick={() => choisirFond(p.bg)}
-                  aria-label={`Fond ${p.label}`}
-                  aria-pressed={bg === p.bg}
-                  className={`appui-grossit h-7 w-7 rounded-full ring-1 ring-black/10 transition-[outline-color] duration-200 ${bg === p.bg ? 'outline-solid outline-2 outline-offset-2 outline-teinte' : 'outline-solid outline-2 outline-offset-2 outline-transparent'}`}
-                  style={{ background: p.bg }}
-                />
-              ))}
-            </div>
             {annulerOuEffacer}
           </div>}
+
+          {/* toutes les couleurs d'un coup d'œil ; et dessous, sur les mêmes colonnes, le papier */}
+          <div className={`palette ${pic ? 'mt-3.5' : 'mt-2.5'}`}>
+            <div className="palette-rang" role="group" aria-label="Couleur">
+              {COULEURS.map(({ nom, c }) => {
+                const on = color === c && tool !== 'gomme' && tool !== 'arcenciel'
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      select()
+                      setColor(c)
+                      if (tool === 'gomme' || tool === 'cadrer' || tool === 'arcenciel') setTool(col ? 'remplir' : 'feutre')
+                    }}
+                    aria-label={nom}
+                    aria-pressed={on}
+                    className="appui-grossit"
+                    style={{ '--c': c } as CSSProperties}
+                  ><i data-clair={CLAIRES.has(c) || undefined} /></button>
+                )
+              })}
+            </div>
+            {!sansPapier && (
+              <>
+                <p className="palette-titre">Fond</p>
+                <div className="palette-rang" role="group" aria-label="Fond">
+                  {PAPERS.map((p) => (
+                    <button key={p.key} type="button" onClick={() => choisirFond(p.bg)} aria-label={`Fond ${p.label}`} aria-pressed={bg === p.bg} className="appui-grossit" style={{ '--c': p.bg, ...(p.key === 'nuit' ? {} : { '--anneau': 'var(--color-teinte)' }) } as CSSProperties}>
+                      <i data-clair={p.key !== 'nuit' || undefined} />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </>
       )}
     </Sheet>
     {demande && (
       <Sheet
         title="Pour toute la famille"
-        onClose={() => { if (!busy) setDemande(false) }}
-        footer={<Btn onClick={() => void envoyer(true)} disabled={busy}>{busy ? 'Envoi…' : 'Envoyer'}</Btn>}
+        onClose={() => setDemande(false)}
+        footer={<Btn onClick={() => envoyer(true)}>Envoyer</Btn>}
       >
         <div className="mx-auto w-[min(78%,270px)] rotate-[-1.5deg] rounded-[18px] bg-[#FFFDF8] p-2 shadow-[0_14px_30px_-14px_rgba(49,32,83,0.4),0_1px_3px_rgba(49,32,83,0.12)]">
           <DrawingCanvas data={{ v: 1, bg, s: strokes, k: stickers, py, h: H, fr, col }} photo={pic?.url} className="overflow-hidden rounded-[11px]" label="Ce que tu envoies" />
@@ -1177,7 +1148,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             <span className="block text-sous font-semibold">Publier aussi dans le fil</span>
             <span className="block text-note text-brume">{dansFil ? 'La famille pourra y revenir' : 'Sinon, 24 h dans les photos du jour'}</span>
           </span>
-          <Switch on={dansFil} label="Publier aussi dans le fil" disabled={busy} onChange={setDansFil} />
+          <Switch on={dansFil} label="Publier aussi dans le fil" onChange={setDansFil} />
         </div>
       </Sheet>
     )}

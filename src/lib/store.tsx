@@ -48,7 +48,9 @@ export type Store = {
   fermerToast(id: number): void
   /** Exécute une action, rafraîchit la maison, affiche l'erreur s'il y en a une.
    *  `tout_de_suite` : ce que l'action change, montré sans attendre le serveur (annulé si elle échoue). */
-  run(fn: (api: Backend) => Promise<unknown>, ok?: string, tout_de_suite?: (s: FamilyState) => FamilyState): Promise<boolean>
+  run(fn: (api: Backend) => Promise<unknown>, ok?: string, tout_de_suite?: (s: FamilyState) => FamilyState, o?: { /** répond dès que c'est fait : la maison se relit
+   *  ensuite, sans qu'on l'attende (Elisa, 28 déc. : une attention partie en 2 s ne le disait qu'au bout de 6) */ relireApres?: boolean
+    /** l'erreur, dite par celui qui a lancé l'action, plutôt que par un bandeau de plus */ erreur?: (texte: string) => void }): Promise<boolean>
   open(familyId: string): Promise<void>
   reload(): Promise<void>
   /** Une écriture faite à part (sans `run`) : le temps qu'elle se fasse, aucun rechargement lu avant elle ne vient
@@ -221,7 +223,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const run = useCallback<Store['run']>(
-    async (fn, ok, tout_de_suite) => {
+    async (fn, ok, tout_de_suite, o) => {
       const avant = etat.current
       const davance = !!(tout_de_suite && avant)
       try {
@@ -238,13 +240,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } finally {
           if (davance) enCours.current--
         }
-        await reload()
+        if (o?.relireApres) void reload().catch(() => undefined)
+        else await reload()
         if (ok) toast(ok)
         return true
       } catch (e) {
         // l'action a échoué : on revient à ce que dit le serveur (ou, sans réseau, à ce qu'on voyait avant)
         if (tout_de_suite) await reload().catch(() => poser(avant))
-        toast(errorText(e), 'err')
+        if (o?.erreur) o.erreur(errorText(e))
+        else toast(errorText(e), 'err')
         return false
       }
     },
