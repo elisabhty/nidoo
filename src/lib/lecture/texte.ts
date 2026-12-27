@@ -4,7 +4,7 @@
 
 /** Un morceau de texte lu : `x` son bord gauche, `y` son milieu, `h` la hauteur des lettres ; `a` : sa pente. */
 import './ancien'
-export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number }
+export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number; vrai?: boolean }
 export type Ligne = { t: string; x: number; y: number; w: number; /** hauteur des lettres, 1 : celle du texte courant */ h: number; page: number; /** la taille du texte courant, en points de l'image (0 : un texte collé) */ c: number }
 
 export const plat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’‘`´]/g, "'")

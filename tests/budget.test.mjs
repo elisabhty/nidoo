@@ -132,7 +132,7 @@ test('les tickets lus par l’iPhone : le bon total, ou « Vérifie le total »'
     else { rates.push(nom); assert.equal(r.sur, false, `${nom} : un mauvais total ne se dit jamais sûr`) }
     if (t.ou !== null) assert.equal(r.ou, t.ou, nom)
   }
-  assert.deepEqual(rates, ['09-dur', '12-dur'], `${bons} bons`)
+  assert.deepEqual(rates, ['12-dur'], `${bons} bons`)
 })
 test('un long ticket en deux photos : ce qui se répète ne compte qu’une fois', () => {
   const page = (l, n) => l.map((t, i) => ({ t, x: 20, y: 40 + i * 30, w: 300, h: 22, a: 0, page: n }))

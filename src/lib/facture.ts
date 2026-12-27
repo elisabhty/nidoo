@@ -5,7 +5,7 @@ import type { Poste } from './budget'
 
 export type Papier = 'ticket' | 'facture' | 'avoir' | 'devis'
 /** Un chiffre lu comme une lettre d'un autre alphabet (« З 272,50 »), et « ler décembre ». */
-export const enClair = (t: string) => t.replace(/(\p{Ll}{2}\.)(?=\d{4}\b)/gu, '$1 ').replace(/[З3]\s(?=\d{3}[.,]\d{2})/g, '3 ').replace(/[Зз]/g, '3').replace(/[ОΟ]/g, 'O').replace(/(^|[\s,])[lI|](?=er\s+(?:janv|f[ée]v|mars|avr|mai|juin|juil|ao[ûu]|sept|oct|nov|d[ée]c))/gi, '$11')
+export const enClair = (t: string) => t.replace(/(\p{Ll}{2}\.)(?=\d{4}\b)/gu, '$1 ').replace(/(\d[.,]?)[oOоО](?=[\d.,]|\s?€|$)/g, '$10').replace(/([.,]\d)[oOоО]\b/g, '$10').replace(/(\d) 00 [E€]$/, '$1,00 €').replace(/ G (?=co\b|fils\b|cie\b)/i, ' & ').replace(/[З3]\s(?=\d{3}[.,]\d{2})/g, '3 ').replace(/[Зз]/g, '3').replace(/[ОΟ]/g, 'O').replace(/(^|[\s,])[lI|](?=er\s+(?:janv|f[ée]v|mars|avr|mai|juin|juil|ao[ûu]|sept|oct|nov|d[ée]c))/gi, '$11')
 export const plat = (t: string) => enClair(t).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/Œ/g, 'OE').replace(/[’‘`´]/g, "'")
 /** Les morceaux d'une ligne : ce qui est à gauche et ce qui est à droite n'est pas la même chose. */
 export const bouts = (l: string) => l.split(/\s{2,}/).map((x) => x.trim()).filter(Boolean)
@@ -13,8 +13,10 @@ export const bouts = (l: string) => l.split(/\s{2,}/).map((x) => x.trim()).filte
 /** Ce que c'est. Un ticket de caisse qui dit « facture » reste un ticket : une facture a un client, des taxes ou une échéance. */
 export function papierDe(lignes: readonly string[]): Papier {
   const L = lignes.map(plat), haut = L.slice(0, 14).flatMap(bouts), tout = L.join('\n')
-  if (haut.some((l) => /^AVOIR\b(?! (?:UNE?|DES|LE|LA|DU|ETE)\b)|FACTURE D'AVOIR|NOTE DE CREDIT|^CREDIT NOTE/.test(l))) return 'avoir'
-  const dite = haut.some((l) => /\bFACTURE\b|\bINVOICE\b|QUITTANCE|NOTE D'HONORAIRES|AVIS (?:D'ECHEANCE|DES SOMMES)|APPEL DE (?:FONDS|CHARGES|COTISATION)|AVIS D'IMPOT|TAXE (?:FONCIERE|D'HABITATION)/.test(l))
+  // (« Avoir n° 5512  -10,00 », sous des articles : un bon qu'on a utilisé, pas un remboursement)
+  const prix = L.findIndex((l) => /\d\s?[.,]\s?\d{2}(?!\d)(?!\s?%)/.test(l.replace(/\d{1,2}[./-]\d{1,2}[./-]\d{2,4}/g, ' '))), titres = L.slice(0, prix < 0 ? 14 : Math.min(14, prix)).flatMap(bouts)
+  if (titres.some((l) => /^AVOIR\b(?! (?:UNE?|DES|LE|LA|DU|ETE|UTILISE|DEDUIT)\b)|FACTURE D'AVOIR|NOTE DE CREDIT|^CREDIT NOTE/.test(l))) return 'avoir'
+  const dite = haut.some((l) => /\bFACTURE\b|\bINVOICE\b|^RECEIPT$|QUITTANCE|NOTE D'HONORAIRES|AVIS (?:D'ECHEANCE|DES SOMMES)|APPEL DE (?:FONDS|CHARGES|COTISATION)|AVIS D'IMPOT|AVIS DE (?:REDEVANCE|COTISATION|PAIEMENT)|COTISATION (?:ANNUELLE|MENSUELLE|TRIMESTRIELLE)|TAXE (?:FONCIERE|D'HABITATION)/.test(l))
   if (haut.some((l) => /^(?:VOTRE )?DEVIS\b/.test(l)) && !dite) return 'devis'
   const indices = [/\bCLIENT\b|\bLOCATAIRE\b|\bPATIENT\b|(?:^|\n|\s{2})(?:MME|MR?\.?|MONSIEUR|MADAME|FAMILLE) [A-Z]/, /TOTAL (?:HT|HORS)|\bP\.?U\.? ?HT|MONTANT HT|HORS TAXE/, /ECHEANCE|AVANT LE|PRELEV|REFERENCE|VIREMENT/, /DESIGNATION|PRESTATION|LIBELLE|DESCRIPTION|PRIX UNITAIRE|ARTICLE\s{2,}/, /AU CAPITAL|\bRCS\b/, /QUITTANCE|HONORAIRES|IMPOT/].filter((r) => r.test(tout)).length
   return dite && (indices > 0 || !/\bCAISSE\b|TICKET|COUVERTS?\b|\bRENDU\b|FIDELITE/.test(tout)) ? 'facture' : 'ticket'
@@ -30,8 +32,8 @@ export function dArgent(lignes: readonly string[]): 'facture' | 'ticket' | null 
 // ───── Qui l'envoie ─────
 const FORME = /\b(?:S\.?A\.?R\.?L|S\.?A\.?S\.?U?|E\.?U\.?R\.?L|S\.?A|S\.?C\.?I|S\.?N\.?C|E\.?I)\b\.?/
 /** Ce qui n'est pas un nom : le titre du papier, une adresse, une date, un numéro, une formule. */
-const PAS_ELLE = /FACTURE|INVOICE|QUITTANCE|HONORAIRE|\bAVOIR\b|\bDEVIS\b|\d{5}\b|\bRUE\b|\bAVENUE\b|\bAV\b|BOULEVARD|\bPLACE\b|\bROUTE\b|CHEMIN|IMPASSE|\bALLEE\b|\bQUAI\b|\bCOURS \b|\bTEL\b|TELEPHONE|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|@|\.(?:FR|COM|EU|NET|ORG|EXAMPLE)\b|BONJOUR|^VOICI|^VOTRE|^VOS\b|MERCI|\bDATE\b|\bDU \d|\bLE \d|^(?:EVRY|PARIS|LYON|[A-Z' -]+), LE\b|PERIODE|^MOIS\b|REFERENCE|\bREF\b|^OFFRE\b|\bNO?\b ?\d|N°|^PAGE\b|SERVICE CLIENT|^SERVICE\b|ASSOCIATION LOI|LIVRAISON|VENDU PAR|EXPEDIE|ADRESSE|BAILLEUR|LOCATAIRE|\bCLIENTE?\b|PATIENT|ENFANT\b|^(?:MME|MLLE|MR|M\.|M|MONSIEUR|MADAME|FAMILLE)\b|GUEST|ROOM|CHAMBRE :|BILL TO|\bISSUE\b|\bDUE\b|^SUBTOTAL|\bQTY\b|ENTREPRENEUR INDIV|\bIMPOT 20|TAXE|^MAGASIN D|^AGENCE D|^VOTRE AGENCE|\bRECU\b|ARRIV|DEPART\b|COMMANDE|ECHEANCE|EMISE?\b|CONTRAT|DESIGNATION|DESCRIPTION|PRESTATION|LIBELLE|ARTICLE|QUANTITE|\bQTE\b|MONTANT|TOTAL|PAYER|€|\bEUR\b|CAPITAL|\bRCS\b|VEHICULE|KILOMETR|CONSOMMATION|COMPTE\b|SOLDE|\bJE\b|\bNOUS\b|\bVOUS\b|^DUPLICATA|^ORIGINAL|^COPIE/
-const bonNom = (t: string) => { const p = plat(t), n = (p.match(/[A-Z]/g) ?? []).length; return n >= 3 && t.length < 48 && n >= p.replace(/\s/g, '').length * 0.7 && !PAS_ELLE.test(p) && !/[.!?;]$/.test(t) }
+const PAS_ELLE = /FACTURE|INVOICE|QUITTANCE|HONORAIRE|\bAVOIR\b|\bDEVIS\b|\d{5}\b|\bRUE\b|\bAVENUE\b|\bAV\b|BOULEVARD|\bPLACE\b|\bROUTE\b|\bSTREET\b|\bROAD\b|\bUNIT PRICE\b|^PRICE\b|^AMOUNT\b|CHEMIN|IMPASSE|\bALLEE\b|\bQUAI\b|\bCOURS \b|\bTEL\b|TELEPHONE|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|@|\.(?:FR|COM|EU|NET|ORG|EXAMPLE)\b|BONJOUR|^AVIS\b|^JUSTIF|^RECEIPT\b|^APPEL DE\b|^RELEVE\b|^VOICI|^VOTRE|^VOS\b|MERCI|\bDATE\b|\bDU \d|\bLE \d|^(?:EVRY|PARIS|LYON|[A-Z' -]+), LE\b|PERIODE|^MOIS\b|REFERENCE|\bREF\b|^OFFRE\b|\bNO?\b ?\d|N°|^PAGE\b|SERVICE CLIENT|^SERVICE\b|ASSOCIATION LOI|LIVRAISON|VENDU PAR|EXPEDIE|ADRESSE|BAILLEUR|LOCATAIRE|\bCLIENTE?\b|PATIENT|ENFANT\b|^(?:MME|MLLE|MR|M\.|M|MONSIEUR|MADAME|FAMILLE)\b|GUEST|ROOM|CHAMBRE :|BILL TO|\bISSUE\b|\bDUE\b|^SUBTOTAL|\bQTY\b|ENTREPRENEUR INDIV|\bIMPOT 20|TAXE|^MAGASIN D|^AGENCE D|^VOTRE AGENCE|\bRECU\b|ARRIV|DEPART\b|COMMANDE|ECHEANCE|EMISE?\b|CONTRAT|DESIGNATION|DESCRIPTION|PRESTATION|LIBELLE|ARTICLE|QUANTITE|\bQTE\b|MONTANT|TOTAL|PAYER|€|\bEUR\b|CAPITAL|\bRCS\b|VEHICULE|KILOMETR|CONSOMMATION|COMPTE\b|SOLDE|\bJE\b|\bNOUS\b|\bVOUS\b|^DUPLICATA|^ORIGINAL|^COPIE/
+const bonNom = (t: string) => { const p = plat(t), n = (p.match(/[A-Z]/g) ?? []).length; return n >= 3 && t.length < 48 && n >= p.replace(/\s/g, '').length * 0.7 && !PAS_ELLE.test(p) && (!/[.!?;]$/.test(t) || /\s(?:Inc|Ltd|Cie|Co)\.$/i.test(t)) }
 /** « SARL Rivoire Plomberie » → « Rivoire Plomberie » ; « La Malle aux Jouets SAS » → « La Malle aux Jouets ». */
 const sansForme = (t: string) => t.replace(/^(?:s\.?a\.?r\.?l|s\.?a\.?s\.?u?|e\.?u\.?r\.?l|s\.?c\.?i|s\.?n\.?c|s\.?a|sté|société)\.?\s+(?=\p{L})/iu, '').replace(/[\s,-]+(?:SARL|S\.A\.R\.L\.?|SASU?|S\.A\.S\.?|EURL|SCI|SNC|SA|S\.A\.|EI)\.?$/, '').trim()
 
@@ -48,9 +50,12 @@ export function quiEnvoie(lignes: readonly string[], tetes: readonly Bout[]): st
     if (n && !/\d{3}/.test(n)) return sansForme(n)
   }
   // (« De : Studio Danse », et un nom coupé en deux lignes : « CLINIQUE VÉTÉRINAIRE » puis « DES TROIS CHÊNES »)
-  const nets = tetes.map((b) => ({ ...b, t: b.t.replace(/^(?:de|from|exp[ée]diteur)\s*:\s*/i, '') }))
+  // (« Studio Lumen – photographe scolaire » : ce qu'il fait ; « Camping des Pins ★★★ »)
+  const nets = tetes.map((b) => ({ ...b, t: b.t.replace(/^(?:de|from|exp[ée]diteur)\s*:\s*/i, '').replace(/^(.{4,34}?)\s[–—-]\s\p{Ll}.*$/u, '$1').replace(/\s*[★☆*]+(?:\s*[★☆*]+)*$/, '') }))
   const suite = (b: Bout) => { const n = nets.find((x) => x.ligne === b.ligne + 1 && x.x === b.x); return n && SUITE.test(plat(n.t)) && bonNom(n.t) && (!b.h || Math.abs(n.h / b.h - 1) < 0.25) ? ` ${n.t}` : '' }
-  const haut = nets.filter((b) => bonNom(b.t) && !SUITE.test(plat(b.t))).map((b) => ({ ...b, t: sansForme(b.t + suite(b)) })).filter((b) => b.t.length > 2)
+  // (« AVIS DE REDEVANCE » puis « Ordures ménagères 2026 », aussi gros : c'est la suite du titre, pas quelqu'un)
+  const titre = (b: Bout) => nets.some((x) => x.ligne === b.ligne - 1 && x.x === 0 && b.x === 0 && x.h > 0 && Math.abs(b.h / x.h - 1) < 0.1 && /^(?:AVIS|APPEL|RELEVE|VOTRE FACTURE|FACTURE D)/.test(plat(x.t)))
+  const haut = nets.filter((b) => bonNom(b.t) && !SUITE.test(plat(b.t)) && !titre(b)).map((b) => ({ ...b, t: sansForme(b.t + suite(b)) })).filter((b) => b.t.length > 2)
   // la mention du bas : « Voltéo Énergie, SA au capital de… », « Fibréa SAS, 12 allée du Signal »
   let legal = ''
   for (const l of lignes) {
@@ -59,18 +64,20 @@ export function quiEnvoie(lignes: readonly string[], tetes: readonly Bout[]): st
   }
   const pareil = legal && haut.find((b) => plat(b.t) === plat(legal))
   if (legal) return pareil ? pareil.t : legal
-  if (!haut.length) return ''
+  if (!haut.length) return sansForme(nets.find((b) => b.ligne < 5 && /^AGENCE\b/.test(plat(b.t)) && !/\d/.test(b.t))?.t ?? '')
   // le plus gros, et de deux aussi gros, le premier (celui à qui on écrit est en dessous, ou à droite)
   const gros = Math.max(...haut.map((b) => b.h)), forme = haut.find((b) => FORME.test(plat(tetes.find((x) => x.ligne === b.ligne && x.x === b.x)?.t ?? '')))
-  return (forme ?? haut.find((b) => b.h >= gros * 0.78) ?? haut[0]).t
+  // (une mairie, un cabinet se présentent en haut, en petit ; le gros titre dit pour quoi)
+  const public_ = haut.find((b) => b.ligne < 3 && /^(?:VILLE|COMMUNE|MAIRIE|METROPOLE|COMMUNAUTE|CABINET|DR|DOCTEUR)\b/.test(plat(b.t)))
+  return (forme ?? public_ ?? haut.find((b) => b.h >= gros * 0.78) ?? haut[0]).t
 }
 
 // ───── Pour quoi ─────
 const POUR: [RegExp, Poste][] = [
   [/HONORAIRES|\bPATIENTE?\b|\bDOCTEUR\b|ORTHODON|DENTAIRE|DENTISTE|KINESI|OSTEOP|PEDIATR|OPHTALM|CLINIQUE(?! VETER)|HOPITAL|LABORATOIRE|OPTI(?:C|QUE)|LUNETTES|MUTUELLE(?! .{0,24}ASSURANCE)|PHARMAC|CONSULTATION/g, 'sante'],
-  [/CANTINE|PERISCOL|RESTAURATION SCOLAIRE|\bSCOLAIRE|CRECHE|GARDERIE|ASSISTANTE? MATERNELLE|CENTRE DE LOISIRS|\bECOLE\b|COLLEGE|LYCEE|JOUETS?\b|PUERICULT|COLONIE|\bENFANT :|\bELEVES?\b|\bDANSE\b|\bJUDO\b|\bPIANO\b|CONSERVATOIRE|BABY.?SIT|FOOTBALL|\bLICENCE\b|GYMNASTIQUE|NATATION|CATEGORIE U\d/g, 'enfants'],
-  [/LOYER|BAILLEUR|\bKWH\b|ELECTRICITE|\bGAZ\b|ENERGIE|\bEAUX?\b|ASSAINISSEMENT|\bFIBRE\b|\bBOX\b|INTERNET|\bMOBILE\b|\bFORFAITS\b|HORS FORFAIT|\bAPPELS\b|DECODEUR|PLOMB|CHAUFFAG|CHAUDIERE|ROBINET|MITIGEUR|SERRUR|ELECTRICIEN|COPROPRIET|\bSYNDIC\b|\bCHARGES\b|HABITATION|TAXE FONCIERE|TOITURE|PEINTURE|MENUISER|RAMONAGE|FENETRE|MEUBLE|LITERIE|MATELAS|CANAPE|ELECTROMENAGER|LAVE.VAISSELLE|LAVE.LINGE|SECHE.LINGE|REFRIGERATEUR|CONGELATEUR|ASPIRATEUR|\bCUISINES\b|JARDIN|\bHAIES?\b/g, 'logement'],
-  [/VEHICULE|KILOMETRAGE|\bPNEUS?\b|VIDANGE|\bGARAGE\b|CARROSS|\bFREINS?\b|CARBURANT|PEAGE|\bPARKING\b|CONTROLE TECHNIQUE|ASSURANCE AUTO|\bAUTO(?:MOBILE)?\b|\bVELO\b|\bTRAIN\b/g, 'transports'],
+  [/CANTINE|PERISCOL|RESTAURATION SCOLAIRE|\bSCOLAIRE|CRECHE|GARDERIE|ASSISTANTE? MATERNELLE|CENTRE DE LOISIRS|ACCUEIL DE LOISIRS|\bENFANCE\b|\bCOLOS?\b|\bECOLE\b|COLLEGE|LYCEE|JOUETS?\b|PUERICULT|COLONIE|\bENFANT :|\bELEVES?\b|\bDANSE\b|\bJUDO\b|\bPIANO\b|CONSERVATOIRE|BABY.?SIT|FOOTBALL|\bLICENCE\b|GYMNASTIQUE|NATATION|CATEGORIE U\d/g, 'enfants'],
+  [/LOYER|BAILLEUR|\bKWH\b|ELECTRICITE|\bGAZ\b|ENERGIE|\bEAUX?\b|ASSAINISSEMENT|\bFIBRE\b|\bBOX\b|INTERNET|\bMOBILE\b|\bFORFAITS\b|HORS FORFAIT|\bAPPELS\b|DECODEUR|PLOMB|CHAUFFAG|CHAUDIERE|ROBINET|MITIGEUR|SERRUR|ELECTRICIEN|COPROPRIET|\bSYNDIC\b|\bCHARGES\b|HABITATION|TAXE FONCIERE|TOITURE|PEINTURE|MENUISER|RAMONAGE|FENETRE|MEUBLE|LITERIE|MATELAS|CANAPE|ELECTROMENAGER|LAVE.VAISSELLE|LAVE.LINGE|SECHE.LINGE|REFRIGERATEUR|CONGELATEUR|ASPIRATEUR|\bCUISINES\b|JARDIN|\bHAIES?\b|ORDURES MENAGERES|\bMENAGE\b|REPASSAGE|\bWI-?FI\b|DEMENAGEMENT/g, 'logement'],
+  [/VEHICULE|KILOMETRAGE|KILOMETRES|\bCITADINE\b|\bVOITURES?\b|\bPNEUS?\b|VIDANGE|\bGARAGE\b|CARROSS|\bFREINS?\b|CARBURANT|PEAGE|\bPARKING\b|CONTROLE TECHNIQUE|ASSURANCE AUTO|\bAUTO(?:MOBILE)?\b|\bVELO\b|\bTRAIN\b/g, 'transports'],
   [/\bHOTEL\b|\bCHAMBRE\b|TAXE DE SEJOUR|CAMPING|\bGITE\b|NUITEES?|RESTAURANT|TRAITEUR|SPECTACLE|BILLETS?\b|CROISIERE|PETIT DEJEUNER/g, 'sorties'],
   [/\bDRIVE\b|SUPERMARCHE|HYPERMARCHE|EPICERIE|ALIMENTATION|\bLAIT\b|YAOURTS?\b|\bPOULET\b|BANANES?\b|TOMATES?\b|\bPAIN\b|\bOEUFS?\b|FROMAGE|\bCOUCHES\b/g, 'courses'],
   [/FLEURISTE|BIJOU|PARFUM/g, 'cadeaux'],
@@ -79,6 +86,9 @@ const POUR: [RegExp, Poste][] = [
 /** Ce dont elle parle le plus ; le nom de celui qui l'envoie compte triple. */
 export function pourQuoi(lignes: readonly string[], ou: string): Poste | null {
   const t = lignes.map(plat).join('\n'), n = plat(ou)
+  // (une « mutuelle » assure aussi la maison ou la voiture)
+  const assure = /ASSURANCE (HABITATION|AUTO|MOTO|SCOLAIRE)/.exec(t)?.[1]
+  if (assure) return assure === 'HABITATION' ? 'logement' : assure === 'SCOLAIRE' ? 'enfants' : 'transports'
   const notes = POUR.map(([r, p]) => ({ p, n: new Set(t.match(r) ?? []).size + 3 * (n.match(r) ?? []).length }))
   const mieux = notes.reduce((a, b) => (b.n > a.n ? b : a))
   return mieux.n ? mieux.p : null

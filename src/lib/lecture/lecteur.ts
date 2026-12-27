@@ -117,7 +117,7 @@ async function motsDuPdf(donnees: string, texteSeul = false): Promise<Morceau[] 
         const d = ici[ici.length - 1]
         // les morceaux qui se touchent, sur la même ligne, ne font qu'un
         if (d && Math.abs(d.y - (y - h * 0.35)) < h * 0.3 && x - (d.x + d.w) < h * 0.9 && x >= d.x + d.w - h * 0.5) { d.t += (x - (d.x + d.w) > h * 0.12 && !/\s$/.test(d.t) && !/^\s/.test(str) ? ' ' : '') + str; d.w = x + m.width * 2 - d.x }
-        else ici.push({ t: str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1 })
+        else ici.push({ t: str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1, vrai: true })
       }
       if (ici.reduce((s, m) => s + m.t.length, 0) > 40) mots.push(...ici)
       else if (texteSeul) return null

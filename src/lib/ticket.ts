@@ -5,10 +5,30 @@ import type { ArticleTicket, Poste } from './budget'
 import { bouts, enClair, papierDe, plat, pourQuoi, quiEnvoie, SUITE, type Bout, type Papier } from './facture'
 
 /** Un morceau de texte : `x`, `y` (son milieu), `h` sa hauteur, en points ; `a` : sa pente (une photo prise de travers). */
-export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number }
+export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number; /** le vrai texte d'un PDF : pas un chiffre à confondre */ vrai?: boolean }
 export type TicketLu = { ou: string; jour: string | null; total: number | null; /** confirmé par une deuxième ligne, ou par la somme */ sur: boolean; poste: Poste; articles: ArticleTicket[]; /** un avoir a un total négatif : il se retire du budget */ papier: Papier }
 
 const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0
+
+/** Une photo prise de travers : la pente qui remet le plus de morceaux face à face, « TOTAL » et son montant (Elisa, 27 déc., « pas très
+ *  bien lisibles »). L'iPhone dit rarement celle d'un mot ; et de biais, le haut et le bas de la feuille n'ont pas la même. */
+function redresser(l: readonly Morceau[], haut: number): (m: Morceau) => number {
+  if (l.length < 2 || l.every((m) => m.vrai)) return (m) => m.y
+  // (ce qu'il en dit est parfois faux, sur un papier qui gondole : la plus petite pente a la même chance que la sienne)
+  const dites = l.filter((m) => m.w > m.h * 3 && Math.abs(m.a ?? 0) > 0.003).map((m) => m.a!), dite = dites.length > 2 ? milieu(dites) : 0
+  const de = Math.min(-0.07, dite - 0.024), a = Math.max(0.07, dite + 0.024), large = Math.max(-de, a)
+  const ys = l.map((m) => m.y), bas = Math.min(...ys), etendue = Math.max(...ys) - bas || 1, P = l.map((m) => ({ x: m.x + m.w / 2, y: m.y, k: (m.y - bas) / etendue - 0.5, d: m.x, f: m.x + m.w }))
+  const paires = P.flatMap((p, i) => P.slice(i + 1).filter((q) => (p.f <= q.d + haut || q.f <= p.d + haut) && Math.abs(p.y - q.y) < haut + Math.abs(p.x - q.x) * large).map((q) => [p, q] as const))
+  if (!paires.length) return (m) => m.y - (m.x + m.w / 2) * dite
+  let mieux = -1, pente = dite, tour = 0
+  for (let s = de; s <= a + 1e-9; s += 0.002) for (let t = -0.024; t <= 0.0241; t += 0.006) {
+    let n = 0
+    for (const [p, q] of paires) { const e = Math.abs(p.y - p.x * (s + t * p.k) - q.y + q.x * (s + t * q.k)) / haut; if (e < 0.4) n += 1 - e / 0.4 }
+    n *= 1 - 3 * Math.min(Math.abs(s), Math.abs(s - dite) + 0.012) - 2 * Math.abs(t)
+    if (n > mieux + 1e-9) { mieux = n; pente = s; tour = t }
+  }
+  return (m) => m.y - (m.x + m.w / 2) * (pente + tour * ((m.y - bas) / etendue - 0.5))
+}
 
 /** Les morceaux remis en lignes, de haut en bas et de gauche à droite. */
 export function enLignes(morceaux: readonly Morceau[]): string[] {
@@ -16,8 +36,8 @@ export function enLignes(morceaux: readonly Morceau[]): string[] {
   let debutPage = 0
   for (const page of [...new Set(morceaux.map((m) => m.page ?? 0))].sort((a, b) => a - b)) {
     const l = morceaux.filter((m) => (m.page ?? 0) === page && m.t.trim())
-    const pente = milieu(l.filter((m) => m.w > m.h * 3).map((m) => m.a ?? 0)), haut = milieu(l.map((m) => m.h)) || 1
-    const droits = l.map((m) => ({ ...m, y: m.y - (m.x + m.w / 2) * pente })).sort((a, b) => a.y - b.y)
+    const haut = milieu(l.map((m) => m.h)) || 1, droit = redresser(l, haut)
+    const droits = l.map((m) => ({ ...m, y: droit(m) })).sort((a, b) => a.y - b.y)
     let rang: typeof droits = []
     const finir = () => {
       if (rang.length) lignes.push(rang.sort((a, b) => a.x - b.x).map((m) => m.t.trim()).join('  '))
@@ -52,16 +72,20 @@ const dernier = (t: string) => montants(t).slice(-1)[0] ?? null
 
 // (« TOTAL » lu « T0TAL » ou « TOTAI »)
 /** Sur une facture seulement : « Reste dû », « Solde à payer », « Montant de votre impôt ». */
-const RESTE = /\b(?:RESTE|SOLDE|NET|MONTANT|SOMME) (?:DUE?|A (?!PAYER)[A-Z]+(?: CHARGE)?|RESTANT)\b|AMOUNT DUE|\bA (?:VOTRE )?CHARGE\b|\bA REGLER\b(?! AVANT)/
+const RESTE = /\b(?:RESTE|SOLDE|NET|MONTANT|SOMME) (?:DUE?|A (?!PAYER)[A-Z]+(?: CHARGE)?|RESTANT)\b|AMOUNT DUE|\bA (?:VOTRE )?CHARGE\b|\bA REGLER\b(?! AVANT| SUR PLACE)|\bT[O0]TA[L1I] (?:DU\b|PRELEVE)/
+/** « Facture d'acompte » : c'est lui qu'on paie maintenant, pas le séjour entier. */
+const ACOMPTE = /\bACOMPTE (?:DE \d+ ?% ?)?(?:A (?:VERSER|PAYER|REGLER)|DEMANDE)\b|MONTANT DE L'ACOMPTE/
 const TOTAL = /\bT[O0]TA[L1I]\b|NET A PAYER|\bA PAYER\b|MONTANT (?:DU|TTC|TOTAL|REEL|EUR)|\bM[O0]NTANT\b/
-const PAS_TOTAL = /S[O0]US.?T[O0]TA|T[O0]TA[L1I]\s*(?:TVA|H\.?T\b|T\.V\.A|REMISE|ECONOM|AVANTAGE|ARTICLE|POINT|FIDEL|CAGNOT|PROMO|ELIGIBLE|TITRE)|\bH\.?T\b|TVA|ECONOM|REMISE|AVANTAGE|CAGNOT|RENDU|FIDEL|POINTS?\b|TAUX/
-const PAYE = /\bC\.?B\.?\b|CARTE (?:BANC|BLEUE|EMV)|VISA|MASTERCARD|ESPECES?|CHEQUE|PAIEMENT|REGLEMENT|SANS CONTACT|TITRES?.?REST|TICKET.?RESTAU|^\s*CARTE\s+-?\d|REGLE (?:CE JOUR|PAR)|PAID BY/
-const PAS_ARTICLE = /T[O0]TA|TVA|T\.V\.A|\bCB\b|CARTE|VISA|MASTERCARD|ESPECE|RENDU|MONNAIE|PAYER|MONTANT|SIRET|SIREN|\bTEL\b|CLIENT|FIDEL|CAISS|TICKET|TRANSACTION|AUTORIS|NOMBRE|ARTICLES?\s*:|MERCI|BIENVENUE|DUPLICATA|\bVOLUME\b|\bPOMPE\b|PRIX\/L|DEBIT|\bEUR\/KG|€\/KG|\bTAUX\b|POINTS?\b|CAGNOT|AVANTAGE/
+const PAS_TOTAL = /S[O0]US.?T[O0]TA|T[O0]TA[L1I]\s*(?:TVA|H\.?T\b|T\.V\.A|REMISE|ECONOM|AVANTAGE|ARTICLE|POINT|FIDEL|CAGNOT|PROMO|ELIGIBLE|TITRE)|\bH\.?T\b|TVA|ECONOM|REMISE|AVANTAGE|CAGNOT|RENDU|FIDEL|POINTS?\b|TAUX|SUR PLACE/
+/** « Cotisation annuelle TTC 214,56 € » : taxes comprises, c'est ce qu'on paie, même si le mot total n'y est pas. */
+const COMPRIS = /\bT\.?T\.?C\b/, PAS_COMPRIS = /PRIX|\bP\.? ?U\b|\bDONT\b|\bA PARTIR\b/
+const PAYE = /\bC\.?B\.?\b|CARTE (?:BANC|BLEUE|EMV|CREDIT)|VISA|MASTERCARD|ESPECES?|CHEQUE|PAIEMENT|REGLEMENT|SANS CONTACT|TITRES?.?REST|TICKET.?RESTAU|^\s*CARTE\s+-?\d|REGLE (?:CE JOUR|PAR)|PAID BY/
+const PAS_ARTICLE = /T[O0]TA|TVA|T\.V\.A|\bCB\b|CARTE|VISA|MASTERCARD|ESPECE|RENDU|MONNAIE|PAYER|MONTANT|SIRET|SIREN|\bTEL\b|CLIENT|FIDEL|CAISS|TICKET|TRANSACTION|AUTORIS|NOMBRE|ARTICLES?\s*:|MERCI|BIENVENUE|DUPLICATA|\bVOLUME\b|\bPOMPE\b|PRIX\/L|^PRIX\b|DEBIT|^DONT\b|ECO.?PART|\bA RENDRE\b|\bEUR\/KG|€\/KG|\bTAUX\b|POINTS?\b|CAGNOT|AVANTAGE/
 const REMISE = /REMISE|REDUC|PROMO|\bBON\b|OFFERT|IMMEDIATE/
-const PAS_NOM = /CARTE BANC|CARTE BLEUE|SANS CONTACT|\bEMV\b|COMMERCANT|\b\d{5}\b|\bRUE\b|AVENUE|\bAV\b|BOULEVARD|\bBD\b|\bPLACE\b|ROUTE|CHEMIN|\bZAC?\b|CENTRE COM|C\.?CIAL|\bTEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|MERCI|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|TABLE|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI/
+const PAS_NOM = /CARTE BANC|CARTE BLEUE|SANS CONTACT|\bEMV\b|COMMERCANT|\b\d{5}\b|\bRUE\b|AVENUE|\bAV\b|BOULEVARD|\bBD\b|\bPLACE\b|\bROUTE\b|CHEMIN|\bZAC?\b|CENTRE COM|C\.?CIAL|\bTEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|\bMERCI\b|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|\bTABLE (?:N|\d)|^TABLE$|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI(?!CES?\b)|^SERVICE\b|SERVICE CLIENT|^RECU\b|^RECEIPT\b|^JUSTIF|^VOTRE\b|RETOUR|^EXPLOIT/
 
 /** Un jour écrit pour autre chose : payer avant, être prélevé, la période, une naissance. */
-const AUTRE_JOUR = /ECHEANCE|AVANT LE|AU PLUS TARD|PRELEV|PROCHAIN|PERIODE|\bNEE? LE\b|CONSOMMATION DU|VALABLE|\bARRIV|\bDEPART\b|ACOMPTE|SOLDE/
+const AUTRE_JOUR = /ECHEANCE|AVANT LE|AU PLUS TARD|PRELEV|PROCHAIN|PERIODE|\bNEE? LE\b|CONSOMMATION DU|VALABLE|\bARRIV|\bDEPART\b|ACOMPTE|SOLDE|SEANCE DU|JUSQU'AU|ORIGINE|PRET LE|RETRAIT/
 const MOIS = ['JAN', 'FEV', 'MAR', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOU', 'SEP', 'OCT', 'NOV', 'DEC']
 /** « 2826 » : une année où un seul chiffre s'est mal lu est celle-ci, ou la précédente. */
 const annees = (t: string, auj: string): number[] => {
@@ -72,16 +96,23 @@ const annees = (t: string, auj: string): number[] => {
 /** Le jour écrit sur le ticket : pas dans l'avenir, ni il y a plus d'un an. */
 function jourLu(lignes: readonly string[], aujourdhui: string): string | null {
   const trouves: { j: string; heure: boolean; bon: boolean; autre: boolean }[] = []
-  const poser = (a: number, m: number, j: number, l: string) => {
+  const poser = (a: number, m: number, j: number, l: string, relu = false) => {
     if (a < 100) a += 2000
     const d = new Date(Date.UTC(a, m - 1, j, 12))
     if (d.getUTCMonth() !== m - 1 || d.getUTCDate() !== j) return
     const iso = d.toISOString().slice(0, 10), ecart = (Date.parse(`${aujourdhui}T12:00Z`) - d.getTime()) / 864e5
-    if (ecart >= -1 && ecart <= 400) trouves.push({ j: iso > aujourdhui ? aujourdhui : iso, heure: /\d{1,2}\s?[:H]\s?\d{2}/.test(l), bon: /FACTURE|INVOICE|\bEMIS|\bDATE\b/.test(l), autre: AUTRE_JOUR.test(l) })
+    // (« 22/12/25 », lu il y a un an et cinq jours : le 6 s'est lu 5)
+    if (ecart > 330 && a === Number(aujourdhui.slice(0, 4)) - 1 && !relu) { const n = trouves.length; poser(a + 1, m, j, l, true); if (trouves.length > n) return }
+    if (relu ? ecart >= 0 && ecart <= 45 : ecart >= -1 && ecart <= 400) trouves.push({ j: iso > aujourdhui ? aujourdhui : iso, heure: /\d{1,2}\s?[:H]\s?\d{2}/.test(l), bon: /FACTURE|INVOICE|\bEMIS|\bDATE\b/.test(l), autre: AUTRE_JOUR.test(l) })
   }
   for (const l of lignes) {
     for (const m of l.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) poser(+m[1], +m[2], +m[3], l)
-    for (const m of l.matchAll(/(?:^|\D)([0-3]?\d)\s?[./-]\s?([01]?\d)\s?[./-]\s?(\d{4}|\d{2})(?!\d)/g)) for (const a of annees(m[3], aujourdhui)) poser(a, +m[2], +m[1], l)
+    for (const m of l.matchAll(/(?:^|\D)([0-3]?\d)\s?[./–-]{1,2}\s?([01]?\d)\s?[./–-]{1,2}\s?(\d{4}|\d{2})(?!\d)/g)) for (const a of annees(m[3], aujourdhui)) {
+      // (« 30/1/2026 », il y a onze mois : un des deux 1 de novembre ne s'est pas lu)
+      const n = trouves.length
+      if (m[2] === '1' && a % 100 === Number(aujourdhui.slice(2, 4)) && Number(aujourdhui.slice(5, 7)) > 7) poser(a, 11, +m[1], l, true)
+      if (trouves.length === n) poser(a, +m[2], +m[1], l)
+    }
     // (« December 8, 2026 »)
     for (const m of l.matchAll(/\b(JANUARY|FEBRUARY|MARCH|APRIL|MAY|JUNE|JULY|AUGUST|SEPTEMBER|OCTOBER|NOVEMBER|DECEMBER|JAN|FEB|MAR|APR|JUN|JUL|AUG|SEPT?|OCT|NOV|DEC)\.? (\d{1,2}),? (20\d{2})\b/g)) poser(+m[3], 'JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC'.indexOf(m[1].slice(0, 3)) / 3 + 1, +m[2], l)
     for (const m of l.matchAll(/\b([0-3]?\d)(?:ER)?\s+(JAN|FEV|MAR|AVR|MAI|JUIN|JUIL|AOU|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d{2}|\d{2})\b/g)) poser(+m[3], MOIS.indexOf(m[2]) + 1, +m[1], l)
@@ -98,24 +129,36 @@ const ENSEIGNES: [RegExp, string, Poste][] = [
 ]
 const GENRES: [RegExp, Poste][] = [
   [/PHARMACI|PARAPHARM|OPTI(?:C|QUE)|DENTAIRE|LABORATOIRE|MEDECIN/, 'sante'],
-  [/\bSTATION|CARBURANT|ESSENCE|GAZOLE|SP9[58]|PARKING|\bPEAGE|GARAGE|\bRATP\b|\bTAXI\b/, 'transports'],
+  [/\bSTATION|CARBURANT|ESSENCE|GAZOLE|SP9[58]|PARKING|\bPEAGE|AUTOROUTE|GARAGE|\bPNEUS?\b|\bRATP\b|\bTAXI\b|\bTRANSPORTS?\b|\bTRAMWAY\b|\bMETRO\b|\bBUS\b/, 'transports'],
   [/RESTAU(?!RATION SCOL)|BRASSERIE|PIZZ|CAFE|\bBAR\b|SUSHI|BURGER|CREPERIE|CINEMA|THEATRE|MUSEE|PATINOIRE|PISCINE|BOWLING|\bZOO\b|\bPARC\b|TRAITEUR|COUVERTS?\b/, 'sorties'],
-  [/JOUET|PUERICULT|CANTINE|CRECHE|PERISCO|LIBRAIRIE|PAPETERIE/, 'enfants'],
+  [/JOUET|PUERICULT|\bENFANTS?\b|\bBEBES?\b|\bECOLE\b|SCOLAIRE|CANTINE|CRECHE|PERISCO|LIBRAIRIE|PAPETERIE/, 'enfants'],
   [/FLEURISTE|BIJOU|PARFUMERIE/, 'cadeaux'],
-  [/BRICOLAGE|MEUBLE|ELECTRICITE|QUINCAILL/, 'logement'],
-  [/BOULANG|PATISS|BOUCHER|POISSONN|FROMAGER|PRIMEUR|EPICERIE|SUPERMARCHE|MARCHE|PANIER|ALIMENTATION|CAVE/, 'courses'],
+  [/BRICOL|MEUBLE|ELECTRICITE|QUINCAILL|\bDECO(?:RATION)?\b|\bLINGE\b|LITERIE|LUMINAIRE|ELECTROMENAGER|JARDINERIE|PEPINIERE|DROGUERIE/, 'logement'],
+  [/BOULANG|PATISS|FOURNIL|FRUITS|LEGUMES|BOUCHER|POISSONN|FROMAGER|PRIMEUR|EPICERIE|SUPERMARCHE|MARCHE|PANIER|ALIMENTATION|CAVE/, 'courses'],
 ]
 const PETITS = new Set(['DE', 'DU', 'DES', 'LA', 'LE', 'LES', 'ET', 'AU', 'AUX', 'EN', 'A'])
 const enNom = (t: string) => t.split(/\s+/).map((m, i) => (i && PETITS.has(plat(m)) ? m.toLowerCase() : m.charAt(0).toUpperCase() + m.slice(1).toLowerCase())).join(' ')
   .replace(/(^|\s)([LD])['’](\p{L})/giu, (_, a: string, l: string, x: string) => `${a}${a ? l.toLowerCase() : l.toUpperCase()}’${x.toUpperCase()}`)
 
-function magasin(lignes: readonly string[]): { ou: string; poste: Poste | null } {
+/** Un genre de magasin, ou une ville : pas encore un nom. */
+const VAGUE = /^(?:(?:BOUCHERIE|CHARCUTERIE|TRAITEUR|BOULANGERIE|PATISSERIE|EPICERIE|FROMAGERIE|PRIMEURS?|POISSONNERIE|FLEURISTE|COIFFURE|RESTAURANT|BRASSERIE|CAFE|BAR|TABAC|PRESSE|LIBRAIRIE|PAPETERIE|ET|&|-|,|\s)+|(?:VILLE|COMMUNE|MAIRIE) (?:DE |D').*)$/
+/** Ce qu'on ne trouve qu'à table. */
+const A_TABLE = /\bMENU\b|PLATS? DU JOUR|\bFORMULE\b|COUVERTS?\b|POURBOIRE|A EMPORTER|SUR PLACE\b/
+function magasin(lignes: readonly string[], gros: (i: number) => number): { ou: string; poste: Poste | null } {
   // (« Sushi Kaze · 20 déc. 2026 à 20:12 » : le nom est devant le point ; « Merci pour ta commande, » puis « Inès » n'en est pas un)
-  const dites = lignes.map((l, i) => (/[,;:]$/.test(lignes[i - 1] ?? '') ? '' : l.split(/\s?[·•|]\s?(?=\S{1,3}\s|\d)/)[0]))
-  const haut = dites.slice(0, 9).map(plat), tout = lignes.map(plat).join('\n')
+  // (et un « O » lu zéro : « LID00 », « Co0p »)
+  const dites = lignes.map((l, i) => (/[,;:]$/.test(lignes[i - 1] ?? '') ? '' : l.split(/\s?[·•|]\s?(?=\S{1,3}\s|\d)/)[0].replace(/\p{L}{2}[\p{L}0]*0[\p{L}0]*/gu, (m) => m.replace(/0/g, 'O'))))
+  // (l'en-tête, sans ce qu'on a acheté : du café en grains n'est pas un café, un titre-restaurant n'est pas un restaurant)
+  const P = lignes.map((l) => plat(l).replace(/(?:TITRES?|TICKETS?|CARTE).{0,3}RESTAU[A-Z]*/g, ' ')), nus = P.map((l) => (montants(l).length ? '' : l))
+  const haut = dites.slice(0, 9).map(plat), tete = nus.slice(0, 9), tout = P.join('\n')
   for (const [r, nom, poste] of ENSEIGNES) if (haut.some((l) => r.test(l))) return { ou: nom, poste }
-  const genre = GENRES.find(([r]) => haut.some((l) => r.test(l)))?.[1] ?? GENRES.slice(0, 3).find(([r]) => r.test(tout))?.[1] ?? null
-  const i = haut.findIndex((l) => (l.match(/[A-Z]/g) ?? []).length >= 3 && !PAS_NOM.test(l) && !montants(l).length && !/\d{3}/.test(l) && (l.match(/[A-Z ]/g) ?? []).length >= l.length * 0.7)
+  const genre = GENRES.find(([r]) => tete.some((l) => r.test(l)))?.[1] ?? GENRES.slice(0, 2).find(([r]) => r.test(tout))?.[1] ?? (GENRES[2][0].test(nus.join('\n')) || A_TABLE.test(tout) ? 'sorties' : null)
+  const nom = (l: string) => (l.match(/[A-Z]/g) ?? []).length >= 3 && !PAS_NOM.test(l) && !montants(l).length && !/\d{3}/.test(l) && (l.match(/[A-Z ]/g) ?? []).length >= l.length * 0.7
+  let i = haut.findIndex(nom)
+  // « VILLE DE SAINT-MICHEL » puis « PISCINE LES DAUPHINS », « BOUCHERIE CHARCUTERIE » puis « MARTINEAU & FILS » : le nom est en dessous, écrit
+  // au moins aussi gros
+  const dessous = i < 0 ? -1 : haut.findIndex((l, k) => k > i && k < i + 3 && nom(l) && !SUITE.test(l))
+  if (dessous > 0 && VAGUE.test(haut[i]) && gros(dessous) >= gros(i) * 1.12) i = dessous
   const suite = i >= 0 && haut[i + 1] && SUITE.test(haut[i + 1]) && !PAS_NOM.test(haut[i + 1]) && !/\d/.test(haut[i + 1]) ? ` ${lignes[i + 1].trim()}` : ''
   return { ou: i < 0 ? '' : enNom((dites[i] + suite).replace(/[*_=#|~<>]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 60), poste: genre }
 }
@@ -195,17 +238,27 @@ function presque(a: number, b: number): boolean {
   const x = String(a), y = String(b), n = x.length === y.length ? [...x].flatMap((c, i) => (c !== y[i] ? [[c, y[i]].sort().join('')] : [])) : []
   return n.length === 1 && PAREILS.test(n[0])
 }
+/** « 36,87 » peut être 36,07 : tout ce qu'un montant peut vouloir dire si ses zéros se lisent comme des 8. */
+const possibles8 = (n: number) => [...String(n)].reduce<string[]>((l, c, i) => l.flatMap((d) => (c === '8' && i ? [`${d}8`, `${d}0`] : [d + c])), ['']).map(Number)
 export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string): TicketLu {
   const lignes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]).map(enClair) : enLignes(morceaux as readonly Morceau[]).map(enClair)
   // (le taux de TVA, au milieu des colonnes, n'aide pas à compter)
   if (papierDe(lignes) !== 'ticket') lignes.forEach((l, i) => { lignes[i] = l.replace(/(\s{2,})\d{1,2}(?:[.,]\d{1,2})?\s?%(?=\s{2,}\S)/, '') })
-  const L = lignes.map(plat), papier = papierDe(lignes), facture = papier !== 'ticket', avoir = papier === 'avoir'
+  const L = lignes.map(plat), genre = papierDe(lignes), facture = genre !== 'ticket', vrai = typeof morceaux[0] !== 'string' && (morceaux as readonly Morceau[]).every((m) => m.vrai)
+  // (« Reste a  payer » : deux mots un peu loin l'un de l'autre restent une phrase)
+  const uni = (l: string) => l.replace(/\s+/g, ' ')
+  const estTotal = (x: string, l = uni(x)) => (TOTAL.test(l) || (facture && (RESTE.test(l) || ACOMPTE.test(l)))) && !PAS_TOTAL.test(l.replace(/T\.?T\.?C/g, ''))
+  // « RETOUR ARTICLE … TOTAL -39,90 » : la caisse rend l'argent
+  const avoir = genre === 'avoir' || (!facture && L.some((l) => estTotal(l) && (dernier(l) ?? 0) < 0) && !L.some((l) => estTotal(l) && (dernier(l) ?? 0) > 0)), papier: Papier = avoir ? 'avoir' : genre
   // le total : la ligne qui le dit ; son montant est parfois sur la ligne d'après
   const dits: { i: number; c: number; fort: boolean }[] = []
   L.forEach((l, i) => {
-    if (!(TOTAL.test(l) || (facture && RESTE.test(l))) || PAS_TOTAL.test(l.replace(/T\.?T\.?C/g, ''))) return
-    const c = dernier(l) ?? (facture ? rond(l) : null) ?? (L[i + 1] && !/[A-Z]{3}/.test(L[i + 1].replace(/\bEUR\b/, '')) ? dernier(L[i + 1]) : null)
-    if (c && (avoir || c > 0)) dits.push({ i, c: Math.abs(c), fort: /T[O0]TA|PAYER/.test(l) || RESTE.test(l) })
+    const seul = !estTotal(l)
+    if (seul && (!COMPRIS.test(l) || PAS_COMPRIS.test(l) || PAS_TOTAL.test(l.replace(/T\.?T\.?C/g, '')) || dernier(l) === null)) return
+    // (écrit juste en dessous, ou juste au-dessus en gros : « 39,90 € » puis « TOTAL PRÉLEVÉ »)
+    const nu = (x: string | undefined) => (x && !/[A-Z]{3}/.test(x.replace(/\bEUR\b/, '')) ? dernier(x) : null)
+    const c = dernier(l) ?? (facture ? rond(l) : null) ?? nu(L[i + 1]) ?? (/[A-Z]/.test(L[i - 2] ?? 'A') && (dernier(L[i - 2] ?? '') !== null || !L[i + 1]) ? nu(L[i - 1]) : null)
+    if (c && (avoir || c > 0)) dits.push({ i, c: Math.abs(c), fort: !seul && (/T[O0]TA|PAYER/.test(l) || RESTE.test(uni(l)) || (facture && ACOMPTE.test(uni(l)))) })
   })
   // des titres de colonnes, et les montants en dessous : « TOTAL HT   TVA   TOTAL TTC » puis « 252,15   50,43   302,58 »
   L.forEach((l, i) => {
@@ -216,7 +269,9 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
       dits.push(d, ...(sous.some((x, n) => sous.some((y, m) => m > n && x + y === d.c)) ? [d] : []))
     }
   })
-  const payes = L.flatMap((l, i) => (PAYE.test(l) && !PAS_TOTAL.test(l) ? montants(l).slice(-1).map((c) => ({ i, c })) : []))
+  // (« SOLDE 60,26 », à la caisse ; pas celui de la cagnotte)
+  if (!facture && !dits.length) L.forEach((l, i) => { const c = /^S[O0]LDE\s+-?\d/.test(l) ? dernier(l) : null; if (c && c > 0) dits.push({ i, c, fort: true }) })
+  const payes = L.flatMap((l, i) => (PAYE.test(l) && !PAS_TOTAL.test(l) ? montants(l).slice(-1).filter((c) => c > 0 || avoir).map((c) => ({ i, c: Math.abs(c) })) : []))
   // les articles : ce qui a un prix, avant le total
   const fin = dits.length ? Math.min(...dits.map((d) => d.i)) : payes[0]?.i ?? L.length
   const articles: ArticleTicket[] = []
@@ -227,7 +282,7 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
   const noter = (i: number, n: string, p: number, q = 1) => { articles.push({ n: n.slice(0, 60), p, ...(q > 1 ? { q } : {}) }); vue = i; sansPrix = ''; annonce = null }
   for (let i = 0; i < fin; i++) {
     const l = L[i], p = dernier(l)
-    if (REMISE.test(l)) { if (p) remises -= Math.abs(p); continue }
+    if (REMISE.test(l) || (p !== null && p < 0 && !avoir)) { if (p) remises -= Math.abs(p); continue }
     const f = fois(lignes[i]), reste = f ? enPropre(f.reste) : ''
     // une ligne qui ne dit que la quantité, « 2 x 1,25   2,50 »
     if (f && !aDesLettres(reste)) {
@@ -269,20 +324,52 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
   // (payé en deux fois : des titres-restaurant, puis la carte)
   const paye = (c: number) => payes.some((p) => p.c === c) || (payes.length > 1 && payes.reduce((s, p) => s + p.c, 0) === c)
   // sur une facture, le hors taxes et la TVA font le total ; et ce qui reste à payer, c'est lui moins l'acompte
-  const lus = (r: RegExp, non?: RegExp) => (facture ? L.flatMap((l) => (r.test(l) && !non?.test(l) ? montants(l).slice(-1).map(Math.abs) : [])) : [])
-  const hors = lus(/\bH\.?T\b|HORS T|SUBTOTAL/), taxes = lus(/\bT\.?V\.?A\b|\bVAT\b/, /HORS T|\bH\.?T\b/), avance = lus(/ACOMPTE|ARRHES|DEJA (?:REGLE|VERSE|PAYE)|\bAVOIR\b|\bPART (?:SECU|MUTU|AM[OC]|OBLIG|COMPL)|PRIS EN CHARGE|REMBOURSEMENT (?:SECU|MUTU|ASSUR)|\bAIDE\b|\bCAF\b/, RESTE), avances = avance.reduce((s, a) => s + a, 0)
-  const compte = (c: number): boolean => [...taxes, taxes.reduce((s, t) => s + t, 0)].some((t) => t > 0 && hors.includes(c - t))
-  const confirme = (c: number): boolean => paye(c) || (articles.length > 0 && [0, ...taxes, taxes.reduce((s, t) => s + t, 0)].some((t) => Math.abs(somme) + t === c)) || dits.filter((d) => d.c === c).length > 1 || compte(c) || [...avance, avances].some((a) => a > 0 && dits.some((d) => d.c === c + a && (compte(d.c) || (articles.length > 0 && somme === d.c))))
-  const net = facture ? dits.find((d) => /PAYER/.test(L[d.i]) || RESTE.test(L[d.i])) : undefined
+  const lus = (r: RegExp, non?: RegExp) => L.flatMap((l) => (r.test(l) && !non?.test(l) ? montants(l).slice(-1).map(Math.abs) : []))
+  const hors = lus(/\bH\.?T\b|HORS T|SUBTOTAL/), taxes = lus(/\bT\.?V\.?A\b|\bVAT\b/, /HORS T|\bH\.?T\b/), avance = lus(/ACOMPTE(?! A )|ARRHES|DEJA (?:REGLE|VERSE|PAYE)|\bAVOIR\b|\bPART (?:ASS|SECU|MUTU|AM[OC]|OBLIG|COMPL)|PRIS EN CHARGE|REMBOURSEMENT (?:SECU|MUTU|ASSUR)|\bAIDE\b|\bCAF\b|TIERS PAYANT|CREDIT D'IMPOT/, RESTE), avances = avance.reduce((s, a) => s + a, 0)
+  // (« HT 10,00  TVA 2,00 », sur la même ligne)
+  const cote = L.flatMap((l) => { const m = /\bH\.?T\b/.test(l) && /\bT\.?V\.?A\b/.test(l) ? montants(l) : []; return m.length === 2 && m[0] > 0 && m[1] > 0 ? [m[0] + m[1]] : [] })
+  const compte = (c: number): boolean => (cote.length === 1 && cote[0] === c) || [...taxes, taxes.reduce((s, t) => s + t, 0)].some((t) => t > 0 && hors.includes(c - t))
+  // « DONT TVA 20 %  10,17 » : la taxe est le sixième de ce qu'on paie, au centime près ; un chiffre mal lu ne tomberait pas dessus
+  const taxe = (c: number) => L.some((l) => { const t = /\bT\.?V\.?A\b/.test(l) && !/(?:^|\D)(?:5|10|2)[.,]?\d*\s?%/.test(l) ? montants(l) : []; return t.some((x) => x > 20 && Math.abs(c / 6 - x) <= 0.5) })
+  // « 60,00 en espèces, 8,74 rendus » ; « 4 séances à 45 € » ; « Acompte (30 %) »
+  const donne = L.flatMap((l) => (/ESPECE|LIQUIDE/.test(l) ? montants(l).slice(-1) : [])), rendu = L.flatMap((l) => (/RENDUE?\b|A RENDRE|\bMONNAIE\b/.test(l) ? montants(l).slice(-1).map(Math.abs) : []))
+  const calcul = (c: number) => donne.some((a) => rendu.some((b) => b > 0 && a - b === c)) || L.some((l) => { const m = /\b(\d{1,3}) [A-Z]+ (?:A|X) (\d{1,4})(?:[.,](\d{2}))? ?(?:€|EUR)/.exec(l); return !!m && +m[1] > 1 && +m[1] * (+m[2] * 100 + +(m[3] ?? 0)) === c }) || dits.some((d) => d.c === c && ACOMPTE.test(uni(L[d.i])) && dits.some((t) => t.c === Math.round((c * 100) / (Number(/(\d{1,2}) ?%/.exec(L[d.i])?.[1]) || 1e9))))
+  // le même montant, dit deux fois sur la facture : « 86,17 € à payer » en haut, et au bout du détail
+  const redit = (c: number) => facture && L.filter((l) => montants(l).some((x) => Math.abs(x) === c)).length > 1
+  // (« 2826 », « A8888888421818 », « 14:82 » : cette caisse barre ses zéros, et ils se lisent comme des 8. Le total et la carte se trompent
+  // alors pareil : seul un calcul les départage)
+  const zeros = L.some((l) => /\d\s?[./-]\s?\d{1,2}\s?[./-]\s?[28]8\d{2}\b/.test(l) || /8{5}/.test(l) || /\b[0-2]?\d:[68]\d\b/.test(l) || /\bT\.?V\.?A\b.*\b28(?:[.,][08]+)?\s?%/.test(l)), calcule = (c: number) => taxe(c) || compte(c) || calcul(c)
+  const confirme = (c: number): boolean => calcule(c) || (zeros && /8/.test(String(c)) ? false : paye(c) || redit(c) || (articles.length > 0 && [0, ...taxes, taxes.reduce((s, t) => s + t, 0)].some((t) => Math.abs(somme) + t === c)) || dits.filter((d) => d.c === c).length > 1 || [...avance, avances].some((a) => a > 0 && dits.some((d) => d.c === c + a && (compte(d.c) || (articles.length > 0 && somme === d.c)))))
+  const net = facture ? dits.find((d) => ACOMPTE.test(uni(L[d.i]))) ?? dits.find((d) => /PAYER/.test(L[d.i]) || RESTE.test(uni(L[d.i]))) : dits.find((d) => /RESTE A PAYER|A (?:VOTRE )?CHARGE/.test(uni(L[d.i])))
   // le premier chiffre s'est mal lu (« З 272,50 € ») : le total moins l'acompte le retrouve
   if (net && !confirme(net.c)) for (const d of dits) for (const a of [...avance, avances]) if (a > 0 && compte(d.c) && d.c - a > net.c && String(d.c - a).endsWith(String(net.c))) net.c = d.c - a
   const choisi = net ?? dits.find((d) => d.fort && paye(d.c)) ?? dits.find((d) => d.fort && confirme(d.c)) ?? dits.find((d) => confirme(d.c)) ?? dits.find((d) => d.fort) ?? dits[0]
+  let zerosRemis = false
   // aucune ligne « total » lisible : ce que la carte a payé le dit aussi (pas les espèces : c'est ce qu'on a donné)
   const carte = payes.filter((p) => !/ESPECE|CHEQUE/.test(L[p.i]))
-  const total = choisi?.c ?? (articles.length > 0 && payes.some((p) => p.c === somme) ? somme : carte.length === 1 && carte[0].c > 0 ? carte[0].c : null)
+  // (le total ne va pas avec la taxe, à un ou deux centimes près : même sans autre signe, c'est qu'un chiffre s'est mal lu)
+  const T = L.flatMap((l) => (/\bT\.?V\.?A\b/.test(l) && /\b2[08](?:[.,][08]{1,2})?\s?%/.test(l) && !/\bH\.?T\b/.test(l) ? montants(l).slice(-1) : []))
+  const louche = !!choisi && T.length === 1 && !L.some((l) => /\b(?:5|10|2)[.,]\d+\s?%/.test(l)) && Math.abs(choisi.c / 6 - T[0]) > 0.5 && Math.abs(choisi.c / 6 - T[0]) < 14
+  if ((zeros || louche) && choisi && !calcule(choisi.c)) {
+    // un seul des montants possibles, avec des zéros à la place des 8, tombe juste avec la taxe ou la monnaie rendue
+    const justes = possibles8(choisi.c).filter((c) => T.some((t) => possibles8(t).some((x) => x > 20 && Math.abs(c / 6 - x) <= 0.5)))
+    if (justes.length === 1) { choisi.c = justes[0]; zerosRemis = true }
+  }
+  // (rien ne dit « total », mais le hors taxes et la taxe font un montant écrit seul, en gros)
+  const seul = !choisi && cote.length === 1 && L.some((l) => montants(l).includes(cote[0]) && !/[A-Z]{4}/.test(l)) ? cote[0] : null
+  // les articles, avec un zéro à la place d'un 8 mal lu, font un autre total que celui qu'on lit : c'est le leur, et on demande de vérifier
+  let refait = false
+  if (choisi && !zerosRemis && !calcule(choisi.c) && articles.length > 1 && somme !== choisi.c) {
+    const lire = (n: number) => possibles8(n).slice(0, 8), sommes = articles.reduce<Set<number>>((x, a) => (x.size > 400 ? x : new Set([...x].flatMap((y) => lire(a.p).map((p) => y + p)))), new Set([remises]))
+    const autres = possibles8(choisi.c).filter((c) => c !== choisi.c && sommes.has(c))
+    if (!sommes.has(choisi.c) && autres.length === 1) { choisi.c = autres[0]; refait = true }
+  }
+  const total = choisi?.c ?? seul ?? (articles.length > 0 && payes.some((p) => p.c === somme) ? somme : carte.length === 1 && carte[0].c > 0 ? carte[0].c : null)
   // (« 39,28 » au total et à la carte, mais 39,20 en comptant les articles : un chiffre s'est mal lu, on demande de vérifier ; et sans
   // remise, les articles ne font jamais plus que le total)
-  const sur = total !== null && (choisi ? confirme(total) : somme === total) && !(articles.length > 1 && (presque(somme, total) || (!facture && somme > total && !L.some((l) => /REMISE|REDUC|AVANTAGE|PROMO|OFFERT|FIDEL|\bPART AM|\bBON\b/.test(l) || montants(l).some((x) => x < 0)))))
+  // (« 17,73 », et des articles qui font 77,73 : même avec une remise, c'est trop loin)
+  const loin = !facture && total !== null && articles.length > 1 && somme > total * 2
+  const sur = total !== null && !(louche && !zerosRemis) && !refait && !loin && (zerosRemis || seul !== null || (choisi ? confirme(total) || (vrai && choisi.fort && new Set(dits.filter((d) => d.fort).map((d) => d.c)).size === 1) : somme === total)) && !(articles.length > 1 && (presque(somme, total) || (!facture && somme > total && !L.some((l) => /REMISE|REDUC|AVANTAGE|PROMO|OFFERT|FIDEL|\bPART AM|\bBON\b/.test(l) || montants(l).some((x) => x < 0)))))
   if (facture) {
     const hauteur = (t: string) => (typeof morceaux[0] === 'string' ? 0 : (morceaux as readonly Morceau[]).find((m) => m.t.trim() === t)?.h ?? 0)
     const tetes: Bout[] = lignes.slice(0, 14).flatMap((l, ligne) => (montants(plat(l)).length ? [] : bouts(l)).map((t, x) => ({ t, h: hauteur(t), ligne, x })))
@@ -292,8 +379,9 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
     const utiles = !avoir && total !== null && somme === total && ['enfants', 'courses', 'cadeaux', 'autres'].includes(p)
     return { ou, jour: jourLu(L, aujourdhui), total: total !== null && avoir ? -total : total, sur, poste: p, papier, articles: utiles ? ensemble(articles.map((a) => ({ ...a, n: sansColonnes(a.n) }))).slice(0, 200) : [] }
   }
-  const { ou, poste } = magasin(lignes)
-  const p: Poste = poste ?? (articles.length >= 4 ? 'courses' : 'autres')
+  const place = typeof morceaux[0] === 'string' ? [] : (morceaux as readonly Morceau[])
+  const { ou, poste } = magasin(lignes, (i) => place.find((m) => m.t.trim() === bouts(lignes[i])[0])?.h ?? 0)
+  const p: Poste = poste ?? pourQuoi(lignes, ou) ?? (articles.length >= 4 ? 'courses' : 'autres')
   // en pharmacie, le montant suffit : ce qu'on y a pris ne regarde personne
-  return { ou, jour: jourLu(L, aujourdhui), total, sur, poste: p, papier, articles: p === 'sante' ? [] : ensemble(articles).slice(0, 200) }
+  return { ou, jour: jourLu(L, aujourdhui), total: total !== null && avoir ? -total : total, sur, poste: p, papier, articles: p === 'sante' || avoir ? [] : ensemble(articles).slice(0, 200) }
 }
