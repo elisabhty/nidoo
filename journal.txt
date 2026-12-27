@@ -1,0 +1,18 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-27 19:03:23.150 Df NidooWidgets[14350:cfe4] (Foundation) NIDOOESSAI touche repas
+2026-12-27 19:03:24.024 Df NidooWidgets[14350:c373] (Foundation) NIDOOESSAI reaction dessinee, temps 1
+2026-12-27 19:03:24.789 Df NidooWidgets[14350:dad0] (Foundation) NIDOOESSAI serveur a repondu
+2026-12-27 19:03:25.254 Df NidooWidgets[14350:c373] (Foundation) NIDOOESSAI reaction dessinee, temps 2
+2026-12-27 19:03:44.528 Df NidooWidgets[14350:dad0] (Foundation) NIDOOESSAI touche caresse
+2026-12-27 19:03:45.050 Df NidooWidgets[14350:c373] (Foundation) NIDOOESSAI reaction dessinee, temps 1
+2026-12-27 19:03:52.024 Df NidooWidgets[14350:c3a9] (Foundation) NIDOOESSAI serveur a repondu
+2026-12-27 19:04:05.987 Df NidooWidgets[14350:dad0] (Foundation) NIDOOESSAI touche jeu
+2026-12-27 19:04:06.621 Df NidooWidgets[14350:c373] (Foundation) NIDOOESSAI reaction dessinee, temps 1
+2026-12-27 19:04:27.831 Df NidooWidgets[14350:e178] (Foundation) NIDOOESSAI serveur a repondu
+2026-12-27 19:04:27.925 Df NidooWidgets[14350:e178] (Foundation) NIDOOESSAI touche brosse
+2026-12-27 19:04:28.423 Df NidooWidgets[14350:c373] (Foundation) NIDOOESSAI reaction dessinee, temps 1
+2026-12-27 19:04:40.646 Df NidooWidgets[14350:cfe4] (Foundation) NIDOOESSAI serveur a repondu
+2026-12-27 19:04:49.061 Df NidooWidgets[14350:eded] (Foundation) NIDOOESSAI touche friandise
+2026-12-27 19:04:49.801 Df NidooWidgets[14350:c373] (Foundation) NIDOOESSAI reaction dessinee, temps 1
+2026-12-27 19:04:56.262 Df NidooWidgets[14350:e178] (Foundation) NIDOOESSAI serveur a repondu
+2026-12-27 19:05:18.352 Df log[20540:0] [com.apple.log:] log run noninteractively, parent: 4035 (launchd_sim), args: 'log' 'show' '--last' '20m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "NIDOOESSAI"'
