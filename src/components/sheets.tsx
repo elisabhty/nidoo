@@ -58,6 +58,7 @@ import { CadreCanvas, CadreRow, FilterRow, nouveauSticker, StickerStage, Sticker
 import { vignettesCadres } from '../lib/cadres'
 import { memoriserEdition, type EditionPhoto } from '../lib/editionPhoto'
 import { compressImage, dateEvenementAffichee, errorText, finDe, isToday, joursAvantDate, joursEnPlus, libelleCompteAReboursAnniversaire, occursOn, plusJours, repeteDe, REPETITIONS, rythme, timeLabel, todayKey } from '../lib/util'
+import { estFete, imageDeFete } from '../lib/fetes'
 import { useRepetitions } from '../lib/repeter'
 import { ajouterAuCalendrier, titreCalendrier } from '../lib/calendrier'
 import { etatDirect, retirerRendezVous, suivreRendezVous, useEtatDirect } from '../lib/direct'
@@ -902,8 +903,10 @@ function Info({ icone, children, fleche, dernier }: { icone: React.ReactNode; ch
 // ───────── Nouvel événement ─────────
 
 export const eventArt = (k: string) => categorieDe(k).art
-export function EventIcon({event,size=34,className=''}:{event:Pick<FamEvent,'kind'|'sticker'>;size?:number;className?:string}) {
-  return event.sticker ? <StickerImg cle={event.sticker} className={`object-contain ${className}`} style={{width:size,height:size}} /> : <Art name={eventArt(event.kind)} size={size} className={className} />
+export function EventIcon({event,size=34,className=''}:{event:Pick<FamEvent,'kind'|'sticker'>&Partial<FamEvent>;size?:number;className?:string}) {
+  // (une fête du calendrier a son image à elle : la couronne de l'Épiphanie, pas un réveil ; Elisa, 27 déc.)
+  const fete = !event.sticker && event.title ? imageDeFete(event as FamEvent) : null
+  return fete ? <Art name={fete} size={size} className={className} /> : event.sticker ? <StickerImg cle={event.sticker} className={`object-contain ${className}`} style={{width:size,height:size}} /> : <Art name={eventArt(event.kind)} size={size} className={className} />
 }
 
 /** Qui est concerné (Elisa, 21 novembre : « les personnes concernées, de manière UI UX ») : une rangée de têtes,
@@ -2101,7 +2104,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   }
 
   return (
-    <Sheet title={categorieDe(ev.kind).label} onClose={onClose} lieu={lieu}>
+    <Sheet title={estFete(ev) ? 'Fête' : categorieDe(ev.kind).label} onClose={onClose} lieu={lieu}>
       {/* l'événement d'abord, et rien d'autre dans sa carte (Elisa, 3 déc. : « l'événement doit rester l'information
           principale ») ; ses options dans « ··· », en haut à droite */}
       <div className="fiche-rendez-vous">
@@ -2269,7 +2272,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
         <p className="mt-4 flex items-center justify-center gap-1.5 text-note text-brume">
           <Avatar m={author} size={18} />
           {/* « Sortie ajoutée par toi » (Elisa, 21 déc.) */}
-          {`${AJOUTE_PAR[ev.kind] ?? 'Événement ajouté par'} ${author.id === state.me.id ? 'toi' : author.display_name}`}
+          {`${AJOUTE_PAR[estFete(ev) ? 'evenement' : ev.kind] ?? 'Événement ajouté par'} ${author.id === state.me.id ? 'toi' : author.display_name}`}
         </p>
       )}
     </Sheet>

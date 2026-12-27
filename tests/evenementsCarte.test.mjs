@@ -4,15 +4,23 @@ import { readFileSync } from 'node:fs'
 
 const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
-// Elisa, 27 déc. : « C'est très brouillon on dirait que c'est le même événement pour les 3 »
-test('chaque événement a sa pastille date, ouverte ou repliée, titre d’abord', () => {
-  const s = lire('src/components/agendaAccueil.tsx')
+// Elisa, 27 déc. : « C'est très brouillon on dirait que c'est le même événement pour les 3 », puis « l'agenda synchronisé fait des
+// dégâts, j'ai essayé d'améliorer mais pas top »
+test('chaque ligne a son jour, à découvert, et son image au bout', () => {
+  const s = lire('src/components/agendaAccueil.tsx'), css = lire('src/index.css')
   assert.ok(s.includes('function PastilleDate'), 'pastille date')
-  assert.ok(s.includes('<PastilleDate jour={at} signe={signe} />'), 'journée ouverte : pastille date')
-  assert.ok(s.includes('<PastilleDate jour={jour} signe={signe} />'), 'journée repliée : même pastille')
-  assert.ok(!s.includes('rdv-replie-quand'), 'plus de hiérarchie inversée sur les repliées')
-  assert.ok(s.includes("[dansJours(at, maintenant), quand, repas]"), 'sous-titre ouverte : dans X jours, heure')
-  assert.ok(s.includes("[loin ? longue.replace"), 'sous-titre repliée : dans X jours, heure')
+  assert.equal((s.match(/<ImageSignee /g) ?? []).length, 2, 'journée ouverte et jours suivants : la même image au bout')
+  assert.ok(!/PastilleDate[^>]*signe/.test(s), 'la maison ou le cadenas ne cachent plus le jour')
+  assert.ok(!/\.rdv-date \.rdv-coin/.test(css))
+  assert.ok(s.includes("dit === 'Toute la journée' ? ''") && s.includes("heure === 'Toute la journée' ? ''"), '« Toute la journée » n’apprend rien')
+})
+
+test('les fêtes du calendrier ne prennent la place d’aucun rendez-vous', () => {
+  assert.ok(lire('src/screens/Home.tsx').includes('upcoming(state.events.filter((e) => !fetesSeules.has(e.id)), 12)'))
+  assert.ok(lire('src/components/pileMaison.tsx').includes('fetes={fetes}'))
+  const o = lire('src/screens/Organize.tsx')
+  assert.ok(o.includes('function LigneFete'), 'une ligne fine dans Organiser')
+  assert.ok(o.includes('!fetes.has(x.e.id)).length'), 'elles ne comptent pas dans « 4 événements à venir »')
 })
 
 test('l’en-tête ne répète plus la date du premier événement', () => {

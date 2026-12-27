@@ -1726,9 +1726,27 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-ligne[data-passe] > .rdv-image { opacity: 0.5; }
 .rdv-ligne[data-passe] .rdv-titre { font-weight: 600; color: var(--color-brume); }
 /* la pastille date : ce qui distingue un événement de l'autre, la même ouverte ou repliée (Elisa, 27 déc.) */
-.rdv-date { position: relative; display: flex; width: 48px; height: 52px; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 15px; background: var(--color-teinte-doux); color: var(--color-encre); }
-.rdv-date b { font-size: 19px; font-weight: 850; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.rdv-date > span:not(.rdv-coin) { font-size: 11px; font-weight: 750; line-height: 1.1; text-transform: lowercase; color: var(--color-teinte-fonce); }
+.rdv-date { display: flex; width: 46px; height: 50px; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: color-mix(in srgb, var(--color-teinte-doux) 72%, transparent); color: var(--color-encre); line-height: 1; }
+.rdv-date > span { font-size: 11px; font-weight: 750; letter-spacing: 0.03em; line-height: 1.1; text-transform: uppercase; color: var(--color-teinte-fonce); }
+.rdv-date > b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rdv-date[data-auj] { background: var(--color-teinte); color: #fff; }
+.rdv-date[data-auj] > span { color: #fff; }
+/* son image, au bout de la ligne, à la place d'une flèche : la même que dans Organiser */
+.rdv-art { display: flex; flex: none; margin-right: 2px; }
+/* le jour et l'heure, puis le lieu s'il a au moins 90 px ; sinon il passe à la ligne d'après, qu'on ne voit pas */
+.rdv-infos { display: flex; flex-wrap: wrap; min-width: 0; flex: 1 1 100%; height: calc(var(--t-note) * 1.35); overflow: hidden; }
+.rdv-infos > .rdv-ou { flex: 1 1 90px; }
+/* les fêtes du calendrier : une à trois, côte à côte, sans cadre */
+.rdv-fetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 4px; padding: 12px 0 4px; box-shadow: inset 0 1px 0 rgba(150, 122, 235, 0.16); }
+.rdv-fete { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; padding: 4px 2px 6px; border-radius: 16px; text-align: center; }
+.rdv-fete b { display: block; font-size: 13.5px; font-weight: 750; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.rdv-fete b + span { display: block; margin-top: 2px; font-size: var(--t-mini); font-weight: 600; line-height: 1.3; color: var(--color-brume); }
+.rdv-fete i { font-style: normal; color: var(--color-peche-fonce); }
+.rdv-fete i::before { content: ' · '; color: var(--color-brume); }
+/* une seule, ou deux : sur une ligne, l'image devant */
+.rdv-fetes[data-n='1'] { grid-template-columns: minmax(0, 1fr); padding: 6px 0 0; }
+.rdv-fetes[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 0 0; }
+.rdv-fetes:not([data-n='3']) .rdv-fete { flex-direction: row; gap: 10px; min-height: 54px; padding: 4px; text-align: left; }
 .rdv-image { flex: none; transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
 .rdv-ouvre:active ~ .rdv-image { transform: scale(1.08); transition-duration: 0.1s; }
 .rdv-corps { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }

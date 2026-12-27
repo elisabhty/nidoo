@@ -2,6 +2,7 @@
 // cadenas ; au bout de la ligne, les têtes.
 import { House, Lock } from 'lucide-react'
 import { accesAgenda } from '../lib/accesAgenda'
+import { estFete } from '../lib/fetes'
 import { useHome } from '../lib/store'
 import type { FamEvent, Member } from '../lib/types'
 import { SigneTache } from './choixQui'
@@ -10,6 +11,8 @@ import { EventIcon } from './sheets'
 /** Pour qui est cette date, d'un seul signe : la maison (toute la maison) ou le cadenas (moi seul la vois). Avec des têtes, la maison
  *  se tait : elles le disent ; le cadenas reste toujours. */
 export function signeDe(e: FamEvent, moi: string) {
+  // une fête est à tout le monde : rien à dire (Elisa, 27 déc.)
+  if (estFete(e)) return null
   const { visibilite } = accesAgenda(e, moi)
   return visibilite === 'prive' ? 'prive' as const : visibilite === 'famille' && !e.members?.length ? 'maison' as const : null
 }

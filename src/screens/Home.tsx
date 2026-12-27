@@ -45,6 +45,7 @@ import { enSolo, etatNuit, parentsPartis } from '../lib/nuits'
 import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
+import { fetesDuCalendrier } from '../lib/fetes'
 import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import type { Go } from '../App'
 import { SCENES_JOUEES } from '../lib/scenes'
@@ -250,7 +251,9 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   const jeuAttendu = partieAttendue
     ? 'p1' in partieAttendue ? GAMES[partieAttendue.kind] : PARTIES[partieAttendue.kind]
     : undefined
-  const prochains = upcoming(state.events, 12)
+  // (les fêtes du calendrier ne prennent la place de personne : elles ont la leur, sous les rendez-vous ; Elisa, 27 déc.)
+  const fetesSeules = fetesDuCalendrier(state)
+  const prochains = upcoming(state.events.filter((e) => !fetesSeules.has(e.id)), 12)
   const organiser = (seg: 'agenda' | 'tache', tache?: string, saisir?: boolean) => {
     demanderOrganiser({ seg, tache, saisir })
     go('organiser', !tache)

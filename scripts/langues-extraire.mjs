@@ -9,7 +9,7 @@ import { resolve } from 'node:path'
 
 const RACINE = resolve(fileURLToPath(import.meta.url), '../..')
 /** Ce qui ne s'affiche jamais : les mots que l'appli comprend (et ne dit pas), la maison d'essai, les bancs d'essai. */
-export const JAMAIS = [/^lib\/lecture\//, /^lib\/(siriDemande|siriCerveau|phrase|phraseFetes|orthographe|coursesIcones|localBackend|demos|telephone|fuseaux|siri|supabaseBackend|biscuitsCles|voixDites)\.ts$/, /^banc\.tsx$/, /^langues\//, /exemple\.ts$/, /^lib\/typo\//]
+export const JAMAIS = [/^lib\/lecture\//, /^lib\/(siriDemande|siriCerveau|phrase|phraseFetes|fetes|orthographe|coursesIcones|localBackend|demos|telephone|fuseaux|siri|supabaseBackend|biscuitsCles|voixDites)\.ts$/, /^banc\.tsx$/, /^langues\//, /exemple\.ts$/, /^lib\/typo\//]
 /** Lus à part : de longues listes dans un seul texte (recettes, courses, étapes…). */
 export const LISTES = [/^lib\/(recettesDonnees|recettesTendances|recettesAjoutees|recettesRegimes|coursesDonnees)\.ts$/, /^lib\/etapes\//]
 

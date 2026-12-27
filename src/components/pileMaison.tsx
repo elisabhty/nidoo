@@ -10,6 +10,8 @@ import { accesDe, quiVoitTache } from '../lib/accesTaches'
 import { bravo, petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
 import { homeStories } from '../lib/homeStories'
+import { fetesDuCalendrier } from '../lib/fetes'
+import { nextOccurrence } from '../lib/util'
 import { enGlissant } from '../lib/mouvement'
 import { useRetraits } from '../lib/repentirs'
 import { cleEvenement } from '../lib/retirer'
@@ -60,6 +62,9 @@ export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChange
   const tous = [...visibles.filter((x) => !sEnVa(x)).map((x) => ({ at: placeDe(x.e, x.at, maintenant), x, c: null })), ...bouge.map((c) => ({ at: c.at.getTime(), x: null, c }))].sort((a, b) => a.at - b.at)
   // par journée ; ceux qui s'en vont restent à leur place le temps de se replier
   const jours = rangerJours([...visibles.map((x) => ({ e: x.e, at: x.at, c: null, part: sEnVa(x) })), ...bouge.map((c) => ({ e: null, at: c.at, c, part: false }))], maintenant)
+  // les fêtes des quinze jours (Saint-Sylvestre, Épiphanie…), en petit sous les rendez-vous
+  const seules = fetesDuCalendrier(state)
+  const fetes = state.events.filter((e) => seules.has(e.id) && !retraits.has(cleEvenement(e.id))).map((e) => ({ e, at: nextOccurrence(e) })).filter((x) => { const n = joursEntre(maintenant, x.at); return n >= 0 && n <= 14 }).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 3)
   const rien = !jours.length
   // rien à montrer, mais on ne le sait que par la copie gardée sur le téléphone : on attend la vraie réponse
   const synchro = useSynchro()
@@ -67,7 +72,7 @@ export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChange
   // la journée ouverte : celle qu'on a touchée, sinon la première
   const [choisi, setChoisi] = useState<string | null>(null)
   const ouvert = jourOuvert(jours, choisi)
-  const vue = onglet === 'agenda' ? `agenda ${attend ?? `${ouvert?.cle ?? 'vide'} ${tous.map((y) => y.x?.e.id ?? y.c?.cle).join()}`}` : onglet
+  const vue = onglet === 'agenda' ? `agenda ${attend ?? `${ouvert?.cle ?? 'vide'} ${tous.map((y) => y.x?.e.id ?? y.c?.cle).join()} ${fetes.map((x) => x.e.id).join()}`}` : onglet
   // (la hauteur d'avant est celle qu'on voyait : une ligne a pu se replier depuis)
   useEffect(() => {
     if (!contenu.current || typeof ResizeObserver === 'undefined') return
@@ -138,7 +143,7 @@ export function PileMaison({ go, prochains, onEvenement, onPreparatifs, onChange
             {/* le repas reste monté : ses menus ne se rechargent pas à chaque passage */}
             <div role="tabpanel" id="pile-vue-menu" aria-labelledby="pile-menu" hidden={onglet !== 'menu'} className={onglet === 'menu' ? 'pile-vue p-1' : undefined}><CeSoir go={go} onQuand={setQuand} /></div>
             {onglet === 'taches' && <div role="tabpanel" id="pile-vue-taches" aria-labelledby="pile-taches" className="pile-vue p-1"><VueTaches taches={taches} maintenant={maintenant} onTaches={onTaches} /></div>}
-            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda jours={jours} ouvert={ouvert} attend={attend} maintenant={maintenant} onJour={setChoisi} onChangement={onChangement} onEvenement={onEvenement} onPreparatifs={onPreparatifs} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
+            {onglet === 'agenda' && <div role="tabpanel" id="pile-vue-agenda" aria-labelledby="pile-agenda" className="pile-vue"><VueAgenda jours={jours} fetes={fetes} ouvert={ouvert} attend={attend} maintenant={maintenant} onJour={setChoisi} onChangement={onChangement} onEvenement={onEvenement} onPreparatifs={onPreparatifs} onAjouter={onAjouter} onAgenda={onAgenda} /></div>}
           </div>
         </div>
       </div>

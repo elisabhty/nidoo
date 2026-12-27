@@ -2927,10 +2927,6 @@ Plus rien à faire à la maison. Profites-en !	Nothing left to do at home. Enjoy
 Rien au menu cette semaine-là.	Nothing on the menu that week.	Nada en el menú esa semana.	Nada no cardápio naquela semana.	Niente nel menu quella settimana.	In dieser Woche stand nichts auf dem Plan.
 On mange quoi ?	What are we eating?	¿Qué comemos?	O que vamos comer?	Cosa si mangia?	Was essen wir?
 Touche « Composer » : je te propose des idées pour la semaine.	Tap “Compose”: I’ll suggest ideas for the week.	Toca «Componer»: te propongo ideas para la semana.	Toque em “Montar”: eu sugiro ideias para a semana.	Tocca «Componi»: ti propongo idee per la settimana.	Tippe auf „Zusammenstellen“: Ich schlage dir Ideen für die Woche vor.
-3 fois de suite, incroyable !	3 times in a row, incredible!	¡3 veces seguidas, increíble!	3 vezes seguidas, incrível!	3 volte di fila, incredibile!	3-mal in Folge, unglaublich!
-4 fois de suite, imbattable !	4 in a row, unbeatable!	¡4 seguidas, imbatible!	4 seguidas, imbatível!	4 di fila, imbattibile!	4-mal in Folge, unschlagbar!
-5 fois de suite, légendaire !	5 in a row, legendary!	¡5 seguidas, legendario!	5 seguidas, lendário!	5 di fila, leggendario!	5-mal in Folge, legendär!
-{0} fois de suite, du jamais vu !	{0} in a row, never seen before!	¡{0} seguidas, nunca visto!	{0} seguidas, nunca visto!	{0} di fila, mai visto!	{0}-mal in Folge, nie dagewesen!
 {0} victoires de suite	{0} wins in a row	{0} victorias seguidas	{0} vitórias seguidas	{0} vittorie di fila	{0} Siege in Folge
 Caresse-le, nourris-le, joue avec lui : il te répond.	Stroke it, feed it, play with it: it answers you.	Acarícialo, dale de comer, juega con él: te responde.	Faça carinho, dê comida, brinque: ele responde.	Accarezzalo, dagli da mangiare, gioca con lui: ti risponde.	Streichle es, füttere es, spiel mit ihm: Es antwortet dir.
 S’occuper du compagnon	Take care of the pet	Cuidar de la mascota	Cuidar do bichinho	Prendersi cura dell’animaletto	Sich um das Haustier kümmern
@@ -3002,3 +2998,7 @@ La personne qui a créé la maison ne peut pas être bloquée.	The person who cr
 Un proche sans téléphone n’a pas de compte à bloquer.	A loved one without a phone has no account to block.	Un familiar sin teléfono no tiene cuenta que bloquear.	Um familiar sem telefone não tem conta para bloquear.	Una persona cara senza telefono non ha un account da bloccare.	Eine Person ohne Telefon hat kein Konto, das man blockieren könnte.
 + {0} autres événements ce jour-là	+ {0} more events that day	+ {0} eventos más ese día	+ {0} outros eventos nesse dia	+ altri {0} eventi quel giorno	+ {0} weitere Termine an dem Tag
 + {0} autre événement ce jour-là	+ {0} more event that day	+ {0} evento más ese día	+ {0} outro evento nesse dia	+ {0} altro evento quel giorno	+ {0} weiterer Termin an dem Tag
+Fêtes à venir	Upcoming holidays	Próximas fiestas	Próximas datas festivas	Prossime feste	Kommende Feiertage
+Férié	Day off	Festivo	Feriado	Festivo	Feiertag
+férié :	public holiday:	festivo:	feriado:	festivo:	Feiertag:
+, jour férié	, public holiday	, día festivo	, feriado	, giorno festivo	, Feiertag

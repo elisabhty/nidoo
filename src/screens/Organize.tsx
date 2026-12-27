@@ -78,6 +78,7 @@ import { categorieDe } from '../lib/categories'
 import { isoDe, moisDe } from '../lib/moisGrille'
 import { casesAgenda, deplacerAgenda } from '../lib/periodeAgenda'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
+import { fetesDuCalendrier, imageDeFete } from '../lib/fetes'
 import { aussiMaison } from '../lib/fuseau'
 import { dayLabel, errorText, finDe, joursAvantDate, libelleCompteAReboursAnniversaire, nextOccurrence, occursOn, quandListe, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
 
@@ -112,7 +113,7 @@ function LigneEvt({ id, onOpen, className, children, nue = false }: { id: string
  *  UX ») : à gauche le jour (son nom court et sa date ; aujourd'hui en violet plein), au milieu ses événements ou
  *  « Rien de prévu », à droite « + » pour en ajouter un ce jour-là. Un jour vide se touche en entier pour ajouter. */
 function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horaires, onVoirHoraire, changements, onChangement }: {
-  jours: { day: Date; list: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void
+  jours: { day: Date; list: Ouvert[]; /** les fêtes du calendrier, ce jour-là : juste leur nom */ fetes: Ouvert[] }[]; onOpen: (o: Ouvert) => void; onAdd: (day: Date) => void
   /** la Semaine : un jour passé où il n'y a rien eu n'a pas de ligne */ sansPasseVide?: boolean
   /** les emplois du temps affichés : leurs créneaux du jour, rangés à leur heure parmi les rendez-vous */
   horaires?: (day: Date) => HoraireAgenda[]; onVoirHoraire?: (memberId: string) => void
@@ -128,21 +129,29 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
   const nouveaux = state.events.filter((e) => !evtsConnus.has(e.id)).map((e) => e.id)
   if (nouveaux.length) window.setTimeout(() => nouveaux.forEach((id) => evtsConnus.add(id)), 1500)
   const today = todayKey()
-  const jours = sansPasseVide ? tous.filter(({ day, list }) => list.length > 0 || todayKey(day) >= today || !!horaires?.(day).length || !!ferie(day) || !!changements?.some((c) => c.jour === todayKey(day))) : tous
+  const jours = sansPasseVide ? tous.filter(({ day, list, fetes }) => list.length > 0 || fetes.length > 0 || todayKey(day) >= today || !!horaires?.(day).length || !!ferie(day) || !!changements?.some((c) => c.jour === todayKey(day))) : tous
   // une semaine passée où il ne s'est rien passé
   if (!jours.length) return <MochiVide className="groupe mx-4 shadow-carte" petit pose="dort" texte="Rien cette semaine-là" />
   return (
     <div className="groupe mx-4 shadow-carte">
-      {jours.map(({ day, list }, n) => {
+      {jours.map(({ day, list, fetes }, n) => {
         const k = todayKey(day)
         const now = k === today
         const past = k < today
         const nom = day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
         // un jour férié (Elisa, 3 déc.) : sa date en pêche, et son nom au-dessus de ce qui est prévu
         const fe = ferie(day)
-        const ferieLigne = fe && (
-          <p className="flex min-h-[34px] items-center pr-2 pt-1 text-note text-brume">{fe} · jour férié</p>
+        // (« Jour de l'An », venu de l'agenda de l'iPhone un 1er janvier : c'est le même, on ne le dit pas deux fois)
+        const memeFete = fe && imageDeFete({ title: fe, all_day: true })
+        const autresFetes = fetes.filter((x) => !fe || imageDeFete(x.e) !== memeFete)
+        const nomsDuJour = [...(fe ? [fe] : []), ...autresFetes.map((x) => titreCalendrier(x.e))].join(', ')
+        const motsDuJour = (fe || autresFetes.length > 0) && (
+          <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {fe && <span>{fe} · jour férié</span>}
+            {autresFetes.map((x) => <span key={x.e.id} className="flex min-w-0 items-center gap-1.5"><EventIcon event={x.e} size={20} className="shrink-0" /> <span className="min-w-0 wrap-break-word">{titreCalendrier(x.e)}</span></span>)}
+          </span>
         )
+        const ferieLigne = motsDuJour && <div className="flex min-h-[34px] items-center pr-2 pt-1 text-note text-brume">{motsDuJour}</div>
         const date = (
           <span className="flex w-[58px] shrink-0 flex-col items-center self-start pb-2 pt-2.5" aria-hidden="true">
             <span className={`text-legende font-bold uppercase tracking-wide ${now ? 'text-teinte-fonce' : 'text-brume'}`}>{day.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
@@ -165,10 +174,10 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
         if (!list.length && !hs.length && !cs.length && !past)
           return (
             <div key={k} className={ligne}>
-              <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''} : rien de prévu. Ajouter un événement`}>
+              <button onClick={() => (tap(), onAdd(day))} className="presse-ligne flex min-h-[60px] w-full items-center pr-2.5 text-left" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${nomsDuJour ? `, ${fe ? 'férié : ' : ''}${nomsDuJour}` : ''} : rien de prévu. Ajouter un événement`}>
                 {date}
-                {fe ? (
-                  <span className="min-w-0 flex-1 wrap-break-word text-sous text-brume">{fe} · jour férié</span>
+                {motsDuJour ? (
+                  <span className="min-w-0 flex-1 wrap-break-word text-sous text-brume">{motsDuJour}</span>
                 ) : (
                   <span className="min-w-0 flex-1 text-sous text-pale">{now ? 'Rien de prévu aujourd’hui' : 'Rien de prévu'}</span>
                 )}
@@ -177,7 +186,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
             </div>
           )
         return (
-          <div key={k} className={ligne} role="group" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${fe ? `, férié : ${fe}` : ''}`}>
+          <div key={k} className={ligne} role="group" aria-label={`${nom}${now ? ', aujourd’hui' : ''}${nomsDuJour ? `, ${fe ? 'férié : ' : ''}${nomsDuJour}` : ''}`}>
             {date}
             {/* (passé : l'image pâlit, le texte reste lisible, comme sur l'accueil) */}
             <div className={`min-w-0 flex-1 ${past ? 'jour-passe' : ''}`}>
@@ -185,7 +194,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
               {rangees.length ? (
                 rangees.map((r, i) => {
                   // (la première s'en va : la suivante n'a plus rien au-dessus d'elle)
-                  const dessus = !!fe || rangees.slice(0, i).some((y) => y.t === 'c' || y.t === 'h' || retraits.get(cleEvenement(y.x.e.id))?.phase !== 'part')
+                  const dessus = !!ferieLigne || rangees.slice(0, i).some((y) => y.t === 'c' || y.t === 'h' || retraits.get(cleEvenement(y.x.e.id))?.phase !== 'part')
                   const trait = `trait-dessus ${dessus ? '' : 'trait-dessus-fin'}`
                   if (r.t === 'c') return (
                     <button key={r.c.cle} type="button" onClick={() => (tap(), onChangement?.(r.c.enfant))} className={`presse-ligne presse-gauche flex min-h-[60px] w-full items-center gap-2.5 py-2 pr-2 text-left ${trait}`}>
@@ -224,7 +233,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   </Repli>
                   )
                 })
-              ) : fe ? null : (
+              ) : ferieLigne ? null : (
                 <p className="flex min-h-[60px] items-center text-sous text-pale">Rien ce jour-là</p>
               )}
             </div>
@@ -238,6 +247,19 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
         )
       })}
     </div>
+  )
+}
+
+/** Une fête du calendrier (Saint-Sylvestre, Épiphanie…) : une ligne fine entre les cartes, avec son image. Personne n'y est attendu :
+ *  elle situe la semaine, elle ne se fait pas passer pour un rendez-vous (Elisa, 27 déc.). */
+function LigneFete({ e, at, onOpen }: { e: FamEvent; at: Date; onOpen: () => void }) {
+  const conge = ferie(at)
+  return (
+    <button type="button" onClick={() => (tap(), onOpen())} className="presse flex min-h-11 w-full items-center gap-3 rounded-2xl py-1.5 pl-3.5 pr-3.5 text-left">
+      <span className="flex w-[44px] shrink-0 justify-center" aria-hidden="true"><EventIcon event={e} size={30} /></span>
+      <span data-nom="" className="min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{titreCalendrier(e)}</span>
+      <span className="shrink-0 text-note text-brume">{at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}{conge && <> · <span className="font-semibold text-peche-fonce">Férié</span></>}</span>
+    </button>
   )
 }
 
@@ -278,6 +300,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
   const ancre = semaine ? choisi : choisi.slice(0, 7) + '-01'
   const cases = useMemo(() => casesAgenda(ancre, semaine), [ancre, semaine])
   const vus = cases.filter((iso): iso is string => !!iso), changements = useChangements(vus[0], vus[vus.length - 1])
+  const fetes = fetesDuCalendrier(state)
   const parJour = useMemo(() => {
     const groupes = new Map<string, Ouvert[]>()
     for (const iso of cases) {
@@ -297,7 +320,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
     setChoisi(deplacerAgenda(choisi, semaine, d))
   }
   const dates = semaine ? cases.filter((iso): iso is string => !!iso) : [choisi]
-  const jours = dates.map(iso => ({ day: new Date(`${iso}T12:00`), list: parJour.get(iso) ?? [] }))
+  const jours = dates.map(iso => ({ day: new Date(`${iso}T12:00`), list: (parJour.get(iso) ?? []).filter((x) => !fetes.has(x.e.id)), fetes: (parJour.get(iso) ?? []).filter((x) => fetes.has(x.e.id)) }))
   const court = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
   const titre = semaine
     ? `${court(jours[0].day)} – ${court(jours[6].day)} ${jours[6].day.getFullYear()}`
@@ -339,7 +362,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
             >
               {cases.map((iso, i) => {
                 if (!iso) return <span key={i} className="h-11" />
-                const l = parJour.get(iso) ?? []
+                const duJour = parJour.get(iso) ?? [], l = duJour.filter((x) => !fetes.has(x.e.id)), noms = duJour.filter((x) => fetes.has(x.e.id) && x.e.title.toLowerCase() !== ferie(iso)?.toLowerCase()).map((x) => x.e.title)
                 const on = iso === choisi
                 const ajd = iso === auj
                 const fe = ferie(iso)
@@ -352,7 +375,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                     }}
                     aria-pressed={on}
                     aria-current={ajd ? 'date' : undefined}
-                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1)}`).join('')}`}
+                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : noms.length ? `, ${noms.join(', ')}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1)}`).join('')}`}
                     className="group flex h-11 flex-col items-center justify-start gap-[3px] pt-1"
                   >
                     <span
@@ -2846,7 +2869,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const retraits = useRetraits()
   // un enfant entre ses deux maisons : ses deux prochains changements (Elisa, 24 déc.)
   const changementsAVenir = useChangements(todayKey(), dansNJours(30)).filter((c) => c.at.getTime() > Date.now()).slice(0, 2)
-  const nbAVenir = tout.filter((x) => !retraits.has(cleEvenement(x.e.id))).length
+  const fetes = fetesDuCalendrier(state)
+  const nbAVenir = tout.filter((x) => !retraits.has(cleEvenement(x.e.id)) && !fetes.has(x.e.id)).length
   const sEnVa = (x: Ouvert) => retraits.get(cleEvenement(x.e.id))?.phase === 'part'
   const preparations = progressionParEvenement(state.items)
   // ce qu'il reste, sur les onglets « À faire » et « Courses »
@@ -2999,9 +3023,10 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
               // une carte par jour (la relecture du 6 déc.) : le jour une seule fois, à gauche ; les événements du même
               // jour dessous, séparés d'un trait léger ; les titres en entier, jamais coupés
               const jours: (typeof list)[] = []
-              for (const x of list) {
+              for (const x of [...list].sort((a, b) => jourDe(a.at) - jourDe(b.at) || Number(fetes.has(b.e.id)) - Number(fetes.has(a.e.id)))) {
                 const der = jours[jours.length - 1]
-                if (der && jourDe(der[0].at) === jourDe(x.at)) der.push(x)
+                // (une fête a sa ligne à elle, au-dessus de la carte de ce jour-là)
+                if (der && jourDe(der[0].at) === jourDe(x.at) && !fetes.has(x.e.id) && !fetes.has(der[0].e.id)) der.push(x)
                 else jours.push([x])
               }
               const moisParti = list.every(sEnVa)
@@ -3012,6 +3037,18 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                   <div className="mx-4">
                     {jours.map((jour) => {
                       const jourParti = jour.every(sEnVa)
+                      const seule = fetes.has(jour[0].e.id) ? jour[0] : null
+                      if (seule) {
+                        const retrait = retraits.get(cleEvenement(seule.e.id))
+                        return (
+                          <Repli key={seule.e.id} retire={cleEvenement(seule.e.id)} depart ferme={jourParti && !moisParti}>
+                            <div className="pb-2.5">
+                              {retrait ? <LigneRetiree nom={titreCalendrier(seule.e)} retrait={retrait} icone={<span data-reste="image" className="flex w-[44px] shrink-0 justify-center"><EventIcon event={seule.e} size={30} /></span>} className="min-h-11 pl-3.5 pr-3" />
+                                : <div className="agenda-entre" style={entree(rangDuJour.get(jourDe(seule.at)) ?? 0)}><LigneFete e={seule.e} at={seule.at} onOpen={() => setOpen(seule)} /></div>}
+                            </div>
+                          </Repli>
+                        )
+                      }
                       // la date est sur le premier de la journée ; celui qui s'en va la passe au suivant
                       const tete = Math.max(0, jour.findIndex((x) => !sEnVa(x)))
                       return (
