@@ -1369,6 +1369,9 @@ export function createSupabaseBackend(): Backend {
       const r = await sb.auth.updateUser({ data: { naissance: mmjj } })
       if (r.error) throw new Error(r.error.message)
     },
+    async reglerDevise(fid, devise, detectee = false) {
+      check(await sb.rpc('regler_devise', { p_family: fid, p_devise: devise, p_detectee: detectee }))
+    },
     async updateFamily(familyId, patch) {
       check(await sb.from('families').update(patch).eq('id', familyId))
     },

@@ -16,10 +16,9 @@ import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
 import { useHome } from '../lib/store'
 import { lireTicket, posteDit, type TicketLu } from '../lib/ticket'
-import { MONNAIES, SIGNES_MONNAIE } from '../lib/ticketLangues'
-import { paysConfirme, paysDuTelephone } from '../lib/pays'
+import { chiffres, devise, pasDuMois, prix, prixBarre, prixCourt, signe, signeDevant, taper } from '../lib/devise'
+import { LigneMonnaie } from './monnaie'
 import { langue } from '../langues/parole'
-import { virgule } from '../langues/dates'
 import type { ListItem, Member } from '../lib/types'
 import { MOIS_MAX, moisPlus } from '../lib/budgetVivant'
 import { useBudget, type BudgetVivant } from '../lib/useBudget'
@@ -56,10 +55,10 @@ const Tetes = ({ l, taille }: { l: readonly Member[]; taille: number }) => (
 // ───── Ajouter ─────
 type Depart = { n: number; /** « lit » : l'iPhone est en train de lire */ etat: 'lit' | 'lu' | 'main'; /** choisie dans les fichiers */ facture?: boolean; /** pourquoi rien n'a été lu */ souci?: string; lu: TicketLu | null; vue: string | null; /** « Noter un remboursement », depuis cette dépense */ rembourse?: Depense }
 const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => {
-  const lu = lireTicket(r.mots ?? [], todayKey(), langue()), vue = r.vue ?? null
+  const lu = lireTicket(r.mots ?? [], todayKey(), langue(), devise()), vue = r.vue ?? null
   // (un ticket de Londres dans un budget en euros : 14,75 £ ne font pas 14,75 €)
-  if (!lu.total || !lu.devise || lu.devise === 'EUR' || lu.devise === MONNAIES[(paysConfirme() ?? paysDuTelephone()).code]) return { etat: 'lu', lu, vue }
-  return { etat: 'lu', lu: { ...lu, total: null, articles: [] }, vue, souci: `${ecrireMontant(Math.abs(lu.total))}\u00a0${SIGNES_MONNAIE[lu.devise]} sur le ticket. Écris le montant en euros.` }
+  if (!lu.total || !lu.devise || lu.devise === devise()) return { etat: 'lu', lu, vue }
+  return { etat: 'lu', lu: { ...lu, total: null, articles: [] }, vue, souci: `${prix(Math.abs(lu.total), false, lu.devise)} sur le ticket. Écris ce que ça fait en ${signe()}.` }
 }
 
 /** Une facture reçue en PDF, ou une photo déjà là : on la choisit, Mochi la lit. */
@@ -303,7 +302,7 @@ function BandeMois({ depenses, mois, onChoisir }: { depenses: readonly Depense[]
         const on = m === mois
         return (
           <button key={m} type="button" aria-pressed={on} aria-label={`${moisDit(m)}, ${euro(t[i], true)}`} onClick={() => onChoisir(m)} className="presse flex w-[62px] shrink-0 flex-col items-center">
-            <span className={`text-[13px] tabular-nums leading-[18px] ${on ? 'font-bold' : 'font-medium text-brume'}`}>{euro(t[i], true)}</span>
+            <span className={`text-[13px] tabular-nums leading-[18px] ${on ? 'font-bold' : 'font-medium text-brume'}`}>{prixBarre(t[i])}</span>
             <span className="mt-1 flex h-[44px] w-[34px] items-end"><span className="budget-barre w-full rounded-[7px] transition-colors duration-300" style={{ height: `${Math.max(4, (Math.max(0, t[i]) / haut) * 44)}px`, background: on ? '#a07fe4' : '#e7def8' }} /></span>
             <span className={`mt-1.5 text-[13px] leading-[18px] ${on ? 'font-bold text-teinte-fonce' : 'font-semibold'}`}>{new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'short' })}</span>
             {ans && <span className="text-[13px] leading-[16px] text-brume">{i === 0 || m.endsWith('-01') ? m.slice(0, 4) : '\u00a0'}</span>}
@@ -319,10 +318,10 @@ const repartie = (d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>) => { c
 
 /** `serre` : il y en a plus de quatre, la suivante dépasse un peu et dit que ça glisse. */
 const Tuile = ({ poste, nom, total, on, serre, onClick }: { poste: Poste; nom: string; total: number; on: boolean; serre: boolean; onClick: () => void }) => (
-  <button type="button" aria-pressed={on} onClick={onClick} style={{ flex: serre ? '0 0 max(78px, calc((100% - 32px) / 4.35))' : '1 0 78px' }} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
+  <button type="button" aria-pressed={on} onClick={onClick} style={{ flex: serre ? '0 0 max(78px, calc((100% - 32px) / 4.35))' : '1 0 78px', ...(prixCourt(total).length > 7 && { minWidth: 'max-content', paddingInline: 10 }) }} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
     <ImagePoste poste={poste} taille={44} />
     <span className="budget-dit poste-nom mt-1 max-w-full truncate font-semibold!">{nom}</span>
-    <span className="font-rond text-corps font-bold tabular-nums">{euro(total, true)}</span>
+    <span className="font-rond text-corps font-bold whitespace-nowrap tabular-nums">{prixCourt(total)}</span>
   </button>
 )
 
@@ -474,9 +473,9 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
   ) }
   const montant = (
     <label className={`inline-flex max-w-full items-center gap-1.5 whitespace-nowrap font-rond text-[38px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[30px] ${illisible || doute ? 'budget-doute mt-1.5 rounded-[18px] px-3' : ''}`}>
-      <span className="budget-montant" data-v={f.texte || `0${virgule()}00`}><input ref={champ} value={f.texte} onChange={(e) => (setCorrige(true), changer({ texte: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) }))} onFocus={(e) => e.target.select()} onBlur={() => montantLu && changer({ texte: ecrireMontant(montantLu) })}
-        inputMode="decimal" enterKeyHint="done" placeholder={`0${virgule()}00`} aria-label="Montant en euros" aria-describedby={photo ? 'budget-total-dit' : undefined} /></span>
-      <span aria-hidden="true">€</span>{!!f.texte && <PenLine size={17} strokeWidth={2.4} className="ml-1 shrink-0 text-teinte-fonce" aria-hidden="true" />}
+      {signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap' : '-mr-1.5'}>{signe()}</span>}<span className="budget-montant" data-v={f.texte || chiffres(0)}><input ref={champ} value={f.texte} onChange={(e) => (setCorrige(true), changer({ texte: taper(e.target.value) }))} onFocus={(e) => e.target.select()} onBlur={() => montantLu && changer({ texte: ecrireMontant(montantLu) })}
+        inputMode="decimal" enterKeyHint="done" placeholder={chiffres(0)} aria-label="Montant" aria-describedby={photo ? 'budget-total-dit' : undefined} /></span>
+      {!signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap text-[0.55em] tracking-normal' : ''}>{signe()}</span>}{!!f.texte && <PenLine size={17} strokeWidth={2.4} className="ml-1 shrink-0 text-teinte-fonce" aria-hidden="true" />}
     </label>
   )
   return (
@@ -609,7 +608,7 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
       <div className="anim-fondu"><p className="mb-2.5 text-center text-sous font-semibold" role="status">Mettre {combien(pris.map((i) => l[i])) > 1 ? `ces ${combien(pris.map((i) => l[i]))} articles` : 'cet article'} dans</p><Postes petit onChoisir={mettre} /></div>
     ) : <Btn disabled={trop} onClick={() => { tap(); if (p.length === 1 && p[0].k !== poste) onGarder(donnes.map(({ k: _, ...a }) => a), p[0].k); else onGarder(donnes, poste) }}>C’est bon</Btn>}>
       {!lus && <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, p.length))}, minmax(0, 1fr))` }} aria-live="polite">
-        {p.map((x) => <div key={x.k} className="budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-2.5 pt-2"><ImagePoste poste={x.k} taille={40} /><span className="mt-1 max-w-full truncate text-note font-semibold text-brume">{posteDe(x.k).nom}</span><span className="font-rond text-corps font-bold tabular-nums">{euro(x.total)}</span></div>)}
+        {p.map((x) => <div key={x.k} className="budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-1 pb-2.5 pt-2"><ImagePoste poste={x.k} taille={40} /><span className="mt-1 max-w-full truncate text-note font-semibold text-brume">{posteDe(x.k).nom}</span><span className="whitespace-nowrap font-rond text-corps font-bold tabular-nums">{signe().length > 1 ? prixCourt(x.total) : euro(x.total)}</span></div>)}
         {p.length === 1 && <div className="grid min-w-0 place-items-center rounded-[20px] px-3 text-center text-note text-brume shadow-[inset_0_0_0_1.5px_#e3d9f8]">Choisis une catégorie, puis son montant</div>}
       </div>}
       {lus ? (
@@ -638,7 +637,7 @@ function Repartir({ total, poste, articles, onGarder, onClose }: { total: number
               {(Object.entries(textes) as [Poste, string][]).map(([k, t]) => (
                 <div key={k} className="budget-ligne flex min-h-[58px] items-center gap-3 pl-3.5 pr-1.5">
                   <ImagePoste poste={k} taille={34} /><span className="min-w-0 flex-1 truncate text-corps font-semibold">{posteDe(k).nom}</span>
-                  <label className="flex items-center gap-1 text-corps font-bold tabular-nums"><span className="budget-montant" data-v={t || `0${virgule()}00`}><input value={t} ref={(e) => { if (e && nouveau.current === k) (nouveau.current = null, e.focus({ preventScroll: true })) }} onChange={(e) => setTextes({ ...textes, [k]: e.target.value.replace(/[^\d.,]/g, '').slice(0, 9) })} inputMode="decimal" enterKeyHint="done" placeholder={`0${virgule()}00`} aria-label={`Montant pour ${posteDe(k).nom}, en euros`} /></span> €</label>
+                  <label className="flex items-center gap-1 text-corps font-bold tabular-nums">{signeDevant() && signe()}<span className="budget-montant" data-v={t || chiffres(0)}><input value={t} ref={(e) => { if (e && nouveau.current === k) (nouveau.current = null, e.focus({ preventScroll: true })) }} onChange={(e) => setTextes({ ...textes, [k]: taper(e.target.value) })} inputMode="decimal" enterKeyHint="done" placeholder={chiffres(0)} aria-label={`Montant pour ${posteDe(k).nom}`} /></span>{!signeDevant() && ` ${signe()}`}</label>
                   <button type="button" aria-label={`Retirer ${posteDe(k).nom}`} onClick={() => { tap(); const { [k]: _, ...x } = textes; setTextes(x) }} className="presse grid h-11 w-11 place-items-center text-brume"><X size={17} strokeWidth={2.5} aria-hidden="true" /></button>
                 </div>
               ))}
@@ -659,10 +658,10 @@ const Papier = ({ vue }: { vue: string | null }) => (vue ? <span className="budg
 // ───── Le repère ─────
 function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: () => void }) {
   const { toast } = useHome()
-  const avant = moisPlus(mois, -1), depense = totalDuMois(b.etat?.depenses ?? [], avant)
+  const pas50 = pasDuMois(), avant = moisPlus(mois, -1), depense = totalDuMois(b.etat?.depenses ?? [], avant)
   // la première fois : ce que la maison a dépensé le mois d'avant, arrondi au-dessus ; on n'a plus qu'à ajuster
-  const deja = b.etat?.budget?.repere ?? null, [texte, setTexte] = useState(() => { const x = deja ?? (depense > 0 ? Math.ceil(depense / 5000) * 5000 : null); return x ? ecrireMontant(x) : '' }), c = lireMontant(texte)
-  const pas = (n: number) => { select(); setTexte(ecrireMontant(Math.max(5000, (n > 0 ? Math.floor((c ?? 55000) / 5000) + 1 : Math.ceil((c ?? 65000) / 5000) - 1) * 5000))) }
+  const deja = b.etat?.budget?.repere ?? null, [texte, setTexte] = useState(() => { const x = deja ?? (depense > 0 ? Math.ceil(depense / pas50) * pas50 : null); return x ? ecrireMontant(x) : '' }), c = lireMontant(texte)
+  const pas = (n: number) => { select(); setTexte(ecrireMontant(Math.max(pas50, (n > 0 ? Math.floor((c ?? 11 * pas50) / pas50) + 1 : Math.ceil((c ?? 13 * pas50) / pas50) - 1) * pas50))) }
   const regler = async (x: number | null) => {
     success()
     onClose()
@@ -675,14 +674,15 @@ function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: 
     </>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
         <div className="flex w-full items-center justify-center gap-6 max-[350px]:gap-3">
-        <button type="button" onClick={() => pas(-1)} disabled={!!c && c <= 5000} aria-label="50 € de moins" className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-35"><Minus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
+        <button type="button" onClick={() => pas(-1)} disabled={!!c && c <= pas50} aria-label={`${euro(pas50, true)} de moins`} className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-35"><Minus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
         <label className="inline-flex min-w-0 items-center gap-1.5 font-rond text-[42px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[34px]">
-          <span className="budget-montant" data-v={texte || '600'}><input value={texte} onChange={(e) => setTexte(e.target.value.replace(/[^\d.,]/g, '').slice(0, 8))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder="600" aria-label="Budget du mois en euros" /></span><span aria-hidden="true">€</span>
+          {signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap' : '-mr-1.5'}>{signe()}</span>}<span className="budget-montant" data-v={texte || ecrireMontant(12 * pas50)}><input value={texte} onChange={(e) => setTexte(taper(e.target.value))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder={ecrireMontant(12 * pas50)} aria-label="Budget du mois" /></span>{!signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap text-[0.55em] tracking-normal' : ''}>{signe()}</span>}
         </label>
-        <button type="button" onClick={() => pas(1)} aria-label="50 € de plus" className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
+        <button type="button" onClick={() => pas(1)} aria-label={`${euro(pas50, true)} de plus`} className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
         </div>
         <p className="budget-dit mt-2.5">{depense > 0 ? `En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.` : 'Ce que la maison pense dépenser dans le mois.'}</p>
       </div>
+      <LigneMonnaie dejaNote={(b.etat?.depenses ?? []).length > 0} />
     </Sheet>
   )
 }

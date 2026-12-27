@@ -1,3 +1,4 @@
+import { devise, DEVISES, lirePrix, prix, signe } from './devise'
 import { lienDurable } from './lienImport'
 export { nomsEnsemble } from './personnes'
 export type Envie = {
@@ -88,13 +89,21 @@ export async function enregistrerEnvie(api: BaseEnvies, fid: string, avant: Envi
   }
   return id
 }
-/** La part de chacun, arrondie à l'euro du dessus, quand le prix est un seul montant en euros ; sinon null. */
-export function partDeChacun(prix: string, n: number): number | null {
-  if (n < 2 || /[$£¥]|chf|usd|gbp/i.test(prix)) return null
-  const montants = prix.replace(/(\d)[\s\u00A0\u202F](?=\d{3}(?!\d))/g, '$1').match(/\d+(?:[.,]\d+)?/g)
-  if (montants?.length !== 1) return null
+/** La monnaie d'un prix écrit : son signe, sinon celle de la maison ; null : il en dit deux, ou autre chose. */
+function devisePrix(texte: string): string | null {
+  const mots = texte.replace(/[\d\s\u00a0\u202f.,]+/g, ' ').trim()
+  if (!mots || mots === signe()) return devise()
+  // (un lien lu écrit « 34,90 £GB », « 34,90 $US »)
+  const enFrancais = (d: string) => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: d }).formatToParts(1).find((x) => x.type === 'currency')?.value } catch { return '' } }
+  const l = Object.entries(DEVISES)
+  return (l.find(([d, x]) => x.s === mots || d === mots.toUpperCase()) ?? l.find(([d]) => enFrancais(d) === mots))?.[0] ?? null
+}
+/** La part de chacun, arrondie au-dessus, « 40 € », quand le prix est un seul montant ; sinon null. */
+export function partDeChacun(texte: string, n: number): string | null {
+  const d = devisePrix(texte), montants = texte.replace(/(\d)[\s\u00A0\u202F](?=\d{3}(?!\d))/g, '$1').match(/\d+(?:[.,]\d+)?/g)
+  if (n < 2 || !d || montants?.length !== 1) return null
   const m = Number(montants[0].replace(',', '.'))
-  return m > 0 ? Math.ceil(m / n) : null
+  return m > 0 ? prix(Math.ceil(m / n) * 100, true, d) : null
 }
 /** Une liste de cadeaux d'une personne, gardée pour elle-même (table gift_lists) : créée et encore vide, ou Noël et
  *  Anniversaire masquées (Elisa, 15 déc. : « on ne peut modifier qu'une liste »). */
@@ -205,12 +214,16 @@ export function titreDepuisLienEnvie(raw: string): string {
     return (t[0]?.toUpperCase() + t.slice(1)).slice(0, 100)
   } catch { return '' }
 }
-/** Les anciens prix libres restent lisibles ; les nouvelles saisies sont des montants en euros. */
+/** Les anciens prix libres restent lisibles ; les nouvelles saisies sont des montants, dans la monnaie de la maison, ou celle qui est écrite
+ *  (« £34.90 »). Gardé à la française, « 34,90 £ » : chacun le lit ensuite dans sa langue. */
 export function formaterPrixEnvie(raw: string): string | null {
-  const t = raw.trim().replace(/[\s€]/g, '').replace(',', '.')
+  const t = raw.trim()
   if (!t) return ''
-  if (!/^\d+(?:\.\d{1,2})?$/.test(t) || !Number.isFinite(Number(t))) return null
-  return Number(t).toLocaleString('fr-FR', {style:'currency',currency:'EUR'})
+  const d = devisePrix(t), chiffre = t.replace(/[^\d.,]/g, '')
+  if (!d) return null
+  if (/^0+(?:[.,]0*)?$/.test(chiffre)) return prix(0, false, d, 'fr')
+  const c = lirePrix(chiffre, d)
+  return c === null ? null : prix(c, false, d, 'fr')
 }
 
 /** Les trois univers de la boîte à envies (Elisa, 9 déc.). */

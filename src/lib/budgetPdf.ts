@@ -1,11 +1,15 @@
 // Le budget en PDF (Elisa, 26 déc.) : le total, ce qui va où, puis chaque dépense, au style des autres feuilles de Nidoo. Pour une
 // année, les mois côte à côte. Rien de « moi uniquement » (budgetExport.ts).
 import type { jsPDF as JsPDF } from 'jspdf'
-import { euro, euroSigne, parPoste, parts, posteDe, POSTES, type Depense, type Poste } from './budget'
+import { euro as enChiffres, euroSigne as enChiffresSigne, parPoste, parts, posteDe, POSTES, type Depense, type Poste } from './budget'
 import { deLaPeriode, moisDe, nomDuFichier, nomDuMois } from './budgetExport'
-import { chargerImage, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { devise, signe } from './devise'
+import { chargerImage, ecritDansLePdf, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import { moisEntiers, nomDePeriode, type Bornes } from './periode'
 
+/** Un signe que la police du PDF n'a pas (« ₺ », « ₹ ») : son code, « TRY », « INR ». */
+const lisible = (t: string) => (ecritDansLePdf(signe()) ? t : t.replace(signe(), ` ${devise()} `).replace(/\s+/g, '\u00a0').trim())
+const euro = (c: number, rond = false) => lisible(enChiffres(c, rond)), euroSigne = (c: number, rond = false) => lisible(enChiffresSigne(c, rond))
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', TRAIT = '#E4DDF4', VERT = '#2F7A55', PT = 0.3528
 const M = 15, L = 210 - 2 * M, BAS = 283
 

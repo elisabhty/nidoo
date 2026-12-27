@@ -3,6 +3,7 @@
 // « SUMME », « TOTALE COMPLESSIVO », « VALOR A PAGAR » deviennent « TOTAL », et tout le reste marche pareil. Le nom du magasin et des articles,
 // eux, restent comme ils sont écrits. La langue se reconnaît au papier, pas à l'appli : un ticket espagnol se lit aussi dans l'appli en français.
 // Une langue de plus : une table de plus, et ses mots dans SIGNES. (Pas de « regarder en arrière » : iPhone d'avant iOS 16.4.)
+import { DEVISES } from './devises'
 export type LangueTicket = 'fr' | 'en' | 'es' | 'pt' | 'it' | 'de'
 
 /** « mot français = ses mots à elle » ; en capitales, sans accent. Le plus long gagne. « + » : collé à un autre, comme l'allemand sait faire
@@ -499,16 +500,28 @@ const MOIS: Record<LangueTicket, string> = {
 }
 export const moisDe = (l: LangueTicket) => MOIS[l].split(' ')
 
-export type Devise = 'EUR' | 'GBP' | 'USD' | 'BRL' | 'CHF'
-export const SIGNES_MONNAIE: Record<Devise, string> = { EUR: '€', GBP: '£', USD: '$', BRL: 'R$', CHF: 'CHF' }
-/** Celle du pays où vit la maison, quand ce n'est pas l'euro. */
-export const MONNAIES: Record<string, Devise | undefined> = { GB: 'GBP', US: 'USD', BR: 'BRL', CH: 'CHF' }
-/** La monnaie écrite sur le papier ; null : rien ne la dit. */
-export function deviseDu(tout: string): Devise | null {
+/** Les signes en lettres ne comptent que collés à un nombre, et le « $ » de Mexico est un peso dans une maison à Mexico. */
+const EN_LETTRES: [string, RegExp][] = [['XOF', /\bF\s{0,3}\.?CFA\b|\bCFA\b|\bXOF\b/g], ['XPF', /\bXPF\b|\bF?\s?CFP\b/g], ['MAD', /\d ?(?:DHS?|MAD)\b|\bDIRHAMS?\b/g], ['DZD', /\d ?(?:DA|DZD)\b/g], ['TND', /\d ?(?:DT|TND)\b/g], ['CHF', /\bCHF\b|\bFR\.\s?\d/g],
+  ['MGA', /\d ?(?:AR|MGA|ARIARY)\b/g], ['HTG', /\bHTG\b|\bGOURDES?\b/g], ['PLN', /\d ?(?:ZL|PLN)\b|\bPLN\b/g], ['RON', /\bRON\b|\bLEI\b/g], ['TRY', /₺|\bTRY\b|\d ?TL\b/g], ['INR', /₹|\bINR\b|\bRS\.?\s?\d[\d,]*\.\d{2}\b/g], ['ILS', /₪|\bILS\b|\bNIS\b/g], ['VND', /₫|\bVND\b/g], ['RUB', /₽|\bRUB\b/g], ['JPY', /[¥円]|\bJPY\b/g], ['UAH', /₴|\bUAH\b/g]]
+const MEMES: Record<string, string> = { USD: '$', XOF: 'F CFA', JPY: '¥', PLN: 'zł' }
+/** La monnaie écrite sur le papier ; null : rien ne la dit (c'est donc celle de la maison). */
+export function deviseDu(tout: string, maison = 'EUR'): string | null {
   const n = (r: RegExp) => (tout.match(r) ?? []).length
-  const l: [Devise, number][] = [['EUR', n(/€|\bEUR(?:OS?)?\b/g)], ['GBP', n(/£|\bGBP\b/g)], ['BRL', n(/R\s?\$|\bBRL\b/g) + (/\bCNPJ\b/.test(tout) ? 1 : 0)], ['CHF', n(/\bCHF\b|\bFR\.\s?\d/g)], ['USD', n(/\$\s?\d|\bUSD\b/g) - n(/R\s?\$\s?\d/g)]]
   // (un « £ » se lit souvent « € » ou « E » ; l'inverse, jamais)
-  if (l[1][1] > 0) return 'GBP'
-  const m = l.reduce((a, b) => (b[1] > a[1] ? b : a))
-  return m[1] > 0 ? m[0] : null
+  if (n(/£|\bGBP\b/g) > 0) return maison === 'EGP' ? 'EGP' : 'GBP'
+  const l: [string, number][] = [['EUR', n(/€|\bEUR(?:OS?)?\b/g)], ['BRL', n(/R\s?\$|\bBRL\b|\bRS\s?\d[\d.]*,\d{2}\b/g) + (/\bCNPJ\b/.test(tout) ? 1 : 0)], ['USD', n(/\$\s?\d|\bUSD\b/g) - n(/R\s?\$\s?\d/g)], ...EN_LETTRES.map(([d, r]): [string, number] => [d, n(r)])]
+  const [d, combien] = l.reduce((a, b) => (b[1] > a[1] ? b : a))
+  if (!combien) return null
+  // (le même signe sert à plusieurs pays : « $ », « F CFA », « ¥ »)
+  return MEMES[d] && DEVISES[maison]?.s === MEMES[d] ? maison : d
+}
+/** Sans centimes (« TOTAL  12 500 »), ou avec trois chiffres après la virgule (« 12,350 » dinars) : les montants d'une ligne, écrits comme les
+ *  autres, « 12 500,00 » et « 12,35 ». Une date, une heure, un poids, un numéro n'en sont pas. */
+export function montantsEntiers(ligne: string, d: string): string {
+  const n = DEVISES[d]?.d ?? 2
+  if (n === 2 || /\d[.,]\d{2}(?!\d)/.test(ligne) || /\d{1,2}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{2,4}|\d{1,2}\s?[:hH]\s?\d{2}/.test(ligne)) return ligne
+  if (n === 3) return ligne.replace(/(\d{1,4})[.,]\s?(\d{2})\d(?!\d)(?!\s?(?:kg|g|l|ml)\b)/gi, '$1,$2')
+  const p = ligne.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+  if (/\bTEL|SIRET|\bN[°O]\b|TICKET|CAISS|FACTURE|\bBP\b|COMPTE|\bNIF\b|\bRCCM\b|CLIENT|\bRUE\b|AVENUE|TELEPHONE/.test(p)) return ligne
+  return ligne.replace(/(\d{1,2}\s?[x*×@]\s?)(\d{1,3}(?:[ .,]\d{3})+|\d{2,9})(?=\s|$)/gi, '$1$2,00').replace(/(^|\s)([-−]?\s?(?:\d{1,3}(?:[ .,']\d{3})+|\d{2,9}))(\s{0,3}(?:F\.?\s{0,3}CFA|FCFA|CFA|F\.? ?CFP|CFP|XOF|XAF|XPF|F|FC|FG|GNF|AR|MGA|JPY|VND|D|CLP|COP|ESC|FT|HUF|[¥円₫$]))?(\s{0,3}[A-E*])?\s*$/i, (_, a: string, m: string, s: string | undefined) => `${a}${m},00${s ?? ''}`)
 }

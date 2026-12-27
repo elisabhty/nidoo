@@ -407,7 +407,7 @@ function envie(texte: string, ctx: ContexteSiri, now: Date): ComprisSiri {
   if (prix) t = t.slice(0, prix.index)
   const titre = couper(majuscule(enleve(t, ARTICLE)), 100)
   if (!titre) return vide('quoi', 'Qu’est-ce qui te ferait plaisir ?', '🎁')
-  const p = prix ? formaterPrixEnvie(prix[1]) ?? '' : ''
+  const p = prix ? formaterPrixEnvie(`${prix[1]} €`) ?? '' : ''
   const ou = pour === ctx.moi ? (occasion === 'noel' ? 'ta liste de Noël' : occasion === 'anniversaire' ? 'ta liste d’anniversaire' : 'ta wishlist') : `la liste de ${enfant!.nom}`
   return rendre([{ genre: 'envie', titre, occasion, prix: p, pour }], '🎁', titre, [majuscule(ou), p].filter(Boolean).join(' · '), `C’est noté dans ${ou} : ${minuscule(titre)}${prix ? `, ${prix[1].replace('.', ',')} euros` : ''}.`, `C’est noté dans ${ou}.`)
 }

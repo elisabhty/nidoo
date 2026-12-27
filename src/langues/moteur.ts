@@ -5,6 +5,7 @@
 //
 // Une phrase se retrouve de trois façons : telle quelle (« Mes proches ») ; avec ce qui change (« {0} photos ajoutées ») ;
 // ou par morceaux (« demain · Dentiste »). Ce qu'une personne a écrit (un prénom, un message) n'est pas touché.
+import { MONTANT } from '../lib/devises'
 export type Langue = 'fr' | 'en' | 'es' | 'pt' | 'it' | 'de'
 export type Dico = Record<string, string>
 
@@ -100,7 +101,7 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
   const HEURE = /^\d{1,2}\s?h(?:\s?\d{2})?$/
   const uneHeure = (x: string) => HEURE.test(x) || /^\d{1,2}[:.]\d{2}(?:\s?(?:[ap]\.?\s?m\.?|uhr))?$|^\d{1,2}\s?(?:[ap]\.?\s?m\.?|uhr)$/i.test(x) || SEULE.test(x)
   /** « 9 h », « 1 h 20 », « 45 min » : une durée ou une heure, pas un mot. */
-  const duree = (x: string) => /^\d+(?:[.,]\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|°c|€|%)(?: ?\d{1,2}(?: ?min)?)?$/i.test(x)
+  const duree = (x: string) => /^\d+(?:[.,]\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|°c|€|%)(?: ?\d{1,2}(?: ?min)?)?$/i.test(x) || MONTANT.test(x)
   const sur = (t: string): boolean => { const x = normal(t.replace(PLACES, ' ')); return !x || !/[a-zA-ZÀ-ÿ]/.test(x) || propres().has(x) || dits().has(x) || duree(x) || mot(x) !== null || reste(x) !== x }
 
   // « Appeler le plombier » n'est pas « Appeler {0} », ni « Depuis le calendrier de ton école » « Depuis le {0} » : un trou
@@ -199,7 +200,7 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
 
   /** `net` : seulement si tout est connu (un morceau d'une liste), jamais une traduction à moitié. */
   function chercher(t: string, fond = 0, net = false): string | null {
-    if (/^\d[\d ]*,\d+(?: ?[€%])?$/.test(t)) { const d = reste(t); return d !== t ? d : null }   // « 1,5 » : « 1.5 » en anglais
+    if (/^\d[\d ]*,\d+(?: ?%)?$/.test(t) || MONTANT.test(t)) { const d = reste(t); return d !== t ? d : null }   // « 1,5 » : « 1.5 » en anglais
     if (!t || !/[a-zA-ZÀ-ÿ]/.test(t)) return null
     // « 0 vote » (singulier en français) : « 0 votes » ailleurs
     if (/(?:^|[^\d,.:]) ?0 [a-zà-ÿœ]{3,}/.test(t)) { const p = t.replace(/(^|[^\d,.:])0 ([a-zà-ÿœ]{3,})(?![a-zà-ÿœ])/g, (x, a: string, w: string) => (/[sx]$/.test(w) ? x : `${a}0 ${w}s`)); if (p !== t) { const r = chercher(p, fond + 1, true); if (r !== null) return r } }
@@ -257,7 +258,9 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
     if (c !== undefined) return c
     const n = normal(t)
     let r = t
-    if (n && /[a-zA-ZÀ-ÿ]{2}|^[àÀ]|^[A-Z]-\d|^\d[\d ]*,\d+(?: ?[€%])?$/.test(n) && !propres().has(n)) {
+    // (« 12 500 F CFA », « 84,20 € » : un montant, pas du français)
+    if (n && MONTANT.test(n)) { const x = reste(n); if (x !== n) r = x }
+    else if (n && /[a-zA-ZÀ-ÿ]{2}|^[àÀ]|^[A-Z]-\d|^\d[\d ]*,\d+(?: ?%)?$/.test(n) && !propres().has(n)) {
       const x = chercher(n)
       if (x === null) { if (!RE_PLACE.test(n) && !dits().has(n)) manques.set(n, (manques.get(n) ?? 0) + 1) }
       else r = /^\s*/.exec(t)![0] + x + /\s*$/.exec(t)![0]

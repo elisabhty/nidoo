@@ -25,6 +25,10 @@ test('prix, URL et suggestions de cadeau', async () => {
   assert.equal(formaterPrixEnvie('35.50').replace(/\s/g,''),'35,50€')
   assert.equal(formaterPrixEnvie(''), '')
   assert.equal(formaterPrixEnvie('-1'),null)
+  // un lien d'une boutique anglaise, américaine
+  assert.equal(formaterPrixEnvie('34,90 £GB').replace(/\s/g,''),'34,90£')
+  assert.equal(formaterPrixEnvie('34,90 $US').replace(/\s/g,''),'34,90$')
+  assert.equal(formaterPrixEnvie('20-30 €'),null)
   assert.equal(cleLienEnvie('https://www.example.com/a?utm_source=x'),cleLienEnvie('https://example.com/a'))
   assert.equal(titreDepuisLienEnvie('https://www.newbalance.fr/fr/pd/530/MR530SG'),'New Balance 530')
 })
@@ -57,10 +61,10 @@ test('offrir un cadeau à plusieurs : la même règle que la base (Elisa, 15 dé
   assert.equal(nomsEnsemble(['Toi']), 'Toi')
   assert.equal(nomsEnsemble(['Toi', 'Papa', 'Léa']), 'Toi, Papa et Léa')
   assert.equal(nomsEnsemble(['Toi', 'Papa', 'Léa', 'Jo']), 'Toi, Papa et 2 autres')
-  assert.equal(partDeChacun('120 €', 3), 40)
-  assert.equal(partDeChacun('1 299,90\u00A0€', 4), 325)
-  assert.equal(partDeChacun('100', 3), 34)
-  for (const [prix, n] of [['120 €', 1], ['', 3], ['20-30 €', 2], ['$120', 2], ['cher', 2]]) assert.equal(partDeChacun(prix, n), null, prix)
+  assert.equal(partDeChacun('120 €', 3), '40\u00a0€')
+  assert.equal(partDeChacun('1 299,90\u00A0€', 4), '325\u00a0€')
+  assert.equal(partDeChacun('100', 3), '34\u00a0€')
+  for (const [prix, n] of [['120 €', 1], ['', 3], ['20-30 €', 2], ['cher', 2]]) assert.equal(partDeChacun(prix, n), null, prix)
 })
 
 test('un cadeau modifié change de liste, ou de personne, sans jamais se perdre ni se doubler (Elisa, 16 déc.)', async () => {

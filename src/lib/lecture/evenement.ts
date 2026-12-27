@@ -4,7 +4,7 @@ import './ancien'
 import type { EvenementLu } from '../lienImport'
 import { evenementAgenda } from '../agendaLu'
 import { dArgent } from '../facture'
-import { euro } from '../budget'
+import { devise, prix } from '../devise'
 import { lireTicket } from '../ticket'
 import { enNom, lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 
@@ -273,7 +273,7 @@ export function lireEvenement(source: readonly Morceau[] | string, maintenant = 
     const lu = lireTicket(source.length && typeof source !== 'string' ? source : l.map((x) => x.t), auj)
     const payer = argent === 'facture' && lu.papier === 'facture' && lues.map((x) => ({ x, avant: p.slice(Math.max(0, x.de - 46), x.de).replace(/\n/g, ' ') })).find(({ x, avant }) => x.jour >= auj && (Date.parse(x.jour) - Date.parse(auj)) / 864e5 < 120 && !/(prochain|controle|garantie|valable)/.test(avant) && /(avant le|echeance|prelev|au plus tard|limite|exigible)[^.;]{0,30}$/.test(avant))
     if (!payer || !lu.ou) return { genre: 'rien', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: '', site: '', argent }
-    return { genre: 'evenement', titre: court(`${/prelev/.test(payer.avant) ? 'Prélèvement' : 'Facture'} ${lu.ou}`), date: payer.x.jour, heure: '', date_fin: '', heure_fin: '', lieu: '', note: lu.total && lu.total > 0 ? euro(lu.total) : '', image: null, lien: '', site: '', argent }
+    return { genre: 'evenement', titre: court(`${/prelev/.test(payer.avant) ? 'Prélèvement' : 'Facture'} ${lu.ou}`), date: payer.x.jour, heure: '', date_fin: '', heure_fin: '', lieu: '', note: lu.total && lu.total > 0 ? prix(lu.total, false, lu.devise ?? devise()) : '', image: null, lien: '', site: '', argent }
   }
   let fin = bon?.fin ?? ''
   // une arrivée et un départ : un séjour

@@ -4,7 +4,7 @@ import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/all
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -71,8 +71,9 @@ import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { Capacitor } from '@capacitor/core'
 import { LangueSheet, nomLangue, PaysSheet, revenirAuxReglages, revientAuxReglages } from '../components/langueSheet'
 import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
+import { MaMonnaie, MonnaieSheet } from '../components/monnaie'
 
-type Open = 'langue' | 'pays' | 'exporter' | null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
+type Open = 'langue' | 'pays' | 'monnaie' | 'exporter' | null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -437,7 +438,8 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         </GroupeReglages>
         <GroupeReglages titre="Langue et pays">
           <Row icon={<Globe size={17} strokeWidth={2.4} />} tint="#3B82C4" label="Langue" value={<span translate="no">{nomLangue()}</span>} onClick={() => setSheet('langue')} />
-          <Row icon={<Flag size={16} strokeWidth={2.4} />} tint="#4F9A73" label="Pays" value={pays.nom} onClick={() => setSheet('pays')} last />
+          <Row icon={<Flag size={16} strokeWidth={2.4} />} tint="#4F9A73" label="Pays" value={pays.nom} onClick={() => setSheet('pays')} last={!admin} />
+          {admin && <Row icon={<Coins size={17} strokeWidth={2.4} />} tint="#C98A1B" label="Monnaie" value={<MaMonnaie />} onClick={() => setSheet('monnaie')} last />}
         </GroupeReglages>
         <GroupeReglages titre="Urgences et données">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
@@ -540,6 +542,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
       {sheet === 'langue' && <LangueSheet onClose={() => setSheet(null)} change={revenirAuxReglages} />}
       {sheet === 'pays' && <PaysSheet pays={pays} onChoisir={(p) => (garderPays(p), setPays(p))} onClose={() => setSheet(null)} />}
+      {sheet === 'monnaie' && <MonnaieSheet onClose={() => setSheet(null)} />}
       {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'maison' && <MaisonSheet onClose={() => setSheet(null)} onSaved={(nouveauStyle) => {

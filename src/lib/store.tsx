@@ -12,6 +12,7 @@ import { errorText } from './util'
 import { persoDe } from './perso'
 import { suivreSynchro } from './synchro'
 import { partagerAuWidgetUrgences } from './urgencesWidget'
+import { deviseDuTelephone, mettreDevise } from './devise'
 
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
 export const EN_LIGNE = !!(SUPABASE_URL && SUPABASE_KEY)
@@ -98,6 +99,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const poser = useCallback((next: FamilyState | null) => {
     if (pareil(etat.current, next)) return
     etat.current = next
+    // (tous les montants de l'appli s'écrivent dans la monnaie de la maison ouverte)
+    mettreDevise(next ? next.family.devise ?? deviseDuTelephone(next.me?.telephone) : null)
     setState(next)
   }, [])
 
@@ -219,6 +222,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           changements.current++
           enCours.current++
           etat.current = vite
+          mettreDevise(vite.family.devise ?? deviseDuTelephone(vite.me?.telephone))
           setState(vite)
         }
         try {
@@ -320,6 +324,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('online', onLigne)
     }
   }, [familyId, reload])
+
+  // La monnaie de la maison (Elisa, 27 déc. : « en fonction du pays détecté ») : le premier responsable qui ouvre l'appli donne celle de son
+  // pays ; ensuite, elle ne change que dans les réglages. (Une base qui ne la connaît pas encore ne dit rien : `undefined`.)
+  const sansDevise = state && state.family.devise === null && state.me.role === 'responsable' ? state.family.id : null, numero = state?.me.telephone
+  useEffect(() => {
+    if (sansDevise) void backend.reglerDevise(sansDevise, deviseDuTelephone(numero), true).then(() => reload()).catch(() => undefined)
+  }, [sansDevise])
 
   // En attendant qu'un responsable accepte : on regarde régulièrement si la porte s'est ouverte.
   const waiting = requests.some((r) => r.status === 'attente')

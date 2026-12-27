@@ -3,11 +3,11 @@
 // deviné : sans une ligne qui le dit, il reste à écrire ; et s'il n'est confirmé par rien d'autre, on demande de le vérifier.
 import type { ArticleTicket, Poste } from './budget'
 import { bouts, cleDe, enClair, papierDe, plat, pourQuoi, quiEnvoie, SUITE, type Bout, type Cle, type Papier } from './facture'
-import { deviseDu, enMotsDeCaisse, moisDe, type Devise, type LangueTicket } from './ticketLangues'
+import { deviseDu, enMotsDeCaisse, moisDe, montantsEntiers, type LangueTicket } from './ticketLangues'
 
 /** Un morceau de texte : `x`, `y` (son milieu), `h` sa hauteur, en points ; `a` : sa pente (une photo prise de travers). */
 export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number; /** le vrai texte d'un PDF : pas un chiffre à confondre */ vrai?: boolean }
-export type TicketLu = { ou: string; jour: string | null; total: number | null; /** confirmé par une deuxième ligne, ou par la somme */ sur: boolean; poste: Poste; articles: ArticleTicket[]; /** un avoir a un total négatif : il se retire du budget */ papier: Papier; /** la monnaie écrite dessus ; null : rien ne la dit */ devise: Devise | null }
+export type TicketLu = { ou: string; jour: string | null; total: number | null; /** confirmé par une deuxième ligne, ou par la somme */ sur: boolean; poste: Poste; articles: ArticleTicket[]; /** un avoir a un total négatif : il se retire du budget */ papier: Papier; /** la monnaie écrite dessus ; null : rien ne la dit */ devise: string | null }
 
 const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0
 
@@ -260,10 +260,12 @@ function presque(a: number, b: number): boolean {
 }
 /** « 36,87 » peut être 36,07 : tout ce qu'un montant peut vouloir dire si ses zéros se lisent comme des 8. */
 const possibles8 = (n: number) => [...String(n)].reduce<string[]>((l, c, i) => l.flatMap((d) => (c === '8' && i ? [`${d}8`, `${d}0`] : [d + c])), ['']).map(Number)
-export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string, appli: LangueTicket = 'fr'): TicketLu {
+export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string, appli: LangueTicket = 'fr', maison = 'EUR'): TicketLu {
   const lignes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]).map(enClair) : enLignes(morceaux as readonly Morceau[]).map(enClair)
   // (le taux de TVA, au milieu des colonnes, n'aide pas à compter)
-  const cle = cleDe(lignes, appli), genre = papierDe(lignes, cle), ecrit = lignes.map(plat).join('\n'), devise = deviseDu(ecrit)
+  const cle = cleDe(lignes, appli), genre = papierDe(lignes, cle), ecrit = lignes.map(plat).join('\n'), devise = deviseDu(ecrit, maison)
+  // (« TOTAL  12 500 » : le franc CFA, le yen n'ont pas de centimes)
+  lignes.forEach((l, i) => { lignes[i] = montantsEntiers(l, devise ?? maison) })
   if (genre !== 'ticket') lignes.forEach((l, i) => { lignes[i] = l.replace(/(\s{2,})\d{1,2}(?:[.,]\d{1,2})?\s?%(?=\s{2,}\S)/, '') })
   const L = lignes.map(cle), facture = genre !== 'ticket', vrai = typeof morceaux[0] !== 'string' && (morceaux as readonly Morceau[]).every((m) => m.vrai)
   // (« Reste a  payer » : deux mots un peu loin l'un de l'autre restent une phrase)

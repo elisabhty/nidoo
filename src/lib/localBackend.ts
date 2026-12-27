@@ -328,6 +328,7 @@ function migrate(f: Raw, userId: string) {
   for (const m of f.members) m.role ??= m.user_id === f.family.created_by ? 'responsable' : 'membre'
   if (f.members.length && !f.members.some((m) => m.role === 'responsable')) f.members[0].role = 'responsable'
   f.family.invite_expires_at ??= inWeek()
+  f.family.devise ??= null
   f.cares ??= []
   f.family.food ??= 0
   f.houseSince ??= {}
@@ -759,7 +760,7 @@ export function createLocalBackend(): Backend {
     // rejointe : la famille était là bien avant moi (la porte s'ouvre alors sur « Bienvenue chez toi »)
     if (joined) for (const m of [mamie, papa, lea, noe, lou]) m.joined_at = iso(60 * 24 * 40)
     db.families[fid] = {
-      family: { id: fid, name, house_type: houseType, invite_code: 'DEMO42', plan: 'free', stars: 14, created_by: joined ? papa.user_id! : db.userId, invite_expires_at: inWeek(), food: 0 },
+      family: { id: fid, name, house_type: houseType, invite_code: 'DEMO42', plan: 'free', stars: 14, created_by: joined ? papa.user_id! : db.userId, invite_expires_at: inWeek(), food: 0, devise: null },
       members: [moi, mamie, papa, lea, noe, lou],
       enfantsDemo: true,
       games: [],
@@ -1961,6 +1962,13 @@ export function createLocalBackend(): Backend {
       return null
     },
     async garderNaissance() {},
+    async reglerDevise(fid, devise, detectee) {
+      const f = fam(fid)
+      if (!/^[A-Z]{3}$/.test(devise)) throw new Error('Monnaie inconnue')
+      if (f.members.find((m) => m.id === myId(f))?.role !== 'responsable') { if (detectee) return; throw new Error('Non autorisé') }
+      if (!detectee || !f.family.devise) f.family = { ...f.family, devise }
+      save()
+    },
     async updateFamily(familyId, patch) {
       if (patch.house_photo_ids && patch.house_photo_ids.length > 6) throw new Error('La maison peut afficher 6 photos maximum.')
       const family = fam(familyId).family

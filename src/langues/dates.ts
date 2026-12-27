@@ -2,6 +2,7 @@
 // janvier 2027 ») ; ici, on les relit et on les récrit comme on les dit dans la langue choisie, dans l'ordre qui est le
 // sien (« Monday, March 3 » à New York, « lunes, 3 de marzo » à Madrid). Seuls les chiffres (« 03/12 », « 14:30 »,
 // « 1 234,5 ») partent directement avec la langue.
+import { MONTANT, SIGNES } from '../lib/devises'
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
@@ -51,13 +52,19 @@ export function autreJour(ecart: number): string | null {
   return ` ${ecart < 0 ? avant : apres}`
 }
 
+/** La langue où l'on écrit en ce moment, « fr » d'office. (Sans src/langues/parole.ts : Siri s'en sert aussi, sans la page.) */
+export const langueDite = () => locale?.slice(0, 2) ?? 'fr'
 /** Dans un champ, « 12,40 » s'écrit « 12.40 » en anglais. */
 export const virgule = () => (locale?.startsWith('en') ? '.' : ',')
-/** « 12,40 € » se lit « €12.40 » en anglais ; ailleurs, comme en français. */
+const RE_PRIX = new RegExp(`^([−+≈-]?[\\s\\u00a0]?)(\\d[\\d\\s\\u00a0\\u202f]*)(?:,(\\d{1,3}))?[\\s\\u00a0\\u202f]?(${SIGNES})$`)
+/** « 12,40 € » se lit « €12.40 » en anglais, « 84,20 R$ » « R$ 84,20 » en portugais ; ailleurs, comme en français. */
 export function prixLocal(t: string): string {
-  if (!locale?.startsWith('en')) return t
-  const x = /^([−+-]?)(\d[\d\s\u00a0\u202f]*)(?:,(\d{1,2}))?[\s\u00a0\u202f]?€$/.exec(t.trim())
-  return x ? `${x[1]}€${x[2].trim().replace(/[\s\u00a0\u202f]/g, ',')}${x[3] ? `.${x[3]}` : ''}` : t
+  const x = locale && !/^(?:es|it|de)/.test(locale) ? RE_PRIX.exec(t.trim()) : null
+  if (!x) return t
+  const [, moins, n, v, s] = x
+  if (!locale!.startsWith('en')) return s === 'R$' ? `${moins}R$\u00a0${n.trim()}${v ? `,${v}` : ''}` : t
+  const chiffres = `${n.trim().replace(/[\s\u00a0\u202f]/g, ',')}${v ? `.${v}` : ''}`
+  return /[A-Za-zÀ-ž]$/.test(s) ? `${moins}${chiffres}\u00a0${s}` : `${moins}${s}${s.length > 1 ? '\u00a0' : ''}${chiffres}`
 }
 
 const rang = (long: string[], court: string[], x: string) => { const t = x.toLowerCase(); return Math.max(long.indexOf(t), court.indexOf(t)) }
@@ -158,6 +165,7 @@ export function datesDites(l: string | null): ((t: string, heure?: boolean) => s
     const mn = RE_MINUTES.exec(t)
     if (mn) return `${mn[1]} ${MN}`
     const q = RE_MESURE.exec(t)
+    if (MONTANT.test(t)) { const p = prixLocal(t); if (p !== t) return p }
     if (q && virgule) return `${q[1].replace(/ /g, ',')}.${q[2]}${q[3] ?? ''}`
     return t
   }, { devant, plage })

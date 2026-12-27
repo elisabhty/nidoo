@@ -51,7 +51,7 @@ export function Reservation({ reservations, prix, moi, ensemble, busy, agir }: {
   const ids = [...reservations].sort((a, b) => Number(b.member_id === moi) - Number(a.member_id === moi)).map((x) => x.member_id)
   const noms = ids.map((id) => (id === moi ? 'Toi' : membre(id)?.display_name ?? 'Un proche'))
   const part = partDeChacun(prix, ids.length)
-  const detail = ids.length === 1 ? (jeSuis ? 'Tes proches peuvent s’y joindre' : 'Cherche du monde pour l’offrir') : `À ${ids.length}${part ? ` · ≈\u00A0${part}\u00A0€ chacun` : ''}`
+  const detail = ids.length === 1 ? (jeSuis ? 'Tes proches peuvent s’y joindre' : 'Cherche du monde pour l’offrir') : `À ${ids.length}${part ? ` · ≈\u00A0${part} chacun` : ''}`
   return (
     <div className="anim-fondu flex min-h-11 w-full items-center gap-2.5 rounded-2xl bg-doux py-1.5 pl-2 pr-1.5">
       <span className="shrink-0" aria-hidden="true"><MemberStack ids={ids} size={28} max={3} /></span>

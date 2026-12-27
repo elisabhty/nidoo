@@ -1,7 +1,7 @@
 // Le budget de la maison (Elisa, 26 déc. : « tout le monde a son budget commun ») : un seul pot, vu par ceux qu'on choisit ;
 // une dépense « moi uniquement » n'est vue que de moi et n'entre dans aucun total. On note des dépenses, jamais des revenus,
 // et jamais « qui doit combien ». Les règles sont dans la base (20261226203000_budget.sql) : ici, les mêmes, pour la démo.
-import { prixLocal, virgule } from '../langues/dates'
+import { ecrireChamp, lirePrix, prix } from './devise'
 import type { Acces } from './accesTaches'
 import { lireArticle, lireQte } from './courses'
 
@@ -32,20 +32,12 @@ export type ReglageBudget = { /** le montant qu'on se donne pour le mois, en cen
 /** `budget` : null si je ne le vois pas (`ouvert`), ou si personne ne l'a encore ouvert. `depenses` : seulement ce que je peux voir. */
 export type EtatBudget = { ouvert: boolean; /** ceux qui voient le budget (on sait à qui on confie sa dépense, même sans voir le total) */ voient: string[]; budget: ReglageBudget | null; depenses: Depense[] }
 
-const milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f')
-/** « 84,20 € » ; `rond` : « 412 € », sans les centimes. */
-export function euro(c: number, rond = false): string {
-  const x = rond ? Math.round(c / 100) * 100 : Math.round(c)
-  return prixLocal(`${x < 0 ? '−' : ''}${milliers(Math.trunc(Math.abs(x) / 100))}${rond ? '' : `,${String(Math.abs(x) % 100).padStart(2, '0')}`}\u00a0€`)
-}
-/** « 84,2 », « 84.20 € », « 1 240 » : en centimes ; null si ce n'est pas un montant. */
-export function lireMontant(t: string): number | null {
-  const m = /^(\d{1,7})(?:[.,](\d{0,2}))?$/.exec(t.replace(/[\s\u00a0\u202f€]/g, ''))
-  const c = m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0')) : 0
-  return c > 0 && c <= 100_000_000 ? c : null
-}
+/** « 84,20 € », ou dans la monnaie de la maison (src/lib/devise.ts) ; `rond` : « 412 € », sans les centimes. */
+export const euro = (c: number, rond = false): string => prix(c, rond)
+/** « 84,2 », « 84.20 € », « 1 240 » : en centièmes ; null si ce n'est pas un montant. */
+export const lireMontant = (t: string): number | null => lirePrix(t)
 /** Dans le champ : « 84,20 », « 12 ». */
-export const ecrireMontant = (c: number) => (c % 100 ? `${Math.trunc(c / 100)}${virgule()}${String(c % 100).padStart(2, '0')}` : String(c / 100))
+export const ecrireMontant = (c: number) => ecrireChamp(c)
 
 /** « +25,00 € » : ce qui revient. */
 export const euroSigne = (c: number, rond = false) => (c < 0 ? `+${euro(-c, rond)}` : euro(c, rond))
@@ -109,7 +101,7 @@ export function rangerArticles(articles: readonly ArticleTicket[], poste: Poste,
 export type Trouvee = { d: Depense; /** ce qui a répondu, quand ce n'est pas le nom : l'article et son prix */ article?: ArticleTicket }
 /** Un magasin, un article, un montant, une catégorie, un prénom, un mois : tous les mots doivent y être. */
 export function chercher(q: string, l: readonly Depense[], prenom: (id: string) => string | undefined): Trouvee[] {
-  const voulus = plat(q).replace(/[€"«»]/g, ' ').split(/\s+/).filter(Boolean).map((m) => m.replace(/^(\d+)[.,](\d{1,2})$/, '$1,$2'))
+  const voulus = plat(q).replace(/(\d)[\s\u202f](?=\d{3}(?!\d))/g, '$1').replace(/[€£$₺₹₪¥₫₽₴"«»]|\b(?:f cfa|dh|kr)\b/g, ' ').split(/\s+/).filter(Boolean).map((m) => m.replace(/^(\d+)[.,](\d{1,2})$/, '$1,$2'))
   if (!voulus.length) return []
   return [...l].sort((a, b) => b.jour.localeCompare(a.jour)).flatMap((d) => {
     const mois = new Date(`${d.jour}T12:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), abs = Math.abs(d.total)

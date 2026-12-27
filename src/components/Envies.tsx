@@ -6,6 +6,7 @@ import { Rangee } from './rangee'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
+import { signe } from '../lib/devise'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
 import { animationsCalmes, coupDeCoeur, petille } from '../lib/fete'
@@ -620,7 +621,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
             <Avatar m={pour} size={36} />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 wrap-break-word text-sous font-semibold leading-snug">{w.title}</span>
-              <span className="line-clamp-2 text-note text-brume">Pour {pour.display_name} · {labelOccasion(w.occasion)}{aPlusieurs && n > 1 ? ` · à ${n}${partDeChacun(w.price, n) ? ` · ≈\u00A0${partDeChacun(w.price, n)}\u00A0€ chacun` : ''}` : `${w.price && ` · ${w.price}`}${aPlusieurs ? ' · à plusieurs' : ''}`}</span>
+              <span className="line-clamp-2 text-note text-brume">Pour {pour.display_name} · {labelOccasion(w.occasion)}{aPlusieurs && n > 1 ? ` · à ${n}${partDeChacun(w.price, n) ? ` · ≈\u00A0${partDeChacun(w.price, n)} chacun` : ''}` : `${w.price && ` · ${w.price}`}${aPlusieurs ? ' · à plusieurs' : ''}`}</span>
             </span>
           </button>
           {lienEnvie(w.link) && <a href={lienEnvie(w.link)} target="_blank" rel="noopener noreferrer" aria-label={`Ouvrir le lien de ${w.title}`} className="presse grid size-11 shrink-0 place-items-center rounded-full text-teinte"><ExternalLink size={18} strokeWidth={2.3} aria-hidden="true"/></a>}
@@ -1278,7 +1279,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
               onBlur={() => { setPrixTouche(true); const val = formaterPrixEnvie(price); if (val !== null) setPrice(val) }} maxLength={40} placeholder="Prix indicatif"
               aria-invalid={prixInvalide} aria-describedby={prixInvalide ? formId + '-prix' : undefined}
               className={`min-h-12 min-w-0 flex-1 rounded-xl bg-transparent text-corps text-encre tabular-nums outline-hidden placeholder:text-pale ${(lecture || rechercheCode) && !price.trim() ? 'champ-cherche' : remplis.includes('le prix') ? 'champ-rempli champ-rempli-2' : ''}`} />
-            {!price.includes('€') && <span className="text-corps font-semibold" aria-hidden="true">€</span>}
+            {!/[^\d\s.,]/.test(price) && <span className="text-corps font-semibold" aria-hidden="true">{signe()}</span>}
           </label>
           {/* le coup de cœur : un cœur à toucher, aligné sous la photo (le même que sur les cartes de la liste) */}
           <button type="button" role="switch" aria-checked={favorite} aria-label="Coup de cœur" disabled={busy}
@@ -1288,7 +1289,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           </button>
         </div>
         {favorite && <p className="pret-arrive mt-1.5 ml-auto w-fit text-note font-semibold text-[#B04B73]"><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
-        {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Indique un prix comme 35,90 € ou laisse ce champ vide.</p>}
+        {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Écris un prix en chiffres, ou laisse ce champ vide.</p>}
       </div>
 
       {/* la source : le lien qu'on a donné, en carte (on l'ouvre, on le retire) ; puis ce que la lecture a trouvé */}

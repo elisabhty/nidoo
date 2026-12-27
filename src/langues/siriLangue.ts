@@ -64,7 +64,7 @@ function phrases(t: string, l: Autre, o: Outils): string {
   const maj = (fr: string, x: string) => (/^[«“„¿¡\s]*[A-ZÀ-Ý]/.test(fr) ? x.replace(/(^|[.!?…]["”»“]? )([«“„¿¡]*)(\p{Ll})/gu, (_, a: string, b: string, c: string) => `${a}${b}${c.toUpperCase()}`) : x)
   // (phrase par phrase : « C'est noté : … » n'avale pas « Je te préviens à ce moment-là. »)
   // (« Demain soir, c'est 2. » : combien à table, pas une liste)
-  return parPhrases(t).map((x) => lie(maj(x, o.t.tr(x.replace(/^(.+), c’est (\d+)\.$/, '$1 : $2 à table.'))))).join(' ').replace(/ ;/g, ';').replace(/(\d+)[.,](\d{2})[\s\u00a0]€/g, (_, a: string, b: string) => prixLocal(`${a},${b} €`))
+  return parPhrases(t).map((x) => lie(maj(x, o.t.tr(x.replace(/^(.+), c’est (\d+)\.$/, '$1 : $2 à table.'))))).join(' ').replace(/ ;/g, ';').replace(/(\d+)[.,](\d{2})[\s\u00a0]€/g, (_, a: string, b: string) => prixLocal(`${a},${b}\u00a0€`))
 }
 const regle = (d: { langue?: string; locale?: string }): [Autre, string] | null => {
   const l = (d.langue ?? 'fr') as Autre

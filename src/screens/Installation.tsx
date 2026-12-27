@@ -42,6 +42,7 @@ import {
 import { AGE_SCALE, encodeLook, lookOf, randomLook } from '../lib/look'
 import { reponseNotifications } from '../lib/notifications'
 import { jourMois, monAnniversaire } from '../lib/naissance'
+import { deviseDetectee } from '../lib/devise'
 import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
 import { PERSOS, persoOf } from '../lib/persos'
 import { siriPossible, vuIdeeSiri } from '../lib/siri'
@@ -333,7 +334,12 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
 
   // où je suis
   const [pays, setPays] = useState<Pays>(() => paysConfirme() ?? paysDuTelephone())
-  const confirmerPays = (x: Pays) => (setPays(x), garderPays(x))
+  // (et la monnaie de la maison qu'on vient de créer)
+  const confirmerPays = (x: Pays) => {
+    setPays(x)
+    garderPays(x)
+    if (d.role === 'cree' && moi.role === 'responsable' && state.family.devise !== deviseDetectee()) void api.reglerDevise(state.family.id, deviseDetectee()).then(() => reload(), () => undefined)
+  }
   // « La maison s'éveille » est passée : ce qui suit reste dans le même ciel, sans fondu
   const [eveillee, setEveillee] = useState(false)
   const [siriOk, setSiriOk] = useState(false)

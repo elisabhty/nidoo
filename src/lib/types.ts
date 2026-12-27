@@ -48,6 +48,8 @@ export type Family = {
   plan: 'free' | 'plus'
   stars: number
   created_by: string
+  /** Sa monnaie (« EUR », « GBP »), la même pour tous ; null : pas encore donnée ; absente : une base qui ne la connaît pas. */
+  devise?: string | null
   /** Le code d'invitation ne marche plus après cette date. */
   invite_expires_at: string
   /** Repas de croquettes en stock, pour le chat et les oiseaux. */
@@ -674,6 +676,8 @@ export interface Backend {
    *  appareils). Moi seul le lis : il n'est ni dans ma fiche ni dans l'agenda tant que je ne l'y mets pas. */
   naissanceGardee(): Promise<string | null>
   garderNaissance(mmjj: string | null): Promise<void>
+  /** La monnaie de la maison. `detectee` : celle du pays de ce téléphone, seulement si elle n'en a pas encore. Un responsable seulement. */
+  reglerDevise(familyId: string, devise: string, detectee?: boolean): Promise<void>
   updateFamily(familyId: string, patch: Partial<Pick<Family, 'name' | 'house_type' | 'house_photo_ids'>>): Promise<void>
   leave(memberId: string): Promise<void>
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */
