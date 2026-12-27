@@ -572,7 +572,8 @@ export function Etage({ ouvert, deborde = 0, children }: { ouvert: boolean; debo
 export function Sheet(props: ProprietesFeuille) {
   // dans une autre feuille, on se pose dans son cadre ; sinon on regarde d'abord où on serait posée (avant d'afficher
   // quoi que ce soit : rien ne bouge à l'écran)
-  const dansUneFeuille = !!useContext(CadreDesFeuilles)
+  const cadreParent = useContext(CadreDesFeuilles)
+  const dansUneFeuille = !!cadreParent
   const ongletParent = useContext(OngletDesFeuilles)
   const ancre = useRef<HTMLSpanElement>(null)
   const [hors, setHors] = useState<HTMLElement | null | undefined>(dansUneFeuille ? null : undefined)
@@ -586,7 +587,11 @@ export function Sheet(props: ProprietesFeuille) {
     const ecran = ancre.current?.closest('.nidoo-panes')?.closest<HTMLElement>('.app-frame')
     setHors(ecran ?? cadreHorsDefilement<HTMLElement>(ancre.current, getComputedStyle, document.body))
   }, [hors])
-  if (hors === undefined) return <span ref={ancre} hidden />
+  // ouverte en même temps que celle du dessous : on attend que celle-là soit posée. Sans son cadre, on s'ouvrait dedans, au
+  // milieu de ce qu'elle fait défiler : deux titres, deux croix, et notre bouton sous le sien (Elisa, 27 déc.)
+  const [prete, setPrete] = useState(() => !cadreParent || !!cadreParent())
+  useLayoutEffect(() => { if (!prete) setPrete(true) }, [prete])
+  if (hors === undefined || !prete) return <span ref={ancre} hidden />
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 

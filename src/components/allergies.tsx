@@ -1,7 +1,7 @@
 // « En cas d'urgence » (Elisa, 25 déc. : « une présentation plus rassurante et plus lisible pour les informations de santé ») :
 // ses allergies, ce qu'il faut savoir, qui prévenir.
 // Une carte à part sur la fiche d'une personne, une feuille pour la remplir, et la même chose dans les préférences de la
-// maison : on y voit qui a quoi, et on ouvre la même fiche. Rien n'est coché d'avance, ni la gravité, ni l'accord.
+// maison : on y voit qui a quoi, et on y change ses allergies. Rien n'est coché d'avance, ni la gravité, ni l'accord.
 import { Check, ChevronDown, ChevronRight, EyeOff, Heart, LifeBuoy, NotebookPen, Pencil, Phone, Plus, ShieldAlert, ShieldCheck, Star } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import type { Acces, AccesTache } from '../lib/accesTaches'
@@ -143,24 +143,25 @@ export const Titre = ({ icone, id, aide, question, children }: { icone: ReactNod
 )
 
 /** Choisir les allergies et leur gravité : toute la liste, seulement quand on en ajoute ou qu'on en modifie une. */
-function ChoixAllergies({ nom, statut, liste: depart, onFini, onClose }: { nom: string; statut: StatutAllergies; liste: AllergieNotee[]; onFini: (statut: StatutAllergies, liste: AllergieNotee[]) => void; onClose: () => void }) {
-  const [aucune, setAucune] = useState(statut === 'aucune')
-  const [liste, setListe] = useState(depart)
+type Saisie = { statut: StatutAllergies; liste: AllergieNotee[] }
+function ListeAChoisir({ saisie, onChange }: { saisie: Saisie; onChange: (s: Saisie) => void }) {
+  const { liste } = saisie
+  const aucune = saisie.statut === 'aucune'
+  const setListe = (l: AllergieNotee[]) => onChange({ statut: l.length ? 'liste' : 'inconnu', liste: l })
   const [autre, setAutre] = useState<string | null>(null)
   const champ = useRef<HTMLInputElement>(null)
   const a = (k: CleAllergie) => liste.some((x) => x.k === k)
-  const basculer = (k: CleAllergie) => (setAucune(false), setListe((l) => (l.some((y) => y.k === k) ? l.filter((y) => y.k !== k) : [...l, { k, gravite: null }])))
+  const basculer = (k: CleAllergie) => setListe(a(k) ? liste.filter((y) => y.k !== k) : [...liste, { k, gravite: null }])
   const ajouterAutre = () => {
     const mot = (autre ?? '').trim().slice(0, 30)
     setAutre(null)
     if (!mot || liste.some((x) => cle(nomAllergie(x.k)) === cle(mot))) return
     // « arachides » écrit à la main : c'est la pastille de la liste
     const k: CleAllergie = ALLERGENES.find((x) => cle(x.label) === cle(mot))?.key ?? `libre:${mot}`
-    setAucune(false)
-    setListe((l) => [...l, { k, gravite: null }])
+    setListe([...liste, { k, gravite: null }])
   }
   return (
-    <Sheet title={`Les allergies ${elideDe(nom)}`} onClose={onClose} tall footer={<Btn onClick={() => (tap(), onFini(liste.length ? 'liste' : aucune ? 'aucune' : 'inconnu', liste))}>Valider</Btn>}>
+    <>
       <div className="flex flex-wrap gap-2 pt-1" role="group" aria-label="Allergies">
         {ALLERGENES.map((x) => <Pastille key={x.key} on={a(x.key)} onClick={() => basculer(x.key)}>{x.label}</Pastille>)}
         {liste.filter((x) => estLibre(x.k)).map((x) => <Pastille key={x.k} on onClick={() => basculer(x.k)}><span className="truncate">{nomAllergie(x.k)}</span></Pastille>)}
@@ -172,7 +173,7 @@ function ChoixAllergies({ nom, statut, liste: depart, onFini, onClose }: { nom: 
         )}
       </div>
       <Etage ouvert={!liste.length}>
-        <div className="mt-3 border-t border-trait pb-1 pt-3"><Pastille on={aucune} onClick={() => setAucune((v) => !v)}>Aucune allergie connue</Pastille></div>
+        <div className="mt-3 border-t border-trait pb-1 pt-3"><Pastille on={aucune} onClick={() => onChange({ statut: aucune ? 'inconnu' : 'aucune', liste: [] })}>Aucune allergie connue</Pastille></div>
       </Etage>
       <Etage ouvert={liste.length > 0}>
         <h3 className="mb-2 mt-6 px-1 font-rond text-titre3">Légère ou sévère ?</h3>
@@ -183,7 +184,7 @@ function ChoixAllergies({ nom, statut, liste: depart, onFini, onClose }: { nom: 
                 <span className="min-w-0 flex-1 basis-[84px] text-sous font-bold leading-snug wrap-anywhere">{nomAllergie(x.k)}</span>
                 <span className="flex shrink-0 rounded-full bg-neutre p-[3px]" role="radiogroup" aria-label={`Gravité, ${nomAllergie(x.k)}`}>
                   {([null, 'legere', 'severe'] as const).map((g) => (
-                    <button key={g ?? 'non'} type="button" role="radio" aria-checked={x.gravite === g} onClick={() => (select(), setListe((l) => l.map((z) => (z.k === x.k ? { ...z, gravite: g } : z))))}
+                    <button key={g ?? 'non'} type="button" role="radio" aria-checked={x.gravite === g} onClick={() => (select(), setListe(liste.map((z) => (z.k === x.k ? { ...z, gravite: g } : z))))}
                       className={`cible min-h-[38px] whitespace-nowrap rounded-full px-2 text-[13px] transition-colors duration-200 ${x.gravite === g ? `bg-white font-bold shadow-[0_2px_6px_rgba(29,26,43,0.1)] ${TON[g ?? 'non'].texte}` : 'font-medium text-encre/60'}`}>
                       {g ? GRAVITES[g] : 'Non précisée'}
                     </button>
@@ -194,9 +195,85 @@ function ChoixAllergies({ nom, statut, liste: depart, onFini, onClose }: { nom: 
           ))}
         </div>
       </Etage>
+    </>
+  )
+}
+function ChoixAllergies({ nom, statut, liste, onFini, onClose }: Saisie & { nom: string; onFini: (statut: StatutAllergies, liste: AllergieNotee[]) => void; onClose: () => void }) {
+  const [saisie, setSaisie] = useState<Saisie>({ statut, liste })
+  return (
+    <Sheet title={`Les allergies ${elideDe(nom)}`} onClose={onClose} tall footer={<Btn onClick={() => (tap(), onFini(saisie.statut, saisie.liste))}>Valider</Btn>}>
+      <ListeAChoisir saisie={saisie} onChange={setSaisie} />
     </Sheet>
   )
 }
+
+/** Depuis les préférences des repas : on vient pour les allergies, on ne voit qu'elles, et on enregistre là (Elisa, 27 déc. :
+ *  « En cas d'urgence » et « Les allergies de… » l'une dans l'autre, deux titres, deux croix, et rien à enregistrer). La
+ *  première fois, on dit aussi qui peut les voir ; ensuite, le choix d'avant reste. Le reste de sa fiche n'est pas touché. */
+function AllergiesDeSheet({ membre, onClose }: { membre: Member; onClose: () => void }) {
+  const { state, api } = useHome()
+  const { fiches, garderFiche } = useCuisine(api, state.family.id)
+  const [avant] = useState(() => fiches.find((x) => x.membre === membre.id && !x.masquee) ?? null)
+  const [saisie, setSaisie] = useState<Saisie>({ statut: avant?.statut ?? 'inconnu', liste: avant?.liste ?? [] })
+  const [acces, setAcces] = useState<Acces | null>(avant?.acces ?? null)
+  const [accord, setAccord] = useState(!!avant)
+  const [etape, setEtape] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
+  const [souci, setSouci] = useState<string | null>(null)
+  const qui = useRef<HTMLElement>(null)
+  const soi = membre.id === state.me.id
+  const repondu = saisie.statut !== 'inconnu'
+  const reste = { consigne: avant?.consigne ?? '', prevenir: avant?.prevenir ?? [] }
+  // (toutes retirées d'une fiche qui dit autre chose : on peut le garder)
+  const rempli = repondu || reste.prevenir.length > 0 || !!reste.consigne.trim()
+  const enregistrer = async () => {
+    if (etape !== 'non' || !acces) return
+    setSouci(null)
+    setEtape('envoi')
+    try {
+      await garderFiche(membre.id, { ...saisie, ...reste, acces })
+      success()
+      setEtape('fait')
+      window.setTimeout(() => setEtape('ferme'), 800)
+      window.setTimeout(onClose, 1150)
+    } catch (e) {
+      warn()
+      setEtape('non')
+      setSouci(errorText(e))
+    }
+  }
+  return (
+    <Sheet title={`Les allergies ${elideDe(membre.display_name)}`} onClose={onClose} ferme={etape === 'ferme'} tall footer={
+      <>
+        {souci && <p role="alert" className="mb-2 px-1 text-center text-note font-semibold text-peche-fonce">{souci}</p>}
+        <Btn disabled={etape === 'envoi'} onManque={() => rempli && qui.current?.scrollIntoView({ behavior: animationsCalmes() ? 'auto' : 'smooth', block: 'center' })}
+          manque={etape !== 'non' ? null : !rempli ? 'une information' : !acces ? 'le choix de qui peut les voir' : !accord ? 'ton accord' : null} onClick={() => void enregistrer()}>
+          {etape === 'fait' || etape === 'ferme' ? <><Check size={20} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Enregistré</> : 'Enregistrer'}
+        </Btn>
+      </>
+    }>
+      <ListeAChoisir saisie={saisie} onChange={setSaisie} />
+      {!avant && (
+        <Etage ouvert={repondu}>
+          <section ref={qui} className="pb-1 pt-6">
+            <Titre icone={<ShieldCheck strokeWidth={2.3} />} aide={soi ? 'Elles seront aussi sur ta fiche « En cas d’urgence ».' : 'Elles seront aussi sur sa fiche « En cas d’urgence ».'}>Qui peut les voir ?</Titre>
+            <ChoixAcces allergies grand surFond acces={acces ?? { visibilite: '' as AccesTache, visible_par: [] }} onChange={(x) => (setAcces(x), setAccord(false))} members={state.members} moi={state.me.id} pour={null} />
+            <Etage ouvert={!!acces && acces.visibilite !== 'famille' && saisie.liste.length > 0}>
+              <p className="px-1 pt-2 text-note leading-snug text-[#8A5A08]">{soi ? 'Les autres ne seront pas prévenus de tes allergies dans les repas et les courses.' : 'Les autres ne seront pas prévenus de ses allergies dans les repas et les courses.'}</p>
+            </Etage>
+            <Accord on={accord} onClick={() => setAccord((v) => !v)} />
+          </section>
+        </Etage>
+      )}
+    </Sheet>
+  )
+}
+/** L'accord pour des informations de santé : jamais coché d'avance. */
+const Accord = ({ on, onClick }: { on: boolean; onClick: () => void }) => (
+  <button type="button" role="checkbox" aria-checked={on} onClick={() => (select(), onClick())} className="presse mt-4 flex w-full items-start gap-3 px-1 py-1 text-left">
+    <span className={`mt-px grid h-6 w-6 shrink-0 place-items-center rounded-[8px] ${on ? PUCE_CHOISIE : 'bg-carte shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.3)]'}`} aria-hidden="true">{on && <Check size={15} strokeWidth={3} className="anim-pop" />}</span>
+    <span className="min-w-0 flex-1 text-note leading-snug text-encre">J’autorise Nidoo à enregistrer ces informations de santé et à les partager selon mes choix.</span>
+  </button>
+)
 
 /** Quelqu'un qui n'est pas sur Nidoo (l'autre parent, une nounou, une voisine) : un prénom et un numéro. */
 function AutreContact({ depart, onFini, onRetirer, onClose }: { depart: { nom: string; numero: string } | null; onFini: (c: { nom: string; numero: string }) => void; onRetirer: () => void; onClose: () => void }) {
@@ -238,7 +315,7 @@ export function CarteSuggestion({ membre, s, onRien, onSouci }: { membre: string
   )
 }
 export type Suggestion = { id: string; de: string; texte: string; tete: ReactNode }
-export function UrgenceSheet({ membre, depuisAllergies = false, suggestion, onClose }: { membre: Member; /** ouverte depuis les préférences des repas : on vient pour ça */ depuisAllergies?: boolean; /** ce que propose quelqu'un à qui on l'a confiée : lu ici, à côté de la fiche, et jamais ajouté tout seul */ suggestion?: Suggestion; onClose: () => void }) {
+export function UrgenceSheet({ membre, suggestion, onClose }: { membre: Member; /** ce que propose quelqu'un à qui on l'a confiée : lu ici, à côté de la fiche, et jamais ajouté tout seul */ suggestion?: Suggestion; onClose: () => void }) {
   const { state, api } = useHome()
   const { fiches, garderFiche, effacerFiche } = useCuisine(api, state.family.id)
   const [avant] = useState(() => fiches.find((x) => x.membre === membre.id && !x.masquee) ?? null)
@@ -250,7 +327,7 @@ export function UrgenceSheet({ membre, depuisAllergies = false, suggestion, onCl
   // l'accord vaut pour ce partage-là : on le redemande quand on change qui voit la fiche
   const [accord, setAccord] = useState(!!avant)
   const [deplie, setDeplie] = useState(true)
-  const [choix, setChoix] = useState(depuisAllergies)
+  const [choix, setChoix] = useState(false)
   const [contact, setContact] = useState<{ c: { nom: string; numero: string } | null } | null>(null)
   const [etape, setEtape] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
   const [souci, setSouci] = useState<string | null>(null)
@@ -383,12 +460,9 @@ export function UrgenceSheet({ membre, depuisAllergies = false, suggestion, onCl
             ? <ChoixAcces allergies grand surFond acces={acces ?? { visibilite: '' as AccesTache, visible_par: [] }} onChange={(a) => (setAcces(a), setAccord(false))} members={state.members} moi={state.me.id} pour={null} />
             : <p className="px-1 text-sous text-brume">{acces?.visibilite === 'famille' ? 'Toute la maison la voit.' : 'Les personnes choisies la voient.'} {state.members.find((m) => m.id === avant?.par)?.display_name} l’a écrite et peut le changer.</p>}
           <Etage ouvert={!!acces && acces.visibilite !== 'famille' && n > 0}>
-            <p className="px-1 pt-2 text-note leading-snug text-[#8A5A08]">Les autres ne seront pas prévenus de ses allergies dans les repas et les courses.</p>
+            <p className="px-1 pt-2 text-note leading-snug text-[#8A5A08]">{soi ? 'Les autres ne seront pas prévenus de tes allergies dans les repas et les courses.' : 'Les autres ne seront pas prévenus de ses allergies dans les repas et les courses.'}</p>
           </Etage>
-          <button type="button" role="checkbox" aria-checked={accord} onClick={() => (select(), setAccord((v) => !v))} className="presse mt-4 flex w-full items-start gap-3 px-1 py-1 text-left">
-            <span className={`mt-px grid h-6 w-6 shrink-0 place-items-center rounded-[8px] ${accord ? PUCE_CHOISIE : 'bg-carte shadow-[inset_0_0_0_1.5px_rgba(60,56,82,0.3)]'}`} aria-hidden="true">{accord && <Check size={15} strokeWidth={3} className="anim-pop" />}</span>
-            <span className="min-w-0 flex-1 text-note leading-snug text-encre">J’autorise Nidoo à enregistrer ces informations de santé et à les partager selon mes choix.</span>
-          </button>
+          <Accord on={accord} onClick={() => setAccord((v) => !v)} />
         </section>
         {avant && (
           <div className="mt-4 flex flex-col items-center">
@@ -411,7 +485,7 @@ export function UrgenceSheet({ membre, depuisAllergies = false, suggestion, onCl
 const enBref = (f: FicheAllergies | undefined, gere: boolean) =>
   !f ? (gere ? 'Pas encore renseigné' : 'Rien de partagé') : f.masquee ? 'Noté, pas partagé avec toi' : f.statut !== 'liste' ? DIT[f.statut] : parGravite(f.liste).map((x, i) => (i ? nomAllergie(x.k).toLowerCase() : nomAllergie(x.k))).join(', ')
 
-/** Dans les préférences de la maison : qui a quoi. Toucher une personne ouvre sa fiche. */
+/** Dans les préférences de la maison : qui a quoi. Toucher une personne ouvre ses allergies. */
 export function AllergiesParPersonne() {
   const { state, api } = useHome()
   const { fiches } = useCuisine(api, state.family.id)
@@ -441,7 +515,7 @@ export function AllergiesParPersonne() {
           )
         })}
       </div>
-      {ouvert && <UrgenceSheet membre={ouvert} depuisAllergies onClose={() => setOuvert(null)} />}
+      {ouvert && <AllergiesDeSheet membre={ouvert} onClose={() => setOuvert(null)} />}
     </>
   )
 }

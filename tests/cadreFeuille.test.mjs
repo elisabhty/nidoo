@@ -38,3 +38,15 @@ test('une page ouverte par-dessus l’écran garde ses feuilles', () => {
   assert.equal(poser(ecran(), zone(R), bloc('page', { position: 'absolute' }), bloc('entete', R)), null)
   assert.equal(poser(ecran()), null)
 })
+
+test('une feuille ouverte en même temps que celle du dessous attend qu’elle soit posée (Elisa, 27 déc. : « Les allergies de… » dans « En cas d’urgence »)', async () => {
+  const { readFileSync } = await import('node:fs')
+  const lire = (f) => readFileSync(new URL(`../src/components/${f}`, import.meta.url), 'utf8')
+  const feuille = lire('ui.tsx').match(/export function Sheet\(props[\s\S]*?\n}\n/)[0]
+  assert.match(feuille, /useState\(\(\) => !cadreParent \|\| !!cadreParent\(\)\)/)
+  assert.match(feuille, /if \(hors === undefined \|\| !prete\) return/)
+  // depuis les repas : une seule feuille, qui enregistre elle-même
+  const depuisLesRepas = lire('allergies.tsx').match(/export function AllergiesParPersonne[\s\S]*?\n}\n/)[0]
+  assert.match(depuisLesRepas, /<AllergiesDeSheet /)
+  assert.doesNotMatch(depuisLesRepas, /UrgenceSheet/)
+})
