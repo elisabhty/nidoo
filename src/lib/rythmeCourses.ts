@@ -66,7 +66,6 @@ export const remettre = (remis: Remis, r: Reprise, jour: string): Remis => ({
 
 /** « Tous les 8 jours », « chaque semaine » */
 export const direRythme = (n: number) => (n === 7 ? 'chaque semaine' : n === 14 ? 'toutes les deux semaines' : n >= 28 && n <= 31 ? 'chaque mois' : `tous les ${n} jours`)
-export const depuis = (r: Reprise, jour: string) => num(jour) - num(r.dernier)
 
 // ───── Gardé sur ce téléphone ─────
 

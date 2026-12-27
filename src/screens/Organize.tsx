@@ -25,7 +25,7 @@ import { IconeArticle } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
 import { isoJour } from '../lib/cours'
-import { aProposer, depuis, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
+import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
@@ -2054,7 +2054,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte" aria-hidden="true"><IconeArticle nom={reprise.nom} taille={30} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sous font-bold text-encre">{reprise.nom}</span>
-                    <span className="block text-note text-teinte-fonce">D’habitude, {direRythme(reprise.tous)}. La dernière fois, il y a {depuis(reprise, ceJour)} jours.</span>
+                    <span className="block text-note text-teinte-fonce">D’habitude, {direRythme(reprise.tous)}</span>
                   </span>
                   <button type="button" onPointerDown={garderLeClavier} onClick={() => prendre(reprise.nom)} aria-label={`Ajouter ${reprise.nom}`} className="presse flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte pl-2.5 pr-3.5 text-note font-bold text-white"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</button>
                   <button type="button" onClick={() => (tap(), pasMaintenant(family.id, reprise, ceJour), setRemises((x) => x + 1))} aria-label="Pas maintenant" className="presse -ml-2 grid h-11 w-11 shrink-0 place-items-center text-brume"><X size={17} strokeWidth={2.6} /></button>
