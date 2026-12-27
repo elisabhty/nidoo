@@ -24,17 +24,22 @@ export function LangueSheet({ onClose, change }: { onClose: () => void; /** just
   return (
     <Sheet title="Langue" onClose={onClose}>
       <div className="groupe bg-fond" role="radiogroup" aria-label="Langue">
-        {LANGUES.map((l, i) => (
-          <button key={l.code} type="button" role="radio" aria-checked={l.code === choix} lang={l.code} onClick={() => choisir(l.code)} className={`presse-ligne flex min-h-[56px] w-full items-center gap-3 px-4 text-left ${i < LANGUES.length - 1 ? 'border-b border-trait' : ''}`}>
-            <span className="min-w-0 flex-1">
-              <span className="block text-corps font-semibold" translate="no">{l.nom}</span>
-              {l.code === tel && <span className="block text-note text-brume" lang={ici}>La langue de ton téléphone</span>}
-            </span>
-            {l.code === choix && <Check size={20} strokeWidth={3} className="anim-pop shrink-0 text-teinte" aria-hidden="true" />}
-          </button>
-        ))}
+        {LANGUES.map((l, i) => {
+          const choisie = l.code === choix
+          return (
+            <button key={l.code} type="button" role="radio" aria-checked={choisie} lang={l.code} onClick={() => choisir(l.code)} className={`presse-ligne group relative flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2 text-left transition-colors duration-150 ${choisie ? 'bg-teinte-doux' : ''}`}>
+              <span aria-hidden="true" translate="no" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-note font-extrabold tracking-wide transition-transform duration-150 group-active:scale-95 ${choisie ? 'bg-teinte text-white' : 'bg-teinte-doux text-teinte-fonce'}`}>{l.code.toUpperCase()}</span>
+              <span className="min-w-0 flex-1">
+                <span className={`block text-corps ${choisie ? 'font-extrabold' : 'font-semibold'}`} translate="no">{l.nom}</span>
+                {l.code === tel && <span className="block text-note text-brume" lang={ici}>La langue de ton téléphone</span>}
+              </span>
+              {choisie && <span aria-hidden="true" className="anim-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white shadow-verre"><Check size={16} strokeWidth={3.5} className="text-teinte" /></span>}
+              {i < LANGUES.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[66px] right-0 border-b border-trait" />}
+            </button>
+          )
+        })}
       </div>
-      <p className="mt-3 px-1 text-center text-note leading-snug text-brume">Sur ce téléphone seulement : chacun choisit la sienne. Les widgets et Siri suivent.</p>
+      <p className="-mb-3 mt-3.5 px-1 text-left text-sous leading-snug text-brume">Sur ce téléphone seulement : chacun choisit la sienne. Les widgets et Siri suivent.</p>
     </Sheet>
   )
 }
