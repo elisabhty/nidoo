@@ -1,6 +1,7 @@
 // Les jeux à plusieurs et le mot mystère en mode démo : les mêmes règles que la base
 // (supabase/migrations/0019_jeux_famille.sql), et les proches fictifs qui jouent tout seuls.
 
+import type { Langue } from '../langues/moteur'
 import {
   bonneReponse,
   DESSINS_DEMO,
@@ -36,6 +37,9 @@ import { FORMES, hauteurDeDepart, lacher, LIGNE_CHUTE, Monde } from './tour'
 import type { Member, Partie } from './types'
 import { uid } from './util'
 
+/** La langue de l'appli, celle que la page annonce (sans charger les dictionnaires : cette maison d'essai tourne aussi sans page). */
+const langue = (): Langue => ((globalThis.document?.documentElement?.lang || 'fr').slice(0, 2) as Langue)
+
 /** Ce que la base garde caché (private.partie_secrets). */
 export type Cache = {
   f1?: number[][]
@@ -50,7 +54,7 @@ export type Cache = {
   /** moitié-moitié : pour chaque sujet, la moitié gauche et la droite (null tant qu'elle n'est pas dessinée) */
   moities?: (Dessin | null)[][]
 }
-type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotMaison }
+type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotMaison; motLangueDemo?: Langue }
 type Deps = { award: (f: never, member: string, reason: string, amount: number, cap?: number) => void; save: () => void; myId: (f: never) => string }
 
 const MOTS_A_DESSINER = ['chat', 'soleil', 'maison', 'arbre', 'poisson', 'fleur', 'bateau', 'lune', 'nuage', 'cœur', 'voiture', 'avion', 'gâteau', 'pomme', 'lunettes', 'escargot', 'papillon', 'parapluie', 'fusée', 'château']
@@ -526,23 +530,30 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
   }
 
   // ───── Le mot mystère ─────
-  function motDuJour(jour: string) {
+  /** La langue du mot : celle qu'on a choisie, sinon celle de l'appli (dans la démo, tout le monde est sur ce téléphone). */
+  const motLangue = (f: Fam): Langue => f.motLangueDemo ?? langue()
+  function motDuJour(jour: string, l: Langue) {
     const k = Math.round((Date.parse(`${jour}T12:00:00Z`) - Date.parse('2026-01-01T12:00:00Z')) / 86400000)
-    return MOTS_DEMO[((k % MOTS_DEMO.length) + MOTS_DEMO.length) % MOTS_DEMO.length]
+    const mots = MOTS_DEMO[l]
+    return mots[((k % mots.length) + mots.length) % mots.length]
   }
   /** La grille de la maison ; dans la maison de démonstration, Mamie a déjà proposé un premier mot. */
   function motMaison(f: Fam): MotMaison {
     const jour = jourParis()
-    if (f.motDemo?.day === jour) return f.motDemo
-    f.motDemo = { day: jour, mots: [], motifs: [], auteurs: [], trouve: false, etoiles: 0, solution: null, reprise: null }
+    const g = f.motDemo
+    // (l'appli vient de changer de langue, et personne n'a encore joué, à part Mamie : une grille neuve dans cette langue)
+    const autre = g && !f.motLangueDemo && (g.langue ?? 'fr') !== langue() && !g.auteurs.includes(myId(f))
+    if (g?.day === jour && !autre) { if (!g.mots.length) g.langue = motLangue(f); return g }
+    const l = motLangue(f)
+    f.motDemo = { day: jour, mots: [], motifs: [], auteurs: [], trouve: false, etoiles: 0, solution: null, reprise: null, langue: l }
     const mamie = f.members.find((m) => m.display_name === 'Mamie Jo' && m.user_id)
-    if (mamie && mamie.id !== myId(f)) motPose(f, f.motDemo, mamie.id, hasard(MOTS_DEMO.filter((m) => m !== motDuJour(jour))))
+    if (mamie && mamie.id !== myId(f)) motPose(f, f.motDemo, mamie.id, hasard(MOTS_DEMO[l].filter((m) => m !== motDuJour(jour, l))))
     return f.motDemo
   }
   const motJoueurs = (f: Fam) => f.members.filter((m) => m.user_id)
   /** Un mot dans la grille, avec les règles de la base (public.mot_proposer). */
   function motPose(f: Fam, g: MotMaison, qui: string, w: string) {
-    const sol = motDuJour(g.day)
+    const sol = motDuJour(g.day, g.langue ?? 'fr')
     g.mots.push(w)
     g.motifs.push(motif(w, sol))
     g.auteurs.push(qui)
@@ -580,12 +591,13 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     window.setTimeout(() => {
       procheReflechit = false
       if (g !== f.motDemo || motFini(g) || g.auteurs[g.auteurs.length - 1] !== myId(f)) return
-      const possibles = MOTS_DEMO.filter((m) => !g.mots.includes(m) && g.mots.every((w, i) => motif(w, m) === g.motifs[i]))
-      const prudents = possibles.filter((m) => m !== motDuJour(g.day))
-      motPose(f, g, autres[g.mots.length % autres.length].id, hasard(prudents.length ? prudents : possibles.length ? possibles : MOTS_DEMO.filter((m) => !g.mots.includes(m))))
+      const l = g.langue ?? 'fr'
+      const possibles = MOTS_DEMO[l].filter((m) => !g.mots.includes(m) && g.mots.every((w, i) => motif(w, m) === g.motifs[i]))
+      const prudents = possibles.filter((m) => m !== motDuJour(g.day, l))
+      motPose(f, g, autres[g.mots.length % autres.length].id, hasard(prudents.length ? prudents : possibles.length ? possibles : MOTS_DEMO[l].filter((m) => !g.mots.includes(m))))
       save()
     }, 4200 + Math.random() * 1800)
   }
 
-  return { start, act, secret, bots, quit, motMaison: (f: Fam) => motCopie(motMaison(f)), motProposer, motProche }
+  return { start, act, secret, bots, quit, motMaison: (f: Fam) => motCopie(motMaison(f)), motProposer, motProche, motLangue }
 }

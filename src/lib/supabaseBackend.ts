@@ -40,7 +40,7 @@ import { demanderIdentite } from './connexion'
 const LIENS_JOURS = 7
 let liensTimer: number | undefined
 import { emptyCounts, type WeeklyCounts } from './weekly'
-import { locale, suivre } from '../langues/parole'
+import { langue, locale, suivre } from '../langues/parole'
 
 // ───── Les commentaires du fil ─────
 // Un commentaire est un moment qui répond à une publication (colonne reply_to, ajoutée par
@@ -239,6 +239,16 @@ export function createSupabaseBackend(): Backend {
   let appareil = ''
   let suivreLangue: (() => void) | null = null
   const direLangue = async () => { if (appareil) await sb.rpc('enregistrer_langue', { p_jeton: appareil, p_langue: locale() }).then(() => undefined, () => undefined) }
+  /** Le mot mystère se cherche dans la langue la plus parlée de la maison : chacun dit la sienne, une fois par ouverture. */
+  const motDit = new Set<string>()
+  const langueDuMotDe = async (fid: string) => {
+    const cle = `${fid} ${langue()}`
+    if (motDit.has(cle)) return sb.from('mot_langues').select('langue, choisie').eq('family_id', fid).maybeSingle()
+    const r = await sb.rpc('mot_ma_langue', { p_family: fid, p_langue: langue() })
+    if (!r.error) motDit.add(cle)
+    return r
+  }
+  suivre(() => { for (const f of abonnes.values()) f() })
   const traits = new Map<string, DrawingData>()
   /** Les fichiers de ces attentions (leur photo, et leur image pour les widgets), pour les effacer avec elles. */
   const fichiersAttentions = async (colonne: 'id' | 'from_member', valeurs: string[]) => {
@@ -929,7 +939,7 @@ export function createSupabaseBackend(): Backend {
       )
       const since = new Date(Date.now() - 14 * 86400000).toISOString()
       const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString()
-      const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, stock, owned, games, jeux2, motJour, flags, advent, positions, adresses] = await Promise.all([
+      const [family, members, requests, weekly, moments, pollVotes, folders, folderMembers, folderItems, reactions, thoughts, drawings, events, items, answers, house, stars, cares, pets, stock, owned, games, jeux2, motJour, motLangue, flags, advent, positions, adresses] = await Promise.all([
         sb.from('families').select('*').eq('id', fid).single(),
         sb.from('members').select('*').eq('family_id', fid).order('joined_at'),
         // Lisibles seulement par les responsables (RLS) : vide pour les autres.
@@ -957,7 +967,8 @@ export function createSupabaseBackend(): Backend {
         sb.from('games').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
         // Les jeux à plusieurs et le mot mystère : s'ils manquent (base pas encore à jour), l'appli marche sans.
         sb.from('parties').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
-        sb.from('mot_maison').select('day, mots, motifs, auteurs, trouve, etoiles, solution, reprise').eq('family_id', fid).eq('day', jourParis()).maybeSingle(),
+        sb.from('mot_maison').select('day, mots, motifs, auteurs, trouve, etoiles, solution, reprise, langue').eq('family_id', fid).eq('day', jourParis()).maybeSingle(),
+        langueDuMotDe(fid),
         // Les interrupteurs à distance et l'Avent : s'ils manquent, l'appli marche quand même (sans calendrier).
         sb.from('app_flags').select('key, enabled, starts_at, ends_at'),
         sb.from('advent_doors').select('year, day, opened_by, opened_at').eq('family_id', fid),
@@ -1116,6 +1127,7 @@ export function createSupabaseBackend(): Backend {
         games: parties,
         parties: groupes,
         mot: (motJour.data ?? null) as MotMaison | null,
+        motLangue: (motLangue.data ?? null) as FamilyState['motLangue'],
         flags: Object.fromEntries(((flags.data ?? []) as ({ key: string } & AppFlag)[]).map(({ key, ...f }) => [key, f])),
         advent: (advent.data ?? []) as AdventDoor[],
         positions: (positions.data ?? []) as { member_id: string }[],
@@ -1134,7 +1146,7 @@ export function createSupabaseBackend(): Backend {
 
     subscribe(fid, onChange) {
       const ch = sb.channel(`famille:${fid}`)
-      for (const table of ['members', 'join_requests', 'weekly_rewards', 'moments', 'poll_votes', 'folders', 'folder_members', 'folder_items', 'reactions', 'thoughts', 'drawings', 'events', 'list_items', 'daily_answers', 'house_items', 'house_care', 'pets', 'garden_plots', 'family_stock', 'shop_items', 'games', 'parties', 'mot_maison', 'advent_doors', 'positions']) {
+      for (const table of ['members', 'join_requests', 'weekly_rewards', 'moments', 'poll_votes', 'folders', 'folder_members', 'folder_items', 'reactions', 'thoughts', 'drawings', 'events', 'list_items', 'daily_answers', 'house_items', 'house_care', 'pets', 'garden_plots', 'family_stock', 'shop_items', 'games', 'parties', 'mot_maison', 'mot_langues', 'advent_doors', 'positions']) {
         ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${fid}` }, onChange)
       }
       ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'families', filter: `id=eq.${fid}` }, onChange)
@@ -1206,8 +1218,11 @@ export function createSupabaseBackend(): Backend {
     async quitPartie(id) {
       check(await sb.rpc('quit_partie', { p_partie: id }))
     },
-    async motProposer(fid, mot, rang) {
-      return check(await sb.rpc('mot_proposer', { p_family: fid, p_mot: mot, p_rang: rang })) as MotMaison
+    async motProposer(fid, mot, rang, l) {
+      return check(await sb.rpc('mot_proposer', { p_family: fid, p_mot: mot, p_rang: rang, p_langue: l })) as MotMaison
+    },
+    async motChoisirLangue(fid, l) {
+      check(await sb.rpc('mot_choisir_langue', { p_family: fid, p_langue: l }))
     },
     // ───── L'étoile du jour (supabase/migrations/20261222193000_sans_serie.sql) ─────
     async etoileDuJour(fid) {

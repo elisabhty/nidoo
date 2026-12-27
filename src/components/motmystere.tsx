@@ -1,10 +1,11 @@
-import { rangDe } from '../langues/parole'
-import { Check, Clock, HelpCircle, Share } from 'lucide-react'
+import type { Langue } from '../langues/moteur'
+import { langue as langueAppli, LANGUES, rangDe } from '../langues/parole'
+import { Check, ChevronRight, Clock, Delete, Globe, HelpCircle, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { elideDe } from '../lib/elision'
 import { select, success, tap, warn } from '../lib/haptic'
-import { etoilesDuMot, grilleDuJour, MOT_ESSAIS, motBravo, motCarteTexte, motEquipe, motEssaisTexte, motFini, motJoueursVus, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
+import { CLAVIERS, etoilesDuMot, grilleDuJour, langueDuMot, MOT_ESSAIS, motBravo, motCarteTexte, motEquipe, motEssaisTexte, motFini, motJoueursVus, motPresque, msAvantMot, texteAvantMot, tourDuMot, type MotMaison } from '../lib/parties'
 import { useHome } from '../lib/store'
 import { animationsCalmes, bravo } from '../lib/fete'
 import { jouer } from '../lib/sons'
@@ -20,7 +21,6 @@ import { CompteurEtoiles } from './stars'
 // il rapporte d'étoiles : 6 au premier essai, 1 au dernier. Les règles sont dans la base (public.mot_proposer).
 
 const COULEUR = COULEURS_MOT
-const RANGEES = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN']
 const ECART = 6
 /** de chaque côté de la grille : qui a proposé le mot à gauche, les étoiles à gagner à droite */
 const MARGE = 42
@@ -85,7 +85,7 @@ export function useMot(apres: MotMaison | null = null) {
   const joueurs = useMemo(() => [state.me, ...state.members.filter((m) => m.user_id && m.id !== state.me.id)], [state.me, state.members])
   const maintenant = useMaintenant(grille?.reprise)
   const n = grille?.mots.length ?? 0
-  return { grille, joueurs, n, fini: motFini(grille), tour: tourDuMot(grille, state.me.id, joueurs.length, maintenant), maintenant }
+  return { grille, joueurs, n, fini: motFini(grille), tour: tourDuMot(grille, state.me.id, joueurs.length, maintenant), maintenant, langue: langueDuMot(grille, state.motLangue) }
 }
 
 /** Le temps que les cinq lettres se retournent (jeuTuile : 0,5 s, une toutes les 0,11 s). */
@@ -97,7 +97,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const moi = state.me.id
   // la grille que mon essai a rendue, le temps que la maison se relise
   const [apres, setApres] = useState<MotMaison | null>(null)
-  const { grille, joueurs, n, fini: grilleFinie, tour, maintenant } = useMot(apres)
+  const { grille, joueurs, n, fini: grilleFinie, tour, maintenant, langue } = useMot(apres)
   const seul = joueurs.length <= 1
   const mots = grille?.mots ?? []
   const motifs = grille?.motifs ?? []
@@ -168,6 +168,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
 
   const [saisie, setSaisie] = useState('')
   const [busy, setBusy] = useState(false)
+  // la maison change la langue du mot : le clavier change, ce que j'écrivais ne vaut plus
+  useEffect(() => setSaisie(''), [langue])
   // « Valider » trop tôt, ou un essai qui ne part pas : la rangée tremble, et l'explication s'écrit sous la grille
   // (la relecture du 6 déc. : pas de bannière)
   const [refus, setRefus] = useState<{ texte: string | null; n: number } | null>(null)
@@ -215,7 +217,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
     const libere = retenirEnvols()
     try {
       // la grille rendue s'affiche aussitôt : les lettres restent dans leurs cases, et se retournent
-      setApres(await api.motProposer(state.family.id, saisie, n))
+      setApres(await api.motProposer(state.family.id, saisie, n, langue))
       setSaisie('')
       setRefus(null)
       await Promise.all([reload(), pause(animationsCalmes() ? 0 : REVELATION * 1000)])
@@ -271,11 +273,12 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       // tant qu'on joue, ce qu'on fait là (un toucher : les règles) ; la grille finie, quand vient le prochain mot
       tete={fini ? <ProchainMot onArrive={reload} /> : (
         <button type="button" onClick={() => (tap(), setRegles(true))} aria-label="Comment on joue" className="presse cible relative mx-auto block text-balance px-4 pt-3 text-center text-note text-[#4d475f] [@media(max-height:739px)]:pt-1.5">
-          {seul ? 'Chaque jour, un nouveau mot à deviner' : 'Un mot par jour, à trouver ensemble'}{'\u00A0'}!{'\u00A0'}<HelpCircle size={15} strokeWidth={2.5} className="inline-block align-[-2.5px] text-teinte-fonce" aria-hidden="true" />
+          {/* le mot n'est pas dans la langue de mon appli : on le dit avant que je cherche */}
+          {langue !== langueAppli() ? EN_LANGUE[langue] : <>{seul ? 'Chaque jour, un nouveau mot à deviner' : 'Un mot par jour, à trouver ensemble'}{'\u00A0'}!</>}{'\u00A0'}<HelpCircle size={15} strokeWidth={2.5} className="inline-block align-[-2.5px] text-teinte-fonce" aria-hidden="true" />
         </button>
       )}
     >
-      {regles && <ReglesDuMot seul={seul} onClose={fermerRegles} />}
+      {regles && <ReglesDuMot seul={seul} langue={langue} commencee={n > 0} onClose={fermerRegles} />}
       <EquipeDuMot joueurs={joueurs} auteurs={auteurs.slice(0, ligne)} fini={fini} trouveur={fini ? trouveur?.id : undefined} tour={tourVu} />
       {/* la grille : autant de place au-dessus qu'au-dessous, et la légende au milieu de celle du dessous (Elisa, 23 déc.) */}
       <div ref={zone} className="flex flex-1 flex-col items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART + LEGENDE_MIN }}>
@@ -349,13 +352,14 @@ export function MotPage({ onClose }: { onClose: () => void }) {
           <CarteFinie grille={grille} seul={seul} partagee={partagee} partage={partage} onPartager={() => void partager()} />
         ) : etape === 'attente' ? (
           <CarteAttente autres={autres} dans={grille?.reprise ? Date.parse(grille.reprise) - maintenant : 0} />
-        ) : RANGEES.map((r, ri) => (
-          // vingt colonnes, deux par lettre : les trois rangées s'arrêtent au même bord
-          <div key={r} className="grid gap-x-1" style={{ gridTemplateColumns: 'repeat(20, minmax(0, 1fr))' }}>
+        ) : CLAVIERS[langue].map((r, ri) => (
+          // vingt colonnes, deux par lettre : les trois rangées s'arrêtent au même bord (une rangée de neuf lettres se centre ;
+          // sept lettres en bas, et les deux boutons se serrent)
+          <div key={r} className={`grid gap-x-1 ${r.length === 9 ? 'mot-neuf' : ''}`} style={{ gridTemplateColumns: ri === 2 && r.length > 6 ? `minmax(0, 3.7fr) repeat(${r.length}, minmax(0, 1.8fr)) minmax(0, 3.7fr)` : 'repeat(20, minmax(0, 1fr))' }}>
             {ri === 2 && (
               // « Valider » plutôt qu'« Entrée » (Elisa, 29 nov. : « je préfère un bouton confirmer ou valider »)
               // toujours touchable : trop tôt, la rangée tremble (au lieu d'un bouton grisé qui ne dit rien)
-              <button onClick={() => void valide()} disabled={busy} aria-label={saisie.length === 5 ? 'Valider le mot' : `Valider le mot (encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''})`} style={{ height: touche, fontSize: 'clamp(10.5px, 3.1vw, 13px)' }} className={`presse btn-fondu col-span-4 rounded-[10px] font-bold text-white disabled:opacity-40 ${saisie.length === 5 ? 'bg-teinte' : 'bg-[#B9A6F5]'}`}>
+              <button onClick={() => void valide()} disabled={busy} aria-label={saisie.length === 5 ? 'Valider le mot' : `Valider le mot (encore ${5 - saisie.length} lettre${5 - saisie.length > 1 ? 's' : ''})`} style={{ height: touche, fontSize: 'clamp(10.5px, 3.1vw, 13px)' }} className={`presse btn-fondu ${r.length > 6 ? '' : 'col-span-4'} rounded-[10px] font-bold text-white disabled:opacity-40 ${saisie.length === 5 ? 'bg-teinte' : 'bg-[#B9A6F5]'}`}>
                 VALIDER
               </button>
             )}
@@ -363,7 +367,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
               <button
                 key={ch}
                 onClick={() => tape(ch)}
-                className="presse touche-mot col-span-2 rounded-[10px] text-sous font-bold"
+                className={`presse touche-mot ${ri === 2 && r.length > 6 ? '' : 'col-span-2'} rounded-[10px] text-sous font-bold`}
                 data-signe={touches[ch]}
                 aria-label={touches[ch] ? `${ch}, ${DITES[touches[ch] as keyof typeof DITES]}` : undefined}
                 style={{ height: touche, background: touches[ch] ? COULEUR[touches[ch]] : '#FFFFFF', color: touches[ch] && touches[ch] !== '0' ? '#fff' : touches[ch] === '0' ? '#8A869A' : '#2B2540', boxShadow: '0 2px 0 rgba(0,0,0,0.08)' }}
@@ -372,8 +376,8 @@ export function MotPage({ onClose }: { onClose: () => void }) {
               </button>
             ))}
             {ri === 2 && (
-              <button onClick={efface} disabled={!saisie || busy} aria-label="Effacer une lettre" style={{ height: touche, fontSize: 'clamp(10.5px, 3.1vw, 13px)' }} className="presse col-span-4 rounded-[10px] bg-white font-bold text-encre shadow-[0_2px_0_rgba(0,0,0,0.08)] disabled:opacity-40">
-                EFFACER
+              <button onClick={efface} disabled={!saisie || busy} aria-label="Effacer une lettre" style={{ height: touche, fontSize: 'clamp(10.5px, 3.1vw, 13px)' }} className={`presse ${r.length > 6 ? 'grid place-items-center' : 'col-span-4'} rounded-[10px] bg-white font-bold text-encre shadow-[0_2px_0_rgba(0,0,0,0.08)] disabled:opacity-40`}>
+                {r.length > 6 ? <Delete size={21} strokeWidth={2.3} aria-hidden="true" /> : 'EFFACER'}
               </button>
             )}
           </div>
@@ -389,7 +393,7 @@ function CarteFinie({ grille, seul, partagee, partage, onPartager }: { grille: M
   return (
     <CartePanda
       gagne={grille.trouve}
-      titre={grille.trouve ? 'Bravo, trouvé !' : grille.solution ? <>C’était <span className="text-teinte-fonce">{grille.solution}</span></> : 'Grille finie'}
+      titre={grille.trouve ? 'Bravo, trouvé !' : grille.solution ? <>C’était <span className="text-teinte-fonce" translate="no">{grille.solution}</span></> : 'Grille finie'}
       texte={grille.trouve ? motBravo(grille.mots.length, seul) : motPresque(grille.motifs)}
       etoiles={grille.trouve ? grille.etoiles : undefined}
     >
@@ -447,7 +451,11 @@ const INDICES = [
 ] as const
 
 /** Comment on joue, avec les mots d'Elisa (23 déc.) ; seul dans la maison, les mêmes, dits à une personne. */
-function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) {
+function ReglesDuMot({ seul, langue, commencee, onClose }: { seul: boolean; langue: Langue; commencee: boolean; onClose: () => void }) {
+  const { state } = useHome()
+  const [choix, setChoix] = useState(false)
+  // celle de la maison ; la grille commencée peut encore être dans une autre
+  const maison = state.motLangue?.langue ?? langue
   return (
     // le bouton reste en bas, toujours en vue : on commence sans avoir à défiler
     <Sheet title="Mot mystère" onClose={onClose} footer={<Btn onClick={onClose}>C’est parti{'\u00A0'}!</Btn>}>
@@ -465,7 +473,7 @@ function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) 
           <ol className="mt-3 grid grid-cols-6 gap-1.5" aria-label="Les étoiles à gagner, essai par essai">
             {Array.from({ length: MOT_ESSAIS }, (_, i) => (
               <li key={i} className="flex min-w-0 flex-col items-center rounded-[12px] pb-2 pt-1.5 text-[#6b4300]" style={{ background: `rgba(255, 201, 74, ${0.5 - i * 0.075})` }}>
-                <span className="text-center text-[11px] font-semibold leading-[1.15]">{i + 1}<sup className="text-[8px]">{rangDe(i + 1)}</sup><br />essai</span>
+                <span className="text-center text-[11px] font-semibold leading-[1.15]">{i + 1}{rangDe(i + 1) === '.' ? '.' : <sup className="text-[8px]">{rangDe(i + 1)}</sup>}<br />essai</span>
                 <span className="mt-1 flex items-center gap-0.5 font-rond text-appel font-extrabold leading-none">{etoilesDuMot(i)}<img src="./art/picto-etoile.webp" alt={i < MOT_ESSAIS - 1 ? ' étoiles' : ' étoile'} className="h-4 w-4" draggable={false} /></span>
               </li>
             ))}
@@ -482,7 +490,54 @@ function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) 
             ))}
           </ul>
         </section>
+        <button type="button" onClick={() => (tap(), setChoix(true))} className="presse mt-2.5 flex min-h-[52px] w-full items-center gap-2.5 rounded-[22px] bg-carte px-4 py-2 text-left shadow-carte">
+          <Globe size={19} strokeWidth={2.3} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-rond text-appel font-extrabold leading-tight text-encre">Langue du mot</span>
+            {maison !== langue && <span className="block text-note leading-snug text-brume">Dès le prochain mot</span>}
+          </span>
+          <span key={maison} className="anim-fondu shrink-0 text-sous text-brume" translate="no">{nomLangue(maison)}</span>
+          <ChevronRight size={18} strokeWidth={2.4} className="-mr-1 shrink-0 text-brume" aria-hidden="true" />
+        </button>
       </div>
+      {choix && <LangueDuMot seul={seul} langue={maison} commencee={commencee} onClose={() => setChoix(false)} />}
+    </Sheet>
+  )
+}
+
+const nomLangue = (l: Langue) => LANGUES.find((x) => x.code === l)!.nom
+const EN_LANGUE: Record<Langue, string> = { fr: 'Le mot du jour est en français', en: 'Le mot du jour est en anglais', es: 'Le mot du jour est en espagnol', pt: 'Le mot du jour est en portugais', it: 'Le mot du jour est en italien', de: 'Le mot du jour est en allemand' }
+
+/** La langue du mot (Elisa, 27 déc. : « comment ça le mot mystère reste en français ») : la même pour toute la maison, puisqu'on
+ *  remplit la même grille. Une grille commencée se termine dans la sienne. */
+function LangueDuMot({ seul, langue, commencee, onClose }: { seul: boolean; langue: Langue; commencee: boolean; onClose: () => void }) {
+  const { state, run } = useHome()
+  const [choix, setChoix] = useState(langue)
+  const choisir = async (l: Langue) => {
+    if (choix !== langue) return
+    select()
+    if (l === langue) return onClose()
+    setChoix(l)
+    // la coche se pose, puis la feuille se referme sur la nouvelle langue
+    const [ok] = await Promise.all([run((a) => a.motChoisirLangue(state.family.id, l)), pause(260)])
+    if (ok) onClose()
+    else setChoix(langue)
+  }
+  return (
+    <Sheet title="Langue du mot" onClose={onClose}>
+      <div className="groupe bg-fond" role="radiogroup" aria-label="Langue du mot">
+        {LANGUES.map((l, i) => (
+          <button key={l.code} type="button" role="radio" aria-checked={l.code === choix} lang={l.code} onClick={() => void choisir(l.code)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 px-4 text-left ${i < LANGUES.length - 1 ? 'border-b border-trait' : ''}`}>
+            <span className="min-w-0 flex-1 text-corps font-semibold" translate="no">{l.nom}</span>
+            {l.code === choix && <Check size={20} strokeWidth={3} className="anim-pop shrink-0 text-teinte" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+      {!(seul && !commencee) && (
+        <p className="mt-3 px-1 text-center text-note leading-snug text-brume [text-wrap:balance]">
+          {seul ? 'La grille commencée se termine dans sa langue. Le\u00A0changement arrive avec le prochain mot.' : commencee ? 'La même pour toute la maison. Le\u00A0changement arrive avec le prochain mot.' : 'La même pour toute la maison : vous cherchez le même mot.'}
+        </p>
+      )}
     </Sheet>
   )
 }

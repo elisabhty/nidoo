@@ -250,7 +250,7 @@ function Verso({ action, onAction, children, extra, label }: { action: string; o
 
 /** Un mot en grand sur le dos d'une carte, avec ce qu'il est au-dessus : le mot du biscuit, le mot mystère. Rangé comme
  *  le recto : ce qu'il est en haut (là où est l'image), le mot en bas (là où est le titre) ; trouvé, sa coche verte. */
-function GrandMot({ etiquette, mot, coche }: { etiquette: string; mot: string; coche?: boolean }) {
+function GrandMot({ etiquette, mot, coche, telQuel }: { etiquette: string; mot: string; coche?: boolean; /** un mot qui ne se traduit pas */ telQuel?: boolean }) {
   return (
     <span className="flex flex-1 flex-col">
       <span className="flex items-start justify-between gap-1.5">
@@ -258,7 +258,7 @@ function GrandMot({ etiquette, mot, coche }: { etiquette: string; mot: string; c
         {coche && <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true"><Check size={13} strokeWidth={3.4} /></span>}
       </span>
       {/* un mot long (« Rayonnement ») un peu plus petit : il tient sur sa ligne, même sur un petit écran */}
-      <span className="mt-auto font-rond font-bold leading-[1.1] [overflow-wrap:anywhere]" style={{ fontSize: mot.length > 9 ? 18 : 22 }}>{mot || '…'}</span>
+      <span className="mt-auto font-rond font-bold leading-[1.1] [overflow-wrap:anywhere]" translate={telQuel ? 'no' : undefined} style={{ fontSize: mot.length > 9 ? 18 : 22 }}>{mot || '…'}</span>
     </span>
   )
 }
@@ -267,7 +267,7 @@ function GrandMot({ etiquette, mot, coche }: { etiquette: string; mot: string; c
  *  le mot direct dans la carte »), trouvé ou non. */
 function MotDuJour({ trouve, essais, solution }: { trouve: boolean; essais: number; solution: string }) {
   const mot = solution ? solution.charAt(0).toUpperCase() + solution.slice(1).toLowerCase() : ''
-  return <GrandMot etiquette={trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Le mot était'} mot={mot} coche={trouve} />
+  return <GrandMot etiquette={trouve ? `Trouvé en ${essais} essai${essais > 1 ? 's' : ''}` : 'Le mot était'} mot={mot} coche={trouve} telQuel />
 }
 
 /** Après l’envoi, la question devient une conversation que la famille peut relire. */
