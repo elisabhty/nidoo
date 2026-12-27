@@ -1,0 +1,12 @@
+01|Dentiste mardi à quatorze heures trente
+02|Piscine avec Noé tous les samedis à quinze heures
+03|Anniversaire de Léa le douze janvier
+04|Appeler le plombier demain à dix-huit heures
+05|Du lait, six œufs et deux kilos de pommes
+06|Trois baguettes, du beurre et un paquet de pâtes
+07|Réunion parents profs jeudi prochain à dix-huit heures quinze
+08|Sortir les poubelles tous les lundis soir
+09|Coucou tout le monde, virgule, on arrive dans dix minutes point d'exclamation
+10|Rendez-vous chez le pédiatre le trois février à neuf heures moins le quart
+11|Une semaine sur deux, du vendredi soir au vendredi soir
+12|Acheter des couches taille quatre et du lait deuxième âge

@@ -1,0 +1,203 @@
+name: Essai en vrai (branche)
+on:
+  push:
+    branches: [essai-tout-vrai]
+permissions:
+  contents: read
+concurrency:
+  group: essai-vrai-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  serveur:
+    if: contains(github.event.head_commit.message, '[enquete]') || contains(github.event.head_commit.message, '[partage]') || contains(github.event.head_commit.message, '[court]') || contains(github.event.head_commit.message, '[serveur]') || contains(github.event.head_commit.message, '[tout]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: |
+          export SUPABASE_URL=http://rien SUPABASE_SERVICE_ROLE_KEY=rien
+          for f in lire-lien:8001 chercher-prix:8002; do
+            n=${f%%:*}; p=${f##*:}
+            DENO_SERVE_ADDRESS=tcp:127.0.0.1:$p deno run -A --no-check --config ci/vrai/deno.json supabase/functions/$n/index.ts > $n.log 2>&1 &
+          done
+          sleep 12; for x in *.log; do tail -n 3 "$x"; done
+          if git log -1 --format=%s | grep -q '\[enquete\]'; then node ci/vrai/enquete.mjs; elif git log -1 --format=%s | grep -q '\[court\]'; then node ci/vrai/court.mjs; elif git log -1 --format=%s | grep -q '\[partage\]'; then node ci/vrai/partage.mjs; else DETAIL=1 node ci/vrai/liens.mjs; fi
+          for x in *.log; do tail -n 40 "$x"; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bruts
+          path: |
+            bruts*.json
+            photos/*
+
+  appli:
+    if: contains(github.event.head_commit.message, '[iphone]') || contains(github.event.head_commit.message, '[tout]') || contains(github.event.head_commit.message, '[micro]') || contains(github.event.head_commit.message, '[agenda]')
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - run: |
+          sed -i '' 's#maj/version.json#maj/rien.json#' src/lib/majDistance.ts
+          npx vite build --mode demo
+          node ci/vrai/poser.mjs dist
+          if git log -1 --format=%s | grep -q '\[agenda\]'; then cp dist/essai/essai-agenda.js dist/essai/essai.js; fi
+          npx cap sync ios
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' ios/App/App/Info.plist || true
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual ENABLE_DEBUG_DYLIB=NO build > "$RUNNER_TEMP/a.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/a.log" | head; exit 1; }
+          cd "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" && lipo -archs App.app/App && (otool -X -s __TEXT __entitlements App.app/App | wc -l; codesign -d --entitlements - App.app 2>&1 | head -20) && plutil -extract MinimumOSVersion raw App.app/Info.plist
+          tar czf "$RUNNER_TEMP/App.tgz" App.app
+      - uses: actions/upload-artifact@v4
+        with: { name: appli, path: "${{ runner.temp }}/App.tgz" }
+
+  vieux:
+    needs: appli
+    if: contains(github.event.head_commit.message, '[iphone]') || contains(github.event.head_commit.message, '[tout]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: "15.5", mac: macos-15 }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: appli }
+      - name: Un vrai iOS ${{ matrix.version }}
+        run: |
+          sw_vers; xcodebuild -version; df -h / | tail -1; xcrun simctl runtime list || true
+          brew install aria2 2>&1 | tail -1; which xcodes || brew install xcodesorg/made/xcodes 2>&1 | tail -1
+          xcodes runtimes | grep -E "iOS 1[56]" || true
+          (time sudo $(which xcodes) runtimes install "iOS ${{ matrix.version }}") 2>&1 | tail -5 || true
+          xcrun simctl list runtimes | grep -q "iOS ${{ matrix.version }}" || xcodebuild -downloadPlatform iOS -buildVersion ${{ matrix.version }} 2>&1 | tail -5 || true
+          xcrun simctl list runtimes; xcrun simctl list runtimes | grep -q "iOS ${{ matrix.version }}"
+      - name: Nidoo s'essaie dessus
+        run: |
+          tar xzf App.tgz; mkdir -p captures
+          R=$(xcrun simctl list runtimes -j | python3 -c "import json,sys;print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['version'].startswith('${{ matrix.version }}')][0])")
+          U=$(xcrun simctl create Vieux "iPhone 8" "$R" || xcrun simctl create Vieux "iPhone 11" "$R")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -2
+          xcrun simctl spawn $U defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn $U defaults write -g AppleLocale fr_FR; xcrun simctl shutdown $U; sleep 3; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl install $U App.app
+          B=$(plutil -extract CFBundleIdentifier raw App.app/Info.plist)
+          xcrun simctl privacy $U grant microphone $B || true; xcrun simctl privacy $U grant camera $B || true
+          (xcrun simctl launch --console-pty $U $B > console.txt 2>&1 &)
+          n=0; vus=0
+          for i in $(seq 1 700); do
+            sleep 1; c=$(grep -ac "ESSAI PHOTO" console.txt || true)
+            if [ "$c" -gt "$vus" ]; then vus=$c; sleep 1; q=$(grep -a "ESSAI PHOTO" console.txt | tail -1 | sed 's/.*PHOTO "//;s/".*//'); xcrun simctl io $U screenshot "captures/$(printf %02d $vus)-$q.png" >/dev/null 2>&1; fi
+            if grep -aq "ESSAI TOUT\|Terminating app" console.txt; then break; fi
+            if [ $((i % 60)) = 0 ]; then xcrun simctl io $U screenshot "captures/t$i.png" >/dev/null 2>&1; fi
+          done
+          grep -a "ESSAI" console.txt | cut -c1-900 || true
+          echo ---- ; grep -av "ESSAI" console.txt | tail -25 | cut -c1-300
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | tail -3
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "vieux-${{ matrix.version }}-${{ matrix.mac }}", path: "captures\nconsole.txt" }
+
+  micro:
+    needs: appli
+    if: contains(github.event.head_commit.message, '[micro]')
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: appli }
+      - name: Un faux micro, branché sur le haut-parleur du Mac
+        run: |
+          brew install blackhole-2ch switchaudio-osx 2>&1 | tail -3; sudo killall coreaudiod || true; sleep 6
+          SwitchAudioSource -a; SwitchAudioSource -t output -s "BlackHole 2ch"; SwitchAudioSource -t input -s "BlackHole 2ch"; SwitchAudioSource -t system -s "BlackHole 2ch" || true
+          SwitchAudioSource -c -t input; osascript -e 'set volume output volume 90' -e 'set volume input volume 90' || true
+          say -v Thomas -o t1.aiff "Dentiste mardi à quatorze heures trente"; say -v Thomas -o t2.aiff "Appeler le plombier demain à dix-huit heures"; ls -la *.aiff
+      - name: Nidoo écoute vraiment
+        run: |
+          tar xzf App.tgz; mkdir -p captures; B=$(plutil -extract CFBundleIdentifier raw App.app/Info.plist)
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][0])")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl spawn $U defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn $U defaults write -g AppleLocale fr_FR; xcrun simctl shutdown $U; sleep 3; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          open -a Simulator --args -CurrentDeviceUDID $U || true; sleep 5
+          D=~/Library/Developer/CoreSimulator/Devices/$U/data/Library/TCC/TCC.db
+          for s in kTCCServiceSpeechRecognition kTCCServiceMicrophone kTCCServiceCamera; do sqlite3 "$D" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version) VALUES('$s','$B',0,2,2,1)"; done
+          xcrun simctl install $U App.app
+          (xcrun simctl launch --console-pty $U $B > console.txt 2>&1 &)
+          vus=0; dits=0
+          for i in $(seq 1 700); do
+            sleep 0.5
+            d=$(grep -ac "ESSAI PARLE" console.txt || true)
+            if [ "$d" -gt "$dits" ]; then dits=$d; sleep 2.5; (afplay t$dits.aiff; sleep 1; afplay t$dits.aiff) & sleep 2; xcrun simctl io $U screenshot "captures/parle-$dits.png" >/dev/null 2>&1; fi
+            c=$(grep -ac "ESSAI PHOTO" console.txt || true)
+            if [ "$c" -gt "$vus" ]; then vus=$c; q=$(grep -a "ESSAI PHOTO" console.txt | tail -1 | sed 's/.*PHOTO "//;s/".*//'); xcrun simctl io $U screenshot "captures/$(printf %02d $vus)-$q.png" >/dev/null 2>&1; fi
+            if grep -aq "ESSAI TOUT\|Terminating app" console.txt; then break; fi
+          done
+          grep -a "ESSAI" console.txt | cut -c1-900 || true
+          echo ----; grep -av "ESSAI" console.txt | tail -25 | cut -c1-300
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: micro, path: "captures\nconsole.txt" }
+
+  dictee:
+    if: contains(github.event.head_commit.message, '[voix]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: Une vraie voix française
+        run: |
+          say -v '?' | grep fr_FR || say -v '?' | head -5
+          cd ci/vrai/ecoute && mkdir -p voix; V=$(say -v '?' | grep fr_FR | grep -oE '^(Thomas|Audrey|Amelie)' | head -1); echo "voix $V"
+          while IFS='|' read -r n t; do say -v "$V" -r 165 -o "voix/$n.aiff" "$t" && afconvert -f WAVE -d LEI16@16000 "voix/$n.aiff" "voix/$n.wav" && rm "voix/$n.aiff"; done < phrases.txt; ls -la voix | head -4
+          brew install xcodegen 2>&1 | tail -1; xcodegen generate
+          xcodebuild -project Ecoute.xcodeproj -scheme Ecoute -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/de" CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD"
+      - name: Ce que l'iPhone entend
+        run: |
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][0])")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          D=~/Library/Developer/CoreSimulator/Devices/$U/data/Library/TCC/TCC.db; sqlite3 "$D" ".schema access" | head -20
+          accorder() { for s in kTCCServiceSpeechRecognition kTCCServiceMicrophone; do sqlite3 "$D" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version) VALUES('$s','$1',0,2,2,1)"; done; }
+          accorder com.getupworkspace.nidoo.ecoute
+          xcrun simctl install $U "$RUNNER_TEMP/de/Build/Products/Debug-iphonesimulator/Ecoute.app"
+          (xcrun simctl launch --console-pty $U com.getupworkspace.nidoo.ecoute > entendu.txt 2>&1 &)
+          for i in $(seq 1 330); do sleep 1; grep -q "ESSAI TOUT\|PAS DE FRANCAIS" entendu.txt && break; done
+          xcrun simctl io $U screenshot ecoute.png; grep -a ESSAI entendu.txt || tail -20 entendu.txt
+          node ci/vrai/dictee.mjs entendu.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: dictee, path: "entendu.txt\necoute.png" }
+
+  agenda:
+    needs: appli
+    if: contains(github.event.head_commit.message, '[agenda]')
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: appli }
+      - run: |
+          tar xzf App.tgz; brew install xcodegen 2>&1 | tail -1; B=$(plutil -extract CFBundleIdentifier raw App.app/Info.plist); echo $B
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name'] or 'Plus' in x['name']];print(l[0][1]['udid']);print(l[0],file=sys.stderr)")
+          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl spawn $U defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn $U defaults write -g AppleLocale fr_FR; xcrun simctl shutdown $U; sleep 3; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
+          xcrun simctl install $U App.app; xcrun simctl privacy $U reset calendar $B || true
+          cd ci/vrai/doigt; sed -i '' "s/com.getupworkspace.nidoo\"/$B\"/" Doigt.swift; xcodegen generate | tail -1
+          (xcrun simctl spawn $U log stream --style compact --predicate 'eventMessage CONTAINS "ESSAI"' > ../../../journal.txt 2>&1 &)
+          xcodebuild test -project Doigt.xcodeproj -scheme Doigt -destination "id=$U" -resultBundlePath "$RUNNER_TEMP/r.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "ESSAI|error:|passed|failed" | head -40
+          cd ../../..; sleep 5; xcrun simctl io $U screenshot apres.png; grep -a "ESSAI" journal.txt | sed 's/.*ESSAI/ESSAI/' | cut -c1-260 | head -400
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path captures || true; ls captures | head
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: agenda, path: "captures\njournal.txt\napres.png" }

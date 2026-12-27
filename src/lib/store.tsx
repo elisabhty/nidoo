@@ -17,6 +17,7 @@ import { deviseDuTelephone, mettreDevise } from './devise'
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
 export const EN_LIGNE = !!(SUPABASE_URL && SUPABASE_KEY)
 const backend: Backend = EN_LIGNE ? createSupabaseBackend() : createLocalBackend()
+;(window as unknown as { __nidooEssai: () => Backend }).__nidooEssai = () => backend
 const LAST = 'nidoo.maison'
 /** La copie de démarrage : ce qu'on a vu la dernière fois (seulement avec le vrai serveur ; en démo tout est déjà sur l'appareil). */
 type Demarrage = { circles: Circle[]; state: FamilyState }
