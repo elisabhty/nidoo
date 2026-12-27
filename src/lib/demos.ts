@@ -7,6 +7,9 @@ export type Plan = { img: string; /** où la caméra regarde (x, y, de 0 à 1), 
 export type Format = 'page' | 'tel' | 'widget' | 'widget-petit'
 type Brut = { format: Format; ratio: number; plans: Record<string, Omit<Plan, 'img'> & { img: string }> }
 const BRUTS = PLANS as unknown as Record<string, Brut>
+/** Les prises d'une langue : où touche le doigt sur chaque écran, et où sont les images (src/lib/demosLangue.ts). */
+export type Prises = { brut: Record<string, Brut>; base: string }
+export const FRANCAISES: Prises = { brut: BRUTS, base: './art/demo/' }
 type Etape = { dit: string; plans: string[] }
 
 const LIRE = (moi: string, autre: string): Etape[] => [
@@ -140,4 +143,6 @@ export type NomDemo = keyof typeof ETAPES
 export const DEMOS = Object.fromEntries(Object.entries(ETAPES).map(([nom, etapes]) => [nom, { format: BRUTS[nom].format, ratio: BRUTS[nom].ratio, etapes }])) as Record<NomDemo, { format: Format; ratio: number; etapes: Etape[] }>
 /** La démonstration d'un widget, à cette taille. */
 export const demoDuWidget = (kind: string, taille: string) => { const n = `${kind}-${taille}`; return n in ETAPES ? n as NomDemo : null }
-export const planDe = (nom: NomDemo, id: string): Plan => { const p = BRUTS[nom].plans[id]; return { ...p, img: `./art/demo/${nom}/${p.img}.webp` } }
+export const planDe = (nom: NomDemo, id: string, { brut, base }: Prises = FRANCAISES): Plan => { const p = brut[nom].plans[id]; return { ...p, img: `${base}${nom}/${p.img}.webp` } }
+/** La démonstration est-elle filmée en entier dans cette langue ? (sinon, celle en français) */
+export const filmee = (nom: NomDemo, { brut }: Prises) => !!brut[nom] && ETAPES[nom].every((e: Etape) => e.plans.every((id) => brut[nom].plans[id]))

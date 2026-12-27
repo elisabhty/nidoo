@@ -5,6 +5,7 @@
 import { lookOf } from './look'
 import { persoOf } from './persos'
 import { autreCote, direDate, direHeure, direJour, direPassages, direRythme, ecart, jourDuPassage, jourSemaine, nuit, passages, plus, repriseSansRelais, soirEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Passage, type Rythme, type Sejour } from './garde'
+import { heureLocale } from '../langues/dates'
 
 type Fiche = { prenom: string; avatar: string }
 /** « il », « elle », d'après son personnage ; null pour un bébé : on répète alors son prénom. */
@@ -24,6 +25,8 @@ export const inverse = (f: Fiche, verbe: string) => { const p = pronom(f); retur
 /** Un mot à traits d'union qui ne se coupe pas en fin de ligne (« aimerais-tu »). */
 export const colle = (s: string) => s.replace(/-/g, '\u2060-\u2060')
 const lie = (s: string) => s.replace(/ /g, '\u00a0')
+/** « 18 h » toute seule : une heure, dans la langue (sans « à » devant, le traducteur y lirait une durée). */
+const heureSeule = (h: string) => heureLocale(Number(h.slice(0, 2)), Number(h.slice(3, 5))) ?? lie(direHeure(h))
 
 /** « demain à 18 h », « samedi 13 février à 10 h » */
 export const direQuand = (p: Pick<Passage, 'jour' | 'heure'>, aujourdhui: string) => `${ecart(aujourdhui, p.jour) === 1 ? 'demain' : direJour(p.jour)} à\u00a0${lie(direHeure(p.heure))}`
@@ -53,7 +56,7 @@ type Vu = { moi: Cote; autre: string }
 export const direLieu = (r: Pick<Rythme, 'ou' | 'adresse'>, lieu: 'ecole' | 'maison', v: Vu) =>
   lieu === 'ecole' ? 'à l’école' : r.ou === 'autre' ? (r.adresse?.trim().slice(0, 60) ?? '') : r.ou ? (r.ou === v.moi ? 'chez toi' : `chez ${v.autre}`) : ''
 /** « 18 h, à l'école » (il arrive chez toi, et ça se passe chez toi : l'heure suffit) */
-export const ouQuand = (p: Pick<Passage, 'heure' | 'lieu' | 'vers'>, r: Pick<Rythme, 'ou' | 'adresse'>, v: Vu) => { const l = direLieu(r, p.lieu, v); return `${lie(direHeure(p.heure))}${l && !(l === 'chez toi' && p.vers === v.moi) ? `, ${l}` : ''}` }
+export const ouQuand = (p: Pick<Passage, 'heure' | 'lieu' | 'vers'>, r: Pick<Rythme, 'ou' | 'adresse'>, v: Vu) => { const l = direLieu(r, p.lieu, v); return l && !(l === 'chez toi' && p.vers === v.moi) ? `${lie(direHeure(p.heure))}, ${l}` : heureSeule(p.heure) }
 /** Le changement habituel : « Le vendredi à 18 h, à l'école » */
 export function direHabitude(r: Rythme, v: Vu): string {
   const j = jourDuPassage(r), ecole = r.lieu === 'ecole' && (j == null || j < 5), l = ecole ? 'à l’école' : direLieu(r, 'maison', v)
@@ -112,7 +115,7 @@ export function differences(a: Rythme & { zone?: string }, b: Rythme & { zone?: 
   const memeRythme = direRythme(a) === direRythme(b) && a.modele !== 'perso'
   if (!memeRythme) l.push({ quoi: 'rythme', t: 'Le rythme', avant: direRythme(a), apres: direRythme(b) })
   if (ja != null && jb != null && ja !== jb) l.push({ quoi: 'jour', t: 'Le jour du relais', avant: `${M(ja)} à ${lie(direHeure(a.heure))}`, apres: `${M(jb)} à ${lie(direHeure(b.heure))}` })
-  else if (a.heure !== b.heure) l.push({ quoi: 'heure', t: 'L’heure du relais', avant: lie(direHeure(a.heure)), apres: lie(direHeure(b.heure)) })
+  else if (a.heure !== b.heure) l.push({ quoi: 'heure', t: 'L’heure du relais', avant: heureSeule(a.heure), apres: heureSeule(b.heure) })
   // l'endroit : celui du jour où l'on change vraiment (un dimanche, ce n'est plus à l'école)
   const place = (r: Rythme, j: number | null) => (r.lieu === 'ecole' && (j == null || j < 5) ? 'À l’école' : direLieu(r, 'maison', v).replace(/^./, (x) => x.toUpperCase()) || 'À préciser')
   const pa = place(a, ja), pb = place(b, jb)

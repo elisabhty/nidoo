@@ -1010,7 +1010,6 @@ Tes journées, vos repas, ta voix : quelques questions courtes.	Your days, your 
 Tes journées et tes rappels : quelques questions courtes.	Your days and your reminders: a few short questions.	Tus días y tus recordatorios: unas preguntas cortas.	Seus dias e seus lembretes: algumas perguntas curtas.	Le tue giornate e i tuoi promemoria: qualche domanda breve.	Deine Tage und Erinnerungen: ein paar kurze Fragen.
 Commencer	Start	Empezar	Começar	Inizia	Starten
 Ne rate aucun bisou	Don’t miss a single kiss	No te pierdas ningún beso	Não perca nenhum beijo	Non perderti nessun bacio	Verpass keinen Kuss
-On te prévient quand un proche pense à toi, et chaque soir à {0} h pour la question du jour.	We’ll let you know when someone thinks of you, and every evening at {0}:00 for the question of the day.	Te avisamos cuando alguien piensa en ti, y cada noche a las {0}:00 para la pregunta del día.	Avisamos quando alguém pensa em você, e toda noite às {0}h para a pergunta do dia.	Ti avvisiamo quando qualcuno ti pensa, e ogni sera alle {0} per la domanda del giorno.	Wir sagen dir Bescheid, wenn jemand an dich denkt, und jeden Abend um {0} Uhr zur Frage des Tages.
 Et ton anniversaire ?	And your birthday?	¿Y tu cumpleaños?	E o seu aniversário?	E il tuo compleanno?	Und dein Geburtstag?
 Ajoute ta date et choisis si elle apparaît dans l’agenda familial.	Add your date and choose whether it appears in the family calendar.	Añade tu fecha y elige si aparece en la agenda familiar.	Adicione sua data e escolha se ela aparece na agenda da família.	Aggiungi la tua data e scegli se appare nell’agenda di famiglia.	Trag dein Datum ein und wähle, ob es im Familienkalender erscheint.
 Peaufine ton personnage	Fine-tune your character	Perfila tu personaje	Capriche no seu personagem	Rifinisci il tuo personaggio	Verfeinere deine Figur
@@ -1863,7 +1862,6 @@ Au frigo, trois jours au plus.	In the fridge, three days at most.	En la nevera, 
 Sur un repas déjà prévu, les deux plats s’échangent.	On a meal already planned, the two dishes swap.	Sobre una comida ya prevista, los dos platos se intercambian.	Em uma refeição já marcada, os dois pratos trocam de lugar.	Su un pasto già previsto, i due piatti si scambiano.	Bei einer schon geplanten Mahlzeit tauschen die beiden Gerichte.
 Glisse-le sur un repas	Drag it onto a meal	Arrástralo a una comida	Arraste para uma refeição	Trascinalo su un pasto	Zieh es auf eine Mahlzeit
 Lire le calendrier	Read the calendar	Leer el calendario	Ler o calendário	Leggere il calendario	Den Kalender lesen
-Proposer un changement	Suggest a change	Proponer un cambio	Propor uma mudança	Proporre un cambio	Änderung vorschlagen
 Valider l’accès de l’autre parent	Approve the other parent’s access	Validar el acceso del otro progenitor	Aprovar o acesso do outro responsável	Approvare l’accesso dell’altro genitore	Zugang des anderen Elternteils bestätigen
 Voir les relais dans ton agenda	See handovers in your calendar	Ver los relevos en tu agenda	Ver as trocas na sua agenda	Vedere i passaggi nella tua agenda	Übergaben in deinem Kalender sehen
 Garder une trace	Keep a record	Guardar constancia	Guardar um registro	Tenere traccia	Nachweise aufbewahren
@@ -4664,7 +4662,6 @@ Mode simplifié	Simplified mode	Modo sencillo	Modo simplificado	Modalità sempli
 L’essentiel, en grand	The essentials, in large	Lo esencial, en grande	O essencial, em grande	L’essenziale, in grande	Das Wichtigste in groß
 L’essentiel, en grand, sur l’accueil	The essentials, in large, on the home screen	Lo esencial, en grande, en el inicio	O essencial, em grande, no início	L’essenziale, in grande, nella home	Das Wichtigste in groß auf der Startseite
 Rien que pour toi	Just for you	Solo para ti	Só para você	Solo per te	Nur für dich
-Tous les jours à {0} h	Every day at {0}:00	Todos los días a las {0}:00	Todos os dias às {0}h	Tutti i giorni alle {0}	Jeden Tag um {0} Uhr
 Rappel de la question du jour	Question of the day reminder	Recordatorio de la pregunta del día	Lembrete da pergunta do dia	Promemoria della domanda del giorno	Erinnerung an die Frage des Tages
 Sons	Sounds	Sonidos	Sons	Suoni	Töne
 Câlins, compagnon, jardin	Hugs, pet, garden	Abrazos, mascota, jardín	Abraços, bichinho, jardim	Abbracci, compagno, giardino	Umarmungen, Haustier, Garten
@@ -4680,7 +4677,6 @@ La veille d’une arrivée ou d’un départ, les vacances, et les demandes de {
 Le soir, qui veille en premier, et quand vos tours ou vos heures changent	In the evening, who’s first on watch, and when your turns or hours change	Por la noche, quién vela primero, y cuando cambian vuestros turnos u horas	À noite, quem começa, e quando os turnos ou horários mudam	La sera, chi veglia per primo, e quando cambiano i turni o gli orari	Abends, wer zuerst wacht, und wenn sich eure Schichten oder Zeiten ändern
 Au moment du relais	At changeover time	En el momento del relevo	Na hora da troca	Al momento del cambio	Beim Wechsel
 Ton iPhone sonne la nuit, quand c’est ton tour	Your iPhone rings at night when it’s your turn	Tu iPhone suena por la noche cuando te toca	Seu iPhone toca à noite, quando é sua vez	Il tuo iPhone suona di notte, quando tocca a te	Dein iPhone klingelt nachts, wenn du dran bist
-Tous les jours à {0} h, si tu l’as gardée	Every day at {0}:00, if you kept it	Todos los días a las {0}:00, si la has conservado	Todos os dias às {0}h, se você manteve	Tutti i giorni alle {0}, se l’hai tenuta	Jeden Tag um {0} Uhr, wenn du sie behalten hast
 Minuteurs de recette	Recipe timers	Temporizadores de receta	Timers de receita	Timer delle ricette	Rezept-Timer
 Quand c’est l’heure de sortir le plat	When it’s time to take the dish out	Cuando es hora de sacar el plato	Quando está na hora de tirar o prato	Quando è ora di togliere il piatto	Wenn das Gericht raus muss
 Rappels de tâches	Task reminders	Recordatorios de tareas	Lembretes de tarefas	Promemoria dei compiti	Aufgaben-Erinnerungen
@@ -6553,8 +6549,6 @@ Sans réponse	No answer	Sin respuesta	Sem resposta	Senza risposta	Ohne Antwort
 {0} passe une semaine chez {1}, puis une semaine chez {2}.	{0} spends one week at {1}’s, then one week at {2}’s.	{0} pasa una semana en casa de {1} y luego una semana en casa de {2}.	{0} passa uma semana na casa de {1}, depois uma semana na casa de {2}.	{0} passa una settimana da {1}, poi una settimana da {2}.	{0} verbringt eine Woche bei {1}, dann eine Woche bei {2}.
 La semaine suivante, l’inverse.	The following week, the opposite.	La semana siguiente, al revés.	Na semana seguinte, o contrário.	La settimana dopo, il contrario.	In der Woche darauf umgekehrt.
 Un rythme de deux semaines, qui se répète.	A two-week rhythm that repeats.	Un ritmo de dos semanas que se repite.	Um ritmo de duas semanas que se repete.	Un ritmo di due settimane, che si ripete.	Ein Zwei-Wochen-Rhythmus, der sich wiederholt.
-toutes les nuits chez {0}	every night at {0}’s	todas las noches en casa de {0}	todas as noites na casa de {0}	tutte le notti da {0}	alle Nächte bei {0}
-du {0} chez {1}	of {0} at {1}’s	del {0} en casa de {1}	de {0} na casa de {1}	del {0} da {1}	vom {0} bei {1}
 des {0} et {1}	of {0} and {1}	de {0} y {1}	de {0} e {1}	di {0} e {1}	von {0} und {1}
 Alternance	Alternation	Alternancia	Alternância	Alternanza	Wechsel
 Première semaine	First week	Primera semana	Primeira semana	Prima settimana	Erste Woche

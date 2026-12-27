@@ -144,7 +144,8 @@ struct VuePhoto: View {
     /// « Défi du jour » (Elisa, 26 déc. : « au lieu de défi photo ») : d'où vient cette photo. Rien sur celle qu'on m'envoie : elle cacherait ses stickers, c'est écrit dessous.
     @ViewBuilder
     private func etiquette(_ p: Etat.Photo, _ u: CGFloat) -> some View {
-        if !p.recue, let d = p.defi, !d.isEmpty { badge("Défi du jour", "picto-photo", Theme.violetFonce, u) }
+        // (dans une autre langue, « Challenge of the day » passerait sur la photo du coin : le mot seul)
+        if !p.recue, let d = p.defi, !d.isEmpty { badge(Langue.francais ? "Défi du jour" : "Défi", "picto-photo", Theme.violetFonce, u) }
     }
 
     /// « pour toi », « pour nous » : à qui un proche l'a envoyée.

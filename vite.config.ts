@@ -51,5 +51,6 @@ export default defineConfig({
   build: { rollupOptions: { input: { index: 'index.html', enfant: 'enfant.html', verifier: 'verifier.html', partage: 'partage.html' } } },
   // le travailleur de la carte (MapLibre, « Où est la famille ») : un seul fichier, en module
   worker: { format: 'es' },
-  server: { host: '0.0.0.0', allowedHosts: ['terminal.local'] },
+  // (les films des guides s'écrivent pendant qu'on filme, scripts/demo_ecrans.py : la page ne doit pas se recharger à chaque prise)
+  server: { host: '0.0.0.0', allowedHosts: ['terminal.local'], watch: { ignored: ['**/demos/**', '**/public/art/demo/**', '**/src/lib/demosPlans.json'] } },
 })

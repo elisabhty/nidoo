@@ -98,6 +98,10 @@ export function locale(l: Langue = courante): string {
 /** Ce qui se charge avec la langue, pour qui en a besoin (les recettes, src/langues/cuisine.ts). */
 const avecLaLangue: ((l: Langue) => Promise<void>)[] = []
 export const enPlus = (f: (l: Langue) => Promise<void>) => void avecLaLangue.push(f)
+/** « 3 février à 6:38 PM » : une heure déjà dite à l'américaine redevient « 18 h 38 », que les dates savent lire. */
+const AMPM = /(à[ \u00a0\u202f])(\d{1,2}):(\d{2})[ \u00a0\u202f]?([ap])\.?[ \u00a0\u202f]?m\b\.?/gi
+const enFrancais = (t: string) => (/m\b/i.test(t) && t.includes('à') ? t.replace(AMPM, (_, a: string, h: string, m: string, x: string) => `${a}${(+h % 12) + (/p/i.test(x) ? 12 : 0)} h${m === '00' ? '' : ` ${m}`}`) : t)
+const heuresAmericaines = (x: Traducteur): Traducteur => ({ ...x, tr: (t) => { const f = enFrancais(t); if (f === t) return x.tr(t); const r = x.tr(f); return r === f ? t : r }, phrase: (t) => x.phrase(enFrancais(t)) })
 async function mettre(l: Langue) {
   const plus = Promise.all(avecLaLangue.map((f) => f(l)))
   if (l === 'fr') { mots = null; datesDites(null) }
@@ -105,7 +109,7 @@ async function mettre(l: Langue) {
     const { '#noms': noms, ...d } = (await DICOS[l]()).default
     if (noms) apprendreNoms(noms)
     const loc = locale(l)
-    mots = traducteur(d, () => propres, datesDites(loc), (t) => sansMajuscule(t, l), () => dits, (t) => (l === 'es' ? `«${t}»` : l === 'de' ? `„${t}“` : `“${t}”`))
+    mots = heuresAmericaines(traducteur(d, () => propres, datesDites(loc), (t) => sansMajuscule(t, l), () => dits, (t) => (l === 'es' ? `«${t}»` : l === 'de' ? `„${t}“` : `“${t}”`)))
   }
   await plus
   courante = l

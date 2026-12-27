@@ -97,7 +97,8 @@ export function extraire(code, nom) {
   let ast
   try { ast = parse(code, { sourceType: 'module', plugins: ['typescript', 'jsx'] }) } catch { ast = parse(code, { sourceType: 'module', plugins: ['typescript'] }) }
   const vus = new Map()
-  const garder = (t, genre) => { if (humain(t) && !vus.has(t)) vus.set(t, genre) }
+  // (« phrase » l'emporte sur « écran » : ses trous sont du texte, pas des éléments posés à côté)
+  const garder = (t, genre) => { if (humain(t) && (!vus.has(t) || genre === 'phrase')) vus.set(t, genre) }
   const compose = (m, genre) => { if (m.some((x) => typeof x === 'string' ? /\S/.test(x) : x !== TROU)) for (const p of phrases(m)) if (/[a-zA-ZÀ-ÿ]/.test(p.replace(/\{\d+\}/g, ''))) garder(p, genre) }
   const v = (n, haut) => {
     if (!n || typeof n !== 'object') return

@@ -12,12 +12,14 @@ import { cleAttenteDeux, cleDeux as cle } from './deuxCopie'
 import { direDeux } from './deuxDirect'
 import { planifierRappelsMaisons } from './rappelsMaisons'
 import { elideDe } from './elision'
+import { garderDeux } from '../langues/nomsDeux'
 
 type Etat = { liste: Deux[]; /** la base connaît les deux maisons */ possible: boolean; /** les enfants dont un autre parent de la maison garde le planning pour lui : rien n'en est montré */ caches: string[] }
 const cachesDe = (l: Deux[] | null) => (l ?? []).filter((x) => !pourMesYeux([x]).length).map((x) => x.enfant ?? '')
 const etats = new Map<string, Etat>()
 const ecoutes = new Set<() => void>()
 const poser = (k: string, e: Etat) => {
+  garderDeux(e.liste)
   const avant = etats.get(k)
   if (avant && avant.possible === e.possible && avant.caches.join() === e.caches.join() && JSON.stringify(avant.liste) === JSON.stringify(e.liste)) return
   etats.set(k, e)
@@ -42,6 +44,7 @@ export function useDeux(souvent = false) {
   if (!etats.has(k)) {
     let copie: Deux[] = []
     try { copie = (JSON.parse(localStorage.getItem(k) ?? '[]') as Deux[]) ?? [] } catch { /* illisible */ }
+    if (Array.isArray(copie)) garderDeux(copie)
     etats.set(k, { liste: Array.isArray(copie) ? pourMesYeux(copie) : [], possible: copie.length > 0, caches: [] })
   }
   const lire = useCallback(async () => {

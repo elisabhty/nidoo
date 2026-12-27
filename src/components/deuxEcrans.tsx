@@ -1,6 +1,7 @@
 // Ce qu'on fait à deux pour un enfant : lire le mois, proposer un changement, répondre, régler le rythme, l'avoir dans son
 // agenda. Les mêmes écrans dans l'appli et sur la page du lien (enfant.html) ; `Regard` dit qui regarde.
-import { initialesJours } from '../langues/parole'
+import { heureDite } from '../langues/nomsDeux'
+import { initialesJours, langue } from '../langues/parole'
 import { heureLocale } from '../langues/dates'
 import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
@@ -282,7 +283,7 @@ const Bilan = ({ e, t }: { e: Echange; t: number }) => { const bien = !!e.rend &
 /** « 6 février à 10 h · Noé rejoint Papa », « Départ du 13 reporté au 14 février à 10 h » : une phrase par changement, lisible à voix haute. */
 const Bouge = ({ r, g, b }: { r: Regard; g: Garde; b: { avant: Passage | null; apres: Passage | null } }) => {
   const p = (b.apres ?? b.avant)!, arrive = p.vers === r.x.cote, quoi = arrive ? 'Arrivée' : 'Départ', A = (x: Passage) => `à ${ouQuand(x, g.rythme, vu(r))}`
-  const dit = !b.avant ? `${direDate(p.jour)} ${A(p)}` : !b.apres ? `${quoi} du ${direDate(p.jour)} annulé${arrive ? 'e' : ''}` : b.avant.jour === b.apres.jour ? `${quoi} du ${direDate(p.jour)} ${A(b.apres)}, au lieu de ${direHeure(b.avant.heure)}` : `${quoi} du ${jourCourt(b.avant.jour, b.apres.jour)} ${b.apres.jour > b.avant.jour ? 'reporté' : 'avancé'}${arrive ? 'e' : ''} au ${direDate(b.apres.jour)} ${A(b.apres)}`
+  const dit = !b.avant ? `${direDate(p.jour)} ${A(p)}` : !b.apres ? `${quoi} du ${direDate(p.jour)} annulé${arrive ? 'e' : ''}` : b.avant.jour === b.apres.jour ? `${quoi} du ${direDate(p.jour)} ${A(b.apres)}, au lieu de ${heureDite(direHeure(b.avant.heure))}` : `${quoi} du ${langue() === 'fr' ? jourCourt(b.avant.jour, b.apres.jour) : direDate(b.avant.jour)} ${b.apres.jour > b.avant.jour ? 'reporté' : 'avancé'}${arrive ? 'e' : ''} au ${direDate(b.apres.jour)} ${A(b.apres)}`
   return <div className="deux-ligne flex items-center gap-3 py-2.5"><Img n={maison(r, p.vers)} size={36} className="flex-none" /><span className="min-w-0 flex-1"><span className="block text-[14.5px] text-brume">{arrive ? `${r.x.fiche.prenom} arrive chez toi` : `${r.x.fiche.prenom} rejoint ${r.x.autre}`}</span><span className="block text-[16px] font-bold leading-snug">{dit}</span></span></div>
 }
 

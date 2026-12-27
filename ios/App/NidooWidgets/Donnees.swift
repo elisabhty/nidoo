@@ -191,7 +191,7 @@ extension Etat {
             maintenant: ilYA(0),
             jour: jour(0),
             moi: "moi",
-            famille: Famille(id: "f", n: "Les Martin", m: "maison", e: 128),
+            famille: Famille(id: "f", n: Langue.tr("Les Martin"), m: "maison", e: 128),
             membres: [
                 Membre(id: "moi", n: "Moi", a: "exemple:ex-1", c: "lavande", h: "heureux", tel: true),
                 Membre(id: "mamie", n: "Mamie", a: "exemple:ex-2", c: "rose", h: "serein", tel: true),
@@ -237,10 +237,10 @@ extension Etat {
             compagnon: Compagnon(e: "renard", n: "Cannelle", a: 34, tenue: nil, friandises: 3),
             sondage: Sondage(id: "s1", q: "Ce soir, on mange quoi ?", de: "papa", choix: ["Pizza", "Raclette", "Crêpes"], voix: [1, 3, 1], moi: 1),
             photos: [
-                Photo(id: "exemple-1", de: "mamie", q: ilYA(12), d: "Un truc qui t’a fait rire", l: "Notre fou rire", aime: true),
+                Photo(id: "exemple-1", de: "mamie", q: ilYA(12), d: "Un truc qui t’a fait rire", l: Langue.tr("Notre fou rire"), aime: true),
                 Photo(id: "exemple-4", de: "tom", q: ilYA(95), d: nil, l: nil, aime: nil, pour: "moi", s: "dessin"),
-                Photo(id: "exemple-2", de: "papa", q: ilYA(190), d: nil, l: "On arrive !", aime: false, pour: "moi"),
-                Photo(id: "exemple-3", de: "lea", q: ilYA(60 * 26), d: nil, l: "Papi et Oslo", aime: false),
+                Photo(id: "exemple-2", de: "papa", q: ilYA(190), d: nil, l: Langue.tr("On arrive !"), aime: false, pour: "moi"),
+                Photo(id: "exemple-3", de: "lea", q: ilYA(60 * 26), d: nil, l: Langue.tr("Papi et Oslo"), aime: false),
             ],
             defi_fait: false,
             menus: [

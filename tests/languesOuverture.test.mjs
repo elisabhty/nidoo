@@ -15,3 +15,9 @@ test('dès l’ouverture, les courses se comprennent dans la langue gardée', as
   assert.equal(C.fiche('milk')?.rayon, 'cremerie')
   assert.equal(C.corrigerArticle('Birthday candles'), 'Bougies d’anniversaire')
 })
+test('à l’américaine, une date garde son heure (« 3 février à 6:38 PM » restait en français)', async () => {
+  Object.defineProperty(globalThis, 'navigator', { value: { language: 'en-US', languages: ['en-US'] }, configurable: true })
+  await parole.changerLangue('fr'); await parole.changerLangue('en')
+  assert.equal(parole.tr('3 février à 6:38\u202fPM').replace(/\s/g, ' '), 'February 3 at 6:38 PM')
+  assert.equal(parole.tr('Tous les jours à 19 h').replace(/\s/g, ' '), 'Every day at 7:00 PM')
+})

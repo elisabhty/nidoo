@@ -43,12 +43,16 @@ function alternance(r: R, noms: Noms, prenom: string): string {
   if (r.modele === '223') return `Deux nuits ${chez(c[0])}, deux ${chez(c[2])}, puis trois ${chez(c[4])}. La semaine suivante, l’inverse.`
   return 'Un rythme de deux semaines, qui se répète.'
 }
+/** Dans une autre langue, chaque morceau de la semaine se dit à part (branché par src/langues/nomsDeux.ts). */
+let tr = (t: string) => t
+export const parlerTrace = (f: (t: string) => string) => { tr = f }
 /** « nuits de lundi à jeudi chez Julie, de vendredi à dimanche chez Karim » : la semaine `s` (0 ou 1) du cycle. */
 function semaine(r: R, s: 0 | 1, noms: Noms): string {
   const c = r.cycle.slice(s * 7, s * 7 + 7), blocs: { de: number; a: number; x: Cote }[] = []
   for (let i = 0; i < 7; i++) { const b = blocs[blocs.length - 1]; if (b && b.x === c[i]) b.a = i; else blocs.push({ de: i, a: i, x: c[i] as Cote }) }
-  if (blocs.length === 1) return `toutes les nuits chez ${noms[blocs[0].x]}`
-  return `nuits ${blocs.map((b) => `${b.de === b.a ? `du ${JOURS[b.de]}` : b.a === b.de + 1 ? `des ${JOURS[b.de]} et ${JOURS[b.a]}` : `du ${JOURS[b.de]} au ${JOURS[b.a]}`} chez ${noms[b.x]}`).join(', ')}`
+  if (blocs.length === 1) return tr(`toutes les nuits chez ${noms[blocs[0].x]}`)
+  // (chaque morceau se dit dans la langue : la phrase entière a trop de formes pour le dictionnaire)
+  return `${tr('nuits')} ${blocs.map((b) => tr(`${b.de === b.a ? `du ${JOURS[b.de]}` : b.a === b.de + 1 ? `des ${JOURS[b.de]} et ${JOURS[b.a]}` : `du ${JOURS[b.de]} au ${JOURS[b.a]}`} chez ${noms[b.x]}`)).join(', ')}`
 }
 /** Le planning en vigueur, ligne par ligne : ce qu'il faut pour savoir où il dort n'importe quel soir. */
 export function detailPlanning(r: R, noms: Noms, prenom: string): { t: string; v: string }[] {

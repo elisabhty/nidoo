@@ -11,7 +11,7 @@ const { datesDites } = await import('../src/langues/dates.ts')
 const T = traducteur(dictionnaire('en'), () => new Set(['Léa']), datesDites('en-GB'), (t) => t, () => new Set(), (t) => `“${t}”`)
 const FRANCAIS = /[àâçéèêëîïôùûœ’«]|\b(?:le|la|les|un|une|des|du|de|et|ton|ta|tes|dans|avec|sur|ce|pour|est|pas|en|au|rien|jours?|nuit|maison|demain|hier|ouvre|ajouter?|touche|modifier|retour|voir|son|sa|mon|ma|mes|tu|je|il|elle|on|nous|vous|qui|que|plus|tout|toute|tous)\b/i
 /** Des listes de mots compris, jamais affichées. */
-const MUETS = /^lib\/(categories|categoriesTaches|fuseauDit|courses|accents|demande|calendrier|adresses|ticket|ponctuation|exportAgenda|humeurDite|classeur|garde|emballages|ciel|dictee|recettesLien|nomsLieux|normaliser|cuisine|regimes|reperesRecettes|prixIngredients|elision|coursesLien|cerveau|budget|vacances|pays|scenesVivantes|share|tirageJeux)/
+const MUETS = /^lib\/(besoin|categories|categoriesTaches|fuseauDit|courses|accents|demande|calendrier|adresses|ticket|ponctuation|exportAgenda|humeurDite|classeur|garde|emballages|ciel|dictee|recettesLien|nomsLieux|normaliser|cuisine|regimes|reperesRecettes|prixIngredients|elision|coursesLien|cerveau|budget|vacances|pays|scenesVivantes|share|tirageJeux)/
 /** Un mot resté tel quel dans la phrase anglaise, qu'aucune ligne anglaise ne connaît : du français à moitié traduit. */
 const DICO = dictionnaire('en'), decouper = (t) => t.replace(/[\ue100-\ue1ff]/g, ' ').match(/[a-zA-ZÀ-ÿœŒ]+/g) ?? []
 const anglais = new Set(Object.values(DICO).flatMap((y) => decouper(y).map((x) => x.toLowerCase())))
@@ -24,6 +24,10 @@ const BOUTS = new Set(['MA-EH', 'IL-PS', 'AU-KI-NR-TV', 'l’autre', 'ajoute', '
 const PAS_DU_TEXTE = /sans-serif|^\[data-|^precision |^nuit\/porte|Plus Jakarta|^Dis Siri, .*\|/
 /** « Longue barbe noire » : ni accent ni petit mot, mais une phrase d'écran, avec un mot que l'anglais ne connaît pas. */
 const ecran = (t) => /^(?:\{\d+\} ?)?[A-ZÀ-Ý][a-zà-ÿœ]+(?:[ ,’'(-][\wÀ-ÿœ{}()’,.!?: -]*)$/.test(t) && decouper(t).some((x) => x.length > 2 && !anglais.has(x.toLowerCase()))
-const l = tout().filter((x) => !MUETS.test(x.f[0]) && !BOUTS.has(x.t.trim()) && !PAS_DU_TEXTE.test(x.t) && (FRANCAIS.test(x.t.replace(/\{\d+\}/g, ' ')) || ecran(x.t)) && !essais.some((f) => propre(T.phrase(normal(f(x.t))))))
+/** Une phrase composée (`${nom} réfléchit…`) n'a pas d'élément à côté de quoi traduire le reste : il faut sa ligne entière. */
+const entieres = [['3', '3'], ['Léa', 'Léa'], ['demain', 'demain'], ['Léa', '3'], ['3', 'Léa'], ['Léa', 'demain'], ['demain', 'Léa'], ['Léa', '18 h'], ['demain', '18 h'], ['lait', 'lait']].map(([a, b]) => (s) => s.replace('{0}', a).replace(/\{\d+\}/g, b))
+entieres.push((s) => s.replace(/(\S)\{\d+\}$/, '$1'))   // (« … un instant.{0} » : une phrase de plus, ou rien)
+const dite = (x) => (x.genre !== 'écran' && /\{\d/.test(x.t) ? entieres : essais).some((f) => propre(T.phrase(normal(f(x.t)))))
+const l = tout().filter((x) => !MUETS.test(x.f[0]) && !BOUTS.has(x.t.trim()) && !PAS_DU_TEXTE.test(x.t) && (FRANCAIS.test(x.t.replace(/\{\d+\}/g, ' ')) || ecran(x.t)) && !dite(x))
 for (const x of l) console.log(`${x.f[0]}\t${x.t.replace(/\n/g, '\\n').slice(0, 220)}`)
 console.log(`${l.length} textes à traduire`)

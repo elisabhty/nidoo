@@ -3,13 +3,14 @@
 // couleur ET ses initiales (imprimé en noir et blanc, on s'y retrouve) ; les plannings se voient nuit par nuit ; chaque demande
 // est une carte avec ses réponses, son résultat en haut, l'heure de chaque geste et les motifs mot pour mot. Les dates, les
 // numéros et la référence viennent de la base ; les prénoms et les noms, du parent qui télécharge : c'est écrit dedans.
+import { garderNoms, heureDite } from '../langues/nomsDeux'
 import { initialesJours, tr } from '../langues/parole'
 import { lienVerifier, type Demande, type Piece } from './deuxMaisons'
 import { STATUTS, TEINTES, type Teinte } from './deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, type Dossier, type Ligne, type Noms } from './deuxTrace'
 import { elideDe } from './elision'
 import { cetteAnnee, direDate, jourDe, type Cote, type Rythme } from './garde'
-import { ecritDansLePdf, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { ecritDansLePdf, logo, POLICES, prechargerPdf, propre, telQuel } from './pdfBase'
 
 export type Identite = { prenom: string; nom: string }
 export type Identites = Record<Cote | 'enfant', Identite>
@@ -48,6 +49,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   const net = (s: string) => s.replace(/n° /g, 'n°\u00a0').replace(/N° /g, 'N°\u00a0').replace(/(\d) h (?=\d)/g, '$1\u00a0h\u00a0').replace(/(\d) h/g, '$1\u00a0h').replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/[\u202f\u2009]/g, '\u00a0').replace(/\u2060/g, '').replace(/\u2011/g, '-').replace(/'/g, '’')
   const large = (s: string, f: Police, t: number) => { police(f, t); return doc.getTextWidth(net(s)) }
   const noms: Noms = { a: complet(qui.a, p.a), b: complet(qui.b, p.b) }, prenom = propre(qui.enfant?.prenom ?? '') || propre(p.prenom) || 'l’enfant', enfant = complet(qui.enfant, p.prenom || 'Prénom non renseigné')
+  garderNoms([noms.a, noms.b, prenom, enfant])
   const init = { ...initiales(noms), enfant: (enfant.match(/\p{L}/u)?.[0] ?? '?').toUpperCase() }
   /** un surnom qui dit autre chose que le nom écrit : on le garde à côté (« Maman ») */
   const surnom = (n: string, s: string) => (s && !n.toLowerCase().split(' ').includes(s.toLowerCase()) && s.toLowerCase() !== n.toLowerCase() ? `${propre(s)} dans Nidoo` : '')
@@ -59,7 +61,13 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   const icone = (i: Icone, x: number, yc: number, t: number, c: string, gras?: number) => doc.addImage(dessin(i, c, gras), 'PNG', x, yc - t / 2, t, t, `${i}${c}${gras ?? ''}`, 'FAST')
   const boite = (x: number, y0: number, l: number, h: number, r: number, fond: string, trait?: string) => { doc.setFillColor(fond); if (trait) { doc.setDrawColor(trait); doc.setLineWidth(0.3) } doc.roundedRect(x, y0, l, h, r, r, trait ? 'FD' : 'F') }
   /** Un paragraphe, avec un début en gras si besoin. */
-  const para = (texte: string, x: number, y0: number, l: number, o: { t?: number; c?: string; gras?: string; cg?: string; f?: Police; mesurer?: boolean; pas?: number } = {}) => {
+  const para = (dit: string, x: number, y0: number, l: number, o: { t?: number; c?: string; gras?: string; cg?: string; f?: Police; mesurer?: boolean; pas?: number } = {}) => {
+    // (la phrase se dit entière dans la langue, puis s'écrit mot à mot)
+    const texte = dit && tr(dit)
+    if (o.gras) o = { ...o, gras: tr(o.gras) }
+    return telQuel(() => paraDit(texte, x, y0, l, o))
+  }
+  const paraDit = (texte: string, x: number, y0: number, l: number, o: { t?: number; c?: string; gras?: string; cg?: string; f?: Police; mesurer?: boolean; pas?: number }) => {
     const { t = 9.6, c = ENCRE, f: f0 = 'Texte' } = o, pas = t * PT * (o.pas ?? 1.42), mots = [...(o.gras ? net(o.gras).split(' ').map((m) => ({ m, f: 'Gras' as Police })) : []), ...(texte ? net(texte).split(' ').map((m) => ({ m, f: f0 })) : [])]
     const lignes: { m: string; f: Police; x: number }[][] = [[]]
     let cx = 0
@@ -146,13 +154,13 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   // ═════ La première page : qui, et ce qui est en place ═════
   const grand = net(`Historique du planning de garde ${elideDe(prenom)}`)
   police('Titre', 22)
-  const lt = doc.splitTextToSize(grand, L) as string[], etabli = `Établi le ${dateEntiere(p.quand)}, heure de Paris${p.par ? `, par ${noms[p.par]}` : ''}.`, he = para(etabli, 0, 0, L, { mesurer: true })
+  const lt = telQuel(() => doc.splitTextToSize(net(tr(grand)), L) as string[]), etabli = `Établi le ${dateEntiere(p.quand)}, heure de Paris${p.par ? `, par ${noms[p.par]}` : ''}.`, he = para(etabli, 0, 0, L, { mesurer: true })
   police('Titre', 22)
   const hb = 36.2 + lt.length * 9 + he
   doc.setFillColor(LAVANDE); doc.rect(0, 0, 210, hb, 'F')
   logo(doc, M, 10, 25)
   if (p.ref) pilule('Document vérifiable', M + L, 15.4, { fond: '#ffffff', trait: TEINTES.a.trait, encre: VIOLET, icone: 'bouclier', droite: true })
-  police('Titre', 22); doc.text(lt, M, 32.5, { lineHeightFactor: 1.16 })
+  police('Titre', 22); telQuel(() => doc.text(lt, M, 32.5, { lineHeightFactor: 1.16 }))
   const ys = 26.8 + lt.length * 9
   para(direPeriode(p), M, ys, L, { t: 10.8, f: 'Gras', c: VIOLET })
   para(etabli, M, ys + 6, L, { c: BRUME })
@@ -270,7 +278,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   /** Un geste d'un parent : ses initiales, l'heure, ce qu'il a proposé ou répondu, son motif, et quand l'autre l'a lu. */
   const geste = (e: Ligne, y0: number, jour: string, avant: Ligne | undefined, mesurer = false) => {
     const neuf = ceQuiChange(avant, e, noms)
-    const [j, heure] = dateEntiere(e.quand).split(' à '), quand = j === jour ? heure : `${j.replace(/ \d{4}$/, '')}, ${heure}`, wq = large(quand, 'Gras', 9.2), wn = e.n && e.ton === 'propose' ? largeurPilule(`N° ${e.n}`, false, 8.2) + 2.4 : 0, reste = W - wq - wn - 3
+    const [j, h0] = dateEntiere(e.quand).split(' à '), heure = heureDite(h0), quand = j === jour ? heure : `${j.replace(/ \d{4}$/, '')}, ${heure}`, wq = large(quand, 'Gras', 9.2), wn = e.n && e.ton === 'propose' ? largeurPilule(`N° ${e.n}`, false, 8.2) + 2.4 : 0, reste = W - wq - wn - 3
     const uneLigne = large(e.qui, 'Gras', 10.4) + large(`  ${e.titre}`, 'Texte', 9.4) <= reste
     let k = y0
     if (!mesurer) {
