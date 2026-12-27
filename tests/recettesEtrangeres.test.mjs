@@ -161,6 +161,9 @@ test('autour de la traduction d’Apple : des mots entiers avant, le ton de l’
   const swift = readFileSync(new URL('../ios/App/App/NidooPlugin.swift', import.meta.url), 'utf8'), ts = readFileSync(new URL('../src/lib/traduction.ts', import.meta.url), 'utf8')
   for (const m of ['traductionEtat', 'traduire']) assert.match(swift, new RegExp(`CAPPluginMethod\\(name: "${m}"`))
   assert.match(ts, /pontSait\('traduire'\)/)
+  // tout seul (Elisa : « ça va être automatique ») : la recette arrive traduite, avant de s'afficher
+  const srv = readFileSync(new URL('../src/lib/supabaseBackend.ts', import.meta.url), 'utf8')
+  assert.match(srv, /recette: await recetteTraduite\(recetteDe\(t, texte\), VOIR_LA_VIDEO\)/); assert.match(srv, /return lectureTraduite\(lectureDe\(t, pour\)\)/)
 })
 
 test('le tutoiement : « laisse mijoter », jamais « lais »', () => {

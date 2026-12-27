@@ -25,6 +25,7 @@ import { ancienGenre } from './categories'
 import { fuseauDici, type Changement, type ReglageNuits, type Reveil } from './nuits'
 import type { ApercuDeux, Deux, CopieDeux, Historique, Piece } from './deuxMaisons'
 import { lienDurable, type DocumentALire } from './lienImport'
+import { lectureTraduite, recetteTraduite } from './traduction'
 import type { LienLu } from './lecture/lien'
 import type { ApercuDistant } from './apercuLien'
 import type { EnvieLieu } from './envies'
@@ -507,13 +508,13 @@ export function createSupabaseBackend(): Backend {
     // ───── Depuis un lien (supabase/functions/lire-lien) ─────
     async lireLien(url, pour) {
       const [t, { lectureDe }] = await Promise.all([lireTexte(url), duLien()])
-      return lectureDe(t, pour)
+      return lectureTraduite(lectureDe(t, pour))
     },
     async lireRecette(url, texte) {
       // un texte collé se lit ici, sans l'envoyer
       if (!url && texte) return { recette: (await lecteur()).lireRecetteTexte(texte), image: null, lien: '' }
-      const [t, { recetteDe }] = await Promise.all([lireTexte(url), duLien()])
-      return { recette: recetteDe(t, texte), image: 'carte' in t ? null : t.image, lien: 'carte' in t ? url : t.lien }
+      const [t, { recetteDe, VOIR_LA_VIDEO }] = await Promise.all([lireTexte(url), duLien()])
+      return { recette: await recetteTraduite(recetteDe(t, texte), VOIR_LA_VIDEO), image: 'carte' in t ? null : t.image, lien: 'carte' in t ? url : t.lien }
     },
     async lireRecetteDocument(fichiers) {
       return (await lecteur()).lireRecetteIci(fichiers)

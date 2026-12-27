@@ -1,5 +1,6 @@
 // Autour de la traduction d'Apple (src/lib/traduction.ts) : ce qu'on lui donne, en toutes lettres (« 2 tbsp », « w/ », « 400°F »), et ce
 // qu'elle rend, dans la façon de parler de l'appli (« Assaisonnez » → « Assaisonne », « 6 minutes » → « 6 min »).
+import './ancien'
 import { raccourcis } from './anglais'
 import { langueIci, type LangueLue } from './etranger'
 import { enEtape } from './lien'
