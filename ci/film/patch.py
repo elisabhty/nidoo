@@ -55,3 +55,11 @@ enum Faux {
 }
 '''
 open(p,'w').write(s)
+# « Budget » : sept budgets d'exemple ; les flèches marchent comme pour de vrai (elles ne demandent rien au serveur)
+p=S+'/VuesBudget.swift'; s=open(p).read()
+i=s.index('    private static func lire(_ c: ChoixBudget'); j=s.index('    }\n}\n',i)
+s=s[:i]+'''    private static func lire(_ c: ChoixBudget, _ f: WidgetFamily) async -> EntreeBudget {
+        let ici = Date()
+        return EntreeBudget(date: ici, etat: .exemple(7, ici), choisi: c.budget?.id, vu: BudgetMemoire.vu(f == .systemLarge ? "grand" : "petit"), page: BudgetMemoire.page, sens: BudgetMemoire.sens)
+'''+s[j:]
+open(p,'w').write(s)
