@@ -24,7 +24,7 @@ import { langue } from '../langues/parole'
 import type { Enveloppe } from '../lib/enveloppes'
 import type { DemandeOrganiser } from '../lib/demandes'
 import type { ListItem, Member } from '../lib/types'
-import { MOIS_MAX, moisPlus } from '../lib/budgetVivant'
+import { MOIS_MAX, moisPlus, moisSuivis } from '../lib/budgetVivant'
 import { dansBudget, useBudget, type BudgetVivant } from '../lib/useBudget'
 import { daysAgoKey, errorText, todayKey, uid } from '../lib/util'
 import { autresComptes, Champ, ChoixPersonnes, ImageBudget, ImagePoste, Montant, quitterQuandMeme, Rond, Tetes } from './budgetPieces'
@@ -241,6 +241,7 @@ export function Budget({ demande, onPris }: { /** le widget « Budget » : le bu
   }
   const voient = quiVoit(b, state.members, moi), autres = autresComptes(state.members, moi)
   const auteurDe = (d: Depense) => (d.par && d.par !== moi ? state.members.find((m) => m.id === d.par) : undefined)
+  const moisNotes = new Set(comptees.filter((d) => !d.prive).map((d) => d.jour.slice(0, 7))).size
   const moisVus = depenses.map((d) => d.jour.slice(0, 7)), plusieursMois = moisVus.some((m) => m !== courant) || mois !== courant
   return (
     <div className="flex flex-col gap-4 px-4 pb-6">
@@ -291,11 +292,8 @@ export function Budget({ demande, onPris }: { /** le widget « Budget » : le bu
         </section>
       )}
 
-      {postes.length > 1 && (
-        <div className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5" role="group" aria-label="Les catégories">
-          {postes.map((p) => <Tuile key={p.k} poste={p.k} nom={p.nom} total={p.total} serre={postes.length > 4} on={filtre === p.k} onClick={() => (select(), setFiltre(filtre === p.k ? null : p.k))} />)}
-        </div>
-      )}
+      {budget && (postes.length > 0 || moisNotes > 1) && <Graphique postes={postes} filtre={filtre} onPoste={(k) => (select(), setFiltre(filtre === k ? null : k))}
+        depenses={comptees} mois={tout ? null : mois} plusieurs={moisNotes > 1} onMois={(m) => { if (tout) return (tap(), setToutes({ p: duMoisAuMois(m) })); select(); setMois(m); setFiltre(null) }} onTous={() => b.voirMois(loin)} />}
 
       {/* une seule carte, le jour sous chaque nom : un titre par jour faisait un bloc par ticket */}
       {(!env || depenses.length > 0) && <section>
@@ -355,14 +353,44 @@ function BandeMois({ depenses, mois, onChoisir }: { depenses: readonly Depense[]
 /** « Courses, Enfants » : un ticket réparti. */
 const repartie = (d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>) => { const p = parts(d); return p.length > 2 ? `${p.length} catégories` : p.length > 1 ? p.map((x) => posteDe(x.k).nom).join(', ') : '' }
 
-/** `serre` : il y en a plus de quatre, la suivante dépasse un peu et dit que ça glisse. */
-const Tuile = ({ poste, nom, total, on, serre, onClick }: { poste: Poste; nom: string; total: number; on: boolean; serre: boolean; onClick: () => void }) => (
-  <button type="button" aria-pressed={on} onClick={onClick} style={{ flex: serre ? '0 0 max(78px, calc((100% - 32px) / 4.35))' : '1 0 78px', ...(prixCourt(total).length > 7 && { minWidth: 'max-content', paddingInline: 10 }) }} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
-    <ImagePoste poste={poste} taille={44} />
-    <span className="budget-dit poste-nom mt-1 max-w-full truncate font-semibold!">{nom}</span>
-    <span className="font-rond text-corps font-bold whitespace-nowrap tabular-nums">{prixCourt(total)}</span>
-  </button>
-)
+type Baton = { cle: string; /** sous le bâton */ nom: string; /** dit en entier à VoiceOver */ entier?: string; v: number; dit: string; image?: ReactNode; sous?: string }
+/** Des bâtons debout, posés sur une ligne (Elisa, 27 déc. : « je préfère en bâton vers le haut, et pareil sur l'onglet budget ») : le montant
+ *  dessus, l'image et le nom dessous. Jusqu'à cinq, ils se partagent la carte ; au-delà, le suivant dépasse un peu et dit que ça glisse. */
+function Batons({ l, on, nom, onChoisir, versLe }: { l: Baton[]; on: string | null; nom: string; onChoisir: (cle: string) => void; /** celui qu'on veut voir en arrivant */ versLe?: string | null }) {
+  const boite = useRef<HTMLDivElement>(null), plus = Math.max(1, ...l.map((x) => x.v)), glisse = l.length > 5
+  useLayoutEffect(() => { const b = boite.current, x = versLe && b?.querySelector<HTMLElement>(`[data-cle="${versLe}"]`); if (b && x) b.scrollLeft = x.offsetLeft - (b.clientWidth - x.offsetWidth) / 2 }, [versLe, l.length])
+  return (
+    <div ref={boite} className={`budget-batons no-bar relative -mx-4 flex overflow-x-auto px-3 ${glisse ? 'budget-batons-glisse' : 'budget-batons-peu'}`} role="group" aria-label={nom}>
+      {l.map((x, i) => (
+        <button key={x.cle} type="button" data-cle={x.cle} aria-pressed={on === x.cle} aria-label={`${x.entier ?? x.nom}, ${euro(x.v, true)}`} onClick={() => onChoisir(x.cle)} className="budget-baton presse flex min-w-max flex-col items-center" style={{ flex: glisse ? '0 0 max(64px, calc((100% - 12px) / 5.35))' : '1 0 0', maxWidth: glisse ? undefined : 104 }}>
+          <span className="flex h-[152px] w-full flex-col items-center justify-end">
+            <span className={`mb-1.5 whitespace-nowrap text-[14.5px] leading-[18px] tabular-nums ${on && on !== x.cle ? 'font-semibold text-brume' : 'font-bold'}`}>{x.dit}</span>
+            <span className="budget-baton-barre" style={{ height: x.v > 0 ? Math.max(4, (x.v / plus) * 122) : 0, animationDelay: `${Math.min(i, 7) * 45}ms`, background: on && on !== x.cle ? '#ddd0f6' : '#a07fe4' }} />
+          </span>
+          <span className="budget-baton-sol" aria-hidden="true" />
+          {x.image}
+          <span className={`budget-dit poste-nom mt-1 whitespace-nowrap px-[3px] ${on === x.cle ? 'font-bold! text-teinte-fonce!' : 'font-semibold!'}`}>{x.nom}</span>
+          {x.sous && <span className="text-[13px] leading-[16px] text-brume">{x.sous}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+/** Où va l'argent : par catégorie, ou mois par mois quand il y en a plusieurs. On touche un bâton, la liste dessous suit. */
+function Graphique({ postes, filtre, onPoste, depenses, mois, plusieurs, onMois, onTous }: { postes: { k: Poste; nom: string; total: number }[]; filtre: Poste | null; onPoste: (k: Poste) => void; depenses: readonly Depense[]; /** null : un budget « en tout » */ mois: string | null; plusieurs: boolean; onMois: (m: string) => void; /** les mois plus anciens */ onTous: () => void }) {
+  const [parMois, setParMois] = useState(false), vue = plusieurs && (parMois || !postes.length) ? 'mois' : 'postes'
+  const notes = depenses.filter((d) => !d.prive).map((d) => d.jour.slice(0, 7)).sort(), courant = todayKey().slice(0, 7)
+  const tous = vue === 'mois' ? moisSuivis([notes[0], mois ?? notes[0]].sort()[0], [notes[notes.length - 1], mois ?? '', mois ? courant : ''].sort()[2]) : [], ans = new Set(tous.map((m) => m.slice(0, 4))).size > 1
+  return (
+    <section className="budget-carte overflow-hidden px-4 pb-3.5 pt-3">
+      {plusieurs && postes.length > 0 ? <Segments value={vue} onChange={(v) => { if (v === 'mois') onTous(); setParMois(v === 'mois') }} options={[{ key: 'postes', label: 'Par catégorie' }, { key: 'mois', label: 'Par mois' }]} /> : <h3 className="font-rond text-corps font-bold">{vue === 'mois' ? 'Par mois' : 'Par catégorie'}</h3>}
+      <div key={vue} className="anim-fondu mt-3">
+        {vue === 'postes' ? <Batons nom="Les catégories" on={filtre} onChoisir={(k) => onPoste(k as Poste)} l={postes.map((p) => ({ cle: p.k, nom: p.nom, v: p.total, dit: p.total < 0 ? euroSigne(p.total, true) : prixBarre(p.total), image: <ImagePoste poste={p.k} taille={38} className="mt-2" /> }))} />
+          : <Batons nom="Les mois" on={mois} versLe={mois ?? tous[tous.length - 1]} onChoisir={onMois} l={tous.map((m) => { const v = totalDuMois(depenses, m); return { cle: m, nom: new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'short' }), entier: moisDit(m), v, dit: v < 0 ? euroSigne(v, true) : prixBarre(v), sous: ans ? m.slice(0, 4) : undefined } })} />}
+      </div>
+    </section>
+  )
+}
 
 // ───── Dans les Courses ─────
 /** « Environ 48 € », sous « Liste de courses » : d'après les prix des derniers tickets. */

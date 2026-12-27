@@ -12,6 +12,12 @@ export const moisPlus = (mois: string, n: number) => {
   const [a, m] = mois.split('-').map(Number), t = a * 12 + m - 1 + n
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`
 }
+/** Tous les mois de l'un à l'autre, même ceux où rien n'a été noté : dans un graphique, le temps garde sa place. */
+export function moisSuivis(de: string, a: string): string[] {
+  const l: string[] = []
+  for (let m = de; m <= a && l.length < 60; m = moisPlus(m, 1)) l.push(m)
+  return l
+}
 /** On ne remonte pas plus loin : la base n'accepte pas de dépense plus ancienne. */
 export const MOIS_MAX = 24
 

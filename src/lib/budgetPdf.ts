@@ -3,6 +3,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { euro as enChiffres, euroSigne as enChiffresSigne, parPoste, parts, posteDe, POSTES, type Depense, type Poste } from './budget'
 import { deLaPeriode, moisDe, nomDuFichier, nomDuMois } from './budgetExport'
+import { moisSuivis } from './budgetVivant'
 import { devise, signe } from './devise'
 import { chargerImage, ecritDansLePdf, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import { moisEntiers, nomDePeriode, type Bornes } from './periode'
@@ -16,7 +17,7 @@ const M = 15, L = 210 - 2 * M, BAS = 283
 export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famille?: string; /** « Vacances » : un budget à part ; absent, celui de la maison */ budget?: string; /** son image, en haut */ image?: string; /** son montant vaut pour tout, pas pour un mois */ enTout?: boolean; /** « Santé », « « couches » » : seulement ce qu'on a cherché */ filtre?: string; repere?: number | null; prenom: (id: string | null) => string }): Promise<File> {
   const nomme = [o.budget, o.filtre].filter(Boolean).join(' '), l = deLaPeriode(tout, p), mois = moisDe(l), nom = nomDePeriode(p), plusieurs = p.du.slice(0, 7) !== p.au.slice(0, 7)
   const total = l.reduce((s, d) => s + d.total, 0)
-  const postes = POSTES.map((x) => ({ ...x, total: mois.reduce((s, m) => s + (parPoste(l, m).find((y) => y.k === x.k)?.total ?? 0), 0) })).filter((x) => x.total !== 0).sort((a, b) => b.total - a.total)
+  const postes = POSTES.map((x) => ({ ...x, total: mois.reduce((s, m) => s + (parPoste(l, m).find((y) => y.k === x.k)?.total ?? 0), 0) })).filter((x) => x.total !== 0).sort((a, b) => Number(a.k === 'autres') - Number(b.k === 'autres') || b.total - a.total)
   const [{ jsPDF, polices }, ...images] = await Promise.all([prechargerPdf(), chargerImage(`./art/${o.image ?? 'picto-courses'}.webp`), ...postes.map((x) => chargerImage(`./art/${x.art}.webp`))])
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   POLICES.forEach((x, i) => { doc.addFileToVFS(x.fichier, polices[i]); doc.addFont(x.fichier, x.famille, x.style) })
@@ -49,38 +50,53 @@ export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famill
     police('Texte', 11.5, BRUME); ecrire(`environ ${euro(total / mois.length, true)} par mois`, M + w + 5, y)
   }
   y += 9
-  // ce qui va où : une barre par catégorie, la plus grosse prend toute la largeur
-  const plus = Math.max(1, ...postes.map((x) => x.total)), COL = (L - 8) / 2
-  postes.forEach((x, i) => {
-    const cx = M + (i % 2) * (COL + 8), cy = y + Math.floor(i / 2) * 13
-    image(images[i + 1], cx, cy, 9)
-    police('Gras', 10.5); ecrire(x.nom, cx + 12, cy + 4); ecrire(euroSigne(x.total), cx + COL, cy + 4, true)
-    doc.setFillColor('#EDE6FA'); doc.roundedRect(cx + 12, cy + 6, COL - 12, 2, 1, 1, 'F')
-    if (x.total > 0) { doc.setFillColor('#A07FE4'); doc.roundedRect(cx + 12, cy + 6, Math.max(2, (COL - 12) * x.total / plus), 2, 1, 1, 'F') }
-  })
-  y += Math.ceil(postes.length / 2) * 13 + 6
-
+  /** Un mot, centré sur `x`, un peu plus petit s'il le faut pour tenir dans sa colonne. */
+  const centre = (t: string, x: number, y: number, largeur: number, f: 'Texte' | 'Gras', taille: number, c = ENCRE) => {
+    police(f, taille, c)
+    const w = doc.getTextWidth(propre(t))
+    if (w > largeur) doc.setFontSize(Math.max(6.5, (taille * largeur) / w))
+    doc.text(propre(t), x, y, { align: 'center' })
+  }
+  /** Des bâtons debout, posés sur une ligne (Elisa, 27 déc. : « je préfère en bâton vers le haut ») : le montant dessus, et dessous
+   *  l'image et le nom. `haut` : le plus grand, en millimètres. Rend la hauteur prise. */
+  const batons = (b: { nom: string; v: number; dit: string; img?: HTMLImageElement | null; sous?: string }[], haut: number, large: number) => {
+    const COL = Math.min(large, L / b.length), W = Math.min(15, COL * 0.56), max = Math.max(1, ...b.map((x) => x.v)), sol = y + 5 + haut, dessins = b.some((x) => x.img !== undefined)
+    b.forEach((x, i) => {
+      const cx = M + COL * (i + 0.5), h = x.v > 0 ? Math.max(0.7, (haut * x.v) / max) : 0
+      // (arrondi en haut, droit au sol)
+      if (h) { const r = Math.min(2.2, W / 2, h), k = r * 0.4477; doc.setFillColor('#A07FE4'); doc.lines([[0, r - h], [0, k - r, k, -r, r, -r], [W - 2 * r, 0], [r - k, 0, r, r - k, r, r], [0, h - r]], cx - W / 2, sol, [1, 1], 'F', true) }
+      if (x.v || b.length < 7) centre(x.dit, cx, sol - h - 2.2, COL - 1, 'Gras', 10.5)
+      if (dessins) image(x.img, cx - 5, sol + 2.5, 10)
+      centre(x.nom, cx, sol + (dessins ? 17 : 5.4), COL - 1.2, 'Texte', 10.5)
+      if (x.sous) centre(x.sous, cx, sol + 9.8, COL - 1.2, 'Texte', 9, BRUME)
+    })
+    doc.setDrawColor('#D9CDF3'); doc.setLineWidth(0.45); doc.line(M, sol, M + L, sol)
+    return 5 + haut + (dessins ? 17 : b.some((x) => x.sous) ? 10 : 6)
+  }
   let page = 1
   const neuve = (h: number) => { if (y + h <= BAS) return false; doc.addPage(); page++; y = 20; return true }
+  if (postes.length) {
+    neuve(72)
+    y += batons(postes.map((x, i) => ({ nom: x.nom, v: x.total, dit: euroSigne(x.total), img: images[i + 1] })), 46, 34) + 13
+  }
   if (mois.length > 1) {
-    neuve(12 + mois.length * 7)
-    police('Titre', 13); ecrire('Mois par mois', M, y); y += 3
-    const deuxAns = p.du.slice(0, 4) !== p.au.slice(0, 4), N = deuxAns ? 34 : 28
-    const haut = Math.max(1, ...mois.map((m) => l.filter((d) => d.jour.startsWith(m)).reduce((s, d) => s + d.total, 0)))
-    for (const m of mois) {
-      const t = l.filter((d) => d.jour.startsWith(m)).reduce((s, d) => s + d.total, 0)
-      y += 7; police('Texte', 10.5); ecrire(nomDuMois(m, deuxAns), M, y)
-      doc.setFillColor('#EDE6FA'); doc.roundedRect(M + N, y - 2.7, L - N - 28, 3, 1.4, 1.4, 'F')
-      if (t > 0) { doc.setFillColor('#A07FE4'); doc.roundedRect(M + N, y - 2.7, Math.max(3, (L - N - 28) * t / haut), 3, 1.4, 1.4, 'F') }
-      police('Gras', 10.5); ecrire(euroSigne(t), M + L, y, true)
+    // (un mois sans rien garde sa place : le temps se lit de gauche à droite) ; douze au plus par rangée, toutes à la même échelle
+    const tous = moisSuivis(mois[0], mois[mois.length - 1]).map((m) => ({ m, v: l.filter((d) => d.jour.startsWith(m)).reduce((s, d) => s + d.total, 0) }))
+    const deuxAns = mois[0].slice(0, 4) !== mois[mois.length - 1].slice(0, 4), court = tous.length > 6, par = Math.ceil(tous.length / Math.ceil(tous.length / 12)), max = Math.max(1, ...tous.map((x) => x.v))
+    for (let i = 0; i < tous.length; i += par) {
+      const r = tous.slice(i, i + par), h = tous.length > 12 ? 30 : 40, plusHaut = Math.max(1, ...r.map((x) => x.v))
+      neuve(h + 26)
+      if (!i) { police('Titre', 13); ecrire('Mois par mois', M, y); y += 5 }
+      y += batons(r.map(({ m, v }, n) => ({ nom: court ? new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'short' }) : nomDuMois(m, false), v, dit: euroSigne(v, court), ...(deuxAns && { sous: !n || m.endsWith('-01') ? m.slice(0, 4) : ' ' }) })), (h * plusHaut) / max, Math.min(30, L / par)) + 9
     }
-    y += 12
+    y += 4
   }
   // chaque dépense, mois par mois
   const X = { jour: M, quoi: M + 21, poste: M + 92, par: M + 130 }
-  const titres = (t: string) => { police('Titre', 13); ecrire(t, M, y); y += 2.6; doc.setDrawColor(TRAIT); doc.setLineWidth(0.3); doc.line(M, y, M + L, y) }
+  /** `t` : le total de ce mois, au bout de la ligne : dans les bâtons, il est arrondi */
+  const titres = (nom: string, t?: number) => { police('Titre', 13); ecrire(nom, M, y); if (t !== undefined) (police('Gras', 11), ecrire(euroSigne(t), M + L, y, true)); y += 2.6; doc.setDrawColor(TRAIT); doc.setLineWidth(0.3); doc.line(M, y, M + L, y) }
   for (const m of mois) {
-    neuve(22); titres(plusieurs ? nomDuMois(m) : 'Chaque dépense')
+    neuve(22); titres(plusieurs ? nomDuMois(m) : 'Chaque dépense', mois.length > 1 ? l.filter((d) => d.jour.startsWith(m)).reduce((s, d) => s + d.total, 0) : undefined)
     for (const d of l.filter((x) => x.jour.startsWith(m))) {
       police('Gras', 10); const nom = couper(doc, propre(d.ou || posteDe(d.poste).nom), X.poste - X.quoi - 4), p2 = parts(d)
       const h = Math.max(nom.length, p2.length) * 10 * PT * 1.22 + 3.4
