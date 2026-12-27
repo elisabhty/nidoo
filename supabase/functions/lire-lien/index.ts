@@ -314,7 +314,9 @@ Deno.serve(async (req) => {
     await admin.from('liens_lus').insert({ user_id: qui.user.id, genre: 'lire' })
     const r = await lireTexte(lien)
     if ('erreur' in r) return rendre(r, 422)
-    // une page passée à vide (Google muet, TikTok qui ne rend rien) n'est pas gardée 7 jours
+    // une page passée à vide (Google muet, TikTok qui ne rend rien) n'est pas gardée 7 jours ; un diaporama non plus : les adresses
+    // de ses photos ne durent pas
+    if ('photos' in r) return rendre(r)
     if ('carte' in r ? r.carte.titre : r.legende || r.paroles || r.page || r.recette || r.produit || r.endroit || r.evenement) await admin.from('liens_cache').upsert({ cle: cleT, resultat: r, at: new Date().toISOString() })
     return rendre(r)
   }

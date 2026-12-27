@@ -152,9 +152,10 @@ test('une vidéo sans légende ni sous-titres existe quand même : son auteur, e
 })
 
 test('un diaporama photo : son titre compte autant que sa légende', async () => {
-  const item = { id: '7100000000000000001', desc: '#paris #foodtok', author: { uniqueId: 'lou', nickname: 'Lou' }, video: {}, imagePost: { title: '5 restos à tester à Paris', images: [] } }
+  const item = { id: '7100000000000000001', desc: '#paris #foodtok', author: { uniqueId: 'lou', nickname: 'Lou' }, video: {}, imagePost: { title: '5 restos à tester à Paris', images: [{ imageURL: { urlList: ['https://p16.tiktokcdn.com/un.jpeg', 'https://p19.tiktokcdn.com/un.jpeg'] } }, { imageURL: { urlList: ['http://pas-sur.example/2.jpeg'] } }, {}] } }
   const { lu } = await laFonction([{ url: VIDEO, corps: pageTiktok(item) }], { url: VIDEO, mode: 'texte' })
   assert.equal(lu.titre, '5 restos à tester à Paris')
+  assert.deepEqual(lu.photos, ['https://p16.tiktokcdn.com/un.jpeg'])
   assert.equal(lectureDuLien({ ...VIDE, ...lu }, 'courses').pour, 'rien')
 })
 

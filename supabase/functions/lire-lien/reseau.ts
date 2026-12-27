@@ -127,7 +127,7 @@ export const descriptionYoutube = (html: string) => {
 }
 /** Une vidéo (ou des photos) TikTok, dans la page : sa légende, son auteur, sa couverture. L'oEmbed de TikTok ne donne
  *  plus rien de tout ça (déc. 2026) ; la page d'un téléphone, si, dans ses données (« webapp.reflow.video.detail »). */
-export type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean; /** le titre d'un diaporama photo (une vidéo n'en a pas) */ titre?: string; lieu: string; poi?: { nom: string; adresse: string } }
+export type Tiktok = { desc: string; pseudo: string; nom: string; image: string; photos: boolean; /** le titre d'un diaporama photo (une vidéo n'en a pas), et ses photos */ titre?: string; images?: string[]; lieu: string; poi?: { nom: string; adresse: string } }
 export function videoTiktok(html: string, id = ''): Tiktok {
   const bloc = html.match(/<script[^>]+id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/)?.[1]
   try {
@@ -145,7 +145,7 @@ export function videoTiktok(html: string, id = ''): Tiktok {
       // le lieu tagué sur la vidéo (un restaurant, un musée…), quand il y en a un
       const poi = item.poi ?? item.poiInfo ?? {}
       const lieu = [s(poi.name), s(poi.address), s(poi.city) || s(poi.cityName)].filter(Boolean).join(', ')
-      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost, titre: s(item.imagePost?.title), lieu, poi: { nom: s(poi.name), adresse: s(poi.address) } }
+      return { desc: s(item.desc), pseudo: s(item.author?.uniqueId), nom: s(item.author?.nickname), image, photos: !!item.imagePost, titre: s(item.imagePost?.title), images: ((item.imagePost?.images ?? []) as { imageURL?: { urlList?: unknown[] } }[]).map((x) => s(x?.imageURL?.urlList?.[0])).filter((x) => /^https:\/\//.test(x)).slice(0, 10), lieu, poi: { nom: s(poi.name), adresse: s(poi.address) } }
     }
   } catch {
     /* pas de bloc, ou mal formé : les valeurs qui suivent l'identifiant de la vidéo dans la page */

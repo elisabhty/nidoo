@@ -9,7 +9,7 @@ import { descriptionYoutube, imageDe, metas, type Objet, propre, texteVisible, v
 export type TexteLien = {
   site: string; lien: string; titre: string; auteur: string; image: string | null
   /** la légende, ou la description ; ce qui est dit dans la vidéo ; le lieu tagué */
-  legende: string; paroles: string; lieu: { nom: string; adresse: string } | null
+  legende: string; paroles: string; /** les photos d'un diaporama TikTok, dix au plus */ photos?: string[]; lieu: { nom: string; adresse: string } | null
   /** le texte de la page, quand il n'y a ni légende ni recette rangée */
   page: string
   /** une adresse écrite dans la page, avec les lignes juste au-dessus (le nom du lieu) */
@@ -101,6 +101,7 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
     site: hote, lien: ici.href, titre: PORTE.test(titre) ? '' : titre,
     auteur: propre(tt?.nom || ig?.auteur || vid?.author_name, 60),
     legende: (legende || (tiktok || youtube || instagram ? '' : m.get('og:description') || m.get('description') || '')).slice(0, 5000),
+    ...(tt?.images?.length ? { photos: tt.images } : {}),
     lieu: tt?.lieu ? { nom: tt.poi?.nom ?? '', adresse: tt.poi?.adresse ?? '' } : null,
     page: tiktok || youtube || instagram || (range && r.etapes.length) || !html ? '' : texteUtile(html),
     adresse: tiktok || youtube || instagram || !html ? '' : adresses(html),
