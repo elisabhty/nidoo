@@ -118,9 +118,9 @@ test('un serveur plus ancien (sans la coupe) : on propose quand même', () => {
 })
 test('ce qu’on dit de la photo : gentil, jamais l’âge, la peau ni la calvitie', () => {
   const dit = (l) => decrire(presentationDePhoto({ ...LU, ...l }, {}))
-  assert.equal(dit({}), 'J’ai reconnu tes magnifiques longs cheveux bruns\u00a0!')
+  assert.match(dit({}), /^J’ai reconnu tes magnifiques longs cheveux bruns et (tes beaux yeux|ton regard pétillant|ton air chaleureux|ta belle allure)\u00a0!$/)
   assert.equal(dit({ texture: 'boucle', lunettes: true }), 'J’ai reconnu tes magnifiques longues boucles brunes et tes jolies lunettes\u00a0!')
-  assert.equal(dit({ style: 'homme', cheveux: 'chauve', longueur: 'ras' }), 'J’ai reconnu ton beau regard\u00a0!')
+  assert.equal(dit({ style: 'homme', cheveux: 'chauve', longueur: 'ras' }), 'J’ai reconnu ton beau regard et ton air chaleureux\u00a0!')
   for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve'])
     for (const age of ['enfant', 'ado', 'jeune', 'adulte', 'senior'])
       assert.doesNotMatch(dit({ cheveux, age, teint: 4 }), /peau|âge|ans|vieux|vieille|chauve|crâne|undefined/i)
@@ -141,16 +141,32 @@ test('la photo d’un proche : ses lunettes, pas tes lunettes', () => {
 })
 
 test('toujours un compliment, pour chaque chose reconnue, et jamais deux fois le même (Elisa, 27 déc.)', () => {
-  const GENTIL = /joli|beau|belle|superbe|super|magnifique|adorable|charmant/
+  const GENTIL = /joli|beau|belle|superbe|super|magnifique|adorable|charmant|pétillant|chaleureux/
   for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve']) for (const texture of ['raide', 'boucle', 'crepu']) for (const longueur of ['ras', 'court', 'long'])
     for (const coiffure of ['libre', 'attache', 'tresses', 'locks', 'queue']) for (const barbe of ['non', 'courte', 'longue', 'moustache']) for (const lunettes of [true, false]) for (const rousseur of [true, false]) {
       const dit = decrire({ cheveux, texture, longueur, coiffure, barbe, lunettes, rousseur }).replace('grain de beauté', '')
       const bouts = dit.replace('J’ai reconnu ', '').split(/, | et /)
       for (const b of bouts) assert.match(b, GENTIL, dit)
-      const mots = bouts.map((b) => b.match(GENTIL)[0])
+      const mots = bouts.map((b) => b.match(GENTIL)[0].replace('belle', 'beau'))
+      // le voile, les cheveux : jamais seuls
+      assert.ok(bouts.length >= 2, dit)
       assert.equal(new Set(mots).size, mots.length, dit)
     }
   assert.equal(decrire({}), '')
+})
+
+test('un voile ne se dit jamais seul : un compliment qui va à tout le monde le suit, et il varie (Elisa, 27 déc.)', () => {
+  const dits = new Set()
+  for (let teint = 0; teint < 5; teint++) for (let yeux = 1; yeux < 6; yeux++) for (const voile of [undefined, 1, 2, 5]) {
+    const pr = { genre: 'femme', cheveux: 'voile', teint, yeux, voile, vue: true }, d = decrire(pr)
+    assert.match(d, /^J’ai reconnu ton joli voile et (tes beaux yeux|ton regard pétillant|ton air chaleureux|ta belle allure)\u00a0!$/)
+    assert.equal(decrire(pr), d, 'la même photo, la même phrase')
+    dits.add(d)
+  }
+  assert.equal(dits.size, 4)
+  assert.match(decrire({ cheveux: 'voile' }, true), /^J’ai reconnu son joli voile et s(es|on|a) /)
+  // un homme aussi
+  assert.match(decrire({ genre: 'homme', cheveux: 'brun', longueur: 'court' }), /^J’ai reconnu tes beaux cheveux bruns et (ton regard pétillant|ton air chaleureux)\u00a0!$/)
 })
 
 test('la photo et ce qu’on y a lu ne se gardent pas : la figurine choisie, et rien d’autre (Elisa, 27 déc.)', async () => {

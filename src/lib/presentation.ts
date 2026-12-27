@@ -227,6 +227,16 @@ export function touches(pr: Presentation, aDesLunettes: boolean): { y: number; f
   }
 }
 
+/** Ceux qui vont à tout le monde, femme ou homme (Elisa, 27 déc. : « quand c'est un voile, toujours dire autre chose, et tes
+ *  beaux yeux, etc. »). Le regard d'abord, l'allure ensuite : jamais deux fois la même idée. */
+const POUR_TOUS = ['tes beaux yeux', 'ton regard pétillant', 'ton air chaleureux', 'ta belle allure']
+/** Le compliment qui accompagne celui-ci quand il est seul : sans redire « beau », et le même à chaque fois pour une photo. */
+function avecCa(seul: string, pr: Presentation): string {
+  const choix = POUR_TOUS.filter((x) => !(/\bbe(au|lle)/.test(seul) && /\bbe(au|lle)/.test(x)) && !(/regard/.test(seul) && /regard|yeux/.test(x)))
+  const n = [...JSON.stringify(pr)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  return choix[n % choix.length]
+}
+
 /** Ce que Mochi a reconnu sur la photo : toujours un compliment (« J'ai reconnu tes belles boucles brunes et tes jolies lunettes ! » ; Elisa, 27 déc.).
  *  Jamais l'âge, la peau ni l'absence de cheveux : ça se voit sur le personnage, ça ne se commente pas. '' : on n'a rien lu. `autre` : la photo d'un proche (« ses jolies lunettes »). */
 export function decrire(pr: Presentation, autre = false): string {
@@ -251,6 +261,8 @@ export function decrire(pr: Presentation, autre = false): string {
   // ni cheveux, ni barbe, ni lunettes : un compliment quand même
   if (!mots.length && pr.cheveux) mots.push('ton beau regard')
   if (!mots.length) return ''
+  // une seule chose reconnue (un voile, des cheveux) : elle n'est jamais dite seule
+  if (mots.length === 1) mots.push(avecCa(mots[0], pr))
   const m = mots.slice(0, 3)
   const dit = `J’ai reconnu ${m.length === 1 ? m[0] : `${m.slice(0, -1).join(', ')} et ${m[m.length - 1]}`}\u00a0!`
   // la photo d'un proche : ses cheveux, pas « tes cheveux »
