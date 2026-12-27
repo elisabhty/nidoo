@@ -38,7 +38,7 @@ test('la manche violette de la main ne change jamais de couleur', () => {
 test('une fois sur deux, mon personnage vient faire le câlin, là où il ne gêne personne', () => {
   const moi = { id: 'moi', x: 13, y: 2, k: 1, ou: 'jardin', moi: true, petit: false, bebe: false, triste: false, retenu: false }
   for (const x of [13, 50, 87]) for (const animal of [{ x: 45, large: 12 }, { x: 63, large: 9 }, { x: 69, large: 14 }]) for (const pris of [null, 1, -1]) {
-    const i = pourUnCalin({ ...moi, x }, animal, pris)
+    const voisin = pris && { ...moi, id: 'v', x: animal.x - pris * (animal.large / 2 + 3.2) }, i = pourUnCalin({ ...moi, x }, animal, voisin ? [voisin] : [])
     assert.ok(i.vers.x >= 9 && i.vers.x <= 91)
     // tout contre lui, tourné vers lui, et jamais du côté où quelqu'un le caresse déjà
     assert.equal(Math.sign(animal.x - i.vers.x), i.cote)
@@ -46,8 +46,8 @@ test('une fois sur deux, mon personnage vient faire le câlin, là où il ne gê
     assert.notEqual(i.cote, pris)
   }
   // à la fenêtre, il ne traverse pas le mur : la main
-  assert.equal(pourUnCalin({ ...moi, ou: 'fenetre' }, { x: 60, large: 12 }, null), null)
-  assert.equal(pourUnCalin(undefined, { x: 60, large: 12 }, null), null)
+  assert.equal(pourUnCalin({ ...moi, ou: 'fenetre' }, { x: 60, large: 12 }), null)
+  assert.equal(pourUnCalin(undefined, { x: 60, large: 12 }), null)
   // la main reste vide le temps d'être teinte : jamais une autre couleur, même un instant
   assert.doesNotMatch(readFileSync('src/components/care.tsx', 'utf8'), /art\/main-/)
 })

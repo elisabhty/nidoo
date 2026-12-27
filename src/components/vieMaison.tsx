@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { aLEcran, animable } from '../lib/animer'
 import { gesteDe } from '../lib/gestesPersos'
 import { ou as ouAller } from '../lib/vieLibre'
-import { choisir, idees, pourUnCalin, trajet, type Acteur, type Idee, type Lieu } from '../lib/vieMaison'
+import { choisir, idees, pourUnCalin, trajet, type Acteur, type Idee, type Lieu, type Objet } from '../lib/vieMaison'
 import type { Ordre } from './PersoVivant'
 import type { VieLibre } from './vieLibre'
 
@@ -16,21 +16,27 @@ export type VieMaison = { moments: Moment[]; /** les gestes du moment, par perso
   /** j'ai touché l'animal : mon personnage vient lui faire un câlin, et `arrive` quand il est là ; faux s'il ne peut pas venir */
   venir: (id: string, animal: { x: number; large: number }, arrive: () => void) => boolean }
 
+/** On court avec lui : il s'arrête juste après, dans son couloir (en % du décor). */
+const ouTrotte = (a: { base: number; large: number; arrets: [number, number] }, i: Idee) => Math.max(a.base + a.arrets[0] * a.large, Math.min(a.base + a.arrets[1] * a.large, i.vers.x + i.cote * 11))
+
 /** `animal` : où il est assis dans le décor (% de la largeur), sa largeur, et sa vie. */
-export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser }: {
+export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, caresser }: {
   actif: boolean
   acteurs: Acteur[]
-  animal: { base: number; large: number; zone: [number, number]; vie: VieLibre } | null
+  animal: { base: number; large: number; zone: [number, number]; /** où il se pose, sans rien cacher */ arrets: [number, number]; vie: VieLibre } | null
   fleurs: number | null
+  /** sa niche, la boîte aux lettres : on ne s'arrête pas devant */ objets: Objet[]
   racine: RefObject<HTMLElement>
   /** l'animal qu'on caresse ferme les yeux */ caresser: () => void
 }): VieMaison {
   const [moments, setMoments] = useState<Moment[]>([])
   const [ordres, setOrdres] = useState<Record<string, Ordre>>({})
-  const vu = useRef({ acteurs, animal, fleurs, caresser })
-  vu.current = { acteurs, animal, fleurs, caresser }
+  const vu = useRef({ acteurs, animal, fleurs, objets, caresser })
+  vu.current = { acteurs, animal, fleurs, objets, caresser }
   /** l'animal est pris (on vient le caresser, on court avec lui) : il ne part pas ailleurs */
   const pris = useRef(false)
+  /** où l'animal sera quand il aura fini de trotter, en % du décor */
+  const vise = useRef<number | null>(null)
   /** ceux qui sont déjà dans un moment, et lequel */
   const occupes = useRef(new Map<string, number>())
 
@@ -55,7 +61,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
     // il était parti ailleurs ? il laisse, et vient de là où il en est
     const scene = racine.current?.getBoundingClientRect(), lui = racine.current?.querySelector(`[data-lui="${CSS.escape(id)}"]`)?.getBoundingClientRect()
     const ici = moi && scene && lui && scene.width ? { ...moi, x: ((lui.left + lui.width / 2 - scene.left) / scene.width) * 100 } : moi
-    const i = pourUnCalin(ici, a, enCours.current.find((m) => m.quoi === 'caresse' && m.qui !== id && m.etape !== 'retour')?.cote ?? null)
+    const i = pourUnCalin(ici, a, vu.current.acteurs, enCours.current.filter((m) => m.qui !== id && m.etape !== 'retour').map((m) => m.vers), vu.current.objets)
     if (!moi || !ici || !i) return false
     const n = Date.now() + Math.random(), s = trajet(ici, i.vers, true), retour = trajet(moi, i.vers)
     const change = (q: Partial<Moment>) => setMoments((l) => l.map((m) => (m.id === n ? { ...m, ...q } : m)))
@@ -90,7 +96,10 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
       if (!aLEcran(racine.current)) return plusTard(tour, 1.2)
       const x = a && !a.vie.occupe && !pris.current ? a.base + a.vie.ou.current * a.large : null
       const pr = occupes.current
-      const libres = idees(gens, x === null ? null : { x }, f).filter((q) => !pr.has(q.qui) && !(q.avec && pr.has(q.avec)) && (q.quoi !== 'danse' || !pr.size))
+      const prises = enCours.current.filter((m) => m.etape !== 'retour').map((m) => m.vers)
+      // il trotte, ou quelqu'un s'en occupe : personne ne va se mettre là où il est (où il s'arrêtera)
+      if (a && x === null) prises.push({ x: a.vie.occupe && vise.current !== null ? vise.current : a.base + a.vie.ou.current * a.large, y: 0, k: 1 })
+      const libres = idees(gens, x === null || !a ? null : { x, large: a.large }, f, prises, vu.current.objets).filter((q) => q.quoi !== 'course' || !a || Math.abs(ouTrotte(a, q) - q.vers.x) > 8).filter((q) => !pr.has(q.qui) && !(q.avec && pr.has(q.avec)) && (q.quoi !== 'danse' || !pr.size))
       const i = choisir(libres, avant, Math.random())
       if (!i) return plusTard(tour, 1.6)
       avant = i
@@ -126,7 +135,10 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
       }
       const court = i.quoi === 'course', s = trajet(qui, i.vers, court)
       if (a && (i.quoi === 'caresse' || court)) pris.current = true
-      if (a && court) a.vie.trotter(Math.max(a.zone[0], Math.min(a.zone[1], (i.vers.x + i.cote * 11 - a.base) / a.large)))
+      if (a && court) {
+        vise.current = ouTrotte(a, i)
+        a.vie.trotter((vise.current - a.base) / a.large)
+      }
       const eux = [i.qui, i.avec].filter((q): q is string => !!q)
       eux.forEach((q) => pr.set(q, id))
       setMoments((l) => [...l, { ...i, id, etape: 'aller', s }])
@@ -169,9 +181,15 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
       t = window.setTimeout(() => {
         const a = vu.current.animal
         if (!a || pris.current || a.vie.occupe || !aLEcran(racine.current)) return suite(1100)
-        const vers = ouAller(a.vie.ou.current, a.zone, Math.random(), 0.5)
+        const vers = ouAller(a.vie.ou.current, a.arrets, Math.random(), 0.5), x = a.base + vers * a.large
+        // quelqu'un s'est arrêté là : il attend que la place se libère
+        if (enCours.current.some((m) => m.etape !== 'retour' && m.vers.y < 10 && Math.abs(m.vers.x - x) < 8.5)) return suite(1100)
+        vise.current = x
         // une fois sur trois, un papillon passe (sa vidéo : pas trop souvent, pour la batterie)
-        const d = tour++ % 3 === 0 ? a.vie.sortir(vers, true) : a.vie.trotter(vers)
+        const papillon = tour++ % 3 === 0
+        // presque pas de place où aller (à quatre dans le jardin) : il reste assis, et attend le papillon
+        if (!papillon && Math.abs(vers - a.vie.ou.current) < 0.3) return suite(2400)
+        const d = papillon ? a.vie.sortir(vers, true) : a.vie.trotter(vers)
         suite(d * 1000 + 2000 + Math.random() * 3200)
       }, attente)
     }

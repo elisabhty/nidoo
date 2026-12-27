@@ -28,9 +28,29 @@ export const trajet = (de: Lieu, vers: Lieu, court = false) => Math.max(0.6, Mat
 
 const borne = (x: number) => Math.max(9, Math.min(91, x))
 
-/** Tout ce qui pourrait se passer maintenant. `animal` : où il est (null : il n'y en a pas, ou il dort). */
-export function idees(acteurs: Acteur[], animal: { x: number } | null, fleurs: number | null): Idee[] {
+/** Un objet qu'on ne cache pas, et derrière lequel on ne s'arrête pas : sa niche, la boîte aux lettres. `l` : à moins de tant de %. */
+export type Objet = { x: number; y: number; l: number }
+const cache = (v: Lieu, objets: Objet[]) => objets.some((o) => Math.abs(v.x - o.x) < o.l && Math.abs(v.y - o.y) < 10)
+/** À moins de tant de % l'un de l'autre, on se cache. */
+const ECART = 8.5
+/** Quelqu'un peut-il s'arrêter là sans cacher personne ? (Elisa, 27 déc. : « il faut pas qu'ils se cachent entre eux… l'animal, il
+ *  soit bien visible aussi ») `prises` : là où d'autres sont en train d'aller. Plus au fond, on passe derrière l'animal. */
+export function libre(v: Lieu, qui: string, acteurs: Acteur[], prises: Lieu[], animal: { x: number } | null): boolean {
+  const gene = (q: { x: number; y: number }) => Math.abs(q.x - v.x) < ECART && Math.abs(q.y - v.y) < 14
+  // au pied du mur, on ne se met pas non plus devant celui qui est à la fenêtre
+  const devant = (b: Acteur) => b.ou === 'fenetre' && v.y >= 10 && Math.abs(b.x - v.x) < 8
+  return !acteurs.some((b) => b.id !== qui && (b.ou === 'fenetre' ? devant(b) : gene(b))) && !prises.some(gene) && !(animal && v.y < 10 && Math.abs(animal.x - v.x) < ECART)
+}
+
+/** Tout ce qui pourrait se passer maintenant. `animal` : où il est (null : il n'y en a pas, ou il dort) ; `prises` : là où
+ *  d'autres sont déjà partis ; `objets` : sa niche, la boîte aux lettres. Personne ne s'arrête devant quelqu'un, ni devant
+ *  l'animal, ni devant ou derrière un objet. */
+export function idees(acteurs: Acteur[], animal: { x: number; large?: number } | null, fleurs: number | null, prises: Lieu[] = [], objets: Objet[] = []): Idee[] {
   const l: Idee[] = []
+  const cotes = (c: 1 | -1): (1 | -1)[] => [c, -c as 1 | -1]
+  // derrière les fleurs, un pas plus loin : elles ne lui cachent que les pieds
+  const surElever = (v: Lieu): Lieu => (fleurs !== null && v.y < 10 && Math.abs(v.x - fleurs) < 8 ? { ...v, y: 12, k: 0.88 } : v)
+  const derriere = (v: Lieu) => cache(v, objets)
   // du jardin, ou du pas de la porte
   const marcheurs = acteurs.filter((a) => a.ou !== 'fenetre' && !a.retenu)
   for (const a of marcheurs) {
@@ -40,20 +60,34 @@ export function idees(acteurs: Acteur[], animal: { x: number } | null, fleurs: n
       if (b.id === a.id || a.bebe) continue
       const c: 1 | -1 = b.x > a.x ? 1 : -1
       if (b.ou === 'fenetre') {
-        if (!b.retenu) l.push({ quoi: 'fenetre', qui: a.id, avec: b.id, vers: { x: borne(b.x - c * 3), y: 5, k: 0.92 }, cote: c, temps: [['coucou', 'coucou'], ['joie', 'rire']], poids: 0.7, tour })
+        // au pied du mur, à côté de la fenêtre et pas devant : l'animal, plus près de nous, ne lui cache que les pieds
+        const la = b.retenu ? null : cotes(c).map((q) => ({ cote: q, vers: { x: borne(b.x - q * 9), y: 15.5, k: 0.82 } })).find((q) => !derriere(q.vers) && libre(q.vers, a.id, acteurs, prises, animal))
+        if (la) l.push({ quoi: 'fenetre', qui: a.id, avec: b.id, ...la, temps: [['coucou', 'coucou'], ['joie', 'rire']], poids: 0.7, tour })
         continue
       }
-      const pres: Lieu = { x: borne(b.x - c * 11.5), y: b.ou === 'porte' ? Math.max(3, b.y - 5) : b.y, k: b.ou === 'porte' ? 0.9 : b.k }
-      l.push({ quoi: 'visite', qui: a.id, avec: b.id, vers: pres, cote: c, temps: b.triste ? [['coucou', 'regarde'], ['applaudit', 'rire']] : a.petit || b.petit ? [['coucou', 'coucou'], ['joie', 'joie']] : [['coucou', 'coucou'], ['rire', 'rire']], poids: (b.triste ? 1.6 : 1), tour })
+      // juste à côté : on se tourne l'un vers l'autre ; sinon on vient de son côté, ou de l'autre s'il y a déjà quelqu'un
+      const voisins = b.ou === 'jardin' && a.ou === 'jardin' && Math.abs(a.x - b.x) < 13.5 && Math.abs(a.y - b.y) < 8
+      const pres = voisins
+        ? { cote: c, vers: { x: a.x, y: a.y, k: a.k } }
+        : cotes(c).map((q) => ({ cote: q, vers: b.ou === 'porte' ? { x: borne(b.x - q * 11.5), y: Math.max(3, b.y - 5), k: 0.9 } : surElever({ x: borne(b.x - q * 11.5), y: b.y, k: b.k }) })).find((q) => !derriere(q.vers) && libre(q.vers, a.id, acteurs, prises, animal))
+      if (!pres) continue
+      l.push({ quoi: 'visite', qui: a.id, avec: b.id, ...pres, temps: b.triste ? [['coucou', 'regarde'], ['applaudit', 'rire']] : a.petit || b.petit ? [['coucou', 'coucou'], ['joie', 'joie']] : [['coucou', 'coucou'], ['rire', 'rire']], poids: (b.triste ? 1.6 : 1), tour })
     }
     if (animal) {
       const c: 1 | -1 = animal.x > a.x ? 1 : -1
-      l.push({ quoi: 'caresse', qui: a.id, avec: null, vers: { x: borne(animal.x - c * 11.5), y: 2, k: Math.min(1, a.k + 0.04) }, cote: c, temps: [['calin', null], ['rire', null]], poids: 1.8, tour })
-      if (a.petit && !a.bebe) l.push({ quoi: 'course', qui: a.id, avec: null, vers: { x: borne(a.x + (a.x < 50 ? 34 : -34)), y: 1, k: 1 }, cote: a.x < 50 ? 1 : -1, temps: [['joie', null]], poids: 2, tour })
+      // assis à côté de lui : on tend le bras, sans bouger
+      const pres = Math.abs(animal.x - a.x) < 11.5 && a.ou === 'jardin'
+        ? { cote: c, vers: { x: a.x, y: a.y, k: a.k } }
+        : cotes(c).map((q) => ({ cote: q, vers: { x: borne(animal.x - q * ((animal.large ?? 12) / 2 + 3.8)), y: 2, k: Math.min(1, a.k + 0.04) } })).find((q) => !derriere(q.vers) && libre(q.vers, a.id, acteurs, prises, null))
+      if (pres) l.push({ quoi: 'caresse', qui: a.id, avec: null, ...pres, temps: [['calin', null], ['rire', null]], poids: 1.8, tour })
+      const sens: 1 | -1 = a.x < 50 ? 1 : -1
+      const but = [34, 28, 40, 22].map((d): Lieu => ({ x: borne(a.x + sens * d), y: 1, k: 1 })).find((v) => !derriere(v) && libre(v, a.id, acteurs, prises, null))
+      if (a.petit && !a.bebe && but) l.push({ quoi: 'course', qui: a.id, avec: null, vers: but, cote: sens, temps: [['joie', null]], poids: 2, tour })
     }
     if (fleurs !== null && !a.bebe) {
       const c: 1 | -1 = fleurs > a.x ? 1 : -1
-      l.push({ quoi: 'fleurs', qui: a.id, avec: null, vers: { x: borne(fleurs - c * 10), y: 3, k: 0.96 }, cote: c, temps: [['regarde', null], ['etire', null]], poids: 0.7, tour })
+      const pres = cotes(c).map((q) => ({ cote: q, vers: { x: borne(fleurs - q * 10.5), y: 3, k: 0.96 } })).find((q) => !derriere(q.vers) && libre(q.vers, a.id, acteurs, prises, animal))
+      if (pres) l.push({ quoi: 'fleurs', qui: a.id, avec: null, ...pres, temps: [['regarde', null], ['etire', null]], poids: 0.7, tour })
     }
   }
   const joyeux = acteurs.filter((a) => !a.triste && !a.retenu)
@@ -86,10 +120,10 @@ export function choisir(liste: Idee[], avant: Idee | null, hasard: number): Idee
 /** On touche l'animal : une fois sur deux, c'est mon personnage qui vient lui faire un câlin (Elisa, 27 déc. : « parfois c'est la
  *  main, parfois c'est moi qui viens le voir, qui lui fais un câlin »). Il y court, du côté où il est, ou de l'autre si
  *  quelqu'un y est déjà. `large` : la largeur de l'animal, en % du décor. null : d'où il est, il ne peut pas venir. */
-export function pourUnCalin(moi: Acteur | undefined, animal: { x: number; large: number }, pris: 1 | -1 | null): Idee | null {
+export function pourUnCalin(moi: Acteur | undefined, animal: { x: number; large: number }, autres: Acteur[] = [], prises: Lieu[] = [], objets: Objet[] = []): Idee | null {
   if (!moi || moi.ou === 'fenetre' || moi.retenu) return null
-  let cote: 1 | -1 = animal.x > moi.x ? 1 : -1
-  if (pris === cote) cote = -cote as 1 | -1
-  const loin = animal.large / 2 + 3.2
-  return { quoi: 'caresse', qui: moi.id, avec: null, vers: { x: borne(animal.x - cote * loin), y: 2, k: Math.min(1, moi.k + 0.04) }, cote, temps: [['calin', null]], poids: 1, tour: 1 }
+  const loin = animal.large / 2 + 3.2, c: 1 | -1 = animal.x > moi.x ? 1 : -1
+  const la = (q: 1 | -1): Lieu => ({ x: borne(animal.x - q * loin), y: 2, k: Math.min(1, moi.k + 0.04) })
+  const cote = ([c, -c] as (1 | -1)[]).filter((q) => libre(la(q), moi.id, autres, prises, null)).sort((q, w) => +cache(la(q), objets) - +cache(la(w), objets))[0] ?? c
+  return { quoi: 'caresse', qui: moi.id, avec: null, vers: la(cote), cote, temps: [['calin', null]], poids: 1, tour: 1 }
 }

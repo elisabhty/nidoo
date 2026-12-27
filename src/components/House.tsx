@@ -12,6 +12,7 @@ import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
 import { Marcheur } from './marcheur'
+import { COIN, couloir, GAMELLE, JARDIN, SPOTS } from '../lib/placesMaison'
 import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
 import { dayPhase, season as seasonOf, todayKey, type Season } from '../lib/util'
@@ -53,20 +54,6 @@ const HOUSE: Record<HouseType, { w: number; bottom: number; smoke: [number, numb
   appartement: { w: 33, bottom: 15, smoke: [44, 64] },
   chalet: { w: 49, bottom: 15, smoke: [36, 67] },
 }
-// anim : boucle propre à l'objet ; roam : déplacement dans le décor.
-type Spot = { left: number; bottom?: number; top?: number; w: number; z: number; anim?: string; roam?: string }
-const SPOTS: Record<string, Spot> = {
-  montgolfiere: { left: 0, top: 6, w: 13, z: 1, roam: 'traverse 80s linear -14s infinite' },
-  arbre: { left: 0, bottom: 24, w: 25, z: 2, anim: 'balance 6s ease-in-out infinite' },
-  cabane: { left: 87, bottom: 31, w: 12, z: 2, anim: 'balance 7s ease-in-out 1s infinite' },
-  balancoire: { left: 72, bottom: 21, w: 18, z: 3 },
-  lanterne: { left: 22, bottom: 14, w: 9, z: 5, anim: 'lueur 3.2s ease-in-out infinite' },
-  boite: { left: 67, bottom: 12, w: 8.5, z: 6 },
-  // le compagnon passe devant la famille : on doit pouvoir le voir, le nourrir et le caresser
-  fleurs: { left: 28, bottom: 7, w: 15, z: 7, anim: 'balance 4.5s ease-in-out 0.6s infinite' },
-  compagnon: { left: 57, bottom: 3, w: 12, z: 9, anim: 'respire 3.4s ease-in-out infinite' },
-  fontaine: { left: 2, bottom: 1, w: 18, z: 8, anim: 'respire 2.2s ease-in-out infinite' },
-}
 const ORDER = Object.keys(SPOTS)
 // Décorations qui ont une vraie boucle animée (bande de sprites deco-<clé>-anim.webp).
 const ANIM: Record<string, { frames: number; dur: number }> = {
@@ -102,21 +89,6 @@ const dejaVenu = () => {
 /** Un proche dans le jardin, avec son humeur du jour (null : pas encore donnée). */
 /** attention : il pense à moi (un petit mot, un dessin pas encore découverts) : un cœur bat au-dessus de sa tête. */
 export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean; /** il dort dans son autre maison : sa fenêtre reste allumée ici, avec cette maison-là dans une bulle */ loin?: string }
-// Places dans le jardin : de chaque côté de la maison (devant, puis un peu plus loin) et devant la porte.
-const SLOTS = [
-  { x: 13, y: 2, k: 1 },
-  { x: 87, y: 2, k: 1 },
-  { x: 29, y: 15, k: 0.82 },
-  { x: 71, y: 15, k: 0.82 },
-  { x: 50, y: 0, k: 1 },
-  { x: 36, y: 1, k: 0.95 },
-  { x: 64, y: 1, k: 0.95 },
-  // un peu plus loin, à droite, sans passer devant la maison (à gauche, sa bulle mordrait sur celle de devant)
-  { x: 76, y: 9, k: 0.88 },
-]
-// Jusqu'à 3 au jardin : toujours sur les côtés, personne devant la porte (Elisa, 26 novembre : « on ne voit pas la
-// maison » — seule, on se tenait devant la porte, et la bulle « Comment vas-tu ? » cachait le milieu de la maison).
-const ORDERS: Record<number, number[]> = { 1: [0], 2: [0, 1], 3: [0, 1, 7] }
 
 /** Un geste envoyé à un proche, joué pour de vrai dans le jardin : on va le voir et on le fait. */
 export type HouseScene = { id: string; from: string; to: string; kind: string }
@@ -315,8 +287,11 @@ export default function House({
   const vivante = !bare && !enPause
   const luiAnimal = useRef<HTMLSpanElement>(null), figureAnimal = useRef<HTMLSpanElement>(null), ombreAnimal = useRef<HTMLSpanElement>(null)
   const bulleAnimal = useRef<HTMLSpanElement | null>(null), ouAnimal = useRef(0)
-  const largeAnimal = spotW('compagnon') * s, baseAnimal = SPOTS.compagnon.left + largeAnimal / 2
-  const zoneAnimal: [number, number] = [(43 - baseAnimal) / largeAnimal, (69 - baseAnimal) / largeAnimal]
+  const largeAnimal = spotW('compagnon') * s, baseAnimal = SPOTS.compagnon.x
+  // il se promène dans son couloir, et se pose là où il ne cache ni son coin, ni les fleurs, ni personne
+  const passage = couloir({ large: largeAnimal, coin: !!pet?.bed, gamelle: gold, fleurs: has('fleurs'), gens: placed.filter((x) => x.at.where === 'jardin').length })
+  const enLui = ([a, b]: [number, number]): [number, number] => [(a - baseAnimal) / largeAnimal, (b - baseAnimal) / largeAnimal]
+  const zoneAnimal = enLui(passage.zone)
   const [caresses, setCaresses] = useState(0)
   const soigne = gains.some((g) => g.key === 'compagnon') || pets.some((x) => x.key === 'compagnon') || !!jarrive
   const vieAnimal = useVieLibre({
@@ -330,8 +305,9 @@ export default function House({
   const racine = useRef<HTMLDivElement>(null)
   useSceneAuRepos(racine, enPause)
   const vie = useVieMaison({
-    actif: vivante && !scene, acteurs, fleurs: has('fleurs') ? 35.5 : null, racine,
-    animal: pet && !ilDort() && !soigne ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, vie: vieAnimal } : null,
+    actif: vivante && !scene, acteurs, fleurs: has('fleurs') ? SPOTS.fleurs.x : null, racine,
+    objets: [...(pet?.bed ? [{ x: COIN.x, y: 3, l: 8.5 }] : []), ...(has('boite') ? [{ x: SPOTS.boite.x, y: SPOTS.boite.bottom!, l: 6.5 }] : [])],
+    animal: pet && !ilDort() && !soigne ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, arrets: enLui(passage.arrets), vie: vieAnimal } : null,
     caresser: () => setCaresses((n) => n + 1),
   })
   // (après le rendu : l'animal vient de s'asseoir là où il en était, on sait où le rejoindre)
@@ -372,7 +348,7 @@ export default function House({
           else if (onPet && ANIMALS.includes(key)) stroke(key)
         }}
         className="absolute"
-        style={{ left: `${sp.left}%`, bottom: sp.bottom != null ? `${sp.bottom}%` : undefined, top: sp.top != null ? `${sp.top}%` : undefined, width: `${spotW(key) * s}%`, zIndex: sp.z, animation: moodOfKey(key) === 'deprime' ? undefined : sp.roam }}
+        style={{ left: `${sp.x - (spotW(key) * s) / 2}%`, bottom: sp.bottom != null ? `${sp.bottom}%` : undefined, top: sp.top != null ? `${sp.top}%` : undefined, width: `${spotW(key) * s}%`, zIndex: sp.z, animation: moodOfKey(key) === 'deprime' ? undefined : sp.roam }}
       >
         {key === 'compagnon' && vieAnimal.papillon}
         <span className="block" style={{ animation: `pousse 0.6s var(--ressort) ${fresh.includes(key) ? 0 : 0.15 + ORDER.indexOf(key) * 0.07}s both`, transformOrigin: '50% 100%' }}>
@@ -445,7 +421,7 @@ export default function House({
         // sa bulle le suit
         ref={key === 'compagnon' ? (el) => { bulleAnimal.current = el; if (el) el.style.transform = ouAnimal.current ? pose(ouAnimal.current, 1, false) : '' } : undefined}
         className="pointer-events-none absolute aspect-square"
-        style={{ left: `${sp.left}%`, bottom: `${sp.bottom ?? 0}%`, width: `${spotW(key) * s}%`, zIndex: 10, animation: mood === 'deprime' ? undefined : sp.roam }}
+        style={{ left: `${sp.x - (spotW(key) * s) / 2}%`, bottom: `${sp.bottom ?? 0}%`, width: `${spotW(key) * s}%`, zIndex: 11, animation: mood === 'deprime' ? undefined : sp.roam }}
       >
         {/* un animal qui déprime a son petit nuage de pluie */}
         {need && mood === 'deprime' && (
@@ -470,7 +446,8 @@ export default function House({
                 touch(key)
                 onCare(key)
               }}
-              className={`cible pointer-events-auto absolute bottom-[88%] left-1/2 flex rounded-full bg-white p-[3px] shadow-[0_3px_10px_rgba(29,26,43,0.25)] ${mood !== 'bien' ? 'ring-2 ring-[#F4B793]' : ''}`}
+              // (l'arrosoir, un peu à gauche des fleurs : il cachait la boîte aux lettres)
+              className={`cible pointer-events-auto absolute bottom-[88%] ${key === 'fleurs' ? 'left-[24%]' : 'left-1/2'} flex rounded-full bg-white p-[3px] shadow-[0_3px_10px_rgba(29,26,43,0.25)] ${mood !== 'bien' ? 'ring-2 ring-[#F4B793]' : ''}`}
               style={{ animation: `appelle ${mood === 'bien' ? 2.2 : 1.1}s ease-in-out infinite` }}
               aria-label={`${sadLabel || `${c.need}. `}${c.verb} : +${c.stars} étoile${c.stars > 1 ? 's' : ''}`}
             >
@@ -706,11 +683,11 @@ export default function House({
           src={`./art/${pet.bed.replace(':', '-')}.webp`}
           alt=""
           className="pointer-events-none absolute block"
-          style={{ left: `${50 + (SPOTS.compagnon.left - 12 - 50) * s}%`, bottom: '4%', width: `${(pet.bed === 'lit:arbre' || pet.bed === 'lit:niche' ? 13 : 10.5) * s}%`, zIndex: 8, animation: 'pop 0.6s var(--ressort) both' }}
+          style={{ left: `${COIN.x - ((pet.bed === 'lit:arbre' || pet.bed === 'lit:niche' ? 13 : 10.5) * s) / 2}%`, bottom: `${COIN.bottom}%`, width: `${(pet.bed === 'lit:arbre' || pet.bed === 'lit:niche' ? 13 : 10.5) * s}%`, zIndex: COIN.z, animation: 'pop 0.6s var(--ressort) both' }}
         />
       )}
       {!bare && pet && gold && (
-        <img src="./art/shop-gamelle.webp" alt="" className="pointer-events-none absolute block" style={{ left: `${50 + (SPOTS.compagnon.left + 13 - 50) * s}%`, bottom: '3%', width: `${5.5 * s}%`, zIndex: 8 }} />
+        <img src="./art/shop-gamelle.webp" alt="" className="pointer-events-none absolute block" style={{ left: `${GAMELLE.x - (GAMELLE.w * s) / 2}%`, bottom: `${GAMELLE.bottom}%`, width: `${GAMELLE.w * s}%`, zIndex: GAMELLE.z }} />
       )}
 
       {/* vie du décor : lucioles la nuit, pollen le jour, neige sur le chalet */}
@@ -867,9 +844,9 @@ export default function House({
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
       {!bare && people.length > 0 && <Jardin people={people} placed={placed} extra={extra} vie={vie} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
       {!bare && onInviter && people.length === 1 && (
-        <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '87%', bottom: '3%', zIndex: 8 }}>
+        <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '78%', bottom: '3%', zIndex: 8 }}>
           <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
-          <span className="grid h-[64px] w-[42px] place-items-center rounded-[16px] border-2 border-dashed border-teinte/55 bg-white/60 text-teinte-fonce">
+          <span className="grid h-[56px] w-[42px] place-items-center rounded-[16px] border-2 border-dashed border-teinte/55 bg-white/60 text-teinte-fonce">
             <UserRoundPlus size={18} strokeWidth={2.4} aria-hidden="true" />
           </span>
         </button>
@@ -924,15 +901,6 @@ type Placed = { p: HousePerson; at: At; i: number; scale: number }
 /** Les ouvertures de la maison, déjà placées dans le décor. */
 export type Openings = { win: { x: number; y: number; w: number }[]; door: { x: number; y: number } | null; frame: string; ground: number; R: number }
 
-// Quand la porte et les fenêtres sont occupées, le jardin garde les côtés (le milieu reste dégagé).
-const SIDES = [
-  { x: 11, y: 2, k: 1 },
-  { x: 89, y: 2, k: 1 },
-  { x: 24, y: 9, k: 0.88 },
-  { x: 76, y: 9, k: 0.88 },
-]
-const SIDE_ORDERS: Record<number, number[]> = { 1: [0], 2: [0, 1], 3: [0, 2, 1], 4: [0, 2, 3, 1] }
-
 /** Répartit la famille : jusqu'à 3, tout le monde au jardin ; au-delà, deux restent au moins dehors,
  *  les autres vont aux fenêtres du bas et sur le pas de la porte. Moi et les petits restent au jardin. */
 function arrange(tous: HousePerson[], op0: Openings): { placed: Placed[]; extra: number } {
@@ -954,17 +922,15 @@ function arrange(tous: HousePerson[], op0: Openings): { placed: Placed[]; extra:
     const l = lookOf(p.m.avatar, p.m.user_id ?? p.m.id)
     return (AGE_SCALE[l.a] ?? 1) * echelleTaille(l)
   }
-  if (n <= 3) {
-    const order = ORDERS[n] ?? []
-    return { placed: shown.map((p, i) => ({ p, i, scale: scale(p), at: { ...SLOTS[order[i]], where: 'jardin' as const } })), extra: 0 }
-  }
+  // jusqu'à 3 au jardin : toujours sur les côtés, personne devant la porte (Elisa, 26 novembre : « on ne voit pas la maison »)
+  if (n <= 3) return { placed: shown.map((p, i) => ({ p, i, scale: scale(p), at: { ...JARDIN[n][i], where: 'jardin' as const } })), extra: 0 }
   const wins = Math.min(op.win.length, n - 2)
   const rest = n - wins
   const door = op.door && rest >= 3 ? 1 : 0
   const garden = rest - door
   const placed = shown.map((p, i): Placed => {
     let at: At
-    if (i < garden) at = { ...SIDES[SIDE_ORDERS[garden][i]], where: 'jardin' }
+    if (i < garden) at = { ...JARDIN[garden][i], where: 'jardin' }
     else if (i < garden + door && op.door) at = { x: op.door.x, y: op.door.y - 1, k: 0.8, where: 'porte' }
     else {
       const w = op.win[i - garden - door]
@@ -1052,6 +1018,12 @@ function Jardin({
   const doing = live && act === 'geste' ? scene!.kind : null
   const R = op.R
   const nuit = ilDort()
+  // ses quelques pas ne le mènent ni devant son voisin, ni derrière les fleurs (en pixels, sur un iPhone de 390 de large)
+  const pasDeCote = (at: At) => {
+    const place = Math.min(...placed.filter((q) => q.at.where === 'jardin' && q.at !== at).map((q) => Math.abs(q.at.x - at.x)), at.x < 50 ? 10.5 : 20)
+    const px = Math.min(13, ((place - 8) / 2) * 3.9)
+    return px >= 3.5 ? px : false
+  }
   const height = (x: Placed, k = x.at.k) => (x.at.where === 'fenetre' ? (x.at.w ?? 10) * R * 1.08 : TAILLE * k * x.scale * s * 1.6 * R)
   // où va celui qui envoie (s'il bouge)
   const dest: At | null = !live || fromWin ? null : toWin ? { x: live.to.at.x, y: op.ground, k: 1, where: 'jardin' } : { ...live.to.at, x: live.to.at.x + live.side * 8 * live.to.at.k * s, where: 'jardin' }
@@ -1102,10 +1074,10 @@ function Jardin({
         ) : p.me && seul ? (
           <BulleSeul m={p.m} x={at.x} />
         ) : p.me ? (
-          // près d'un bord du décor, la bulle se cale du côté intérieur pour rester entière
-          <span className={`relative mb-[3px] whitespace-nowrap rounded-full bg-teinte px-[7px] py-[2px] text-[11px] font-bold leading-[15px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)] ${at.x < 24 ? 'self-start' : at.x > 76 ? 'self-end' : ''}`} style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
+          // un peu vers la gauche : au-dessus de moi, elle ne cache ni l'arbre ni celui qui est à la fenêtre d'à côté
+          <span className="relative -ml-[26%] mb-[3px] self-start whitespace-nowrap rounded-full bg-teinte px-[7px] py-[2px] text-[11px] font-bold leading-[15px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)] max-[360px]:ml-0 max-[360px]:self-center" style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
             Comment vas-tu ?
-            <span className={`absolute bottom-[-3px] h-[7px] w-[7px] rotate-45 bg-teinte ${at.x < 24 ? 'left-[22%]' : at.x > 76 ? 'right-[22%]' : 'left-1/2 -translate-x-1/2'}`} />
+            <span className="absolute bottom-[-3px] left-[34%] h-[7px] w-[7px] rotate-45 bg-teinte max-[360px]:left-[48%]" />
           </span>
         ) : null
         const click = () => {
@@ -1182,12 +1154,12 @@ function Jardin({
             allure={bouge ? 'linear' : 'ease-in-out'}
             style={{
               // (celui qui le prend dans ses bras passe devant l'animal, pas derrière)
-              zIndex: isFrom || (m?.voulu && m.etape !== 'retour') ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
+              zIndex: m?.voulu && m.etape !== 'retour' ? 10 : isFrom ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
             }}
             aria-label={label}
           >
-            {/* la bulle reste discrète pendant qu'on va voir quelqu'un */}
-            {(away || bouge) && !md && !p.attention ? null : bubble}
+            {/* pas de bulle pendant qu'on va voir quelqu'un : elle passerait devant ceux qui sont à la fenêtre */}
+            {(away || bouge) && !p.attention && !p.loin ? null : bubble}
             {/* le personnage, en marionnette : il fait quelques pas, salue, danse selon son humeur, cligne des yeux, saute quand
                 on le touche. En attendant qu'elle soit prête : sa figurine fixe, comme avant. */}
             <PersoVivant
@@ -1202,7 +1174,7 @@ function Jardin({
               nuit={nuit}
               ordre={ordre}
               marche={walking || (bouge && m!.etape !== 'la')}
-              promenade={at.where === 'jardin'}
+              promenade={at.where === 'jardin' && pasDeCote(at)}
               ombre={<span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 ombre-sol" />}
               repli={
                 <span className="relative block w-full" style={{ animation: away || isTo || at.where === 'porte' ? undefined : `marche ${8 + i * 1.7}s ease-in-out ${-i * 2}s infinite`, ['--mx' as string]: `${i % 2 ? -7 : 7}px` }}>
@@ -1260,8 +1232,8 @@ function Jardin({
         ))}
 
       {extra > 0 && (
-        // à la place libre du jardin (76 %) : au milieu, le compagnon le cachait (la famille de 12, 22 déc.)
-        <span aria-label={`et ${extra} autres`} role="img" className="absolute bottom-[10%] left-[76%] flex h-[30px] w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-white/90 text-[12px] font-semibold text-encre shadow-[0_2px_8px_rgba(29,26,43,0.2)]" style={{ zIndex: 8 }}>
+        // au pied de la maison, au-dessus de l'animal et à gauche des derniers (la famille de 12, 22 déc.)
+        <span aria-label={`et ${extra} autres`} role="img" className="absolute bottom-[22%] left-[69%] flex h-[30px] w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-white/90 text-[12px] font-semibold text-encre shadow-[0_2px_8px_rgba(29,26,43,0.2)]" style={{ zIndex: 8 }}>
           +{extra}
         </span>
       )}

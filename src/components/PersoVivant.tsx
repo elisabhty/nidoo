@@ -77,7 +77,7 @@ type Props = {
   /** il marche (il va voir quelqu'un) */
   marche?: boolean
   /** il peut faire quelques pas de côté dans le jardin, avec son ombre */
-  promenade?: boolean
+  promenade?: boolean | /** jusqu'où, en pixels : pas devant son voisin */ number
   /** son ombre au sol */
   ombre?: ReactNode
   /** la taille de sa planche : 0.5 dans le jardin, 1 quand il est en grand */
@@ -241,7 +241,8 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
       const el = promener.current
       if (!el) return 0
       // quatre à huit pas, jusqu'à l'autre côté de sa place
-      const vers = (x.current > 0 ? -1 : 1) * (vif ? 8 + Math.random() * 7 : 4 + Math.random() * 5)
+      const loin = typeof promenade === 'number' ? promenade * (0.6 + Math.random() * 0.4) : vif ? 8 + Math.random() * 7 : 4 + Math.random() * 5
+      const vers = (x.current > 0 ? -1 : 1) * loin
       const n = Math.max(2, Math.round(Math.abs(vers - x.current) / 5.5))
       const duree = jouer('marche', 1, n)
       const a = el.animate([{ transform: `translateX(${x.current}px)` }, { transform: `translateX(${vers}px)` }], { duration: duree, easing: 'linear', fill: 'forwards', id: 'promenade' })
