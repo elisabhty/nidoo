@@ -25,6 +25,7 @@ import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
 import { applyMove, botMorpion, botPuissance4, jeuConnu, newState, type Side } from './jeux'
 import type { MotMaison } from './parties'
+import { sansDoublons } from './partiesUniques'
 import { partiesDemo, type Cache } from './partiesDemo'
 import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
 import type { AnneeState } from './parties'
@@ -1951,7 +1952,7 @@ export function createLocalBackend(): Backend {
         games: f.games
           // le memory photos est retiré (21 déc.) : ses anciennes parties ne sont plus montrées
           .filter((g) => jeuConnu(g) && (g.status === 'en_cours' || Date.now() - new Date(g.updated_at).getTime() < 7 * 86400000)),
-        parties: f.parties
+        parties: sansDoublons(f.parties)
           .filter((p) => p.status === 'en_cours' || Date.now() - new Date(p.updated_at).getTime() < 7 * 86400000)
           .map((p) => ({ ...p, photos: p.kind === 'annee' ? (p.state as AnneeState).photos : undefined })),
         caches: undefined,

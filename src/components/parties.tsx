@@ -38,6 +38,7 @@ import {
   type TelState,
   type TourState,
 } from '../lib/parties'
+import { partieCommencee } from '../lib/partiesUniques'
 import { jouer } from '../lib/sons'
 import { shareInvite } from '../lib/share'
 import { codeValable, voitLeCode } from '../lib/invitation'
@@ -153,7 +154,8 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
       }
       // plus de questions écrites par la famille dans les jeux (Elisa, 19 déc.) : rien que les nôtres
       if (kind === 'quidenous') setup = { q: questionsAuHasard(QDN_MANCHES, theme) }
-      const id = await api.startPartie(state.family.id, kind, who, setup, blobs)
+      // une partie déjà commencée se reprend, au lieu d'en ouvrir une deuxième (Elisa, 27 déc.)
+      const id = commencee?.id ?? await api.startPartie(state.family.id, kind, who, setup, blobs)
       // les autres reçoivent tout de suite l'invitation à rejoindre la salle
       inviterDansSalle(api, state.family.id, me.id, who, id, meta.name)
       await reload()
@@ -167,6 +169,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
   }
 
   const manque = meta.min - nbJoueurs
+  const commencee = kind === 'bataille' && who[0] === PANDA ? undefined : partieCommencee(state.parties, kind, [me.id, ...who])
   // pas assez de proches dans la maison pour ce jeu (le téléphone se joue à 3 ou plus)
   const pasAssez = !avecCompagnon && proches.length < meta.min - 1
   const inviter = async () => {
@@ -192,7 +195,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           voitLeCode(state.me, state.family) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : commencee ? 'Reprendre la partie' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}
         </Btn>
         )
         )
@@ -207,7 +210,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
       <RegleDuJeu jeu={kind} />
       {!seul && <p className="text-center font-rond text-corps font-extrabold">{couple ? 'Avec qui veux-tu jouer ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>}
       {seul && (proches.length || avecCompagnon) ? (
-        <AvecQui choisi={who[0] ?? null} onChoix={(id) => setGroupe([id])} compagnon={avecCompagnon} proches={proches} />
+        <AvecQui choisi={who[0] ?? null} onChoix={(id) => setGroupe([id])} compagnon={avecCompagnon} proches={proches} commencee={!!commencee} />
       ) : proches.length ? (
         <Rangee ecart={16} choisi={who.join()} className="rangee-persos -mx-5 mt-1.5 px-5">
           {proches.map((m) => {
@@ -443,7 +446,8 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     relance.current = true
     setBusy(true)
     try {
-      const id = await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard(QDN_MANCHES, themeDeQuestion((p.state as QdnState).q[0])) } : {})
+      // (l'autre a pu relancer juste avant : on le rejoint)
+      const id = partieCommencee(state.parties, p.kind, p.players)?.id ?? await api.startPartie(state.family.id, p.kind, autres, p.kind === 'quidenous' ? { q: questionsAuHasard(QDN_MANCHES, themeDeQuestion((p.state as QdnState).q[0])) } : {})
       inviterDansSalle(api, state.family.id, me.id, p.players, id, PARTIES[p.kind].name)
       await reload()
       // la partie finie s'en va, puis la nouvelle prend sa place sur la même page (Elisa, 27 déc. : « quand on fait la revanche, ça flash »)

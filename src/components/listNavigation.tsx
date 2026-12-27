@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react'
-import { tap } from '../lib/haptic'
+import { useRef, useState, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { select, tap } from '../lib/haptic'
 import { combienMontrer } from '../lib/suite'
 
 /** Une longue liste se montre par morceaux : les `debut` premiers, puis « Voir plus » pour la suite (Elisa, 2 déc. :
@@ -24,6 +25,40 @@ export function ListSuite({ reste, plus, mot, className = 'mx-auto mt-3' }: { re
     <button type="button" onClick={() => (tap(), plus())} className={`presse block min-h-11 rounded-full bg-teinte-doux px-5 text-note font-semibold text-teinte-fonce ${className}`}>
       Voir plus · {mot(reste)}
     </button>
+  )
+}
+
+/** Une liste en pages, avec ses deux flèches : les parties de « Jouer ensemble » (Elisa, 27 déc. : « faire de la pagination »).
+ *  `cle` : la liste change (un autre onglet), on revient à la première page. La dernière page, plus courte, garde la hauteur des
+ *  autres : les flèches ne bougent pas sous le doigt. */
+export function ListeEnPages<T>({ items, parPage, cle, nom, children }: { items: T[]; parPage: number; cle: string; /** « Parties terminées » (pour VoiceOver) */ nom: string; children: (visible: T[]) => ReactNode }) {
+  const [etat, setEtat] = useState({ cle, page: 0 })
+  const boite = useRef<HTMLDivElement>(null)
+  const [haut, setHaut] = useState(0)
+  if (etat.cle !== cle) {
+    setEtat({ cle, page: 0 })
+    setHaut(0)
+  }
+  const pages = Math.max(1, Math.ceil(items.length / parPage))
+  // (une partie fermée ou finie : la dernière page a pu disparaître)
+  const page = Math.min(etat.cle === cle ? etat.page : 0, pages - 1)
+  const aller = (n: number) => {
+    select()
+    setHaut((h) => Math.max(h, boite.current?.offsetHeight ?? 0))
+    setEtat({ cle, page: n })
+  }
+  const fleche = 'presse grid h-11 w-11 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:bg-transparent disabled:text-brume/40'
+  return (
+    <>
+      <div ref={boite} style={haut && pages > 1 ? { minHeight: haut } : undefined}>{children(items.slice(page * parPage, (page + 1) * parPage))}</div>
+      {pages > 1 && (
+        <nav aria-label={nom} className="flex items-center justify-center gap-4 border-t border-trait px-3 py-2">
+          <button type="button" aria-label="Page précédente" disabled={page === 0} onClick={() => aller(page - 1)} className={fleche}><ChevronLeft size={20} strokeWidth={2.4} aria-hidden="true" /></button>
+          <span className="min-w-[68px] text-center text-note font-semibold tabular-nums text-encre" aria-live="polite">{page + 1} sur {pages}</span>
+          <button type="button" aria-label="Page suivante" disabled={page === pages - 1} onClick={() => aller(page + 1)} className={fleche}><ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" /></button>
+        </nav>
+      )}
+    </>
   )
 }
 

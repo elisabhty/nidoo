@@ -4,7 +4,7 @@ import { elideDe, elideQue, placePrenom } from '../lib/elision'
 import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, placeNette, soleilDe, type Joueurs } from './gamePresentation'
 import { SeriePetite } from './serie'
-import { ListSuite, useListSuite } from './listNavigation'
+import { ListeEnPages } from './listNavigation'
 import { ChevronDown, Crown, Flag, Heart, Star, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
@@ -15,10 +15,12 @@ import type { FamilyState, Game, Member, Partie } from '../lib/types'
 import { PortePage, PorteTuile } from './porte'
 import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
-import { aMoi, PANDA, PARTIES, partieVisible, type PartieKind } from '../lib/parties'
+import { aMoi, PANDA, PARTIES, partieVisible, type PartieKind, type TourState } from '../lib/parties'
 import { MotCarte, MotPage } from './motmystere'
 import { NewPartie, PartieView, statutPartie } from './parties'
 import { ago, errorText } from '../lib/util'
+import { finDite } from '../lib/finDite'
+import { partieCommencee } from '../lib/partiesUniques'
 import { Avatar, Btn, confirmer, Confettis, Page, Segments, Sheet } from './ui'
 import { RegleDuJeu } from './regleDuJeu'
 import { AvecQui } from './avecQui'
@@ -64,6 +66,10 @@ function statusLine(g: Game, members: Member[], me: string) {
   if (g.turn === me) return 'À toi de jouer'
   return `Au tour ${elideDe(nameOf(members, other, me))}`
 }
+
+/** « Tu as gagné en 8 pièces », « Mochi a gagné en 3 pièces » (null : moi). */
+const tourFinie = (gagnant: string | null, n: number) =>
+  gagnant === null ? (n > 1 ? `Tu as gagné en ${n} pièces` : 'Tu as gagné dès la 1re pièce') : n > 1 ? `${gagnant} a gagné en ${n} pièces` : `${gagnant} a gagné dès la 1re pièce`
 
 // ───────── La page des jeux ─────────
 
@@ -127,7 +133,7 @@ const FILTRES_PARTIES: { id: FiltreParties; label: string; vide: string }[] = [
 
 /** Les parties où ce n'est pas à moi : repliées sous « À toi de jouer » (la revue design du 26 déc. : les tours étaient
  *  annoncés deux fois, dans la carte du haut puis dans un tableau à trois onglets). */
-function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]>; ligne: (partie: Item, index: number, liste: Item[]) => ReactNode }) {
+function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]>; ligne: (partie: Item) => ReactNode }) {
   const [ouvert, setOuvert] = useState(false)
   const boite = useRef<HTMLDivElement>(null)
   const [filtre, setFiltre] = useState<FiltreParties>(() => listes.attente.length ? 'attente' : 'terminees')
@@ -138,7 +144,6 @@ function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]
     if (plein) setFiltre(plein)
   }, [listes, filtre])
   const parties = listes[filtre]
-  const suite = useListSuite(parties, 5, 10, filtre)
   const a = listes.attente.length, t = listes.terminees.length
   if (!a && !t) return null
   const enTout = (n: number) => `${n} partie${n > 1 ? 's' : ''}`
@@ -158,14 +163,9 @@ function AutresParties({ listes, ligne }: { listes: Record<FiltreParties, Item[]
           )}
           <div className="border-t border-trait">
             {parties.length > 0
-              ? suite.visible.map(ligne)
+              ? <ListeEnPages items={parties} parPage={5} cle={filtre} nom={filtre === 'attente' ? 'Parties en attente' : 'Parties terminées'}>{(l) => l.map(ligne)}</ListeEnPages>
               : <MochiVide key={filtre} petit pose={filtre === 'attente' ? 'attend' : 'biscuit'} texte={FILTRES_PARTIES.find((f) => f.id === filtre)?.vide} />}
           </div>
-          {suite.reste > 0 && (
-            <div className="border-t border-trait px-3 py-2">
-              <ListSuite reste={suite.reste} plus={suite.plus} mot={(n) => `${n} autre${n > 1 ? 's' : ''} partie${n > 1 ? 's' : ''}`} className="mx-auto" />
-            </div>
-          )}
         </div>
       </Repli>
     </>
@@ -202,7 +202,9 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
   )
   const joue = (x: Item) => (x.t === 'g' ? [x.g.p1, x.g.p2].includes(me.id) : x.p.players.includes(me.id))
   const enCours = (x: Item) => (x.t === 'g' ? x.g.status : x.p.status) === 'en_cours'
-  const aMoiItem = (x: Item) => (x.t === 'g' ? x.g.turn === me.id : aMoi(x.p, me.id))
+  // (le compagnon joue sur ce téléphone, dès qu'on rouvre la partie : une tour quittée pendant son tour ne l'attend pas, elle
+  // m'attend. Elle restait « Au tour de Mochi » pendant des jours ; Elisa, 27 déc.)
+  const aMoiItem = (x: Item) => (x.t === 'g' ? x.g.turn === me.id : aMoi(x.p, me.id) || (x.p.turn === PANDA && x.p.players.includes(me.id)))
   const mine = items.filter(joue)
   const aJouer = mine.filter((x) => enCours(x) && aMoiItem(x))
   const attente = mine.filter((x) => enCours(x) && !aMoiItem(x))
@@ -210,7 +212,6 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
   const finies = mine.filter((x) => !enCours(x))
   // les parties en cours de chaque jeu, et celles où c'est mon tour, en pastille sur sa tuile
   const aMoiPar = new Set(aJouer.map((x) => (x.t === 'g' ? x.g.kind : x.p.kind)))
-  const suiteTours = useListSuite(aJouer, 3, 5, 'tours')
   const enCoursPar: Record<string, number> = {}
   for (const x of mine) if (enCours(x)) enCoursPar[x.t === 'g' ? x.g.kind : x.p.kind] = (enCoursPar[x.t === 'g' ? x.g.kind : x.p.kind] ?? 0) + 1
   // une tour avec Panda, d'un toucher, depuis sa bulle en haut de la page
@@ -219,7 +220,7 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     tap()
     setLancePanda(true)
     try {
-      const id = await api.startPartie(state.family.id, 'tour', [PANDA], {})
+      const id = partieCommencee(state.parties, 'tour', [me.id, PANDA])?.id ?? await api.startPartie(state.family.id, 'tour', [PANDA], {})
       await reload()
       success()
       setOpen(id)
@@ -230,7 +231,15 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     }
   }
   const game = open ? state.games.find((g) => g.id === open) : null
-  const partie = open ? state.parties.find((p) => p.id === open && partieVisible(p)) : null
+  // la même partie relancée des deux côtés en même temps : il n'en reste qu'une (lib/partiesUniques.ts), on passe sur celle-là
+  const ouverte = useRef<Partie | null>(null)
+  const partie = open
+    ? state.parties.find((p) => p.id === open && partieVisible(p)) ?? (ouverte.current?.id === open ? partieCommencee(state.parties, ouverte.current.kind, ouverte.current.players) : null) ?? null
+    : null
+  useEffect(() => {
+    ouverte.current = partie
+    if (partie && open && partie.id !== open) setOpen(partie.id)
+  }, [partie, open])
   const partieOuverteDepuisMaison = !reprise && open === start && !!(game || partie)
   // le jeu ouvert est noté : si l'iPhone vide la mémoire pendant qu'on est ailleurs, il se rouvre (Elisa, 27 déc.)
   const jeuOuvert = game?.id ?? partie?.id ?? direct?.id ?? (contreCompagnon ? `duel:${contreCompagnon}` : porte ? 'porte' : mot ? 'mot' : biscuits ? 'biscuits' : null)
@@ -269,42 +278,46 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     }
   }
 
-  const row = (x: Item, i: number, list: Item[]) => {
+  /** le jeu, et la tête de celui avec qui on y joue */
+  const vignette = (kind: GameKind | PartieKind, autre: string | undefined) => {
+    const m = members.find((z) => z.id === autre)
+    return (
+      <span className="tour-jeu" style={{ '--game-tint': (AMBIANCES[kind] ?? AMBIANCES.puissance4)[1] } as CSSProperties} aria-hidden="true">
+        <img src={`./art/${meta(kind).art}.webp`} alt="" />
+        <span className="tour-tete">{autre === PANDA ? <TeteCompagnon taille={24} /> : m ? <Avatar m={m} size={24} /> : null}</span>
+      </span>
+    )
+  }
+  const row = (x: Item) => {
     const id = x.t === 'g' ? x.g.id : x.p.id
     const kind = x.t === 'g' ? x.g.kind : x.p.kind
     const joueurs = x.t === 'g' ? [x.g.p1, x.g.p2] : x.p.players
     const autres = joue(x) ? joueurs.filter((y) => y !== me.id) : joueurs
     const mineTurn = enCours(x) && aMoiItem(x)
+    const quand = x.t === 'g' ? x.g.updated_at : x.p.updated_at
+    const fin = enCours(x) ? null : finDite(quand)
+    // une partie finie se reconnaît : qui a gagné, en combien de pièces, le jour et l'heure (Elisa, 27 déc. : dix lignes
+    // « Patatras ! Mochi a fait tomber la t… · il y a … » se ressemblaient toutes)
+    const t = x.t === 'p' && x.p.kind === 'tour' && x.p.status === 'fini' ? (x.p.state as TourState) : null
+    const etat = t && !t.abandon
+      ? tourFinie(joue(x) && t.perdant !== me.id ? null : nameOf(members, joue(x) ? autres[0] : joueurs.find((y) => y !== t.perdant) ?? null, me.id), t.pieces.length)
+      : x.t === 'g' ? statusLine(x.g, members, me.id) : statutPartie(x.p, members, me.id)
     return (
-      <div key={id} className={`flex items-center pr-2 ${i < list.length - 1 ? 'border-b border-trait' : ''}`}>
-        <button
-          onClick={() => {
-            tap()
-            setOpen(id)
-          }}
-          className="presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-3.5 text-left"
-        >
-          <span className="flex -space-x-3">
-            {autres.slice(0, 3).map((y) => {
-              const m = members.find((z) => z.id === y)
-              if (y === PANDA) return <TeteCompagnon key={y} taille={40} className="ring-2 ring-white" />
-              return m ? <Avatar key={y} m={m} size={40} /> : null
-            })}
-          </span>
-          <span className="flex min-w-0 flex-1 items-center gap-2 py-2.5">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sous font-semibold">
-                {meta(kind).name}
-                {joue(x) ? (autres.length > 2 ? ` avec ${autres.length} joueurs` : ` avec ${autres.map((y) => nameOf(members, y, me.id)).join(', ')}`) : ` · ${joueurs.map((y) => nameOf(members, y, me.id)).join(', ')}`}
-              </span>
-              <span className="flex min-w-0 items-center gap-1.5 text-note text-brume">
-                {/* à moi de jouer : l'onglet « À toi » le dit déjà */}
-                {!mineTurn && <span className="truncate">{x.t === 'g' ? statusLine(x.g, members, me.id) : statutPartie(x.p, members, me.id)}</span>}
-                <span className="truncate">{mineTurn ? '' : '· '}{ago(x.t === 'g' ? x.g.updated_at : x.p.updated_at)}</span>
-              </span>
+      <div key={id} className="partie-ligne">
+        <button type="button" onClick={() => { tap(); setOpen(id) }} className="presse-ligne flex min-w-0 flex-1 items-center gap-3 self-stretch pl-2.5 text-left">
+          {vignette(kind, autres[0])}
+          <span className="min-w-0 flex-1 py-2.5">
+            <span className="line-clamp-2 text-sous font-semibold leading-snug">
+              {meta(kind).name}
+              {joue(x) ? (autres.length > 2 ? ` avec ${autres.length} joueurs` : ` avec ${autres.map((y) => nameOf(members, y, me.id)).join(', ')}`) : ` · ${joueurs.map((y) => nameOf(members, y, me.id)).join(', ')}`}
             </span>
-            <img src={`./art/${meta(kind).art}.webp`} alt="" className="h-10 w-10 shrink-0 object-contain" />
+            <span className="line-clamp-2 text-note leading-snug text-brume">
+              {/* à moi de jouer : la carte du haut le dit déjà */}
+              {!mineTurn && etat}
+              {!fin && <>{mineTurn ? '' : ' · '}{ago(quand)}</>}
+            </span>
           </span>
+          {fin && <span className="shrink-0 pr-1.5 text-right text-mini leading-snug text-brume"><span className="block font-semibold">{fin.jour}</span><span className="block tabular-nums">{fin.heure}</span></span>}
         </button>
         {enCours(x) && joue(x) && (
           <button
@@ -325,13 +338,9 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     const id = x.t === 'g' ? x.g.id : x.p.id
     const kind = x.t === 'g' ? x.g.kind : x.p.kind
     const autres = (x.t === 'g' ? [x.g.p1, x.g.p2] : x.p.players).filter((y) => y !== me.id)
-    const m = members.find((z) => z.id === autres[0])
     return (
       <button key={id} type="button" onClick={() => { tap(); setOpen(id) }} className="presse-ligne tour-ligne">
-        <span className="tour-jeu" style={{ '--game-tint': (AMBIANCES[kind] ?? AMBIANCES.puissance4)[1] } as CSSProperties} aria-hidden="true">
-          <img src={`./art/${meta(kind).art}.webp`} alt="" />
-          <span className="tour-tete">{autres[0] === PANDA ? <TeteCompagnon taille={24} /> : m ? <Avatar m={m} size={24} /> : null}</span>
-        </span>
+        {vignette(kind, autres[0])}
         <span className="min-w-0 flex-1">
           <span className="block font-rond text-corps font-extrabold leading-tight text-encre">{meta(kind).name}</span>
           <span className="mt-0.5 block text-note leading-snug text-brume">avec {autres.length > 2 ? `${autres.length} joueurs` : autres.map((y) => nameOf(members, y, me.id)).join(', ')} · <span className="whitespace-nowrap">{ago(x.t === 'g' ? x.g.updated_at : x.p.updated_at)}</span></span>
@@ -344,7 +353,7 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     list.length > 0 && (
       <>
         <p className="entete mt-6">{title}</p>
-        <div className="groupe mx-4 shadow-carte">{list.map(row)}</div>
+        <div className="groupe mx-4 shadow-carte"><ListeEnPages items={list} parPage={5} cle={title} nom={title}>{(l) => l.map(row)}</ListeEnPages></div>
       </>
     )
   const tuile = (k: GameKind | PartieKind) => (
@@ -376,8 +385,7 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
             {aJouer.length > 0 ? (
               <>
                 <h2 className="px-4 pb-0.5 pt-3.5 font-rond text-titre3">À toi de jouer</h2>
-                <div>{suiteTours.visible.map(tour)}</div>
-                {suiteTours.reste > 0 && <div className="border-t border-trait px-3 py-2"><ListSuite reste={suiteTours.reste} plus={suiteTours.plus} mot={(n) => `${n} autre${n > 1 ? 's' : ''} tour${n > 1 ? 's' : ''}`} className="mx-auto" /></div>}
+                <ListeEnPages items={aJouer} parPage={3} cle="tours" nom="Parties où c’est à toi">{(l) => l.map(tour)}</ListeEnPages>
               </>
             ) : (
               <button type="button" disabled={lancePanda} onClick={() => void jouerAvecPanda()} className="presse-ligne tour-ligne">
@@ -495,6 +503,8 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
     }
   }
   const ready = !!who
+  // (la base rend la partie en cours : public.start_game)
+  const commencee = who !== PANDA && state.games.some((g) => g.kind === kind && g.status === 'en_cours' && [g.p1, g.p2].includes(me.id) && [g.p1, g.p2].includes(who ?? ''))
 
   return (
     <Sheet
@@ -502,13 +512,13 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
       onClose={onClose}
       footer={
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : boutonJeu(who ? [who] : [], (id) => (id === PANDA ? nomCompagnon : nameOf(members, id, me.id)))}
+          {busy ? 'Un instant…' : commencee ? 'Reprendre la partie' : boutonJeu(who ? [who] : [], (id) => (id === PANDA ? nomCompagnon : nameOf(members, id, me.id)))}
         </Btn>
       }
     >
       <RegleDuJeu jeu={kind} />
       {players.length || avecCompagnon ? (
-        <AvecQui choisi={who} onChoix={setWho} compagnon={avecCompagnon} proches={players} />
+        <AvecQui choisi={who} onChoix={setWho} compagnon={avecCompagnon} proches={players} commencee={commencee} />
       ) : (
         <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Compte › Mes proches) : il faut l’appli sur son téléphone pour jouer.</p>
       )}

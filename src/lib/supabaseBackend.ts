@@ -6,6 +6,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { jeuConnu } from './jeux'
 import { auVraiJour } from './fuseau'
+import { sansDoublons } from './partiesUniques'
 import { jourParis, type AnneeState, type MotMaison, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
@@ -1172,7 +1173,7 @@ export function createSupabaseBackend(): Backend {
         starLog: (check(stars) ?? []) as StarEntry[],
         cares: (check(cares) ?? []) as HouseCare[],
         games: parties,
-        parties: groupes,
+        parties: sansDoublons(groupes),
         mot: (motJour.data ?? null) as MotMaison | null,
         motLangue: (motLangue.data ?? null) as FamilyState['motLangue'],
         flags: Object.fromEntries(((flags.data ?? []) as ({ key: string } & AppFlag)[]).map(({ key, ...f }) => [key, f])),
