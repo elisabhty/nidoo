@@ -115,9 +115,9 @@ const ETAPES = {
   'NidooFamille-grand': [{ dit: 'Coche une tâche : la suivante prend sa place.', plans: ['1', '2'] }],
   'NidooGestes-moyen': [{ dit: 'Touche « Rendre le câlin » : il part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooGestes-petit': [{ dit: 'Touche « Rendre le câlin » : il part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
-  'NidooPhoto-petit': [{ dit: 'Touche la photo du coin : elle passe devant. Le cœur, pour réagir.', plans: ['1', '2', '3'] }],
+  'NidooPhoto-petit': [{ dit: 'La flèche passe à la suivante. Le cœur, pour réagir. La photo, pour répondre.', plans: ['1', '2', '3'] }],
   'NidooPhoto-grand': [
-    { dit: 'Touche la photo pour voir la suivante. Le cœur, pour réagir.', plans: ['1', '2', '3'] },
+    { dit: 'La flèche passe à la suivante. Le cœur, pour réagir. La photo, pour répondre.', plans: ['1', '2', '3'] },
     { dit: 'En bas, choisis quelqu’un ou tout le monde, puis « Capturer ».', plans: ['4', '5'] },
   ],
   'NidooHumeur-petit': [{ dit: 'Touche ton humeur. Les flèches montrent les autres.', plans: ['1', '2', '3'] }],

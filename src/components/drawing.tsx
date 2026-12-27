@@ -237,7 +237,7 @@ export function DrawingWidget({ onOpen, onDraw, compact = false }: { onOpen: (d:
 
 // ═════════════════════════ Les dessins reçus et envoyés ═════════════════════════
 
-export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onClose: () => void; onDraw: (to: string | null) => void }) {
+export function DrawingsSheet({ start, absente = false, onClose, onDraw }: { start?: Drawing; /** celle qu'on a touchée (sur le widget) n'est plus là : on le dit, au lieu d'en montrer une autre sans un mot */ absente?: boolean; onClose: () => void; onDraw: (to: string | null) => void }) {
   const { state, run } = useHome()
   const { me, members, drawings } = state
   const [id, setId] = useState(start?.id ?? drawings[0]?.id)
@@ -252,6 +252,7 @@ export function DrawingsSheet({ start, onClose, onDraw }: { start?: Drawing; onC
 
   return (
     <Sheet title="Nos attentions" onClose={onClose} tall>
+      {absente && <p role="status" className="mb-3 rounded-[16px] bg-teinte-doux px-3.5 py-2.5 text-note font-semibold text-teinte-fonce">Cette attention n’est plus disponible. Voici la dernière.</p>}
       <div className="-mx-1.5 overflow-hidden rounded-[26px] shadow-carte ring-1 ring-black/5" style={{ aspectRatio: forme(d.data), background: d.data.bg }}>
         <DrawingCanvas data={d.data} id={d.id} play={play} photo={d.photo_url} label={`${whatOf(d)} ${elideDe(fromName)}`} />
       </div>

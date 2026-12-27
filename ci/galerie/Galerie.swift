@@ -423,6 +423,23 @@ struct Planche: View {
         return x
     }
 
+    /// Une photo du défi, avec le cadre « Pellicule » (Elisa, 27 déc.) ; `brute` : comme avant, ses deux fins côtés restaient.
+    private func pellicule(brute: Bool, _ forme: CGFloat, cadre: String = "pellicule") -> Entree {
+        var x = photo("exemple-1", aimee: true)
+        x.etat?.photos?[0].l = nil
+        if let ui = UIImage(named: "photo-\(cadre)") { x.images["exemple-1"] = brute ? ui : PhotoWidget.sansCadreCoupe(ui, forme: forme) }
+        return x
+    }
+
+    /// Au milieu du glissé, sans le fond que l'iPhone pose derrière le widget : la page qui s'en va doit être pleine à elle seule.
+    private func glissee(_ page: String, sur: String) -> some View {
+        Contexte.galerie = false
+        return ZStack {
+            VuePhoto(e: photo(sur, aimee: true), f: .systemSmall)
+            VuePhoto(e: photo(page), f: .systemSmall).offset(x: 62)
+        }
+    }
+
     /// Une photo envoyée par un proche : sans un mot, à moi ou à toute la maison.
     private func recue(_ mot: String?, aTous: Bool = false, nom: String? = nil) -> Entree {
         var x = photo("exemple-2")
@@ -866,6 +883,21 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VuePhoto(e: pourTous("Dessin"), f: .systemSmall) }
             }
             Cadre(f: .systemLarge) { VuePhoto(e: pourTous("Dessin"), f: .systemLarge) }
+        case 140:
+            // Photos et dessins (27 déc.) : le cadre coupé, avant et après ; le glissé, à mi-chemin
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VuePhoto(e: pellicule(brute: true, 1), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VuePhoto(e: pellicule(brute: false, 1), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { glissee("defi", sur: "exemple-1") }
+                Cadre(f: .systemSmall) { VuePhoto(e: pellicule(brute: false, 1, cadre: "polaroid"), f: .systemSmall) }
+            }
+            Cadre(f: .systemLarge) { VuePhoto(e: pellicule(brute: false, 234.0 / 184), f: .systemLarge) }
+        case 141:
+            // En grand : la flèche sur le bord, la photo et le défi d'un seul tenant
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
+            Cadre(f: .systemLarge) { VuePhoto(e: photo("defi"), f: .systemLarge) }
         case 69:
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueDates(e: e, f: .systemSmall) }

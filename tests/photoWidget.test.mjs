@@ -12,7 +12,8 @@ test('le défi du jour du widget : la même liste, dans le même ordre, que dans
 })
 
 test('ce que le widget ouvre : le défi, l’appareil photo pour quelqu’un, la photo reçue, la publication', () => {
-  assert.deepEqual(photoDuChemin('defi'), { k: 'defi' })
+  // « Je relève » : l'appareil photo tout de suite (Elisa, 27 déc.)
+  assert.deepEqual(photoDuChemin('defi'), { k: 'defi', relever: true })
   assert.deepEqual(photoDuChemin('photo'), { k: 'envoyer', pour: null })
   assert.deepEqual(photoDuChemin('photo/mamie'), { k: 'envoyer', pour: 'mamie' })
   // « Tous », dans le grand widget : la feuille s'ouvre pour toute la maison

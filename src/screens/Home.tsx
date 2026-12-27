@@ -56,12 +56,14 @@ type Open =
   | { k: 'humeur'; de?: Member }
   /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean }
-  | { k: 'dessins'; start?: Drawing }
+  /** absente : celle qu'on a touchée n'est plus là */
+  | { k: 'dessins'; start?: Drawing; absente?: boolean }
   | { k: 'etoiles' }
   | { k: 'decor' }
   | { k: 'question' }
   /** depart : la photo du jour touchée sur le widget */
-  | { k: 'defiPhoto'; depart?: string }
+  /** relever : « Je relève », sur le widget ; l'appareil photo s'ouvre (n : à chaque toucher) */
+  | { k: 'defiPhoto'; depart?: string; relever?: number }
   | { k: 'photosMaison'; mode: 'add' | 'replace'; index?: number }
   | { k: 'mot' }
   | { k: 'biscuit' }
@@ -269,9 +271,9 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
   useDemandePhoto((d) => {
     lieux.closeAll()
-    setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id }
+    setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id, relever: d.relever ? Date.now() : undefined }
       : d.k === 'envoyer' ? (d.pour === 'tous' && others.length ? { k: 'dessin', tous: true, photo: true } : { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true })
-      : { k: 'dessins', start: state.drawings.find((x) => x.id === d.id) })
+      : state.drawings.length ? { k: 'dessins', start: state.drawings.find((x) => x.id === d.id), absente: !state.drawings.some((x) => x.id === d.id) } : null)
   })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à la maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
@@ -526,7 +528,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           onInvite={sheet.depuisAccueil && actifs > 0 && actifs < 3 ? () => (setSheet(null), void inviter()) : undefined}
         />
       )}
-      {sheet?.k === 'dessins' && <DrawingsSheet start={sheet.start} onClose={() => setSheet(null)} onDraw={(to) => setSheet({ k: 'dessin', to })} />}
+      {sheet?.k === 'dessins' && <DrawingsSheet start={sheet.start} absente={sheet.absente} onClose={() => setSheet(null)} onDraw={(to) => setSheet({ k: 'dessin', to })} />}
       {sheet?.k === 'etoiles' && (
         <StarsSheet
           onClose={() => setSheet(null)}
@@ -545,7 +547,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       )}
       {sheet?.k === 'question' && <QuestionSheet onClose={() => setSheet(null)} />}
       {sheet?.k === 'photosMaison' && <HousePhotosSheet mode={sheet.mode} index={sheet.index} onAttached={setSouvenirAccroche} onClose={() => setSheet(null)} />}
-      {sheet?.k === 'defiPhoto' && <ComposeSheet key={sheet.depart} challenge={challengeOfDay()} depart={sheet.depart} onEnvoyer={others.length ? () => setSheet({ k: 'dessin', tous: true, photo: true }) : undefined} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'defiPhoto' && <ComposeSheet key={sheet.depart ?? sheet.relever} challenge={challengeOfDay()} depart={sheet.depart} relever={!!sheet.relever} onRepondre={(to) => setSheet({ k: 'dessin', to })} onEnvoyer={others.length ? () => setSheet({ k: 'dessin', tous: true, photo: true }) : undefined} onClose={() => setSheet(null)} />}
       {sheet?.k === 'evenement' && <EventDetailSheet event={sheet.e} at={sheet.at} onClose={() => setSheet(null)} />}
       {sheet?.k === 'preparatifs' && <PreparatifsSheet ev={state.events.find((x) => x.id === sheet.e.id) ?? sheet.e} at={sheet.at} image={<EventIcon event={sheet.e} size={46} />} onClose={() => setSheet(null)} />}
       {sheet?.k === 'nouvelEvenement' && <EventSheet onClose={() => setSheet(null)} />}

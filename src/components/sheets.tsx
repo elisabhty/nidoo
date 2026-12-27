@@ -149,7 +149,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 type SouvenirMaison = { photo: Blob; compteur: number; changer: () => void; accrocher: (blob: Blob, partager: boolean) => Promise<void> }
 
 /** Le défi : `depart`, la photo du jour sur laquelle on ouvre ; `onEnvoyer`, une photo à toute la famille, le défi relevé. */
-export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir, depart, onEnvoyer }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison; depart?: string; onEnvoyer?: () => void }) {
+export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir, depart, relever = false, onRepondre, onEnvoyer }: { onClose: () => void; challenge?: string; startWith?: 'photo' | 'mot'; souvenir?: SouvenirMaison; depart?: string; /** « Je relève », sur le widget : l'appareil photo s'ouvre tout de suite */ relever?: boolean; /** répondre à celui qui a pris la photo */ onRepondre?: (to: string) => void; onEnvoyer?: () => void }) {
   const { state, run, toast, api, ecrire, reload } = useHome()
   // la photo d'origine ; celle qu'on montre est filtrée, les stickers sont collés au moment d'envoyer
   const [orig, setOrig] = useState<Blob | null>(souvenir?.photo ?? null)
@@ -213,7 +213,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   const dejaFait = releve || duJour.some((m) => m.member_id === state.me.id)
   const gainPhoto = gainPrevu(state.starLog, state.me.id, 'moment')
   // les photos du jour de toute la famille, défis gardés hors du fil compris : on les regarde ici, et on les aime
-  const photos = challenge ? photosDuJour(state.moments) : []
+  // (celle qu'on a touchée, dans une notification, même si sa journée est passée)
+  const photos = challenge ? photosDuJour(state.moments, Date.now(), depart) : []
   const ontReleve = [...new Set(duJour.map((m) => m.member_id).filter((id) => id !== state.me.id))]
     .map((id) => state.members.find((x) => x.id === id))
     .filter((m): m is Member => !!m)
@@ -344,6 +345,20 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       if (courant()) setTraitement(false)
     }
   }
+  // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
+  const releverDefi = async () => {
+    const r = await prendrePhoto({ titre: 'Défi du jour', consigne: challenge, galerie: false })
+    if (r instanceof File) void pick(r)
+    else if (r === 'natif') camera.current?.click()
+  }
+  // « Je relève », sur le widget : une seule fois, et pas si c'est déjà fait (Elisa, 27 déc. : « le bouton marche pas très bien »)
+  const directe = useRef(relever)
+  useEffect(() => {
+    if (!directe.current || !challenge || dejaFait) return
+    // (la feuille arrive d'abord : l'appareil se pose dessus, et on y revient en le fermant)
+    const t = window.setTimeout(() => { directe.current = false; void releverDefi() }, 380)
+    return () => window.clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const edition = (): EditionPhoto | null => shown ? { f, fr, stickers, shown } : null
   const snap = (avant = edition()) => {
     if (!avant) return
@@ -511,7 +526,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     >
       {challenge && !preview && photos.length > 0 && (
         <>
-          <PhotosDuJour photos={photos} depart={depart} />
+          <PhotosDuJour photos={photos} depart={depart} onRepondre={onRepondre} />
           <div className="mt-4 flex items-center gap-3 rounded-[22px] bg-linear-to-br from-[#F6F2FF] to-[#E7DEFF] py-3 pl-3 pr-4">
             <Art name="picto-photo" size={48} />
             <span className="min-w-0 flex-1">
@@ -685,13 +700,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
               <Btn
                 className="mt-4"
                 disabled={traitement}
-                onClick={async () => {
-                  tap()
-                  // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
-                  const r = await prendrePhoto({ titre: 'Défi du jour', consigne: challenge, galerie: false })
-                  if (r instanceof File) void pick(r)
-                  else if (r === 'natif') camera.current?.click()
-                }}
+                onClick={() => (tap(), void releverDefi())}
               >
                 <span className="flex items-center justify-center gap-2">
                   <Camera size={21} strokeWidth={2.3} /> Prendre la photo

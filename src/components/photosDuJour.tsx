@@ -1,7 +1,7 @@
 // Les photos du jour, dans la carte du défi (Elisa, 25 déc. : « toutes les photos seront dans la carte, mais pas forcément
 // publiées dans le fil […] on peut passer d'une photo à l'autre, qu'elle soit jolie, on voit les cœurs, les gens qui ont aimé,
 // mais on peut aussi aimer »). Des tirages, comme sur le widget « Photos et dessins » : on glisse de l'un à l'autre.
-import { Heart } from 'lucide-react'
+import { Heart, Pencil } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { elideDe } from '../lib/elision'
 import { tap } from '../lib/haptic'
@@ -17,7 +17,7 @@ import { Avatar } from './ui'
 /** Entre un portrait et un paysage : au-delà, la photo est un peu rognée, et se voit entière en grand. */
 const forme = (r: number) => Math.max(0.74, Math.min(1.34, r || 1))
 
-export function PhotosDuJour({ photos, depart }: { photos: Moment[]; depart?: string }) {
+export function PhotosDuJour({ photos, depart, onRepondre }: { photos: Moment[]; depart?: string; /** répondre à celui qui l'a prise */ onRepondre?: (to: string) => void }) {
   const { state } = useHome()
   const { me, members, reactions } = state
   const [ici, setIci] = useState(() => Math.max(0, photos.findIndex((m) => m.id === depart)))
@@ -99,8 +99,8 @@ export function PhotosDuJour({ photos, depart }: { photos: Moment[]; depart?: st
         })}
       </div>
 
-      {/* qui a aimé : la place est gardée, rien ne saute d'une photo à l'autre */}
-      <div className="flex min-h-11 items-center justify-center px-4">
+      {/* qui a aimé : la place est gardée, rien ne saute d'une photo à l'autre (personne encore, sur aucune : pas de vide) */}
+      <div className={`flex items-center justify-center px-4 ${photos.some((m) => reactions.some((r) => r.moment_id === m.id && reaction(r.emoji))) ? 'min-h-11' : 'min-h-2.5'}`}>
         {rs.length > 0 && (
           <button type="button" key={photo.id} onClick={() => (tap(), setQui(true))} className="presse anim-fondu flex min-h-11 min-w-0 items-center gap-2 rounded-full px-2">
             <span className="flex shrink-0 -space-x-2">
@@ -113,6 +113,16 @@ export function PhotosDuJour({ photos, depart }: { photos: Moment[]; depart?: st
           </button>
         )}
       </div>
+      {/* lui répondre, comme pour une attention (Elisa, 27 déc. : « la page de réponse à la personne ») ; sur la mienne, sa place reste */}
+      {onRepondre && photos.some((m) => m.member_id !== me.id) && (
+        <div className="flex min-h-11 items-center justify-center px-4 pb-2.5">
+          {photo.member_id !== me.id && (
+            <button type="button" key={photo.member_id} onClick={() => (tap(), onRepondre(photo.member_id))} className="presse anim-fondu flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-teinte-doux px-5 text-sous font-bold text-teinte-fonce">
+              <Pencil size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> <span className="truncate">Répondre à {nom(photo.member_id)}</span>
+            </button>
+          )}
+        </div>
+      )}
       {photos.length > 1 && (
         <div className="flex justify-center gap-1.5 pb-1" role="img" aria-label={`Photo ${i + 1} sur ${photos.length}`}>
           {photos.map((m, k) => <span key={m.id} className={`h-1.5 rounded-full transition-all duration-200 ${k === i ? 'w-5 bg-teinte' : 'w-1.5 bg-teinte/25'}`} />)}

@@ -56,6 +56,16 @@ private struct FlecheMain: Shape {
     }
 }
 
+/// La place du doigt autour des petites photos du coin : plus large qu'elles, sans prendre la photo.
+private struct ZoneDuCoin: ViewModifier {
+    let u: CGFloat
+    func body(content: Content) -> some View {
+        content.frame(width: 78 * u, height: 74 * u, alignment: .topTrailing)
+            .background(Color.white.opacity(0.001))
+            .contentShape(Rectangle())
+    }
+}
+
 struct VuePhoto: View {
     let e: Entree
     let f: WidgetFamily
@@ -86,10 +96,11 @@ struct VuePhoto: View {
     /// Tourner la page, comme avec de vrais tirages (Elisa, 25 déc. : « des widgets qui clignotent ») : celle du dessus glisse
     /// hors du widget, pleine et opaque, et la suivante est déjà en place dessous. Avant, les deux se fondaient l'une dans
     /// l'autre, et toute la pile blanchissait un instant. (`zIndex` : la page d'après est toujours sous celle qui s'en va.)
+    /// Vite : pendant qu'elle glisse, le widget n'écoute pas le doigt (Elisa, 27 déc. : « des fois ça bascule pas »).
     private func glisse<V: View>(_ vue: V, _ id: String, _ largeur: CGFloat) -> some View {
         vue
             .frame(width: largeur)
-            .transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing)))
+            .transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing).animation(.smooth(duration: 0.38))))
             .zIndex(-e.date.timeIntervalSinceReferenceDate)
             .id(id)
     }
@@ -122,6 +133,16 @@ struct VuePhoto: View {
     }
 
     // ───────── Les morceaux ─────────
+
+    /// Le fond d'une page sans photo. Sur un écran d'accueil teinté (iOS 18), un voile : un fond plein avalerait le texte.
+    private struct Papier: View {
+        @Environment(\.widgetRenderingMode) private var rendu
+        let defi: Bool
+        var body: some View {
+            LinearGradient(colors: defi ? [Color(hex: 0xFFF3E4), Color(hex: 0xFFD6BD)] : [Color(hex: 0xF6F1FF), Color(hex: 0xD8C9FB)], startPoint: .top, endPoint: .bottom)
+                .opacity(rendu == .accented ? 0.12 : 1)
+        }
+    }
 
     /// L'image d'une photo, qui remplit sa place, d'un bord à l'autre. Une photo décorée, une carte ou un dessin est déjà à la
     /// forme d'un tirage (234 × 184, src/lib/vignette.ts) : rien n'est coupé.
@@ -313,7 +334,8 @@ struct VuePhoto: View {
         .frame(width: t.width, height: t.height)
     }
 
-    /// Toucher la photo : la suivante, qui attend dans le coin, passe devant (toucher la légende l'ouvre dans l'appli).
+    /// Toucher les petites photos du coin : la suivante passe devant. Partout ailleurs, la photo s'ouvre dans l'appli, là où on
+    /// répond à celui qui l'a prise (Elisa, 27 déc. ; avant, les deux tiers du haut tournaient la page : « des fois ça bascule »).
     @ViewBuilder
     private func passer(_ etat: Etat, _ marge: CGFloat, _ t: CGSize, _ u: CGFloat) -> some View {
         let d = dessus(etat)
@@ -323,11 +345,10 @@ struct VuePhoto: View {
                 coin(suivante, d.apres, neuve: d.neuve, 38 * u, u)
                     .padding(.top, marge)
                     .padding(.trailing, marge + 2 * u)
-                    .frame(width: t.width, height: t.height * 0.66, alignment: .topTrailing)
-                    .background(Color.white.opacity(0.001))
-                    .contentShape(Rectangle())
+                    .modifier(ZoneDuCoin(u: u))
             }
             .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .accessibilityLabel(d.neuve ? "Voir la nouvelle photo" : "Voir la photo suivante")
         }
     }
@@ -363,6 +384,9 @@ struct VuePhoto: View {
         let u = t.height / 170
         let d = dessus(etat)
         return ZStack(alignment: .topLeading) {
+            // (sa propre page, pleine : quand elle s'en va, ses mots ne traversent plus la photo d'après ; Elisa, 27 déc. : « il y
+            // a les écritures qui restent »)
+            Papier(defi: d.page == .defi)
             Art("panda-photo").frame(height: 106 * u)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .offset(x: 13 * u, y: 8 * u)
@@ -379,7 +403,7 @@ struct VuePhoto: View {
             .padding(.vertical, 12 * u)
             if let suivante = d.suivante {
                 Button(intent: FeuilleterPhotos(id: suivante.id)) {
-                    coin(suivante, d.apres, neuve: d.neuve, 34 * u, u).padding(9 * u).contentShape(Rectangle())
+                    coin(suivante, d.apres, neuve: d.neuve, 34 * u, u).padding(9 * u).modifier(ZoneDuCoin(u: u))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Revoir les photos")
@@ -462,8 +486,9 @@ struct VuePhoto: View {
                     .offset(x: (j == 0 ? 42 : -42) * u, y: 7 * u)
                     .zIndex(-1e12)
             }
-            glisse(devant(pages[i], suivante, etat, u), pages[i].id, largeur)
+            glisse(devant(pages[i], etat, u), pages[i].id, largeur)
             points(pages.count, i, u).offset(y: 56 * u).zIndex(1e12)
+            tourner(suivante, u).offset(x: 126 * u, y: -23 * u).zIndex(1e12)
         }
         .padding(.top, 7 * u)
     }
@@ -480,40 +505,39 @@ struct VuePhoto: View {
     private static let peche = LinearGradient(colors: [Color(hex: 0xFFF3E4), Color(hex: 0xFFDCC6)], startPoint: .top, endPoint: .bottom)
 
     @ViewBuilder
-    private func devant(_ page: Pile.Page, _ suivante: Pile.Page?, _ etat: Etat, _ u: CGFloat) -> some View {
+    private func devant(_ page: Pile.Page, _ etat: Etat, _ u: CGFloat) -> some View {
         if case .photo(let id) = page, let p = Pile.photos(etat).first(where: { $0.id == id }) {
             tirage(252, 248, u, angle: -1.5) {
                 VStack(spacing: 0) {
-                    feuilleter(suivante, "\(quoi(p).seul) de \(nom(p, etat))") { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
+                    // (la photo et ses mots ouvrent la même page, là où on répond ; la flèche, sur le bord, passe à la suivante)
+                    Link(destination: Partage.lien(cheminDe(p))) { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
+                        .accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
                     Link(destination: Partage.lien(cheminDe(p))) { signature(p, etat, u) }
                 }
             }
             .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
             .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
         } else {
-            defi(suivante, u)
+            defi(u)
         }
     }
 
-    /// Le défi du jour, tant qu'il n'est pas relevé : un tirage vide qui attend ta photo, le défi déjà écrit dessous.
-    private func defi(_ suivante: Pile.Page?, _ u: CGFloat) -> some View {
+    /// Le défi du jour, tant qu'il n'est pas relevé : un tirage vide qui attend ta photo, le défi déjà écrit dessous. Toute la page
+    /// le relève : avant, « Je relève » était posé sur un autre bouton, et le doigt tombait parfois à côté (Elisa, 27 déc.).
+    private func defi(_ u: CGFloat) -> some View {
         tirage(252, 248, u, angle: -1.5) {
             VStack(spacing: 0) {
-                ZStack {
-                    feuilleter(suivante, "Défi du jour") {
-                        ZStack {
-                            Self.peche
-                            Art("picto-photo").frame(width: 80 * u, height: 80 * u).offset(y: -20 * u)
-                        }
-                        .frame(width: 234 * u, height: 184 * u)
-                        .modifier(BordNet(rayon: 3 * u))
-                    }
-                    Link(destination: Partage.lien("defi")) {
+                Link(destination: Partage.lien("defi")) {
+                    ZStack {
+                        Self.peche
+                        Art("picto-photo").frame(width: 80 * u, height: 80 * u).offset(y: -20 * u)
                         Text("Je relève").font(rond(13 * u)).foregroundStyle(.white).lineLimit(1)
                             .padding(.horizontal, 16 * u).frame(height: 34 * u)
                             .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.35), flou: 4 * u, y: 2 * u)
+                            .offset(y: 44 * u)
                     }
-                    .offset(y: 44 * u)
+                    .frame(width: 234 * u, height: 184 * u)
+                    .modifier(BordNet(rayon: 3 * u))
                 }
                 Link(destination: Partage.lien("defi")) {
                     ALaMain(Langue.tr(Defis.duJour(e.date)), largeur: 226 * u, hauteur: 46 * u, tailles: [26, 24, 22.5, 21, 19.5].map { $0 * u })
@@ -527,15 +551,22 @@ struct VuePhoto: View {
         .overlay(alignment: .topLeading) { badge("Défi du jour", "picto-photo", Theme.violetFonce, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
     }
 
-    /// Toucher la photo du dessus la glisse sous la pile.
+    /// La même flèche que dans le petit, sur le bord du tirage : la photo du dessus glisse, la suivante est là. Elle ne bouge pas avec
+    /// la photo : on peut la toucher plusieurs fois de suite.
     @ViewBuilder
-    private func feuilleter<V: View>(_ suivante: Pile.Page?, _ quoi: String, @ViewBuilder _ vue: () -> V) -> some View {
+    private func tourner(_ suivante: Pile.Page?, _ u: CGFloat) -> some View {
         if let suivante {
-            Button(intent: FeuilleterPhotos(id: suivante.id)) { vue().contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(quoi). Voir la suivante")
-        } else {
-            vue().accessibilityLabel(quoi)
+            Button(intent: FeuilleterPhotos(id: suivante.id)) {
+                Image(systemName: "chevron.right").font(.system(size: 13 * u, weight: .heavy)).foregroundStyle(.white).offset(x: 0.7 * u)
+                    .frame(width: 31 * u, height: 31 * u)
+                    .socle(Circle(), Color(hex: 0x6D4AD6), ombre: .black.opacity(0.28), flou: 3 * u, y: 1.5 * u)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2.4 * u))
+                    .frame(width: 54 * u, height: 90 * u)
+                    .background(Color.white.opacity(0.001))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Voir la photo suivante")
         }
     }
 
