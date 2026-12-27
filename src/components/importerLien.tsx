@@ -40,7 +40,7 @@ export async function photoDuLien(image: string | null): Promise<string | null> 
 }
 
 /** La lecture d'un lien en cours, avec ce qu'elle dit pendant qu'on attend. */
-const ATTENTE = ['Je lis la page…', 'Je regarde ce que c’est…', 'Presque fini…']
+const ATTENTE = ['Je lis la page…', 'Je regarde ce que c’est…', 'Presque fini…', 'Je lis les photos…']
 const OU: { vers: VersLien; mot: string; image: string }[] = [
   { vers: 'recette', mot: 'Une recette', image: 'courses' },
   { vers: 'resto', mot: 'Un resto', image: 'repas' },
@@ -129,7 +129,10 @@ export function ImporterLienSheet({
     if (etape.k !== 'lecture') return
     const a = window.setTimeout(() => setMot(1), 2600)
     const b = window.setTimeout(() => setMot(2), 7000)
-    return () => (window.clearTimeout(a), window.clearTimeout(b))
+    // un diaporama TikTok : ses photos se lisent une à une
+    const photos = () => (window.clearTimeout(a), window.clearTimeout(b), setMot(3))
+    window.addEventListener('nidoo-lit-photos', photos)
+    return () => (window.clearTimeout(a), window.clearTimeout(b), window.removeEventListener('nidoo-lit-photos', photos))
   }, [etape.k])
 
   const coller = async () => {

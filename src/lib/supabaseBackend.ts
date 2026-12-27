@@ -177,7 +177,14 @@ export function createSupabaseBackend(): Backend {
     const vu = lus.get(url)
     if (vu && Date.now() - vu.quand < 180_000) return vu.l
     const l = await demanderTexte(url)
-    if (!('carte' in l)) l.lien = lienDurable(l.lien)
+    if (!('carte' in l)) {
+      l.lien = lienDurable(l.lien)
+      // un diaporama : les noms sont souvent écrits sur les photos, le téléphone les lit
+      if (l.photos?.length && (await duLien()).photosALire(l)) {
+        window.dispatchEvent(new Event('nidoo-lit-photos'))
+        l.surPhotos = await lecteur().then((x) => x.lirePhotosLien(l.photos!)).catch(() => [])
+      }
+    }
     if (lus.size > 5) lus.delete(lus.keys().next().value!)
     lus.set(url, { quand: Date.now(), l })
     return l

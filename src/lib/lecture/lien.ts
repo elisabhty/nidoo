@@ -9,7 +9,8 @@ import type { EvenementLu, LectureLien, VersLien, PourLien } from '../lienImport
 import type { IngredientEcrit, RecetteEcrite } from '../types'
 import { accentsCuisine, alimentsDans, pasUnAliment } from './aliments'
 import { ingredientAnglais } from './anglais'
-import { compteCite, compteNomme, endroitsDans, nomDit, nomDuCompte, nomParDiese, villeDans, type Endroit } from './endroits'
+import { compteCite, compteNomme, endroitsDans, nomDit, nomCroise, nomDuCompte, nomDuPseudo, nomParDiese, sansCredits, GUIDE, villeDans, type Endroit } from './endroits'
+import { endroitsDesPhotos, type EndroitPhoto } from './diaporama'
 import { lireEvenement } from './evenement'
 import { lireLegende, mesuresEcrites, sansEmojis, sansHashtags, type Legende } from './legende'
 import { lireParoles } from './paroles'
@@ -19,7 +20,7 @@ import { verbeDe } from './verbes'
 
 export type TexteLien = {
   site: string; lien: string; titre: string; auteur: string; image: string | null
-  legende: string; paroles: string; lieu: { nom: string; adresse: string } | null; page: string; /** une adresse écrite dans la page, et les lignes juste au-dessus */ adresse: string
+  legende: string; paroles: string; /** les photos d'un diaporama TikTok (leurs adresses), et ce que le téléphone y a lu */ photos?: string[]; surPhotos?: string[]; lieu: { nom: string; adresse: string } | null; page: string; /** une adresse écrite dans la page, et les lignes juste au-dessus */ adresse: string
   recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
   produit: { nom: string; prix: string } | null
   endroit: { nom: string; adresse: string; genre: 'resto' | 'lieu' } | null
@@ -140,6 +141,7 @@ function partsDe(t: string): number {
 /** On y parle de cuisine à refaire, pas d'un restaurant ni d'un concert. */
 function parleDeCuisine(t: TexteLien): boolean {
   if (t.recette) return true
+  if (t.surPhotos?.length && !endroitsDans(t.legende).length && t.surPhotos.some((x) => /^\W*(?:ingr[ée]dients?|il te faut|il vous faut|pour \d+ personnes?)\b/im.test(x))) return true
   const p = plat(`${t.titre} ${t.legende}`), l = lireLegende(t.legende || t.page), comptes = l.ingredients.flatMap(ingredientsDe).filter((i) => i.qty && alimentsDans(i.nom).length).length
   if (comptes > 2 && !endroitsDans(t.legende).length) return true
   return /\b(?:recett\w*|recipe\w*|ingredients?|cuisson|prechauff\w*|cookeo|airfryer|thermomix|batch ?cooking|cuisinefacile|faitmaison|ideerepas|ideerecette)\b/.test(p) && !endroitsDans(t.legende).length
@@ -195,7 +197,16 @@ export function recetteDansPage(page: string): string {
 }
 
 /** La recette d'un lien, ou null : il n'y a pas de quoi cuisiner (ni liste, ni geste). */
+/** Faut-il lire les photos ? Oui, sauf si la légende donne déjà la recette, ou les adresses. */
+export const photosALire = (t: TexteLien) => !!t.photos?.length && !(endroitsDans(t.legende).filter((e) => e.titre && e.adresse).length > (t.photos.length > 4 ? 1 : 0)) && !(parleDeCuisine(t) && recetteDuLien(t))
+/** La recette d'un lien ; celle d'un diaporama est parfois écrite sur ses photos. */
 export function recetteDuLien(t: TexteLien): RecetteEcrite | null {
+  const r = recetteDite(t)
+  if (r || !t.surPhotos?.length) return r
+  const [un, ...suite] = t.surPhotos
+  return recetteDite({ ...t, surPhotos: undefined, legende: [t.titre || un.split('\n')[0], ...(t.titre ? [un] : []), ...suite, sansHashtags(t.legende)].filter(Boolean).join('\n') })
+}
+function recetteDite(t: TexteLien): RecetteEcrite | null {
   const reseau = /tiktok|insta|youtu/.test(t.site), page = !reseau && !t.recette && t.page ? recetteDansPage(t.page) : ''
   const l = page || t.legende || t.page ? lireLegende(page || t.legende || t.page) : null
   let ingredients: IngredientEcrit[] = [], etapes: string[] = []
@@ -275,14 +286,21 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   if (t.produit && aVendre(t) && !t.endroit) return { ...vide, genre: 'cadeau', titre: t.produit.nom.slice(0, 60), prix: t.produit.prix }
   const vrai = t.lieu && /\d/.test(t.lieu.adresse) && !/^\d{5}\s[\p{L} '-]+(?:,|$)/u.test(t.lieu.adresse) ? { titre: accentsDesLieux(t.lieu.nom).replace(/(?<=\s)(?:De|Des|Du|La|Les|Et|Aux?)(?=\s)/g, (m) => m.toLowerCase()).replace(/\s(?:Paris|Lyon|France)$/, ''), adresse: villeDe(t.lieu.adresse) } : null
   let l: (Endroit | { titre: string; adresse: string })[] = reseau ? endroitsDans(t.legende) : endroitsDans(t.adresse).filter((e) => /\d/.test(e.adresse)).slice(0, 1)
-  const n = { resto: compter(p, RESTO) * 1.5 + compter(dit, RESTO) * 0.5, lieu: compter(p, LIEU) * 1.5 + compter(dit, LIEU) * 0.5, cadeau: compter(p, CADEAU) * 1.5 + compter(dit, CADEAU) * 0.5 + (OBJET.test(p) ? 1 : 0) - (l.length || vrai ? 4 : 0) }
+  // « le panozzo chez @amoremio » : à manger, chez quelqu'un
+  const chezQui = reseau && /chez\s@/i.test(t.legende) && /\b(?:pizzas?|sandwich\w*|pates|pasta|burgers?|smash|glaces?|cookies?|croissants?|gaufres?|crepes?|kebabs?|ramen|matcha|italian ?food|patisserie|tiramisu|poke|bagels?)\b/.test(p) ? 1.5 : 0
+  // les noms écrits sur les photos, quand la légende n'en dit rien
+  const surPhotos: EndroitPhoto[] = l.length < 2 && t.surPhotos?.length ? endroitsDesPhotos(t.surPhotos, `${t.titre}\n${t.legende}`) : []
+  // (un guide d'Amsterdam tagué « Amsterdam City Center » : la liste des photos en dit plus)
+  if (surPhotos.length > (l.length || vrai ? 2 : 0)) return { ...vide, genre: surPhotos[0].genre, titre: surPhotos[0].titre, adresse: surPhotos[0].adresse, ...(surPhotos.length > 1 ? { liste: surPhotos.map(({ genre, titre, adresse }) => ({ genre, titre: titre.slice(0, 60), adresse: adresse.slice(0, 160) })) } : {}) }
+  const n = { resto: chezQui + compter(p, RESTO) * 1.5 + compter(dit, RESTO) * 0.5, lieu: compter(p, LIEU) * 1.5 + compter(dit, LIEU) * 0.5, cadeau: compter(p, CADEAU) * 1.5 + compter(dit, CADEAU) * 0.5 + (OBJET.test(p) ? 1 : 0) - (l.length || vrai ? 4 : 0) }
   const l0 = l.length || vrai || t.endroit
   if (!reseau && !t.endroit && (/ingr[ée]dients/i.test(t.page) && recetteDuLien(t) || /recettes?\b|recipes?\b/i.test(t.lien))) return { ...vide, recette: true }
-  const annonce = /tiktok/.test(t.site) ? couper(majuscule(sansEmojis(sansHashtags(t.titre)))) : '', dans = plat(annonce)
+  const phrase = sansEmojis(sansHashtags(t.legende)).split(/\n|(?<=[!?.])\s/)[0].replace(/[\s!.:↓👇]+$/u, '').trim(), annoncee = /^(?:les?|mes|nos|top|\d+|o[ùu])\s/i.test(phrase) && phrase.length < 61 ? phrase : ''
+  const annonce = reseau && !/youtu/.test(t.site) ? couper(majuscule((/tiktok/.test(t.site) && sansEmojis(sansHashtags(t.titre))) || annoncee)) : '', dans = plat(annonce)
   if (!l0 && reseau) {
     if (parleDeCuisine(t) && (recetteDuLien(t) || /\b(?:recettes?|recipes?)\b/.test(p))) return { ...vide, recette: true }
     const achat = compter(p, CADEAU) > 0 || /idees? cadeaux?/.test(dans) || OBJET.test(sansHashtags(t.legende)) || !!prixDans(t.legende)
-    if (/idees? cadeaux?/.test(dans) || achat && !/youtu/.test(t.site) && n.cadeau > Math.max(n.resto, n.lieu) || (n.cadeau >= 1.5 && OBJET.test(/youtu/.test(t.site) ? t.titre : t.legende))) {
+    if (/idees? cadeaux?/.test(dans) || achat && !/youtu/.test(t.site) && n.cadeau > Math.max(n.resto, n.lieu) || (n.cadeau >= 1.5 && n.cadeau > Math.max(n.resto, n.lieu) - 1.5 && OBJET.test(/youtu/.test(t.site) ? t.titre : t.legende))) {
       // « 5 idées cadeaux pour enfant » : une liste, pas un objet
       const idees = accentsDesLieux(sansEmojis(sansHashtags(`${annonce}\n${t.legende}`.trim()))).match(/^\W*(\d{1,2} (?:id[ée]es?|cadeaux|produits?|jouets?|trouvailles?|indispensables?|livres?)[^.!?\n]{0,60})/i)?.[1]
       if (idees) return { ...vide, genre: 'cadeau', titre: couper(majuscule(idees.replace(/\s(?:[àa] moins de|chez|pour moins).*$/i, '').trim())) }
@@ -302,12 +320,14 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   if (!l.length && vrai) l = [vrai]
   const ville = villeDans(`${t.lieu?.nom ?? ''} ${t.legende.replace(/#\S+/g, ' ')} ${t.titre}`) || (t.lieu ? villeDans(t.lieu.adresse) || villeDe(t.lieu.nom) : '') || (/#\S*paris/i.test(t.legende) ? 'Paris' : '')
   // sans adresse : le nom quand il est dit, et la ville
-  if (!l.length) { const titre = (reseau ? '' : nomDuTitre(t.titre)) || nomParDiese(t.legende) || nomDit(t.legende) || nomDit(t.paroles) || compteCite(t.legende) || [...t.legende.matchAll(/@([A-Za-z][\w.]{3,30})(?=\s|$|[!,.])/g)].map((m) => nomDuCompte(m[1])).pop() || ''; if (!titre) return vide; l = [{ titre, adresse: ville }] }
+  if (!l.length) { const titre = (reseau ? (/youtu/.test(t.site) ? '' : nomCroise(t.legende, t.auteur)) : nomDuTitre(t.titre)) || nomParDiese(t.legende) || nomDit(t.legende) || nomDit(t.paroles) || compteCite(t.legende) || [...sansCredits(t.legende).matchAll(/@([A-Za-z][\w.]{3,30})(?=\s|$|[!,.])/g)].map((m) => nomDuPseudo(m[1], t.legende)).pop() || ''; if (!titre) return vide; l = [{ titre, adresse: ville }] }
   const auteur = sansEmojis(t.auteur)
+  // un seul endroit : on croise les indices de toute la légende
+  if (reseau && !/youtu/.test(t.site) && l.length === 1 && !('sur' in l[0] && l[0].sur && !/^(?:Resto|Sortie) à/.test(l[0].titre) && l[0].titre)) { const n = nomCroise(t.legende, t.auteur, l[0].titre); if (n && n !== l[0].titre && !plat(annonce).startsWith(plat(n))) l = [{ ...l[0], titre: n }] }
   const liste = l.map((e, k) => {
     let titre = e.titre || (l.length === 1 ? nomParDiese(t.legende) || (vrai?.titre ?? '') || compteNomme(t.legende) || nomDit(t.paroles) || compteCite(t.legende) : '') || (reseau ? (l.length === 1 ? annonce : '') : k ? '' : nomDuTitre(t.titre))
     // le compte d'un restaurant parle de lui
-    if (!titre && /restaurant|resto|caf[ée]|brunch|pizz|burger|bistro|mus[ée]e|parc|h[ôo]tel/i.test(auteur)) titre = auteur
+    if (!titre && /restaurant|resto|caf[ée]|brunch|pizz|burger|bistro|mus[ée]e|parc|h[ôo]tel/i.test(auteur) && !GUIDE.test(auteur)) titre = auteur
     const sortie = genre === 'lieu' && l.length === 1 ? TYPE_DE_SORTIE.find(([r]) => r.test(t.legende.slice(0, 160)))?.[1] : undefined
     return { genre, titre: (sortie && !plat(titre).includes(plat(sortie)) ? `${sortie}${titre ? `, ${titre.split(', ').pop()}` : ''}` : titre || (k ? '' : genre === 'resto' ? 'Resto à tester' : 'Sortie à faire')).slice(0, 60), adresse: (e.adresse || ville).slice(0, 160) }
   }).filter((e) => e.titre)

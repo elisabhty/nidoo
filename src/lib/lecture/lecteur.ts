@@ -86,7 +86,7 @@ function enPoints(source: CanvasImageSource, w: number, h: number): Vue {
 /** Une image (data: ou base64) en points, réduite à `max` de grand côté. */
 async function vueDe(donnees: string, type: string, max: number): Promise<Vue> {
   const i = new Image()
-  i.src = donnees.startsWith('data:') ? donnees : `data:${type};base64,${donnees}`
+  i.src = /^(?:data|blob):/.test(donnees) ? donnees : `data:${type};base64,${donnees}`
   await i.decode().catch(() => { throw new Error('document') })
   const e = Math.min(1, max / Math.max(i.naturalWidth, i.naturalHeight))
   return enPoints(i, Math.max(1, Math.round(i.naturalWidth * e)), Math.max(1, Math.round(i.naturalHeight * e)))
@@ -211,6 +211,33 @@ async function vueDuPdf(donnees: string): Promise<string | null> {
     void doc.destroy()
   }
 }
+/** Les photos d'un diaporama TikTok : ce qui est écrit dessus, photo par photo, de haut en bas. Trois à la fois, dix au plus ; une photo
+ *  qui ne vient pas ne dit rien, les autres suivent. Rien ne quitte le téléphone. */
+export async function lirePhotosLien(adresses: readonly string[]): Promise<string[]> {
+  const l = adresses.slice(0, 10), textes: string[] = l.map(() => ''), venues = l.map(async (u) => {
+    const c = new AbortController(), t = window.setTimeout(() => c.abort(), 12000)
+    try {
+      const r = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: c.signal })
+      if (!r.ok || !/^image\//i.test(r.headers.get('content-type') ?? '')) return null
+      const b = await r.blob(), d = URL.createObjectURL(b)
+      // (assez grand pour un petit texte blanc, assez petit pour aller vite)
+      try { return await vueDe(d, b.type, 1440) } finally { URL.revokeObjectURL(d) }
+    } catch { return null } finally { window.clearTimeout(t) }
+  })
+  for (const [i, v] of venues.entries()) {
+    const vue = await v
+    if (!vue) continue
+    try { textes[i] = enLignes((await demander({ quoi: 'mots', page: 0 }, vue)).mots ?? []) } catch (e) { if (e instanceof Error && e.message === 'indisponible') break }
+  }
+  return textes
+}
+/** Les morceaux lus, remis en lignes : ce qui est à la même hauteur se suit. */
+function enLignes(mots: Morceau[]): string {
+  const l: Morceau[][] = []
+  for (const m of [...mots].filter((x) => x.t.trim()).sort((a, b) => a.y - b.y)) { const d = l[l.length - 1]; if (d && Math.abs(d[0].y - m.y) < Math.min(d[0].h, m.h) * 0.5) d.push(m); else l.push([m]) }
+  return l.map((x) => x.sort((a, b) => a.x - b.x).map((m) => m.t.trim()).join(' ')).join('\n')
+}
+
 export async function lireRecetteIci(fichiers: readonly Fichier[]): Promise<RecetteDocumentLue> {
   const { mots, vues } = await pose(1100, motsDe(fichiers)), recette = lireRecette(mots)
   if (!recette) throw new Error('pas-assez')

@@ -1360,6 +1360,8 @@ export function createLocalBackend(): Backend {
       if (/marmiton|750g|recette|recipe/i.test(url)) return { genre: 'rien', titre: 'Pâte à crêpes', adresse: '', prix: '', image: null, lien: url, site, recette: true }
       if (/ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url))
         return { genre: 'cadeau', titre: 'Veilleuse lapin en bois', adresse: '', prix: '29 €', image: new URL('./art/picto-cadeau.webp', location.href).href, lien: url, site }
+      if (/diaporama/i.test(url))
+        return { genre: 'resto', titre: 'Café Mirabelle', adresse: 'Paris 11e', prix: '', image: new URL('./art/picto-repas.webp', location.href).href, lien: url, site, liste: ['Café Mirabelle', 'Le Petit Moulin', 'Maison Kiwa', 'Atelier Noisette', 'Bouillon Vert', 'La Table du Lac'].map((titre, i) => ({ genre: 'resto' as const, titre, adresse: `Paris ${[11, 9, 3, 18, 10, 15][i]}e` })) }
       if (/top|meilleur|best|selection/i.test(url))
         return { genre: 'resto', titre: 'Kozy Bosquet', adresse: 'Paris 7e', prix: '', image: new URL('./art/picto-repas.webp', location.href).href, lien: url, site, liste: [
           { genre: 'resto', titre: 'Kozy Bosquet', adresse: 'Paris 7e' }, { genre: 'resto', titre: 'Holybelly', adresse: 'Rue Lucien Sampaix, Paris 10e' }, { genre: 'resto', titre: 'Café Mirabelle', adresse: 'Paris 11e' } ] }
@@ -1416,6 +1418,8 @@ export function createLocalBackend(): Backend {
       const boutique = /ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url)
       if (pour === 'wishlist' || boutique)
         return { pour: 'wishlist', titre: 'Veilleuse lapin en bois', site, lien: u.href, image: './art/picto-cadeau.webp', articles: [], cadeaux: [{ nom: 'Veilleuse lapin en bois', prix: '34,90 €' }], via: 'ia' }
+      // un diaporama photo : les noms sont sur les images
+      if (/diaporama/i.test(url)) return { pour: 'rien', titre: 'Mes cafés préférés à Paris', site, lien: u.href, image: './art/picto-repas.webp', articles: [], cadeaux: [], via: 'page', vers: 'resto' }
       // un resto, une sortie, un concert : la suite se passe dans leur formulaire ; une page muette ou inconnue : on choisit
       if (/prive|bloque/i.test(url)) throw new Error('page')
       const vers = /concert|billet|festival/i.test(url) ? 'evenement' as const : /resto|restaurant|brunch|cafe|pizza/i.test(url) ? 'resto' as const : /expo|musee|parc|zoo|sortie/i.test(url) ? 'lieu' as const : undefined
