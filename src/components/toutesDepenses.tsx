@@ -38,7 +38,7 @@ export function ToutesDepenses({ b, depart, depenses, partie, membres, ligne, on
   const court = p ? raccourcis(todayKey(), depart.mois).find((c) => memePeriode(c.p, p))?.nom ?? nomDePeriode(p, true) : 'Tout'
   const nom = [q.trim() && `« ${q.trim()} »`, poste && posteDe(poste).nom].filter(Boolean).join(', ')
   return (
-    <Sheet title="Toutes les dépenses" tall jusquAuBord onClose={onClose}>
+    <Sheet title="Toutes les dépenses" tall onClose={onClose}>
       <div className="-mx-4 -mb-2 pt-0.5"><SearchField sansAnnuler autoFocus={depart.ecrire} value={q} onChange={(x) => change(() => setQ(x))} placeholder="Magasin, article, montant…" label="Chercher une dépense" /></div>
       <button type="button" aria-expanded={dates} aria-label={`Dates : ${p ? nomDePeriode(p) : 'tout'}`} onClick={async () => { select(); await clavierRange(); setDates(!dates) }} className={`presse flex min-h-11 max-w-full items-center gap-2 rounded-full pl-3.5 pr-3 text-sous font-semibold ${p ? 'budget-choix-on text-teinte-fonce' : 'budget-choix'}`}>
         <CalendarDays size={17} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /><span className="min-w-0 truncate">{court}</span><ChevronDown size={16} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${dates ? 'rotate-180' : ''}`} aria-hidden="true" />

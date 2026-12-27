@@ -14,7 +14,7 @@ import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
 import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
-import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperParle, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
+import { additionner, AUTRES, cle, completer, comprendre, corrigerArticle, decouperParle, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeAchat, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
 import { occasionProche, trouverRecette, recetteDe, recettesAvec, recettesDe, recettesDuMoment, type Recette } from '../lib/recettes'
 import { evenementsAVenir, jourCourt, motsPreparatifs, progressionParEvenement, resteAPreparer, textePreparatifs, useLienTaches } from '../lib/lienTaches'
 import { accesDe, accesDit, peutModifierTache, peutReglerAcces, quiVoitTache, type Acces, type AccesTache } from '../lib/accesTaches'
@@ -1359,7 +1359,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
     const t = tache ? nomTache : ecrireArticle(o.exact ? tape! : completer(tape!))
     if (tape) {
-      const deja = todo.find((i) => !i.id.startsWith('attente-') && memeArticle(lireArticle(i.title).nom, tape.nom))
+      const deja = todo.find((i) => !i.id.startsWith('attente-') && (o.exact ? memeArticle : memeAchat)(lireArticle(i.title).nom, tape.nom))
       if (deja) {
         const avant = lireArticle(deja.title)
         const somme = tape.qte ? additionner(avant.qte, tape.qte) : o.exact ? additionner(avant.qte, '1') : plusUn(avant.nom, avant.qte)

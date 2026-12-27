@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { existsSync, readdirSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle, iconeDe, iconeDuRayon, CATALOGUE, coinsDuRayon, chercherArticles, RAYONS } = await loadTs('src/lib/courses.ts')
+const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle, iconeDe, iconeDuRayon, CATALOGUE, coinsDuRayon, chercherArticles, RAYONS, cle, decouperListe, memeAchat, trouverAchat } = await loadTs('src/lib/courses.ts')
 const { ICONES_ARTICLES, ICONES_RAYONS, COINS } = await loadTs('src/lib/coursesIcones.ts')
 
 test('comprend la quantité tapée, devant ou derrière', () => {
@@ -75,7 +75,7 @@ test('comprend les mots et les façons de dire', () => {
   assert.deepEqual(comprendre('2x yaourts'), { nom: 'Yaourts', qte: '2' })
   assert.deepEqual(comprendre('du lait'), { nom: 'Lait', qte: '' })
   assert.deepEqual(comprendre('lait'), { nom: 'Lait', qte: '' })
-  assert.deepEqual(comprendre('la vache qui rit'), { nom: 'Vache qui rit', qte: '' })
+  assert.deepEqual(comprendre('la vache qui rit'), { nom: 'La vache qui rit', qte: '' })
   assert.deepEqual(comprendre('pq'), { nom: 'Papier toilette', qte: '' })
   assert.deepEqual(comprendre('2 l de lait'), { nom: 'Lait', qte: '2 l' })
   assert.deepEqual(comprendre('7up'), { nom: '7up', qte: '' })
@@ -149,24 +149,82 @@ test('le même article, même avec une faute : on le fusionne', () => {
 test('chaque aliment a son rayon et sa vraie icône (Elisa, 23 déc. : « paprika, thym, mangue, litchi, est-ce que tout est catégorisé ? »)', () => {
   const attendus = {
     'Paprika': ['epicerie', 'paprika'], 'Thym': ['epicerie', 'thym'], 'Mangue': ['fruits', 'mangue'], 'Litchis': ['fruits', 'litchi'], 'Lychee': ['fruits', 'litchi'],
-    'Betteraves': ['fruits', 'betterave'], 'Citrouille': ['fruits', 'potiron'], 'Gombo': ['fruits', 'concombre'], 'Brugnon': ['fruits', 'peche'], 'Rattes': ['fruits', 'pomme-de-terre'],
+    'Betteraves': ['fruits', 'betterave'], 'Citrouille': ['fruits', 'potiron'], 'Gombo': ['fruits', 'gombo'], 'Brugnon': ['fruits', 'nectarine'], 'Rattes': ['fruits', 'pomme-de-terre'],
     'Menthe': ['fruits', 'menthe'], 'Laurier': ['epicerie', 'laurier'], 'Curcuma': ['epicerie', 'curcuma'], 'Noix de muscade': ['epicerie', 'muscade'], 'Clous de girofle': ['epicerie', 'clou-girofle'],
-    'Baies roses': ['epicerie', 'poivre'], 'Épices à merguez': ['epicerie', 'paprika'], 'Doritos': ['epicerie', 'chips'], 'Oreo': ['sucre', 'biscuits'], 'Meringues': ['sucre', 'meringue'],
+    'Baies roses': ['epicerie', 'poivre'], 'Épices à merguez': ['epicerie', 'paprika'], 'Doritos': ['epicerie', 'chips-tortilla'], 'Oreo': ['sucre', 'biscuits-noirs'], 'Meringues': ['sucre', 'meringue'],
     'Malabar': ['sucre', 'bonbons'], 'Mozza': ['cremerie', 'mozzarella'], 'St Nectaire': ['cremerie', 'tomme'], 'Côtelettes': ['boucherie', 'cotelette'], 'Langue': ['boucherie', 'foie'],
-    'Merlan': ['boucherie', 'filet-poisson'], 'Noix de Saint-Jacques': ['boucherie', 'saint-jacques'], 'Boulettes': ['boucherie', 'viande-hachee'], 'Naan': ['boulangerie', 'pain-pita'],
+    'Merlan': ['boucherie', 'filet-poisson'], 'Noix de Saint-Jacques': ['boucherie', 'saint-jacques'], 'Boulettes': ['boucherie', 'boulettes'], 'Naan': ['boulangerie', 'naan'],
     'Bourbon': ['boissons', 'alcool'], 'Lipton': ['boissons', 'the-glace'], 'Gyoza': ['surgeles', 'gyoza'], 'Croquettes de pommes de terre': ['surgeles', 'croquettes-pdt'],
     'Talc': ['bebe', 'creme-soin'], 'Spasfon': ['hygiene', 'medicaments'], 'Crème de rasage': ['hygiene', 'mousse-raser'], 'Lentilles de contact': ['hygiene', 'lentilles-contact'],
-    'Lait corporel': ['hygiene', 'gel-douche'], 'Moules en papier': ['maison', 'papier-cuisson'], 'Moules à muffins': ['maison', 'poele'], 'Capsules lave-vaisselle': ['maison', 'pastilles-lave-vaisselle'],
-    'Sapin de Noël': ['maison', 'sapin'], 'Charbon': ['maison', 'charbon'], 'Royal Canin': ['animaux', 'croquettes'], 'Sable': ['animaux', 'litiere'], 'Salade de fruits': ['traiteur', 'panier-fruits'],
+    'Lait corporel': ['hygiene', 'gel-douche'], 'Moules en papier': ['maison', 'papier-cuisson'], 'Moules à muffins': ['maison', 'moule-gateau'], 'Capsules lave-vaisselle': ['maison', 'pastilles-lave-vaisselle'],
+    'Sapin de Noël': ['maison', 'sapin'], 'Charbon': ['maison', 'charbon'], 'Royal Canin': ['animaux', 'croquettes'], 'Sable': ['animaux', 'litiere'], 'Salade de fruits': ['traiteur', 'salade-fruits'],
     'Beurre de cacahuète': ['sucre', 'beurre-cacahuete'], 'Coulis de framboise': ['sucre', 'confiture'], 'Truc bizarre': ['autres', 'sac-courses'],
   }
   for (const [nom, [rayon, icone]] of Object.entries(attendus)) assert.deepEqual([rayonDe(nom).key, iconeDe(nom)], [rayon, icone], nom)
 })
 
+test('l’image montre le produit (Elisa, 27 déc. : « des icônes qui ne représentent pas le produit »)', () => {
+  const attendus = {
+    'Bûche glacée': 'buche-glacee', 'Pains hot-dog': 'pain-hot-dog', 'Pain à hot-dog': 'pain-hot-dog', 'Brioches vapeur': 'brioche-vapeur', 'Glace au chocolat': 'glace-chocolat', 'Steak haché': 'steak-hache',
+    'Lapin': 'viande-morceaux', 'Huile d’olive': 'huile', 'Huile de tournesol': 'huile-tournesol', 'Fromage râpé': 'fromage-rape', 'Jus d’orange': 'jus-orange', 'Jus de tomate': 'jus-tomate', 'Haricots verts surgelés': 'haricots-verts',
+    'Lentilles corail': 'lentilles-corail', 'Poivron jaune': 'poivron-jaune', 'Gomme': 'gomme', 'Croquettes chat': 'croquettes-chat',
+    // un autre nom ne se juge pas à son premier mot
+    'Noix coco': 'noix-coco', 'Pain hamburger': 'pain-burger', 'Chouchou légume': 'butternut', 'Bûches de bois': 'buches-bois', 'Pâté chat': 'patee',
+  }
+  for (const [nom, icone] of Object.entries(attendus)) assert.equal(iconeDe(nom), icone, nom)
+})
+
+test('les marques : leur rayon et l’image de ce que c’est (Elisa, 27 déc. : « Fanta, Coca, Coca zéro, et plein d’autres »)', async () => {
+  const { MARQUES } = await loadTs('src/lib/coursesMarques.ts')
+  const attendus = {
+    'Coca': ['boissons', 'soda'], 'Coca-Cola': ['boissons', 'soda'], 'Coca zéro': ['boissons', 'soda-zero'], 'coca cola zero': ['boissons', 'soda-zero'], 'Pepsi Max': ['boissons', 'soda-zero'],
+    'Fanta': ['boissons', 'soda-orange'], 'Fanta citron': ['boissons', 'soda-citron'], 'Fanta exotique': ['boissons', 'soda-orange'], 'Sprite': ['boissons', 'soda-citron'], 'Oasis tropical': ['boissons', 'jus-multifruits'],
+    'Red Bull': ['boissons', 'boisson-energisante'], 'Lipton Ice Tea': ['boissons', 'the-glace'], 'Tourtel': ['boissons', 'biere-pression'], 'Volvic fraise': ['boissons', 'eau-aromatisee'],
+    // le premier mot d'une marque trompait
+    'Côte d’Or': ['sucre', 'chocolat'], 'Carte d’Or': ['surgeles', 'glace'], 'Carte Noire': ['sucre', 'cafe'], 'Canard WC': ['maison', 'nettoyant-wc'], 'Canard': ['boucherie', 'dinde'], 'Fruit d’Or': ['cremerie', 'beurre'],
+    'Miel Pops': ['sucre', 'cereales'], 'Persil': ['fruits', 'persil'], 'Persil lessive': ['maison', 'lessive'], 'Le Chat': ['maison', 'lessive'],
+    // ce qui suit la marque dit ce que c'est, sauf un goût
+    'Barilla sauce tomate': ['epicerie', 'sauce-tomate'], 'Milka biscuits': ['sucre', 'biscuits'], 'Milka noisette': ['sucre', 'chocolat'], 'Bonne Maman madeleines': ['sucre', 'madeleines'], 'Yaourt Danone': ['cremerie', 'yaourt'],
+    // et avec une faute
+    'Nutela': ['sucre', 'pate-a-tartiner'], 'Orangena': ['boissons', 'soda-orange'], 'Danete': ['cremerie', 'creme-dessert'],
+  }
+  for (const [nom, attendu] of Object.entries(attendus)) { const { nom: n } = comprendre(nom); assert.deepEqual([rayonDe(n).key, iconeDe(n)], attendu, nom) }
+  // chaque marque dit un article du référentiel, une seule fois
+  const connus = new Set(CATALOGUE.map((f) => cle(f.nom))), vus = new Map()
+  for (const l of MARQUES.trim().split('\n').filter(Boolean)) {
+    const i = l.lastIndexOf('='), vers = l.slice(i + 1)
+    assert.ok(i > 0 && connus.has(cle(vers)), l)
+    for (const x of l.slice(0, i).split(',')) { assert.ok(!vus.has(cle(x)) || vus.get(cle(x)) === vers, `${x} : ${vus.get(cle(x))} et ${vers}`); vus.set(cle(x), vers) }
+  }
+  assert.ok(vus.size > 2000)
+})
+
+test('les marques gardent leur nom, leurs chiffres et leur « et »', () => {
+  assert.deepEqual(comprendre('Pastis 51'), { nom: 'Pastis 51', qte: '' })
+  assert.deepEqual(comprendre('1664'), { nom: '1664', qte: '' })
+  assert.deepEqual(comprendre('2 7up'), { nom: '7up', qte: '2' })
+  assert.deepEqual(comprendre('3 Fanta'), { nom: 'Fanta', qte: '3' })
+  assert.deepEqual(comprendre('La Vache qui rit'), { nom: 'La Vache qui rit', qte: '' })
+  assert.deepEqual(decouperListe('Michel et Augustin et du pain, Ben et Jerry’s'), ['Michel et Augustin', 'du pain', 'Ben et Jerry’s'])
+  assert.deepEqual(decouperListe('du coca et du fanta'), ['du coca', 'du fanta'])
+  assert.deepEqual(chercherArticles('coca zéro').map((x) => [x.nom, x.rayon.key]), [['Coca zéro', 'boissons']])
+  // en cours de route aussi
+  assert.ok(chercherArticles('fant').some((x) => x.nom === 'Fanta' && x.rayon.key === 'boissons'))
+  assert.ok(chercherArticles('nute').some((x) => x.nom === 'Nutella'))
+})
+
+test('deux marques du même produit sont deux achats ; une recette, elle, se contente de l’une ou l’autre', () => {
+  assert.ok(!memeAchat('Coca', 'Pepsi') && !memeArticle('Coca', 'Pepsi'))
+  assert.ok(memeAchat('Coca', 'Coca-Cola') && memeAchat('7up', 'Seven up') && memeAchat('Vache qui rit', 'La Vache qui rit'))
+  assert.ok(!memeAchat('Yaourt nature', 'Activia') && memeArticle('Yaourt nature', 'Activia'))
+  assert.equal(trouverAchat(['Coca', 'Soda'], 'soda', (x) => x), 'Soda')
+  assert.equal(trouverAchat(['Lait', 'Coca'], 'soda', (x) => x), 'Coca')
+})
+
 test('un accent change l’article : pâté et pâtes, sablés et sable, rosé et roses, poiré et poire', () => {
   assert.deepEqual([iconeDe('Pâté'), rayonDe('Pâté').key], ['terrine', 'boucherie'])
   assert.deepEqual([iconeDe('Pâtes'), rayonDe('Pâtes').key], ['pates', 'epicerie'])
-  assert.equal(iconeDe('Pâté en croûte'), 'terrine')
+  assert.equal(iconeDe('Pâté en croûte'), 'pate-croute')
   assert.equal(iconeDe('Pâte feuilletée'), 'pate-tarte')
   assert.equal(iconeDe('Pâtée chat'), 'patee')
   assert.ok(!memeArticle('Pâté', 'Pâtes'))

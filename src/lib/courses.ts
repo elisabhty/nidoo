@@ -11,6 +11,7 @@
 
 import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonnees'
 import { COINS, ICONES_ARTICLES, ICONES_RAYONS } from './coursesIcones'
+import { MARQUES } from './coursesMarques'
 import { autreMot, fautes, fautesMot, plat, plusProche, Vocabulaire } from './orthographe'
 import { VRAIS_MOTS } from './vraisMots'
 
@@ -104,11 +105,50 @@ for (const ligne of PLUS.trim().split('\n')) {
 }
 /** Tout le référentiel, un article par nom. */
 export const CATALOGUE: readonly Fiche[] = [...FICHES.values()]
+// Les marques (coursesMarques.ts) : un autre nom de l'article, qui l'emporte sur les alias, jamais sur un article (« Canard »
+// est un canard, « Canard WC » un nettoyant). Avec une étoile, elle ne vaut que seule.
+const MARQUES_VERS = new Map<string, string>()
+const MARQUES_SEULES = new Set<string>()
+/** Les marques qui se disent avec un « et » : une liste dictée ne les coupe pas en deux. */
+const MARQUES_ET: string[] = []
+/** Les marques comme on les écrit (« nutella »), sauf les trop courtes : pour rattraper une faute, ou finir un mot. */
+const MARQUES_ECRITES = new Map<string, string>()
+for (const ligne of MARQUES.trim().split('\n')) {
+  const i = ligne.lastIndexOf('=')
+  if (i < 0) continue
+  for (const x of ligne.slice(0, i).split(',')) {
+    const k = cle(x)
+    if (!k || FICHES.has(k)) continue
+    MARQUES_VERS.set(k, ligne.slice(i + 1))
+    ALIAS_MAP.set(k, ligne.slice(i + 1))
+    if (x.endsWith('*')) MARQUES_SEULES.add(k)
+    else if (k.length > 3 && !MARQUES_ECRITES.has(k)) MARQUES_ECRITES.set(k, x)
+    if (/ (?:et|&) /.test(x)) MARQUES_ET.push(x.replace('*', ''))
+  }
+}
+/** Ce qui se vend sous toutes les marques : après une marque, c'est lui qui dit ce que c'est (« Barilla sauce tomate »).
+ *  Un goût, non : « Milka noisette » reste du chocolat, « Fanta citron » un soda. */
+const APRES_MARQUE = /^(?:biscuit|gateau|cookie|madeleine|brownie|muffin|confiture|compote|soupe|veloute|pizza|quiche|lasagne|sauce|pesto|ketchup|mayonnaise|moutarde|vinaigrette|beurre|yaourt|creme|mousse|glace|sorbet|pate|spaghetti|coquillette|penne|riz|semoule|puree|gnocchi|ravioli|jambon|lardon|saucisse|saucisson|nugget|cordon|poisson|frite|pain|brioche|biscotte|cereale|muesli|granola|chip|cracker|lessive|adoucissant|assouplissant|shampoing|apres shampoing|gel douche|deodorant|dentifrice|savon|couche|lingette|serviette|mouchoir|papier|croquette|patee|litiere|cafe moulu|cafe en grain|cafe soluble|capsule|infusion|tisane|sirop|jus|eau|biere|haricot|petit pois|mais|thon|sardine|maquereau|bouillon|farine|levure|sucre|huile|vinaigre|fromage|camembert|emmental|mozzarella|liquide|eponge|sac|spray|gourde|tablette|barre|bonbon|chewing gum|lait demi|lait entier|lait ecreme|lait infantile|lait corps)(?: |$)/
+/** La plus longue marque au début d'un nom (« fanta citron vert » → « fanta citron »). */
+function marqueDevant(k: string): string | null {
+  const mots = k.split(' ')
+  for (let n = Math.min(mots.length, 6); n > 0; n--) {
+    const m = mots.slice(0, n).join(' ')
+    if (MARQUES_VERS.has(m) && (n === mots.length || !MARQUES_SEULES.has(m))) return m
+  }
+  return null
+}
+/** « barilla sauce tomate » → « sauce tomate » ; null : la marque dit déjà tout, ou il n'y en a pas. */
+function apresMarque(k: string): string | null {
+  const m = FICHES.has(k) ? null : marqueDevant(k)
+  const reste = m && k.slice(m.length + 1)
+  return reste && APRES_MARQUE.test(reste) ? reste : null
+}
 /** Toutes les façons connues de nommer un article, des plus longues aux plus courtes (« lait de coco » avant « lait »). */
 const TOUTES: [string, Fiche][] = [
   ...[...FICHES].map(([k, f]) => [k, f] as [string, Fiche]),
   ...[...ALIAS_MAP, ...ABREGES_MAP].map(([k, v]) => [k, FICHES.get(cle(v))] as [string, Fiche | undefined]).filter((x): x is [string, Fiche] => !!x[1]),
-].sort((a, b) => b[0].length - a[0].length)
+].filter(([k]) => !MARQUES_SEULES.has(k)).sort((a, b) => b[0].length - a[0].length)
 const MOTS_SEULS = [...FICHES.keys()].filter((k) => !k.includes(' ') && k.length >= 5)
 
 /** Une faute de frappe (les règles d'orthographe.ts) sans toucher à la première lettre, qu'on tape presque toujours juste :
@@ -144,7 +184,8 @@ export function fiche(nom: string): Fiche | null {
   const k = cle(nom)
   if (!k) return null
   if (cache.has(k)) return cache.get(k)!
-  let f = lexique && !connuTelQuel(k) ? (() => { const n = lexique.vers(nom) ?? lexique.dedans(nom); return n ? ficheDirecte(cle(n)) : null })() ?? ficheExacte(k) : ficheExacte(k)
+  // (« manzana » : une pomme en espagnol, une liqueur ailleurs)
+  let f = lexique && (!connuTelQuel(k) || MARQUES_VERS.has(k)) ? ficheAutreLangue(lexique, nom, k) ?? ficheExacte(k) : ficheExacte(k)
   if (!f && !lexique && !motDeRayon(k)) {
     // une faute de frappe : le nom corrigé d'abord (« Epinnards »), sinon un mot qui ressemble
     const mieux = cle(corrigerArticle(nom))
@@ -153,6 +194,19 @@ export function fiche(nom: string): Fiche | null {
   cache.set(k, f)
   return f
 }
+/** Dans une autre langue : son nom, sinon la marque par laquelle il commence (« Fanta lemon » : pas un citron), sinon le plus
+ *  long produit qu'il contient. Après une marque, ce qui dit ce que c'est l'emporte là aussi (« Barilla tomato sauce »). */
+function ficheAutreLangue(l: Lexique, nom: string, k: string): Fiche | null {
+  const direct = l.vers(nom)
+  if (direct) return ficheDirecte(cle(direct))
+  const m = marqueDevant(k)
+  if (m) {
+    const apres = l.vers(k.slice(m.length + 1))
+    return ficheDirecte(apres && APRES_MARQUE.test(cle(apres)) ? cle(apres) : m)
+  }
+  const n = l.dedans(nom)
+  return n ? ficheDirecte(cle(n)) : null
+}
 function ficheExacte(k: string): Fiche | null {
   let f: Fiche | null = FICHES.get(k) ?? null
   if (!f) {
@@ -160,6 +214,8 @@ function ficheExacte(k: string): Fiche | null {
     // (« pate en croute », sans ses accents : c'est bien du pâté)
     f = FICHES.get(cle(v ?? '')) ?? FICHES.get(k.replace(/\bpate\b/, 'pateh')) ?? null
   }
+  const apres = f ? null : apresMarque(k)
+  if (apres) return ficheExacte(apres)
   if (!f) {
     // un article connu dans le nom : le premier qui vient (en français, le nom d'abord : « Yaourt à la fraise » est un
     // yaourt, « Tarte aux pommes » une tarte), et à égalité le plus long (« crème fraîche » plutôt que « crème »)
@@ -181,6 +237,8 @@ function ficheExacte(k: string): Fiche | null {
 const connuTelQuel = (k: string) => FICHES.has(k) || ALIAS_MAP.has(k) || ABREGES_MAP.has(k)
 /** L'article d'un nom connu tel quel (ou d'un autre nom de cet article). */
 const ficheDirecte = (k: string) => FICHES.get(k) ?? FICHES.get(cle(ALIAS_MAP.get(k) ?? ABREGES_MAP.get(k) ?? '')) ?? null
+/** Une marque sans ce qui change d'une main à l'autre : « La Vache qui rit », « Vache qui rit » ; « Coca », « Coca-Cola » ; « 7up », « Seven up ». */
+const marqueNue = (m: string) => m.replace(/^(?:la|le|les|l) /, '').replace(/^coca ?cola/, 'coca').replace(/^seven/, '7').replace(/ /g, '')
 /** Le même article, écrit autrement (« Pommes » et « pomme », « PQ » et « Papier toilette », « Yaourts » et « Yaourt
  *  nature »), ou avec une faute (« Fromage rapee » et « Fromage râpé », « Chocapik » et « Chocapic » : Elisa, 3 déc.).
  *  Deux articles connus et différents ne se confondent jamais (« Poire » n'est pas « Poivre »). */
@@ -188,6 +246,10 @@ export function memeArticle(a: string, b: string): boolean {
   const x = cle(a)
   const y = cle(b)
   if (x === y) return true
+  // deux marques d'un même produit ne se remplacent pas (« Coca », « Pepsi »)
+  const mx = MARQUES_VERS.has(x) || !connuTelQuel(x) ? marqueDevant(x) : null
+  const my = MARQUES_VERS.has(y) || !connuTelQuel(y) ? marqueDevant(y) : null
+  if (mx && my && marqueNue(mx) !== marqueNue(my)) return false
   const fx = ficheDirecte(x)
   const fy = ficheDirecte(y)
   if (fx && fy) return fx === fy
@@ -199,6 +261,15 @@ export function memeArticle(a: string, b: string): boolean {
   if (gx && gy) return gx === gy
   return fautes(cx, cy) !== null && !autreMot(plat(a), plat(b))
 }
+
+/** Le même article, et la même marque si l'un des deux en dit une : « Pepsi » s'ajoute à côté de « Coca », « Activia » à côté
+ *  de « Yaourt nature ». Pour ce qu'on écrit soi-même ; une recette qui demande un soda se contente du Coca (memeArticle). */
+export function memeAchat(a: string, b: string): boolean {
+  if (!memeArticle(a, b)) return false
+  return !marqueDevant(cle(a)) === !marqueDevant(cle(b))
+}
+/** La ligne de la liste dont on parle : le même achat d'abord (« le soda » : la ligne « Soda »), sinon ce qui s'en approche (« Coca »). */
+export const trouverAchat = <T,>(liste: readonly T[], nom: string, de: (x: T) => string): T | undefined => liste.find((x) => memeAchat(de(x), nom)) ?? liste.find((x) => memeArticle(de(x), nom))
 
 // ───────── Les fautes (Elisa, 3 déc. : « il faut que l'app soit intelligente ») ─────────
 
@@ -237,8 +308,16 @@ function trouverCorrection(brut: string): string {
   // dans une autre langue, les fautes de français n'en sont pas : son nom français s'il est connu, sinon comme on l'a écrit
   if (lexique) return majuscule(lexique.vers(brut) ?? brut)
   // un vrai mot n'est pas une faute : « Magazine » n'est pas « Margarine »
-  const proche = plat(brut).split(' ').some((m) => VRAIS_MOTS.has(m)) ? null : plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])
-  if (proche) return majuscule(proche[1].nom)
+  if (!plat(brut).split(' ').some((m) => VRAIS_MOTS.has(m))) {
+    const proche = plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])
+    // une marque mal écrite (« Nutela », « Orangena ») : elle l'emporte si elle ressemble plus que l'article
+    const marque = plusProche(k, [...MARQUES_ECRITES].filter(([c]) => c.length > 4), ([c]) => c, (a, b) => MARQUES_VERS.get(a[0]) === MARQUES_VERS.get(b[0]))
+    const loin = marque && fautes(plat(k), plat(marque[0]))
+    if (marque && loin !== null && ![...FICHES.keys()].some((c) => (fautes(plat(k), plat(c)) ?? 9) <= loin)) return majuscule(marque[1])
+    if (proche) return majuscule(proche[1].nom)
+  }
+  // une marque, avec une faute ou devant autre chose : elle reste comme on l'a écrite
+  if (marqueDevant(k)) return brut
   return majuscule(VOCAB.phrase(brut))
 }
 function ficheFloue(k: string): Fiche | null {
@@ -449,7 +528,8 @@ export function comprendre(saisie: string): Article {
     .replace(/^1\/2\s*(kg|l)\b/i, '0,5 $1')
     .replace(/^(?:une )?demi[- ]douzaines?\b/i, '0,5 douzaine')
     .replace(/^(\d+)\s+ou\s+(\d+)\b/, '$2')
-    .replace(/^(?:quelques|des|du|de la|les|le|la)\s+|^(?:de l|l)['’]\s*/i, '')
+  // (« Le Chat », « L’Or », « La Vache qui rit » : l'article fait partie de la marque)
+  if (!MARQUES_VERS.has(cle(t))) t = t.replace(/^(?:quelques|des|du|de la|les|le|la)\s+|^(?:de l|l)['’]\s*/i, '')
   const mot = /^([a-zéè]+)\b/i.exec(t)?.[1]?.toLowerCase()
   if (mot && mot in NOMBRES && t.length > mot.length + 1) t = `${NOMBRES[mot]}${t.slice(mot.length)}`
   // un multiplicateur : x2, 2x, ×2, (2), 2 fois
@@ -461,16 +541,18 @@ export function comprendre(saisie: string): Article {
   }
   let nom = t
   let q: Quantite | null = null
-  let m = RE_DEBUT.exec(t)
+  // « Pastis 51 », « 7 up », « 1664 » : le chiffre est dans la marque
+  const chiffree = /\d/.test(t) && MARQUES_VERS.has(cle(t))
+  let m = chiffree ? null : RE_DEBUT.exec(t)
   if (m && !/^\d+\s*(?:ans?|h|min)\b/i.test(t)) {
     nom = m[3]
     q = { n: Number(m[1].replace(',', '.')), u: m[2] ? (uniteDe(m[2]) ?? '') : '' }
-  } else if ((m = RE_FIN.exec(t))) {
+  } else if (!chiffree && (m = RE_FIN.exec(t))) {
     nom = m[1]
     q = { n: Number(m[2].replace(',', '.')), u: uniteDe(m[3]) ?? '' }
   }
   // « lait 2 » : un petit nombre à la fin d'un article connu
-  if (!q && fois === 1) {
+  if (!q && fois === 1 && !chiffree) {
     const fin = /^(.+?)\s+(\d{1,2})$/.exec(nom)
     // (« couches taille 4 », « lait 2e âge », « café n° 5 » : un numéro, pas une quantité)
     if (fin && Number(fin[2]) >= 1 && !/(?:^|\s)(?:taille|t|n°|numéro|numero|pointure|calibre|indice|âge|age|type|force)$/i.test(fin[1]) && ficheExacte(cle(fin[1]))) {
@@ -647,7 +729,7 @@ function fusionner(liste: { nom: string; n: number; le: number }[]): { nom: stri
   for (const x of [...liste].sort((a, b) => b.n - a.n || b.le - a.le)) {
     if (!x.nom) continue
     const nom = corrigerArticle(x.nom)
-    const pareil = out.find((y) => memeArticle(y.nom, nom))
+    const pareil = out.find((y) => memeAchat(y.nom, nom))
     if (pareil) {
       pareil.n += x.n
       pareil.le = Math.max(pareil.le, x.le)
@@ -656,14 +738,17 @@ function fusionner(liste: { nom: string; n: number; le: number }[]): { nom: stri
   return out
 }
 
+/** « Michel et Augustin », « Ben and Jerry's » : le mot du milieu, dans la langue où on l'a dit. */
+const RE_MARQUES_ET = new RegExp(`(^|[^a-zà-ÿ])(${MARQUES_ET.map((x) => x.split(/ (?:et|&) /).map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, '[’\']')).join('\\s+(?:et|and|y|e|und|&)\\s+')).join('|')})(?![a-zà-ÿ])`, 'gi')
 /** Une liste dite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau. */
 export function decouperListe(texte: string): string[] {
   return texte
+    .replace(RE_MARQUES_ET, (_, avant: string, m: string) => avant + m.replace(/\s+(\S+)\s+/, '\u0001$1\u0001'))
     // (une virgule entre deux chiffres reste : « 1,5 kg de pommes » ; un point suivi d'un espace sépare, comme la dictée)
     .split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i)
     // (« Et 1 kg de pommes » : la dictée commence parfois une phrase par « et »)
     .flatMap((x) => (lexique ? lexique.couper(x) : x))
-    .map((x) => x.trim().replace(/^(?:et|puis|plus|aussi)\s+/i, '').replace(/[.!?]+$/, ''))
+    .map((x) => x.trim().replace(/^(?:et|puis|plus|aussi)\s+/i, '').replace(/[.!?]+$/, '').replace(/\u0001/g, ' '))
     .filter((x) => x.length > 1)
 }
 
@@ -780,7 +865,12 @@ export function iconeDe(nom: string): string {
   const deja = icones.get(kk)
   if (deja) return deja
   const fi = fiche(nom)
-  const f = iconeDuDebut(kk) ?? (fi && (iconeDuDebut(cle(fi.nom)) ?? (fi.fam && FAMILLES[fi.fam]?.[1]))) ?? ICONES_RAYONS[rayonDe(nom).key]
+  // une marque prend l'image de ce que c'est : « Canard WC » n'est pas un magret, ni « Carte d'Or » une enveloppe
+  const marque = FICHES.has(kk) || ICONES.has(kk) ? null : marqueDevant(kk)
+  // un autre nom d'un article non plus ne se juge pas à son premier mot : « Noix coco » n'est pas une noix, ni « Pain hamburger » un pain
+  const autreNom = !FICHES.has(kk) && !ICONES.has(kk) && connuTelQuel(kk)
+  const debut = marque ? iconeDuDebut(apresMarque(kk) ?? '') : autreNom ? null : iconeDuDebut(kk)
+  const f = debut ?? (fi && (iconeDuDebut(cle(fi.nom)) ?? (fi.fam && FAMILLES[fi.fam]?.[1]))) ?? ICONES_RAYONS[rayonDe(nom).key]
   icones.set(kk, f || ICONES_RAYONS.autres)
   return f || ICONES_RAYONS.autres
 }
@@ -836,5 +926,13 @@ export function chercherArticles(texte: string, max = 40): { nom: string; rayon:
     if (n >= 0) trouves.push({ nom: majuscule(f.nom), rang: n * 100 + (COURANTS.has(f) ? 0 : 40) + Math.min(c.length, 39) })
   }
   if (!FICHES.has(k) && ALIAS_MAP.has(k)) trouves.push({ nom: majuscule(texte.trim()), rang: -1 })
+  // une marque pas encore finie (« fant » : Fanta, Fanta citron) : quelques-unes, une par produit
+  if (k.length > 2) {
+    const vues = new Set(ALIAS_MAP.has(k) ? [`${k.split(' ')[0]} ${ALIAS_MAP.get(k)}`, marqueNue(k)] : [])
+    for (const [c, m] of MARQUES_ECRITES) {
+      const n = `${c.split(' ')[0]} ${MARQUES_VERS.get(c)}`
+      if (vues.size < 9 && c.startsWith(k) && !vues.has(n) && !vues.has(marqueNue(c))) (vues.add(n).add(marqueNue(c)), trouves.push({ nom: majuscule(m), rang: 140 + Math.min(c.length, 39) }))
+    }
+  }
   return trouves.sort((a, b) => a.rang - b.rang).slice(0, max).map(({ nom }) => ({ nom, rayon: rayonDe(nom) }))
 }
