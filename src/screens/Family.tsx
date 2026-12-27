@@ -2,6 +2,7 @@ import { MochiVide } from '../components/mochiVide'
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
 import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/allergies'
+import { BloquerMembreSheet } from '../components/bloquerMembre'
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
@@ -188,6 +189,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
   }, [state.members])
 
   const [procheId, setProcheId] = useState<string | null>(null)
+  const [aBloquer, setABloquer] = useState<Member | null>(null)
   // un enfant qui a une autre maison (Elisa, 24 déc.) : seulement si la base sait relier
   const deux = useDeux()
   const [deuxId, setDeux] = useState<string | null>(null)
@@ -214,13 +216,16 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
     const boss = m.role === 'responsable'
     const i = await choisir({
       title: m.display_name,
-      message: boss ? 'Responsable : accepte les nouveaux venus et gère le code d’invitation.' : 'Membre de la famille.',
-      actions: [{ label: boss ? 'Retirer le rôle de responsable' : 'Nommer responsable' }, { label: 'Retirer de la famille', destructive: true }],
+      message: boss ? 'Responsable : accepte les nouveaux venus et gère le code d’invitation.' : 'Membre de la maison.',
+      // (Elisa, 27 déc. : « pouvoir retirer et bloquer aussi ») : ceux qui répondent aux demandes ; jamais la personne qui l'a créée
+      actions: [{ label: boss ? 'Retirer le rôle de responsable' : 'Nommer responsable' }, { label: 'Retirer de la maison', destructive: true },
+        ...(reponds && m.user_id !== family.created_by ? [{ label: 'Retirer et bloquer', destructive: true }] : [])],
     })
+    if (i === 2) (setProcheId(null), setABloquer(m))
     if (i === 0) void changerRole(m)
     if (i === 1) {
       const ok = await confirmer({
-        title: `Retirer ${m.display_name} de la famille ?`,
+        title: `Retirer ${m.display_name} de la maison ?`,
         message: 'Cette personne ne verra plus rien de la maison, et ses photos et messages seront retirés. Pour revenir, elle devra refaire une demande.',
         confirm: 'Retirer',
         destructive: true,
@@ -523,6 +528,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer sa place dans la maison</Btn>}
         </Sheet>
       )}
+      {aBloquer && <BloquerMembreSheet membre={aBloquer} onClose={() => setABloquer(null)} />}
       {quelEnfant && (
         <Sheet title="Quel enfant ?" onClose={() => setQuelEnfant(false)}>
           <div className="groupe shadow-carte">
@@ -691,26 +697,32 @@ function FicheProche({ membre }: { membre: Member }) {
           )}
         </p>
       </div>
-      <div className="groupe mt-4 shadow-carte">
-        <LigneFiche
-          titre={membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'}
-          teinte={humeur?.color ?? '#E3A008'}
-          icone={humeur ? <Art name={`humeur-${humeur.key}`} size={30} /> : <Smile size={19} strokeWidth={2.3} />}
-          last
-        >
-          {humeur ? (
-            <>
-              <span className="font-semibold text-encre">{humeur.label}</span>
-              {membre.mood_note ? ` · « ${membre.mood_note} »` : ''}
-              {membre.mood_at && <span className="block">{Ago(membre.mood_at)}</span>}
-            </>
-          ) : membre.user_id ? (
-            `${nom} n’a pas encore partagé son humeur aujourd’hui.`
-          ) : (
-            `Personne n’a encore donné l’humeur ${elideDe(nom)} aujourd’hui.`
+      {humeur ? (
+        // son humeur en grand, et le petit mot qui l'accompagne dans une bulle, comme si son visage le disait (Elisa, 27 déc. :
+        // « on doit voir aussi si la personne a mis un p'tit mot sur son humeur »). Avant, il était collé derrière l'humeur, en gris.
+        <section className="groupe mt-4 px-4 py-3.5 shadow-carte">
+          <div className="flex items-center gap-3">
+            <Art name={`humeur-${humeur.key}`} size={50} />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-note text-brume">{membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'}</h3>
+              <p className="wrap-break-word text-titre3 font-bold leading-tight text-encre">{humeur.label}</p>
+            </div>
+            {membre.mood_at && <span className="shrink-0 self-start whitespace-nowrap pt-0.5 text-note text-brume">{Ago(membre.mood_at)}</span>}
+          </div>
+          {membre.mood_note && (
+            <div className="relative mt-3 rounded-[18px] px-4 py-3" style={{ background: nuance(humeur.color, 0.84) }}>
+              <span className="absolute left-[17px] top-[-6px] h-4 w-4 rotate-45 rounded-[4px]" style={{ background: nuance(humeur.color, 0.84) }} aria-hidden="true" />
+              <p translate="no" className="relative wrap-break-word text-corps leading-snug text-encre">« {membre.mood_note} »</p>
+            </div>
           )}
-        </LigneFiche>
-      </div>
+        </section>
+      ) : (
+        <div className="groupe mt-4 shadow-carte">
+          <LigneFiche titre={membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'} teinte="#E3A008" icone={<Smile size={19} strokeWidth={2.3} />} last>
+            {membre.user_id ? `${nom} n’a pas encore partagé son humeur aujourd’hui.` : `Personne n’a encore donné l’humeur ${elideDe(nom)} aujourd’hui.`}
+          </LigneFiche>
+        </div>
+      )}
     </>
   )
 }

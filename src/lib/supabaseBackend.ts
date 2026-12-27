@@ -965,6 +965,9 @@ export function createSupabaseBackend(): Backend {
     async removeMember(memberId) {
       check(await sb.rpc('remove_member', { p_member: memberId }))
     },
+    async retirerEtBloquer(memberId, nouveauCode) {
+      return (check(await sb.rpc('retirer_et_bloquer', { p_member: memberId, p_nouveau_code: nouveauCode })) as string | null) ?? null
+    },
 
     async load(fid) {
       // Les oiseaux oubliés trop longtemps s'envolent avant qu'on regarde le jardin ; le compagnon, lui, ne part

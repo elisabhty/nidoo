@@ -673,6 +673,8 @@ export interface Backend {
   renewInvite(familyId: string): Promise<void>
   setRole(memberId: string, role: Member['role']): Promise<void>
   removeMember(memberId: string): Promise<void>
+  /** la retirer et bloquer son compte ; le nouveau code d'invitation, si on l'a changé */
+  retirerEtBloquer(memberId: string, nouveauCode: boolean): Promise<string | null>
   /** Ajoute un enfant ou un bébé sans téléphone. */
   addChild(familyId: string, i: { displayName: string; avatar: string; color: string }): Promise<void>
   load(familyId: string): Promise<FamilyState>

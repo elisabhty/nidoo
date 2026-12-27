@@ -1880,6 +1880,22 @@ export function createLocalBackend(): Backend {
       f.folderMembers = f.folderMembers.filter((x) => x.member_id !== memberId)
       save()
     },
+    async retirerEtBloquer(memberId, nouveauCode) {
+      const f = famOfMember(memberId), m = f.members.find((x) => x.id === memberId)!
+      if (m.user_id === db.userId) throw new Error('UTILISE_QUITTER')
+      if (f.members.find((x) => x.user_id === db.userId)?.role !== 'responsable') throw new Error('PAS_RESPONSABLE')
+      if (!m.user_id) throw new Error('BLOCAGE_SANS_COMPTE')
+      if (m.user_id === f.family.created_by) throw new Error('BLOCAGE_CREATEUR')
+      f.bloquees = [{ id: uid(), display_name: m.display_name, avatar: m.avatar, color: m.color, bloque_par: moiDe(f), created_at: new Date().toISOString() }, ...(f.bloquees ?? [])]
+      f.members = f.members.filter((x) => x.id !== memberId)
+      f.folderMembers = f.folderMembers.filter((x) => x.member_id !== memberId)
+      if (nouveauCode) {
+        f.family.invite_code = newCode()
+        f.family.invite_expires_at = inWeek()
+      }
+      save()
+      return nouveauCode ? f.family.invite_code : null
+    },
     async load(fid) {
       const f = fam(fid)
       const me = f.members.find((m) => m.user_id === db.userId)

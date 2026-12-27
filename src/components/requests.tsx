@@ -52,7 +52,6 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
   const [accueilli, setAccueilli] = useState<{ r: JoinRequest; derniere: boolean } | null>(null)
   // la demande traitée ici reste à l'écran pendant que la fenêtre se ferme
   const [gardee, setGardee] = useState<JoinRequest | null>(null)
-  const [copie, setCopie] = useState(false)
   const haut = useRef<HTMLDivElement>(null)
   const aller = (e: Etape) => {
     tap()
@@ -103,14 +102,6 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
       setEtape({ k: 'protegee', bloque: bloquer, code, reste: !derniere })
     })
   }
-  const partager = async (code: string) => {
-    tap()
-    if ((await shareInvite(state.family.name, code, state.me.display_name)) !== 'copie') return
-    success()
-    setCopie(true)
-    window.setTimeout(() => setCopie(false), 2200)
-  }
-
   // une demande traitée (ici ou par un autre responsable) ne disparaît pas d'un coup : sa ligne s'efface et se replie,
   // les suivantes remontent en douceur
   // (calculé pendant le rendu, pas après : sinon une image passait sans la ligne, puis la ligne revenait s'effacer)
@@ -236,12 +227,7 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
             texte={etape.bloque
               ? `Cette personne ne pourra plus envoyer de demande avec ce compte. ${etape.code ? 'Ton ancien code d’invitation a également été désactivé.' : 'Ton code d’invitation n’a pas changé.'}`
               : 'Ton ancien code d’invitation a été désactivé. Cette personne n’est pas bloquée : avec le nouveau code, elle pourrait refaire une demande.'}>
-            {etape.code && <Btn onClick={() => void partager(etape.code!)}>
-              <span className="bascule" data-on={copie}>
-                <span className="bascule-off inline-flex items-center gap-2" aria-hidden={copie}><Share size={18} aria-hidden="true" /> Partager le nouveau code</span>
-                <span className="bascule-on inline-flex items-center gap-2" aria-hidden="true"><Check size={19} strokeWidth={3} /> Invitation copiée</span>
-              </span>
-            </Btn>}
+            {etape.code && <NouveauCode code={etape.code} />}
             <button type="button" onClick={() => (tap(), etape.reste ? setEtape({ k: 'voir' }) : onClose())} className="presse mt-1 min-h-11 w-full rounded-full text-sous font-semibold text-teinte-fonce">Terminer</button>
           </Texte>}
         </div>
@@ -264,8 +250,29 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
   )
 }
 
+/** « Partager le nouveau code », après avoir bloqué quelqu'un ; copié, le bouton le dit. */
+export function NouveauCode({ code }: { code: string }) {
+  const { state } = useHome()
+  const [copie, setCopie] = useState(false)
+  const partager = async () => {
+    tap()
+    if ((await shareInvite(state.family.name, code, state.me.display_name)) !== 'copie') return
+    success()
+    setCopie(true)
+    window.setTimeout(() => setCopie(false), 2200)
+  }
+  return (
+    <Btn onClick={() => void partager()}>
+      <span className="bascule" data-on={copie}>
+        <span className="bascule-off inline-flex items-center gap-2" aria-hidden={copie}><Share size={18} aria-hidden="true" /> Partager le nouveau code</span>
+        <span className="bascule-on inline-flex items-center gap-2" aria-hidden="true"><Check size={19} strokeWidth={3} /> Invitation copiée</span>
+      </span>
+    </Btn>
+  )
+}
+
 /** Une étape : l'image, une phrase, puis ses boutons, toujours dans le même ordre. */
-function Texte({ haut, texte, children }: { haut: ReactNode; texte: string; children: ReactNode }) {
+export function Texte({ haut, texte, children }: { haut: ReactNode; texte: string; children: ReactNode }) {
   return (
     <div className="text-center">
       {haut}
@@ -276,7 +283,7 @@ function Texte({ haut, texte, children }: { haut: ReactNode; texte: string; chil
 }
 
 /** Une case à cocher sur toute la ligne : lilas pâle quand elle est cochée (le plein reste au bouton qui valide). */
-function Case({ on, onChange, last, children }: { on: boolean; onChange: (v: boolean) => void; last?: boolean; children: ReactNode }) {
+export function Case({ on, onChange, last, children }: { on: boolean; onChange: (v: boolean) => void; last?: boolean; children: ReactNode }) {
   return (
     <button type="button" role="checkbox" aria-checked={on} onClick={() => (select(), onChange(!on))} className={`presse-ligne flex min-h-[60px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${last ? '' : 'border-b border-trait'}`}>
       <span className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[9px] transition-colors duration-200 ${on ? 'bg-[#ebe2ff] text-[#5a35bd]' : 'shadow-[inset_0_0_0_2px_#CFC9DC]'}`} aria-hidden="true">{on && <Check size={16} strokeWidth={3.4} className="coche-saut" />}</span>

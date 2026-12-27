@@ -35,8 +35,18 @@ export function CarteHabitudes({ membre, onModifier }: { membre: Member; onModif
   const carte = useRef<HTMLElement>(null)
   const f = de(membre.id), l = f?.liste ?? [], cachees = gardee(membre.id)
   const gere = peutGererAllergies(membre, state.me)
-  if (!charge || (!l.length && !gere)) return null
+  if (!charge) return null
   const icone = <span className="vignette grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[#FBEADB] text-[#A4602A]" aria-hidden="true"><Nounours size={19} strokeWidth={2} /></span>
+  // une personne qui a son téléphone les note elle-même et choisit qui les voit. Rien de noté, ou gardé pour elle : la même phrase,
+  // on ne dit jamais qu'il y en a (Elisa, 27 déc. : « pourquoi on voit pas les habitudes » ; la carte manquait, sans rien dire)
+  if (!l.length && !gere) return (
+    <section className="groupe mt-3 shadow-carte">
+      <div className="flex min-h-[62px] w-full items-center gap-3 py-2.5 pl-4 pr-3.5">
+        {icone}
+        <span className="min-w-0 flex-1"><span className="block text-corps font-semibold">Ses petites habitudes</span><span className="block text-note leading-snug text-brume">{membre.user_id ? `${membre.display_name} n’a rien partagé pour l’instant.` : 'Rien de partagé avec toi pour l’instant.'}</span></span>
+      </div>
+    </section>
+  )
   // un autre parent les garde pour lui : on le dit, pour ne pas écrire par-dessus
   if (cachees) return (
     <section className="groupe mt-3 shadow-carte">
