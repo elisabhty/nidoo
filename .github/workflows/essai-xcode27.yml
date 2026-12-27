@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [xcode-27]
+        mac: [macos-26, xcode-27]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
@@ -105,13 +105,17 @@ jobs:
           xcrun simctl list runtimes
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
-          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          # signée « sur place » : sans ça, l'appli n'a pas le droit d'utiliser Siri et l'iPhone simulé la ferme
+          (cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ds" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES build > "$RUNNER_TEMP/signee.log" 2>&1) || grep -E "error:" "$RUNNER_TEMP/signee.log" | sort -u | head
+          grep -E "BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/signee.log"
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/ds/Build/Products/Debug-iphonesimulator/App.app"
           mkdir -p "$RUNNER_TEMP/ecrans"
           ID=com.getupworkspace.nidoo
           xcrun simctl launch "$UDID" $ID
           sleep 10; for n in 0 1 2 3 4 5 6; do xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/ecrans/ecran-$n.png"; sleep 12; done
           xcrun simctl spawn "$UDID" launchctl list | grep "$ID" | tee "$RUNNER_TEMP/ecrans/vivante.txt" || echo "L'APPLI S'EST FERMÉE" | tee "$RUNNER_TEMP/ecrans/vivante.txt"
-          xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'process == "App"' 2>/dev/null | grep -iE "UIScene|requires update|fatal|assert|crash|deprecat" | sort -u | head -40 > "$RUNNER_TEMP/ecrans/journal.txt" || true
+          xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'process == "App"' 2>/dev/null | grep -iE "requires update|fatal|uncaught|crash|deprecat|must adopt" | sort -u | head -40 > "$RUNNER_TEMP/ecrans/journal.txt" || true
           cp ~/Library/Logs/DiagnosticReports/App*.ips "$RUNNER_TEMP/ecrans/" 2>/dev/null || true
       - name: La version d'envoi (iPhone, sans signature)
         if: always()
@@ -129,5 +133,6 @@ jobs:
             ${{ runner.temp }}/appli.log
             ${{ runner.temp }}/siri
             ${{ runner.temp }}/envoi.log
+            ${{ runner.temp }}/signee.log
             ${{ runner.temp }}/ecrans
 
