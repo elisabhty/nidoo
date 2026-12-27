@@ -334,7 +334,7 @@ export function IdeeSiri({ onOuvrir, onFermer }: { onOuvrir: () => void; onFerme
       <button type="button" onClick={() => (select(), onOuvrir())} className="presse flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte text-white" aria-hidden="true"><Mic size={19} strokeWidth={2.4} /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sous font-bold text-encre">« Dis Siri, ajoute une mangue à ma liste de courses dans Nidoo »</span>
+          <span className="block text-sous font-bold tracking-[-0.25px] text-encre">« Dis Siri, ajoute une mangue à ma liste de courses dans Nidoo »</span>
           <span className="block text-note text-teinte-fonce">Sans ouvrir l’appli</span>
         </span>
       </button>

@@ -2095,7 +2095,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-carte text-[20px]" aria-hidden="true">{ideeRepas.r.emoji}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sous font-bold text-encre">{ideeRepas.r.nom}</span>
-                      <span className="block truncate text-note text-peche-fonce">{ideeRepas.texte}</span>
+                      <span className="block truncate text-note tracking-[-0.2px] text-peche-fonce">{ideeRepas.texte}</span>
                     </span>
                     <ChevronRight size={17} className="shrink-0 text-peche-fonce" />
                   </button>
