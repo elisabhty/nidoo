@@ -129,6 +129,10 @@ export const PERSOS: Perso[] = [
   { id: 'ga7', g: 'garcon', a: 1, t: 1, c: 'noir', label: 'Raie au milieu', m: [0.0091, 0.431, 0.4976, 0.5633, 0.5867, 0.0867, -0.0133, 0.8218] },
   { id: 'gf9', g: 'femme', a: 0, t: 1, c: 'gris', s: true, label: 'Mamie aux boucles argentées', m: [0.0091, 0.4114, 0.4924, 0.5633, 0.6567, 0.1002, -0.0123, 0.7844] },
   { id: 'gm9', g: 'homme', a: 0, t: 1, c: 'gris', s: true, label: 'Papi aux cheveux gris', m: [0.0091, 0.4114, 0.4964, 0.5267, 0.5733, 0.1042, -0.0123, 0.7844] },
+  { id: 'h21', g: 'homme', a: 0, t: 2, c: 'noir', b: true, label: 'Longue barbe noire', m: [0.0091, 0.4114, 0.5045, 0.47, 0.4933, 0.1123, -0.0123, 0.7844] },
+  { id: 'h22', g: 'homme', a: 0, t: 4, c: 'noir', b: true, label: 'Longue barbe, cheveux ras', m: [0.0091, 0.4114, 0.5005, 0.4433, 0.51, 0.1083, -0.0123, 0.7844] },
+  { id: 'gm10', g: 'homme', a: 0, t: 3, c: 'gris', b: true, s: true, label: 'Papi à la longue barbe', m: [0.0091, 0.4114, 0.4999, 0.4933, 0.55, 0.1077, -0.0123, 0.7844] },
+  { id: 'h23', g: 'homme', a: 0, t: 2, c: 'brun', b: true, label: 'Moustache et bouc', m: [0.0091, 0.4114, 0.4972, 0.4667, 0.4933, 0.105, -0.0123, 0.7844] },
 ]
 
 export const GROUPS: { key: Group; label: string }[] = [

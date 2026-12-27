@@ -4,7 +4,7 @@ Tout ce qui sert à vérifier — et à fabriquer — ce dont les figurines ont 
 d'habits sans défaut. Rien de tout ça n'est dans l'appli : ce sont des outils de travail (Python 3, `pip install
 numpy scipy pillow opencv-contrib-python-headless rembg onnxruntime playwright`).
 
-## Voir les 101 figurines avec le vrai code de l'appli
+## Voir les 105 figurines avec le vrai code de l'appli
 
 `banc.html` (à la racine) et `src/banc.tsx` affichent une grille de `<Character>` décrite dans l'adresse de la page.
 `banc.py` la construit (`vite build -c vite.banc.config.ts`), la sert et la photographie :
@@ -43,6 +43,10 @@ Les seize figurines d'Asie du Sud-Est, d'Inde et d'Extrême-Orient (f21, h20, fa
 gf9, gm9) viennent de quatre planches : `seize/tout.sh` les refait. À savoir pour des cheveux noirs : le blanc du papier reste
 dans les boucles et dans la fente entre le bras et le corps (`soin.py`), les sourcils se confondent avec la frange (`SOURCIL`,
 `masques.py`), et les mèches fines d'une frange se déclarent dans `zones_cheveux.py` (`'test':'noir'`, et `'front'` entre elles).
+
+Les quatre barbus (h21, h22 et gm10 : une longue barbe posée sur le pull ; h23 : moustache et bouc) : `barbes/tout.sh`. Leur barbe est dans
+le calque de la tête et passe devant tous les habits (`DEVANT`, `parts_ecrire.py`) ; dessous, le haut est reconstitué (`SOUS`,
+`calques.py`). La bouche, au milieu de la barbe, se déclare en « non » de peau dans `zones_cheveux.py`.
 
 Les figurines avec du vitiligo (`v: true` dans `persos.ts` : f19, h19, fi7, gi7) : leurs taches claires ne ressemblent
 pas à leur peau, l'anatomie les range dans les habits (mains, cou, bras). `vitiligo_peau.py`, une seule fois juste après
@@ -125,7 +129,7 @@ claires.
 `masques_cheveux.py --ecrire` — les « cheveux » du masque qui sont en fait le haut de la figurine (le haut de la capuche
 de fa1, un trait en travers du pull de gm2) : rangés dans les cheveux, ils repassaient devant tous les habits.
 
-Pour vérifier un habit sur les 101 figurines, une planche sur fond sombre (un trou ou un liseré s'y voit tout de suite) :
+Pour vérifier un habit sur les 105 figurines, une planche sur fond sombre (un trou ou un liseré s'y voit tout de suite) :
 `b.rendre(cases, sortie, transparent=True)` puis composer chaque case sur un fond foncé. Et toujours un gros plan à la
 taille de la toile ou plus (`Banc(echelle=3)`) autour du col, des épaules et des mains : à 150 px de large, un trou de
 trois pixels, un bord en escalier ou une ailette au-dessus d'une épaule ne se voient pas.

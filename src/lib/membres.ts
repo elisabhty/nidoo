@@ -866,8 +866,8 @@ function paupieres(t: Pixels, e: Entree): { dort: Pixels; rit: Pixels } | null {
     // sans les couleurs qui jurent (une monture, un cil, une mèche) : loin de la peau du milieu
     const med = [0, 1, 2].map((q) => tour.map((v) => v.c[q]).sort((a, b) => a - b)[tour.length >> 1])
     const sain = tour.filter((v) => Math.abs(v.c[0] - med[0]) + Math.abs(v.c[1] - med[1]) + Math.abs(v.c[2] - med[2]) < 90)
-    // le grain : celui de la joue, juste dessous
-    const gx = 0, gy = Math.round(r * 2.3)
+    // le grain : celui de la joue, juste dessous ; sous une barbe, celui du front (sans lui, la paupière était toute lisse)
+    const prises = [2.3, -2.9, -3.7, -4.5].map((q) => Math.round(r * q))
     const dessine = (o: Pixels, arc: (u: number) => number) => {
       const D = Math.ceil(R + 2)
       for (let j = -D; j <= D; j++)
@@ -882,12 +882,14 @@ function paupieres(t: Pixels, e: Entree): { dort: Pixels; rit: Pixels } | null {
             a += p; c0 += v.c[0] * p; c1 += v.c[1] * p; c2 += v.c[2] * p
           }
           // le relief de la laine, pris sur la joue
-          const g = ((y + gy) * LW + x + gx) * 4
           let gr = 0
-          if (y + gy + 3 < LH && t[g + 3] > 250 && e.visage(g >> 2)) {
+          for (const gy of prises) {
+            const g = ((y + gy) * LW + x) * 4
+            if (y + gy < 3 || y + gy + 3 >= LH || t[g + 3] <= 250 || !e.visage(g >> 2)) continue
             let s = 0
             for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, 2], [-2, 2], [2, -2]]) s += lum(t, g + (v * LW + u) * 4)
             gr = borne(lum(t, g) - s / 8, -14, 14) * 0.8
+            break
           }
           // la paupière est un peu bombée : plus claire en haut, une ombre légère au-dessus des cils
           const bombe = 1 + 0.035 * borne((cy - y) / R, -1, 1)

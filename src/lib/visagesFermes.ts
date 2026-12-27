@@ -102,4 +102,8 @@ export const FERMES: Record<string, [number, number] | [number, number, number, 
   ga7: [200, 185, 0.5025, 0.3318],
   gf9: [191, 200, 0.5042, 0.3386],
   gm9: [200, 180, 0.5025, 0.3295],
+  h21: [199, 181],
+  h22: [195, 155],
+  gm10: [189, 160],
+  h23: [208, 188],
 }

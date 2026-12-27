@@ -109,4 +109,8 @@ export const TENUES: Record<string, Tenue> = {
   ga7: { oh: 0.6682, om: 0.6636, ct: 0.9170, g: 0, jl: null },
   gf9: { oh: 0.6818, om: 0.6784, ct: 0.9352, g: 0, jl: null },
   gm9: { oh: 0.6966, om: 0.6920, ct: 0.9227, g: 0, jl: null },
+  h21: { oh: 0.6523, om: 0.6489, ct: 0.9068, g: 0, jl: null },
+  h22: { oh: 0.6466, om: 0.6432, ct: 0.9068, g: 0, jl: null },
+  gm10: { oh: 0.6659, om: 0.6625, ct: 0.9125, g: 0, jl: null },
+  h23: { oh: 0.6602, om: 0.6568, ct: 0.9068, g: 0, jl: null },
 }

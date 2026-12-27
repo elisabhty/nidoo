@@ -246,7 +246,7 @@ test('contre une manche, que le masque ne connaît pas, la peau se remêle à la
 test('les nouvelles figurines arrivent à la fin : le numéro enregistré dans chaque profil garde son personnage', () => {
   // (`k` d'un avatar : la place dans PERSOS, plus un)
   for (const [k, id] of [[1, 'f01'], [26, 'h02'], [81, 'fi7'], [82, 'gi7'], [83, 'fi8'], [84, 'fa7'], [85, 'f20'],
-    [86, 'f21'], [87, 'h20'], [90, 'gi8'], [93, 'b7'], [94, 'fi10'], [98, 'b8'], [101, 'gm9']]) assert.equal(PERSOS[k - 1]?.id, id, `k${k}`)
+    [86, 'f21'], [87, 'h20'], [90, 'gi8'], [93, 'b7'], [94, 'fi10'], [98, 'b8'], [101, 'gm9'], [102, 'h21'], [103, 'h22'], [104, 'gm10'], [105, 'h23']]) assert.equal(PERSOS[k - 1]?.id, id, `k${k}`)
 })
 
 test('chaque figurine a toutes ses images : petite, grande, zones, calques, visage sans yeux', () => {
