@@ -19,7 +19,7 @@ for (const [nom, page] of [['agenda', agenda], ['calendrier', calendrier]]) {
     assert.match(page, /« Autoriser »/)
   })
   test(`${nom} : pas de vide mort, le pied se pose en bas`, () => {
-    assert.match(page, /main \{ display: flex; flex-direction: column;[^}]*min-height: 100lvh/)
+    assert.match(page, /main \{ display: flex; flex-direction: column;[^}]*min-height: 100svh/)
     assert.match(page, /\.pied \{ margin-top: auto/)
     assert.match(page, /rien n’est envoyé à un serveur/)
   })
@@ -37,7 +37,7 @@ test('agenda : bouton sous le pouce quand la liste défile, picto par catégorie
 })
 
 test('calendrier : Google Agenda en bouton secondaire, ouverture automatique dite', () => {
-  assert.match(calendrier, /\.google \{[^}]*min-height: 52px/)
+  assert.match(calendrier, /\.google \{[^}]*min-height: 50px/)
   assert.match(calendrier, /Safari ouvre ton calendrier tout seul/)
 })
 
@@ -56,4 +56,16 @@ test('enfant : l’arrivée répartit la hauteur sans trou entre le texte et les
   assert.match(css, /\.pe-arrivee \.dpay \{ height:clamp\(250px, 35dvh, 300px\) \}/)
   assert.match(css, /\.pe-arrivee \.pe-bas \{ margin-top:30px; padding-top:0 \}/)
   assert.doesNotMatch(css, /\.pe-arrivee \.pe-bas \{ margin-top:auto/)
+})
+
+test('agenda et calendrier : un seul retour, celui du haut, page qui tient sans scroller', () => {
+  for (const page of [agenda, calendrier]) {
+    assert.equal(page.match(/Retour à Nidoo/g).length, 1)
+    assert.doesNotMatch(page, /100lvh/)
+    assert.match(page, /\.panda \{[^}]*width: 62px/)
+  }
+  // le bouton du bas invisible ne prend pas de place dans la page : fixe, pas collant
+  assert.match(agenda, /\.barre-bas \{ position: fixed/)
+  assert.doesNotMatch(agenda, /\.barre-bas \{ position: sticky/)
+  assert.match(agenda, /body\.barre-la main/)
 })
