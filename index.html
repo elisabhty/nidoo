@@ -48,7 +48,8 @@
       }
       (function (r, t, d, l) {
         try { l = localStorage.getItem('nidoo.ciel'); d = +sessionStorage.getItem('nidoo.depart') } catch (e) {}
-        if (!(t - d >= 0 && t - d < 8000)) { d = t; try { sessionStorage.setItem('nidoo.depart', t) } catch (e) {} }
+        if (t - d >= 0 && t - d < 8000) r.dataset.recharge = '' // rechargement (mise à jour) : pas de fondu, la nuit est déjà là
+        else { d = t; try { sessionStorage.setItem('nidoo.depart', t) } catch (e) {} }
         r.dataset.depart = d
         r.style.setProperty('--deja', d - t + 'ms')
         if (innerWidth < 640 && !('premiere' in r.dataset) && nidooNuit(t, l)) r.dataset.nuit = ''
@@ -85,6 +86,9 @@
         html:is([data-nuit], [data-premiere]) .demarrage::before { animation: demarrage-ciel 0.75s ease-in-out var(--deja, 0ms) both; }
       }
       @media (max-width: 639px) { html[data-premiere], html[data-premiere] body { background: #2e1b7b; } }
+      /* la nuit, le fond est nuit dès la première image, jamais clair puis fondu (Elisa, 27 déc. : « ça clignote ») */
+      @media (max-width: 639px) { html[data-nuit], html[data-nuit] body, html[data-nuit] .demarrage { background: #2c1b70; } }
+      html[data-recharge] .demarrage::before { animation: none; }
     </style>
   </head>
   <body>

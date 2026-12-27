@@ -1,6 +1,7 @@
 // Toujours la dernière version : Safari (et l'appli posée sur l'écran d'accueil) garde parfois l'ancienne page
-// en mémoire. Au lancement, puis chaque fois qu'on revient dans l'appli, on regarde quelle version est en ligne ;
-// si elle a changé, on recharge (une seule fois par version, jamais en boucle).
+// en mémoire. Au lancement seulement, on regarde quelle version est en ligne ; si elle a changé, on recharge
+// (une seule fois par version, jamais en boucle). Jamais au retour dans l'appli (Elisa, 27 déc. : « quand on
+// revient sur l'application ça clignote ») : un soir de mises en ligne, chaque retour rechargeait la page.
 
 const fichier = (s: string) => s.match(/index-[A-Za-z0-9_-]+\.js/)?.[0] ?? null
 
@@ -36,22 +37,18 @@ export function surveillerMiseAJour() {
       // pas de page blanche : l'écran d'attente (le même que celui d'index.html) recouvre l'appli en fondu,
       // puis la nouvelle version démarre dessus
       const voile = document.createElement('div')
-      voile.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#f8f7fc;opacity:0;transition:opacity .18s ease-out'
+      const nuit = 'nuit' in document.documentElement.dataset
+      voile.style.cssText = `position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:${nuit ? 'linear-gradient(#2a1a6b,#38258a)' : '#f8f7fc'};opacity:0;transition:opacity .18s ease-out`
       voile.innerHTML = '<img src="./panda.webp" alt="" width="120" height="120" style="border-radius:28px;box-shadow:0 24px 50px -18px rgba(102,70,204,.55)">'
       document.body.appendChild(voile)
       requestAnimationFrame(() => (voile.style.opacity = '1'))
       window.setTimeout(() => location.replace(neuf.toString()), 220)
     } catch {
-      /* hors ligne : on réessaiera au prochain retour */
+      /* hors ligne : on réessaiera au prochain lancement */
     } finally {
       enCours = false
     }
   }
+  // au lancement seulement : ni au retour dans l'appli, ni en cours d'utilisation (ça clignotait, Elisa 27 déc.)
   window.setTimeout(verifier, 1200)
-  // une page restée ouverte longtemps (l'ordinateur) : on regarde aussi toutes les 5 minutes
-  window.setInterval(() => void verifier(), 5 * 60000)
-  document.addEventListener('visibilitychange', () => void verifier())
-  window.addEventListener('pageshow', (e) => {
-    if ((e as PageTransitionEvent).persisted) void verifier()
-  })
 }

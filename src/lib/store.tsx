@@ -310,8 +310,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => void reload().catch(() => undefined), 250)
     })
+    // Au retour, on ne relit la maison que si on est parti au moins 30 secondes : un aller-retour éclair
+    // redessinait tout l'écran pour rien (Elisa, 27 déc. : « ça clignote »). Le temps réel couvre le reste.
+    let cachee = 0
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void reload().catch(() => undefined)
+      if (document.visibilityState === 'hidden') {
+        cachee = Date.now()
+        return
+      }
+      if (cachee && Date.now() - cachee >= 30000) void reload().catch(() => undefined)
+      cachee = 0
     }
     document.addEventListener('visibilitychange', onVisible)
     // le réseau revient : on rattrape ce qui a bougé pendant ce temps

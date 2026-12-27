@@ -33,7 +33,6 @@ const ANNONCE = `${ORIGINE}maj/version.json`
 const PAUSE_MS = 30 * 60 * 1000 // entre deux lectures de l'annonce
 const REPRISE_MS = 5 * 60 * 1000 // après une lecture ratée
 const ATTENTE_MS = 6000 // après le démarrage, avant la première lecture
-const RETOUR_MS = 10 * 60 * 1000 // revenu dans l'appli après ce temps : la version téléchargée s'installe
 const ESSAIS_MAX = 2
 const REFUS_MS = 7 * 24 * 3600 * 1000
 const DELAI_MS = 12000
@@ -158,24 +157,12 @@ export function appliPrete() {
     if (essais && essais[VERSION_WEB] != null) ecrire(K.essais, null)
     window.setTimeout(() => void verifier(true), ATTENTE_MS)
   })()
-  // Elisa, 14 déc. : « j'ai toujours l'ancienne version ». On ferme rarement l'appli pour de bon : une version déjà
-  // téléchargée s'installe aussi quand on revient dans l'appli après 10 minutes ailleurs (comme si iOS l'avait
-  // relancée, ce qu'il fait souvent de lui-même) ; jamais pendant qu'on s'en sert.
-  let cachee = 0
+  // Au retour dans l'appli, on regarde seulement s'il y a plus récent à télécharger : l'installation attend le
+  // vrai lancement. Installer au retour faisait clignoter l'écran (Elisa, 27 déc. : « quand on revient sur
+  // l'application ça clignote »), surtout un soir de mises en ligne. Le bouton « Mettre Nidoo à jour » reste là
+  // pour installer tout de suite à la main.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      cachee = Date.now()
-      return
-    }
-    const longtemps = cachee > 0 && Date.now() - cachee >= RETOUR_MS
-    cachee = 0
-    const prete = lire<{ id: string; version: number }>(K.prete)
-    if (longtemps && prete?.id && prete.version > VERSION_WEB && !ecartee(prete.version)) {
-      noter('installation au retour', `${VERSION_WEB} → ${prete.version}`)
-      void installerAuLancement()
-      return
-    }
-    void verifier()
+    if (document.visibilityState === 'visible') void verifier()
   })
 }
 
