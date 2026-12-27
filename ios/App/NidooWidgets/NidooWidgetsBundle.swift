@@ -39,6 +39,9 @@ struct Organisation: WidgetBundle {
         DatesWidget()
         AFaireWidget()
         BudgetWidget()
+        BudgetMoisWidget()
+        BudgetMochiWidget()
+        BudgetNoterWidget()
         SondageWidget()
         RepasWidget()
     }

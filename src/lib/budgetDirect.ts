@@ -8,5 +8,6 @@ let attente: ReturnType<typeof setTimeout> | undefined
 export function direBudget(delai = 1200) {
   if (!pont || !pontSait('budget')) return
   clearTimeout(attente)
-  attente = setTimeout(() => void pont!.budget().catch(() => undefined), delai)
+  // (une coque qui a aussi les widgets du mois : elle relit tout en une fois)
+  attente = setTimeout(() => void (pontSait('budgetMois') ? pont!.budgetMois() : pont!.budget()).catch(() => undefined), delai)
 }

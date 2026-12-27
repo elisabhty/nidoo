@@ -140,7 +140,7 @@ struct MotsBudget {
     func prix(_ c: Int, rond: Bool = true) -> String { BudgetRegles.prix(c, rond: rond, devise: devise, langue: Langue.code) }
 
     /// À côté d'une image : « 116 350 F » (« F CFA » n'y tient pas), comme sur la page.
-    func court(_ c: Int) -> String { prix(c).replacingOccurrences(of: "F\u{00A0}CFA", with: "F").replacingOccurrences(of: "F CFA", with: "F") }
+    func court(_ c: Int, rond: Bool = true) -> String { prix(c, rond: rond).replacingOccurrences(of: "F\u{00A0}CFA", with: "F").replacingOccurrences(of: "F CFA", with: "F") }
 
     enum Place { case court, petit, long }
 
