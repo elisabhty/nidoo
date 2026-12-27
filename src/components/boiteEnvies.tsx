@@ -900,7 +900,7 @@ type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean
  * d'un toucher. Une vidéo « top 3 » : les adresses repérées, cochées, ajoutées d'un coup. Déjà dans la liste (ajouté
  * par un proche) : pas de doublon, « Moi aussi » à la place.
  */
-export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string) => void }) {
+export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, genreSur = false, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; /** on vient de choisir la catégorie soi-même : la lecture du lien ne la change pas */ genreSur?: boolean; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
@@ -977,9 +977,9 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   /** Ce qui a été lu (un lien, une photo, un PDF, un texte) remplit le formulaire ; une photo devient celle de l'envie. */
   const appliquer = (r: EnvieLue, n: number, photo: string | null) => {
     if (n !== tour.current || !vivant.current) return
-    const g = r.genre === 'rien' ? null : r.genre
+    const g = genreSur && genreInitial ? genreInitial : r.genre === 'rien' ? null : r.genre
     // une recette : ce n'est ni un resto ni une sortie, la fiche reste vide et on propose les recettes
-    if (r.recette) return setLecture({ e: 'lu', inconnu: true, vide: true, recette: true })
+    if (r.recette && !genreSur) return setLecture({ e: 'lu', inconnu: true, vide: true, recette: true })
     // le titre d'une page d'accueil (une vidéo TikTok retirée mène à « TikTok - Make Your Day ») ne dit rien
     const t = /^(tiktok|instagram|youtube|facebook)\b/i.test(r.titre) ? '' : r.titre
     setUnivers((u) => g ?? u)

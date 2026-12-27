@@ -1416,6 +1416,10 @@ export function createLocalBackend(): Backend {
       const boutique = /ikea|amazon|fnac|lego|decathlon|darty|boulanger|cultura|zara|etsy|shop|boutique|produit|product/i.test(url)
       if (pour === 'wishlist' || boutique)
         return { pour: 'wishlist', titre: 'Veilleuse lapin en bois', site, lien: u.href, image: './art/picto-cadeau.webp', articles: [], cadeaux: [{ nom: 'Veilleuse lapin en bois', prix: '34,90 €' }], via: 'ia' }
+      // un resto, une sortie, un concert : la suite se passe dans leur formulaire ; une page muette ou inconnue : on choisit
+      if (/prive|bloque/i.test(url)) throw new Error('page')
+      const vers = /concert|billet|festival/i.test(url) ? 'evenement' as const : /resto|restaurant|brunch|cafe|pizza/i.test(url) ? 'resto' as const : /expo|musee|parc|zoo|sortie/i.test(url) ? 'lieu' as const : undefined
+      if (vers || /inconnu/i.test(url)) return { pour: 'rien', titre: vers ? '' : 'Un dimanche à la campagne', site, lien: u.href, image: null, articles: [], cadeaux: [], via: 'page', vers }
       return {
         pour: 'courses',
         titre: 'Pâtes crémeuses au citron',

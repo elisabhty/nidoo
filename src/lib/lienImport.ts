@@ -37,7 +37,11 @@ export type LectureLien = {
   via: 'ia' | 'page'
   /** la vidéo ne donnait que le nom du plat : ce sont ses ingrédients habituels, à vérifier */
   devine?: boolean
+  /** ni des ingrédients ni un produit, mais on sait où ça se range : un resto, une sortie, un événement daté, une recette sans liste */
+  vers?: VersLien
 }
+/** Où un lien partagé peut se ranger, en plus des courses. */
+export type VersLien = 'recette' | 'resto' | 'lieu' | 'cadeau' | 'evenement'
 /** Pourquoi la lecture n'a rien donné. */
 export type SouciLien = 'lien' | 'page' | 'rien' | 'limite' | 'reseau' | 'connexion'
 
@@ -159,8 +163,8 @@ export function articlesPourCourses(l: Pick<LectureLien, 'articles'>): Article[]
 /** Ce qu'on dit quand ça n'a pas marché. */
 export const MOTS_SOUCI: Record<SouciLien, string> = {
   lien: 'Ce lien ne semble pas valide.',
-  page: 'Impossible de lire cette page. Essaie un autre lien ou ajoute les articles manuellement.',
-  rien: 'Aucun ingrédient ni produit détecté sur cette page.',
+  page: 'Cette page ne se laisse pas lire, mais Nidoo garde le lien.',
+  rien: 'Nidoo garde le lien.',
   limite: 'Limite d’import atteinte. Réessaie plus tard.',
   reseau: 'Vérifie ta connexion et réessaie.',
   connexion: 'Vérifie ta connexion et réessaie.',

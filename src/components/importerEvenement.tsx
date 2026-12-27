@@ -104,10 +104,10 @@ function Lecture({ p, etape }: { p: Piece; etape: Extract<Etape, { e: 'lit' | 't
   )
 }
 
-export function ImporterEvenementSheet({ onClose, onLu }: { onClose: () => void; onLu: (modele: FamEvent, billet: BilletALier | null, aVerifier: AVerifier) => void }) {
+export function ImporterEvenementSheet({ lien: lienDepart, onClose, onLu }: { /** un lien partagé depuis une autre appli : on le lit tout de suite */ lien?: string; onClose: () => void; onLu: (modele: FamEvent, billet: BilletALier | null, aVerifier: AVerifier) => void }) {
   const { state, api } = useHome()
-  const [etape, setEtape] = useState<Etape>({ e: 'choix' })
-  const [piece, setPiece] = useState<Piece>({ source: 'photo' })
+  const [etape, setEtape] = useState<Etape>(lienDepart ? { e: 'lit' } : { e: 'choix' })
+  const [piece, setPiece] = useState<Piece>({ source: lienDepart ? 'lien' : 'photo' })
   const [texte, setTexte] = useState('')
   // rien dans le presse-papiers : le bouton le dit lui-même, un instant
   const [rien, setRien] = useState(false)
@@ -227,6 +227,11 @@ export function ImporterEvenementSheet({ onClose, onLu }: { onClose: () => void;
     encore.current = () => qr(t)
     void lireDocument(commencer(p), { texte: t }, 'qr')
   }
+  useEffect(() => {
+    if (!lienDepart) return
+    const t = window.setTimeout(() => void lireLien(lienDepart), 0)
+    return () => window.clearTimeout(t)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const coller = async () => {
     tap()
     try {
@@ -284,7 +289,7 @@ export function ImporterEvenementSheet({ onClose, onLu }: { onClose: () => void;
             {Etape_({ ici: e === 'rate', className: 'flex flex-col gap-2.5 pt-3', children: (
               <>
                 {!(etape.e === 'rate' && etape.limite) && <button type="button" onClick={() => (etape.e === 'rate' && etape.refaire ? (tap(), encore.current()) : choisir(suite.reprise))} className="presse min-h-[52px] rounded-full bg-teinte-doux px-4 text-corps font-bold text-teinte-fonce">{etape.e === 'rate' && etape.refaire ? 'Réessayer' : suite.bouton}</button>}
-                <button type="button" onClick={() => (tap(), donner(partiel.current ?? {}))} className="presse min-h-[52px] rounded-full bg-carte px-4 text-corps font-semibold text-encre ring-1 ring-trait">Le créer à la main</button>
+                <button type="button" onClick={() => (tap(), donner(partiel.current ?? (lienDepart ? { lien: lienDepart } : {})))} className="presse min-h-[52px] rounded-full bg-carte px-4 text-corps font-semibold text-encre ring-1 ring-trait">Le créer à la main</button>
                 {billet.current ? <p className="text-center text-note text-brume">Ton fichier restera joint.</p> : <button type="button" onClick={revenir} className="presse min-h-11 text-sous font-semibold text-teinte-fonce">Revenir au début</button>}
               </>
             ) })}

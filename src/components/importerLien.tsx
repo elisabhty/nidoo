@@ -1,6 +1,8 @@
 // « Depuis un lien » (Elisa, 9 déc.) : on colle une recette, une vidéo TikTok, Instagram ou YouTube, ou une fiche
 // produit. La page est lue (fonction lire-lien), et la feuille propose ce qu'on peut en faire : les ingrédients,
 // pré-cochés, pour la liste de courses ; ou le cadeau, pour la wishlist. Un toucher pour tout ajouter.
+// Un resto, une sortie, un concert : la lecture continue dans leur formulaire (rangerLien.tsx) ; et quand rien n'est
+// reconnu, on choisit où ça va, au lieu d'un cul-de-sac (27 déc.).
 // Zéro bandeau : ce qui ne marche pas se dit dans la feuille, l'ajout se voit sur le bouton, puis dans la liste.
 import { Check, ExternalLink, Gift, Link2, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -8,13 +10,13 @@ import { type Article } from '../lib/courses'
 import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
 import { select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
-import { MOTS_SOUCI, articlesPourCourses, lienDans, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien } from '../lib/lienImport'
+import { MOTS_SOUCI, articlesPourCourses, lienDans, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien, type VersLien } from '../lib/lienImport'
 import { useHome } from '../lib/store'
 import { blobToDataUrl, compressImage } from '../lib/util'
 import { IconeArticle } from './iconeArticle'
 import { Btn, Sheet } from './ui'
 
-type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'lu'; l: LectureLien } | { k: 'souci'; s: SouciLien }
+type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'lu'; l: LectureLien } | { k: 'souci'; s: SouciLien } | { k: 'quoi'; s?: 'page' | 'rien' | 'limite'; l: LectureLien | null }
 
 /** La vignette d'un lien en photo de cadeau (une image JPEG compressée, comme celles qu'on choisit soi-même). */
 export async function photoDuLien(image: string | null): Promise<string | null> {
@@ -38,13 +40,21 @@ export async function photoDuLien(image: string | null): Promise<string | null> 
 }
 
 /** La lecture d'un lien en cours, avec ce qu'elle dit pendant qu'on attend. */
-const ATTENTE = ['Je lis la page…', 'Je cherche les ingrédients…', 'Presque fini…']
+const ATTENTE = ['Je lis la page…', 'Je regarde ce que c’est…', 'Presque fini…']
+const OU: { vers: VersLien; mot: string; image: string }[] = [
+  { vers: 'recette', mot: 'Une recette', image: 'courses' },
+  { vers: 'resto', mot: 'Un resto', image: 'repas' },
+  { vers: 'lieu', mot: 'Une sortie', image: 'sortie' },
+  { vers: 'cadeau', mot: 'Un cadeau', image: 'cadeau' },
+  { vers: 'evenement', mot: 'Une date', image: 'agenda' },
+]
 
 export function ImporterLienSheet({
   lienDeDepart,
   pour,
   dejaDansLaListe,
   onCourses,
+  onVers,
   onClose,
 }: {
   lienDeDepart?: string
@@ -52,6 +62,8 @@ export function ImporterLienSheet({
   dejaDansLaListe: (nom: string) => boolean
   /** les articles cochés, à ajouter à la liste (la feuille se referme) */
   onCourses: (articles: Article[]) => void
+  /** le lien va ailleurs : dans les recettes, les restos, les sorties, la wishlist ou l'agenda */
+  onVers: (vers: VersLien, lien: string, choisi?: boolean) => void
   onClose: () => void
 }) {
   const { api, state } = useHome()
@@ -88,10 +100,9 @@ export function ImporterLienSheet({
       if (!vivant.current || n !== demande.current) return
       const articles = articlesPourCourses(l)
       if (l.pour === 'rien' || (l.pour === 'courses' && !articles.length) || (l.pour === 'wishlist' && !l.cadeaux.length)) {
-        warn()
-        setEtape({ k: 'souci', s: 'rien' })
-        setSecousse((x) => x + 1)
-        return
+        select()
+        if (l.vers) return onVers(l.vers, u)
+        return setEtape({ k: 'quoi', s: 'rien', l })
       }
       select()
       // tout est coché, sauf ce qui est déjà dans la liste
@@ -100,7 +111,9 @@ export function ImporterLienSheet({
     } catch (e) {
       if (!vivant.current || n !== demande.current) return
       warn()
-      setEtape({ k: 'souci', s: souciDe(e) })
+      const s = souciDe(e)
+      if (s === 'page' || s === 'rien' || s === 'limite') return setEtape({ k: 'quoi', s, l: null })
+      setEtape({ k: 'souci', s })
       setSecousse((x) => x + 1)
     }
   }
@@ -180,13 +193,36 @@ export function ImporterLienSheet({
     window.setTimeout(() => vivant.current && onClose(), 1050)
   }
 
+  // d'où ça vient : la vignette, le nom, le site
+  const source = (l: LectureLien | null) => {
+    const adresse = l?.lien || lien || '', site = nomDuSite(l?.site || (adresse ? new URL(adresse).hostname : ''))
+    return (
+      <div className="flex items-center gap-3 rounded-groupe bg-carte p-3 shadow-carte">
+        {l?.image && imageEnErreur !== l.image ? (
+          <img src={l.image} alt="" onError={() => setImageEnErreur(l.image)} className={`h-16 w-16 shrink-0 rounded-[14px] bg-doux ${l.pour !== 'wishlist' ? 'object-cover' : 'object-contain p-1'}`} />
+        ) : (
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[14px] bg-doux text-brume" aria-hidden="true">
+            {l?.pour === 'wishlist' ? <Gift size={26} strokeWidth={1.7} /> : <Link2 size={24} />}
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          {l?.titre && l.titre !== site && <span className="line-clamp-2 block text-sous font-extrabold leading-snug">{l.titre}</span>}
+          <a href={adresse} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-8 items-center gap-1 text-teinte-fonce ${l?.titre && l.titre !== site ? 'mt-0.5 text-note font-semibold' : 'text-corps font-bold'}`}>
+            {site} <ExternalLink size={13} aria-hidden="true" />
+          </a>
+        </span>
+      </div>
+    )
+  }
+
   const bouton =
-    etape.k === 'lecture' ? (
+    etape.k === 'quoi' ? undefined : etape.k === 'lecture' ? (
       <Btn disabled>
         <span className="h-4 w-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" aria-hidden="true" />
         Lecture du lien…
       </Btn>
     ) : lu ? (
+      <>
       <Btn disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
         {envoi === 'fait' || envoi === 'ferme' ? (
           <>
@@ -202,6 +238,8 @@ export function ImporterLienSheet({
           'Ajouter à ma wishlist'
         )}
       </Btn>
+        {courses && <button type="button" onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))} className="presse -mb-2 mt-1 min-h-11 w-full text-sous font-bold text-teinte-fonce">Garder la recette</button>}
+      </>
     ) : (
       <Btn disabled={!lien} onClick={() => void lire()}>
         Lire le lien
@@ -256,7 +294,7 @@ export function ImporterLienSheet({
         {etape.k === 'saisie' && (
           <div className="anim-fondu mt-4 px-1">
             <p className="text-sous text-brume">
-              {pour === 'courses' ? <>Une recette : ses ingrédients vont dans les courses.<br />Un produit : il va dans ta wishlist.</> : <>Un produit : son nom, son prix et sa photo.<br />Une recette : ses ingrédients pour les courses.</>}
+              {pour === 'courses' ? <>Une recette : ses ingrédients vont dans les courses.<br />Un resto, une sortie, un cadeau : Nidoo sait où le ranger.</> : <>Un produit : son nom, son prix et sa photo.<br />Une recette : ses ingrédients pour les courses.</>}
             </p>
           </div>
         )}
@@ -288,24 +326,26 @@ export function ImporterLienSheet({
           </div>
         )}
 
+        {etape.k === 'quoi' && (
+          <div className="anim-entre mt-4">
+            {source(etape.l)}
+            <h3 className="mt-6 text-center font-rond text-titre3">Tu veux en faire quoi ?</h3>
+            {etape.s && <p role="status" className="mt-1 text-balance text-center text-sous text-brume">{MOTS_SOUCI[etape.s]}</p>}
+            <div className="mt-4 grid grid-cols-6 gap-2.5 pb-4">
+              {OU.map((o, i) => (
+                <button key={o.vers} type="button" onClick={() => (tap(), onVers(o.vers, etape.l?.lien || lien || '', true))}
+                  className={`presse flex min-w-0 flex-col items-center gap-1.5 rounded-groupe bg-carte px-1 pb-3 pt-3.5 shadow-carte ${i < 2 ? 'col-span-3' : 'col-span-2'}`}>
+                  <img src={`./art/picto-${o.image}.webp`} alt="" draggable={false} className="h-14 w-14 object-contain" />
+                  <span className="max-w-full text-sous font-bold text-encre">{o.mot}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {lu && (
           <div className="anim-entre mt-4">
-            {/* d'où ça vient : la vignette, le nom, le site */}
-            <div className="flex items-center gap-3 rounded-groupe bg-carte p-3 shadow-carte">
-              {lu.image && imageEnErreur !== lu.image ? (
-                <img src={lu.image} alt="" onError={() => setImageEnErreur(lu.image)} className={`h-16 w-16 shrink-0 rounded-[14px] bg-doux ${courses ? 'object-cover' : 'object-contain p-1'}`} />
-              ) : (
-                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[14px] bg-doux text-brume" aria-hidden="true">
-                  {courses ? <Link2 size={24} /> : <Gift size={26} strokeWidth={1.7} />}
-                </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 block text-sous font-extrabold leading-snug">{lu.titre || nomDuSite(lu.site)}</span>
-                <a href={lu.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">
-                  {nomDuSite(lu.site)} <ExternalLink size={13} aria-hidden="true" />
-                </a>
-              </span>
-            </div>
+            {source(lu)}
 
             {lu.devine && (
               <p className="mt-3 rounded-[16px] bg-creme px-3.5 py-2.5 text-note text-[#7A5A1E]">
@@ -376,6 +416,7 @@ export function ImporterLienSheet({
                 </div>
               </div>
             )}
+            <button type="button" onClick={() => (tap(), setEtape({ k: 'quoi', l: { ...lu, pour: 'rien' } }))} className="presse mx-auto mt-4 block min-h-11 px-4 text-note font-semibold text-brume">C’est autre chose</button>
           </div>
         )}
       </div>

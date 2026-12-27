@@ -42,7 +42,7 @@ export function PartagerVersNidooSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Partager vers Nidoo" onClose={onClose}>
       <div className="pb-5">
-        <p className="mb-4 text-sous text-brume text-pretty">Une recette, une vidéo ou une idée cadeau vue ailleurs arrive ici, sans copier le lien.</p>
+        <p className="mb-4 text-sous text-brume text-pretty">Une recette, un resto, une sortie ou un cadeau vus ailleurs arrivent ici, sans copier le lien.</p>
         {iphone && dansLeMenu === false ? (
           <div className="groupe px-4 py-3.5 shadow-carte">
             <p className="text-corps font-semibold text-encre">Mets d’abord Nidoo à jour</p>
@@ -62,7 +62,7 @@ export function PartagerVersNidooSheet({ onClose }: { onClose: () => void }) {
             <ol className="groupe shadow-carte">
               <Pas icone={<Share size={18} strokeWidth={2.3} />} titre="Touche Partager">Dans TikTok, Instagram, Safari ou une autre appli.</Pas>
               <Pas icone={<Ellipsis size={19} strokeWidth={2.6} />} titre="Choisis NIDOO">Il n’est pas dans la rangée ? Touche les trois points tout au bout : tu peux l’ajouter pour la prochaine fois.</Pas>
-              <Pas icone={<Check size={18} strokeWidth={2.8} />} titre="Garde ce qui te plaît" dernier>Nidoo lit la page et te propose les ingrédients pour les courses, ou le cadeau pour ta wishlist.</Pas>
+              <Pas icone={<Check size={18} strokeWidth={2.8} />} titre="Garde ce qui te plaît" dernier>Nidoo lit la page et la range au bon endroit : courses, recettes, restos, sorties, wishlist ou agenda.</Pas>
             </ol>
           </>
         ) : (

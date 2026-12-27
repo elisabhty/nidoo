@@ -1,0 +1,71 @@
+// Un lien partagé depuis TikTok, Instagram… (Elisa, 27 déc.) : ni des ingrédients ni un produit ? Il va quand même au bon
+// endroit. Les légendes sont inventées, sur le modèle de vraies vidéos.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { loadTs } from './loadTs.mjs'
+const { lectureDe, envieDe } = await loadTs('src/lib/lecture/lien.ts')
+const T = (x) => ({ site: 'tiktok.com', lien: 'https://www.tiktok.com/@a/video/1', titre: '', auteur: '', image: null, legende: '', paroles: '', lieu: null, page: '', adresse: '', recette: null, produit: null, endroit: null, evenement: null, ...x })
+const auj = new Date(2026, 11, 27, 10)
+
+test('une vidéo de resto va dans les restos, avec son vrai nom', () => {
+  for (const [legende, titre, adresse] of [
+    ['Voici une adresse emblématique à Paris : Le Café des Lilas ! 📍 12 rue des Lilas, Paris 15 #resto', 'Le Café des Lilas', '12 rue des Lilas, Paris 15'],
+    ['On a testé ce resto mythique 👉 Le Train d’Argent 📍 Gare de Lyon - Paris 12 #restaurantparis', 'Le Train d’Argent', 'Gare de Lyon - Paris 12'],
+    ['Raclette à volonté ! 😋 Les amis de la raclette 📍209 boulevard Raspail, Paris 14 #resto #raclette', 'Les amis de la raclette', '209 boulevard Raspail, Paris 14'],
+  ]) {
+    const t = T({ legende }), l = lectureDe(t, 'courses'), e = envieDe(t)
+    assert.equal(l.pour, 'rien'); assert.equal(l.vers, 'resto', legende)
+    assert.equal(e.titre.replace(/’/g, "'"), titre.replace(/’/g, "'")); assert.equal(e.adresse, adresse)
+  }
+})
+
+test('le nom du compte cité, celui du lieu TikTok : jamais « Ça » ni « Paris 4 »', () => {
+  const a = envieDe(T({ legende: 'SI T’AIMES LA VIANDE, fonce ! @Braise & Beurre c’est validé 📍 24 rue des Forges, Asnières #resto #viande' }))
+  assert.equal(a.titre, 'Braise & Beurre')
+  const b = envieDe(T({ legende: 'Le meilleur resto coréen 🇰🇷 📍 Paris 4 (5 rue des Fleurs) #restaurantparis', lieu: { nom: 'Mitikosu', adresse: '5 rue des Fleurs, 75004 Paris' } }))
+  assert.equal(b.titre, 'Mitikosu'); assert.match(b.adresse, /5 rue des Fleurs, Paris 4/)
+})
+
+test('un concert daté va dans l’agenda, une date passée non', () => {
+  const evt = (debut) => T({ site: 'billets.fr', lien: 'https://billets.fr/concert/1', titre: 'Les Lucioles en concert', evenement: { nom: 'Les Lucioles', debut, fin: '', lieu: 'Zénith, Paris', genre: 'MusicEvent' } })
+  assert.equal(lectureDe(evt('2099-03-13T20:00:00'), 'courses').vers, 'evenement')
+  assert.notEqual(lectureDe(evt('2020-03-13T20:00:00'), 'courses').vers, 'evenement')
+})
+
+test('un musée va dans les sorties, une recette sans quantités dans les recettes', () => {
+  assert.equal(lectureDe(T({ legende: 'Un musée magnifique à visiter en famille 📍 Musée des Automates, 3 rue du Lac, Lyon #musee #sortieenfamille' }), 'courses').vers, 'lieu')
+  assert.equal(lectureDe(T({ legende: 'La recette express du soir, trop bon ! #recette #recettefacile' }), 'courses').vers, 'recette')
+})
+
+test('Google Maps : un resto ou une sortie, plus jamais « rien »', () => {
+  const carte = (genre) => ({ carte: { genre, titre: 'Chez Rosa', adresse: 'Lyon', prix: '', image: null, lien: 'https://maps.app.goo.gl/x', site: 'maps.app.goo.gl' } })
+  assert.equal(lectureDe(carte('resto'), 'courses').vers, 'resto')
+  assert.equal(lectureDe(carte('lieu'), 'courses').vers, 'lieu')
+})
+
+test('un clip, une danse : on ne devine pas, la feuille demande', () => {
+  for (const x of [
+    { site: 'youtube.com', titre: 'Lina Sol - Toujours (Clip officiel)', legende: 'Le nouvel album est sorti !\n\nAvec les titres « Maison de Lego », « Café du port »\nAbonne-toi : https://a.b/c\nSuis Lina : https://instagram.com/lina\nRestaurant, bar, menu' },
+    { legende: 'Épisode 2 #fyp #pourtoi #danse' },
+  ]) {
+    const l = lectureDe(T(x), 'courses')
+    assert.equal(l.pour, 'rien', x.titre); assert.equal(l.vers, undefined, x.titre ?? x.legende)
+    assert.ok(l.titre && !l.titre.includes('#'), l.titre)
+  }
+})
+
+test('un article de cuisine qui se dit « produit » pour ses étoiles n’est pas un cadeau ; une vraie fiche, si', () => {
+  const a = T({ site: 'blog.fr', lien: 'https://blog.fr/blog/recette-tarte', titre: 'Comment préparer une tarte ?', legende: 'Toutes les façons de cuisiner une tarte.', produit: { nom: 'Comment préparer une tarte ?', prix: '' } })
+  assert.equal(lectureDe(a, 'courses').vers, 'recette')
+  const b = T({ site: 'boutique.fr', lien: 'https://boutique.fr/p/12', titre: 'Veilleuse lapin', produit: { nom: 'Veilleuse lapin', prix: '' } })
+  assert.equal(lectureDe(b, 'courses').pour, 'wishlist')
+})
+
+test('aucun cul-de-sac : chaque réponse de la lecture mène quelque part', () => {
+  const f = readFileSync(new URL('../src/components/importerLien.tsx', import.meta.url), 'utf8')
+  assert.match(f, /if \(l\.vers\) return onVers/); assert.match(f, /setEtape\(\{ k: 'quoi', s: 'rien', l \}\)/)
+  for (const v of ['recette', 'resto', 'lieu', 'cadeau', 'evenement']) assert.match(f, new RegExp(`vers: '${v}'`))
+  const r = readFileSync(new URL('../src/components/rangerLien.tsx', import.meta.url), 'utf8')
+  assert.match(r, /genreSur=\{va\.choisi\}/)
+})

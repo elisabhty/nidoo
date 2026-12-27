@@ -161,7 +161,7 @@ export function createSupabaseBackend(): Backend {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'nidoo.auth' },
   })
   /** Ce qu'un lien dit de lui-même (fonction lire-lien, mode « texte », sans IA). Erreurs : « lien », « page », « limite », « connexion », « reseau ». */
-  const lireTexte = async (url: string): Promise<LienLu> => {
+  const demanderTexte = async (url: string): Promise<LienLu> => {
     const { data, error } = await sb.functions.invoke('lire-lien', { body: { url, mode: 'texte' } })
     if (error) {
       const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
@@ -169,6 +169,16 @@ export function createSupabaseBackend(): Backend {
     }
     const l = data as LienLu | { erreur: string } | null
     if (!l || 'erreur' in l) throw new Error(l?.erreur ?? 'reseau')
+    return l
+  }
+  // un lien partagé se lit une fois : le formulaire où il se range reprend ce qui vient d'être lu, sans rouvrir la page
+  const lus = new Map<string, { quand: number; l: LienLu }>()
+  const lireTexte = async (url: string): Promise<LienLu> => {
+    const vu = lus.get(url)
+    if (vu && Date.now() - vu.quand < 180_000) return vu.l
+    const l = await demanderTexte(url)
+    if (lus.size > 5) lus.delete(lus.keys().next().value!)
+    lus.set(url, { quand: Date.now(), l })
     return l
   }
   sbCommentaires = sb

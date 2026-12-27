@@ -28,7 +28,7 @@ import { IdeeSiri } from '../components/siri'
 import { isoJour } from '../lib/cours'
 import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
-import { ImporterLienSheet } from '../components/importerLien'
+import { RangerLien } from '../components/rangerLien'
 import { lienDans } from '../lib/lienImport'
 import { LieuSobre } from '../components/iconeEndroit'
 import { PuceLien, TexteNotes } from '../components/notesEvenement'
@@ -704,7 +704,7 @@ function useAccesTaches(api: Backend, items: ListItem[]): boolean {
   return ok || vu
 }
 
-function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEvenement, onModifierEvenement }: { kind: ListKind; actif: boolean; /** l'onglet « Repas » : ce volet (celui des Courses) montre les repas de la semaine à la place de la liste */ repas?: boolean; /** les courses de la semaine sont parties dans la liste : on va la voir */ onVoirCourses?: () => void; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void }) {
+function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEvenement, onModifierEvenement, onEvenementLu }: { kind: ListKind; actif: boolean; /** l'onglet « Repas » : ce volet (celui des Courses) montre les repas de la semaine à la place de la liste */ repas?: boolean; /** les courses de la semaine sont parties dans la liste : on va la voir */ onVoirCourses?: () => void; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void; /** un lien partagé était un événement : sa fiche, déjà remplie */ onEvenementLu: (m: FamEvent, billet: BilletALier | null, aVerifier: AVerifier) => void }) {
   const { state, api, reload, toast, ecrire } = useHome()
   const { me, members, family } = state
   const [timers] = useState(creerTimersListe)
@@ -2730,7 +2730,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             />
           </div>
         )}
-        {actif && lienImport && <ImporterLienSheet key={lienImport.url ?? "saisie"} lienDeDepart={lienImport.url} pour="courses" dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onClose={fermerLienImport} />}
+        {actif && lienImport && <RangerLien key={lienImport.url ?? 'saisie'} lien={lienImport.url} dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onRecette={(r) => (fermerLienImport(), setRecette(r))} onEvenement={(m, billet, aVerifier) => (fermerLienImport(), onEvenementLu(m, billet, aVerifier))} onClose={fermerLienImport} />}
         {actif && recette && <RecetteSheet key={recette.id} recette={recette} pour={pourRecette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setPourRecette(undefined), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
@@ -3180,7 +3180,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
         {seg === 'budget' && <Budget />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
-            <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} />
+            <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />
           </div>
         ))}
       </Screen>
