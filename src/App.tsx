@@ -396,13 +396,27 @@ export default function App() {
     setPublication({ maison: state.family.id, id })
     navigate('fil', false)
   }
-  // une photo touchée dans le widget « Photos et dessins » : sa publication, dès que la maison est là
-  const [publicationDemandee, demanderPublication] = useState<string | null>(null)
+  // une photo touchée dans le widget « Photos et dessins », ou une notification : elle, et pas une autre. Le widget en sait parfois plus
+  // que l'appli, qui dormait : si elle n'y est pas encore, on relit la maison d'abord (Elisa, 27 déc. : « on tombe pas sur le bon truc »)
+  const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention'; id: string; lu?: boolean } | null>(null)
+  const relit = useRef<string | null>(null)
   useEffect(() => {
-    if (!state || !publicationDemandee) return
-    demanderPublication(null)
-    ouvrirPublication(publicationDemandee)
-  }, [state?.family.id, publicationDemandee]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!state || !aVoir) return
+    const { k, id, lu } = aVoir
+    if (!lu && !(k === 'fil' ? state.moments : state.drawings).some((x) => x.id === id)) {
+      if (relit.current === id) return
+      relit.current = id
+      // (sans réseau, on n'attend pas plus de six secondes)
+      void Promise.race([reload().catch(() => undefined), new Promise((r) => window.setTimeout(r, 6000))]).then(() => {
+        relit.current = null
+        setAVoir((x) => (x?.id === id ? { ...x, lu: true } : x))
+      })
+      return
+    }
+    setAVoir(null)
+    if (k === 'fil') ouvrirPublication(id)
+    else demanderPhoto({ k: 'voir', id })
+  }, [state, aVoir]) // eslint-disable-line react-hooks/exhaustive-deps
   // un geste reçu qui attend sa réponse : dans l'île dynamique et sur l'écran verrouillé, une fois l'appli quittée
   useEffect(() => {
     if (state) suivreGestes(state.thoughts, state.members, state.me)
@@ -494,7 +508,7 @@ export default function App() {
       demanderOrganiser({ seg: 'tache' })
       navigate('organiser')
     } else if (o.ecran === 'fil') {
-      if (o.publication && state && o.maison === state.family.id) ouvrirPublication(o.publication)
+      if (o.publication && state && o.maison === state.family.id) setAVoir({ k: 'fil', id: o.publication })
       else navigate('fil')
     } else if (o.ecran === 'jeux' && o.jeu && (!state || o.maison === state.family.id)) {
       // une invitation à jouer : la salle du jeu (planche.tsx, LiveInvites)
@@ -520,9 +534,8 @@ export default function App() {
       void reload().catch(() => undefined).finally(() => setAttention({}))
     } else if (o.ecran === 'attention' && o.attention && (!state || o.maison === state.family.id)) {
       // la photo (ou le dessin) qu'un proche m'a envoyée
-      const id = o.attention
       navigate('maison')
-      void reload().catch(() => undefined).finally(() => demanderPhoto({ k: 'voir', id }))
+      setAVoir({ k: 'attention', id: o.attention })
     } else if (o.ecran === 'bienvenue') {
       // ma demande est acceptée : sa porte s'ouvre toute seule (ArriveeMaison), rien ne passe devant
       if (state && o.maison && o.maison !== state.family.id) void open(o.maison)
@@ -621,10 +634,10 @@ export default function App() {
         } else if (photo) {
           // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
           navigate('maison')
-          demanderPhoto(photo)
+          if (photo.k === 'voir') setAVoir({ k: 'attention', id: photo.id })
+          else demanderPhoto(photo)
         } else if (publication) {
-          navigate('fil')
-          demanderPublication(publication)
+          setAVoir({ k: 'fil', id: publication })
         } else if (urgence) {
           // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
           setUrgences(urgence)

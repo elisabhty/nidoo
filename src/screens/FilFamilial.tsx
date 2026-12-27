@@ -1,7 +1,7 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
 import { MochiLa } from '../components/mochiVide'
 import { locale } from '../langues/parole'
-import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smartphone, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
+import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, Pencil, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smartphone, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -54,6 +54,7 @@ import { MarqueReserve } from '../components/accesAlbum'
 import { BordRetour } from '../components/bordRetour'
 import { insecable, Sondage, SondageCompose, Texte, Vocal, type NouvelEnvoi } from './Moments'
 import { CompteurEtoiles } from '../components/stars'
+import { DrawSheet } from '../components/planche'
 
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
 
@@ -378,6 +379,8 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
 
   const commentairesDe = commentaires ? moments.find((m) => m.id === commentaires.id && !m.reply_to) : undefined
   const publicationVisee = raccourci && moments.find((m) => m.id === raccourci.id && !m.reply_to && !m.hors_fil && members.some((membre) => membre.id === m.member_id))
+  const auteurVise = publicationVisee && publicationVisee.member_id !== me.id ? members.find((m) => m.id === publicationVisee.member_id) : undefined
+  const [repondreA, setRepondreA] = useState<string | null>(null)
   const cartePublication = (mo: Moment, depuisMaison = false) => {
     const commentaires = coms.get(mo.id) ?? []
     return (
@@ -611,10 +614,17 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             {publicationVisee ? cartePublication(publicationVisee, true) : (
               <p role="status" className="groupe p-4 text-sous text-brume">Cette publication n’est plus disponible.</p>
             )}
-            <Btn kind="gris" className="mt-4" onClick={raccourci.onFil}>Ouvrir le fil</Btn>
+            {/* lui répondre, à lui seul, comme pour une attention (Elisa, 27 déc. : « la page de réponse à la personne ») */}
+            {auteurVise && (
+              <Btn className="mt-4" onClick={() => (tap(), setRepondreA(auteurVise.id))}>
+                <Pencil size={17} strokeWidth={2.4} /> Répondre à {auteurVise.display_name}
+              </Btn>
+            )}
+            <Btn kind="gris" className={auteurVise ? 'mt-2.5' : 'mt-4'} onClick={raccourci.onFil}>Ouvrir le fil</Btn>
           </div>
         </Page>
       )}
+      {repondreA && <DrawSheet to={repondreA} onClose={() => setRepondreA(null)} />}
 
       {compose && (
         // pendant le sondage, la publication reste là, cachée, avec son texte et sa photo : fermer le sondage

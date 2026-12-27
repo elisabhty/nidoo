@@ -162,10 +162,13 @@ enum PhotoWidget {
         guard let etat, !Pile.photos(etat).isEmpty else { return [:] }
         await charger(Pile.photos(etat))
         guard let tete = Pile.tete(etat, local, date, grand: grand, nouvelles: nouvelles) else { return [:] }
+        let tirages = Set(Pile.photos(etat).filter(\.tirage).map(\.id))
         var images: [String: UIImage] = [:]
         for (j, page) in [tete.page, tete.suivante, tete.apres].enumerated() {
             guard case .photo(let id)? = page, images[id] == nil, let data = try? Data(contentsOf: fichier(id)) else { continue }
-            images[id] = reduire(data, j == 0 ? (grand ? 780 : 680) : grand ? 400 : 150)
+            let petite = reduire(data, j == 0 ? (grand ? 780 : 680) : grand ? 400 : 150)
+            // (ce qu'on m'envoie est un tirage, montré en entier : rien n'y est coupé)
+            images[id] = tirages.contains(id) ? petite : petite.map { sansCadreCoupe($0, forme: grand ? 234.0 / 184 : 1) }
         }
         return images
     }
@@ -204,6 +207,12 @@ enum PhotoWidget {
               http.value(forHTTPHeaderField: "x-photo") == id, !r.0.isEmpty
         else { return nil }
         return r.0
+    }
+
+    /// Sans les restes d'un cadre que le widget coupe (CadrePhoto.swift).
+    static func sansCadreCoupe(_ image: UIImage, forme: CGFloat) -> UIImage {
+        guard let cg = image.cgImage, let r = CadrePhoto.dedans(cg, forme: forme), let coupee = cg.cropping(to: r) else { return image }
+        return UIImage(cgImage: coupee)
     }
 
     /// Réduite sans jamais décoder l'image entière (ImageIO), dans le bon sens.

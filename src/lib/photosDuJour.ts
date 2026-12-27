@@ -10,13 +10,13 @@ export const DUREE_CARTE = 24 * 3600e3
 type Photo = Pick<Moment, 'id' | 'member_id' | 'created_at' | 'challenge' | 'reply_to' | 'deleted_at' | 'image_url' | 'widget' | 'hors_fil'>
 
 /** Les photos des dernières vingt-quatre heures, la plus récente d'abord. (Une réponse à la question du jour n'y est pas :
- *  on la découvre en répondant.) */
-export function photosDuJour<T extends Photo>(moments: readonly T[], maintenant = Date.now()): T[] {
+ *  on la découvre en répondant.) `aussi` : celle qu'on vient de toucher y est, même si sa journée est passée. */
+export function photosDuJour<T extends Photo>(moments: readonly T[], maintenant = Date.now(), aussi?: string): T[] {
   return moments
     .filter((m) => {
       if (m.reply_to || m.deleted_at || !m.image_url) return false
       const age = maintenant - new Date(m.created_at).getTime()
-      if (!(age < DUREE_CARTE)) return false
+      if (!(age < DUREE_CARTE) && m.id !== aussi) return false
       const sorte = sorteDeDefi(m.challenge)
       return sorte ? sorte === 'photo' : !!m.widget || !!sortePourTous(m.challenge)
     })

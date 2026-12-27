@@ -355,6 +355,8 @@ function oublierDemande() {
 
 export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   const p = pont
+  // dans la démo (tests), le même chemin sans widget
+  if (import.meta.env.MODE === 'demo') (window as Window & { __ouvrirWidget?: (chemin: string) => void }).__ouvrirWidget = ouvrir
   if (!p) return () => undefined
   let fini = false
   let ecoute: PluginListenerHandle | null = null
