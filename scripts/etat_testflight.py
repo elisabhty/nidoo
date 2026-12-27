@@ -4,6 +4,7 @@ traitement de chaque build, et s'il est ouvert aux testeurs. Le journal est publ
 import os
 import sys
 import urllib.error
+from collections import Counter
 
 from certificats_api import API, appel, jeton
 
@@ -26,7 +27,11 @@ def main() -> int:
             a = x["attributes"]
             etat = a.get("state") or {}
             dit = [f"{k} : " + " ; ".join(f"{m.get('code')} {m.get('description')}" for m in etat.get(k) or []) for k in ("errors", "warnings", "infos") if etat.get(k)]
-            print(f"::notice title=envoi {a.get('cfBundleVersion')}::{etat.get('state')} · {' · '.join(dit) or 'aucune remarque'}")
+            # GitHub coupe une notice à 4 096 caractères : le compte par code d'abord, puis tout, une remarque par ligne (27 déc.)
+            codes = Counter(f"{k} {m.get('code')}" for k in ("errors", "warnings", "infos") for m in etat.get(k) or [])
+            print(f"::notice title=envoi {a.get('cfBundleVersion')}::{a.get('cfBundleVersion')} {etat.get('state')} · {' · '.join(f'{c} × {n}' for c, n in sorted(codes.items())) or 'aucune remarque'}")
+            for d in dit:
+                print("   " + d.replace(" ; ", "\n   "))
     except urllib.error.HTTPError as e:
         print(f"::notice title=envois::non lisibles ({e.code})")
     _, g = appel("GET", f"{API}/apps/{app}/betaGroups?fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds", tok)
