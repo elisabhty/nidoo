@@ -31,33 +31,8 @@ jobs:
           grep -E "error:|NidooViewController.*warning|BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/signee.log" | sort -u | head -20
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/signee.log"
       - name: Filmer les ouvertures
-        run: |
-          mkdir -p "$RUNNER_TEMP/films"; APP="$RUNNER_TEMP/ds/Build/Products/Debug-iphonesimulator/App.app"; ID=com.getupworkspace.nidoo
-          cp "$APP/public/essai-demo.js" /tmp/nuit.js
-          sed "s/try{if(!localStorage/e['nidoo.ciel']='-36.8,174.8';try{if(!localStorage/" /tmp/nuit.js > /tmp/jour.js
-          echo "" > /tmp/premiere.js
-          xcrun simctl list devices available | grep iPhone | head -20
-          ouvrir() { # simulateur, nom, départs
-            U="$1"; N="$2"; shift 2
-            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
-            xcrun simctl status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 || true
-            sleep 25
-            for v in "$@"; do
-              xcrun simctl uninstall "$U" $ID || true
-              cp /tmp/$v.js "$APP/public/essai-demo.js"; xcrun simctl install "$U" "$APP"
-              for tour in 1 2; do
-                xcrun simctl io "$U" recordVideo --codec h264 -f "$RUNNER_TEMP/films/$N-$v-$tour.mov" & P=$!
-                sleep 4; xcrun simctl launch "$U" $ID; sleep 22
-                kill -INT $P; wait $P || true
-                xcrun simctl terminate "$U" $ID || true; sleep 2
-              done
-            done
-            xcrun simctl shutdown "$U"
-          }
-          ID1=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          ID2=$(xcrun simctl list devices available | grep -E "iPhone (SE|[0-9]+e)" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          ouvrir "$ID1" grand nuit jour premiere
-          [ -n "$ID2" ] && ouvrir "$ID2" petit nuit
+        timeout-minutes: 25
+        run: python3 -u ci/essai/filmer.py "$RUNNER_TEMP/ds/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/films" 2>&1 | tee "$RUNNER_TEMP/films.log"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -65,3 +40,4 @@ jobs:
           path: |
             ${{ runner.temp }}/films
             ${{ runner.temp }}/signee.log
+            ${{ runner.temp }}/films.log
