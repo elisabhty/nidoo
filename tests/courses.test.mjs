@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { existsSync, readdirSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle, iconeDe, iconeDuRayon, CATALOGUE, coinsDuRayon, chercherArticles, RAYONS, cle, decouperListe, memeAchat, trouverAchat } = await loadTs('src/lib/courses.ts')
+const { comprendre, completer, lireArticle, ecrireArticle, nombre, rayonDe, pourAllerAvec, fiche, plusUn, moinsUn, additionner, lireQte, qteLisible, qteCourte, corrigerArticle, memeArticle, iconeDe, iconeDuRayon, CATALOGUE, coinsDuRayon, chercherArticles, RAYONS, cle, decouperListe, memeAchat, trouverAchat, articlesEcrits } = await loadTs('src/lib/courses.ts')
 const { ICONES_ARTICLES, ICONES_RAYONS, COINS } = await loadTs('src/lib/coursesIcones.ts')
 
 test('comprend la quantité tapée, devant ou derrière', () => {
@@ -288,4 +288,23 @@ test('dictée du téléphone : la liste arrive sans virgules', async () => {
   assert.equal(decouperParle('du pain des tomates et du beurre').length, 3)
   assert.equal(decouperParle('lait').length, 1)
   assert.equal(decouperParle('des pommes de terre').length, 1)
+})
+
+test('une phrase dite au micro du clavier : il ne reste que l’article (Elisa, 27 déc. : « J’ai besoin d’un rasoir »)', () => {
+  const lire = (t) => articlesEcrits(t).map((x) => { const a = comprendre(x); return a.qte ? `${a.nom} · ${a.qte}` : a.nom })
+  const attendus = {
+    'J\'ai besoin d\'un rasoir': ['Rasoir'], 'On a besoin de papier toilette.': ['Papier toilette'], 'Il me faut du beurre': ['Beurre'], 'Il faut acheter des œufs': ['Œufs'], 'Il manque du sucre': ['Sucre'],
+    'Il n’y a plus de lait': ['Lait'], 'Y a plus de café': ['Café'], 'J’ai pas de rasoir': ['Rasoir'], 'On a fini le lait': ['Lait'], 'Le café est bientôt fini': ['Café'], 'On est à court de papier toilette': ['Papier toilette'],
+    'Pense à acheter du dentifrice': ['Dentifrice'], 'N’oublie pas les couches': ['Couches'], 'Il faut que j’achète du lait': ['Lait'], 'Je voudrais un kilo de tomates': ['Tomates · 1 kg'], 'J’ai besoin de 3 rasoirs': ['Rasoirs · 3'],
+    'Mets du beurre sur la liste': ['Beurre'], 'Est-ce que tu peux ajouter du lait ?': ['Lait'], 'Du lait, il n’y en a plus': ['Lait'], 'Rajoute 2 packs d’eau s’il te plaît': ['Eau · 2 packs'],
+    // plusieurs d'un coup, sans dire les virgules
+    'J’ai besoin d’un rasoir et de mousse à raser': ['Rasoir', 'Mousse à raser'], 'Il nous faut 3 kg de pommes et du jus': ['Pommes · 3 kg', 'Jus'], 'Il me faut du pain des œufs et 2 kg de pommes': ['Pain', 'Œufs', 'Pommes · 2 kg'],
+    'du lait et on n’a plus de beurre': ['Lait', 'Beurre'], 'J’ai besoin de lait de beurre et d’œufs': ['Lait', 'Beurre', 'Œufs'], 'On n’a plus de lait ni de beurre': ['Lait', 'Beurre'], 'Lait et beurre': ['Lait', 'Beurre'],
+    // un seul article, même avec « et » ; et ce qui n'est pas une demande reste entier
+    'Pizza jambon et fromage': ['Pizza jambon et fromage'], 'Yaourt fraise et framboise': ['Yaourt fraise et framboise'], 'Fromage ail et fines herbes': ['Fromage ail et fines herbes'], 'Cadeau Tom et Léa': ['Cadeau Tom et Léa'],
+    'Lait sans lactose': ['Lait sans lactose'], 'Coca zéro': ['Coca zéro'], 'Bon d’achat': ['Bon d’achat'], 'Rasoir': ['Rasoir'], 'Aller chercher Tom à l’école': ['Aller chercher Tom à l’école'],
+  }
+  for (const [dit, noms] of Object.entries(attendus)) assert.deepEqual(lire(dit), noms, dit)
+  // « plus besoin » dit le contraire : on n'en fait pas un article tout court
+  assert.notDeepEqual(lire('J’ai plus besoin de lait'), ['Lait'])
 })

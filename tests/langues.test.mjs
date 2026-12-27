@@ -146,3 +146,15 @@ test('les marques, dans chaque langue (Elisa, 27 déc.)', async () => {
     for (const [l, mots] of Object.entries(attendus)) { await parole.changerLangue(l); for (const [nom, icone] of Object.entries(mots)) { const n = comprendre(nom).nom; assert.equal(iconeDe(n), icone, `${l} ${nom}`); assert.notEqual(rayonDe(n).key, 'autres', nom) } }
   } finally { await parole.changerLangue('fr') }
 })
+
+test('une phrase dite au micro du clavier : il ne reste que le produit, dans chaque langue (Elisa, 27 déc.)', async () => {
+  const { articlesEcrits, comprendre } = await import('../src/lib/courses.ts')
+  const attendus = {
+    en: { 'I need a razor': ['Rasoirs'], 'We need milk and eggs': ['Lait', 'Œufs'], 'We’re out of coffee': ['Café'], 'Can you add butter to the shopping list': ['Beurre'], 'I need Coke Zero': ['Coke Zero'], 'Half and half': ['Crème liquide'] },
+    es: { 'Necesito leche y huevos': ['Lait', 'Œufs'], 'No queda café': ['Café'] }, pt: { 'Preciso de leite': ['Lait'], 'Acabou o café': ['Café'] },
+    it: { 'Ho bisogno di latte': ['Lait'], 'Mi serve un rasoio': ['Rasoirs'], 'lampone fresco': ['Lampone fresco'] }, de: { 'Ich brauche einen Rasierer': ['Rasoirs'], 'Wir haben keine Milch mehr': ['Lait'], 'Wir müssen Brot kaufen': ['Pain'] },
+  }
+  try {
+    for (const [l, mots] of Object.entries(attendus)) { await parole.changerLangue(l); for (const [dit, noms] of Object.entries(mots)) assert.deepEqual(articlesEcrits(dit).map((x) => comprendre(x).nom), noms, `${l} ${dit}`) }
+  } finally { await parole.changerLangue('fr') }
+})

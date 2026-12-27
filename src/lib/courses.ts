@@ -12,6 +12,7 @@
 import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonnees'
 import { COINS, ICONES_ARTICLES, ICONES_RAYONS } from './coursesIcones'
 import { MARQUES } from './coursesMarques'
+import { sansBesoin } from './besoin'
 import { autreMot, fautes, fautesMot, plat, plusProche, Vocabulaire } from './orthographe'
 import { VRAIS_MOTS } from './vraisMots'
 
@@ -110,7 +111,7 @@ export const CATALOGUE: readonly Fiche[] = [...FICHES.values()]
 const MARQUES_VERS = new Map<string, string>()
 const MARQUES_SEULES = new Set<string>()
 /** Les marques qui se disent avec un « et » : une liste dictée ne les coupe pas en deux. */
-const MARQUES_ET: string[] = []
+const MARQUES_ET: string[] = CATALOGUE.map((f) => f.nom).filter((n) => n.includes(' et '))
 /** Les marques comme on les écrit (« nutella »), sauf les trop courtes : pour rattraper une faute, ou finir un mot. */
 const MARQUES_ECRITES = new Map<string, string>()
 for (const ligne of MARQUES.trim().split('\n')) {
@@ -166,6 +167,7 @@ export type Lexique = {
   /** 0 : le même, 1 : commence par, 2 : contient, -1 : rien à voir */ pareil: (a: string, b: string) => number
   /** nombres et unités ramenés au français (« two bottles of milk » → « 2 bouteille de milk ») */ preparer: (saisie: string) => string
   couper: (morceau: string) => string[]
+  /** « I need a razor » → « rasoir » ; tel quel s'il n'y a pas de phrase autour */ phrase?: (t: string) => string
 }
 let lexique: Lexique | null = null
 export function parlerCourses(l: Lexique | null) {
@@ -515,9 +517,15 @@ const RE_FIN = new RegExp(`^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${MOT_UNITE})\\.?$`
 const RE_FOIS = /(?:^|\s)(?:[x×*]\s?(\d+)|(\d+)\s?[x×*]|\((\d+)\)|(\d+)\s?fois)(?=\s|$)/i
 const RE_PACK = /(\d+)\s?[x×]\s?(\d+(?:[.,]\d+)?)\s?(l|cl|g|kg)\b/i
 
+/** Un produit qu'on connaît, avec ou sans son petit mot devant (« du pain »). */
+const estProduit = (x: string) => !!fiche(x.replace(/^(?:(?:une?|le|la|les|des|du|de la|\d+)\s+|de l’|l’|d’|de )/i, ''))
+/** « J'ai besoin d'un rasoir », dit au micro du clavier : « un rasoir » (besoin.ts). */
+export const sansPhrase = (t: string): string => (connuTelQuel(cle(t)) ? t : lexique ? (lexique.phrase?.(t) ?? t) : sansBesoin(t, estProduit))
+
 /** Ce qu'on tape : « 2 lait », « 500g de farine », « œufs x6 », « une douzaine d'œufs » → le nom et la quantité. */
 export function comprendre(saisie: string): Article {
-  let t = (lexique ? lexique.preparer(saisie) : saisie).trim().replace(/\s+/g, ' ')
+  const dit = sansPhrase(saisie)
+  let t = (lexique ? lexique.preparer(dit) : dit).trim().replace(/\s+/g, ' ')
   const deja = lireArticle(t)
   if (deja.qte) return { nom: corrigerArticle(majuscule(deja.nom)), qte: deja.qte }
   // « pack 6x1,5L » : le format reste dans le nom
@@ -740,16 +748,46 @@ function fusionner(liste: { nom: string; n: number; le: number }[]): { nom: stri
 
 /** « Michel et Augustin », « Ben and Jerry's » : le mot du milieu, dans la langue où on l'a dit. */
 const RE_MARQUES_ET = new RegExp(`(^|[^a-zà-ÿ])(${MARQUES_ET.map((x) => x.split(/ (?:et|&) /).map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[’']/g, '[’\']')).join('\\s+(?:et|and|y|e|und|&)\\s+')).join('|')})(?![a-zà-ÿ])`, 'gi')
+/** « Pizza jambon et fromage », « yaourt fraise et framboise » : un seul article, avec deux goûts. */
+const A_GOUTS = /^(?:(?:une?|des|du|de la|le|la|les|\d+)\s+)?(?:pizzas?|raviolis?|tortellinis?|quiches?|sandwichs?|yaourts?|glaces?|soupes?|velout[ée]s?|chips|tartes?|confitures?|jus|salades?|sauces?|cakes?|gratins?|compotes?|smoothies?|sirops?|infusions?|lasagnes?|cr[êe]pes?|wraps?|chocolats?|muesli|barres?|gnocchis?|nems?|croquettes?|omelettes?)\s+(?:.+\s)?(\S+)$/i
+const DE_BASE = new Set(['lait', 'beurre', 'pain', 'oeuf', 'sucre', 'sel', 'eau', 'cafe', 'riz', 'pate', 'farine', 'huile'])
+const deuxGouts = (a: string, b: string) => { const m = A_GOUTS.exec(a); return !!m && connuTelQuel(cle(m[1])) && connuTelQuel(cle(b)) && !DE_BASE.has(cle(b)) }
+/** « du lait et du pain, plus un rasoir » : un morceau par « et » (« plus de beurre » n'en est pas un : il n'y en a plus). */
+function couperEt(entier: string): string[] {
+  const t = sansPhrase(entier)
+  if (connuTelQuel(cle(t))) return [t]
+  const m = t.split(/\s+(et|ni|puis|plus(?!\s+(?:de\s(?!la\s|l['’])|d['’]))|aussi)\s+/i)
+  const out = [m[0]]
+  for (let i = 1; i < m.length; i += 2) {
+    const avant = out[out.length - 1]
+    if (/^et$/i.test(m[i]) && deuxGouts(avant, m[i + 1])) out[out.length - 1] = `${avant} et ${m[i + 1]}`
+    else out.push(m[i + 1])
+  }
+  // « besoin de lait de beurre et d'œufs » : chaque « de » en est un, si tout est connu (« lait de coco » reste entier)
+  if (t === entier || !/(?:besoin|plus|pas|court|manqu\S*|envie) d/i.test(entier)) return out
+  return out.flatMap((x) => { const p = x.replace(/^(?:de\s|d['’])/i, '').split(/\s+(?:de\s+|d['’])/i); return p.length > 1 && !connuTelQuel(cle(x)) && p.every((y) => connuTelQuel(cle(y))) ? p : [x] })
+}
+/** « Du lait, y en a plus » : la fin de phrase n'est pas un article. */
+const RESTE = /^(?:(?:il|on|j['’])\s?)?(?:n['’])?(?:y\s)?en (?:a|ai|reste) (?:presque |bient[ôo]t )?plus$/i
 /** Une liste dite d'une traite (« du lait, six œufs et des pommes ») : un article par morceau. */
 export function decouperListe(texte: string): string[] {
   return texte
     .replace(RE_MARQUES_ET, (_, avant: string, m: string) => avant + m.replace(/\s+(\S+)\s+/, '\u0001$1\u0001'))
     // (une virgule entre deux chiffres reste : « 1,5 kg de pommes » ; un point suivi d'un espace sépare, comme la dictée)
-    .split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i)
+    .split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*/)
+    // la phrase autour d'abord : « j'ai besoin d'un rasoir et de mousse » en fait deux
+    .filter((x) => !RESTE.test(x.trim()))
+    .flatMap((x) => couperEt(x.trim()))
     // (« Et 1 kg de pommes » : la dictée commence parfois une phrase par « et »)
     .flatMap((x) => (lexique ? lexique.couper(x) : x))
-    .map((x) => x.trim().replace(/^(?:et|puis|plus|aussi)\s+/i, '').replace(/[.!?]+$/, '').replace(/\u0001/g, ' '))
+    .map((x) => sansPhrase(x.trim().replace(/^(?:et|puis|plus(?!\s+(?:de\s|d['’]))|aussi)\s+/i, '').replace(/[.!?]+$/, '')).replace(/\u0001/g, ' '))
     .filter((x) => x.length > 1)
+}
+/** Ce qu'on a écrit ou dicté dans le champ des courses, article par article, comme ils arriveront. Au micro du clavier, on ne dit
+ *  pas les virgules : « et » suffit, si chaque morceau est un produit qu'on connaît (« cadeau Tom et Léa » reste entier). */
+export function articlesEcrits(texte: string, dicte = false): string[] {
+  const l = decouperParle(texte)
+  return l.length < 2 || dicte || /;|,(?!\d)|\n/.test(texte) || l.every((x) => rayonDe(comprendre(x).nom).key !== 'autres') ? l : [texte.trim()]
 }
 
 /** Un article du catalogue, exactement (« pain », « crème fraîche ») : pas une ressemblance. */

@@ -484,10 +484,10 @@ function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tach
     // « J'appelle la mutuelle demain », « Je m'occupe du dîner » : pour moi
     if (!debut && (x = /^ ?(?:je |j')([a-z]+) (?=[a-z])/.exec(p)) && verbeJe(x[1])) confier(['moi'], x, `${verbeJe(x[1])} `)
     if (!debut && (x = /^ ?je m'occupe (?=(?:de|du|des) |d')/.exec(p))) confier(['moi'], x, 'S’occuper ')
-    if (!debut && (x = /^ ?(?:je dois|j'ai a|rappelle[- ]moi (?:de |d')) ?/.exec(p)) && RE_INFINITIF.test(p.slice(x[0].length))) {
+    if (!debut && (x = /^ ?(?:je dois|j'ai a|j'ai besoin (?:de |d')|je (?:vais devoir|devrais)|rappelle[- ]moi (?:de |d')) ?/.exec(p)) && RE_INFINITIF.test(p.slice(x[0].length))) {
       r.qui = [ctx.moi]
       debut = x[0].length
-    } else if (!debut && (x = /^ ?(?:il faut|faut|il faudra|il faudrait|on doit|nous devons|(?:ne )?(?:pas )?oublier (?:de |d')|n'oubli(?:e|ons|ez) pas (?:de |d')|pense[rz]? a) ?/.exec(p)) && RE_INFINITIF.test(p.slice(x[0].length))) {
+    } else if (!debut && (x = /^ ?(?:il faudrait|il faudra|il faut|faudrait|faut|on doit|on devrait|on va devoir|nous devons|on a besoin (?:de |d')|nous avons besoin (?:de |d')|besoin (?:de |d')|(?:est[- ]ce que )?(?:tu|on) (?:peux|peut|pourrais|pourrait)|(?:peux|pourrais)[- ]tu|(?:ajoute|note|cree)(?:[- ]moi)? (?:une )?(?:nouvelle )?tache ?:?(?: pour| de)?|(?:ne )?(?:pas )?oublier (?:de |d')|n'oubli(?:e|ons|ez) pas (?:de |d')|pense[rz]? a) ?/.exec(p)) && RE_INFINITIF.test(p.slice(x[0].length))) {
       debut = x[0].length
     }
     if (!r.qui.length && (x = new RegExp(`(?: par(?![a-z0-9])| ?-| ?—|,)? ?[(@]?${unNom}\\)? ?$`).exec(p)) && x.index > 0 && /^(?: par|.*[(@]| ?[-—])/.test(x[0]) && majuscule(x.index + x[0].indexOf(x[1]), x[1])) {

@@ -22,7 +22,7 @@ const MOTS: Record<Exclude<Langue, 'fr'>, Mots> = {
     unites: 'pacote=paquet saquinho=sachet pote=pot caixinha=brique garrafa=bouteille lata=boîte caixa=boîte bandeja=barquette maço=botte rede=filet tubo=tube barra=tablette galão=bidon dente=gousse fatia=tranche dúzia=douzaine duzia=douzaine rolo=rouleau cabeça=tête unidade=pièce quilo=kg kilo=kg grama=g litro=l saco=sac',
   },
   it: {
-    devant: /^(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|dell['’]|l['’]|un po['’] di)\s*/i, de: /^(?:di\s+|d['’])/i, et: /\s+(?:e|ed|più|anche)\s+/i,
+    devant: /^(?:(?:il|lo|la|i|gli|le|del|dello|della|dei|degli|delle|un po['’] di)\s+|(?:dell|l)['’]\s*)/i, de: /^(?:di\s+|d['’])/i, et: /\s+(?:e|ed|più|anche)\s+/i,
     nombres: 'un=1 uno=1 una=1 due=2 tre=3 quattro=4 cinque=5 sei=6 sette=7 otto=8 nove=9 dieci=10 undici=11 dodici=12 quindici=15 venti=20',
     unites: 'pacco=paquet pacchi=paquet pacchetto=paquet pacchetti=paquet busta=sachet buste=sachet vasetto=pot vasetti=pot barattolo=bocal barattoli=bocal cartone=brique cartoni=brique bottiglia=bouteille bottiglie=bouteille lattina=canette lattine=canette scatola=boîte scatole=boîte vaschetta=barquette vaschette=barquette mazzo=botte mazzi=botte rete=filet tubetto=tube tubetti=tube tavoletta=tablette tavolette=tablette spicchio=gousse spicchi=gousse fetta=tranche fette=tranche dozzina=douzaine rotolo=rouleau rotoli=rouleau testa=tête pezzo=pièce pezzi=pièce chilo=kg chili=kg grammi=g grammo=g etto=100g etti=100g litro=l litri=l',
   },

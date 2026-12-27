@@ -44,6 +44,10 @@ const EVENEMENTS = {
 for (const [t, attendu] of Object.entries(EVENEMENTS)) test(`événement : « ${t} »`, () => assert.deepEqual(court(lire(t)), attendu))
 
 const TACHES = {
+  'J’ai besoin de sortir les poubelles': { titre: 'Sortir les poubelles', qui: 'e' },
+  'Il faudrait nettoyer le four': { titre: 'Nettoyer le four' },
+  'Peux-tu étendre le linge': { titre: 'Étendre le linge' },
+  'Ajoute une tâche : vider le lave-vaisselle': { titre: 'Vider le lave-vaisselle' },
   'Appeler le dentiste demain': { titre: 'Appeler le dentiste', jour: '2026-12-22' },
   'Papa sort les poubelles mardi': { titre: 'Sortir les poubelles', jour: '2026-12-22', qui: 'p' },
   'Papa doit sortir les poubelles demain soir': { titre: 'Sortir les poubelles le soir', jour: '2026-12-22', qui: 'p' },
