@@ -45,6 +45,7 @@ jobs:
           cd ci/film; mkdir -p ~/film
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
+          [ -z "$TESTS" ] || command -v ffmpeg || brew install ffmpeg >/dev/null 2>&1 || true
           for t in ${TESTS:-testAccueil testVerrou testRaccourci}; do
             TEST_RUNNER_LANGUE="$LANGUE" xcodebuild test-without-building -testLanguage "$LANGUE" -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
           done

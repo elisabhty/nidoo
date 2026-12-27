@@ -17,7 +17,7 @@ RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 LANGUES = ('fr', 'en', 'es', 'pt', 'it', 'de')
 HAUT = {'p': 510, 'm': 510, 'g': 1146}  # petit, moyen, grand, en pixels
 # chaque page, de haut en bas (« pp » : deux petits côte à côte)
-PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g', 75: 'pp pp m m', 83: 'pp pp m m', 84: 'm m m m', 87: 'g g', 90: 'g g', 138: 'pp m m', 139: 'g g'}
+PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g', 75: 'pp pp m m', 83: 'pp pp m m', 84: 'm m m m', 87: 'g g', 90: 'g g', 131: 'm m m m', 138: 'pp m m', 139: 'g g'}
 # le widget : ses images (page, rang), et le doigt (de 0 à 1) sur chacune
 FILMS = {
     'NidooMaison-moyen': [((60, 0), (.735, .74)), ((60, 1), None)], 'NidooMaison-petit': [((60, 2), (.33, .84)), ((60, 3), None)],
@@ -27,7 +27,7 @@ FILMS = {
     'NidooPhoto-petit': [((64, 0), (.84, .16)), ((64, 1), (.85, .84)), ((70, 4), None)], 'NidooPhoto-grand': [((63, 0), (.829, .285)), ((63, 1), (.758, .59)), ((71, 0), None), ((87, 0), (.35, .865)), ((90, 0), (.836, .748))],
     'NidooHumeur-petit': [((64, 2), (.27, .43)), ((64, 3), (.835, .184)), ((69, 5), None)], 'NidooHumeur-moyen': [((64, 4), (.147, .37)), ((64, 5), None)],
     'NidooAFaire-moyen': [((65, 0), (.073, .33)), ((65, 1), None)],
-    'NidooBudget-petit': [((138, 0), (.83, .175)), ((138, 1), None)], 'NidooBudget-moyen': [((138, 2), (.935, .77)), ((138, 3), None)], 'NidooBudget-grand': [((139, 0), (.18, .74)), ((139, 1), None)],
+    'NidooBudget-petit': [((138, 0), (.83, .175)), ((138, 1), None)], 'NidooBudget-moyen': [((131, 2), (.935, .77)), ((131, 3), None)], 'NidooBudget-grand': [((139, 0), (.18, .74)), ((139, 1), None)],
     'NidooRepas-moyen': [((69, 2), (.55, .75))], 'NidooRepas-grand': [((66, 0), (.073, .792)), ((66, 1), None)],
     'NidooSondage-moyen': [((67, 0), (.4, .575)), ((67, 1), None)], 'NidooSondage-grand': [((68, 0), (.36, .51)), ((68, 1), None)],
     'NidooDates-petit': [((69, 0), None), ((69, 1), (.5, .82))], 'NidooDates-moyen': [((67, 2), None), ((67, 3), (.208, .82))],
