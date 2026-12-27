@@ -1,6 +1,7 @@
 // Une recette seulement dite dans la vidéo (Elisa, 26 déc. : « on peut aussi éviter Gemini pour les TikTok ») : TikTok a déjà écrit ce qui est
 // dit. « Alors ici j'ai mis 2 oignons émincés à revenir 2 minutes » → « Mets 2 oignons émincés à revenir 2 min. » Rien ne s'invente : un
 // ingrédient est un aliment dit, une étape un geste dit ; la quantité reste vide quand elle n'est pas dite.
+import './ancien'
 import { memeArticle } from '../courses'
 import type { IngredientEcrit } from '../types'
 import { alimentsDans } from './aliments'

@@ -20,7 +20,8 @@ export async function loadTs(path, { sansReact = false } = {}) {
     bundle: true,
     write: false,
     format: 'esm',
-    target: 'es2022',
+    // NIDOO_VIEUX=1 : comme sur un iPhone d'avant iOS 16.4 (avec --import tests/vieuxTelephone.mjs)
+    target: process.env.NIDOO_VIEUX ? 'safari15' : 'es2022',
     platform: 'neutral',
     packages: 'external',
     plugins: sansReact ? [reactVide] : [],

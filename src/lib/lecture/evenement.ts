@@ -1,5 +1,6 @@
 // Un billet, une affiche, une convocation, un SMS → l'événement de l'agenda, déjà rempli (rien ne
 // s'invente ; une date, une heure ou un lieu qui ne sont pas écrits restent vides).
+import './ancien'
 import type { EvenementLu } from '../lienImport'
 import { enNom, lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 

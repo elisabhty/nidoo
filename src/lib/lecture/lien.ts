@@ -1,6 +1,7 @@
 // Un lien (TikTok, Instagram, YouTube, un site) → une recette, une liste de courses, une envie ou un événement, dans le téléphone et sans
 // aucune IA (Elisa, 26 déc. : « on peut aussi éviter Gemini pour les TikTok, Insta, YouTube »). Le serveur (lire-lien, mode « texte ») ne
 // rapporte que ce que la page dit d'elle-même ; ce qui n'y est pas n'est pas inventé.
+import './ancien'
 import { accentuer as accentsDesLieux } from '../accents'
 import { corrigerArticle, memeArticle } from '../courses'
 import type { EnvieLue } from '../envies'

@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readdirSync, readFileSync } from 'node:fs'
+import { loadTs } from './loadTs.mjs'
 
 test('rien au démarrage qu’un iPhone d’avant iOS 16.4 ne sache lire', () => {
   const fichiers = readdirSync('src', { recursive: true }).filter((f) => /\.tsx?$/.test(f) && !f.startsWith('lib/lecture/'))
@@ -13,3 +14,20 @@ test('rien au démarrage qu’un iPhone d’avant iOS 16.4 ne sache lire', () =>
     assert.ok(!/\(\?<[=!]/.test(l), `src/${f}:${i + 1}`)
   }
 })
+
+test('le lecteur, chargé à la demande, regarde en arrière : il apporte son petit moteur (ancien.ts) avec lui', () => {
+  for (const f of readdirSync('src/lib/lecture')) {
+    const s = readFileSync(`src/lib/lecture/${f}`, 'utf8')
+    if (f !== 'ancien.ts' && /\(\?<[=!]/.test(s)) assert.match(s, /^import '\.\/ancien'$/m, f)
+  }
+})
+test('le petit moteur dit la même chose que le vrai', async () => {
+  const { quiRegardeEnArriere } = await loadTs('src/lib/lecture/ancien.ts'), Petit = quiRegardeEnArriere(RegExp, true)
+  const motifs = [['(?<!\\d)([01]?\\d|2[0-3])\\s?[hH:.]\\s?([0-5]\\d)?(?!\\d)', 'g'], ['(?<=[.!?])\\s+', ''], ['(?<=[\\p{L})\\d°]\\s?[.!?]+)(?<!(?:^|\\s)\\d{1,2}\\.)\\s+(?=[\\p{Lu}\\d-])', 'u'], ['[\\p{Extended_Pictographic}](?<![\\d©®™])\\uFE0F?', 'gu'], ['(?<=^|[\\s\\u2019])(le|LA)(?=\\s)(?:\\s(\\w+?))??\\s\\1?', 'gi'], ['(?<![a-z])(a{2,3}|(b)|c*)+(?!z)', 'g'], ['(?<=(?<an>\\d{4})-)(?<mois>\\d\\d)\\b', '']]
+  const textes = ['À 18h30. Puis 9h ! 1. Mélanger 🍰️ le tout. La pâte la repose 12 min… 2. Cuire', 'aabaac bz cab aaa', '2026-12 et 2027-01', '©2026 👨‍👩‍👧 fini. Oui', '']
+  for (const [m, f] of motifs) for (const t of textes) {
+    const lire = (R) => { const g = f.includes('g') ? f : `${f}g`; return JSON.stringify([[...t.matchAll(new R(m, g))].map((x) => [x.index, ...x, x.groups]), t.split(new R(m, f)), t.replace(new R(m, f), '<$&$1>'), new R(m, f).test(t), t.search(new R(m, f)), String(new R(m, f))]) }
+    assert.equal(lire(Petit), lire(RegExp), `${m} sur « ${t} »`)
+  }
+})
+

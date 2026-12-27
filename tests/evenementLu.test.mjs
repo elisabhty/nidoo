@@ -55,3 +55,11 @@ test('jamais d’impasse : chaque source a son conseil et son geste ; rien ne pa
   assert.doesNotMatch(tout, /Panda|\bIA\b|manuellement|analyse/i)
   for (const c of ['reseau', 'lien', 'page', 'document', 'gros', 'limite', 'indisponible']) assert.ok(SOUCIS[c].titre.length <= 34, c)
 })
+
+test('l’heure de fin lue se garde dans les notes', () => {
+  const lu = (o) => evenementLu({ genre: 'evenement', titre: 'Anniversaire de Léo', date: '2027-01-16', heure: '14:30', heure_fin: '17:30', ...o }, 'f', new Date(2026, 11, 27)).modele.description
+  assert.equal(lu({}), 'Jusqu’à 17h30')
+  assert.equal(lu({ note: 'Prendre un maillot' }), 'Jusqu’à 17h30\nPrendre un maillot')
+  assert.equal(lu({ date_fin: '2027-01-18' }), null)
+  assert.equal(lu({ heure: '' }), null)
+})

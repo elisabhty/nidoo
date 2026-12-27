@@ -25,6 +25,8 @@ export function evenementLu(l: Partial<EvenementLu>, familyId: string, maintenan
   const fin = x.date && x.date_fin > x.date ? x.date_fin : null
   // une expo « jusqu'au 4 mai » : elle se note, on choisit le jour où on y va
   const jusqua = !x.date && x.date_fin >= auj ? x.date_fin : ''
+  // « de 14h30 à 17h30 » : l'heure où l'on vient le rechercher se note aussi (Siri le fait déjà)
+  const finit = x.heure && x.heure_fin > x.heure && !fin ? `${Number(x.heure_fin.slice(0, 2))}h${x.heure_fin.slice(3)}` : ''
   const mot = !x.titre && !x.date && !x.date_fin ? null
     : jusqua ? `C’est jusqu’au ${long(jusqua, maintenant)}. Choisis le jour où tu y vas.`
     : !x.date ? `${x.heure ? 'Date non trouvée' : 'Date et heure non trouvées'}. Choisis le jour.`
@@ -42,7 +44,7 @@ export function evenementLu(l: Partial<EvenementLu>, familyId: string, maintenan
       yearly: false,
       created_by: null,
       lieu: x.lieu || null,
-      description: [jusqua && `Jusqu’au ${long(jusqua, maintenant)}`, x.note, x.lien].filter(Boolean).join('\n') || null,
+      description: [jusqua && `Jusqu’au ${long(jusqua, maintenant)}`, finit && `Jusqu’à ${finit}`, x.note, x.lien].filter(Boolean).join('\n') || null,
       members: [],
       ends_on: fin,
     },

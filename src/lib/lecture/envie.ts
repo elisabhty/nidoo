@@ -5,7 +5,7 @@ import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Lign
 const PRIX = /(?:€|eur\s)\s?(\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?)|(\d{1,4}\s?€\s?\d{2}\b|\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?(?=\s?(?:€|eur\b|euros?\b)))/gi
 const BOUTIQUE = /(ajouter au panier|panier|en stock|livraison|livre (?:demain|gratuit)|acheter|reference|\bref\b|avis client|\(\d[\d ]* avis|garantie|taille|coloris|quantite|expedi)/
 const RESTO = /(restaurant|brunch|cafe\b|coffee|bistrot?|brasserie|pizzeria|creperie|trattoria|boulangerie|patisserie|bar a |rooftop|menu|carte des|pancakes?|burger|sushi|ramen|tapas|cuisine|chef\b|reservation)/
-const LIEU = /(musee|parc|jardin|zoo|aquarium|exposition|expo\b|theatre|spectacle|chateau|plage|randonnee|balade|visite|ferme|accrobranche|piscine|patinoire|bowling|escape|festival|marche de noel|cinema|entree gratuite|horaires d'ouverture|minigolf|activite)/
+const LIEU = /(musee|parc|jardin|zoo|aquarium|exposition|expo\b|theatre|spectacle|chateau|plage|randonnee|balade|visite|ferme|accrobranche|piscine|patinoire|bowling|escape|festival|marche de noel|cinema|entree gratuite|horaires d'ouverture|minigolf|activite|concert|ballet|opera\b|cirque|comedie musicale|palais des (?:congres|sports)|zenith|planetarium|karting|laser ?game|trampoline|parc d'attractions|stade\b)/
 const RUE = /\b(rue|avenue|av\.|boulevard|bd|place|quai|route|chemin|impasse|all[ée]e|cours|esplanade|square|passage|faubourg)\b/i
 const CP = /\b\d{5}\s+\p{Lu}/u
 const net = (t: string) => t.replace(/^[\s•·*\-–—:,📍©®>]+|[\s,;:.\-–—]+$/gu, '').replace(/\s+/g, ' ').trim()

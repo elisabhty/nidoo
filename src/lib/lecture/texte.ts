@@ -3,6 +3,7 @@
 // lignes, dans l'ordre où on les lit : d'une feuille penchée, d'une page à deux colonnes, ou d'un texte collé.
 
 /** Un morceau de texte lu : `x` son bord gauche, `y` son milieu, `h` la hauteur des lettres ; `a` : sa pente. */
+import './ancien'
 export type Morceau = { t: string; x: number; y: number; w: number; h: number; a?: number; page?: number }
 export type Ligne = { t: string; x: number; y: number; w: number; /** hauteur des lettres, 1 : celle du texte courant */ h: number; page: number; /** la taille du texte courant, en points de l'image (0 : un texte collé) */ c: number }
 
@@ -12,8 +13,8 @@ export const platNet = (t: string) => t.split('').map((c) => (c === '’' || c =
 export const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0
 export const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Les petites fautes de lecture qu'on connaît : « oœufs », « Eufs », « I'école », « Dim.10/01 ». */
-const propre = (t: string) => t.replace(/\s+/g, ' ').replace(/[oO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').replace(/(?<=\p{Ll}{2}\.)(?=\d)/gu, ' ')
+/** Les petites fautes de lecture qu'on connaît : « oœufs », « eœufs », « Eufs », « I'école », « Dim.10/01 ». */
+const propre = (t: string) => t.replace(/\s+/g, ' ').replace(/[eoO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').replace(/(?<=\p{Ll}{2}\.)(?=\d)/gu, ' ')
   // « S février », « l2 mars » : un chiffre écrit à la main
   .replace(/(?<![\p{L}\d])([SsIlOo]\d?|\d[SsIlOo])(?= ?(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)\b)/gu, (x) => x.replace(/[Ss]/, '5').replace(/[Il]/, '1').replace(/[Oo]/, '0')).trim()
 

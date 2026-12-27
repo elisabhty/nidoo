@@ -1,6 +1,7 @@
 // La légende d'une vidéo (TikTok, Instagram), la description YouTube → des lignes, comme si on les avait écrites sur une feuille. TikTok
 // colle tout sur une seule ligne : « Ingrédients : - 200g de farine - 3 œufs 👉 Mélanger… » ; ici, chaque ingrédient et chaque geste
 // retrouvent la leur. Testé dans tests/liensLus.test.mjs, sur les façons d'écrire qu'on a vues.
+import './ancien'
 import { alimentsDans } from './aliments'
 import { platNet } from './texte'
 import { verbeDe } from './verbes'

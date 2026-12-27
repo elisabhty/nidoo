@@ -1,5 +1,6 @@
 // Les endroits d'une légende : « 📍Immersion - 106 rue Montmartre 75002 », « 📍 @bonhomieparis », « 📝Nom du restaurant : Kafkaf ». Un nom et
 // une adresse, seulement s'ils sont écrits, dits, ou tagués par la personne qui a posté.
+import './ancien'
 import { accentuer } from '../accents'
 import { sansEmojis, sansHashtags } from './legende'
 import { enNom, majuscule, plat } from './texte'

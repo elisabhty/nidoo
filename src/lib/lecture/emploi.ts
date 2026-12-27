@@ -1,5 +1,6 @@
 // L'emploi du temps en photo → les cours de la semaine. Deux façons de l'imprimer : un tableau (chaque ligne dit son horaire), ou une
 // grille d'heures comme Pronote (chaque cours est posé à la hauteur de son heure). Les jours donnent les colonnes.
+import './ancien'
 import type { CoursLu, SemaineCours } from '../cours'
 import { majuscule, milieu, plat, redresser, type Morceau } from './texte'
 

@@ -1,5 +1,6 @@
 // La page d'un livre de cuisine, la fiche de Mamie, une capture d'écran → une vraie recette de l'appli : ses ingrédients, ses étapes au
 // tutoiement (« Épluchez », « Éplucher » → « Épluche »), son temps. Rien ne s'invente : ce qui n'est pas écrit n'y est pas.
+import './ancien'
 import { corrigerArticle } from '../courses'
 import type { IngredientEcrit, RecetteEcrite } from '../types'
 import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, sansPossessif, suivies, type Ligne, type Morceau } from './texte'
