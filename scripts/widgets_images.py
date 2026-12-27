@@ -21,8 +21,7 @@ for n in ['gateau', 'lieu', 'fete', 'agenda', 'courses', 'missions', 'etoile', '
     IMAGES[f'picto-{n}'] = (f'picto-{n}', 150)
 for n in ['maison', 'appartement', 'chalet']:
     IMAGES[f'maison-{n}'] = (f'maison-{n}', 420)
-for n in ['chat', 'chien', 'lapin', 'renard', 'panda', 'koala', 'pingouin', 'hibou']:
-    IMAGES[f'pet-{n}'] = (f'pet-{n}', 300)
+# (les compagnons, leurs réactions et leurs jouets : scripts/widgets_compagnon.py)
 for n in ['morpion', 'puissance4']:
     IMAGES[f'jeu-{n}'] = (f'jeu-{n}', 150)
 IMAGES['friandises'] = ('shop-friandises', 120)

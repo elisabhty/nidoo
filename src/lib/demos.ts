@@ -135,8 +135,8 @@ const ETAPES = {
   'NidooRepas-grand': [{ dit: 'Coche ce que tu as acheté, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooSondage-moyen': [{ dit: 'Touche ta réponse : ton vote compte tout de suite.', plans: ['1', '2'] }],
   'NidooSondage-grand': [{ dit: 'Touche ta réponse : ton vote compte tout de suite.', plans: ['1', '2'] }],
-  'NidooCompagnon-petit': [{ dit: 'Touche « Friandise » pour le gâter.', plans: ['1', '2'] }],
-  'NidooCompagnon-moyen': [{ dit: 'Touche « Une friandise » pour le gâter.', plans: ['1', '2'] }],
+  'NidooCompagnon-petit': [{ dit: 'Touche un bouton : il réagit tout de suite.', plans: ['1', '2'] }],
+  'NidooCompagnon-moyen': [{ dit: 'Touche « Nourrir » : il se régale.', plans: ['1', '2'] }],
 } satisfies Record<string, Etape[]>
 
 export type NomDemo = keyof typeof ETAPES

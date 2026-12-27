@@ -80,6 +80,7 @@
 		A1D0CA801C1F2E7C2F5B9455 /* Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0BAB4BBE5AA5AD5C5ADF1 /* Photos.swift */; };
 		A1D0CAD3B8C1246813579BDF /* CadrePhoto.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0CAD2E7F0135792468ACE /* CadrePhoto.swift */; };
 		A1D0B75AA9C669825998CAAD /* Gestes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06C0FF33D674C3C0C5859 /* Gestes.swift */; };
+		A1D00858CDB6EF2416367064 /* Compagnon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EEF1E5D472245063A65D /* Compagnon.swift */; };
 		A1D06C371FAB949C420DFDCA /* GesteDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */; };
 		A1D087838C07C1F656E8B48C /* Fraicheur.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D08787819AFD8D2047C684 /* Fraicheur.swift */; };
 		A1D05012B3CFFB65123A147C /* DeuxDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */; };
@@ -232,6 +233,7 @@
 		A1D0BAB4BBE5AA5AD5C5ADF1 /* Photos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Photos.swift; sourceTree = "<group>"; };
 		A1D0CAD2E7F0135792468ACE /* CadrePhoto.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CadrePhoto.swift; sourceTree = "<group>"; };
 		A1D06C0FF33D674C3C0C5859 /* Gestes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gestes.swift; sourceTree = "<group>"; };
+		A1D0EEF1E5D472245063A65D /* Compagnon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compagnon.swift; sourceTree = "<group>"; };
 		A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GesteDirect.swift; sourceTree = "<group>"; };
 		A1D08787819AFD8D2047C684 /* Fraicheur.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fraicheur.swift; sourceTree = "<group>"; };
 		A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeuxDirect.swift; sourceTree = "<group>"; };
@@ -365,6 +367,7 @@
 				A1D00B1A37CBDE155C777868 /* TextesTraduits.swift */,
 				A1D0BD6026031AB5C0F64851 /* VuesCompagnon.swift */,
 				A1D06C0FF33D674C3C0C5859 /* Gestes.swift */,
+				A1D0EEF1E5D472245063A65D /* Compagnon.swift */,
 				A1D0BAB4BBE5AA5AD5C5ADF1 /* Photos.swift */,
 				A1D0CAD2E7F0135792468ACE /* CadrePhoto.swift */,
 				A1D095790C6B82A068B6C921 /* VuesDirect.swift */,
@@ -713,6 +716,7 @@
 				A1D0163E26E9B1BFA15E0835 /* TextesTraduits.swift in Sources */,
 				A1D0DE60A459595C0A03363A /* VuesCompagnon.swift in Sources */,
 				A1D0B75AA9C669825998CAAD /* Gestes.swift in Sources */,
+				A1D00858CDB6EF2416367064 /* Compagnon.swift in Sources */,
 				A1D0CA801C1F2E7C2F5B9455 /* Photos.swift in Sources */,
 				A1D0CAD3B8C1246813579BDF /* CadrePhoto.swift in Sources */,
 				A1D05BECC0FC6B9233298821 /* VuesDirect.swift in Sources */,

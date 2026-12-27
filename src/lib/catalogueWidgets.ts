@@ -37,7 +37,7 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
   { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours. En grand, les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
-  { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'En moyen, il prend toute la place.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
+  { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Caresse-le, nourris-le, joue avec lui', long: 'Il réagit à chaque geste. En moyen, on voit aussi comment il grandit.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
 ]
 
 export const NOM_TAILLE: Record<Taille, string> = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' }

@@ -130,6 +130,38 @@ final class Gestes: XCTestCase {
         note("RATÉ cœur"); for i in 0..<14 { attendre(1.8); photo("coeur-\(i)", arbre: false) }
     }
 
+    /// Le compagnon en petit sur l'écran d'accueil (Elisa, 27 déc.) : on touche chaque bouton, et on le regarde réagir.
+    func testMochi() {
+        rodage()
+        point(0.5, 0.62).press(forDuration: 1.8); attendre(2.5)
+        for _ in 0..<3 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("modifier"))).firstMatch.exists { XCUIDevice.shared.press(.home); attendre(2); point(0.5, 0.62).press(forDuration: 2.4); attendre(3) }
+        toucher(m("modifier"), "modifier"); attendre(3)
+        for t in m("continuer") { let cc = sb.buttons[t].firstMatch; if cc.exists { cc.tap(); attendre(2); break } }
+        toucher(m("ajouter"), "ajouter"); attendre(9)
+        let c = sb.searchFields.firstMatch
+        if c.waitForExistence(timeout: 3) { c.tap(); attendre(2); for t in m("continuer") { let k = sb.buttons[t].firstMatch; if k.exists { k.tap(); attendre(1.5); break } }; c.typeText("Nidoo") } else { note("RATÉ champ") }
+        attendre(5); toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(8)
+        for k in 1...40 {
+            let t = sb.staticTexts.matching(NSPredicate(format: "label ==[c] 'Notre compagnon'")).allElementsBoundByIndex.first { $0.frame.midX > 60 && $0.frame.midX < 342 }
+            if let t { note("compagnon après \(k) \(t.frame)"); break }
+            sb.swipeLeft(); attendre(1.6)
+        }
+        attendre(2); photo("choix")
+        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(12)
+        toucher(m("ok"), "ok", types: [.button]); attendre(3)
+        let bouton = { (n: String) in self.sb.buttons.matching(NSPredicate(format: "label ==[c] %@", n)).firstMatch }
+        note(bouton("Caresser").waitForExistence(timeout: 60) ? "le widget est là" : "RATÉ widget gris"); attendre(5)
+        photo("pose")
+        for g in ["Nourrir", "Caresser", "Jouer", "Brosser", "Friandise"] {
+            let b = bouton(g)
+            guard b.waitForExistence(timeout: 10) else { note("RATÉ \(g)"); photo("rate-\(g)"); continue }
+            note("touche \(g) \(b.frame)"); b.tap()
+            for i in 0..<16 { photo("\(g)-\(String(format: "%02d", i))", arbre: false); attendre(0.25) }
+            attendre(9)
+        }
+        photo("fin")
+    }
+
     /// Comme `toucher`, dans une autre appli.
     @discardableResult func dans(_ a: XCUIApplication, _ noms: [String], _ quoi: String, attente: Double = 5, contient: Bool = true) -> Bool {
         let fin = Date().addingTimeInterval(attente)

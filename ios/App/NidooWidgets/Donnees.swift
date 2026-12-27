@@ -234,7 +234,7 @@ extension Etat {
                            0, 1, 1, 2, 1, 0, 0,
                            2, 1, 2, 1, 1, 2, 0], der: 17, ligne: nil, q: ilYA(12)),
             ],
-            compagnon: Compagnon(e: "renard", n: "Cannelle", a: 34, tenue: nil, friandises: 3),
+            compagnon: Compagnon(e: "renard", n: "Cannelle", a: 34, tenue: nil, friandises: 3, repas: false, croquettes: 4, jouets: ["jeu:balle"], faits: []),
             sondage: Sondage(id: "s1", q: "Ce soir, on mange quoi ?", de: "papa", choix: ["Pizza", "Raclette", "Crêpes"], voix: [1, 3, 1], moi: 1),
             photos: [
                 Photo(id: "exemple-1", de: "mamie", q: ilYA(12), d: "Un truc qui t’a fait rire", l: Langue.tr("Notre fou rire"), aime: true),

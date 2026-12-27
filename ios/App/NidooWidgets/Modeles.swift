@@ -95,6 +95,13 @@ struct Etat: Codable {
         var a: Int
         var tenue: String?
         var friandises: Int
+        /// Absents d'un ancien serveur (avant le 27 déc.) : a-t-il eu son repas aujourd'hui, combien de croquettes au placard, et
+        /// les jouets de la maison (« jeu:balle »).
+        var repas: Bool? = nil
+        var croquettes: Int? = nil
+        var jouets: [String]? = nil
+        /// Les gestes qui m'ont déjà rapporté de l'amour aujourd'hui (caresse, jeu, brosse) : les suivants sont pour le plaisir.
+        var faits: [String]? = nil
     }
 
     struct Sondage: Codable {
@@ -217,6 +224,20 @@ struct Local: Codable {
         /// sa scène (Scenes, GesteDirect.swift)
         var s: Int? = nil
     }
+
+    /// Je viens de m'occuper du compagnon : il réagit quelques secondes (Compagnon.swift).
+    struct Soin: Codable {
+        /// repas, friandise, caresse, jeu ou brosse
+        var g: String
+        /// le jouet avec lequel il joue
+        var j: String? = nil
+        var le: Double
+        /// quand le widget a commencé à le montrer (Soins.enCours)
+        var debut: Double? = nil
+        /// l'amour gagné
+        var gain: Int? = nil
+    }
+    var soin: Soin?
 
     var envoi: Envoi?
     var erreur: String?

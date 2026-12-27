@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       langues: { description: 'Les langues à filmer, par exemple ["fr","de"]', required: false, default: '["fr","en","es","pt","it","de"]' }
-      tests: { description: 'Seulement ces gestes : testAccueil testVerrou testRaccourci', required: false, default: '' }
+      tests: { description: 'Seulement ces gestes : testAccueil testVerrou testRaccourci testMochi', required: false, default: '' }
 # les photos de chaque langue arrivent sur la branche tmp-film-<langue>
-concurrency: { group: film, cancel-in-progress: true }
+concurrency: { group: "film-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
   film:
     strategy: { fail-fast: false, matrix: { langue: "${{ fromJSON(inputs.langues || '[\"en\",\"es\",\"pt\",\"it\",\"de\"]') }}" } }
@@ -48,6 +48,7 @@ jobs:
           for t in ${TESTS:-testAccueil testVerrou testRaccourci}; do
             TEST_RUNNER_LANGUE="$LANGUE" xcodebuild test-without-building -testLanguage "$LANGUE" -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
           done
+          xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' > ~/film/journal.txt 2>/dev/null || true
           ls -la ~/film
       - name: Déposer
         if: always()

@@ -21,7 +21,6 @@ s=s[:i]+'''    static func envoyer(_ fonction: String, _ corps: [String: Any], r
         case "tache": let id = a["id"] as? String; e.liste.removeAll { $0.id == id }
         case "humeur": if let k = e.membres.firstIndex(where: { $0.id == "moi" }) { e.membres[k].h = a["h"] as? String }
         case "vote": if let c = a["c"] as? Int, var s = e.sondage { if let m = s.moi { s.voix[m] -= 1 }; s.voix[c] += 1; s.moi = c; e.sondage = s }
-        case "friandise": if var c = e.compagnon { c.a = min(100, c.a + 4); c.friandises = max(0, c.friandises - 1); e.compagnon = c }
         default: break
         }
         reussi?(&local)
@@ -38,3 +37,21 @@ p=S+'/Modeles.swift'; s=open(p).read()
 a='    private static func noms(_ e: Etat) { '
 assert a in s
 open(p,'w').write(s.replace(a,a+'if e.membres.first?.a.hasPrefix("exemple:") == true { return }; '))
+# le compagnon : le serveur répond une seconde et demie après, et on note quand iOS redessine
+p=S+'/Compagnon.swift'; s=open(p).read()
+for a,b in [('try await API.appeler("widget_agir", ["p_action": "soin", "p_args": ["g": s.soin.g, "j": s.soin.j ?? "", "n": Int64(s.soin.le * 1000)]])','try await Faux.soin(s.soin.g)'),
+            ('if Partage.branche, let local','if let local'), ('maintenant), let etat = Memoire.etat() {','maintenant), let etat = Memoire.etat() {\n            NSLog("NIDOOESSAI reaction dessinee, temps %d", Soins.battement(local, maintenant))'),
+            ('etat: etat, local: local))\n            // (un','etat: etat, local: local, apercu: true))\n            // (un'),
+            ('guard var etat = Memoire.etat(), var c','NSLog("NIDOOESSAI touche %@", g)\n        guard var etat = Optional(Memoire.etat() ?? .exemple), var c'),
+            ('            // d\'autres gestes attendent','            NSLog("NIDOOESSAI serveur a repondu")\n            // d\'autres gestes attendent')]:
+    assert a in s, a
+    s=s.replace(a,b)
+s+='''
+enum Faux {
+    static func soin(_ g: String) async throws -> Etat {
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        return Memoire.etat() ?? .exemple
+    }
+}
+'''
+open(p,'w').write(s)

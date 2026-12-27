@@ -125,6 +125,47 @@
         }
       }
     },
+    "Caresse-le, nourris-le, joue avec lui : il te répond.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stroke it, feed it, play with it: it answers you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acarícialo, dale de comer, juega con él: te responde."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faça carinho, dê comida, brinque: ele responde."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faça carinho, dê comida, brinque: ele responde."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accarezzalo, dagli da mangiare, gioca con lui: ti risponde."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streichle es, füttere es, spiel mit ihm: Es antwortet dir."
+          }
+        }
+      }
+    },
     "Ce que ce widget montre : les tâches, les courses, ou tout.": {
       "extractionState": "manual",
       "localizations": {
@@ -494,47 +535,6 @@
         }
       }
     },
-    "Donner une friandise": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Give a treat"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dar una chuche"
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dar um petisco"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dar um petisco"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dai un bocconcino"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Leckerli geben"
-          }
-        }
-      }
-    },
     "Envoie un bisou au dernier proche qui a pensé à toi.": {
       "extractionState": "manual",
       "localizations": {
@@ -736,6 +736,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stimmung"
+          }
+        }
+      }
+    },
+    "Jouet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juguete"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brinquedo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brinquedo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giocattolo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielzeug"
           }
         }
       }
@@ -1847,6 +1888,47 @@
         }
       }
     },
+    "S’occuper du compagnon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take care of the pet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuidar de la mascota"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuidar do bichinho"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuidar do bichinho"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prendersi cura dell’animaletto"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sich um das Haustier kümmern"
+          }
+        }
+      }
+    },
     "Tout": {
       "extractionState": "manual",
       "localizations": {
@@ -2007,47 +2089,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Umarmung, Küsschen, Zettelchen: Deine Liebsten machen es wirklich. Erwidere es mit einem Tipp oder schick jemandem eins."
-          }
-        }
-      }
-    },
-    "Une friandise pour le compagnon de la famille.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A treat for the family pet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una chuche para la mascota de la familia."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um petisco para o bichinho da família."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um petisco para o bichinho da família."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un bocconcino per il compagno di famiglia."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Leckerli für das Familienhaustier."
           }
         }
       }

@@ -191,15 +191,3 @@ struct Voter: AppIntent {
         return .result()
     }
 }
-
-// ───────── Le compagnon ─────────
-
-struct DonnerFriandise: AppIntent {
-    static var title: LocalizedStringResource = "Donner une friandise"
-    static var isDiscoverable: Bool = false
-
-    func perform() async throws -> some IntentResult {
-        await Action.faire("friandise")
-        return .result()
-    }
-}
