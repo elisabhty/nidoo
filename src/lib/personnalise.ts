@@ -112,11 +112,3 @@ export function skinLab(p: Perso, look: Look): [number, number, number] {
   const t = peauOf(p, look)
   return (t && PEAUX[p.id]?.find((x) => x.t === t)?.lab) || VISAGES[p.id]?.sk || [75, 12, 28]
 }
-
-/** La main (en feutrine) de la bonne couleur pour caresser : celle de la peau de son personnage (1 très claire … 5 foncée). */
-export function teinteMain(avatar?: string | null): number {
-  if (!avatar) return 2
-  const look = lookOf(avatar)
-  const L = skinLab(persoOf(look), look)[0]
-  return L >= 78 ? 1 : L >= 68 ? 2 : L >= 55 ? 3 : L >= 38 ? 4 : 5
-}

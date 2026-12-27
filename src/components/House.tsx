@@ -80,6 +80,25 @@ const cover: CSSProperties = { position: 'absolute', inset: 0 }
 const BASE = 16 / 11
 const careId = (c: HouseCare) => `${c.item_key}|${c.day}`
 
+/** La main, puis mon personnage, puis la main… : à qui le tour, gardé d'une ouverture à l'autre (une caresse par jour suffit). */
+const TOUR_CARESSE = 'nidoo.caresse.main'
+const aMoiDeVenir = () => {
+  try {
+    if (localStorage.getItem(TOUR_CARESSE) !== '1') return true
+    localStorage.removeItem(TOUR_CARESSE)
+  } catch {
+    /* sans mémoire : la main */
+  }
+  return false
+}
+const dejaVenu = () => {
+  try {
+    localStorage.setItem(TOUR_CARESSE, '1')
+  } catch {
+    /* tant pis */
+  }
+}
+
 /** Un proche dans le jardin, avec son humeur du jour (null : pas encore donnée). */
 /** attention : il pense à moi (un petit mot, un dessin pas encore découverts) : un cœur bat au-dessus de sa tête. */
 export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean; /** il dort dans son autre maison : sa fenêtre reste allumée ici, avec cette maison-là dans une bulle */ loin?: string }
@@ -217,12 +236,25 @@ export default function House({
     }
     return hunger(k) >= 2 ? 'saturate(0.45) sepia(0.3)' : undefined
   }
-  const [pets, setPets] = useState<{ key: string; id: number; n: number }[]>([])
+  /** `moi` : mon personnage est venu lui faire un câlin ; sinon, la main passe */
+  const [pets, setPets] = useState<{ key: string; id: number; n: number; moi?: boolean }[]>([])
+  /** mon personnage arrive : l'animal s'assoit et l'attend (`n` : l'étoile gagnée, montrée au câlin) */
+  const [jarrive, setJarrive] = useState<{ id: number; moi: string } | null>(null)
+  const etoileDuCalin = useRef<{ id: number; n: number }>({ id: 0, n: 0 })
   const stroke = (key: string) => {
-    jouer(key === 'compagnon' ? sonCompagnon(pet?.species) : 'oiseaux')
+    if (key === 'compagnon' && jarrive) return
     const id = Date.now()
-    setPets((p) => [...p.filter((x) => x.key !== key), { key, id, n: 0 }])
-    void onPet?.(key).then((n) => n && setPets((p) => p.map((x) => (x.id === id ? { ...x, n } : x))))
+    const moi = key === 'compagnon' && !scene && aMoiDeVenir() ? people.find((p) => p.me)?.m.id : undefined
+    if (moi) setJarrive({ id, moi })
+    else {
+      jouer(key === 'compagnon' ? sonCompagnon(pet?.species) : 'oiseaux')
+      setPets((p) => [...p.filter((x) => x.key !== key), { key, id, n: 0 }])
+    }
+    void onPet?.(key).then((n) => {
+      if (!n) return
+      etoileDuCalin.current = { id, n }
+      setPets((p) => p.map((x) => (x.id === id ? { ...x, n } : x)))
+    })
   }
   useEffect(() => {
     if (!cares) return
@@ -286,7 +318,7 @@ export default function House({
   const largeAnimal = spotW('compagnon') * s, baseAnimal = SPOTS.compagnon.left + largeAnimal / 2
   const zoneAnimal: [number, number] = [(43 - baseAnimal) / largeAnimal, (69 - baseAnimal) / largeAnimal]
   const [caresses, setCaresses] = useState(0)
-  const soigne = gains.some((g) => g.key === 'compagnon') || pets.some((x) => x.key === 'compagnon')
+  const soigne = gains.some((g) => g.key === 'compagnon') || pets.some((x) => x.key === 'compagnon') || !!jarrive
   const vieAnimal = useVieLibre({
     species: pet?.species ?? 'chat', habille: !!pet?.outfit, seul: false, stop: !pet || !vivante || ilDort() || soigne, zone: zoneAnimal, ampleur: 2.2, pasDeTrot: 0.42, nuit: night,
     lui: luiAnimal, figure: figureAnimal, ombre: ombreAnimal, suiveurs: bulleAnimal, ou: ouAnimal,
@@ -302,6 +334,25 @@ export default function House({
     animal: pet && !ilDort() && !soigne ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, vie: vieAnimal } : null,
     caresser: () => setCaresses((n) => n + 1),
   })
+  // (après le rendu : l'animal vient de s'asseoir là où il en était, on sait où le rejoindre)
+  const { venir } = vie
+  useEffect(() => {
+    if (!jarrive) return
+    const { id, moi } = jarrive
+    const calin = (avecMoi: boolean) => {
+      jouer(sonCompagnon(pet?.species))
+      setPets((p) => [...p.filter((x) => x.key !== 'compagnon'), { key: 'compagnon', id, n: etoileDuCalin.current.id === id ? etoileDuCalin.current.n : 0, moi: avecMoi }])
+      setJarrive(null)
+    }
+    // d'où il est (à la fenêtre, déjà en visite), il ne peut pas venir : la main, tout de suite
+    if (venir(moi, { x: baseAnimal + ouAnimal.current * largeAnimal, large: largeAnimal }, () => calin(true))) dejaVenu()
+    else calin(false)
+  }, [jarrive?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // une page s'ouvre par-dessus, une attention part : il ne viendra plus
+  const jouable = vivante && !scene
+  useEffect(() => {
+    if (!jouable) setJarrive(null)
+  }, [jouable])
 
   const deco = (key: string) => {
     const sp = SPOTS[key]
@@ -450,14 +501,16 @@ export default function House({
             <HandIcon size={icon + 2} />
           </button>
         ))}
-        {/* la caresse : la main passe et repasse, le chat ronronne, les oiseaux chantent */}
+        {/* la caresse : la main passe et repasse (ou mon personnage le serre contre lui), le chat ronronne, les oiseaux chantent */}
         {petting.map((p) => (
           <span key={p.id} className="absolute inset-0" style={{ animation: 'apparait 3s ease both' }} onAnimationEnd={(e) => e.target === e.currentTarget && setPets((all) => all.filter((x) => x.id !== p.id))}>
             {key === 'compagnon' ? (
               <>
-                <span className="absolute left-[12%] top-[-34%] block w-[78%] drop-shadow-[0_2px_4px_rgba(29,26,43,0.3)]" style={{ animation: 'caresse 0.62s ease-in-out 3' }}>
-                  <HandIcon size="100%" />
-                </span>
+                {!p.moi && (
+                  <span className="absolute left-[12%] top-[-34%] block w-[78%] drop-shadow-[0_2px_4px_rgba(29,26,43,0.3)]" style={{ animation: 'caresse 0.62s ease-in-out 3' }}>
+                    <HandIcon size="100%" />
+                  </span>
+                )}
                 <span className="absolute top-[-52%] left-[70%] whitespace-nowrap font-rond text-[11px] font-semibold italic text-[#8B5A2B]" style={{ animation: 'jaillit 1.6s ease-out 0.5s both', ['--jx' as string]: '30%' }}>
                   ronron
                 </span>
@@ -470,7 +523,7 @@ export default function House({
               ))
             )}
             {[0, 1, 2].map((i) => (
-              <img key={i} src="./art/geste-coeur.webp" alt="" className="absolute left-[25%] top-[-6%] w-[50%]" style={{ animation: `jaillit 1.3s ease-out ${1.1 + i * 0.2}s both`, ['--jx' as string]: `${(i - 1) * 90}%` }} />
+              <img key={i} src="./art/geste-coeur.webp" alt="" className="absolute left-[25%] top-[-6%] w-[50%]" style={{ animation: `jaillit 1.3s ease-out ${(p.moi ? 0.7 : 1.1) + i * 0.2}s both`, ['--jx' as string]: `${(i - 1) * 90}%` }} />
             ))}
             {p.n > 0 && (
               <span
@@ -1119,6 +1172,7 @@ function Jardin({
           <Marcheur
             key={p.m.id}
             data-calme
+            data-lui={p.m.id}
             onClick={click}
             className="cible absolute flex -translate-x-1/2 flex-col items-center"
             x={pos.x}
@@ -1127,7 +1181,8 @@ function Jardin({
             duree={bouge ? m!.s * 1000 : 1300}
             allure={bouge ? 'linear' : 'ease-in-out'}
             style={{
-              zIndex: isFrom ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
+              // (celui qui le prend dans ses bras passe devant l'animal, pas derrière)
+              zIndex: isFrom || (m?.voulu && m.etape !== 'retour') ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
             }}
             aria-label={label}
           >

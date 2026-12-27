@@ -82,3 +82,14 @@ export function choisir(liste: Idee[], avant: Idee | null, hasard: number): Idee
   let q = ((r + part) / part) * ses.reduce((t, i) => t + i.poids, 0)
   return ses.find((i) => (q -= i.poids) < 0) ?? ses[ses.length - 1] ?? null
 }
+
+/** On touche l'animal : une fois sur deux, c'est mon personnage qui vient lui faire un câlin (Elisa, 27 déc. : « parfois c'est la
+ *  main, parfois c'est moi qui viens le voir, qui lui fais un câlin »). Il y court, du côté où il est, ou de l'autre si
+ *  quelqu'un y est déjà. `large` : la largeur de l'animal, en % du décor. null : d'où il est, il ne peut pas venir. */
+export function pourUnCalin(moi: Acteur | undefined, animal: { x: number; large: number }, pris: 1 | -1 | null): Idee | null {
+  if (!moi || moi.ou === 'fenetre' || moi.retenu) return null
+  let cote: 1 | -1 = animal.x > moi.x ? 1 : -1
+  if (pris === cote) cote = -cote as 1 | -1
+  const loin = animal.large / 2 + 3.2
+  return { quoi: 'caresse', qui: moi.id, avec: null, vers: { x: borne(animal.x - cote * loin), y: 2, k: Math.min(1, moi.k + 0.04) }, cote, temps: [['calin', null]], poids: 1, tour: 1 }
+}

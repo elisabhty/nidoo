@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { aLEcran, animable } from '../lib/animer'
 import { gesteDe } from '../lib/gestesPersos'
 import { ou as ouAller } from '../lib/vieLibre'
-import { choisir, idees, trajet, type Acteur, type Idee, type Lieu } from '../lib/vieMaison'
+import { choisir, idees, pourUnCalin, trajet, type Acteur, type Idee, type Lieu } from '../lib/vieMaison'
 import type { Ordre } from './PersoVivant'
 import type { VieLibre } from './vieLibre'
 
@@ -11,8 +11,10 @@ import type { VieLibre } from './vieLibre'
 // retrouve toujours chacun au même endroit pour le toucher). Pendant ce temps, l'animal a sa vie à lui, et les autres font
 // leurs gestes. Ce qui peut arriver : lib/vieMaison.ts.
 
-export type Moment = Idee & { id: number; etape: 'aller' | 'la' | 'retour'; /** le temps du trajet, en secondes */ s: number }
-export type VieMaison = { moments: Moment[]; /** les gestes du moment, par personne */ ordres: Record<string, Ordre> }
+export type Moment = Idee & { id: number; etape: 'aller' | 'la' | 'retour'; /** le temps du trajet, en secondes */ s: number; /** c'est moi qui l'ai demandé, en touchant l'animal */ voulu?: boolean }
+export type VieMaison = { moments: Moment[]; /** les gestes du moment, par personne */ ordres: Record<string, Ordre>
+  /** j'ai touché l'animal : mon personnage vient lui faire un câlin, et `arrive` quand il est là ; faux s'il ne peut pas venir */
+  venir: (id: string, animal: { x: number; large: number }, arrive: () => void) => boolean }
 
 /** `animal` : où il est assis dans le décor (% de la largeur), sa largeur, et sa vie. */
 export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser }: {
@@ -29,17 +31,57 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
   vu.current = { acteurs, animal, fleurs, caresser }
   /** l'animal est pris (on vient le caresser, on court avec lui) : il ne part pas ailleurs */
   const pris = useRef(false)
-  /** ceux qui sont déjà dans un moment */
-  const occupes = useRef(new Set<string>())
+  /** ceux qui sont déjà dans un moment, et lequel */
+  const occupes = useRef(new Map<string, number>())
+
+  const enCours = useRef(moments)
+  enCours.current = moments
+  const marche = useRef(actif)
+  marche.current = actif
+  const attentes = useRef(new Set<number>())
+  const plusTard = useCallback((f: () => void, s: number) => {
+    const t = window.setTimeout(() => (attentes.current.delete(t), f()), s * 1000)
+    attentes.current.add(t)
+  }, [])
+
+  /** il a fini ce moment-là (s'il n'est pas déjà parti pour un autre) */
+  const libre = useCallback((id: string, moment: number) => {
+    if (occupes.current.get(id) === moment) occupes.current.delete(id)
+  }, [])
+
+  const venir = useCallback((id: string, a: { x: number; large: number }, arrive: () => void) => {
+    const moi = vu.current.acteurs.find((g) => g.id === id)
+    if (!marche.current || !animable() || enCours.current.some((m) => m.qui === id && m.voulu)) return false
+    // il était parti ailleurs ? il laisse, et vient de là où il en est
+    const scene = racine.current?.getBoundingClientRect(), lui = racine.current?.querySelector(`[data-lui="${CSS.escape(id)}"]`)?.getBoundingClientRect()
+    const ici = moi && scene && lui && scene.width ? { ...moi, x: ((lui.left + lui.width / 2 - scene.left) / scene.width) * 100 } : moi
+    const i = pourUnCalin(ici, a, enCours.current.find((m) => m.quoi === 'caresse' && m.qui !== id && m.etape !== 'retour')?.cote ?? null)
+    if (!moi || !ici || !i) return false
+    const n = Date.now() + Math.random(), s = trajet(ici, i.vers, true), retour = trajet(moi, i.vers)
+    const change = (q: Partial<Moment>) => setMoments((l) => l.map((m) => (m.id === n ? { ...m, ...q } : m)))
+    occupes.current.set(id, n)
+    pris.current = true
+    setMoments((l) => [...l.filter((m) => m.qui !== id), { ...i, id: n, etape: 'aller', s, voulu: true }])
+    plusTard(() => {
+      change({ etape: 'la' })
+      setOrdres((o) => ({ ...o, [id]: { geste: 'calin', cote: i.cote, n: `${n}a` } }))
+      arrive()
+      plusTard(() => {
+        pris.current = false
+        change({ etape: 'retour', s: retour })
+        plusTard(() => {
+          setMoments((l) => l.filter((m) => m.id !== n))
+          libre(id, n)
+        }, retour + 0.1)
+      }, gesteDe('calin').duree / 1000 + 0.15)
+    }, s + 0.05)
+    return true
+  }, [plusTard, libre, racine])
 
   // les proches, un moment après l'autre
   useEffect(() => {
     if (!actif || !animable()) return
-    const attentes = new Set<number>()
-    const plusTard = (f: () => void, s: number) => {
-      const t = window.setTimeout(() => (attentes.delete(t), f()), s * 1000)
-      attentes.add(t)
-    }
+    const minuteurs = attentes.current
     let avant: Idee | null = null
     let n = 0
     const change = (id: number, etape: Moment['etape'] | null) => setMoments((l) => (etape ? l.map((m) => (m.id === id ? { ...m, etape } : m)) : l.filter((m) => m.id !== id)))
@@ -60,6 +102,8 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
         for (const [lui, autre] of i.temps) {
           const d = Math.max(lui ? gesteDe(lui).duree : 0, autre ? gesteDe(autre).duree : 0) / 1000
           plusTard(() => {
+            // on l'a appelé ailleurs entre-temps
+            if (i.qui && pr.get(i.qui) !== id) return
             const k = `${id}-${n++}`
             setOrdres((o) => ({
               ...o,
@@ -75,8 +119,8 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
       if (i.quoi === 'danse' || !qui) {
         // tout le monde danse, chacun avec un petit décalage
         const joyeux = gens.filter((g) => !g.triste && !g.retenu)
-        joyeux.forEach((g) => pr.add(g.id))
-        plusTard(() => joyeux.forEach((g) => pr.delete(g.id)), 4.6)
+        joyeux.forEach((g) => pr.set(g.id, id))
+        plusTard(() => joyeux.forEach((g) => libre(g.id, id)), 4.6)
         setOrdres(Object.fromEntries(joyeux.map((g, k): [string, Ordre] => [g.id, { geste: g.ou === 'fenetre' ? 'applaudit' : 'danse', cote: k % 2 ? 1 : -1, n: `${id}-${g.id}`, attente: k * 170 }])))
         return plusTard(tour, 5.2 + Math.random() * 1.6)
       }
@@ -84,18 +128,18 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
       if (a && (i.quoi === 'caresse' || court)) pris.current = true
       if (a && court) a.vie.trotter(Math.max(a.zone[0], Math.min(a.zone[1], (i.vers.x + i.cote * 11 - a.base) / a.large)))
       const eux = [i.qui, i.avec].filter((q): q is string => !!q)
-      eux.forEach((q) => pr.add(q))
+      eux.forEach((q) => pr.set(q, id))
       setMoments((l) => [...l, { ...i, id, etape: 'aller', s }])
       plusTard(() => {
         change(id, 'la')
-        if (i.quoi === 'caresse') plusTard(() => vu.current.caresser(), 0.35)
+        if (i.quoi === 'caresse' && pr.get(i.qui) === id) plusTard(() => vu.current.caresser(), 0.35)
         plusTard(() => {
-          if (i.quoi === 'caresse' || court) pris.current = false
+          if ((i.quoi === 'caresse' || court) && !enCours.current.some((m) => m.voulu && m.etape !== 'retour')) pris.current = false
           change(id, 'retour')
-          if (i.avec) pr.delete(i.avec)
+          if (i.avec) libre(i.avec, id)
           plusTard(() => {
             change(id, null)
-            pr.delete(i.qui)
+            libre(i.qui, id)
             plusTard(tour, 0.7 + Math.random() * 1.9)
           }, s + 0.1)
         }, gestes() + 0.15)
@@ -106,13 +150,14 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
     // un deuxième moment en même temps, quand la maison est assez pleine
     if (vu.current.acteurs.length > 2) plusTard(tour, 4.2 + Math.random())
     return () => {
-      attentes.forEach((t) => window.clearTimeout(t))
+      minuteurs.forEach((t) => window.clearTimeout(t))
+      minuteurs.clear()
       pris.current = false
       pr.clear()
       setMoments([])
       setOrdres({})
     }
-  }, [actif, racine])
+  }, [actif, racine, plusTard, libre])
 
   // l'animal, de son côté
   const la = !!animal
@@ -134,7 +179,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, racine, caresser 
     return () => window.clearTimeout(t)
   }, [actif, la, racine])
 
-  return { moments, ordres }
+  return { moments, ordres, venir }
 }
 
 /** Le moment où quelqu'un se déplace. */

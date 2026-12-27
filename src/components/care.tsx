@@ -1,8 +1,8 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ANIMALS, CARE, GONE_AFTER, type Care } from '../lib/data'
 import { tap, warn } from '../lib/haptic'
 import { jouer } from '../lib/sons'
-import { teinteMain } from '../lib/personnalise'
+import { mainDe, mainPrete } from '../lib/mainCaresse'
 import { useHome, useStore } from '../lib/store'
 import type { HouseCare, Pet, StarEntry } from '../lib/types'
 import { isToday, todayKey } from '../lib/util'
@@ -119,12 +119,25 @@ export function hungerOf(key: string, cares: HouseCare[], since: Record<string, 
 export type AnimalMood = 'bien' | 'triste' | 'deprime'
 export const animalMood = (hunger: number): AnimalMood => (hunger >= GONE_AFTER - 1 ? 'deprime' : hunger >= 2 ? 'triste' : 'bien')
 
-/** La main qui caresse. */
-/** La main qui caresse : une main en feutrine (public/art/main-1…5.webp), de la couleur de peau de son personnage. */
+/** La main qui caresse : une main en feutrine, de la couleur exacte de la peau de son personnage (lib/mainCaresse.ts). */
 export function HandIcon({ size = 24 }: { size?: number | string }) {
   const { state } = useStore()
-  const n = teinteMain(state?.me?.avatar)
-  return <img src={`./art/main-${n}.webp`} alt="" draggable={false} className="pointer-events-none block select-none" style={{ width: size, height: size, objectFit: 'contain' }} />
+  const avatar = state?.me?.avatar
+  const [src, setSrc] = useState(() => mainPrete(avatar))
+  useEffect(() => {
+    let live = true
+    void mainDe(avatar).then((u) => live && setSrc(u))
+    return () => {
+      live = false
+    }
+  }, [avatar])
+  // (le temps de la teindre, sa place reste vide : jamais une main d'une autre couleur, même un instant)
+  const fixe = typeof size === 'number'
+  return (
+    <span aria-hidden="true" className="pointer-events-none block select-none" style={{ width: size, height: fixe ? size : undefined }}>
+      {src && <img src={src} alt="" draggable={false} className={`block w-full object-contain ${fixe ? 'h-full' : ''}`} />}
+    </span>
+  )
 }
 
 /** Le sac de croquettes de la maison. */
