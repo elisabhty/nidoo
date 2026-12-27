@@ -6,7 +6,7 @@ import { BloquerMembreSheet } from '../components/bloquerMembre'
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Clock, Coins, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, Pointer, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -19,7 +19,7 @@ import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
 import { select, success, tap, warn } from '../lib/haptic'
-import { activerSons, jouer, sonsActives } from '../lib/sons'
+import { activerSons, activerTouches, jouer, sonsActives, touche, touchesActives } from '../lib/sons'
 import { shareInvite } from '../lib/share'
 import { accepteDemandes, codeExpire, codeValable, voitLeCode } from '../lib/invitation'
 import { useHome } from '../lib/store'
@@ -1044,11 +1044,13 @@ function RappelRow() {
   )
 }
 
-/** Les sons de la maison (gestes, compagnon, jardin) : on peut les couper. */
+/** Les sons de la maison (gestes, compagnon, jardin) et ceux des boutons : on peut tout couper, ou seulement les boutons. */
 function SonsRow() {
   const [on, setOn] = useState(sonsActives)
+  const [boutons, setBoutons] = useState(touchesActives)
   const [saut, sauter] = useSaut()
   return (
+    <>
     <Row
       icon={<Saute n={saut}>{on ? <Volume2 size={17} strokeWidth={2.4} /> : <VolumeX size={17} strokeWidth={2.4} />}</Saute>}
       tint="#E77BA0"
@@ -1067,6 +1069,26 @@ function SonsRow() {
         />
       }
     />
+    {on && (
+      <Row
+        icon={<Pointer size={17} strokeWidth={2.4} />}
+        tint="#7050D5"
+        label="Sons des boutons"
+        hint="Un petit son sous le doigt"
+        value={
+          <Switch
+            on={boutons}
+            label="Sons des boutons"
+            onChange={(v) => {
+              activerTouches(v)
+              setBoutons(v)
+              if (v) touche('violet')
+            }}
+          />
+        }
+      />
+    )}
+    </>
   )
 }
 

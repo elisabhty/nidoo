@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
-import { jouer, sonGeste } from './sons'
+import { chargerTouches, jouer, preparerTouches, sonGeste, touche } from './sons'
+import type { Touche } from './touchesSons'
 
 // Retours haptiques iOS ; sans effet sur le web.
 const native = Capacitor.isNativePlatform()
@@ -20,8 +21,14 @@ const joue = (f: () => Promise<void>, nom = '') => {
 }
 // …et celle du dernier retour « qui dit quelque chose » (réussi, attention, un choc) : un bandeau n'en redonne pas un.
 let dernierFort = 0
+// Il s'entend aussi (Elisa, 27 déc.), si c'est la suite d'un toucher : une bonne nouvelle qui arrive toute seule ne sonne pas.
+const SON: Record<string, Touche> = { reussi: 'reussi', choc: 'pris', alerte: 'refus', erreur: 'refus' }
+let dernierGeste = -1e9
+/** Le dernier toucher était dans les nuits du bébé : ce qu'il déclenche se tait aussi (noter une couche à 3 h). */
+let chut = false
 const fort = (f: () => Promise<void>, nom: string) => {
   dernierFort = performance.now()
+  if (SON[nom] && !chut && dernierFort - dernierGeste < 4000) touche(SON[nom])
   joue(f, nom)
 }
 const impact = (style: ImpactStyle) => joue(() => Haptics.impact({ style }), 'toucher')
@@ -59,17 +66,83 @@ const CHOIX = '[role="switch"], [role="tab"], [role="radio"], [role="checkbox"],
 const BOUTON = 'button, a[href], [role="button"], summary, input[type="file"], ' + CHOIX
 // ce qui rebondit quand on le choisit : pas l'interrupteur ni les onglets, qui ont déjà leur glissement
 const REBOND = '[role="radio"], [role="checkbox"], [role="option"], [aria-pressed]'
+
+// ───────── …et chaque bouton s'entend et bouge (Elisa, 27 déc. : « mettre du son quand on clique sur le bouton violet…
+// faire des animations quand on clique aussi ») ─────────
+// Dans les nuits du bébé (la feuille sombre), les boutons se taisent : rien ne sonne à 3 h.
+const NUIT = '.feuille-sombre'
+const VIOLET = '.ios-primary, .bg-teinte'
+const REVIENT = '.lucide-x, .lucide-chevron-left, .lucide-arrow-left, .lucide-rotate-ccw, .lucide-undo, .lucide-undo-2'
+const coche = (el: Element) => ['aria-checked', 'aria-pressed', 'aria-selected'].some((a) => el.getAttribute(a) === 'true') || (el instanceof HTMLInputElement && el.checked && el.type === 'checkbox')
+/** Le son de ce bouton, avant qu'il n'agisse : il dit ce qui va se passer. */
+export function sonDuBouton(el: Element): Touche | null {
+  if (el.closest(NUIT) || el.querySelector('.lucide-mic')) return null
+  if (el.matches('.nidoo-nav-bouton')) {
+    const n = [...(el.parentElement?.querySelectorAll('.nidoo-nav-bouton') ?? [])].indexOf(el)
+    return `onglet${Math.min(5, Math.max(1, n + 1))}` as Touche
+  }
+  if (el.matches('[role="tab"], [role="radio"], [role="option"], [role="menuitemradio"], input[type="radio"]')) return coche(el) ? 'bouton' : 'choisi'
+  // (une case déjà cochée au moment du toucher : on la retire)
+  if (el.matches(CHOIX)) return (el instanceof HTMLInputElement ? !el.checked : coche(el)) ? 'retire' : 'choisi'
+  if (el.matches(VIOLET)) return 'violet'
+  const dessins = el.querySelectorAll('svg')
+  return dessins.length === 1 && dessins[0].matches(REVIENT) ? 'retour' : 'bouton'
+}
+
+const calme = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const fins = new WeakMap<Element, number>()
+/** L'icône fait ce qu'elle dit (la coche se dessine, la flèche avance), et une lumière part du doigt sur le violet
+ *  (src/touches.css). Une carte pleine d'icônes ne bouge pas : ce serait la fête foraine. */
+function animer(el: HTMLElement, e: MouseEvent) {
+  if (calme() || el.matches('.nidoo-nav-bouton')) return
+  const icones = el.querySelectorAll('svg.lucide').length
+  const s = getComputedStyle(el)
+  // (un interrupteur, une pastille à cocher : ils ont déjà leur mouvement)
+  const violet = el.matches(VIOLET) && !el.matches(CHOIX) && !el.style.transform && s.backgroundImage === 'none' && s.animationName === 'none'
+  if (!violet && (icones < 1 || icones > 2)) return
+  if (fins.has(el)) {
+    // touché deux fois de suite : on repart du début
+    window.clearTimeout(fins.get(el))
+    el.removeAttribute('data-touche')
+    el.removeAttribute('data-lueur')
+    void el.offsetWidth
+  }
+  if (violet) {
+    const r = el.getBoundingClientRect()
+    // (au clavier, ou avec VoiceOver, pas de doigt : le milieu)
+    const x = e.clientX ? e.clientX - r.left : r.width / 2, y = e.clientY ? e.clientY - r.top : r.height / 2
+    el.style.setProperty('--tx', `${Math.round(x)}px`)
+    el.style.setProperty('--ty', `${Math.round(y)}px`)
+    el.dataset.lueur = ''
+  }
+  if (icones >= 1 && icones <= 2) el.dataset.touche = ''
+  fins.set(el, window.setTimeout(() => {
+    fins.delete(el)
+    el.removeAttribute('data-touche')
+    el.removeAttribute('data-lueur')
+  }, 620))
+}
+
 let pose = false
 export function installerHaptiques() {
   if (pose || typeof window === 'undefined') return
   pose = true
+  window.addEventListener('pointerdown', () => preparerTouches(), { capture: true, passive: true })
+  window.setTimeout(chargerTouches, 2500)
   window.addEventListener(
     'click',
     (e) => {
       if (!e.isTrusted) return
       const el = e.target instanceof Element ? e.target.closest<HTMLElement>(BOUTON) : null
+      if (el) {
+        dernierGeste = performance.now()
+        chut = !!el.closest(NUIT)
+      }
       if (!el || el.matches(':disabled, [aria-disabled="true"]') || el.closest('[data-haptique="non"]')) return
       const t = performance.now()
+      const son = sonDuBouton(el)
+      if (son) touche(son)
+      animer(el, e)
       // après les gestionnaires du bouton : s'ils ont déjà donné leur retour, on ne fait rien
       window.setTimeout(() => {
         if (dernier >= t - 4) return

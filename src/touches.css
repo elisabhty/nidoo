@@ -1,0 +1,57 @@
+/* Les boutons bougent quand on les touche (Elisa, 27 déc. : « faire des animations quand on clique aussi »).
+   src/lib/haptic.ts pose data-lueur (le violet) et data-touche (il a une icône) le temps du geste, puis les enlève.
+   Rien de tout ça quand l'iPhone demande moins d'animations. */
+
+/* ── le bouton violet : il s'enfonce vraiment, et une lumière part du doigt ── */
+@property --lueur { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --lueur-force { syntax: '<number>'; inherits: false; initial-value: 0; }
+.ios-primary.presse:active:not(:disabled) { transform: scale(0.955); opacity: 1; }
+[data-lueur] {
+  background-image: radial-gradient(circle at var(--tx, 50%) var(--ty, 50%), rgba(255, 255, 255, var(--lueur-force)) 0%, rgba(255, 255, 255, 0) var(--lueur));
+  animation: lueur 0.6s ease-out, rebond-bouton 0.42s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+@keyframes lueur {
+  0% { --lueur: 4%; --lueur-force: 0.55; }
+  60% { --lueur: 95%; --lueur-force: 0.3; }
+  100% { --lueur: 130%; --lueur-force: 0; }
+}
+@keyframes rebond-bouton { 0% { transform: scale(0.955); } 45% { transform: scale(1.028); } 72% { transform: scale(0.994); } 100% { transform: scale(1); } }
+
+/* ── l'icône fait ce qu'elle dit ── (sans poids : une icône qui a déjà son animation la garde) */
+:where([data-touche] svg.lucide:not([class*='animate-'])) { animation: icone-saute 0.42s cubic-bezier(0.3, 1.2, 0.5, 1); transform-box: fill-box; transform-origin: center; }
+:where([data-touche] svg:is(.lucide-arrow-right, .lucide-chevron-right, .lucide-external-link):not([class*='animate-'])) { animation-name: icone-avance; }
+:where([data-touche] svg:is(.lucide-arrow-left, .lucide-chevron-left):not([class*='animate-'])) { animation-name: icone-recule; }
+:where([data-touche] svg:is(.lucide-chevron-down, .lucide-arrow-down, .lucide-download):not([class*='animate-'])) { animation-name: icone-descend; }
+:where([data-touche] svg:is(.lucide-chevron-up, .lucide-arrow-up, .lucide-share, .lucide-upload):not([class*='animate-'])) { animation-name: icone-monte; }
+:where([data-touche] svg:is(.lucide-plus, .lucide-x, .lucide-settings, .lucide-settings-2):not([class*='animate-'])) { animation-name: icone-quart; }
+:where([data-touche] svg:is(.lucide-rotate-ccw, .lucide-undo, .lucide-undo-2, .lucide-history):not([class*='animate-'])) { animation-name: icone-rembobine; animation-duration: 0.52s; }
+:where([data-touche] svg:is(.lucide-refresh-cw, .lucide-rotate-cw, .lucide-repeat, .lucide-repeat-2, .lucide-arrow-left-right):not([class*='animate-'])) { animation-name: icone-tourne; animation-duration: 0.52s; }
+:where([data-touche] svg:is(.lucide-trash-2, .lucide-trash, .lucide-bell, .lucide-lock, .lucide-key-round, .lucide-gift, .lucide-pencil, .lucide-pen-line):not([class*='animate-'])) { animation-name: icone-gigote; animation-duration: 0.46s; }
+:where([data-touche] svg.lucide-heart:not([class*='animate-'])) { animation-name: icone-bat; animation-duration: 0.52s; }
+:where([data-touche] svg:is(.lucide-send, .lucide-send-horizontal):not([class*='animate-'])) { animation-name: icone-part; animation-duration: 0.5s; }
+/* la coche se dessine */
+:where([data-touche] svg.lucide-check:not([class*='animate-']) path) { stroke-dasharray: 25; animation: coche-dessine 0.38s cubic-bezier(0.5, 0, 0.3, 1); }
+
+@keyframes icone-saute { 0% { transform: scale(0.86); } 45% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes icone-avance { 40% { transform: translateX(5px); } }
+@keyframes icone-recule { 40% { transform: translateX(-5px); } }
+@keyframes icone-descend { 40% { transform: translateY(4px); } }
+@keyframes icone-monte { 40% { transform: translateY(-4px); } }
+@keyframes icone-quart { from { transform: rotate(-90deg); } }
+@keyframes icone-rembobine { from { transform: rotate(360deg); } }
+@keyframes icone-tourne { from { transform: rotate(-360deg); } }
+@keyframes icone-gigote { 20% { transform: rotate(-13deg); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-5deg); } }
+@keyframes icone-bat { 18% { transform: scale(1.26); } 36% { transform: scale(0.96); } 56% { transform: scale(1.16); } }
+@keyframes icone-part { 38% { transform: translate(7px, -7px) scale(0.9); opacity: 0; } 39% { transform: translate(-7px, 7px) scale(0.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes coche-dessine { from { stroke-dashoffset: 25; } to { stroke-dashoffset: 0; } }
+
+/* ── l'appareil photo ── on garde la photo : elle fait un petit bond avant de partir ; on la reprend : elle retombe */
+.polaroid-garde { animation: polaroid-garde 0.4s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.polaroid-reprise { animation: polaroid-reprise 0.2s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+@keyframes polaroid-garde { 0% { transform: none; } 38% { transform: translateY(-13px) scale(1.035) rotate(-1.8deg); } 70% { transform: translateY(0) scale(0.99) rotate(0.6deg); } 100% { transform: none; } }
+@keyframes polaroid-reprise { to { transform: translateY(46px) rotate(5deg) scale(0.93); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-primary.presse:active:not(:disabled) { transform: none; opacity: 0.85; }
+  .polaroid-garde, .polaroid-reprise { animation: none; }
+}

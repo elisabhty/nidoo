@@ -1395,7 +1395,8 @@ label:active > .rond-ecrire { transform: scale(0.92); }
 
 /* L'appareil photo de Nidoo (27 novembre) : l'éclair du déclic, le déclencheur qui s'enfonce, la caméra qui se
    retourne, et la photo qui se pose comme un Polaroid, nette, avec l’éclair du déclic. */
-.appareil-eclair { animation: appareilEclair 0.16s ease-out both; }
+/* (éteint au repos : quand l'écran s'en va, sa copie n'a plus d'animation, et l'éclair restait tout blanc sur la photo) */
+.appareil-eclair { opacity: 0; animation: appareilEclair 0.16s ease-out both; }
 /* la vidéo qu'on vient de filmer : jamais le gros bouton lecture d'iOS par-dessus */
 .appareil-clip::-webkit-media-controls, .appareil-clip::-webkit-media-controls-start-playback-button, .appareil-clip::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
 @keyframes appareilEclair { from { opacity: 0.8; } to { opacity: 0; } }
