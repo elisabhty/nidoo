@@ -1967,7 +1967,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {/* « Dis-moi… » plutôt que « Touche le micro » (Elisa, 14 déc. : on vient de le toucher). Dans l'appli iPhone, c'est
             encore le micro du clavier qui écoute : on le précise, en plus discret, tant que c'est vrai. */}
         <Etage ouvert={dicte === 'clavier' || dicte === 'ecoute'}>
-          <p className="mt-1.5 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
+          <p className="mt-3 flex items-start gap-2 px-1 text-note font-semibold text-teinte-fonce" role="status">
             <Mic size={15} strokeWidth={2.6} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               {tache ? 'Dis-moi la tâche que tu veux ajouter' : 'Dis-moi ce qu’il faut acheter'}
@@ -1979,27 +1979,27 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           </p>
         </Etage>
         {/* « samedi 20 juin », et c'est un dimanche : on le dit (le reste se lit au bout des lignes, dessous) */}
-        {phrase?.pasLe && jourLu && <Compris className="mt-1.5 px-1" texte={phraseComprise({ ...phrase, jour: jourLu, repete: null, qui: [] }, () => '', 'tache')} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
+        {phrase?.pasLe && jourLu && <Compris className="mt-3 px-1" texte={phraseComprise({ ...phrase, jour: jourLu, repete: null, qui: [] }, () => '', 'tache')} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
         <Etage ouvert={!!saisie && !lesquels?.length && dicte !== 'clavier'}>
-          {saisies ? <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-note font-semibold text-teinte-fonce">
+          {saisies ? <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-note font-semibold text-teinte-fonce">
             {saisies.slice(0, 5).map((x, n) => (
               <span key={`${n}-${x.nom}`} className="flex items-center gap-1.5">
-                <IconeArticle nom={x.nom} taille={26} className="-my-1" />
+                <IconeArticle nom={x.nom} taille={26} />
                 {x.nom}
                 {x.qte && <span className="shrink-0 whitespace-nowrap rounded-full bg-teinte-doux px-2 py-0.5">{x.qte}</span>}
               </span>
             ))}
             {saisies.length > 5 && <span className="font-medium text-brume">+ {saisies.length - 5}</span>}
-          </p> : saisie && <p className="mt-1.5 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
+          </p> : saisie && <p className="mt-3 flex items-center gap-1.5 px-1 text-note font-semibold text-teinte-fonce">
             {/* l'icône de l'article lui-même : on voit tout de suite s'il a bien compris (Elisa, 23 déc.) */}
-            <IconeArticle nom={saisie.nom} taille={26} className="-my-1" />
+            <IconeArticle nom={saisie.nom} taille={26} />
             {saisie.nom}
             {saisie.qte && <span className="shrink-0 whitespace-nowrap rounded-full bg-teinte-doux px-2 py-0.5">{saisie.qte}</span>}
             <span className="font-medium text-brume">· {rayonDe(saisie.nom).label}</span>
           </p>}
         </Etage>
         <Etage ouvert={!!lesquels}>{lesquels && (
-          <div className="mt-2">
+          <div className="mt-3">
             <p key={secoue} className={`mb-1.5 px-1 text-note font-semibold ${secoue ? 'adieu text-peche-fonce' : 'text-brume'}`}>{secoue ? 'Lesquels ? Touche ceux qu’il te faut' : 'Lesquels ?'}</p>
             <div className="flex flex-wrap gap-1.5">
               {lesquels.map((x, n) => (
