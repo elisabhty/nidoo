@@ -251,12 +251,12 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
   )
 }
 
-/** Une fête du calendrier (Saint-Sylvestre, Épiphanie…) : une ligne fine entre les cartes, avec son image. Personne n'y est attendu :
- *  elle situe la semaine, elle ne se fait pas passer pour un rendez-vous (Elisa, 27 déc.). */
+/** Une fête du calendrier (Saint-Sylvestre, Épiphanie…) : une carte fine, avec son image à la place du jour. Personne n'y est attendu :
+ *  elle situe la semaine, elle ne se fait pas passer pour un rendez-vous (Elisa, 27 déc., puis : « fais quand même des contours »). */
 function LigneFete({ e, at, onOpen }: { e: FamEvent; at: Date; onOpen: () => void }) {
   const conge = ferie(at)
   return (
-    <button type="button" onClick={() => (tap(), onOpen())} className="presse flex min-h-11 w-full items-center gap-3 rounded-2xl py-1.5 pl-3.5 pr-3.5 text-left">
+    <button type="button" onClick={() => (tap(), onOpen())} className="presse-ligne flex min-h-[52px] w-full items-center gap-3 py-2 pl-3.5 pr-3.5 text-left">
       <span className="flex w-[44px] shrink-0 justify-center" aria-hidden="true"><EventIcon event={e} size={30} /></span>
       <span data-nom="" className="min-w-0 flex-1 wrap-break-word text-sous font-semibold leading-snug">{titreCalendrier(e)}</span>
       <span className="shrink-0 text-note text-brume">{at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}{conge && <> · <span className="font-semibold text-peche-fonce">Férié</span></>}</span>
@@ -3058,8 +3058,10 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                         return (
                           <Repli key={seule.e.id} retire={cleEvenement(seule.e.id)} depart ferme={jourParti && !moisParti}>
                             <div className="pb-2.5">
-                              {retrait ? <LigneRetiree nom={titreCalendrier(seule.e)} retrait={retrait} icone={<span data-reste="image" className="flex w-[44px] shrink-0 justify-center"><EventIcon event={seule.e} size={30} /></span>} className="min-h-11 pl-3.5 pr-3" />
-                                : <div className="agenda-entre" style={entree(rangDuJour.get(jourDe(seule.at)) ?? 0)}><LigneFete e={seule.e} at={seule.at} onOpen={() => setOpen(seule)} /></div>}
+                              <div className="groupe agenda-entre shadow-carte" style={entree(rangDuJour.get(jourDe(seule.at)) ?? 0)}>
+                              {retrait ? <LigneRetiree nom={titreCalendrier(seule.e)} retrait={retrait} icone={<span data-reste="image" className="flex w-[44px] shrink-0 justify-center"><EventIcon event={seule.e} size={30} /></span>} className="min-h-[52px] pl-3.5 pr-3" />
+                                : <LigneFete e={seule.e} at={seule.at} onOpen={() => setOpen(seule)} />}
+                              </div>
                             </div>
                           </Repli>
                         )
