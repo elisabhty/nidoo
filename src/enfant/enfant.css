@@ -45,8 +45,13 @@ html[data-bandeau] .pe-logo, html[data-bandeau] .ve-logo { display:none } html[d
 .pe-gestes { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin:0 auto }
 .pe-gestes .pe-note { max-width:356px; margin:2px auto 0; font-size:min(14.5px, 3.75vw); line-height:1.42; color:var(--color-brume); text-wrap:balance }
 @media (min-width:600px) and (min-height:860px) { .pe-porte { min-height:720px } }
-.pe-arrivee { display:flex; flex-direction:column; min-height:calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 20px; text-align:center }
-.pe-arrivee .pe-bas { margin-top:auto; padding-top:28px }
+/* l'arrivée se répartit dans la hauteur : paysage plus présent, ensemble centré, boutons remontés sans trou au milieu */
+.pe-arrivee { display:flex; flex-direction:column; justify-content:center; min-height:calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 20px; text-align:center }
+.pe-arrivee .dpay { height:clamp(250px, 35dvh, 300px) }
+.pe-arrivee .dpay-g { height:min(54%, 39cqw) } .pe-arrivee .dpay-d { height:min(56%, 40cqw) }
+.pe-arrivee .dpay-lui { width:min(calc(var(--h, 300px) * .34), 22cqw) }
+.pe-arrivee h1 { margin-top:18px } .pe-arrivee > p { margin-top:10px }
+.pe-arrivee .pe-bas { margin-top:30px; padding-top:0 }
 .pe-paysage { overflow:hidden; border-radius:28px } .pe-jour .pe-paysage { margin:0 16px }
 .pe-histoire { display:flex; flex-direction:column; min-height:calc(100dvh - 90px); padding:0 16px } .pe-histoire > .dh { flex:1; height:auto }
 .pe-jour > header { position:relative; padding:2px 20px 16px }

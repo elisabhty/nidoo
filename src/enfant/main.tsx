@@ -105,7 +105,7 @@ function Lien({ jeton }: { jeton: string }) {
   if (vue.etat === 'nouveau') return (
     <Cadre>
       <main className="pe-arrivee">
-        <div className="pe-paysage"><Paysage fiche={premier} maisons={[MAISONS[1], MAISONS[0]]} h={250} /></div>
+        <div className="pe-paysage"><Paysage fiche={premier} maisons={[MAISONS[1], MAISONS[0]]} h={300} /></div>
         <h1>{a} t’invite à partager le planning {elideDe(p)}</h1>
         <p>Tu verras quand {p} {fiches.length > 1 ? 'sont' : 'est'} chez toi, quand {pron} {fiches.length > 1 ? 'arrivent' : 'arrive'} et quand {pron} {fiches.length > 1 ? 'repartent' : 'repart'}. {a} doit valider ton accès pour que tu puisses le voir.</p>
         <div className="pe-bas">

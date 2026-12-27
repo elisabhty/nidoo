@@ -47,3 +47,13 @@ test('enfant : les boutons des écrans message se posent en bas', () => {
   assert.match(css, /\.pe-arrivee \{[^}]*min-height:calc\(100dvh/)
   assert.match(css, /\.pe-centre \.pe-bas \{ margin-top:auto/)
 })
+
+test('enfant : l’arrivée répartit la hauteur sans trou entre le texte et les boutons', () => {
+  const css = lire('src/enfant/enfant.css')
+  const main = lire('src/enfant/main.tsx')
+  assert.match(main, /<main className="pe-arrivee">[\s\S]*?<Paysage[^>]*h=\{300\}/)
+  assert.match(css, /\.pe-arrivee \{[^}]*justify-content:center/)
+  assert.match(css, /\.pe-arrivee \.dpay \{ height:clamp\(250px, 35dvh, 300px\) \}/)
+  assert.match(css, /\.pe-arrivee \.pe-bas \{ margin-top:30px; padding-top:0 \}/)
+  assert.doesNotMatch(css, /\.pe-arrivee \.pe-bas \{ margin-top:auto/)
+})
