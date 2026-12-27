@@ -6,7 +6,7 @@ import type { ModeUrgences } from './urgences'
 // affiché quand la demande arrive : elle attend qu'il la prenne.
 
 export type DemandeOrganiser = {
-  seg: 'agenda' | 'tache' | 'course' | 'repas'; evt?: string; tache?: string; recette?: string
+  seg: 'agenda' | 'tache' | 'course' | 'repas' | 'budget'; evt?: string; tache?: string; recette?: string
   /** le widget « Prochaines dates » (Elisa, 18 déc.) : rejoindre la visio de l'événement, ou y aller, tout de suite */
   faire?: 'rejoindre' | 'aller' | 'billet'
   /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
@@ -18,6 +18,8 @@ export type DemandeOrganiser = {
   ajouter?: { /** absente : les courses de plusieurs plats (le batch, la semaine) */ recette?: string; articles: { nom: string; qte: string }[] }
   /** l'onglet « Repas » ouvert sur ce jour (AAAA-MM-JJ) */
   jour?: string
+  /** le widget « Budget » (Elisa, 27 déc.) : ce budget-là (null : la maison), et noter une dépense tout de suite */
+  budget?: string | null; noter?: 'photo' | 'saisir'
 }
 
 let enAttente: DemandeOrganiser | null = null
@@ -56,6 +58,8 @@ export function demandeDuChemin(chemin: string): DemandeOrganiser | null {
   if (quoi === 'courses') return { seg: 'course' }
   // le widget « Repas de la semaine » : l'onglet Repas (sur un jour, s'il le dit)
   if (quoi === 'repas') return id ? { seg: 'repas', jour: id } : { seg: 'repas' }
+  // le widget « Budget » : « budget/maison », « budget/<id> », « budget/<id>/photo » (le scanner), « budget/<id>/saisir »
+  if (quoi === 'budget') return { seg: 'budget', ...(id ? { budget: id === 'maison' ? null : id } : {}), ...(geste === 'photo' || geste === 'saisir' ? { noter: geste } : {}) }
   return null
 }
 

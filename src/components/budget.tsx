@@ -22,6 +22,7 @@ import { chiffres, devise, ecrireChamp, lirePrix, nomDevise, pasDuMois, prix, pr
 import { LigneMonnaie, MonnaieTicketSheet } from './monnaie'
 import { langue } from '../langues/parole'
 import type { Enveloppe } from '../lib/enveloppes'
+import type { DemandeOrganiser } from '../lib/demandes'
 import type { ListItem, Member } from '../lib/types'
 import { MOIS_MAX, moisPlus } from '../lib/budgetVivant'
 import { dansBudget, useBudget, type BudgetVivant } from '../lib/useBudget'
@@ -149,7 +150,7 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
 // ───── La page ─────
 /** Le budget regardé la dernière fois, par maison. */
 const dernierVu = new Map<string, string | null>()
-export function Budget() {
+export function Budget({ demande, onPris }: { /** le widget « Budget » : le budget à ouvrir, une dépense à noter */ demande?: DemandeOrganiser; onPris?: () => void } = {}) {
   const { state, api, toast } = useHome()
   const moi = state.me.id
   const tous = useBudget(api, state.family.id, moi)
@@ -164,6 +165,15 @@ export function Budget() {
   const ajout = useAjoutDepense(tous, suivre, env?.range ? null : dans)
   /** la feuille d'un budget : un nouveau, ou celui-là ; ceux qui sont rangés */
   const [sheet, setSheet] = useState<{ id: string | null } | 'ranges' | null>(null)
+  // (une fois seulement : revenir sur l'onglet ne rouvre rien ; et une fois les budgets lus, pour savoir s'il existe encore)
+  const lus = !!tous.etat
+  useEffect(() => {
+    if (!demande || !lus) return
+    onPris?.()
+    const id = demande.budget
+    if (id !== undefined) voir(tous.etat?.autres?.some((x) => x.id === id) ? id : null)
+    if (demande.noter) window.setTimeout(() => (demande.noter === 'photo' ? ajout.ticket() : ajout.main()), 380)
+  }, [demande, lus]) // eslint-disable-line react-hooks/exhaustive-deps
   const retraits = useRetraits(), responsable = state.me.role === 'responsable'
   const [mois, setMois] = useState(() => todayKey().slice(0, 7)), [filtre, setFiltre] = useState<Poste | null>(null)
   const [ouverte, setOuverte] = useState<string | null>(null), [repere, setRepere] = useState(false), [exporte, setExporte] = useState(false), [bande, setBande] = useState(false)

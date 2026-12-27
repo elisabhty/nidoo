@@ -1,6 +1,7 @@
 // Le budget vivant (budgetVivant.ts), pour les écrans : le même partout, à part pour chaque membre de chaque maison.
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { creerBudget } from './budgetVivant'
+import { direBudget } from './budgetDirect'
 import { vuDans } from './enveloppes'
 import type { Backend } from './types'
 
@@ -22,6 +23,8 @@ export function useBudget(api: Backend, fid: string, moi: string) {
   }, [api, fid, moi])
   const vue = useSyncExternalStore(v.ecouter, v.lire)
   useEffect(() => void v.relire(), [v])
+  // (le widget « Budget » suit)
+  useEffect(() => { if (vue.etat) direBudget() }, [vue.etat])
   return { ...vue, noter: v.noter, retirer: v.retirer, reglerRepere: v.reglerRepere, reglerAcces: v.reglerAcces, voirMois: v.voirMois, jusqua: v.jusqua, relire: v.relire, garderEnveloppe: v.garderEnveloppe, rangerEnveloppe: v.rangerEnveloppe, supprimerEnveloppe: v.supprimerEnveloppe }
 }
 export type BudgetVivant = ReturnType<typeof useBudget>
