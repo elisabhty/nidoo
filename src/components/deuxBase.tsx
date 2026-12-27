@@ -98,7 +98,7 @@ export function SaisirCode({ bons, titre, faux: dit, onCode }: { bons: string[];
   const bon = v.length === 3 && bons.includes(v)
   const ecrire = (t: string) => {
     // un message collé (« Mon code : 949. ») : on n'en garde que le code
-    const n = /(?<!\d)\d{3}(?!\d)/.exec(t)?.[0] ?? t.replace(/\D/g, '').slice(0, 3)
+    const n = /(?:^|\D)(\d{3})(?!\d)/.exec(t)?.[1] ?? t.replace(/\D/g, '').slice(0, 3)
     setV(n)
     if (n.length < 3) { if (n) setFaux(false); return onCode(null) }
     if (bons.includes(n)) { setFaux(false); success(); onCode(n); champ.current?.blur(); return }

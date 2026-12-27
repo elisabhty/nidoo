@@ -69,7 +69,7 @@ function jourLu(lignes: readonly string[], aujourdhui: string): string | null {
   }
   for (const l of lignes) {
     for (const m of l.matchAll(/\b(20\d{2})-(\d{2})-(\d{2})\b/g)) poser(+m[1], +m[2], +m[3], l)
-    for (const m of l.matchAll(/(?<!\d)([0-3]?\d)\s?[./-]\s?([01]?\d)\s?[./-]\s?(20\d{2}|\d{2})(?!\d)/g)) poser(+m[3], +m[2], +m[1], l)
+    for (const m of l.matchAll(/(?:^|\D)([0-3]?\d)\s?[./-]\s?([01]?\d)\s?[./-]\s?(20\d{2}|\d{2})(?!\d)/g)) poser(+m[3], +m[2], +m[1], l)
     for (const m of l.matchAll(/\b([0-3]?\d)\s+(JAN|FEV|MAR|AVR|MAI|JUIN|JUIL|AOU|SEP|OCT|NOV|DEC)[A-Z]*\.?\s+(20\d{2}|\d{2})\b/g)) poser(+m[3], MOIS.indexOf(m[2]) + 1, +m[1], l)
   }
   return (trouves.find((t) => t.heure) ?? trouves[0])?.j ?? null
@@ -122,15 +122,17 @@ export function posteDit(ou: string): Poste | null {
 /** `pu` : le prix d'un seul ; `total` : ce que la ligne dit des deux, s'il y est ; `reste` : ce qu'elle dit d'autre */
 type Fois = { q: number; pu: number; total: number | null; reste: string; /** écrit avec de l'air, « 2 x 2,00 » : ce n'est pas un format (« 6X1,50 ») */ large: boolean }
 const UN_PRIX = String.raw`(\d{1,4})\s?[.,]\s?(\d{2})(?!\d)(?!\s?(?:L|CL|ML|KG|G)\b)\s*(?:€|EUR\b)?`, PIECES = String.raw`(?:PIECES?|PCES?|PCS?|UN|ST|U)?`
-const Q_FOIS_PRIX = new RegExp(String.raw`(?<![\d.,/])(\d{1,2})\s*${PIECES}\s*(?:[X*×@]|(?<=\s)A(?=\s))\s*${UN_PRIX}`, 'i')
-const PRIX_FOIS_Q = new RegExp(String.raw`(?<![\d.,])${UN_PRIX}\s*[X*×]\s*(\d{1,2})(?![\d.,])(?!\s?(?:L|CL|ML|KG|G)\b)`, 'i')
+// (Pas de « (?<! » ici : l'iPhone d'avant iOS 16.4 ne le connaît pas, et l'appli entière restait blanche. Ce qui est juste avant est donc
+// lu, puis rendu : le premier groupe.)
+const Q_FOIS_PRIX = new RegExp(String.raw`(^|[^\d.,/])(\d{1,2})\s*${PIECES}(?:\s*[X*×@]|\s+A(?=\s))\s*${UN_PRIX}`, 'i')
+const PRIX_FOIS_Q = new RegExp(String.raw`(^|[^\d.,])${UN_PRIX}\s*[X*×]\s*(\d{1,2})(?![\d.,])(?!\s?(?:L|CL|ML|KG|G)\b)`, 'i')
 /** « 2 x 1,99 », « 1,99 x 2 », « 2 PCE x 1,99 », « 2 à 1,99 » ; un poids (« 0,842 kg x ») n'en est pas. */
 function fois(ligne: string): Fois | null {
   // (sans accent, mais à la même longueur : on reprend le nom tel qu'il est écrit)
   const l = ligne.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ecrit = l.length === ligne.length ? ligne : l, a = Q_FOIS_PRIX.exec(l), b = a ? null : PRIX_FOIS_Q.exec(l), m = a ?? b
   if (!m) return null
-  const [q, e, c] = a ? [m[1], m[2], m[3]] : [m[3], m[1], m[2]], apres = ecrit.slice(m.index + m[0].length), total = dernier(plat(apres))
-  return Number(q) ? { q: Number(q), pu: Number(e) * 100 + Number(c), total, reste: `${ecrit.slice(0, m.index)}  ${sansPrixAuBout(apres)}`, large: /\s[X*×]\s/i.test(m[0]) } : null
+  const [q, e, c] = a ? [m[2], m[3], m[4]] : [m[4], m[2], m[3]], apres = ecrit.slice(m.index + m[0].length), total = dernier(plat(apres))
+  return Number(q) ? { q: Number(q), pu: Number(e) * 100 + Number(c), total, reste: `${ecrit.slice(0, m.index + m[1].length)}  ${sansPrixAuBout(apres)}`, large: /\s[X*×]\s/i.test(m[0].slice(m[1].length)) } : null
 }
 /** Sans le prix du bout (« 4,00 € A ») */
 const sansPrixAuBout = (l: string) => l.replace(/\s{0,3}-?\s?\d{1,4}\s?[.,]\s?\d{2}\s?-?\s*(?:€|EUR)?\s*(?:[A-E]|T?\d{1,2})?\s*\*?$/i, '')
