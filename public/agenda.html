@@ -7,15 +7,22 @@
     <meta name="theme-color" content="#E9E0FB" />
     <meta name="color-scheme" content="light" />
     <title>Mon agenda dans le calendrier · NIDOO</title>
+    <!-- les mêmes polices que l'appli, déjà sur le site pour les documents : la page parle comme Nidoo -->
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Bricolage_800.ttf" />
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Jakarta_700.ttf" />
     <style>
       /* Une seule action principale, avec navigation et alternative en liens discrets. */
+      @font-face { font-family: 'Bricolage Nidoo'; src: url('./fonts/pdf/Bricolage_800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+      @font-face { font-family: 'Jakarta Nidoo'; src: url('./fonts/pdf/Jakarta_500.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+      @font-face { font-family: 'Jakarta Nidoo'; src: url('./fonts/pdf/Jakarta_700.ttf') format('truetype'); font-weight: 700 800; font-display: swap; }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       /* tout en haut, derrière l'heure et la batterie, Safari reprend la couleur de la page : la lavande du ciel, comme sur
          les autres pages de Nidoo, pas une barre blanche (Elisa, 27 déc.) ; le reste est peint par .page */
-      html, body { margin: 0; background: #E9E0FB; color: #1D1A2B; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+      html, body { margin: 0; background: #E9E0FB; color: #1D1A2B; font: 500 17px/1.4 'Jakarta Nidoo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
       .page { min-height: 100vh; min-height: 100lvh; background: linear-gradient(#E9E0FB, #F3EEFD 200px, #FAF8FE 380px); }
-      .rond { font-family: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, sans-serif; }
-      main { max-width: 420px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 28px); }
+      .rond { font-family: 'Bricolage Nidoo', ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif; }
+      /* la page remplit l'écran : le pied se pose en bas, pas de grand vide mort sous la liste */
+      main { display: flex; flex-direction: column; max-width: 420px; min-height: 100vh; min-height: 100lvh; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 20px); }
       svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
       /* le haut : le panda tient le calendrier */
@@ -28,26 +35,47 @@
       .sous { margin: 0 8px; color: rgba(60, 56, 82, 0.76); font-size: 15px; }
       .erreur { color: #D93B42; }
 
+      /* le parcours Safari, en trois pas courts numérotés plutôt qu'une phrase à déchiffrer */
+      .etapes { margin: 14px 0 0; padding: 12px 16px; list-style: none; border-radius: 20px; background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.18); }
+      .etapes li { display: flex; gap: 11px; align-items: center; padding: 5px 0; font-size: 15px; color: rgba(60, 56, 82, 0.92); }
+      .etapes b { color: #1D1A2B; }
+      .pas { display: grid; place-items: center; width: 25px; height: 25px; flex-shrink: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px #B7A0EE; color: #5634C2; font-size: 14px; font-weight: 800; }
+      .aide { margin: 12px 8px 0; color: rgba(60, 56, 82, 0.76); font-size: 14.5px; text-align: center; }
+
       /* ce qui part dans le calendrier, mois par mois */
-      .aide { margin: 12px 8px 0; color: rgba(60, 56, 82, 0.76); font-size: 14px; text-align: center; }
-      .mois { margin: 26px 4px 8px; font-size: 17px; font-weight: 800; }
+      .mois { display: flex; align-items: center; gap: 9px; margin: 26px 4px 9px; font-size: 17px; font-weight: 800; }
       .mois::first-letter { text-transform: uppercase; }
+      .compte { padding: 2px 10px; border-radius: 999px; background: #EEE8FC; color: #5634C2; font-family: 'Jakarta Nidoo', -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; }
       .liste { margin: 0; padding: 0; list-style: none; border-radius: 22px; background: #fff; box-shadow: 0 1px 1px rgba(29, 26, 43, 0.03), 0 10px 28px -14px rgba(29, 26, 43, 0.16); overflow: hidden; }
-      .liste li { display: flex; gap: 12px; align-items: center; padding: 10px 14px; }
+      .liste li { display: flex; gap: 12px; align-items: center; padding: 10px 14px 10px 10px; }
       .liste li + li { border-top: 1px solid rgba(60, 56, 82, 0.09); }
-      .jour { display: flex; flex-direction: column; align-items: center; width: 42px; flex-shrink: 0; line-height: 1.1; }
+      /* la date en pastille lavande, comme sur la fiche d'un événement */
+      .jour { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 48px; height: 52px; flex-shrink: 0; border-radius: 15px; background: #F1EBFD; line-height: 1.05; }
       .num { font-size: 20px; font-weight: 800; }
       .sem { color: #6646CC; font-size: 11.5px; font-weight: 700; }
       .txt { min-width: 0; flex: 1; overflow-wrap: anywhere; }
       .txt b { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; }
       .txt span { display: block; margin-top: 1px; color: rgba(60, 56, 82, 0.72); font-size: 13.5px; }
+      .picto { width: 34px; height: 34px; flex-shrink: 0; object-fit: contain; }
+
+      /* le pied de page : ce que la page fait de l'agenda, et le retour, posés en bas de l'écran */
+      .pied { margin-top: auto; padding-top: 30px; text-align: center; }
+      .pied p { display: flex; gap: 7px; align-items: flex-start; justify-content: center; max-width: 320px; margin: 0 auto; color: rgba(60, 56, 82, 0.72); font-size: 13.5px; line-height: 1.45; }
+      .pied svg { width: 15px; height: 15px; margin-top: 2px; color: #6646CC; }
+      /* le bouton reste sous le pouce quand la liste est longue : il réapparaît en bas dès qu'on a défilé */
+      .barre-bas { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 10px); margin-top: 16px; opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+      .barre-bas[data-la] { opacity: 1; transform: none; pointer-events: auto; }
+      .barre-bas .btn { margin-top: 0; box-shadow: 0 16px 32px -12px rgba(112, 80, 213, 0.85); }
+      .souci { margin: 22px 0 0; padding: 18px; border-radius: 22px; background: #fff; box-shadow: 0 10px 28px -14px rgba(29, 26, 43, 0.16); text-align: center; font-size: 15.5px; line-height: 1.45; color: rgba(60, 56, 82, 0.92); }
+      .souci b { display: block; margin-bottom: 4px; font-size: 17px; color: #1D1A2B; }
 
       /* les boutons */
       .btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 54px; margin-top: 10px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.2s, box-shadow 0.2s; animation: monte 0.5s both; }
       .btn:active { transform: scale(0.97); opacity: 0.85; }
       .violet { background: #7050D5; color: #fff; box-shadow: 0 12px 24px -12px rgba(112, 80, 213, 0.8); animation-delay: 0.2s; }
-      .retour { display: flex; align-items: center; gap: 7px; min-height: 44px; color: #6646CC; font-size: 14px; font-weight: 600; text-decoration: none; }
-      .retour { width: fit-content; margin-bottom: 12px; }
+      .retour { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.78); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.22); color: #5634C2; font-size: 14.5px; font-weight: 700; text-decoration: none; }
+      .retour { width: fit-content; margin-bottom: 14px; }
+      .pied .retour { margin: 14px auto 0; }
       .retour svg { width: 16px; height: 16px; }
       .retour:active { opacity: 0.7; }
       .btn:focus-visible, .retour:focus-visible { outline: 2px solid #6646CC; outline-offset: 3px; }
@@ -77,14 +105,33 @@
           <span class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg></span>
         </span>
         <h1 class="rond" id="titre">Ton agenda Nidoo</h1>
-        <p class="sous" id="sous"></p>
+        <p class="sous" id="sous" role="status">On prépare ton agenda…</p>
       </header>
+      <div class="souci" id="souci" role="alert" hidden><b>Ton agenda est introuvable</b>Reviens dans Nidoo et recommence.</div>
       <button class="btn violet" id="ajouter" type="button" style="margin-top: 20px">
         <svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg>
-        <span id="ajouter-txt">Ajouter à mon calendrier</span>
+        <span class="ajouter-txt">Ajouter à mon calendrier</span>
       </button>
-      <p class="aide" id="aide">Puis touche « Tout ajouter ». Si Safari demande, touche d’abord « Autoriser ».</p>
+      <ol class="etapes" id="etapes">
+        <li><span class="pas" aria-hidden="true">1</span><span>Touche le bouton violet.</span></li>
+        <li><span class="pas" aria-hidden="true">2</span><span>Si Safari demande, touche <b>« Autoriser »</b>.</span></li>
+        <li><span class="pas" aria-hidden="true">3</span><span>Touche <b id="dernier-pas">« Tout ajouter »</b>.</span></li>
+      </ol>
+      <p class="aide" id="aide" hidden>Rien ne s’ouvre ? Copie l’adresse de cette page dans Safari.</p>
       <div id="liste"></div>
+      <footer class="pied">
+        <p><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg><span>Ton agenda reste sur ton téléphone : rien n’est envoyé à un serveur.</span></p>
+        <a class="retour" href="nidoo://ouvrir/organiser">
+          <svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
+          Retour à Nidoo
+        </a>
+      </footer>
+      <div class="barre-bas" id="barre-bas" aria-hidden="true">
+        <button class="btn violet" id="ajouter-bas" type="button" tabindex="-1">
+          <svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg>
+          <span class="ajouter-txt">Ajouter à mon calendrier</span>
+        </button>
+      </div>
     </main>
     </div>
     <script>
@@ -93,9 +140,9 @@
         var $ = function (id) { return document.getElementById(id) }
         var brut = location.hash.slice(1)
         var perdu = function () {
-          $('sous').textContent = 'Ton agenda est introuvable. Reviens dans Nidoo et recommence.'
-          $('sous').className = 'sous erreur'
-          $('ajouter').hidden = $('aide').hidden = true
+          $('sous').hidden = true
+          $('souci').hidden = false
+          $('ajouter').hidden = $('etapes').hidden = $('aide').hidden = $('barre-bas').hidden = true
         }
         var octets
         try {
@@ -110,14 +157,23 @@
         lire.then(function (ics) {
           if (!/BEGIN:VEVENT/.test(ics)) return perdu()
           montrer(ics)
-          var txt = $('ajouter-txt'), enCours = false, donnees = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics)
-          $('ajouter').addEventListener('click', function () {
+          var txts = document.querySelectorAll('.ajouter-txt'), enCours = false, donnees = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics)
+          var ajouter = function () {
             if (enCours) return
             enCours = true
-            txt.innerHTML = 'Ouverture <span class="points" aria-hidden="true"><i></i><i></i><i></i></span>'
+            txts.forEach(function (t) { t.innerHTML = 'Ouverture <span class="points" aria-hidden="true"><i></i><i></i><i></i></span>' })
             parFichier().catch(function () { location.href = donnees })
-            setTimeout(function () { enCours = false; txt.textContent = 'Ajouter à mon calendrier' }, 1600)
-          })
+            setTimeout(function () { enCours = false; txts.forEach(function (t) { t.textContent = 'Ajouter à mon calendrier' }) }, 1600)
+          }
+          $('ajouter').addEventListener('click', ajouter)
+          $('ajouter-bas').addEventListener('click', ajouter)
+          // la liste est longue : le bouton réapparaît en bas, sous le pouce, dès que celui du haut a défilé
+          if ('IntersectionObserver' in window) new IntersectionObserver(function (e) {
+            var la = !e[0].isIntersecting && e[0].boundingClientRect.top < 0
+            $('barre-bas').toggleAttribute('data-la', la)
+            $('barre-bas').setAttribute('aria-hidden', String(!la))
+            $('ajouter-bas').tabIndex = la ? 0 : -1
+          }).observe($('ajouter'))
         }).catch(perdu)
 
         // un petit service de la page fabrique un vrai fichier .ics : Safari ouvre alors son écran « Tout ajouter »
@@ -138,17 +194,28 @@
           var evts = ics.replace(/\r?\n /g, '').split('BEGIN:VEVENT').slice(1).map(function (bloc) {
             var champ = function (nom) { var m = bloc.match(new RegExp('^' + nom + '(;[^:]*)?:(.*)$', 'm')); return m ? m[2].replace(/\r$/, '').replace(/\\n/g, ' ').replace(/\\([,;\\])/g, '$1') : '' }
             var jour = function (v) { var m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); return m ? { d: new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0)), h: m[4] ? +m[4] + ' h' + (+m[5] ? ' ' + m[5] : '') : '' } : null }
-            return { titre: champ('SUMMARY'), debut: jour(champ('DTSTART')), fin: jour(champ('DTEND')), regle: champ('RRULE') }
+            return { titre: champ('SUMMARY'), debut: jour(champ('DTSTART')), fin: jour(champ('DTEND')), regle: champ('RRULE'), categorie: champ('CATEGORIES'), lieu: champ('LOCATION') }
           }).filter(function (e) { return e.debut }).sort(function (a, b) { return a.debut.d - b.debut.d })
           var n = evts.length
           $('sous').textContent = n > 1 ? n + ' événements à venir, prêts pour ton calendrier.' : 'Un événement à venir, prêt pour ton calendrier.'
           // seul Safari sait ouvrir l'écran « Tout ajouter »
-          if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(navigator.userAgent)) $('aide').textContent = 'Rien ne s’ouvre ? Copie l’adresse de cette page dans Safari.'
-          else if (n < 2) $('aide').textContent = 'Puis touche « Ajouter ». Si Safari demande, touche d’abord « Autoriser ».'
-          var mois = '', ul = null, el = function (nom, classe, texte) { var x = document.createElement(nom); if (classe) x.className = classe; if (texte) x.textContent = texte; return x }
+          if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(navigator.userAgent)) { $('etapes').hidden = true; $('aide').hidden = false }
+          else if (n < 2) $('dernier-pas').textContent = '« Ajouter »'
+          // le picto de la catégorie, le même que dans l'appli (lib/categories.ts)
+          var pictos = { 'Anniversaire': 'picto-gateau', 'Fête': 'picto-fete', 'Rendez-vous': 'picto-rdv', 'Sport': 'picto-activite', 'Repas en famille': 'picto-repas', 'Sortie': 'picto-sortie', 'Vacances': 'picto-vacances', 'École': 'picto-ecole', 'Autre': 'picto-autre' }
+          var mois = '', ul = null, compte = null, el = function (nom, classe, texte) { var x = document.createElement(nom); if (classe) x.className = classe; if (texte) x.textContent = texte; return x }
           evts.forEach(function (e) {
             var d = e.debut.d, m = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-            if (m !== mois) { mois = m; $('liste').appendChild(el('h2', 'mois rond', m)); ul = $('liste').appendChild(el('ul', 'liste')) }
+            if (m !== mois) {
+              mois = m
+              var h = $('liste').appendChild(el('h2', 'mois rond'))
+              h.appendChild(el('span', '', m))
+              compte = h.appendChild(el('span', 'compte', '0'))
+              compte.dataset.n = '0'
+              ul = $('liste').appendChild(el('ul', 'liste'))
+            }
+            compte.dataset.n = String(+compte.dataset.n + 1)
+            compte.textContent = compte.dataset.n
             var li = ul.appendChild(el('li')), jour = li.appendChild(el('span', 'jour rond')), txt = li.appendChild(el('span', 'txt'))
             jour.appendChild(el('span', 'num', String(d.getDate())))
             jour.appendChild(el('span', 'sem', d.toLocaleDateString('fr-FR', { weekday: 'short' })))
@@ -157,8 +224,11 @@
             var r = e.regle, jourSem = d.toLocaleDateString('fr-FR', { weekday: 'long' })
             txt.appendChild(el('span', '', [
               dernier && dernier > d ? 'Jusqu’au ' + dernier.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : e.debut.h || 'Toute la journée',
-              /DAILY/.test(r) ? 'tous les jours' : /WEEKLY/.test(r) ? (/INTERVAL=2/.test(r) ? 'un ' + jourSem + ' sur deux' : 'tous les ' + jourSem + 's') : /MONTHLY/.test(r) ? 'tous les mois' : /YEARLY/.test(r) ? 'chaque année' : ''
+              /DAILY/.test(r) ? 'tous les jours' : /WEEKLY/.test(r) ? (/INTERVAL=2/.test(r) ? 'un ' + jourSem + ' sur deux' : 'tous les ' + jourSem + 's') : /MONTHLY/.test(r) ? 'tous les mois' : /YEARLY/.test(r) ? 'chaque année' : '',
+              e.lieu || ''
             ].filter(Boolean).join(' · ')))
+            var picto = pictos[e.categorie]
+            if (picto) { var img = li.appendChild(el('img', 'picto')); img.src = './art/' + picto + '.webp'; img.alt = ''; img.loading = 'lazy' }
           })
         }
       })()

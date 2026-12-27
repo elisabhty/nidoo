@@ -1,0 +1,49 @@
+// Les pages web autonomes ouvertes dans Safari (agenda, calendrier) parlent comme l'appli :
+// mêmes polices, parcours en pas numérotés, pied de page en bas de l'écran, retour visible.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+const agenda = lire('public/agenda.html')
+const calendrier = lire('public/calendrier.html')
+
+for (const [nom, page] of [['agenda', agenda], ['calendrier', calendrier]]) {
+  test(`${nom} : les polices de l'appli, pas la police système`, () => {
+    assert.match(page, /Bricolage_800\.ttf/)
+    assert.match(page, /Jakarta_700\.ttf/)
+    assert.match(page, /font-display: swap/)
+  })
+  test(`${nom} : le parcours Safari en pas numérotés`, () => {
+    assert.match(page, /class="etapes"/)
+    assert.match(page, /« Autoriser »/)
+  })
+  test(`${nom} : pas de vide mort, le pied se pose en bas`, () => {
+    assert.match(page, /main \{ display: flex; flex-direction: column;[^}]*min-height: 100lvh/)
+    assert.match(page, /\.pied \{ margin-top: auto/)
+    assert.match(page, /rien n’est envoyé à un serveur/)
+  })
+  test(`${nom} : erreur en carte, retour en pastille`, () => {
+    assert.match(page, /class="souci"[^>]*hidden/)
+    assert.match(page, /\.retour \{[^}]*border-radius: 999px/)
+  })
+}
+
+test('agenda : bouton sous le pouce quand la liste défile, picto par catégorie', () => {
+  assert.match(agenda, /barre-bas/)
+  assert.match(agenda, /IntersectionObserver/)
+  assert.match(agenda, /picto-gateau/)
+  assert.match(agenda, /champ\('CATEGORIES'\)/)
+})
+
+test('calendrier : Google Agenda en bouton secondaire, ouverture automatique dite', () => {
+  assert.match(calendrier, /\.google \{[^}]*min-height: 52px/)
+  assert.match(calendrier, /Safari ouvre ton calendrier tout seul/)
+})
+
+test('enfant : les boutons des écrans message se posent en bas', () => {
+  const css = lire('src/enfant/enfant.css')
+  assert.match(css, /\.pe-centre \{[^}]*min-height:calc\(100dvh/)
+  assert.match(css, /\.pe-arrivee \{[^}]*min-height:calc\(100dvh/)
+  assert.match(css, /\.pe-centre \.pe-bas \{ margin-top:auto/)
+})

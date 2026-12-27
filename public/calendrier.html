@@ -7,15 +7,22 @@
     <meta name="theme-color" content="#E9E0FB" />
     <meta name="color-scheme" content="light" />
     <title>Ajouter au calendrier · NIDOO</title>
+    <!-- les mêmes polices que l'appli, déjà sur le site pour les documents : la page parle comme Nidoo -->
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Bricolage_800.ttf" />
+    <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Jakarta_700.ttf" />
     <style>
       /* Une seule action principale, avec navigation et alternative en liens discrets. */
+      @font-face { font-family: 'Bricolage Nidoo'; src: url('./fonts/pdf/Bricolage_800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+      @font-face { font-family: 'Jakarta Nidoo'; src: url('./fonts/pdf/Jakarta_500.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+      @font-face { font-family: 'Jakarta Nidoo'; src: url('./fonts/pdf/Jakarta_700.ttf') format('truetype'); font-weight: 700 800; font-display: swap; }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       /* tout en haut, derrière l'heure et la batterie, Safari reprend la couleur de la page : la lavande du ciel, comme sur
          les autres pages de Nidoo, pas une barre blanche (Elisa, 27 déc.) ; le reste est peint par .page */
-      html, body { margin: 0; background: #E9E0FB; color: #1D1A2B; font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+      html, body { margin: 0; background: #E9E0FB; color: #1D1A2B; font: 500 17px/1.4 'Jakarta Nidoo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
       .page { min-height: 100vh; min-height: 100lvh; background: linear-gradient(#E9E0FB, #F3EEFD 200px, #FAF8FE 380px); }
-      .rond { font-family: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, sans-serif; }
-      main { max-width: 420px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 28px); }
+      .rond { font-family: 'Bricolage Nidoo', ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif; }
+      /* la page remplit l'écran : le pied se pose en bas, pas de grand vide mort sous la fiche */
+      main { display: flex; flex-direction: column; max-width: 420px; min-height: 100vh; min-height: 100lvh; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 20px); }
       svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
       /* le haut : le panda tient le calendrier */
@@ -58,9 +65,21 @@
       .btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 54px; margin-top: 10px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform 0.15s, opacity 0.15s, background-color 0.2s, box-shadow 0.2s; animation: monte 0.5s both; }
       .btn:active { transform: scale(0.97); opacity: 0.85; }
       .violet { background: #7050D5; color: #fff; box-shadow: 0 12px 24px -12px rgba(112, 80, 213, 0.8); animation-delay: 0.2s; }
-      .retour, .google { display: flex; align-items: center; gap: 7px; min-height: 44px; color: #6646CC; font-size: 14px; font-weight: 600; text-decoration: none; }
-      .retour { width: fit-content; margin-bottom: 12px; }
-      .google { justify-content: center; margin-top: 6px; }
+      .retour { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.78); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.22); color: #5634C2; font-size: 14.5px; font-weight: 700; text-decoration: none; }
+      .retour { width: fit-content; margin-bottom: 14px; }
+      .pied .retour { margin: 14px auto 0; }
+      /* l'autre calendrier, en bouton secondaire bien visible plutôt qu'en lien discret */
+      .google { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 10px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1.5px rgba(150, 122, 235, 0.35); color: #5634C2; font-size: 15.5px; font-weight: 700; text-decoration: none; }
+      /* le parcours Safari, en pas courts numérotés */
+      .etapes { margin: 14px 0 0; padding: 12px 16px; list-style: none; border-radius: 20px; background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.18); }
+      .etapes li { display: flex; gap: 11px; align-items: center; padding: 5px 0; font-size: 15px; color: rgba(60, 56, 82, 0.92); }
+      .etapes b { color: #1D1A2B; }
+      .pas { display: grid; place-items: center; width: 25px; height: 25px; flex-shrink: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px #B7A0EE; color: #5634C2; font-size: 14px; font-weight: 800; }
+      .pied { margin-top: auto; padding-top: 30px; text-align: center; }
+      .pied p { display: flex; gap: 7px; align-items: flex-start; justify-content: center; max-width: 320px; margin: 0 auto; color: rgba(60, 56, 82, 0.72); font-size: 13.5px; line-height: 1.45; }
+      .pied svg { width: 15px; height: 15px; margin-top: 2px; color: #6646CC; }
+      .souci { margin: 22px 0 0; padding: 18px; border-radius: 22px; background: #fff; box-shadow: 0 10px 28px -14px rgba(29, 26, 43, 0.16); text-align: center; font-size: 15.5px; line-height: 1.45; color: rgba(60, 56, 82, 0.92); }
+      .souci b { display: block; margin-bottom: 4px; font-size: 17px; color: #1D1A2B; }
       .retour svg, .google svg { width: 16px; height: 16px; }
       .retour:active, .google:active { opacity: 0.7; }
       .btn:focus-visible, .retour:focus-visible, .google:focus-visible { outline: 2px solid #6646CC; outline-offset: 3px; }
@@ -92,6 +111,7 @@
         <h1 class="rond">Ajouter au calendrier</h1>
         <p class="sous" id="sous">Retrouve cet événement dans ton agenda.</p>
       </header>
+      <div class="souci" id="souci" role="alert" hidden><b>Cet événement est introuvable</b>Reviens dans Nidoo et touche « Calendrier » à nouveau.</div>
 
       <section class="carte" id="carte" hidden aria-label="L’événement">
         <div class="haut">
@@ -132,7 +152,18 @@
         <svg viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
         Utiliser Google Agenda
       </a>
-
+      <ol class="etapes" id="etapes">
+        <li><span class="pas" aria-hidden="true">1</span><span>Safari ouvre ton calendrier tout seul.</span></li>
+        <li><span class="pas" aria-hidden="true">2</span><span>Si on te demande, touche <b>« Autoriser »</b>.</span></li>
+        <li><span class="pas" aria-hidden="true">3</span><span>Touche <b>« Ajouter »</b>.</span></li>
+      </ol>
+      <footer class="pied">
+        <p><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg><span>Cet événement reste sur ton téléphone : rien n’est envoyé à un serveur.</span></p>
+        <a class="retour" href="nidoo://ouvrir/organiser">
+          <svg viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5" /></svg>
+          Retour à Nidoo
+        </a>
+      </footer>
     </main>
     </div>
     <script>
@@ -148,9 +179,9 @@
           ics = new TextDecoder().decode(o)
         } catch (e) {}
         if (!/BEGIN:VCALENDAR/.test(ics)) {
-          $('sous').textContent = 'Cet événement est introuvable. Reviens dans Nidoo et touche « Calendrier » à nouveau.'
-          $('sous').className = 'sous erreur'
-          $('ajouter').hidden = true
+          $('sous').hidden = true
+          $('souci').hidden = false
+          $('ajouter').hidden = $('etapes').hidden = true
           return
         }
 

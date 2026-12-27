@@ -9,7 +9,9 @@ html.pe-page.pe-fixe body { overflow:hidden }
 .pe { position:relative; max-width:560px; min-height:100dvh; margin:0 auto; padding:calc(env(safe-area-inset-top, 0px) + 18px) 0 calc(env(safe-area-inset-bottom, 0px) + 28px); color:var(--color-encre); isolation:isolate; word-spacing:.05em }
 .pe h1, .pe h2 { font-variant-ligatures:no-common-ligatures }
 .pe-logo { display:block; height:26px; width:auto; margin:0 auto 14px }
-.pe-centre { display:flex; flex-direction:column; align-items:center; padding:9dvh 20px 0; text-align:center }
+/* l'écran message remplit la hauteur : le texte en haut, les boutons en bas sous le pouce, pas de vide mort dessous */
+.pe-centre { display:flex; flex-direction:column; align-items:center; min-height:calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:9dvh 20px 0; text-align:center }
+.pe-centre .pe-bas { margin-top:auto; padding-top:28px }
 .pe-centre h1, .pe-arrivee h1 { margin-top:20px; font:800 27px/1.16 var(--font-rond); letter-spacing:-.4px; text-wrap:balance }
 .pe-centre p, .pe-arrivee > p { max-width:356px; margin:11px auto 0; font-size:17px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
 .pe-bas { width:100%; max-width:400px; margin:28px auto 0; display:flex; flex-direction:column; gap:10px }
@@ -43,7 +45,8 @@ html[data-bandeau] .pe-logo, html[data-bandeau] .ve-logo { display:none } html[d
 .pe-gestes { display:flex; flex-direction:column; gap:12px; width:100%; max-width:400px; margin:0 auto }
 .pe-gestes .pe-note { max-width:356px; margin:2px auto 0; font-size:min(14.5px, 3.75vw); line-height:1.42; color:var(--color-brume); text-wrap:balance }
 @media (min-width:600px) and (min-height:860px) { .pe-porte { min-height:720px } }
-.pe-arrivee { padding:0 20px; text-align:center }
+.pe-arrivee { display:flex; flex-direction:column; min-height:calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding:0 20px; text-align:center }
+.pe-arrivee .pe-bas { margin-top:auto; padding-top:28px }
 .pe-paysage { overflow:hidden; border-radius:28px } .pe-jour .pe-paysage { margin:0 16px }
 .pe-histoire { display:flex; flex-direction:column; min-height:calc(100dvh - 90px); padding:0 16px } .pe-histoire > .dh { flex:1; height:auto }
 .pe-jour > header { position:relative; padding:2px 20px 16px }
