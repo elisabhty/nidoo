@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { laSemaine, resumeSemaine, momentDeLaSemaine, cleSemaine } = await loadTs('src/lib/semaine.ts')
+const { laSemaine, resumeSemaine, cleSemaine } = await loadTs('src/lib/semaine.ts')
 // un dimanche soir
 const now = new Date(2026, 10, 29, 19, 0)
 
@@ -33,12 +33,7 @@ test('compte seulement ce qui est arrivé dans les 7 jours', () => {
   assert.equal(resumeSemaine(s), '2 photos · 2 câlins · 1 nouvelle')
 })
 
-test('se montre le dimanche et le lundi matin, une fois par semaine', () => {
-  assert.equal(momentDeLaSemaine(now), true)
-  assert.equal(momentDeLaSemaine(new Date(2026, 10, 30, 9)), true)
-  assert.equal(momentDeLaSemaine(new Date(2026, 10, 30, 14)), false)
-  assert.equal(momentDeLaSemaine(new Date(2026, 10, 26, 14)), false)
-  // le dimanche et le lundi matin qui suit regardent la même semaine
+test('le dimanche et le lundi matin qui suit regardent la même semaine', () => {
   assert.equal(cleSemaine(now), '2026-11-23')
   assert.equal(cleSemaine(new Date(2026, 10, 30, 9)), '2026-11-23')
 })

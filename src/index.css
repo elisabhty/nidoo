@@ -1938,6 +1938,14 @@ html.grand-texte .univers-fleche { display: block; flex: none; }
 /* les défis tous faits : une ligne, et les trois en petit */
 
 .maison-pour-toi .maison-moment { border-bottom: 0; }
+/* « Notre semaine », tout le dimanche, sous la maison. Refermée, sa ligne s'éclaire un instant et Mochi fait un petit saut : on
+   sait où la retrouver */
+.maison-actions > :not([aria-hidden='true'], .deux) + .semaine-accueil { background: linear-gradient(#ece6f3, #ece6f3) center top / calc(100% - 28px) 1px no-repeat; }
+.semaine-rangee .maison-ligne { animation: semaineRangee 1.5s ease 0.3s backwards; }
+.semaine-rangee .maison-icone > * { animation: semaineSaute 0.6s var(--ease-rebond) 0.36s backwards; }
+@keyframes semaineRangee { 0%, 100% { background-color: transparent; } 28%, 55% { background-color: #efe8fd; } }
+@keyframes semaineSaute { 0% { transform: translateY(9px) scale(0.7); } 60% { transform: translateY(-3px) scale(1.06); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .semaine-rangee .maison-ligne, .semaine-rangee .maison-icone > * { animation: none; } }
 .maison-pour-toi .maison-moment-non-lu { background: var(--color-teinte-doux); }
 
 /* Garder le nom du lieu entier, même sur un petit écran. */

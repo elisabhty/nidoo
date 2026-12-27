@@ -10,7 +10,6 @@ import { success, tap } from '../lib/haptic'
 import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/naissance'
 import { demanderNotifications, noterNotifications, premiereNotification, useNotifications } from '../lib/notifications'
 import { planifierRituels, HEURE_QUESTION } from '../lib/rituels'
-import { cleSemaine, laSemaine, momentDeLaSemaine, resumeSemaine } from '../lib/semaine'
 import { useHome } from '../lib/store'
 import type { FamEvent, Member } from '../lib/types'
 import { nextOccurrence, todayKey } from '../lib/util'
@@ -19,15 +18,14 @@ import { useUnseenDrawings } from './drawing'
 import { Art, Avatar, Volet } from './ui'
 
 // La carte du moment (réunion UX du 29 novembre) : en haut de l'accueil, une seule chose à faire, choisie selon
-// le moment — un proche pense à toi, un anniversaire aujourd'hui ou demain, la semaine de la famille le dimanche,
-// puis, une à la fois, ce que l'accueil ne demande plus (les notifications, son humeur, son anniversaire,
+// le moment — un proche pense à toi, un anniversaire aujourd'hui ou demain (la semaine de la famille a sa propre ligne,
+// tout le dimanche : Home.tsx), puis, une à la fois, ce que l'accueil ne demande plus (les notifications, son humeur, son anniversaire,
 // peaufiner son personnage, les widgets). « Plus tard » la range : elle ne revient pas avant la prochaine ouverture.
 
 export type ActionMoment =
   | { k: 'recus' }
   | { k: 'humeur' }
   | { k: 'carte'; to: string | null }
-  | { k: 'semaine' }
   | { k: 'naissance' }
   | { k: 'perso' }
   | { k: 'widgets' }
@@ -94,7 +92,7 @@ type Carte = {
  *  place (Elisa, 2 déc. : « l'accueil, plus pratique ») : « haut », sous la maison, seulement ce qui ne peut pas
  *  attendre (un proche pense à toi, un anniversaire aujourd'hui) ; « bas », dans « Pour toi », le reste. Toujours
  *  une seule carte à la fois, à l'une ou l'autre place. */
-export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void; place?: 'haut' | 'bas'; /** la semaine de la famille a quelque chose à raconter */ bilan?: boolean }) {
+export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: ActionMoment) => void; onPresence?: (b: boolean) => void; place?: 'haut' | 'bas' }) {
   const { state } = useHome()
   const { me, members, events } = state
   const others = members.filter((m) => m.id !== me.id)
@@ -146,16 +144,6 @@ export function CarteDuMoment({ onAction, onPresence, place, bilan = false }: { 
       visuel: annivDemain.m ? <Avatar m={annivDemain.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       cta: { label: 'Préparer une carte', go: () => onAction({ k: 'carte', to: annivDemain.m?.id ?? null }) },
       plusTard: () => ranger(`anniv-${annivDemain.e.id}`, todayKey()),
-    })
-  // (le dimanche soir, elle s'ouvre toute seule en arrivant : components/bilanSemaine.tsx ; ici, le dimanche avant 18 h et le
-  // lundi matin)
-  if (bilan && momentDeLaSemaine() && vu('semaine') !== cleSemaine())
-    cartes.push({
-      k: 'semaine',
-      titre: 'La semaine de la famille',
-      texte: resumeSemaine(laSemaine(state)) || 'Ce qu’il reste à faire, et la semaine qui vient',
-      visuel: <Art name="picto-fete" size={40} />,
-      go: () => onAction({ k: 'semaine' }),
     })
   if (!repos) {
     // (son humeur n'est plus une carte du moment : c'est une ligne de « Ton quotidien », toujours là — 3 déc.)
