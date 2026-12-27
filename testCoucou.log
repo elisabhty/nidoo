@@ -1,0 +1,317 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -testLanguage de -project Film.xcodeproj -scheme Film -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testCoucou"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-27 20:42:12.799728+0100 Gestes-Runner[11686:40847] [Default] Running tests...
+objc[11686]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107004310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x1070ac398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-27 20:42:25.660.
+Test Suite 'Gestes.xctest' started at 2026-12-27 20:42:25.665.
+Test Suite 'Gestes' started at 2026-12-27 20:42:25.665.
+Test Case '-[Gestes.Gestes testCoucou]' started.
+    t =     0.00s Start Test at 2026-12-27 20:42:25.666
+    t =     0.20s Set Up
+    t =     0.21s Pressing Home button
+    t =     2.38s Pressing Home button
+    t =     3.93s Press Application 'com.apple.springboard'[0.50, 0.45] for 0.1 seconds, then drag to Application 'com.apple.springboard'[0.50, 0.80] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =     3.93s     Wait for com.apple.springboard to idle
+    t =     5.04s     Find the Application 'com.apple.springboard'
+    t =     5.32s Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.33s     Check for interrupting elements affecting " " Application
+    t =     5.48s Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.48s     Synthesize event
+    t =     5.49s         Find the Application 'com.apple.springboard'
+    t =     5.55s             Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.55s         Find the Application 'com.apple.springboard'
+    t =     5.78s             Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.79s         Find the Application 'com.apple.springboard'
+    t =     5.87s             Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.88s         Find the Application 'com.apple.springboard'
+    t =     5.97s             Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.99s         Find the Application 'com.apple.springboard'
+    t =     6.06s             Ignoring failure to get hierarchy for remote element in process 2899 (Error getting main window kAXErrorInvalidUIElement)
+    t =     7.10s     Wait for com.apple.springboard to idle
+    t =    10.64s Waiting 3.0s for SearchField (First Match) to exist
+    t =    11.65s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    11.65s         Checking existence of `SearchField (First Match)`
+    t =    12.17s         Capturing element debug description
+    t =    12.65s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    12.75s         Checking existence of `SearchField (First Match)`
+    t =    13.01s         Capturing element debug description
+    t =    13.65s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    13.65s         Checking existence of `SearchField (First Match)`
+    t =    13.81s         Capturing element debug description
+    t =    13.81s     Checking existence of `SearchField (First Match)`
+    t =    13.95s Collecting debug information to assist test failure triage
+    t =    13.95s     Requesting snapshot of accessibility hierarchy for app with pid 2845
+    t =    14.29s Checking existence of `"Continuer" Button`
+    t =    14.42s Checking existence of `"Continue" Button`
+    t =    14.56s Checking existence of `"Continuar" Button`
+    t =    14.74s Checking existence of `"Continua" Button`
+    t =    14.92s Checking existence of `"Fortfahren" Button`
+    t =    15.06s Checking existence of `"Weiter" Button`
+    t =    15.25s Checking existence of `"Continuer" Button`
+    t =    15.94s Checking existence of `"Continue" Button`
+    t =    16.13s Checking existence of `"Continuar" Button`
+    t =    16.26s Checking existence of `"Continua" Button`
+    t =    16.37s Checking existence of `"Fortfahren" Button`
+    t =    16.48s Checking existence of `"Weiter" Button`
+    t =    16.59s Pressing Home button
+    t =    18.58s Pressing Home button
+    t =    21.05s Press Application 'com.apple.springboard'[0.50, 0.62] for 1.8 seconds
+    t =    21.05s     Wait for com.apple.springboard to idle
+    t =    21.06s     Find the Application 'com.apple.springboard'
+    t =    21.22s     Check for interrupting elements affecting " " Application
+    t =    21.33s     Synthesize event
+    t =    21.33s         Find the Application 'com.apple.springboard'
+    t =    21.46s         Find the Application 'com.apple.springboard'
+    t =    21.53s         Find the Application 'com.apple.springboard'
+    t =    23.66s     Wait for com.apple.springboard to idle
+    t =    26.21s Checking existence of `Button (First Match)`
+    t =    26.46s Checking existence of `Button (First Match)`
+    t =    26.61s Checking existence of `Button (First Match)`
+    t =    26.75s Checking existence of `Button (First Match)`
+    t =    27.08s Checking existence of `Button (First Match)`
+    t =    27.42s Checking existence of `Button (First Match)`
+    t =    27.76s Checking existence of `Button (First Match)`
+    t =    28.18s Checking existence of `Button (First Match)`
+    t =    28.31s Find the Button (First Match)
+    t =    28.48s Find the "Bearbeiten" Button
+    t =    29.15s Find the "Bearbeiten" Button
+NOTE 1798400575.0413299 touche modifier (39.0, 19.0, 66.0, 28.0) 9 Bearbeiten
+
+    t =    29.80s Find the "Bearbeiten" Button
+    t =    30.55s Tap "Bearbeiten" Button
+    t =    30.55s     Wait for com.apple.springboard to idle
+    t =    30.75s     Find the "Bearbeiten" Button
+    t =    31.05s     Check for interrupting elements affecting "Bearbeiten" Button
+    t =    31.28s     Synthesize event
+    t =    33.04s     Wait for com.apple.springboard to idle
+    t =    36.66s Checking existence of `"Continuer" Button`
+    t =    37.20s Checking existence of `"Continue" Button`
+    t =    37.74s Checking existence of `"Continuar" Button`
+    t =    38.21s Checking existence of `"Continua" Button`
+    t =    38.72s Checking existence of `"Fortfahren" Button`
+    t =    39.19s Checking existence of `"Weiter" Button`
+    t =    39.39s Tap "Weiter" Button
+    t =    39.39s     Wait for com.apple.springboard to idle
+    t =    39.43s     Find the "Weiter" Button
+    t =    39.67s     Check for interrupting elements affecting "Weiter" Button
+    t =    40.09s     Synthesize event
+    t =    40.95s     Wait for com.apple.springboard to idle
+    t =    43.21s Checking existence of `Button (First Match)`
+    t =    43.69s Checking existence of `Button (First Match)`
+    t =    44.13s Checking existence of `Button (First Match)`
+    t =    44.55s Checking existence of `Button (First Match)`
+    t =    44.93s Checking existence of `Button (First Match)`
+    t =    45.31s Checking existence of `Button (First Match)`
+    t =    45.63s Find the Button (First Match)
+    t =    46.05s Find the "Widget hinzufügen" Button
+    t =    46.54s Find the "Widget hinzufügen" Button
+NOTE 1798400592.566031 touche ajouter (37.66666666666665, 72.0, 249.99999999999997, 42.0) 9 Widget hinzufügen
+
+    t =    46.92s Find the "Widget hinzufügen" Button
+    t =    47.24s Tap "Widget hinzufügen" Button
+    t =    47.24s     Wait for com.apple.springboard to idle
+    t =    47.29s     Find the "Widget hinzufügen" Button
+    t =    47.69s     Check for interrupting elements affecting "Widget hinzufügen" Button
+    t =    47.89s     Synthesize event
+    t =    49.23s     Wait for com.apple.springboard to idle
+    t =    59.31s Waiting 3.0s for SearchField (First Match) to exist
+    t =    60.36s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    60.36s         Checking existence of `SearchField (First Match)`
+    t =    62.57s         Capturing element debug description
+    t =    62.57s     Checking existence of `SearchField (First Match)`
+    t =    65.15s Tap SearchField (First Match)
+    t =    65.15s     Wait for com.apple.springboard to idle
+    t =    65.16s     Find the SearchField (First Match)
+    t =    65.26s     Check for interrupting elements affecting "In Widgets suchen" SearchField
+    t =    65.36s     Synthesize event
+    t =    66.44s     Wait for com.apple.springboard to idle
+    t =    68.90s Checking existence of `"Continuer" Button`
+    t =    69.68s Checking existence of `"Continue" Button`
+    t =    70.23s Checking existence of `"Continuar" Button`
+    t =    70.64s Checking existence of `"Continua" Button`
+    t =    70.89s Checking existence of `"Fortfahren" Button`
+    t =    71.16s Checking existence of `"Weiter" Button`
+    t =    71.55s Type 'Nidoo' into "In Widgets suchen" SearchField
+    t =    71.55s     Wait for com.apple.springboard to idle
+    t =    71.56s     Find the "In Widgets suchen" SearchField
+    t =    72.02s     Check for interrupting elements affecting "In Widgets suchen" SearchField
+    t =    72.21s     Synthesize event
+    t =    72.73s     Wait for com.apple.springboard to idle
+    t =    77.93s Checking existence of `Cell (First Match)`
+    t =    78.33s Find the Cell (First Match)
+    t =    78.52s Find the "Nidoo" Cell
+    t =    78.70s Find the "Nidoo" Cell
+NOTE 1798400624.5454159 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 Nidoo
+
+    t =    78.89s Find the "Nidoo" Cell
+    t =    79.10s Tap "Nidoo" Cell
+    t =    79.10s     Wait for com.apple.springboard to idle
+    t =    79.11s     Find the "Nidoo" Cell
+    t =    79.31s     Check for interrupting elements affecting "Nidoo" Cell
+    t =    79.43s     Synthesize event
+    t =    82.13s     Wait for com.apple.springboard to idle
+    t =    91.11s Requesting snapshot of accessibility hierarchy for app with pid 2845
+    t =    92.23s Requesting snapshot of accessibility hierarchy for app with pid 2845
+NOTE 1798400638.0200992 photo 01-maison-galerie
+
+    t =    92.36s Checking existence of `Button (First Match)`
+    t =    92.52s Checking existence of `Button (First Match)`
+    t =    92.72s Checking existence of `Button (First Match)`
+    t =    92.91s Checking existence of `Button (First Match)`
+    t =    93.07s Checking existence of `Button (First Match)`
+    t =    93.23s Checking existence of `Button (First Match)`
+    t =    93.37s Checking existence of `StaticText (First Match)`
+    t =    93.51s Checking existence of `StaticText (First Match)`
+    t =    93.66s Checking existence of `StaticText (First Match)`
+    t =    93.86s Checking existence of `StaticText (First Match)`
+    t =    94.08s Checking existence of `StaticText (First Match)`
+    t =    94.28s Checking existence of `StaticText (First Match)`
+    t =    94.63s Checking existence of `Button (First Match)`
+    t =    95.00s Checking existence of `Button (First Match)`
+    t =    95.26s Checking existence of `Button (First Match)`
+    t =    95.45s Checking existence of `Button (First Match)`
+    t =    95.66s Checking existence of `Button (First Match)`
+    t =    95.81s Checking existence of `Button (First Match)`
+    t =    95.95s Find the Button (First Match)
+    t =    96.20s Find the " Widget hinzufügen" Button
+    t =    96.36s Find the " Widget hinzufügen" Button
+    t =    96.54s Find the " Widget hinzufügen" Button
+NOTE 1798400642.3822 touche~ poser (24.0, 766.0, 354.0, 50.0) 9  Widget hinzufügen
+
+    t =    96.72s Tap " Widget hinzufügen" Button
+    t =    96.72s     Wait for com.apple.springboard to idle
+    t =    96.73s     Find the " Widget hinzufügen" Button
+    t =    96.88s     Check for interrupting elements affecting " Widget hinzufügen" Button
+    t =    97.06s     Synthesize event
+    t =    98.82s     Wait for com.apple.springboard to idle
+    t =   107.65s Checking existence of `Button (First Match)`
+    t =   107.89s Checking existence of `Button (First Match)`
+    t =   108.15s Checking existence of `Button (First Match)`
+    t =   108.37s Checking existence of `Button (First Match)`
+    t =   108.62s Checking existence of `Button (First Match)`
+    t =   108.86s Checking existence of `Button (First Match)`
+    t =   109.05s Checking existence of `Button (First Match)`
+    t =   109.26s Checking existence of `Button (First Match)`
+    t =   109.34s Find the Button (First Match)
+    t =   109.48s Find the "Fertig" Button
+    t =   109.60s Find the "Fertig" Button
+NOTE 1798400655.371047 touche ok (297.0, 19.0, 66.0, 28.0) 9 Fertig
+
+    t =   109.72s Find the "Fertig" Button
+    t =   109.86s Tap "Fertig" Button
+    t =   109.86s     Wait for com.apple.springboard to idle
+    t =   109.88s     Find the "Fertig" Button
+    t =   109.97s     Check for interrupting elements affecting "Fertig" Button
+    t =   110.09s     Synthesize event
+    t =   110.55s     Wait for com.apple.springboard to idle
+NOTE 1798400678.143622 photo 02-maison-posee
+
+    t =   132.80s Open com.getupworkspace.nidoo.film
+    t =   132.80s     Launch com.getupworkspace.nidoo.film
+    t =   132.80s         Terminate com.getupworkspace.nidoo.film:9938
+2026-12-27 20:44:42.578 xcodebuild[10229:36854] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-27 20:44:42.578 xcodebuild[10229:36854] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   146.54s         Setting up automation session
+    t =   155.09s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   159.66s Pressing Home button
+    t =   161.12s Pressing Home button
+NOTE 1798400709.273127 photo 03-coucou-0-0
+
+NOTE 1798400709.8758821 photo 04-coucou-0-1
+
+NOTE 1798400710.2258182 photo 05-coucou-0-2
+
+NOTE 1798400710.56342 photo 06-coucou-0-3
+
+NOTE 1798400710.902063 photo 07-coucou-0-4
+
+NOTE 1798400711.298805 photo 08-coucou-0-5
+
+NOTE 1798400711.691566 photo 09-coucou-0-6
+
+NOTE 1798400712.026503 photo 10-coucou-0-7
+
+NOTE 1798400712.359891 photo 11-coucou-0-8
+
+NOTE 1798400712.72186 photo 12-coucou-0-9
+
+NOTE 1798400713.072061 photo 13-coucou-0-10
+
+NOTE 1798400713.470231 photo 14-coucou-0-11
+
+NOTE 1798400713.855744 photo 15-coucou-0-12
+
+NOTE 1798400714.168737 photo 16-coucou-0-13
+
+NOTE 1798400714.4420981 photo 17-coucou-0-14
+
+NOTE 1798400714.694963 photo 18-coucou-0-15
+
+NOTE 1798400714.924058 photo 19-coucou-0-16
+
+NOTE 1798400715.203804 photo 20-coucou-0-17
+
+NOTE 1798400715.479475 photo 21-coucou-0-18
+
+NOTE 1798400715.721622 photo 22-coucou-0-19
+
+NOTE 1798400715.969219 photo 23-coucou-0-20
+
+NOTE 1798400716.220706 photo 24-coucou-0-21
+
+NOTE 1798400716.4601579 photo 25-coucou-0-22
+
+NOTE 1798400716.6942282 photo 26-coucou-0-23
+
+NOTE 1798400716.918489 photo 27-coucou-0-24
+
+NOTE 1798400717.163686 photo 28-coucou-0-25
+
+NOTE 1798400720.422893 photo 29-repos-0
+
+    t =   174.76s Terminate com.getupworkspace.nidoo.film:14596
+    t =   175.87s Open com.getupworkspace.nidoo.film
+    t =   175.87s     Launch com.getupworkspace.nidoo.film
+2026-12-27 20:45:21.889 xcodebuild[10229:36854] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-27 20:45:21.889 xcodebuild[10229:36854] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   178.68s         Setting up automation session
+    t =   180.02s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   182.61s Pressing Home button
+    t =   183.99s Pressing Home button
+NOTE 1798400742.551678 photo 30-repos-1
+
+    t =   196.89s Terminate com.getupworkspace.nidoo.film:15950
+    t =   197.90s Open com.getupworkspace.nidoo.film
+    t =   197.90s     Launch com.getupworkspace.nidoo.film
+2026-12-27 20:45:43.578 xcodebuild[10229:36854] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-27 20:45:43.578 xcodebuild[10229:36854] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =   199.34s         Setting up automation session
+    t =   200.86s         Wait for com.getupworkspace.nidoo.film to idle
+    t =   203.42s Pressing Home button
+    t =   204.78s Pressing Home button
+NOTE 1798400763.38076 photo 31-repos-2
+
+    t =   217.72s Terminate com.getupworkspace.nidoo.film:16881
+    t =   218.79s Tear Down
+Test Case '-[Gestes.Gestes testCoucou]' passed (220.206 seconds).
+Test Suite 'Gestes' passed at 2026-12-27 20:46:05.876.
+	 Executed 1 test, with 0 failures (0 unexpected) in 220.206 (220.211) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-27 20:46:05.878.
+	 Executed 1 test, with 0 failures (0 unexpected) in 220.206 (220.213) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 20:46:05.879.
+	 Executed 1 test, with 0 failures (0 unexpected) in 220.206 (220.218) seconds
+2026-12-27 20:46:07.487 xcodebuild[10229:36854] [MT] IDETestOperationsObserverDebug: 270.894 elapsed -- Testing started completed.
+2026-12-27 20:46:07.487 xcodebuild[10229:36854] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-27 20:46:07.487 xcodebuild[10229:36854] [MT] IDETestOperationsObserverDebug: 270.894 sec, +270.894 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.27_20-41-32-+0100.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
