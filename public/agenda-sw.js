@@ -15,5 +15,8 @@ self.addEventListener('fetch', function (e) {
     // compressé (1f 8b) : on l'ouvre d'abord
     if (o[0] === 0x1f && o[1] === 0x8b) e.respondWith(new Response(new Response(o).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer().then(function (x) { return new Response(x, tetes) }))
     else e.respondWith(new Response(o, tetes))
-  } catch (err) {}
+  } catch (err) {
+    // illisible : on répond ici même, pour que la demande (l'agenda est dans son adresse) ne parte jamais sur le réseau
+    e.respondWith(new Response('', { status: 400 }))
+  }
 })

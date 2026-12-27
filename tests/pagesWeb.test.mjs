@@ -21,13 +21,27 @@ for (const [nom, page] of [['agenda', agenda], ['calendrier', calendrier]]) {
   test(`${nom} : pas de vide mort, le pied se pose en bas`, () => {
     assert.match(page, /main \{ display: flex; flex-direction: column;[^}]*min-height: 100svh/)
     assert.match(page, /\.pied \{ margin-top: auto/)
-    assert.match(page, /rien n’est envoyé à un serveur/)
+    assert.match(page, /L’ajout se fait directement sur ton téléphone\.<br \/>Aucune donnée n’est envoyée à un serveur\./)
   })
   test(`${nom} : erreur en carte, retour en pastille`, () => {
     assert.match(page, /class="souci"[^>]*hidden/)
     assert.match(page, /\.retour \{[^}]*border-radius: 999px/)
   })
 }
+
+test('agenda : les mots d’Elisa (28 déc.), un titre pour les pas et un pour la liste', () => {
+  assert.match(agenda, /<h2 class="rond" id="comment">Comment faire \?<\/h2>/)
+  assert.match(agenda, /Si Safari te demande ton autorisation, appuie sur <b>« Autoriser »<\/b>\./)
+  assert.match(agenda, /Appuie ensuite sur <b id="dernier-pas">« Tout ajouter »<\/b> pour confirmer\./)
+  assert.match(agenda, /'Tes prochains événements' : 'Ton prochain événement'/)
+  assert.match(agenda, /le calendrier de ton iPhone/)
+  assert.match(agenda, /'Tous les ans'/)
+})
+
+test('agenda : la demande du fichier ne part jamais sur le réseau', () => {
+  const sw = lire('public/agenda-sw.js')
+  assert.match(sw, /catch \(err\) \{[^}]*e\.respondWith/)
+})
 
 test('agenda : bouton sous le pouce quand la liste défile, picto par catégorie', () => {
   assert.match(agenda, /barre-bas/)
