@@ -1,0 +1,303 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -testLanguage en -project Film.xcodeproj -scheme Film -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testVerrou"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-27 13:05:12.767675+0000 Gestes-Runner[18393:59957] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-27 13:05:15.991.
+Test Suite 'Gestes.xctest' started at 2026-12-27 13:05:15.992.
+Test Suite 'Gestes' started at 2026-12-27 13:05:15.992.
+Test Case '-[Gestes.Gestes testVerrou]' started.
+    t =     0.00s Start Test at 2026-12-27 13:05:15.994
+    t =     0.12s Set Up
+    t =     0.12s Pressing Home button
+    t =     1.90s Pressing lock button
+objc[18393]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1077a4310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106aec398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     8.61s Pressing Home button
+    t =    11.86s Checking existence of `Any (First Match)`
+    t =    12.23s Find the Any (First Match)
+NOTE 1798376728.487438 annonce (14.0, 667.3333346048992, 374.0, 78.66666412353504)
+
+    t =    12.64s Swipe left "ListCell" Button
+    t =    12.67s     Wait for com.apple.springboard to idle
+    t =    12.83s     Find the "ListCell" Button
+    t =    13.19s     Check for interrupting elements affecting "ListCell" Button
+    t =    13.64s     Synthesize event
+    t =    14.42s     Wait for com.apple.springboard to idle
+    t =    16.75s Checking existence of `Button (First Match)`
+    t =    17.15s Checking existence of `Button (First Match)`
+    t =    17.49s Checking existence of `Button (First Match)`
+    t =    17.66s Find the Button (First Match)
+    t =    17.82s Find the "swipe-action-button-identifier" Button
+    t =    17.98s Find the "swipe-action-button-identifier" Button
+NOTE 1798376734.088684 touche effacer (302.0, 667.3333346048992, 86.0, 78.66666666666663) 9 Clear
+
+    t =    18.10s Find the "swipe-action-button-identifier" Button
+    t =    18.23s Tap "swipe-action-button-identifier" Button
+    t =    18.23s     Wait for com.apple.springboard to idle
+    t =    18.23s     Find the "swipe-action-button-identifier" Button
+    t =    18.32s     Check for interrupting elements affecting "swipe-action-button-identifier" Button
+    t =    18.39s     Synthesize event
+    t =    18.78s     Wait for com.apple.springboard to idle
+    t =    23.23s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =    24.11s Requesting snapshot of accessibility hierarchy for app with pid 3604
+NOTE 1798376740.214936 photo 01-verrou
+
+NOTE 1798376740.215245 appui 0.5 0.55
+
+    t =    24.22s Press Application 'com.apple.springboard'[0.50, 0.55] for 1.8 seconds
+    t =    24.22s     Wait for com.apple.springboard to idle
+    t =    24.23s     Find the Application 'com.apple.springboard'
+    t =    24.29s     Check for interrupting elements affecting " " Application
+    t =    24.36s     Synthesize event
+    t =    24.37s         Find the Application 'com.apple.springboard'
+    t =    24.43s         Find the Application 'com.apple.springboard'
+    t =    24.49s         Find the Application 'com.apple.springboard'
+    t =    26.57s     Wait for com.apple.springboard to idle
+    t =    32.59s Find the Button (First Match)
+    t =    33.28s Find the Button (First Match)
+    t =    33.38s Find the Button (First Match)
+    t =    33.49s Find the Button (First Match)
+    t =    33.58s Find the Button (First Match)
+    t =    33.69s Find the Button (First Match)
+    t =    33.78s Find the Button (First Match)
+    t =    33.96s Find the Button (First Match)
+    t =    34.10s Find the Button (First Match)
+    t =    34.21s Find the Button (First Match)
+    t =    34.30s Find the Button (First Match)
+    t =    34.41s Find the Button (First Match)
+    t =    37.37s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =    37.87s Requesting snapshot of accessibility hierarchy for app with pid 3604
+NOTE 1798376753.953936 photo 02-verrou-appui
+
+    t =    37.96s Checking existence of `Button (First Match)`
+    t =    38.06s Checking existence of `Button (First Match)`
+    t =    38.16s Find the Button (First Match)
+    t =    38.24s Find the "posterboard-customize-button" Button
+    t =    38.32s Find the "posterboard-customize-button" Button
+NOTE 1798376754.394699 touche personnaliser (107.66666666666669, 787.3333333333334, 187.0, 50.33333333333326) 9 Customize
+
+    t =    38.41s Find the "posterboard-customize-button" Button
+    t =    38.51s Tap "posterboard-customize-button" Button
+    t =    38.51s     Wait for com.apple.springboard to idle
+    t =    38.52s     Find the "posterboard-customize-button" Button
+    t =    38.59s     Check for interrupting elements affecting "posterboard-customize-button" Button
+    t =    38.60s         Wait for com.apple.PosterBoard to idle
+    t =    38.69s     Synthesize event
+    t =    39.00s     Wait for com.apple.springboard to idle
+    t =    47.13s Checking existence of `Button (First Match)`
+    t =    47.25s Checking existence of `Button (First Match)`
+    t =    47.29s Checking existence of `Button (First Match)`
+    t =    47.34s Checking existence of `Button (First Match)`
+    t =    47.40s Checking existence of `Button (First Match)`
+    t =    47.55s Checking existence of `Button (First Match)`
+    t =    47.65s Checking existence of `Button (First Match)`
+    t =    47.77s Checking existence of `Button (First Match)`
+    t =    47.87s Checking existence of `Button (First Match)`
+    t =    47.91s Checking existence of `Button (First Match)`
+    t =    47.95s Checking existence of `Button (First Match)`
+    t =    48.04s Checking existence of `Button (First Match)`
+    t =    48.12s Checking existence of `Button (First Match)`
+    t =    48.28s Checking existence of `Button (First Match)`
+    t =    48.37s Checking existence of `Button (First Match)`
+NOTE 1798376768.054401 photo 03-verrou-perso
+
+    t =    52.07s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =    53.83s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =    54.19s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =    56.76s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =    57.14s Checking existence of `Button (First Match)`
+    t =    57.45s Checking existence of `Button (First Match)`
+    t =    57.74s Checking existence of `Button (First Match)`
+    t =    57.99s Checking existence of `Button (First Match)`
+    t =    58.05s Find the Button (First Match)
+    t =    58.21s Find the "grouped-widgets-reticle-view" Button
+    t =    58.44s Find the "grouped-widgets-reticle-view" Button
+    t =    58.62s Find the "grouped-widgets-reticle-view" Button
+    t =    58.83s Find the "grouped-widgets-reticle-view" Button
+NOTE 1798376774.875375 touche zone-widgets (21.0, 644.0, 360.0, 90.0) 9 Add Widget
+
+    t =    58.90s Find the "grouped-widgets-reticle-view" Button
+    t =    59.12s Tap "grouped-widgets-reticle-view" Button[0.50, 0.50]
+    t =    59.12s     Wait for com.apple.PosterBoard to idle
+    t =    59.18s     Find the "grouped-widgets-reticle-view" Button
+    t =    59.25s     Check for interrupting elements affecting "grouped-widgets-reticle-view" Button
+    t =    59.51s     Synthesize event
+    t =    59.54s         Find the "grouped-widgets-reticle-view" Button
+    t =    59.62s         Find the "grouped-widgets-reticle-view" Button
+    t =    59.80s         Find the "grouped-widgets-reticle-view" Button
+    t =    60.36s     Wait for com.apple.PosterBoard to idle
+    t =    67.35s Checking existence of `Any (First Match)`
+    t =    68.00s Press Application 'com.apple.PosterBoard'[0.50, 0.88] for 0.1 seconds, then drag to Application 'com.apple.PosterBoard'[0.50, 0.68] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    68.00s     Wait for com.apple.PosterBoard to idle
+    t =    68.01s     Find the Application 'com.apple.PosterBoard'
+    t =    68.19s     Check for interrupting elements affecting Application
+    t =    68.46s     Synthesize event
+    t =    68.50s         Find the Application 'com.apple.PosterBoard'
+    t =    68.67s         Find the Application 'com.apple.PosterBoard'
+    t =    68.88s         Find the Application 'com.apple.PosterBoard'
+    t =    69.09s         Find the Application 'com.apple.PosterBoard'
+    t =    69.23s         Find the Application 'com.apple.PosterBoard'
+    t =    70.37s     Wait for com.apple.PosterBoard to idle
+    t =    83.39s Checking existence of `Any (First Match)`
+    t =    84.45s Find the Any (First Match)
+    t =    85.10s Find the "Nidoo" Cell
+    t =    85.59s Find the "Nidoo" Cell
+NOTE 1798376801.855994 dans la liste (8.0, 464.63681592039796, 386.0, 69.13432835820896)
+
+NOTE 1798376802.431593 photo 04-verrou-galerie
+
+    t =    86.44s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =    88.53s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =    88.89s Checking existence of `Button (First Match)`
+    t =    89.35s Checking existence of `Cell (First Match)`
+    t =    89.65s Find the Cell (First Match)
+    t =    89.95s Find the "Nidoo" Cell
+    t =    90.23s Find the "Nidoo" Cell
+    t =    90.51s Find the "Nidoo" Cell
+    t =    90.76s Find the "Nidoo" Cell
+NOTE 1798376807.001046 touche nidoo (8.0, 464.63681592039796, 386.0, 69.13432835820896) 75 Nidoo
+
+    t =    91.03s Find the "Nidoo" Cell
+    t =    91.37s Tap "Nidoo" Cell
+    t =    91.37s     Wait for com.apple.PosterBoard to idle
+    t =    91.39s     Find the "Nidoo" Cell
+    t =    91.72s     Check for interrupting elements affecting "Nidoo" Cell
+    t =    92.37s     Synthesize event
+    t =    92.83s     Wait for com.apple.PosterBoard to idle
+NOTE 1798376830.91751 photo 05-verrou-choix
+
+    t =   114.93s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =   117.64s Requesting snapshot of accessibility hierarchy for app with pid 3619
+NOTE 1798376833.9528608 touche widget (170.0, 598.0, 156.0, 68.0) à la main
+
+    t =   117.96s Tap Application 'com.apple.PosterBoard'[0.62, 0.72]
+    t =   117.96s     Wait for com.apple.PosterBoard to idle
+    t =   117.98s     Find the Application 'com.apple.PosterBoard'
+    t =   118.17s     Check for interrupting elements affecting Application
+    t =   118.50s     Synthesize event
+    t =   118.52s         Find the Application 'com.apple.PosterBoard'
+    t =   118.72s         Find the Application 'com.apple.PosterBoard'
+    t =   119.00s         Find the Application 'com.apple.PosterBoard'
+    t =   119.60s     Wait for com.apple.PosterBoard to idle
+NOTE 1798376843.260623 photo 06-verrou-pose
+
+    t =   127.27s Checking existence of `Button (First Match)`
+    t =   127.79s Checking existence of `Button (First Match)`
+    t =   127.94s Find the Button (First Match)
+    t =   128.12s Find the "close" Button
+    t =   128.29s Find the "close" Button
+    t =   128.48s Find the "close" Button
+    t =   128.64s Find the "close" Button
+NOTE 1798376844.737169 touche fermer (352.391376451078, 411.1857379767827, 21.444444444444457, 20.164179104477626) 9 close
+
+    t =   128.76s Find the "close" Button
+    t =   128.90s Tap "close" Button
+    t =   128.90s     Wait for com.apple.PosterBoard to idle
+    t =   128.91s     Find the "close" Button
+    t =   129.07s     Check for interrupting elements affecting "close" Button
+    t =   129.40s     Synthesize event
+    t =   129.86s     Wait for com.apple.PosterBoard to idle
+NOTE 1798376849.969739 photo 07-verrou-ferme
+
+    t =   133.98s Press Application 'com.apple.PosterBoard'[0.50, 0.45] for 0.1 seconds, then drag to Application 'com.apple.PosterBoard'[0.50, 0.97] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =   133.98s     Wait for com.apple.PosterBoard to idle
+    t =   133.99s     Find the Application 'com.apple.PosterBoard'
+    t =   134.19s     Check for interrupting elements affecting Application
+    t =   134.39s     Synthesize event
+    t =   134.43s         Find the Application 'com.apple.PosterBoard'
+    t =   134.69s         Find the Application 'com.apple.PosterBoard'
+    t =   134.88s         Find the Application 'com.apple.PosterBoard'
+    t =   135.07s         Find the Application 'com.apple.PosterBoard'
+    t =   135.27s         Find the Application 'com.apple.PosterBoard'
+    t =   136.65s     Wait for com.apple.PosterBoard to idle
+NOTE 1798376856.560285 photo 08-verrou-baisse-0
+
+    t =   140.57s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =   142.56s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =   142.87s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =   145.16s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =   145.52s Checking existence of `Button (First Match)`
+    t =   145.84s Checking existence of `Button (First Match)`
+    t =   146.34s Checking existence of `Button (First Match)`
+    t =   146.75s Checking existence of `Button (First Match)`
+    t =   146.97s Find the Button (First Match)
+    t =   147.42s Find the "editing-done" Button
+    t =   147.93s Find the "editing-done" Button
+    t =   148.24s Find the "editing-done" Button
+    t =   148.68s Find the "editing-done" Button
+NOTE 1798376864.995682 touche ok (283.0, 12.0, 92.0, 42.0) 9 Done
+
+    t =   149.04s Find the "editing-done" Button
+    t =   149.48s Tap "editing-done" Button
+    t =   149.48s     Wait for com.apple.PosterBoard to idle
+    t =   149.49s     Find the "editing-done" Button
+    t =   149.77s     Check for interrupting elements affecting "editing-done" Button
+    t =   150.13s     Synthesize event
+    t =   150.66s     Wait for com.apple.PosterBoard to idle
+NOTE 1798376874.001065 photo 09-verrou-ok
+
+    t =   158.10s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =   168.70s Requesting snapshot of accessibility hierarchy for app with pid 3619
+    t =   168.89s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =   169.72s Requesting snapshot of accessibility hierarchy for app with pid 3604
+    t =   169.84s Checking existence of `Button (First Match)`
+    t =   169.92s Checking existence of `Button (First Match)`
+    t =   169.99s Checking existence of `Button (First Match)`
+    t =   170.08s Checking existence of `Button (First Match)`
+    t =   170.17s Checking existence of `Button (First Match)`
+    t =   170.27s Checking existence of `Button (First Match)`
+    t =   170.40s Checking existence of `Button (First Match)`
+    t =   170.52s Checking existence of `Button (First Match)`
+    t =   170.61s Checking existence of `Button (First Match)`
+    t =   170.70s Checking existence of `Button (First Match)`
+    t =   170.81s Find the Button (First Match)
+    t =   170.91s Find the "posterboard-add-button" Button
+    t =   171.01s Find the "posterboard-add-button" Button
+    t =   171.13s Find the "posterboard-add-button" Button
+NOTE 1798376887.21718 touche~ duo (315.3333333333333, 787.3333333333334, 50.33333333333337, 50.33333333333326) 9 Add New Lock Screen Wallpaper
+
+    t =   171.23s Tap "posterboard-add-button" Button
+    t =   171.23s     Wait for com.apple.springboard to idle
+    t =   171.24s     Find the "posterboard-add-button" Button
+    t =   171.31s     Check for interrupting elements affecting "posterboard-add-button" Button
+    t =   171.32s         Wait for com.apple.PosterBoard to idle
+    t =   171.36s     Synthesize event
+    t =   171.69s     Wait for com.apple.springboard to idle
+    t =   174.73s Tap Application 'com.apple.springboard'[0.50, 0.45]
+    t =   174.73s     Wait for com.apple.springboard to idle
+    t =   174.80s     Find the Application 'com.apple.springboard'
+    t =   175.00s     Check for interrupting elements affecting " " Application
+    t =   175.00s         Wait for com.apple.PosterBoard to idle
+    t =   175.06s     Synthesize event
+    t =   175.06s         Find the Application 'com.apple.springboard'
+    t =   175.26s         Find the Application 'com.apple.springboard'
+    t =   175.37s         Find the Application 'com.apple.springboard'
+    t =   176.13s     Wait for com.apple.springboard to idle
+NOTE 1798376898.33182 photo 10-verrou-fini
+
+    t =   182.67s Pressing lock button
+    t =   189.42s Pressing Home button
+NOTE 1798376911.115726 photo 11-verrou-fini-2
+
+    t =   196.56s Tear Down
+Test Case '-[Gestes.Gestes testVerrou]' passed (209.042 seconds).
+Test Suite 'Gestes' passed at 2026-12-27 13:08:45.087.
+	 Executed 1 test, with 0 failures (0 unexpected) in 209.042 (209.095) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-27 13:08:45.089.
+	 Executed 1 test, with 0 failures (0 unexpected) in 209.042 (209.097) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:08:45.697.
+	 Executed 1 test, with 0 failures (0 unexpected) in 209.042 (209.706) seconds
+2026-12-27 13:09:53.847866+0000 Gestes-Runner[18393:69285] [Default] Xcode took 65.30 seconds to acknowledge that testing finished.
+2026-12-27 13:09:54.988 xcodebuild[17593:57862] [MT] IDETestOperationsObserverDebug: 294.349 elapsed -- Testing started completed.
+2026-12-27 13:09:54.988 xcodebuild[17593:57862] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-27 13:09:54.988 xcodebuild[17593:57862] [MT] IDETestOperationsObserverDebug: 294.349 sec, +294.349 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.27_13-04-55-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
