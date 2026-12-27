@@ -583,8 +583,11 @@ export function comprendre(saisie: string): Article {
   if (!nom) return { nom: majuscule(t), qte: '' }
   // « un paquet », « une bouteille » : un seul, ça va sans dire
   const seul = q && q.n === 1 && !MESURES.includes(q.u) && q.u !== 'tranche' && q.u !== 'douzaine'
+  // sauf pour ce qu'on prend d'habitude en plus grand : « une carotte » n'est pas 1 kg, ni « un œuf » une douzaine (Elisa, 27 déc.)
+  const f1 = seul ? fiche(nom) : null
+  const unSeul = !!f1 && (f1.d !== 1 || !!f1.u)
   // bien écrit, sans attendre (« fromage rapee » → « Fromage râpé ») : la ligne tapée le montre déjà
-  return { nom: corrigerArticle(majuscule(nom)), qte: q && !seul ? ecrireQte(q) : '' }
+  return { nom: corrigerArticle(majuscule(nom)), qte: q && (!seul || unSeul) ? ecrireQte(q) || '1' : '' }
 }
 
 /** Sans quantité tapée : la quantité habituelle de l'article (« Œufs » → 12, « Pommes » → 1 kg, « Jambon » → 4 tranches). */

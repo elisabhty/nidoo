@@ -1362,7 +1362,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       const deja = todo.find((i) => !i.id.startsWith('attente-') && (o.exact ? memeArticle : memeAchat)(lireArticle(i.title).nom, tape.nom))
       if (deja) {
         const avant = lireArticle(deja.title)
-        const somme = tape.qte ? additionner(avant.qte, tape.qte) : o.exact ? additionner(avant.qte, '1') : plusUn(avant.nom, avant.qte)
+        // (« une carotte », et il y en a déjà 1 kg : ça suffit, on montre sa ligne)
+        const somme = tape.qte ? additionner(avant.qte, tape.qte) ?? (tape.qte === '1' ? avant.qte : null) : o.exact ? additionner(avant.qte, '1') : plusUn(avant.nom, avant.qte)
         if (somme) {
           if (!texte) setTitle('')
           if (timers.vivant && !o.discret) tap()

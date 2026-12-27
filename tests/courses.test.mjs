@@ -308,3 +308,13 @@ test('une phrase dite au micro du clavier : il ne reste que l’article (Elisa, 
   // « plus besoin » dit le contraire : on n'en fait pas un article tout court
   assert.notDeepEqual(lire('J’ai plus besoin de lait'), ['Lait'])
 })
+
+test('« une carotte » : une seule, pas la quantité habituelle (Elisa, 27 déc.)', () => {
+  const lire = (t) => { const a = completer(comprendre(t)); return `${a.nom} · ${a.qte || '1'}` }
+  const attendus = { 'Je veux une carotte': 'Carotte · 1', 'un œuf': 'Œuf · 1', '1 yaourt': 'Yaourt · 1', 'une baguette': 'Baguette · 1', 'un paquet de pâtes': 'Pâtes · 1 paquet', 'un rasoir': 'Rasoir · 1', 'deux carottes': 'Carottes · 2',
+    // sans nombre, ou « des » : la quantité habituelle
+    'des carottes': 'Carottes · 1 kg', 'carottes': 'Carottes · 1 kg', 'des œufs': 'Œufs · 12', 'un kilo de carottes': 'Carottes · 1 kg' }
+  for (const [dit, attendu] of Object.entries(attendus)) assert.equal(lire(dit), attendu, dit)
+  assert.equal(ecrireArticle(completer(comprendre('une carotte'))), 'Carotte')
+  assert.equal(plusUn('Carotte', ''), '2')
+})
