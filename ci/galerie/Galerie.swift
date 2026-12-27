@@ -890,6 +890,18 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueCompagnon(e: mochi(.exemple()) { $0.friandises = 0; $0.jouets = []; $0.repas = false; $0.croquettes = 0; $0.a = 12 }, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueCompagnon(e: mochi(sixA(22)) { $0.n = "Princesse Cannelle"; $0.a = 1204; $0.repas = false; $0.e = "hibou" }, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueCompagnon(e: mochi(sixA(19)) { $0.repas = nil; $0.jouets = nil; $0.croquettes = nil; $0.e = "lapin" }, f: .systemMedium) }
+        case 142:
+            // ce qu'il porte dans l'appli (Elisa, 27 déc.)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(.exemple()) { $0.tenue = "habit:bandana"; $0.e = "panda" }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("caresse", 2, gain: 1)) { $0.tenue = "habit:bandana"; $0.e = "panda" }, f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(.exemple()) { $0.tenue = "habit:bonnet"; $0.e = "panda" }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: mochi(soigne("jeu", 3, gain: 2, jouet: "jeu:balle")) { $0.tenue = "habit:noeud"; $0.e = "panda" }, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(soigne("friandise", 1, gain: 3)) { $0.tenue = "habit:pull"; $0.e = "panda" }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: mochi(.exemple()) { $0.tenue = "habit:bonnet"; $0.e = "renard" }, f: .systemMedium) }
         case 61:
             Cadre(f: .systemMedium) { VueFamille(e: e, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueFamille(e: coeurA("mamie"), f: .systemMedium) }

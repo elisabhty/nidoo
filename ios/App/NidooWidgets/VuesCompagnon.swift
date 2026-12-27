@@ -68,7 +68,7 @@ struct VueCompagnon: View {
     /// Lui, posé dans l'herbe avec son ombre ; il prend la hauteur qu'on lui laisse. Un geste : il change de pose à chaque temps
     /// (il mange, il ferme les yeux sous la main, il saute après sa balle), et des cœurs s'envolent.
     private func animal(_ c: Etat.Compagnon) -> some View {
-        let nom = "pet-\(c.e)", g = soin?.g ?? "", impair = b % 2 == 1
+        let nom = Soins.dessin(c), g = soin?.g ?? "", impair = b % 2 == 1
         return GeometryReader { r in
             let h = r.size.height, x = r.size.width / 2
             let taille = UIImage(named: nom)?.size ?? CGSize(width: 1, height: 1)
