@@ -3,7 +3,6 @@ import { familial } from '../lib/accesAgenda'
 import { elideDe } from '../lib/elision'
 import { SigneTache } from '../components/choixQui'
 import { Echeance, echeanceDite, heureCourte, jourEcheance } from '../components/choixEcheance'
-import { BarreLien } from '../components/lienAgenda'
 import { ImporterEvenementSheet } from '../components/importerEvenement'
 import { ExporterSheet } from '../components/exporter'
 import type { AVerifier } from '../lib/evenementLu'
@@ -1897,7 +1896,19 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       }}>
         {/* (le titre se déplie pendant que l'illustration se replie : le champ ne saute plus à la première lettre) */}
         <div className="grid transition-[grid-template-rows,opacity] duration-[400ms] ease-[cubic-bezier(0.3,0.05,0.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: premiereSaisie ? '0fr' : '1fr', opacity: premiereSaisie ? 0 : 1 }}>
-          <label htmlFor={`organiser-saisie-${kind}`} className="block min-h-0 overflow-hidden px-0.5 text-corps font-extrabold"><span className="block pb-2">{titreSaisie}</span></label>
+          <div className="flex min-h-0 flex-wrap items-center justify-between gap-x-3 overflow-hidden px-0.5">
+            <label htmlFor={`organiser-saisie-${kind}`} className="block pb-2 text-corps font-extrabold">{titreSaisie}</label>
+            {/* un article, ou une recette entière (Elisa, 27 déc. : la barre « Colle un lien » était perdue sous la liste) : au bout du
+                titre, en simple mot, comme « Modifier ». Il s'efface dès qu'on écrit ; un lien collé dans le champ marche aussi. */}
+            {!tache && (
+              <button type="button" disabled={premiereSaisie || !!title.trim()} onClick={() => (tap(), setLienImport({}))} aria-haspopup="dialog" aria-label="Importer une recette"
+                className="presse -my-2 flex min-h-11 items-center gap-1.5 whitespace-nowrap pb-2 text-note font-semibold text-teinte-fonce transition-opacity duration-200 disabled:opacity-0">
+                <Paperclip size={16} className="shrink-0" aria-hidden="true" />
+                {/* (un petit écran n'a pas la place de tout dire à côté du titre) */}
+                <span className="max-[360px]:hidden">Importer une recette</span><span className="hidden max-[360px]:inline">Importer</span>
+              </button>
+            )}
+          </div>
         </div>
         <form
           className="flex min-h-11 items-center gap-2 rounded-[14px] bg-doux pl-3 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
@@ -2058,7 +2069,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                     <span className="block text-sous font-bold text-encre">{reprise.nom}</span>
                     <span className="block text-note text-teinte-fonce">D’habitude, {direRythme(reprise.tous)}</span>
                   </span>
-                  <button type="button" onPointerDown={garderLeClavier} onClick={() => prendre(reprise.nom)} aria-label={`Ajouter ${reprise.nom}`} className="presse flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte pl-2.5 pr-3.5 text-note font-bold text-white"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</button>
+                  <button type="button" onPointerDown={garderLeClavier} onClick={() => prendre(reprise.nom)} aria-label={`Ajouter ${reprise.nom}`} className="presse flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte pl-2.5 pr-3.5 text-note font-bold text-white max-[360px]:px-2.5"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> <span className="max-[360px]:hidden">Ajouter</span></button>
                   <button type="button" onClick={() => (tap(), pasMaintenant(family.id, reprise, ceJour), setRemises((x) => x + 1))} aria-label="Pas maintenant" className="presse -ml-2 grid h-11 w-11 shrink-0 place-items-center text-brume"><X size={17} strokeWidth={2.6} /></button>
                 </div>
               )}</Volet>
@@ -2120,7 +2131,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       </CarteOrganiser>
       {!tache && items.length === 0 && !title.trim() && (
         <button type="button" onClick={() => (tap(), setLienImport({}))} className="presse mx-auto mt-2 flex min-h-11 items-center justify-center gap-2 px-4 text-sous font-semibold text-teinte-fonce">
-          <Link2 size={17} className="shrink-0" aria-hidden="true" /> Importer les ingrédients d’une recette
+          <Paperclip size={17} className="shrink-0" aria-hidden="true" /> Importer une recette
         </button>
       )}
 
@@ -2372,9 +2383,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         })()}
 
       {!tache && bandeLot}
-      {/* un lien de recette ou de vidéo : sous la liste (21 déc.), pour qu'on voie ses articles dès l'ouverture ; coller un
-          lien dans « Ajouter un article » marche aussi */}
-      {!tache && items.length > 0 && <div className="mt-5 px-4"><BarreLien texte="Colle un lien de recette" action="Ingrédients" onClick={() => setLienImport({})} /></div>}
       {doneVisible.length > 0 && (
         // (il s'ouvre avec le premier article coché, et part avec le dernier retiré)
         <Pli entre={!calmeMaintenant() && arriveFaite(doneVisible)} ferme={doneVisible.every((i) => partants.includes(i.id))}>

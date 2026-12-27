@@ -4,7 +4,7 @@
 // Un resto, une sortie, un concert : la lecture continue dans leur formulaire (rangerLien.tsx) ; et quand rien n'est
 // reconnu, on choisit où ça va, au lieu d'un cul-de-sac (27 déc.).
 // Zéro bandeau : ce qui ne marche pas se dit dans la feuille, l'ajout se voit sur le bouton, puis dans la liste.
-import { Check, ExternalLink, Gift, Link2, Sparkles, X } from 'lucide-react'
+import { Camera, Check, ChevronRight, ExternalLink, Gift, Link2, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Article } from '../lib/courses'
 import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
@@ -250,7 +250,7 @@ export function ImporterLienSheet({
     )
 
   return (
-    <Sheet title="Depuis un lien" onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet>
+    <Sheet title={lienDeDepart || pour !== 'courses' ? 'Depuis un lien' : 'Importer une recette'} onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet>
       <div className="pb-2">
         <label htmlFor="lien-a-lire" className="sr-only">
           Le lien
@@ -299,6 +299,14 @@ export function ImporterLienSheet({
             <p className="text-sous text-brume">
               {pour === 'courses' ? <>Une recette : ses ingrédients vont dans les courses.<br />Un resto, une sortie, un cadeau : Nidoo sait où le ranger.</> : <>Un produit : son nom, son prix et sa photo.<br />Une recette : ses ingrédients pour les courses.</>}
             </p>
+            {/* la page d'un livre, la fiche de Mamie : elles n'ont pas de lien (Elisa, 27 déc.) */}
+            {pour === 'courses' && (
+              <button type="button" onClick={() => (tap(), onVers('recette', ''))} className="presse -mx-1 mt-4 flex min-h-[60px] w-[calc(100%+8px)] items-center gap-3 rounded-groupe bg-carte py-2 pl-3 pr-3.5 text-left shadow-carte">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true"><Camera size={19} strokeWidth={2.2} /></span>
+                <span className="min-w-0 flex-1 text-corps font-semibold text-encre">Photo, PDF ou texte</span>
+                <ChevronRight size={18} className="shrink-0 text-brume" aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
 
