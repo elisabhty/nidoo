@@ -76,6 +76,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deux", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "budget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "budgetMois", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendas", returnType: CAPPluginReturnPromise),
@@ -250,6 +251,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             Fraicheur.oublier()
             DeuxMemoire.oublier()
             BudgetMemoire.oublier()
+            MoisMemoire.oublier()
             // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
             if chezQui != "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")" {
                 NuitsMemoire.oublier()
@@ -345,6 +347,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         NuitsMemoire.oublier()
         DeuxMemoire.oublier()
         BudgetMemoire.oublier()
+        MoisMemoire.oublier()
         Fraicheur.oublier()
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
@@ -942,6 +945,18 @@ extension NidooPlugin {
         Task {
             let avant = BudgetMemoire.etat
             if await BudgetMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
+            call.resolve()
+        }
+    }
+
+    /// Les mêmes, avec les trois widgets du mois (« Budget du mois », « Mochi et le budget », « Noter une dépense ») : une seule lecture.
+    @objc func budgetMois(_ call: CAPPluginCall) {
+        Task {
+            let montants = BudgetMemoire.etat, mois = MoisMemoire.etat
+            await MoisLecture.commune.relire()
+            let change = BudgetMemoire.etat != montants
+            if change { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
+            if change || MoisMemoire.etat != mois { for k in MoisMemoire.genres { WidgetCenter.shared.reloadTimelines(ofKind: k) } }
             call.resolve()
         }
     }

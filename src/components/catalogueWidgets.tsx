@@ -13,7 +13,7 @@ import { PoserUnWidget } from './monPersonnage'
 import { Art, Btn, Nombre, Sheet } from './ui'
 
 /** Une appli installée avant un widget reçoit cette page à distance, pas encore le widget : elle ne le propose pas. */
-const ARRIVES = { NidooGestes: 'gestesRendus', NidooNuits: 'nuits', NidooDeux: 'deux', NidooBudget: 'budget' } as const
+const ARRIVES = { NidooGestes: 'gestesRendus', NidooNuits: 'nuits', NidooDeux: 'deux', NidooBudget: 'budget', NidooBudgetMois: 'budgetMois', NidooBudgetMochi: 'budgetMois', NidooBudgetNoter: 'budgetMois' } as const
 const posable = (w: WidgetNidoo) => !(w.kind in ARRIVES) || !NATIF_IOS || pontSait(ARRIVES[w.kind as keyof typeof ARRIVES])
 
 /** La taille la plus parlante, montrée d'abord. */

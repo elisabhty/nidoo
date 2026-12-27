@@ -27,6 +27,7 @@ for n in ['morpion', 'puissance4']:
 # « Budget » (src/lib/enveloppes.ts ; les autres images des budgets sont des pictos)
 for n in ['alliances', 'assiette', 'ballon', 'cartable', 'carton', 'fauteuil', 'guitare', 'jardin', 'montagne', 'patte', 'plage', 'poussette', 'sapin', 'telephone', 'tirelire', 'travaux', 'valise', 'velo', 'vetements', 'voiture']:
     IMAGES[f'budget-{n}'] = (f'budget/{n}', 150)
+IMAGES['courses-baguette'] = ('courses/baguette', 150)  # « Noter une dépense » : la boulangerie
 IMAGES['budget-sante'] = ('courses/pansements', 150)
 IMAGES['friandises'] = ('shop-friandises', 120)
 IMAGES['panda'] = ('../panda', 300)

@@ -53,6 +53,8 @@ export type Pont = {
   deux(): Promise<void>
   /** Une dépense, un montant, un budget a changé : le widget « Budget » les relit (src/lib/budgetDirect.ts). */
   budget(): Promise<void>
+  /** Pareil, avec les trois widgets du mois (« Budget du mois », « Mochi et le budget », « Noter une dépense »). */
+  budgetMois(): Promise<void>
   /** Le jeton d'Apple qui ouvre l'île dynamique à distance (iOS 17.2 ; absent avant). */
   jetonDirect(): Promise<{ jeton?: string }>
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on
