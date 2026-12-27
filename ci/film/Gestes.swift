@@ -32,7 +32,7 @@ final class Gestes: XCTestCase {
     ]
     func m(_ k: String) -> [String] { Self.mots[k]! }
     static let familles = ["Ma famille", "My family", "Mi familia", "Minha família", "La mia famiglia", "Meine Familie"]
-    static let mamies = "label CONTAINS[c] 'Mamie' OR label CONTAINS[c] 'Grandma' OR label CONTAINS[c] 'Abuela' OR label CONTAINS[c] 'Vovó' OR label CONTAINS[c] 'Nonna' OR label CONTAINS[c] 'Oma'"
+    static let mamies = "label CONTAINS[c] 'Mamie' OR label CONTAINS[c] 'Grandma' OR label CONTAINS[c] 'Abuela' OR label CONTAINS[c] 'Vovó' OR label CONTAINS[c] 'Nonna' OR label ==[c] 'Oma'"
     static let nomDuRaccourci = ["fr": "Note maison", "en": "Home note", "es": "Nota de casa", "pt": "Nota da casa", "it": "Nota casa", "de": "Hausnotiz"][langue] ?? "Note maison"
     /// La feuille est-elle encore levée ? (sa poignée, sous son nom dans chaque langue)
     func levee(_ a: XCUIApplication) -> Bool { a.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Poignée' OR label CONTAINS[c] 'grabber' OR label CONTAINS[c] 'tirador' OR label CONTAINS[c] 'alça' OR label CONTAINS[c] 'maniglia' OR label CONTAINS[c] 'greifer' OR label CONTAINS[c] 'griff' OR label CONTAINS[c] 'folha' OR label CONTAINS[c] 'hoja' OR label CONTAINS[c] 'foglio'")).firstMatch.exists }
