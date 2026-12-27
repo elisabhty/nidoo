@@ -212,6 +212,8 @@ export default function App() {
   // seulement quand il a fini de s'effacer (retiré avant, il repassait au clair d'un coup, juste avant la maison)
   const chezSoi = status === 'ready' && !!state && !demarrage
   useEffect(() => { if (chezSoi) delete document.documentElement.dataset.premiere }, [chezSoi])
+  // le violet du départ, en plein jour (index.html) : il s'en va avec l'écran de chargement
+  useEffect(() => { const d = document.documentElement.dataset; if (!demarrage && d.nuit === 'depart') delete d.nuit }, [demarrage])
   // là où on regarde le ciel, pour que l'écran de chargement sache la prochaine fois s'il fait nuit (index.html)
   useEffect(() => {
     if (!state) return
