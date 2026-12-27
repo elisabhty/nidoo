@@ -6,7 +6,6 @@ import { aGarder, enReponseA, remplaceePar } from './deuxDemandes'
 import type { Acces, Demande, Deux, Historique, Piece } from './deuxMaisons'
 import { differences, direHabitude, nuitsDe } from './deuxMots'
 import { elideDe } from './elision'
-import { tr } from '../langues/parole'
 import { autreCote, direDate, plus, soirEnPlus, type Cote, type Echange, type Rythme } from './garde'
 
 type R = Rythme & { zone?: string }
@@ -44,6 +43,9 @@ function alternance(r: R, noms: Noms, prenom: string): string {
   if (r.modele === '223') return `Deux nuits ${chez(c[0])}, deux ${chez(c[2])}, puis trois ${chez(c[4])}. La semaine suivante, l’inverse.`
   return 'Un rythme de deux semaines, qui se répète.'
 }
+/** Dans une autre langue, chaque morceau de la semaine se dit à part (branché par src/langues/nomsDeux.ts). */
+let tr = (t: string) => t
+export const parlerTrace = (f: (t: string) => string) => { tr = f }
 /** « nuits de lundi à jeudi chez Julie, de vendredi à dimanche chez Karim » : la semaine `s` (0 ou 1) du cycle. */
 function semaine(r: R, s: 0 | 1, noms: Noms): string {
   const c = r.cycle.slice(s * 7, s * 7 + 7), blocs: { de: number; a: number; x: Cote }[] = []

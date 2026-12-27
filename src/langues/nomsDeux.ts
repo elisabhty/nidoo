@@ -1,7 +1,10 @@
 // Les prénoms des deux maisons ne se traduisent pas, et une phrase qui en porte un se traduit (« Noé dort chez Karim ») : la page de
 // l'autre parent et le document n'ont pas la liste de la maison. « Papa » et « Maman », eux, se disent dans la langue.
 import { heureLocale } from './dates'
-import { garderLesNoms } from './parole'
+import { parlerTrace } from '../lib/deuxTrace'
+import { garderLesNoms, tr } from './parole'
+
+parlerTrace(tr)
 
 const COMMUN = /^(?:papa|papounet|père|papi|papy|tonton|maman|mère|mamie|mamy|tata)$/i
 type Qui = { fiche: { prenom: string }; moi: string; autre: string; rythme?: { adresse?: string } | null; demandes?: { contenu: unknown }[] }

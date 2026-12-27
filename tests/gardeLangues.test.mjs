@@ -5,6 +5,7 @@ import test, { after } from 'node:test'
 import { parole } from './langueNode.mjs'
 
 const M = await import('../src/lib/deuxMots.ts'), G = await import('../src/lib/garde.ts'), T = await import('../src/lib/deuxTrace.ts')
+await import('../src/langues/nomsDeux.ts')
 after(() => parole.changerLangue('fr'))
 parole.garderLesNoms(['Noé', 'Lou', 'Léa', 'Julie Martin', 'Karim Benali', 'devant la gare'])
 
