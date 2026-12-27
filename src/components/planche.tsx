@@ -1,4 +1,4 @@
-import { Brush, Check, ChevronLeft, ChevronRight, Eraser, Frame, Gift, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { Brush, Check, ChevronLeft, Eraser, Frame, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
 import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
@@ -14,11 +14,12 @@ import { MAX_STICKERS } from '../lib/stickers'
 import { POUR_TOUS } from '../lib/defisFil'
 import { useHome } from '../lib/store'
 import type { DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
-import { moodOf, THOUGHTS } from '../lib/data'
+import { THOUGHTS } from '../lib/data'
 import { prochaineScene } from '../lib/scenesRegles'
 import { compressImage, errorText, isToday, uid } from '../lib/util'
 import { DrawingCanvas, usePhoto } from './drawing'
 import { PetitMot } from './petitMot'
+import { humeurDite } from '../lib/humeurDite'
 import { TEINTE_GESTE } from './scenesGestes'
 import { CadreScene, prechaufferScene, SceneVivante, type SceneJouee } from './sceneVivante'
 import { JeuxPage } from './jeux'
@@ -611,27 +612,33 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   if (phase === 'format') {
-    const humeur = recipient && isToday(recipient.mood_at) ? moodOf(recipient.mood) : null
-    const tuiles: { k: string; label: string; hint: string; icon: typeof Pencil; go: () => void; off?: string }[] = [
-      { k: 'dessin', label: 'Un dessin', hint: 'Sur une feuille vierge', icon: Pencil, go: () => (vierge(), setPhase('edition'), setTool('feutre')) },
-      { k: 'photo', label: 'Une photo', hint: 'À décorer', icon: Images, go: () => (vierge(), void photoMenu()) },
-      { k: 'carte', label: 'Une carte', hint: 'Anniversaire, merci…', icon: Gift, go: () => setPhase('cartes') },
-      { k: 'coloriage', label: 'Un coloriage', hint: 'Avec le pot de peinture', icon: Palette, go: () => setPhase('coloriages') },
+    // (son humeur du jour, dite en une phrase, et une idée pour y répondre : Elisa, 27 déc.)
+    const humeur = recipient && isToday(recipient.mood_at) ? humeurDite(recipient.mood) : null
+    const lui = recipient ? 'lui' : 'leur'
+    // les images de Nidoo, plus des icônes ; le petit mot a pris la place du coloriage, qui attend sur la feuille du dessin
+    const tuiles: { k: string; label: string; hint: string; art: string; go: () => void }[] = [
+      { k: 'mot', label: 'Un petit mot', hint: `Ton message apparaîtra aussi sur ${recipient ? 'son' : 'leur'} widget.`, art: 'geste-mot', go: () => setPhase('mot') },
+      { k: 'dessin', label: 'Un dessin', hint: 'Laisse parler ton imagination.', art: 'geste-dessin', go: () => (vierge(), setPhase('edition'), setTool('feutre')) },
+      { k: 'photo', label: 'Une photo', hint: 'Ajoute ta touche personnelle.', art: 'picto-photo', go: () => (vierge(), void photoMenu()) },
+      { k: 'carte', label: 'Une carte', hint: 'Pour toutes les occasions.', art: 'picto-cadeau', go: () => setPhase('cartes') },
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
     return (
       <Sheet title={titre} onClose={onClose} aCote={changer}>
-        <h3 className="mb-1 mt-1 font-rond text-titre1">Un petit geste, à ta façon.</h3>
+        <h3 className="mb-2 mt-1 font-rond text-titre1">Une petite <span className="whitespace-nowrap">attention <Art name="geste-mot" size={34} className="-mt-1 ml-0.5 inline-block align-middle" /></span></h3>
         {humeur ? (
-          <p className="mb-4 flex items-center gap-2 text-sous text-brume">
-            <Avatar m={recipient!} size={26} mood />
-            <span className="min-w-0">Humeur {elideDe(recipient!.display_name)} aujourd’hui : <span className="font-semibold text-encre">{humeur.label}</span></span>
-          </p>
+          <div className="mb-5 flex items-center gap-3">
+            <Avatar m={recipient!} size={46} mood />
+            <p className="min-w-0 flex-1 text-pretty text-corps leading-snug">
+              <span className="block text-sous text-brume">Aujourd’hui, {recipient!.display_name} {humeur.debut} <span className="whitespace-nowrap font-semibold text-encre">{humeur.mot}.</span></span>
+              <span className="mt-1 block font-semibold">{humeur.idee}</span>
+            </p>
+          </div>
         ) : (
-          <p className="mb-4 text-corps text-brume">Un signe d’un toucher, ou quelque chose fait main.</p>
+          <p className="mb-5 text-corps text-brume">Un petit signe suffit pour {lui} faire plaisir.</p>
         )}
         {/* d'un toucher : c'est envoyé (Elisa, 29 nov. : « Touche un proche pour lui faire signe » fusionné ici) */}
-        <p className="mb-2 text-note font-bold text-brume">D’un toucher</p>
+        <p className="mb-2 text-sous font-bold">Envoie-{lui} une pensée en un geste</p>
         <div className="grid grid-cols-4 gap-2" role="group" aria-label="Envoyer un signe">
           {THOUGHTS.map((t) => (
             <button
@@ -646,34 +653,13 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             </button>
           ))}
         </div>
-        <p className="mb-2 mt-5 text-note font-bold text-brume">Ou crée-{recipient ? 'lui' : 'leur'} quelque chose</p>
-        {/* le petit mot est de retour (Elisa, 25 déc.) : c'est lui qu'on lit sur la lettre du widget */}
-        <button type="button" onClick={() => (tap(), setPhase('mot'))} className="presse geste-touche mb-2.5 flex min-h-[68px] w-full items-center gap-3 rounded-groupe bg-carte p-3 pr-3.5 text-left shadow-carte">
-          <Art name="geste-mot" size={44} />
-          <span className="min-w-0 flex-1">
-            <span className="block text-appel font-semibold">Un petit mot</span>
-            <span className="block text-note text-brume">Il s’affiche aussi dans {recipient ? 'son' : 'leur'} widget</span>
-          </span>
-          <ChevronRight size={18} className="shrink-0 text-brume" aria-hidden="true" />
-        </button>
+        <p className="mb-2 mt-5 text-sous font-bold">Ou prépare-{lui} une surprise</p>
         <div className="grid grid-cols-2 gap-2.5">
           {tuiles.map((t) => (
-            <button
-              key={t.k}
-              onClick={() => {
-                tap()
-                if (t.off) return toast(t.off, 'err')
-                t.go()
-              }}
-              className={`presse geste-touche flex flex-col items-start rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.off ? 'opacity-60' : ''}`}
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-teinte-doux text-teinte-fonce">
-                <t.icon size={21} strokeWidth={2.3} />
-              </span>
-              <span className="mt-2.5">
-                <span className="block text-appel font-semibold">{t.label}</span>
-                <span className="block text-note text-brume">{t.hint}</span>
-              </span>
+            <button key={t.k} type="button" onClick={() => (tap(), t.go())} className="presse geste-touche flex min-w-0 flex-col items-start rounded-groupe bg-carte p-3.5 text-left shadow-carte">
+              <span className="flex h-[54px] items-center"><Art name={t.art} size={t.k === 'dessin' ? 64 : 54} /></span>
+              <span className="mt-2 block text-appel font-semibold">{t.label}</span>
+              <span className="mt-0.5 block text-pretty text-note leading-snug text-brume">{t.hint}</span>
             </button>
           ))}
         </div>
@@ -739,7 +725,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   if (phase === 'coloriages')
     return (
       <Sheet title="Un coloriage" onClose={onClose} tall>
-        <button onClick={() => (tap(), setPhase('format'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
+        <button onClick={() => (tap(), setPhase('edition'))} className="presse fleche-retour -ml-1 mb-3 flex min-h-11 items-center gap-0.5 pr-2 text-sous font-semibold text-teinte-fonce">
           <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" /> Retour
         </button>
         <p className="mb-4 text-corps text-brume">Touche une zone avec le pot de peinture pour la remplir, ou colorie au feutre.</p>
@@ -1024,6 +1010,12 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           <p aria-hidden={!empty || trace} className={`pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sous font-medium transition-opacity duration-150 ${empty && !trace ? 'opacity-100' : 'opacity-0'} ${bg === '#1E1B33' ? 'text-white/75' : 'text-brume'}`}>
             {live ? 'Dessinez ici, chacun avec son doigt' : 'Dessine ici avec ton doigt, ajoute une photo ou des stickers'}
           </p>
+        )}
+        {/* le coloriage attend ici, tant que la feuille est vide (Elisa, 27 déc. : « un petit mot au lieu du coloriage ») */}
+        {!live && !col && !pic && (
+          <button type="button" onClick={() => (tap(), setPhase('coloriages'))} {...(empty && !trace ? {} : { 'aria-hidden': true, tabIndex: -1 })} className={`presse absolute bottom-3 left-1/2 z-2 flex min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-carte px-4 text-sous font-semibold text-teinte-fonce shadow-carte ring-1 ring-black/5 transition-opacity duration-150 ${empty && !trace ? 'opacity-100' : 'pointer-events-none opacity-0'}`}>
+            <Palette size={17} strokeWidth={2.3} aria-hidden="true" /> Choisir un coloriage
+          </button>
         )}
         {pleine && (
           <p role="status" className="verre anim-pop pointer-events-none absolute left-1/2 top-2.5 z-3 w-max max-w-[90%] -translate-x-1/2 rounded-full px-3.5 py-1.5 text-center text-legende font-semibold text-encre">

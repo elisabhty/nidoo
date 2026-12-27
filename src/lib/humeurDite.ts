@@ -1,0 +1,20 @@
+// L'humeur d'un proche, dite comme on la dirait, et une idée pour lui répondre (Elisa, 27 déc. : « une petite suggestion
+// personnalisée selon son humeur »). Rien ne suppose un homme ou une femme : « a un coup de fatigue », pas « est fatigué ».
+
+type Dite = { /** « Aujourd'hui, Mamie Jo … » */ debut: string; mot: string; idee: string }
+const DITES: Record<string, Dite> = {
+  heureux: { debut: 'est', mot: 'au top', idee: 'Partage sa bonne humeur\u202f!' },
+  fete: { debut: 'est', mot: 'en joie', idee: 'Partage sa bonne humeur\u202f!' },
+  motive: { debut: 'déborde', mot: 'd’enthousiasme', idee: 'Partage son enthousiasme\u202f!' },
+  serein: { debut: 'se sent', mot: 'zen', idee: 'Et si tu lui envoyais une jolie photo\u202f?' },
+  nostalgique: { debut: 'se sent', mot: 'un brin nostalgique', idee: 'Et si tu lui envoyais un joli souvenir\u202f?' },
+  bof: { debut: 'se sent', mot: 'un peu bof', idee: 'Une surprise pourrait égayer sa journée.' },
+  fatigue: { debut: 'a', mot: 'un coup de fatigue', idee: 'Un câlin à distance\u202f?' },
+  malade: { debut: 'ne se sent', mot: 'pas en forme', idee: 'Envoie-lui un peu de réconfort.' },
+  stresse: { debut: 'ressent', mot: 'du stress', idee: 'Et si tu lui envoyais un peu de douceur\u202f?' },
+  agace: { debut: 'ressent', mot: 'un peu d’agacement', idee: 'Un mot gentil peut tout changer.' },
+  triste: { debut: 'a', mot: 'un coup de mou', idee: 'Un peu de courage lui ferait du bien.' },
+  chagrin: { debut: 'se sent', mot: 'triste', idee: 'Un petit mot pourrait lui faire du bien.' },
+}
+/** Rien si l'humeur n'est pas connue (une plus récente que cette version de l'appli). */
+export const humeurDite = (cle: string | null | undefined): Dite | null => (cle && DITES[cle]) || null

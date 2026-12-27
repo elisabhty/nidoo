@@ -44,9 +44,9 @@ export const HOUSES: { key: HouseType; label: string; hint: string }[] = [
 
 export const THOUGHTS: { key: ThoughtKind; label: string; said: string }[] = [
   { key: 'coeur', label: 'Je pense à toi', said: 'pense à toi' },
-  { key: 'calin', label: 'Un gros câlin', said: 't’envoie un gros câlin' },
+  { key: 'calin', label: 'Gros câlin', said: 't’envoie un gros câlin' },
   { key: 'courage', label: 'Courage !', said: 't’envoie du courage' },
-  { key: 'bisou', label: 'Bisous', said: 't’envoie des bisous' },
+  { key: 'bisou', label: 'Plein de bisous', said: 't’envoie des bisous' },
 ]
 
 export const REACTIONS: { key: string; art: string; label: string }[] = [

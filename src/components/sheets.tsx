@@ -12,7 +12,8 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'rea
 import { attentionsEnAttente, joignables } from '../lib/attentions'
 import { sujet } from '../lib/deuxMots'
 import { rebond } from '../lib/rebond'
-import { moodOf, MOODS, THOUGHTS } from '../lib/data'
+import { MOODS, THOUGHTS } from '../lib/data'
+import { humeurDite } from '../lib/humeurDite'
 import { Smiley } from './Smiley'
 import { confettis, humeurEnVol, photoEnVol } from '../lib/fete'
 import { envol } from '../lib/sons'
@@ -832,12 +833,13 @@ export function ThoughtSheet({ onClose, to }: { onClose: () => void; to?: Member
               )
             })}
           </Rangee>
-          <Etage ouvert={!!(target && isToday(target.mood_at) && moodOf(target.mood))}>{target && isToday(target.mood_at) && moodOf(target.mood) && (
+          <Etage ouvert={!!(target && isToday(target.mood_at) && humeurDite(target.mood))}>{target && isToday(target.mood_at) && humeurDite(target.mood) && (
             <div className="mt-3 flex items-center gap-3 rounded-[18px] bg-carte px-3.5 py-2.5 shadow-carte">
               <Avatar m={target} size={42} mood />
               <p className="min-w-0 flex-1 text-sous">
-                Humeur {elideDe(target.display_name)} aujourd’hui : <span className="font-semibold">{moodOf(target.mood)!.label}</span>
-                {target.mood_note && <span className="block truncate text-note text-brume">« {target.mood_note} »</span>}
+                <span className="text-brume">Aujourd’hui, {target.display_name} {humeurDite(target.mood)!.debut} <span className="whitespace-nowrap font-semibold text-encre">{humeurDite(target.mood)!.mot}.</span></span>
+                {target.mood_note && <span className="block wrap-break-word text-note text-brume">« {target.mood_note} »</span>}
+                <span className="mt-0.5 block font-semibold">{humeurDite(target.mood)!.idee}</span>
               </p>
             </div>
           )}</Etage>
