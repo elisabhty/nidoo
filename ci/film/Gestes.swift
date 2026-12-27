@@ -130,6 +130,7 @@ final class Gestes: XCTestCase {
         note("RATÉ cœur"); for i in 0..<14 { attendre(1.8); photo("coeur-\(i)", arbre: false) }
     }
 
+<<<<<<< HEAD
     /// Le compagnon en petit sur l'écran d'accueil (Elisa, 27 déc.) : on touche chaque bouton, et on le regarde réagir.
     func testMochi() {
         rodage()
@@ -161,6 +162,45 @@ final class Gestes: XCTestCase {
         }
         photo("fin")
     }
+=======
+    // ───── « Budget » (27 déc.) : le vrai widget, ses flèches, dans les trois tailles ─────
+
+    /// Pose « Budget » : `taille` 0, 1 ou 2 (petit, moyen, grand).
+    private func poserBudget(_ taille: Int) {
+        XCUIDevice.shared.press(.home); attendre(1.5); XCUIDevice.shared.press(.home); attendre(1.5)
+        point(0.5, 0.72).press(forDuration: 1.8); attendre(2.5)
+        for _ in 0..<3 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("modifier"))).firstMatch.exists { note("on rappuie"); XCUIDevice.shared.press(.home); attendre(2); point(0.5, 0.74).press(forDuration: 2.4); attendre(3) }
+        toucher(m("modifier"), "modifier"); attendre(3)
+        for t in m("continuer") { let cc = sb.buttons[t].firstMatch; if cc.exists { cc.tap(); attendre(2); break } }
+        toucher(m("ajouter"), "ajouter"); attendre(8)
+        let c = sb.searchFields.firstMatch
+        if c.waitForExistence(timeout: 4) { c.tap(); attendre(2); for t in m("continuer") { let k = sb.buttons[t].firstMatch; if k.exists { k.tap(); attendre(1.5); break } }; c.typeText("Nidoo") } else { note("RATÉ champ") }
+        attendre(5); toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(7)
+        for k in 1...34 {
+            if let t = sb.staticTexts.matching(NSPredicate(format: "label ==[c] 'Budget' OR label ==[c] 'Budgets'")).allElementsBoundByIndex.first(where: { $0.frame.midX > 60 && $0.frame.midX < 342 }) { note("budget après \(k) \(t.frame)"); break }
+            sb.swipeLeft(); attendre(1.4)
+        }
+        for _ in 0..<taille { sb.swipeLeft(); attendre(2) }
+        attendre(2); photo("budget-galerie-\(taille)", arbre: false)
+        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(9)
+        toucher(m("ok"), "ok", types: [.button]); attendre(3)
+    }
+    private func voirBudget(_ nom: String, _ touche: String, _ fois: Int) {
+        let b = sb.descendants(matching: .any).matching(NSPredicate(format: touche))
+        note(b.firstMatch.waitForExistence(timeout: 60) ? "\(nom) est là" : "RATÉ \(nom)"); attendre(5); photo("\(nom)-0")
+        for k in 1...fois {
+            guard b.firstMatch.exists else { note("RATÉ touche \(nom)"); return }
+            // (le plus bas ou le plus à droite : la flèche « d'après »)
+            let l = b.allElementsBoundByIndex.filter { $0.frame.width > 4 }, e = l.max { $0.frame.midX + $0.frame.midY < $1.frame.midX + $1.frame.midY } ?? b.firstMatch
+            note("touche \(nom) \(k) \(e.frame) \(e.label)"); e.tap()
+            for i in 0..<5 { attendre(0.12); photo("\(nom)-\(k)-\(i)", arbre: false) }
+            attendre(3); photo("\(nom)-\(k)-fin", arbre: k == 1)
+        }
+    }
+    func testBudgetPetit() { rodage(); poserBudget(0); voirBudget("petit", "label BEGINSWITH 'Voir le budget'", 3) }
+    func testBudgetMoyen() { poserBudget(1); voirBudget("moyen", "label BEGINSWITH 'Voir les budgets d'", 2) }
+    func testBudgetGrand() { poserBudget(2); voirBudget("grand", "label BEGINSWITH 'Vacances au ski' OR label BEGINSWITH 'Noël' OR label BEGINSWITH 'Travaux'", 2) }
+>>>>>>> f263f0a9 (Film : le widget « Budget » posé et touché pour de vrai)
 
     /// Comme `toucher`, dans une autre appli.
     @discardableResult func dans(_ a: XCUIApplication, _ noms: [String], _ quoi: String, attente: Double = 5, contient: Bool = true) -> Bool {

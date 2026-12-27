@@ -37,6 +37,7 @@ p=S+'/Modeles.swift'; s=open(p).read()
 a='    private static func noms(_ e: Etat) { '
 assert a in s
 open(p,'w').write(s.replace(a,a+'if e.membres.first?.a.hasPrefix("exemple:") == true { return }; '))
+<<<<<<< HEAD
 # le compagnon : le serveur répond une seconde et demie après, et on note quand iOS redessine
 p=S+'/Compagnon.swift'; s=open(p).read()
 for a,b in [('try await API.appeler("widget_agir", ["p_action": "soin", "p_args": ["g": s.soin.g, "j": s.soin.j ?? "", "n": Int64(s.soin.le * 1000)]])','try await Faux.soin(s.soin.g)'),
@@ -54,4 +55,13 @@ enum Faux {
     }
 }
 '''
+=======
+# « Budget » : sept budgets d'exemple ; les flèches marchent comme pour de vrai (elles ne demandent rien au serveur)
+p=S+'/VuesBudget.swift'; s=open(p).read()
+i=s.index('    private static func lire(_ c: ChoixBudget'); j=s.index('    }\n}\n',i)
+s=s[:i]+'''    private static func lire(_ c: ChoixBudget, _ f: WidgetFamily) async -> EntreeBudget {
+        let ici = Date()
+        return EntreeBudget(date: ici, etat: .exemple(7, ici), choisi: c.budget?.id, vu: BudgetMemoire.vu(f == .systemLarge ? "grand" : "petit"), page: BudgetMemoire.page, sens: BudgetMemoire.sens)
+'''+s[j:]
+>>>>>>> f263f0a9 (Film : le widget « Budget » posé et touché pour de vrai)
 open(p,'w').write(s)
