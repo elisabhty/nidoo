@@ -118,6 +118,8 @@ export async function preparerLangue(telephone: () => Promise<string[]> = async 
   try {
     const choisie = connue(l) ?? langueChoisie(), siennes = choisie ? [] : await telephone()
     await mettre(choisie ?? (siennes.length ? langueDuTelephone(siennes) : langueDuTelephone()))
+    // (ce qui s'est branché avant, courses, plats et phrases tapées, l'apprend aussi : src/langues/comprendre.ts)
+    if (courante !== 'fr') abonnes.forEach((f) => f())
   } catch { courante = 'fr'; mots = null }
 }
 export async function changerLangue(l: Langue): Promise<void> {
