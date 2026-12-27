@@ -1,0 +1,28 @@
+name: Safari essai
+on: { push: { branches: [safari-essai] } }
+permissions: { contents: write }
+jobs:
+  voir:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun simctl list devices available | grep -E "iPhone (17|16|SE)" | head
+          (python3 -m http.server 8123 -d public >/dev/null 2>&1 &)
+          mkdir -p ~/vues
+          for M in "iPhone 17 Pro" "iPhone 17e" ; do
+            U=$(xcrun simctl list devices available | grep -E "^ +$M \(" | head -1 | grep -oE "[0-9A-F-]{36}"); [ -n "$U" ] || continue
+            N=$(echo "$M" | tr ' ' '-')
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
+            xcrun simctl spawn "$U" defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn "$U" defaults write -g AppleLocale fr_FR
+            xcrun simctl openurl "$U" "http://localhost:8123/panda.webp"; sleep 25
+            for p in "agenda-avant deux" "agenda deux" "agenda dix"; do set -- $p
+              xcrun simctl openurl "$U" "http://localhost:8123/$1.html?n=$2#$(cat ci/safari/$2.txt)"; sleep 9; xcrun simctl io "$U" screenshot ~/vues/$N-$1-$2.png
+            done
+            xcrun simctl openurl "$U" "http://localhost:8123/calendrier.html#$(cat ci/safari/un.txt)"; sleep 1.2; for i in 1 2 3 4; do xcrun simctl io "$U" screenshot ~/vues/$N-calendrier-$i.png; sleep 1; done
+            xcrun simctl shutdown "$U"
+          done
+          ls -la ~/vues
+      - uses: actions/upload-artifact@v4
+        with: { name: vues, path: ~/vues }
