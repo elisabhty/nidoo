@@ -8,7 +8,7 @@ import { nomDuMois } from '../lib/budgetExport'
 import { select, tap } from '../lib/haptic'
 import { dansLaPeriode, enPeriode, memePeriode, nomDePeriode, raccourcis, unSeulMois, type Bornes } from '../lib/periode'
 import type { Member } from '../lib/types'
-import type { BudgetVivant } from '../lib/useBudget'
+import { dansBudget, type BudgetVivant } from '../lib/useBudget'
 import { todayKey } from '../lib/util'
 import { ImagePoste, Montant } from './budgetPieces'
 import { ExporterBudget } from './exporterBudget'
@@ -16,12 +16,13 @@ import { ChoixPeriode } from './periodeBudget'
 import { Btn, clavierRange, Etage, SearchField, Sheet } from './ui'
 
 const PAGE = 60
-export function ToutesDepenses({ b, depart, depenses, partie, membres, ligne, onClose }: {
-  b: BudgetVivant; depart: { p: Bornes | null; poste?: Poste | null; mois?: string; ecrire?: boolean }; depenses: readonly Depense[]; /** on vient de la retirer : elle se replie dans la liste, et ne compte déjà plus */ partie: (d: Depense) => boolean; membres: readonly Member[]
+export function ToutesDepenses({ b: tous, dans, depart, depenses, partie, membres, ligne, onClose }: {
+  b: BudgetVivant; /** le budget où l'on cherche (null : la maison) */ dans: string | null; depart: { p: Bornes | null; poste?: Poste | null; mois?: string; ecrire?: boolean }; depenses: readonly Depense[]; /** on vient de la retirer : elle se replie dans la liste, et ne compte déjà plus */ partie: (d: Depense) => boolean; membres: readonly Member[]
   ligne: (d: Depense, vue: { article?: ArticleTicket; poste?: Poste | null }) => ReactNode; onClose: () => void
 }) {
   const [q, setQ] = useState(''), [p, setP] = useState<Bornes | null>(depart.p), [poste, setPoste] = useState<Poste | null>(depart.poste ?? null)
   const [dates, setDates] = useState(false), [exporte, setExporte] = useState(false), [montre, setMontre] = useState(PAGE), [lu, setLu] = useState<boolean | null>(null)
+  const b = dansBudget(tous, dans), env = tous.etat?.autres?.find((x) => x.id === dans)
   const lire = () => { setLu(null); void b.jusqua(moisPlus(todayKey().slice(0, 7), -MOIS_MAX)).then((e) => setLu(!!e)) }
   useEffect(lire, []) // eslint-disable-line react-hooks/exhaustive-deps
   const trouver = (tout: readonly Depense[]): Trouvee[] => q.trim() ? chercher(q, tout, (id) => membres.find((m) => m.id === id)?.display_name) : [...tout].sort((x, y) => y.jour.localeCompare(x.jour) || y.le.localeCompare(x.le)).map((d) => ({ d }))
@@ -38,7 +39,7 @@ export function ToutesDepenses({ b, depart, depenses, partie, membres, ligne, on
   const court = p ? raccourcis(todayKey(), depart.mois).find((c) => memePeriode(c.p, p))?.nom ?? nomDePeriode(p, true) : 'Tout'
   const nom = [q.trim() && `« ${q.trim()} »`, poste && posteDe(poste).nom].filter(Boolean).join(', ')
   return (
-    <Sheet title="Toutes les dépenses" tall onClose={onClose}>
+    <Sheet title={env ? env.nom : 'Toutes les dépenses'} tall onClose={onClose}>
       <div className="-mx-4 -mb-2 pt-0.5"><SearchField sansAnnuler autoFocus={depart.ecrire} value={q} onChange={(x) => change(() => setQ(x))} placeholder="Magasin, article, montant…" label="Chercher une dépense" /></div>
       <button type="button" aria-expanded={dates} aria-label={`Dates : ${p ? nomDePeriode(p) : 'tout'}`} onClick={async () => { select(); await clavierRange(); setDates(!dates) }} className={`presse flex min-h-11 max-w-full items-center gap-2 rounded-full pl-3.5 pr-3 text-sous font-semibold ${p ? 'budget-choix-on text-teinte-fonce' : 'budget-choix'}`}>
         <CalendarDays size={17} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /><span className="min-w-0 truncate">{court}</span><ChevronDown size={16} strokeWidth={2.4} className={`shrink-0 text-brume transition-transform duration-300 ${dates ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -79,7 +80,7 @@ export function ToutesDepenses({ b, depart, depenses, partie, membres, ligne, on
         </>
       )}
       {lu === false && <p className="mt-4 text-center text-note text-brume">Les mois plus anciens ne sont pas arrivés. <button type="button" onClick={() => (tap(), lire())} className="presse min-h-11 px-1 font-bold text-teinte-fonce">Réessayer</button></p>}
-      {exporte && <ExporterBudget b={b} mois={depart.mois} p={p} filtre={nom ? { nom, garder: (tout) => enDepenses(trouver(tout).filter((x) => !poste || duPoste(x, poste)), poste) } : undefined} onClose={() => setExporte(false)} />}
+      {exporte && <ExporterBudget b={tous} dans={dans} mois={depart.mois} p={p} filtre={nom ? { nom, garder: (tout) => enDepenses(trouver(tout).filter((x) => !poste || duPoste(x, poste)), poste) } : undefined} onClose={() => setExporte(false)} />}
     </Sheet>
   )
 }

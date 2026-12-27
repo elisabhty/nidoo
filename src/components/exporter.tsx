@@ -120,7 +120,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
           </div>
         </>
       )}
-      {budgetOuvert && <ExporterBudget b={budget} onClose={() => setBudgetOuvert(false)} />}
+      {budgetOuvert && <ExporterBudget b={budget} dans={null} choisir onClose={() => setBudgetOuvert(false)} />}
     </Sheet>
   )
 }

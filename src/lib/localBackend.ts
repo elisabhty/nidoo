@@ -11,6 +11,7 @@ import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, d
 import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import { aReporter, depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Mensuelle, type Poste } from './budget'
+import { NOM_MAX, type SaisieEnveloppe } from './enveloppes'
 import type { PrefsCuisine } from './cuisine'
 import type { FicheHabitudes } from './habitudes'
 import { noter } from './journalPartage'
@@ -42,7 +43,9 @@ const lecteur = () => import('./lecture/lecteur')
 // Mode démo : toute la maison vit sur l'appareil, avec des proches fictifs
 // qui répondent aux attentions. Même contrat que le backend Supabase.
 
-type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+/** Un budget à part, comme la base le garde (20261227170000_plusieurs_budgets.sql). */
+type EnveloppeGardee = Omit<SaisieEnveloppe, 'acces'> & { par: string | null; acces: Acces; range: string | null }
+type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; enveloppes?: EnveloppeGardee[]; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -584,7 +587,7 @@ export function createLocalBackend(): Backend {
       // un nouveau mois : ce qui revient « chaque mois » se remet
       const mois = todayKey().slice(0, 7)
       for (const m of f.mensuelles ?? []) {
-        for (const jour of aReporter(m, mois)) f.depenses = [...(f.depenses ?? []), { id: uid(), ou: m.ou, total: m.total, jour, poste: m.poste, articles: [], prive: m.prive, mensuel: true, par: m.par, le: new Date().toISOString(), serie: m.id }]
+        for (const jour of aReporter(m, mois)) f.depenses = [...(f.depenses ?? []), { id: uid(), ou: m.ou, total: m.total, jour, poste: m.poste, articles: [], prive: m.prive, enveloppe: m.enveloppe ?? null, mensuel: true, par: m.par, le: new Date().toISOString(), serie: m.id }]
         if (m.dernier < mois) m.dernier = mois
       }
       return f
@@ -607,6 +610,10 @@ export function createLocalBackend(): Backend {
         d(11, 'Électricité', 6200, 'logement', moi, [], false, elec),
         d(34, 'Le Grand Panier', 11830, 'courses', autre.id), d(38, 'Électricité', 6200, 'logement', moi, [], false, elec), d(41, 'Pharmacie du Marché', 1865, 'sante', moi), d(44, 'Anniversaire de Léa', 7450, 'cadeaux', autre.id),
       ]
+      // un budget à part, pour montrer qu'on peut en avoir plusieurs
+      const ski = uid()
+      f.enveloppes = [{ id: ski, nom: 'Vacances au ski', image: 'montagne', montant: 180000, mensuel: false, par: moi, acces: { visibilite: 'selection', visible_par: [autre.id] }, range: null }]
+      f.depenses.push(...[d(5, 'Location du chalet', 74000, 'logement', moi), d(8, 'Forfaits de ski', 28600, 'sorties', autre.id), d(12, 'Train aller-retour', 19640, 'transports', moi)].map((x) => ({ ...x, enveloppe: ski })))
     }
     save()
     return f
@@ -1661,28 +1668,31 @@ export function createLocalBackend(): Backend {
     },
     // Le budget, sur l'appareil : les mêmes droits que la base (20261226203000_budget.sql).
     async budget(fid, depuis) {
-      const f = budgetDemo(fid), moi = myId(f), b = f.budget ?? null, voit = voitBudget(b, moi)
+      const f = budgetDemo(fid), moi = myId(f), b = f.budget ?? null, voit = voitBudget(b, moi), env = (f.enveloppes ?? []).filter((e) => voitBudget(e, moi))
       return {
+        autres: env.map((e) => ({ ...e, regle: regleBudget(e, moi), voient: f.members.filter((m) => m.user_id && voitBudget(e, m.id)).map((m) => m.id), total: (f.depenses ?? []).reduce((s, d) => s + (d.enveloppe === e.id && !d.prive ? d.total : 0), 0) })),
         ouvert: !!b, voient: f.members.filter((m) => m.user_id && voitBudget(b, m.id)).map((m) => m.id), budget: voit && b ? { ...b, acces: { ...b.acces }, regle: regleBudget(b, moi) } : null,
-        depenses: (f.depenses ?? []).filter((d) => d.jour >= depuis && depenseVisible(d, voit, moi)).map(({ serie, ...d }) => ({ ...d, mensuel: !!serie && !!f.mensuelles?.some((m) => m.id === serie) })).sort((a, z) => z.jour.localeCompare(a.jour) || z.le.localeCompare(a.le)),
+        depenses: (f.depenses ?? []).filter((d) => { const e = env.find((x) => x.id === d.enveloppe); return d.enveloppe ? !!e && (d.jour >= depuis || (!e.mensuel && !e.range)) && depenseVisible(d, true, moi) : d.jour >= depuis && depenseVisible(d, voit, moi) }).map(({ serie, ...d }) => ({ ...d, mensuel: !!serie && !!f.mensuelles?.some((m) => m.id === serie) })).sort((a, z) => z.jour.localeCompare(a.jour) || z.le.localeCompare(a.le)),
       }
     },
     async noterDepense(fid, d) {
-      const f = budgetDemo(fid), moi = myId(f), avant = f.depenses?.find((x) => x.id === d.id), voit = voitBudget(f.budget, moi)
+      const f = budgetDemo(fid), moi = myId(f), avant = f.depenses?.find((x) => x.id === d.id), dans = d.enveloppe ?? null, source = avant?.enveloppe ? f.enveloppes?.find((x) => x.id === avant.enveloppe) : f.budget, voit = voitBudget(source, moi)
+      if (dans && !voitBudget(f.enveloppes?.find((x) => x.id === dans), moi)) throw new Error('Non autorisé')
+      if (avant && (avant.enveloppe ?? null) !== dans && !peutRetirer(avant, regleBudget(source, moi), moi)) throw new Error('Non autorisé')
       if (avant && (!peutCorriger(avant, voit, moi) || (d.prive && avant.par !== moi))) throw new Error('Non autorisé')
-      if (!avant && !f.budget && !d.prive && f.members.find((m) => m.id === moi)?.role === 'responsable') f.budget = { repere: null, par: moi, acces: { visibilite: 'prive', visible_par: [] } }
+      if (!avant && !f.budget && !d.prive && !dans && f.members.find((m) => m.id === moi)?.role === 'responsable') f.budget = { repere: null, par: moi, acces: { visibilite: 'prive', visible_par: [] } }
       const mois = d.jour.slice(0, 7), m = f.mensuelles?.find((x) => x.id === avant?.serie), par = avant ? avant.par : moi
       let serie = m?.id
       if (!d.mensuel) (f.mensuelles = f.mensuelles?.filter((x) => x !== m), serie = undefined)
-      else if (!m) f.mensuelles = [...(f.mensuelles ?? []), { id: (serie = uid()), ou: d.ou, total: d.total, poste: d.poste, prive: d.prive, jour: Number(d.jour.slice(8)), par, dernier: mois }]
-      else if (avant!.jour.slice(0, 7) >= m.dernier) Object.assign(m, { ou: d.ou, total: d.total, poste: d.poste, prive: d.prive, jour: Number(d.jour.slice(8)), dernier: mois > m.dernier ? mois : m.dernier })
+      else if (!m) f.mensuelles = [...(f.mensuelles ?? []), { id: (serie = uid()), ou: d.ou, total: d.total, poste: d.poste, prive: d.prive, enveloppe: dans, jour: Number(d.jour.slice(8)), par, dernier: mois }]
+      else if (avant!.jour.slice(0, 7) >= m.dernier) Object.assign(m, { ou: d.ou, total: d.total, poste: d.poste, prive: d.prive, enveloppe: dans, jour: Number(d.jour.slice(8)), dernier: mois > m.dernier ? mois : m.dernier })
       f.depenses = [...(f.depenses ?? []).filter((x) => x.id !== d.id), { ...d, serie, par, modif: avant && par !== moi ? moi : null, le: avant?.le ?? new Date().toISOString() }]
       save()
     },
     async retirerDepense(fid, id, suite) {
       const f = budgetDemo(fid), moi = myId(f), d = f.depenses?.find((x) => x.id === id)
       if (!d) return
-      if (!peutRetirer(d, regleBudget(f.budget, moi), moi)) throw new Error('Non autorisé')
+      if (!peutRetirer(d, regleBudget(d.enveloppe ? f.enveloppes?.find((x) => x.id === d.enveloppe) : f.budget, moi), moi)) throw new Error('Non autorisé')
       if (suite) f.mensuelles = f.mensuelles?.filter((m) => m.id !== d.serie)
       f.depenses = f.depenses!.filter((x) => x.id !== id)
       save()
@@ -1698,6 +1708,34 @@ export function createLocalBackend(): Backend {
       if (!f.budget || !regleBudget(f.budget, moi)) throw new Error('Non autorisé')
       const avec = a.visibilite === 'selection' ? f.members.filter((m) => m.user_id && m.id !== moi && a.visible_par.includes(m.id)).map((m) => m.id) : []
       f.budget = { ...f.budget, par: f.budget.par ?? moi, acces: a.visibilite === 'selection' && !avec.length ? { visibilite: 'prive', visible_par: [] } : { visibilite: a.visibilite, visible_par: avec } }
+      save()
+    },
+    async garderEnveloppe(fid, x) {
+      const f = budgetDemo(fid), moi = myId(f), e = f.enveloppes?.find((y) => y.id === x.id), nom = x.nom.trim().slice(0, NOM_MAX)
+      if (!nom) throw new Error('NOM_INVALIDE')
+      if (e && (!voitBudget(e, moi) || (x.acces && !regleBudget(e, moi)))) throw new Error('Non autorisé')
+      const par = e ? e.par ?? (x.acces ? moi : null) : moi, avec = x.acces?.visibilite === 'selection' ? f.members.filter((m) => m.user_id && m.id !== par && x.acces!.visible_par.includes(m.id)).map((m) => m.id) : []
+      const acces: Acces = !x.acces ? e?.acces ?? { visibilite: 'prive', visible_par: [] } : x.acces.visibilite === 'selection' && !avec.length ? { visibilite: 'prive', visible_par: [] } : { visibilite: x.acces.visibilite, visible_par: avec }
+      const neuf: EnveloppeGardee = { id: x.id, nom, image: x.image, montant: x.montant, mensuel: x.mensuel, par, acces, range: e?.range ?? null }
+      f.enveloppes = e ? f.enveloppes!.map((y) => (y === e ? neuf : y)) : [...(f.enveloppes ?? []), neuf]
+      save()
+    },
+    async rangerEnveloppe(fid, id, ranger) {
+      const f = budgetDemo(fid), e = f.enveloppes?.find((x) => x.id === id)
+      if (!e) return
+      if (!voitBudget(e, myId(f))) throw new Error('Non autorisé')
+      e.range = ranger ? e.range ?? new Date().toISOString() : null
+      if (ranger) f.mensuelles = f.mensuelles?.filter((m) => m.enveloppe !== id)
+      save()
+    },
+    async supprimerEnveloppe(fid, id) {
+      const f = budgetDemo(fid), moi = myId(f), e = f.enveloppes?.find((x) => x.id === id)
+      if (!e) return
+      if (!regleBudget(e, moi)) throw new Error('Non autorisé')
+      // (ce que les autres y gardent pour eux seuls leur reste)
+      f.depenses = f.depenses?.flatMap((d) => (d.enveloppe !== id ? [d] : d.prive && d.par !== moi ? [{ ...d, enveloppe: null }] : []))
+      f.mensuelles = f.mensuelles?.flatMap((m) => (m.enveloppe !== id ? [m] : m.prive && m.par !== moi ? [{ ...m, enveloppe: null }] : []))
+      f.enveloppes = f.enveloppes!.filter((x) => x !== e)
       save()
     },
     ecouterBudget() {
@@ -1973,6 +2011,7 @@ export function createLocalBackend(): Backend {
         f.depenses = f.depenses?.map((d) => ({ ...d, total: plein(d.total), articles: d.articles.map((x) => ({ ...x, p: c(x.p) })) }))
         f.mensuelles = f.mensuelles?.map((m) => ({ ...m, total: plein(m.total) }))
         if (f.budget?.repere) f.budget = { ...f.budget, repere: Math.max(100, Math.round((f.budget.repere * taux) / 100) * 100) }
+        f.enveloppes = f.enveloppes?.map((e) => (e.montant ? { ...e, montant: Math.max(100, Math.round((e.montant * taux) / 100) * 100) } : e))
       }
       f.family = { ...f.family, devise }
       save()

@@ -2694,3 +2694,77 @@ Arrivée du {0} reportée au {1}	Arrival postponed from {0} to {1}	Llegada del {
 Départ du {0} annulé	Departure on {0} canceled	Salida del {0} anulada	Saída de {0} cancelada	Partenza del {0} annullata	Abreise am {0} abgesagt
 Arrivée du {0} annulée	Arrival on {0} canceled	Llegada del {0} anulada	Chegada de {0} cancelada	Arrivo del {0} annullato	Ankunft am {0} abgesagt
 Nom de famille	Last name	Apellidos	Sobrenome	Cognome	Nachname
+Une dépense à ajouter ?	An expense to add?	¿Un gasto que añadir?	Uma despesa para adicionar?	Una spesa da aggiungere?	Eine Ausgabe hinzufügen?
+Ticket, facture, reçu… Mochi repère les informations importantes pour toi.	Receipt, invoice, bill… Mochi finds the important details for you.	Tique, factura, recibo… Mochi encuentra los datos importantes por ti.	Cupom, fatura, recibo… Mochi encontra as informações importantes para você.	Scontrino, fattura, ricevuta… Mochi trova le informazioni importanti per te.	Kassenbon, Rechnung, Quittung … Mochi findet die wichtigen Angaben für dich.
+Il ne te reste plus qu’à vérifier et valider !	All you have to do is check and confirm!	¡Solo te queda comprobar y confirmar!	Você só precisa conferir e confirmar!	Ti resta solo da controllare e confermare!	Du musst nur noch prüfen und bestätigen!
+Importer une photo ou un PDF	Import a photo or a PDF	Importar una foto o un PDF	Importar uma foto ou um PDF	Importa una foto o un PDF	Foto oder PDF importieren
+Saisir une dépense manuellement	Enter an expense by hand	Anotar un gasto a mano	Anotar uma despesa à mão	Inserisci una spesa a mano	Ausgabe von Hand eingeben
+Saisir	Type it in	Anotar	Anotar	Scrivi	Eintippen
+Changer « {0} »	Change “{0}”	Cambiar «{0}»	Mudar “{0}”	Cambia “{0}”	„{0}“ ändern
+Sur les {0} prévus. Rangé le {1}.	Out of the {0} planned. Put away on {1}.	De los {0} previstos. Guardado el {1}.	Dos {0} previstos. Guardado em {1}.	Sui {0} previsti. Archiviato il {1}.	Von den geplanten {0}. Abgelegt am {1}.
+Rangé le {0}.	Put away on {0}.	Guardado el {0}.	Guardado em {0}.	Archiviato il {0}.	Abgelegt am {0}.
+Rangé le {0}	Put away on {0}	Guardado el {0}	Guardado em {0}	Archiviato il {0}	Abgelegt am {0}
+Sur les {0} prévus.	Out of the {0} planned.	De los {0} previstos.	Dos {0} previstos.	Sui {0} previsti.	Von den geplanten {0}.
+{0} dépensés sur {1}. Changer le montant	{0} spent out of {1}. Change the amount	{0} gastados de {1}. Cambiar el importe	{0} gastos de {1}. Mudar o valor	{0} spesi su {1}. Cambia l’importo	{0} von {1} ausgegeben. Betrag ändern
+Fixer un montant	Set an amount	Fijar un importe	Definir um valor	Fissa un importo	Einen Betrag festlegen
+Ressortir ce budget	Bring this budget back	Recuperar este presupuesto	Recuperar este orçamento	Riprendi questo budget	Dieses Budget zurückholen
+Ressortir	Bring back	Recuperar	Recuperar	Riprendi	Zurückholen
+Ton justificatif	Your receipt	Tu justificante	Seu comprovante	Il tuo documento	Dein Beleg
+Mochi lit ton justificatif	Mochi is reading your receipt	Mochi lee tu justificante	Mochi está lendo seu comprovante	Mochi legge il tuo documento	Mochi liest deinen Beleg
+Dans quel budget	Which budget	En qué presupuesto	Em que orçamento	In quale budget	In welchem Budget
+Quel budget	Which budget	Qué presupuesto	Que orçamento	Quale budget	Welches Budget
+Les budgets	The budgets	Los presupuestos	Os orçamentos	I budget	Die Budgets
+Rangés · {0}	Put away · {0}	Guardados · {0}	Guardados · {0}	Archiviati · {0}	Abgelegt · {0}
+Nouveau budget	New budget	Nuevo presupuesto	Novo orçamento	Nuovo budget	Neues Budget
+vacances, Noël…	vacation, Christmas…	vacaciones, Navidad…	férias, Natal…	vacanze, Natale…	Urlaub, Weihnachten …
+Budgets rangés	Budgets put away	Presupuestos guardados	Orçamentos guardados	Budget archiviati	Abgelegte Budgets
+Ton budget n’est pas encore créé	Your budget isn’t created yet	Tu presupuesto aún no está creado	Seu orçamento ainda não foi criado	Il tuo budget non è ancora creato	Dein Budget ist noch nicht erstellt
+Touche « Créer ce budget » pour le garder.	Tap “Create this budget” to keep it.	Toca «Crear este presupuesto» para guardarlo.	Toque em “Criar este orçamento” para guardar.	Tocca “Crea questo budget” per salvarlo.	Tippe auf „Dieses Budget erstellen“, um es zu behalten.
+Quitter sans créer	Leave without creating	Salir sin crear	Sair sem criar	Esci senza creare	Verlassen, ohne zu erstellen
+Rangé, au bout de la rangée	Put away, at the end of the row	Guardado, al final de la fila	Guardado, no fim da fila	Archiviato, in fondo alla fila	Abgelegt, am Ende der Reihe
+Ses {0} dépenses partent aussi. Pour les garder, range-le plutôt.	Its {0} expenses go too. To keep them, put it away instead.	Sus {0} gastos también se van. Para conservarlos, mejor guárdalo.	As {0} despesas dele também vão embora. Para mantê-las, é melhor guardá-lo.	Anche le sue {0} spese spariscono. Per tenerle, archivialo.	Seine {0} Ausgaben verschwinden auch. Um sie zu behalten, lege es lieber ab.
+Sa dépense part aussi. Pour la garder, range-le plutôt.	Its expense goes too. To keep it, put it away instead.	Su gasto también se va. Para conservarlo, mejor guárdalo.	A despesa dele também vai embora. Para mantê-la, é melhor guardá-lo.	Anche la sua spesa sparisce. Per tenerla, archivialo.	Seine Ausgabe verschwindet auch. Um sie zu behalten, lege es lieber ab.
+Il n’y a encore rien dedans.	There’s nothing in it yet.	Todavía no hay nada dentro.	Ainda não tem nada dentro.	Dentro non c’è ancora niente.	Es ist noch nichts darin.
+Pas supprimé. Vérifie ta connexion et réessaie.	Not deleted. Check your connection and try again.	No se ha eliminado. Comprueba tu conexión e inténtalo de nuevo.	Não foi excluído. Verifique sua conexão e tente de novo.	Non eliminato. Controlla la connessione e riprova.	Nicht gelöscht. Prüfe deine Verbindung und versuche es erneut.
+Ce budget	This budget	Este presupuesto	Este orçamento	Questo budget	Dieses Budget
+Un nouveau budget	A new budget	Un presupuesto nuevo	Um novo orçamento	Un nuovo budget	Ein neues Budget
+Créer ce budget	Create this budget	Crear este presupuesto	Criar este orçamento	Crea questo budget	Dieses Budget erstellen
+C’est fini, le ranger	It’s over, put it away	Se acabó, guardarlo	Acabou, guardar	È finito, archivialo	Fertig, ablegen
+Changer l’image	Change the picture	Cambiar la imagen	Mudar a imagem	Cambia l’immagine	Bild ändern
+son nom	its name	su nombre	o nome	il suo nome	sein Name
+Le nom du budget	The budget’s name	El nombre del presupuesto	O nome do orçamento	Il nome del budget	Der Name des Budgets
+Des idées	Ideas	Ideas	Ideias	Idee	Ideen
+Montant du budget, facultatif	Budget amount, optional	Importe del presupuesto, opcional	Valor do orçamento, opcional	Importo del budget, facoltativo	Budgetbetrag, optional
+En tout	In total	En total	No total	In tutto	Insgesamt
+Il repart de zéro au début de chaque mois.	It starts from zero again every month.	Vuelve a cero al empezar cada mes.	Recomeça do zero no início de cada mês.	Riparte da zero all’inizio di ogni mese.	Es beginnt jeden Monat wieder bei null.
+Pour un projet, du début à la fin.	For a project, from start to finish.	Para un proyecto, de principio a fin.	Para um projeto, do início ao fim.	Per un progetto, dall’inizio alla fine.	Für ein Projekt, von Anfang bis Ende.
+Ce que tu y mets ne compte pas dans le budget de la maison.	What you put in it doesn’t count towards the home’s budget.	Lo que pongas aquí no cuenta en el presupuesto de la casa.	O que você coloca aqui não conta no orçamento da casa.	Quello che ci metti non conta nel budget della casa.	Was du hier einträgst, zählt nicht zum Budget des Zuhauses.
+reste {0}	{0} left	quedan {0}	restam {0}	restano {0}	noch {0}
+La maison, reste {0}	Home, {0} left	La casa, quedan {0}	A casa, restam {0}	La casa, restano {0}	Zuhause, noch {0}
+Vacances au ski	Ski vacation	Vacaciones de esquí	Férias na neve	Vacanze sulla neve	Skiurlaub
+Location du chalet	Chalet rental	Alquiler del chalé	Aluguel do chalé	Affitto dello chalet	Miete für die Hütte
+Forfaits de ski	Ski passes	Forfaits de esquí	Passes de esqui	Skipass	Skipässe
+Train aller-retour	Round-trip train	Tren de ida y vuelta	Trem de ida e volta	Treno andata e ritorno	Zug hin und zurück
+Travaux	Home projects	Reformas	Obras	Lavori	Renovierung
+Rentrée	Back to school	Vuelta al cole	Volta às aulas	Rientro a scuola	Schulanfang
+Voiture	Car	Coche	Carro	Auto	Auto
+Mariage	Wedding	Boda	Casamento	Matrimonio	Hochzeit
+Argent de poche	Pocket money	Paga semanal	Mesada	Paghetta	Taschengeld
+Avion	Plane	Avión	Avião	Aereo	Flugzeug
+Plage	Beach	Playa	Praia	Spiaggia	Strand
+Montagne	Mountain	Montaña	Montanha	Montagna	Berge
+Valise	Suitcase	Maleta	Mala	Valigia	Koffer
+Alliances	Wedding rings	Alianzas	Alianças	Fedi	Eheringe
+Fauteuil	Armchair	Sillón	Poltrona	Poltrona	Sessel
+Carton	Box	Caja	Caixa	Scatola	Karton
+Vélo	Bike	Bici	Bicicleta	Bici	Fahrrad
+Poussette	Stroller	Carrito	Carrinho de bebê	Passeggino	Kinderwagen
+Cartable	School bag	Mochila	Mochila	Zaino	Schulranzen
+Ballon	Ball	Balón	Bola	Pallone	Ball
+Guitare	Guitar	Guitarra	Guitarra	Chitarra	Gitarre
+Assiette	Plate	Plato	Prato	Piatto	Teller
+Panier	Basket	Cesta	Cesta	Cestino	Korb
+Grande roue	Ferris wheel	Noria	Roda gigante	Ruota panoramica	Riesenrad
+Tirelire	Piggy bank	Hucha	Cofrinho	Salvadanaio	Sparschwein
+pour l’instant	for now	por ahora	por enquanto	per ora	vorerst
+{0} Rangés · {1}	{0} Put away · {1}	{0} Guardados · {1}	{0} Guardados · {1}	{0} Archiviati · {1}	{0} Abgelegt · {1}
