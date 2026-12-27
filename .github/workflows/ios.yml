@@ -72,6 +72,8 @@ jobs:
           # (27 déc.) les autres langues : les phrases de Siri, les autorisations, les titres, les textes des widgets
           for l in en es pt pt-BR it de; do test -f "$A/$l.lproj/AppShortcuts.strings" && test -f "$A/$l.lproj/AppIntentVocabulary.plist" && test -f "$A/$l.lproj/InfoPlist.strings" && test -f "$A/$l.lproj/Localizable.strings" && test -f "$A/PlugIns/NidooWidgets.appex/$l.lproj/Localizable.strings"; done
           for l in en es pt it de; do test -f "$A/langue-$l.json" && test -f "$A/PlugIns/NidooWidgets.appex/langue-$l.json" && test -f "$A/PlugIns/NidooSiri.appex/langue-$l.json"; done
+          # (27 déc.) les demandes d'autorisation en français : la phrase, pas le nom de la clé
+          plutil -p "$A/fr.lproj/InfoPlist.strings"; ! plutil -p "$A/fr.lproj/InfoPlist.strings" | grep -E '"(NS[A-Za-z]+)" => "\1"'
           test -f "$A/cerveau.js" && test -f "$A/PlugIns/NidooSiri.appex/cerveau.js"
       - name: Siri connaît nos phrases, en français
         run: |

@@ -5,6 +5,12 @@
     "NSCalendarsFullAccessUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -46,6 +52,12 @@
     "NSCalendarsUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour « Synchroniser mon agenda » : les rendez-vous des calendriers que tu choisis arrivent dans l'agenda de ta famille. Nidoo n'y change rien."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -87,6 +99,12 @@
     "NSCalendarsWriteOnlyAccessUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nidoo ajoute à ton calendrier les événements de la famille que tu choisis."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -128,6 +146,12 @@
     "NSCameraUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIDOO utilise l'appareil photo pour les photos et vidéos que tu choisis de partager avec tes proches, et pour lire tes tickets de caisse, sur ton iPhone."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -169,6 +193,12 @@
     "NSLocationWhenInUseUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour te donner l’adresse où tu es : à dire aux secours, ou pour enregistrer un lieu. Nidoo ne la montre à personne."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -210,6 +240,12 @@
     "NSMicrophoneUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nidoo n'écoute que quand tu touches le micro : pour noter ce que tu lui dis, et pour garder tes souvenirs vocaux et le son de tes vidéos."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -251,6 +287,12 @@
     "NSPhotoLibraryUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIDOO accède aux photos et vidéos que tu choisis de partager avec tes proches ou de garder dans un dossier."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -292,6 +334,12 @@
     "NSRemindersFullAccessUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour « Dis Siri, ajoute du lait à ma liste de courses » : Nidoo reprend ta liste Courses des Rappels dans celle de ta famille, et coche ce qu'il a pris. Il ne regarde pas tes autres listes."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -333,6 +381,12 @@
     "NSRemindersUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour « Dis Siri, ajoute du lait à ma liste de courses » : Nidoo reprend ta liste Courses des Rappels dans celle de ta famille, et coche ce qu'il a pris. Il ne regarde pas tes autres listes."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -374,6 +428,12 @@
     "NSSiriUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour ajouter une course ou une tâche en parlant : « Dis Siri, ajoute une mangue à ma liste de courses dans NIDOO »."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -415,6 +475,12 @@
     "NSSpeechRecognitionUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour transformer ta voix en texte (une tâche, ta liste de courses, un événement), avec la reconnaissance vocale d'Apple."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
