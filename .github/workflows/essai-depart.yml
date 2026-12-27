@@ -1,0 +1,67 @@
+name: Essai du départ (branche à part, rien n'est envoyé)
+on:
+  push:
+    branches: [essai-depart]
+permissions:
+  contents: read
+concurrency:
+  group: essai-depart
+  cancel-in-progress: true
+jobs:
+  depart:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund --loglevel=error
+      - name: L'appli avec sa famille de démonstration
+        env: { VITE_SUPABASE_URL: "", VITE_SUPABASE_KEY: "" }
+        run: |
+          npx vite build --mode demo
+          cp ci/essai/demo.js dist/essai-demo.js
+          python3 -c "p='dist/index.html';t=open(p).read();open(p,'w').write(t.replace('<head>','<head><script src=\"./essai-demo.js\"></script>',1))"
+          npx cap sync ios
+      - name: Construire
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/ds" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES build > "$RUNNER_TEMP/signee.log" 2>&1 || true
+          grep -E "error:|NidooViewController.*warning|BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/signee.log" | sort -u | head -20
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/signee.log"
+      - name: Filmer les ouvertures
+        run: |
+          mkdir -p "$RUNNER_TEMP/films"; APP="$RUNNER_TEMP/ds/Build/Products/Debug-iphonesimulator/App.app"; ID=com.getupworkspace.nidoo
+          cp "$APP/public/essai-demo.js" /tmp/nuit.js
+          sed "s/try{if(!localStorage/e['nidoo.ciel']='-36.8,174.8';try{if(!localStorage/" /tmp/nuit.js > /tmp/jour.js
+          echo "" > /tmp/premiere.js
+          xcrun simctl list devices available | grep iPhone | head -20
+          ouvrir() { # simulateur, nom, départs
+            U="$1"; N="$2"; shift 2
+            xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
+            xcrun simctl status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+            sleep 25
+            for v in "$@"; do
+              xcrun simctl uninstall "$U" $ID || true
+              cp /tmp/$v.js "$APP/public/essai-demo.js"; xcrun simctl install "$U" "$APP"
+              for tour in 1 2; do
+                xcrun simctl io "$U" recordVideo --codec h264 -f "$RUNNER_TEMP/films/$N-$v-$tour.mov" & P=$!
+                sleep 4; xcrun simctl launch "$U" $ID; sleep 22
+                kill -INT $P; wait $P || true
+                xcrun simctl terminate "$U" $ID || true; sleep 2
+              done
+            done
+            xcrun simctl shutdown "$U"
+          }
+          ID1=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          ID2=$(xcrun simctl list devices available | grep -E "iPhone (SE|[0-9]+e)" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          ouvrir "$ID1" grand nuit jour premiere
+          [ -n "$ID2" ] && ouvrir "$ID2" petit nuit
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: films
+          path: |
+            ${{ runner.temp }}/films
+            ${{ runner.temp }}/signee.log
