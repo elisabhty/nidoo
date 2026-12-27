@@ -223,6 +223,8 @@ export default function App() {
     const d = document.documentElement.dataset
     if (chezSoi) { delete d.premiere; d.chez = '' } else delete d.chez
   }, [chezSoi, demarrage, chargeEncore])
+  // le violet du départ, en plein jour (index.html) : il s'en va avec l'écran de chargement
+  useEffect(() => { const d = document.documentElement.dataset; if (!demarrage && d.nuit === 'depart') delete d.nuit }, [demarrage])
   // là où on regarde le ciel, pour que l'écran de chargement sache la prochaine fois s'il fait nuit (index.html)
   useEffect(() => {
     if (!state) return

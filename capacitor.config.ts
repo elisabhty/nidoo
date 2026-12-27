@@ -10,6 +10,8 @@ const config: CapacitorConfig = {
   ios: { contentInset: 'never', backgroundColor: '#F8F7FC', scrollEnabled: false },
   plugins: {
     Keyboard: { resize: KeyboardResize.None, style: KeyboardStyle.Light, resizeOnFullScreen: true },
+    // l'heure en blanc dès l'ouverture, sur l'écran violet ; la page la change ensuite (src/lib/bandeDuHaut.ts)
+    SystemBars: { style: 'DARK' },
     // la mise à jour à distance, en mode manuel et sans service tiers : rien n'est envoyé à Capgo
     // (ni vérification, ni statistiques) ; l'appli ne lit que le site de Nidoo (src/lib/majDistance.ts)
     CapacitorUpdater: { autoUpdate: false, updateUrl: '', statsUrl: '', channelUrl: '', appReadyTimeout: 20000, responseTimeout: 60, resetWhenUpdate: true },

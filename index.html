@@ -52,7 +52,11 @@
         else { d = t; try { sessionStorage.setItem('nidoo.depart', t) } catch (e) {} }
         r.dataset.depart = d
         r.style.setProperty('--deja', d - t + 'ms')
-        if (innerWidth < 640 && !('premiere' in r.dataset) && nidooNuit(t, l)) r.dataset.nuit = ''
+        // l'appli iPhone part déjà violette (LaunchScreen et NidooViewController.swift, depuis le 28 déc.) : de jour aussi, la page
+        // prend la suite dans la même couleur, sans rien refaire apparaître ; de jour, src/App.tsx enlève la marque ensuite
+        var violet = typeof nidooDepart !== 'undefined' && nidooDepart === 'violet', nuit = nidooNuit(t, l)
+        if (violet) r.dataset.suite = ''
+        if (innerWidth < 640 && !('premiere' in r.dataset) && (nuit || violet)) r.dataset.nuit = nuit ? '' : 'depart'
       })(document.documentElement, Date.now())
     </script>
     <style>
@@ -92,6 +96,9 @@
          chaque écran dessiné avec un peu de retard (Elisa, 27 déc. : « l'appli flashe beaucoup ») */
       @media (max-width: 639px) { html[data-nuit][data-chez], html[data-nuit][data-chez] body { background: #f8f7fc; } }
       html[data-recharge] .demarrage::before { animation: none; }
+      /* après l'écran violet de l'iPhone : le ciel et le mot sont déjà là (la première fois, le ciel du film se lève dessus) */
+      html[data-suite][data-nuit] .demarrage::before, html[data-suite] #demarrage svg { animation: none; }
+      @media (max-width: 639px) { html[data-suite][data-premiere] .demarrage { background: #2c1b70; } }
     </style>
   </head>
   <body>
