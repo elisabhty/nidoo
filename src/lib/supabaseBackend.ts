@@ -240,13 +240,14 @@ export function createSupabaseBackend(): Backend {
   let appareil = ''
   let suivreLangue: (() => void) | null = null
   const direLangue = async () => { if (appareil) await sb.rpc('enregistrer_langue', { p_jeton: appareil, p_langue: locale() }).then(() => undefined, () => undefined) }
-  /** Le mot mystère se cherche dans la langue la plus parlée de la maison : chacun dit la sienne, une fois par ouverture. */
-  const motDit = new Set<string>()
+  /** Le mot mystère se cherche dans la langue la plus parlée de la maison : chacun dit la
+   *  sienne en ouvrant l'appli, puis à chaque fois qu'il la change dans ses réglages. */
+  const motDit = new Map<string, string>()
   const langueDuMotDe = async (fid: string) => {
-    const cle = `${fid} ${langue()}`
-    if (motDit.has(cle)) return sb.from('mot_langues').select('langue, choisie').eq('family_id', fid).maybeSingle()
-    const r = await sb.rpc('mot_ma_langue', { p_family: fid, p_langue: langue() })
-    if (!r.error) motDit.add(cle)
+    const l = langue()
+    if (motDit.get(fid) === l) return sb.from('mot_langues').select('langue').eq('family_id', fid).maybeSingle()
+    const r = await sb.rpc('mot_ma_langue', { p_family: fid, p_langue: l })
+    if (!r.error) motDit.set(fid, l)
     return r
   }
   suivre(() => { for (const f of abonnes.values()) f() })
@@ -1225,9 +1226,6 @@ export function createSupabaseBackend(): Backend {
     },
     async motProposer(fid, mot, rang, l) {
       return check(await sb.rpc('mot_proposer', { p_family: fid, p_mot: mot, p_rang: rang, p_langue: l })) as MotMaison
-    },
-    async motChoisirLangue(fid, l) {
-      check(await sb.rpc('mot_choisir_langue', { p_family: fid, p_langue: l }))
     },
     // ───── L'étoile du jour (supabase/migrations/20261222193000_sans_serie.sql) ─────
     async etoileDuJour(fid) {

@@ -23,7 +23,6 @@ import { ANIMALS, CARE, DECOS, FOOD, GONE_AFTER, PET_COST, PLAN_LIMITS, shopItem
 import { demoDrawing, type DemoArt } from './drawing'
 import { DEMO_LOOKS } from './look'
 import { applyMove, botMorpion, botPuissance4, jeuConnu, newState, type Side } from './jeux'
-import type { Langue } from '../langues/moteur'
 import type { MotMaison } from './parties'
 import { partiesDemo, type Cache } from './partiesDemo'
 import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
@@ -45,7 +44,7 @@ const lecteur = () => import('./lecture/lecteur')
 
 type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
-  & { caches?: Record<string, Cache>; motDemo?: MotMaison; motLangueDemo?: Langue } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
+  & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
@@ -1910,9 +1909,8 @@ export function createLocalBackend(): Backend {
           .map((p) => ({ ...p, photos: p.kind === 'annee' ? (p.state as AnneeState).photos : undefined })),
         caches: undefined,
         motDemo: undefined,
-        motLangueDemo: undefined,
         mot: pd.motMaison(f),
-        motLangue: { langue: pd.motLangue(f), choisie: !!f.motLangueDemo },
+        motLangue: { langue: pd.motLangue() },
         aventDemo: undefined,
         flags: { avent: demoFlag() },
         advent: f.advent ?? [],
@@ -2768,10 +2766,6 @@ export function createLocalBackend(): Backend {
       const r = pd.motProposer(f, mot, rang)
       save()
       return r
-    },
-    async motChoisirLangue(fid, l) {
-      fam(fid).motLangueDemo = l
-      save()
     },
     async quitGame(id) {
       for (const f of Object.values(db.families)) {

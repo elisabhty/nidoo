@@ -124,6 +124,10 @@ test('mot mystère, dans la langue de la maison (Elisa, 27 déc.) : 220 mots par
   assert.equal(langueDuMot({ mots: ['PLAYA'], langue: 'es' }, { langue: 'it' }), 'es')
   assert.equal(langueDuMot({ mots: [], langue: 'fr' }, { langue: 'it' }), 'it')
   assert.equal(langueDuMot(null, null), 'fr')
+  // la langue suit les réglages : rien à choisir dans le jeu (Elisa, 27 déc. : « pas besoin de plus sur la page »), et changer
+  // de langue se redit à la base, même en revenant à la première
+  assert.doesNotMatch(s, /Langue du mot|motChoisirLangue/)
+  assert.match(readFileSync('src/lib/supabaseBackend.ts', 'utf8'), /motDit\.get\(fid\) === l/)
   // le mot trouvé ne se traduit pas (« Savon » n'est pas « Soap »)
   assert.match(s, /translate="no">\{grille\.solution\}/)
   assert.match(readFileSync('src/components/defis.tsx', 'utf8'), /coche=\{trouve\} telQuel/)

@@ -430,8 +430,8 @@ export type FamilyState = {
   parties: Partie[]
   /** Le mot mystère du jour : la grille de la maison, que tout le monde remplit (null : personne n'a encore joué). */
   mot: MotMaison | null
-  /** La langue du mot mystère, pour toute la maison (`choisie` : dans le jeu ; sinon, la plus parlée chez nous). */
-  motLangue?: { langue: Langue; choisie: boolean } | null
+  /** La langue du mot mystère, pour toute la maison : la plus parlée chez nous, d'après les réglages de chacun. */
+  motLangue?: { langue: Langue } | null
   /** Les interrupteurs à distance (table app_flags), par clé. */
   flags: Record<string, AppFlag>
   /** Calendrier de l'Avent : les cases déjà ouvertes par la maison. */
@@ -832,8 +832,6 @@ export interface Backend {
   quitPartie(partieId: string): Promise<void>
   /** proposer un mot à la ligne `rang` de la grille de la maison (refusé si un proche a joué entre-temps, ou changé la langue) */
   motProposer(familyId: string, mot: string, rang: number, langue: Langue): Promise<MotMaison>
-  /** la langue du mot mystère, pour toute la maison : tout de suite, ou au prochain mot si la grille est commencée */
-  motChoisirLangue(familyId: string, langue: Langue): Promise<void>
   /** L'étoile du jour, une fois par jour, en passant à la maison : +1 (0 si déjà prise). */
   etoileDuJour(familyId: string): Promise<{ gain: number }>
   /** « À deux, on porte ! » : mes records sur le compte, par niveau (e : étoiles, t : temps). */

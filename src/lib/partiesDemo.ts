@@ -54,7 +54,7 @@ export type Cache = {
   /** moitié-moitié : pour chaque sujet, la moitié gauche et la droite (null tant qu'elle n'est pas dessinée) */
   moities?: (Dessin | null)[][]
 }
-type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotMaison; motLangueDemo?: Langue }
+type Fam = { family: { id: string; stars: number }; members: Member[]; parties?: Partie[]; caches?: Record<string, Cache>; motDemo?: MotMaison }
 type Deps = { award: (f: never, member: string, reason: string, amount: number, cap?: number) => void; save: () => void; myId: (f: never) => string }
 
 const MOTS_A_DESSINER = ['chat', 'soleil', 'maison', 'arbre', 'poisson', 'fleur', 'bateau', 'lune', 'nuage', 'cœur', 'voiture', 'avion', 'gâteau', 'pomme', 'lunettes', 'escargot', 'papillon', 'parapluie', 'fusée', 'château']
@@ -530,8 +530,8 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
   }
 
   // ───── Le mot mystère ─────
-  /** La langue du mot : celle qu'on a choisie, sinon celle de l'appli (dans la démo, tout le monde est sur ce téléphone). */
-  const motLangue = (f: Fam): Langue => f.motLangueDemo ?? langue()
+  /** La langue du mot : celle de l'appli (dans la démo, tout le monde est sur ce téléphone). */
+  const motLangue = langue
   function motDuJour(jour: string, l: Langue) {
     const k = Math.round((Date.parse(`${jour}T12:00:00Z`) - Date.parse('2026-01-01T12:00:00Z')) / 86400000)
     const mots = MOTS_DEMO[l]
@@ -542,9 +542,9 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
     const jour = jourParis()
     const g = f.motDemo
     // (l'appli vient de changer de langue, et personne n'a encore joué, à part Mamie : une grille neuve dans cette langue)
-    const autre = g && !f.motLangueDemo && (g.langue ?? 'fr') !== langue() && !g.auteurs.includes(myId(f))
-    if (g?.day === jour && !autre) { if (!g.mots.length) g.langue = motLangue(f); return g }
-    const l = motLangue(f)
+    const autre = g && (g.langue ?? 'fr') !== langue() && !g.auteurs.includes(myId(f))
+    if (g?.day === jour && !autre) { if (!g.mots.length) g.langue = motLangue(); return g }
+    const l = motLangue()
     f.motDemo = { day: jour, mots: [], motifs: [], auteurs: [], trouve: false, etoiles: 0, solution: null, reprise: null, langue: l }
     const mamie = f.members.find((m) => m.display_name === 'Mamie Jo' && m.user_id)
     if (mamie && mamie.id !== myId(f)) motPose(f, f.motDemo, mamie.id, hasard(MOTS_DEMO[l].filter((m) => m !== motDuJour(jour, l))))

@@ -1,6 +1,6 @@
 import type { Langue } from '../langues/moteur'
-import { langue as langueAppli, LANGUES, rangDe } from '../langues/parole'
-import { Check, ChevronRight, Clock, Delete, Globe, HelpCircle, Share } from 'lucide-react'
+import { langue as langueAppli, rangDe } from '../langues/parole'
+import { Check, Clock, Delete, HelpCircle, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
 import { elideDe } from '../lib/elision'
@@ -278,7 +278,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
         </button>
       )}
     >
-      {regles && <ReglesDuMot seul={seul} langue={langue} commencee={n > 0} onClose={fermerRegles} />}
+      {regles && <ReglesDuMot seul={seul} onClose={fermerRegles} />}
       <EquipeDuMot joueurs={joueurs} auteurs={auteurs.slice(0, ligne)} fini={fini} trouveur={fini ? trouveur?.id : undefined} tour={tourVu} />
       {/* la grille : autant de place au-dessus qu'au-dessous, et la légende au milieu de celle du dessous (Elisa, 23 déc.) */}
       <div ref={zone} className="flex flex-1 flex-col items-center" style={{ minHeight: 6 * CASE_MIN + 5 * ECART + LEGENDE_MIN }}>
@@ -451,11 +451,7 @@ const INDICES = [
 ] as const
 
 /** Comment on joue, avec les mots d'Elisa (23 déc.) ; seul dans la maison, les mêmes, dits à une personne. */
-function ReglesDuMot({ seul, langue, commencee, onClose }: { seul: boolean; langue: Langue; commencee: boolean; onClose: () => void }) {
-  const { state } = useHome()
-  const [choix, setChoix] = useState(false)
-  // celle de la maison ; la grille commencée peut encore être dans une autre
-  const maison = state.motLangue?.langue ?? langue
+function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) {
   return (
     // le bouton reste en bas, toujours en vue : on commence sans avoir à défiler
     <Sheet title="Mot mystère" onClose={onClose} footer={<Btn onClick={onClose}>C’est parti{'\u00A0'}!</Btn>}>
@@ -490,57 +486,14 @@ function ReglesDuMot({ seul, langue, commencee, onClose }: { seul: boolean; lang
             ))}
           </ul>
         </section>
-        <button type="button" onClick={() => (tap(), setChoix(true))} className="presse mt-2.5 flex min-h-[52px] w-full items-center gap-2.5 rounded-[22px] bg-carte px-4 py-2 text-left shadow-carte">
-          <Globe size={19} strokeWidth={2.3} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-          <span className="min-w-0 flex-1">
-            <span className="block font-rond text-appel font-extrabold leading-tight text-encre">Langue du mot</span>
-            {maison !== langue && <span className="block text-note leading-snug text-brume">Dès le prochain mot</span>}
-          </span>
-          <span key={maison} className="anim-fondu shrink-0 text-sous text-brume" translate="no">{nomLangue(maison)}</span>
-          <ChevronRight size={18} strokeWidth={2.4} className="-mr-1 shrink-0 text-brume" aria-hidden="true" />
-        </button>
       </div>
-      {choix && <LangueDuMot seul={seul} langue={maison} commencee={commencee} onClose={() => setChoix(false)} />}
     </Sheet>
   )
 }
 
-const nomLangue = (l: Langue) => LANGUES.find((x) => x.code === l)!.nom
+/** Le mot suit la langue des réglages, la plus parlée de la maison puisqu'on remplit la même grille (Elisa, 27 déc. : « la langue du
+ *  mot suit les réglages, pas besoin de plus sur la page »). Il n'est annoncé que s'il n'est pas dans la mienne. */
 const EN_LANGUE: Record<Langue, string> = { fr: 'Le mot du jour est en français', en: 'Le mot du jour est en anglais', es: 'Le mot du jour est en espagnol', pt: 'Le mot du jour est en portugais', it: 'Le mot du jour est en italien', de: 'Le mot du jour est en allemand' }
-
-/** La langue du mot (Elisa, 27 déc. : « comment ça le mot mystère reste en français ») : la même pour toute la maison, puisqu'on
- *  remplit la même grille. Une grille commencée se termine dans la sienne. */
-function LangueDuMot({ seul, langue, commencee, onClose }: { seul: boolean; langue: Langue; commencee: boolean; onClose: () => void }) {
-  const { state, run } = useHome()
-  const [choix, setChoix] = useState(langue)
-  const choisir = async (l: Langue) => {
-    if (choix !== langue) return
-    select()
-    if (l === langue) return onClose()
-    setChoix(l)
-    // la coche se pose, puis la feuille se referme sur la nouvelle langue
-    const [ok] = await Promise.all([run((a) => a.motChoisirLangue(state.family.id, l)), pause(260)])
-    if (ok) onClose()
-    else setChoix(langue)
-  }
-  return (
-    <Sheet title="Langue du mot" onClose={onClose}>
-      <div className="groupe bg-fond" role="radiogroup" aria-label="Langue du mot">
-        {LANGUES.map((l, i) => (
-          <button key={l.code} type="button" role="radio" aria-checked={l.code === choix} lang={l.code} onClick={() => void choisir(l.code)} className={`presse-ligne flex min-h-[54px] w-full items-center gap-3 px-4 text-left ${i < LANGUES.length - 1 ? 'border-b border-trait' : ''}`}>
-            <span className="min-w-0 flex-1 text-corps font-semibold" translate="no">{l.nom}</span>
-            {l.code === choix && <Check size={20} strokeWidth={3} className="anim-pop shrink-0 text-teinte" aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-      {!(seul && !commencee) && (
-        <p className="mt-3 px-1 text-center text-note leading-snug text-brume [text-wrap:balance]">
-          {seul ? 'La grille commencée se termine dans sa langue. Le\u00A0changement arrive avec le prochain mot.' : commencee ? 'La même pour toute la maison. Le\u00A0changement arrive avec le prochain mot.' : 'La même pour toute la maison : vous cherchez le même mot.'}
-        </p>
-      )}
-    </Sheet>
-  )
-}
 
 /** La grille finie : « Rendez-vous dans 9 h 12 pour un nouveau mot » ; à minuit, il arrive tout seul. */
 function ProchainMot({ onArrive }: { onArrive: () => unknown }) {
