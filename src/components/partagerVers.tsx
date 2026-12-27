@@ -34,7 +34,7 @@ const Pas = ({ icone, titre, children, dernier = false }: { icone: ReactNode; ti
   </li>
 )
 
-const Coller = () => <>copie le lien, puis va dans Organiser, Courses, et touche « Importer une recette ».</>
+const Coller = () => <>copie le lien, puis va dans Organiser, Courses, touche « + » et « Importer une recette ».</>
 
 export function PartagerVersNidooSheet({ onClose }: { onClose: () => void }) {
   const dansLeMenu = useDansLeMenu()

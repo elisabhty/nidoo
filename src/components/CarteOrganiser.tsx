@@ -12,11 +12,12 @@ const scenes = {
 
 type Props = {
   entete?: { scene: keyof typeof scenes; titre: string; description: string; compact?: boolean; replie?: boolean }
+  /** un menu ouvert dépasse de la carte : elle passe devant la suite de la page */ devant?: boolean
   children: ReactNode
 }
 
 /** Le formulaire reste monté quand l’illustration disparaît, pour garder le clavier et le curseur. */
-export function CarteOrganiser({ entete, children }: Props) {
+export function CarteOrganiser({ entete, devant = false, children }: Props) {
   const scene = entete && scenes[entete.scene]
   const ouvert = !!entete && !entete.replie
   const taille = entete?.compact ? 'w-[clamp(105px,18svh,160px)]' : 'w-[clamp(124px,23svh,204px)]'
@@ -24,7 +25,7 @@ export function CarteOrganiser({ entete, children }: Props) {
     // l'illustration se replie, et le cadre se resserre en même temps qu'elle (ses marges changeaient d'un coup à la première
     // lettre : le champ sautait sous le doigt) ; le fond coloré s'efface au lieu de s'éteindre
     <div
-      className="relative isolate mx-4 rounded-groupe bg-carte shadow-carte"
+      className={`relative isolate mx-4 rounded-groupe bg-carte shadow-carte ${devant ? 'z-30' : ''}`}
       style={{ padding: ouvert ? '20px 16px' : '14px', transition: animationsCalmes() ? 'none' : `padding ${ouvert ? '380ms cubic-bezier(0.32, 0.72, 0, 1)' : '400ms cubic-bezier(0.3, 0.05, 0.2, 1)'}` }}
     >
       {scene && <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 rounded-[inherit] transition-opacity duration-300 ${ouvert ? '' : 'opacity-0'}`} style={{ backgroundImage: `radial-gradient(ellipse 75% 55% at 50% 20%, ${scene.teinte}, transparent)` }} />}

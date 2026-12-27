@@ -25,6 +25,7 @@ import { IconeArticle } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
 import { isoJour } from '../lib/cours'
+import { BoutonPlus, MenuPlus, MotsGris } from '../components/ajoutCourses'
 import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { RangerLien } from '../components/rangerLien'
@@ -1865,6 +1866,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       )}
     </Repli>
   )
+  // le menu du « + » (Elisa, 27 déc.) : il s'ouvre aussi quand on touche le champ vide, et s'efface à la première lettre
+  const [plus, setPlus] = useState(false)
+  const zonePlus = useRef<HTMLDivElement>(null)
+  useEffect(() => setPlus(false), [title, dicte, actif])
+  const aides = { rayons: () => setTousRayons(true), suggestions: () => setSuggestionsOuvertes((on) => !on), historique: () => setHisto('recents'), depliees: suggestionsOuvertes }
   const premiereSaisie = items.length === 0 && !title.trim() && !dicte && !suggestionsOuvertes
   return (
     <>
@@ -1893,23 +1899,13 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         description: tache ? 'Note une tâche et choisis qui s’en occupe.' : 'Écris ou dicte ta liste. En magasin, chacun peut cocher les articles.',
         compact: !tache,
         replie: !premiereSaisie,
-      }}>
-        {/* (le titre se déplie pendant que l'illustration se replie : le champ ne saute plus à la première lettre) */}
-        <div className="grid transition-[grid-template-rows,opacity] duration-[400ms] ease-[cubic-bezier(0.3,0.05,0.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: premiereSaisie ? '0fr' : '1fr', opacity: premiereSaisie ? 0 : 1 }}>
-          <div className="flex min-h-0 flex-wrap items-center justify-between gap-x-3 overflow-hidden px-0.5">
-            <label htmlFor={`organiser-saisie-${kind}`} className="block pb-2 text-corps font-extrabold">{titreSaisie}</label>
-            {/* un article, ou une recette entière (Elisa, 27 déc. : la barre « Colle un lien » était perdue sous la liste) : au bout du
-                titre, en simple mot, comme « Modifier ». Il s'efface dès qu'on écrit ; un lien collé dans le champ marche aussi. */}
-            {!tache && (
-              <button type="button" disabled={premiereSaisie || !!title.trim()} onClick={() => (tap(), setLienImport({}))} aria-haspopup="dialog" aria-label="Importer une recette"
-                className="presse -my-2 flex min-h-11 items-center gap-1.5 whitespace-nowrap pb-2 text-note font-semibold text-teinte-fonce transition-opacity duration-200 disabled:opacity-0">
-                <Paperclip size={16} className="shrink-0" aria-hidden="true" />
-                {/* (un petit écran n'a pas la place de tout dire à côté du titre) */}
-                <span className="max-[360px]:hidden">Importer une recette</span><span className="hidden max-[360px]:inline">Importer</span>
-              </button>
-            )}
-          </div>
-        </div>
+      }} devant={plus}>
+        {/* (le titre se déplie pendant que l'illustration se replie : le champ ne saute plus à la première lettre) ; aux courses, le
+            champ le dit lui-même */}
+        {tache && <div className="grid transition-[grid-template-rows,opacity] duration-[400ms] ease-[cubic-bezier(0.3,0.05,0.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: premiereSaisie ? '0fr' : '1fr', opacity: premiereSaisie ? 0 : 1 }}>
+          <label htmlFor={`organiser-saisie-${kind}`} className="block min-h-0 overflow-hidden px-0.5 text-corps font-extrabold"><span className="block pb-2">{titreSaisie}</span></label>
+        </div>}
+        <div ref={zonePlus} className="relative">
         <form
           className="flex min-h-11 items-center gap-2 rounded-[14px] bg-doux pl-3 pr-1 transition-shadow focus-within:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]"
           onSubmit={(e) => {
@@ -1917,20 +1913,20 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             ajouter()
           }}
         >
-          <label htmlFor={`organiser-saisie-${kind}`} aria-hidden="true" className="-ml-3 -mr-2 grid h-12 w-11 shrink-0 cursor-text place-items-center">
-            {premiereSaisie ? <Plus size={21} className="text-teinte" /> : <Art name={tache ? 'picto-missions' : 'picto-courses'} size={26} />}
-          </label>
+          {tache ? <label htmlFor={`organiser-saisie-${kind}`} aria-hidden="true" className="-ml-3 -mr-2 grid h-12 w-11 shrink-0 cursor-text place-items-center">
+            {premiereSaisie ? <Plus size={21} className="text-teinte" /> : <Art name="picto-missions" size={26} />}
+          </label> : <BoutonPlus ouvert={plus} onToucher={() => setPlus((x) => !x)} />}
           <input
             ref={champ}
             id={`organiser-saisie-${kind}`}
             className="h-12 min-w-0 flex-1 bg-transparent px-0.5 text-corps font-semibold outline-hidden placeholder:font-normal placeholder:text-brume"
-            placeholder={dicte === 'ecoute' ? 'J’écoute…' : premiereSaisie ? titreSaisie : tache ? 'Appeler Mamie lundi' : 'Ex. : 1 kg de pommes'}
+            placeholder={dicte === 'ecoute' ? 'J’écoute…' : premiereSaisie || !tache ? titreSaisie : 'Appeler Mamie lundi'}
             // une phrase entière tient dans le champ (son nom, lui, reste court : 80 lettres)
             maxLength={tache ? 140 : 80}
             // Entrée ajoute et garde le clavier pour la suite ; champ vide : le clavier se ferme
             enterKeyHint="next"
             // les courses : pas de suggestions d'iOS (parfois en anglais) au-dessus du clavier, ce sont celles de Nidoo
-            {...(tache ? {} : { autoCorrect: 'off', spellCheck: false, autoComplete: 'off', name: 'nidoo-article' })}
+            {...(tache ? {} : { 'aria-label': titreSaisie, onClick: () => { if (!title && !dicte) setPlus(true) }, autoCorrect: 'off', spellCheck: false, autoComplete: 'off', name: 'nidoo-article' })}
             value={title}
             onChange={(e) => {
               setTitle(e.target.value)
@@ -1966,6 +1962,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           )}
 
         </form>
+        {!tache && <MenuPlus ouvert={plus} zone={zonePlus} onFermer={() => setPlus(false)} onImporter={() => setLienImport({})} onRecettes={() => setToutesRecettes(true)} aides={aides} />}
+        </div>
         {/* « Dis-moi… » plutôt que « Touche le micro » (Elisa, 14 déc. : on vient de le toucher). Dans l'appli iPhone, c'est
             encore le micro du clavier qui écoute : on le précise, en plus discret, tant que c'est vrai. */}
         <Etage ouvert={dicte === 'clavier' || dicte === 'ecoute'}>
@@ -2038,30 +2036,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {/* pendant qu'on écrit, les suggestions se replient en glissant (la liste dessous ne saute plus) */}
         {!tache && (
           <Volet ouvert={!title.trim()} deborde={14}>
-            <div className="pt-3">
-              {/* trois tuiles égales : les suggestions (s'ouvrent dessous), l'historique, les recettes (Elisa, 30 nov.) */}
-              {/* des pastilles, plus des cadres (Elisa, 14 déc.) : l'icône et le mot sur une ligne, chacun à sa largeur, en entier */}
-              {/* « Rayons » les rejoint (Elisa, 23 déc. : « une page sur les courses ») : deux par deux, toutes de la même largeur */}
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { k: 'rayons', couleur: 'text-[#3F8A4B]', label: 'Tous les rayons', icone: <LayoutGrid size={16} strokeWidth={2.4} />, actif: false, go: () => setTousRayons(true) },
-                  { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={16} strokeWidth={2.4} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
-                  { k: 'histo', couleur: 'text-teinte', label: 'Historique', icone: <History size={16} strokeWidth={2.4} />, actif: false, go: () => setHisto('recents') },
-                  { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={16} strokeWidth={2.4} />, actif: false, go: () => setToutesRecettes(true) },
-                  // (les repas de la semaine : le rappel tout en haut des Courses, Elisa, 14 déc.)
-                ].map((t) => (
-                  <button
-                    key={t.k}
-                    type="button"
-                    onClick={() => (select(), t.go())}
-                    {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse course-raccourci flex min-h-10 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[11.5px] duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
-                  >
-                    <span className={`shrink-0 ${t.actif ? '' : t.couleur}`}>{t.icone}</span>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+            <div className="pt-1">
+              {/* Rayons, Suggestions, Historique : de simples mots gris (Elisa, 27 déc.) ; les recettes sont dans le « + » */}
+              <div className="-mb-2"><MotsGris aides={aides} /></div>
               <Volet ouvert={!!reprise}>{reprise && (
                 <div key={reprise.k} className="anim-fondu mt-2.5 flex min-h-[60px] items-center gap-3 rounded-[18px] bg-teinte-doux py-2 pl-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte" aria-hidden="true"><IconeArticle nom={reprise.nom} taille={30} /></span>
