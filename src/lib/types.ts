@@ -498,13 +498,10 @@ export interface Backend {
   retirerEnvieLieu(familyId: string, id: string): Promise<void>
   /** Ce que dit un lien (lire-lien, mode « envie ») : un resto, un lieu, un cadeau ; son nom, son adresse, sa photo. */
   lireEnvie(url: string): Promise<EnvieLue>
-  /** Le prix d'un cadeau, cherché sur internet (fonction chercher-prix : une recherche Google par Gemini) ; rien de
-   *  fiable trouvé : null. Lève « limite », « cle », « recherche » ou « reseau ». */
-  chercherPrix(nom: string): Promise<{ prix: string; marchand: string } | null>
-  /** L'article d'un code-barres scanné en boutique (même fonction, { code }) : son nom, et s'ils ont été trouvés son
-   *  prix (avec le site où il a été vu) et une photo ; code inconnu : null. Mêmes erreurs que chercherPrix. */
+  /** L'article d'un code-barres scanné en boutique (fonction chercher-prix, des bases libres) : son nom et une photo ; code
+   *  inconnu : null. Lève « limite » ou « reseau ». */
   chercherArticle(code: string): Promise<{ nom: string; prix: string; marchand: string; image: string | null } | null>
-  /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (fonction lire-evenement). */
+  /** Un billet, un concert, une réservation : l'événement à mettre dans l'agenda (lire-lien, puis src/lib/lecture). */
   lireEvenement(url: string): Promise<EvenementLu>
   /** Une photo, une capture, un PDF ou un texte, lus dans le téléphone (src/lib/lecture) : l'événement qu'il annonce. Erreurs :
    *  « document », « gros », « limite », « indisponible », « connexion » ou le réseau. */

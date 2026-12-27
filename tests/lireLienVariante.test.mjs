@@ -38,15 +38,14 @@ test('la fonction lire-lien garde le prix et la photo de la variante exacte, san
       setup(b){b.onResolve({filter:/^jsr:/},()=>({path:'supabase',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const createClient=()=>globalThis.__clientLienTest',loader:'js'}))}
     }]})
     await import('data:text/javascript;base64,'+Buffer.from(r.outputFiles[0].text).toString('base64'))
-    const res=await handler(new Request('https://edge.example.com/lire-lien',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:JSON.stringify({url:page,pour:'wishlist'})}))
+    const res=await handler(new Request('https://edge.example.com/lire-lien',{method:'POST',headers:{authorization:'Bearer test','content-type':'application/json'},body:JSON.stringify({url:page,mode:'texte'})}))
     assert.equal(res.status,200)
     const result=await res.json()
-    assert.equal(result.pour,'wishlist')
-    assert.equal(result.cadeaux[0].nom,'New Balance 530 Turtledove')
-    assert.match(result.cadeaux[0].prix,/120,00/)
+    assert.equal(result.produit.nom,'New Balance 530 Turtledove')
+    assert.match(result.produit.prix,/120,00/)
     assert.equal(result.image,'data:image/png;base64,'+Buffer.from(n).toString('base64'))
     assert.deepEqual(appels,[page,exact])
-    assert.ok(cacheKey.startsWith('v3|wishlist|'))
+    assert.ok(cacheKey.startsWith('texte1|'))
   } finally {
     globalThis.fetch=ancienFetch
     delete globalThis.Deno

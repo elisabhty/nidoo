@@ -1,8 +1,6 @@
 // NIDOO — « lire-lien » : ce qui touche aux accès, à part du reste (21 déc.). Le client Supabase de la fonction (clé de
-// service : compter les lectures, garder les résultats), la clé Gemini (le secret d'Edge Function GEMINI_CLE s'il
-// existe, sinon le coffre de Supabase, « gemini_cle », lu par public.cle_gemini()), l'appel à Gemini, et les seuls liens
-// qu'on accepte d'ouvrir, et qui appelle (il faut être connecté). La lecture des pages (index.ts) n'y touche que par
-// ces portes.
+// service : compter les lectures, garder les résultats), les seuls liens qu'on accepte d'ouvrir, et qui appelle (il faut
+// être connecté). La lecture des pages (index.ts) n'y touche que par ces portes.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 export const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -38,29 +36,4 @@ export function lienSur(brut: string): URL | null {
     if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null
   }
   return u
-}
-
-let cle: string | null | undefined
-async function cleGemini(): Promise<string | null> {
-  if (cle) return cle
-  const env = Deno.env.get('GEMINI_CLE')
-  if (env) return (cle = env)
-  const { data } = await admin.rpc('cle_gemini')
-  cle = typeof data === 'string' && data.trim() ? data.trim() : null
-  return cle
-}
-
-/** Une clé Gemini est-elle là ? Sans elle, la fonction rend ce que la page dit d'elle-même. */
-export const aGemini = async (): Promise<boolean> => !!(await cleGemini())
-
-/** Une demande à Gemini (generateContent) ; null sans clé. */
-export async function appelGemini(modele: string, corps: string, signal: AbortSignal): Promise<Response | null> {
-  const k = await cleGemini()
-  if (!k) return null
-  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
-    method: 'POST',
-    signal,
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': k },
-    body: corps,
-  })
 }

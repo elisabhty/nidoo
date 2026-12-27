@@ -100,25 +100,3 @@ export function texteUtile(html: string, max = 7000): string {
   const debut = t.slice(0, 500)
   return `${debut}\n[…]\n${t.slice(Math.max(0, mieux - 700), mieux - 700 + max - 520)}`
 }
-
-// ───── Sans l'IA (elle ne répond pas) : la recette du site, telle quelle ─────
-const UNITE: [RegExp, string][] = [[/^(?:kilos?|kilogrammes?|kg)\b/i, 'kg'], [/^(?:grammes?|gr?)\b/i, 'g'], [/^(?:millilitres?|ml)\b/i, 'ml'], [/^(?:centilitres?|cl)\b/i, 'cl'], [/^(?:litres?|l)\b/i, 'l'],
-  [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:à|a)\.?\s*s(?:oupe)?\.?|cs|càs|cas)(?=\s|$)/i, 'cas'], [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:à|a)\.?\s*c(?:af[ée])?\.?|cc|càc|cac)(?=\s|$)/i, 'cac'],
-  [/^gousses?\b/i, 'gousse'], [/^tranches?\b/i, 'tranche'], [/^bottes?\b/i, 'botte'], [/^rouleaux?\b/i, 'rouleau'], [/^boules?\b/i, 'boule'], [/^pots?\b/i, 'pot']]
-const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.33, '⅔': 0.67 }
-const PLACARD = /\b(?:sel|poivre|huile|sucre|farine|levure|vinaigre|cannelle|cumin|paprika|curry|muscade|[ée]pices?)\b/i
-export function ingredientSimple(ligne: string): { nom: string; qty: number; unit: string; placard: boolean } {
-  let t = ligne.trim()
-  let qty = 0
-  const m = t.match(/^(\d+(?:[.,]\d+)?(?!\d*\/\d))?\s*([½¼¾⅓⅔]|\d\/\d)?\s*(?:(?:à|-)\s*\d+(?:[.,]\d+)?\s*)?/)
-  if (m && (m[1] || m[2])) {
-    const f = m[2] ? FRACTIONS[m[2]] ?? Number(m[2][0]) / (Number(m[2][2]) || 1) : 0
-    qty = Math.round(((m[1] ? Number(m[1].replace(',', '.')) : 0) + f) * 100) / 100
-    t = t.slice(m[0].length)
-  }
-  let unit = ''
-  if (qty) for (const [r, u] of UNITE) if (r.test(t)) { unit = u; t = t.replace(r, '').trim(); break }
-  if (qty && !unit) unit = 'pce'
-  t = t.replace(/^(?:de |d['’]|du |des )\s*/i, '').trim()
-  return { nom: (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 60), qty, unit, placard: PLACARD.test(t) }
-}

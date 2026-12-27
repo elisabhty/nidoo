@@ -4,7 +4,7 @@
 import { additionner, comprendre, corrigerArticle, memeArticle, type Article } from './courses'
 
 export type PourLien = 'courses' | 'wishlist'
-/** Un événement lu dans un lien (fonction lire-evenement) : ce qui n'est pas écrit reste vide. */
+/** Un événement lu dans un lien (src/lib/lecture/lien.ts) : ce qui n'est pas écrit reste vide. */
 export type EvenementLu = {
   genre: 'sortie' | 'repas' | 'activite' | 'vacances' | 'evenement' | 'rdv' | 'rien'
   titre: string

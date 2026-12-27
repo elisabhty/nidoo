@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { build } from 'esbuild'
 import { loadTs } from './loadTs.mjs'
 
+const { lectureDe } = await loadTs('src/lib/lecture/lien.ts')
 const { lieuDeLaCarte, lieuDansLaPage, estCarte, nomEtAdresse, genreDuLieu, memeLieu, repereGoogle, carteIntegree, lieuDuRepere, pointDuRepere } = await loadTs('supabase/functions/lire-lien/lieuCarte.ts')
 const lire = (u) => lieuDeLaCarte(new URL(u))
 // là où mène vraiment un lien court partagé (relevé le 16 déc. 2026)
@@ -68,7 +69,8 @@ async function fonction(reponse, corps) {
     }] })
     await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text + `\n// ${Math.random()}`).toString('base64'))
     const res = await handler(new Request('https://edge.example.com/lire-lien', { method: 'POST', headers: { authorization: 'Bearer test', 'content-type': 'application/json' }, body: JSON.stringify(corps) }))
-    return { statut: res.status, r: await res.json(), appels, gardes }
+    const lu = await res.json()
+    return { statut: res.status, r: lu.carte ?? lu, appels, gardes }
   } finally {
     globalThis.fetch = ancien
     delete globalThis.Deno
@@ -84,21 +86,21 @@ const photon = (u) => Response.json({ features: u.includes('/reverse')
   : [{ properties: { name: 'Ten Belles', osm_key: 'amenity', osm_value: 'cafe', street: 'Rue de la Grange aux Belles', housenumber: '10', postcode: '75010', city: 'Paris' }, geometry: { coordinates: [2.3649, 48.8735] } }] })
 
 test('la fonction lire-lien : un lien court Maps donne le nom, la rue, le point et le genre, sans le logo', async () => {
-  const x = await fonction((u) => u === COURT ? vers(TEN_BELLES) : u.startsWith('https://photon') ? photon(u) : u.startsWith('https://www.google.com/maps/') ? html(VIDE) : assert.fail(u), { url: COURT, mode: 'envie' })
+  const x = await fonction((u) => u === COURT ? vers(TEN_BELLES) : u.startsWith('https://photon') ? photon(u) : u.startsWith('https://www.google.com/maps/') ? html(VIDE) : assert.fail(u), { url: COURT, mode: 'texte' })
   assert.equal(x.statut, 200)
   assert.deepEqual({ ...x.r, lien: '' }, { genre: 'resto', titre: 'Ten Belles - Paris 10', adresse: '10 Rue de la Grange aux Belles, 75010 Paris', prix: '', image: null, lien: '', site: 'maps.app.goo.gl', lat: 48.8735501, lon: 2.3648351, liste: [] })
-  assert.ok(x.gardes[0].startsWith('envie4|'))
+  assert.ok(x.gardes[0].startsWith('texte1|'))
 })
 test('… même si Google demande le consentement, ou si la carte (Photon) ne répond pas', async () => {
   const consent = 'https://consent.google.com/m?continue=' + encodeURIComponent(TEN_BELLES)
-  const x = await fonction((u) => u === COURT ? vers(consent) : u.startsWith('https://consent') ? new Response('', { status: 429 }) : new Response('', { status: 503 }), { url: COURT, mode: 'envie' })
+  const x = await fonction((u) => u === COURT ? vers(consent) : u.startsWith('https://consent') ? new Response('', { status: 429 }) : new Response('', { status: 503 }), { url: COURT, mode: 'texte' })
   assert.equal(x.statut, 200)
   assert.equal(x.r.titre, 'Ten Belles - Paris 10')
   assert.equal(x.r.lat, 48.8735501)
   assert.equal(x.r.genre, 'rien')
 })
 test('… un lien Maps sans lieu : un message clair, pas une fiche vide', async () => {
-  const x = await fonction((u) => u === COURT ? vers('https://www.google.com/maps/@48.1,2.1,12z') : html(VIDE), { url: COURT, mode: 'envie' })
+  const x = await fonction((u) => u === COURT ? vers('https://www.google.com/maps/@48.1,2.1,12z') : html(VIDE), { url: COURT, mode: 'texte' })
   assert.deepEqual([x.statut, x.r.erreur, x.gardes.length], [422, 'carte', 0])
 })
 test('… dans le Fil, l’aperçu porte le nom du lieu, plus « Google Maps »', async () => {
@@ -147,26 +149,27 @@ test('le nom et l’adresse écrits à côté de l’identifiant ; rien d’inve
   for (const h of [VIDE, '["0x1:0x3","Un autre lieu, Paris",[48.1,2.1],"3"]', '"0x47e5e7301e4ac8bd:0x147b0a7b945247b","https://lh5.googleusercontent.com/p/x"']) assert.equal(lieuDuRepere(h, r), null)
 })
 test('le lien du 17 déc. (un café, sans nom dans l’adresse) : le nom, la rue, le point, un resto', async () => {
-  const x = await fonction(google(CAFE, CAFE_OU, { integree: INTEGREE }), { url: CAFE, mode: 'envie' })
+  const x = await fonction(google(CAFE, CAFE_OU, { integree: INTEGREE }), { url: CAFE, mode: 'texte' })
   assert.equal(x.statut, 200)
   assert.deepEqual({ ...x.r, lien: '' }, { genre: 'resto', titre: 'Café de la Place', adresse: '3 Pl. Léon Casse, 91100 Corbeil-Essonnes', prix: '', image: null, lien: '', site: 'maps.app.goo.gl', lat: 48.6035762, lon: 2.4686501, liste: [] })
 })
 test('… si seul l’aperçu du lien se présente, c’est lui qu’on lit (et pas le café du même nom à Lyon)', async () => {
-  const x = await fonction(google(CAFE, CAFE_OU, { apercu: '<meta property="og:title" content="Café de la Place · 3 Pl. Léon Casse, 91100 Corbeil-Essonnes, France"><meta property="og:description" content="★★★★☆ · Café"><meta property="og:image" content="https://maps.google.com/maps/api/staticmap?center=1">' }), { url: CAFE, mode: 'envie' })
+  const x = await fonction(google(CAFE, CAFE_OU, { apercu: '<meta property="og:title" content="Café de la Place · 3 Pl. Léon Casse, 91100 Corbeil-Essonnes, France"><meta property="og:description" content="★★★★☆ · Café"><meta property="og:image" content="https://maps.google.com/maps/api/staticmap?center=1">' }), { url: CAFE, mode: 'texte' })
   assert.deepEqual([x.r.titre, x.r.adresse, x.r.genre, x.r.image, x.r.lat, x.r.lon], ['Café de la Place', '3 Pl. Léon Casse, 91100 Corbeil-Essonnes', 'resto', null, null, null])
   assert.ok(!x.appels.some((u) => u.includes('embed')))
 })
 test('… si Google ne dit rien du tout, la ville au moins, sans inventer la rue ni le nom', async () => {
-  const x = await fonction(google(CAFE, CAFE_OU), { url: CAFE, mode: 'envie' })
+  const x = await fonction(google(CAFE, CAFE_OU), { url: CAFE, mode: 'texte' })
   assert.deepEqual([x.statut, x.r.titre, x.r.adresse, x.r.genre, x.r.lat, x.gardes.length], [200, '', '91100 Corbeil-Essonnes', 'rien', null, 0])
 })
 test('le lien du 16 déc. (la Tour Eiffel) : Google ne le lit qu’à un iPhone, une page vide à un ordinateur', async () => {
-  const x = await fonction(google(EIFFEL, EIFFEL_OU), { url: EIFFEL, mode: 'envie' })
+  const x = await fonction(google(EIFFEL, EIFFEL_OU), { url: EIFFEL, mode: 'texte' })
   assert.deepEqual([x.statut, x.r.titre, x.r.adresse], [200, 'Tour Eiffel', 'Av. Gustave Eiffel, 75007 Paris'])
   const a = await fonction(google(EIFFEL, EIFFEL_OU), { url: EIFFEL, mode: 'apercu' })
   assert.deepEqual([a.r.titre, a.r.auteur], ['Tour Eiffel', 'Google Maps'])
 })
 test('un lieu collé dans une liste de cadeaux : son nom', async () => {
-  const x = await fonction(google(CAFE, CAFE_OU, { integree: INTEGREE }), { url: CAFE, pour: 'wishlist' })
-  assert.deepEqual([x.statut, x.r.pour, x.r.cadeaux], [200, 'wishlist', [{ nom: 'Café de la Place', prix: '' }]])
+  const x = await fonction(google(CAFE, CAFE_OU, { integree: INTEGREE }), { url: CAFE, mode: 'texte' })
+  const l = lectureDe({ carte: x.r }, 'wishlist')
+  assert.deepEqual([x.statut, l.pour, l.cadeaux], [200, 'wishlist', [{ nom: 'Café de la Place', prix: '' }]])
 })

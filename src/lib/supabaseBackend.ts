@@ -376,16 +376,6 @@ export function createSupabaseBackend(): Backend {
       // les accents qui manqueraient encore (« Marche de Noel » → « Marché de Noël », Elisa, 21 déc.)
       return { ...l, titre: accentuer(l.titre), adresse: accentuer(l.adresse), liste: l.liste?.map((e) => ({ ...e, titre: accentuer(e.titre), adresse: accentuer(e.adresse) })) }
     },
-    async chercherPrix(nom) {
-      const { data, error } = await sb.functions.invoke('chercher-prix', { body: { nom } })
-      if (error) {
-        const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
-        throw new Error(raison ?? 'reseau')
-      }
-      const r = data as { prix?: string; marchand?: string; erreur?: string } | null
-      if (!r || r.erreur !== undefined) throw new Error(r?.erreur ?? 'reseau')
-      return r.prix ? { prix: r.prix, marchand: r.marchand ?? '' } : null
-    },
     async chercherArticle(code) {
       const { data, error } = await sb.functions.invoke('chercher-prix', { body: { code } })
       if (error) {

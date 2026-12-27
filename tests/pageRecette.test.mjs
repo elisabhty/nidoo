@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 import { loadTs } from './loadTs.mjs'
+const { recetteDuLien } = await loadTs('src/lib/lecture/lien.ts')
 
 const ING=['250 g de farine','3 œufs','50 cl de lait','1 pincée de sel','50 g de beurre']
 const PAS=['Mélange la farine et les œufs.','Ajoute le lait peu à peu.','Laisse reposer 1 h.','Fais cuire chaque crêpe 2 min.']
@@ -36,15 +37,14 @@ const PAGES={
 let code
 async function demander(html, corps) {
   const ancien = globalThis.fetch, [log, err] = [console.log, console.error]
-  let handler, demande = ''
+  let handler
   globalThis.__clientLienTest = {
     auth: { getUser: async () => ({ data: { user: { id: 'test' } } }) }, rpc: async () => ({ data: null }),
     from: () => ({ select() { return this }, eq() { return this }, maybeSingle: async () => ({ data: null }), gte: async () => ({ count: 0 }), insert: async () => ({}), upsert: async () => ({}) }),
   }
   globalThis.Deno = { env: { get: (k) => (k === 'GEMINI_CLE' ? 'cle' : undefined) }, serve: (f) => { handler = f } }
-  globalThis.fetch = async (u, o) => {
-    // l'IA est en panne : on garde ce qu'on lui demandait
-    if (String(u).includes('generativelanguage')) { demande = JSON.parse(o.body).contents[0].parts.map((x) => x.text).join(''); return new Response('{}', { status: 503 }) }
+  globalThis.fetch = async (u) => {
+    assert.ok(!String(u).includes('generativelanguage'), 'plus jamais Gemini')
     return String(u).startsWith('https://recette.example.com') ? new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }) : new Response('', { status: 404 })
   }
   console.log = console.error = () => {}
@@ -55,7 +55,7 @@ async function demander(html, corps) {
     }] })).outputFiles[0].text
     await import('data:text/javascript;base64,' + Buffer.from(`${code}\n// ${Math.random()}`).toString('base64'))
     const res = await handler(new Request('https://edge.example.com/lire-lien', { method: 'POST', headers: { authorization: 'Bearer test', 'content-type': 'application/json' }, body: JSON.stringify({ url: 'https://recette.example.com/crepes', ...corps }) }))
-    return { statut: res.status, r: await res.json(), page: demande.split(/--- LA (?:RECETTE|PAGE) ---/)[1]?.replace(/\u00a0/g, ' ') ?? '' }
+    return { statut: res.status, r: await res.json() }
   } finally {
     globalThis.fetch = ancien
     ;[console.log, console.error] = [log, err]
@@ -65,30 +65,22 @@ async function demander(html, corps) {
 }
 
 for (const [nom, html] of Object.entries(PAGES)) test(`une recette, ${nom} : rien ne manque`, async () => {
-  const recette = await demander(html, { mode: 'recette' })
-  const courses = await demander(html, { pour: 'courses' })
-  for (const x of ING) (assert.ok(recette.page.includes(x), `recette : ${x}`), assert.ok(courses.page.includes(x), `courses : ${x}`))
-  for (const x of PAS) assert.ok(recette.page.includes(x), x)
-  // rangée par le site : elle s'affiche même quand l'IA ne répond pas
-  if (!/blog|<form>/.test(nom)) {
-    assert.equal(recette.statut, 200)
-    assert.deepEqual(recette.r.ingredients[0], { nom: 'Farine', qty: 250, unit: 'g', placard: true })
-    assert.deepEqual([recette.r.ingredients.length, recette.r.etapes.length, recette.r.titre, courses.r.articles.length], [5, 4, 'Pâte à crêpes', 5])
-  }
+  const { statut, r } = await demander(html, { mode: 'texte' })
+  assert.equal(statut, 200)
+  // rangée par le site, ou dans le texte de la page : le téléphone lit l'un ou l'autre (src/lib/lecture/lien.ts)
+  const dit = [r.legende, r.page, ...(r.recette ? [...r.recette.ingredients, ...r.recette.etapes] : [])].join('\n').replace(/\u00a0/g, ' ')
+  for (const x of [...ING, ...PAS]) assert.ok(dit.includes(x), x)
+  if (!/blog|<form>|microdonnées/.test(nom)) assert.deepEqual([r.recette.ingredients.length, r.recette.etapes.length], [5, 4])
+  const lue = recetteDuLien(r)
+  assert.deepEqual([lue.ingredients[0].nom, lue.ingredients[0].qty, lue.ingredients[0].unit], ['Farine', 250, 'g'])
+  assert.ok(lue.ingredients.length >= 5 && lue.etapes.length >= 3, `${lue.ingredients.length} ingrédients, ${lue.etapes.length} étapes`)
 })
 
-test('sans l’IA, « 2 c. à soupe d’huile » reste une quantité et un ingrédient', async () => {
-  const { ingredientSimple } = await loadTs('supabase/functions/lire-lien/pageRecette.ts')
-  const lu = (t) => { const i = ingredientSimple(t); return [i.nom, i.qty, i.unit] }
-  assert.deepEqual(lu('2 c. à soupe d’huile d’olive'), ['Huile d’olive', 2, 'cas'])
-  assert.deepEqual(lu('1 cuillère à café de sel'), ['Sel', 1, 'cac'])
-  assert.deepEqual(lu('1/2 citron'), ['Citron', 0.5, 'pce'])
-  assert.deepEqual(lu('1 ½ kg de pommes de terre'), ['Pommes de terre', 1.5, 'kg'])
-  assert.deepEqual(lu('2 gousses d\'ail'), ['Ail', 2, 'gousse'])
-  assert.deepEqual(lu('3 œufs'), ['Œufs', 3, 'pce'])
-  assert.deepEqual(lu('2 grosses courgettes'), ['Grosses courgettes', 2, 'pce'])
-  assert.deepEqual(lu('0,5 l de lait'), ['Lait', 0.5, 'l'])
-  assert.deepEqual(lu('Sel, poivre'), ['Sel, poivre', 0, ''])
+test('les anciens modes ne demandent plus rien à personne', async () => {
+  for (const corps of [{ mode: 'recette' }, { mode: 'envie' }, { pour: 'courses' }, { pour: 'wishlist' }]) {
+    const { statut, r } = await demander(Object.values(PAGES)[0], corps)
+    assert.deepEqual([statut, r], [410, { erreur: 'indisponible' }])
+  }
 })
 
 test('un QR code : un lien, même sans « https:// » ; jamais un billet ni un Wi-Fi', async () => {

@@ -1340,16 +1340,10 @@ export function createLocalBackend(): Backend {
     },
     // Ce que dit un lien, en démo : un resto, un lieu ou un cadeau d'exemple selon ses mots (le vrai travail est fait
     // par lire-lien, mode « envie »)
-    // en démo : un prix d'exemple (le vrai travail est fait par la fonction chercher-prix) ; « introuvable » dans le
-    // nom : rien de trouvé
-    async chercherPrix(nom) {
-      await new Promise((ok) => setTimeout(ok, 1100))
-      return /introuvable/i.test(nom) ? null : { prix: '34,00 €', marchand: 'un site d’exemple' }
-    },
     async chercherArticle(code) {
       await new Promise((ok) => setTimeout(ok, 1300))
       // (en exemple : un code qui finit par 0 n'est pas reconnu)
-      return code.endsWith('0') ? null : { nom: 'Veilleuse lapin en bois', prix: '34,90 €', marchand: 'un site d’exemple', image: null }
+      return code.endsWith('0') ? null : { nom: 'Veilleuse lapin en bois', prix: '', marchand: '', image: null }
     },
     async lireEnvie(url) {
       await new Promise((ok) => setTimeout(ok, 900))
@@ -1373,7 +1367,7 @@ export function createLocalBackend(): Backend {
     },
 
     // Un événement lu dans un lien, en démo : un concert samedi prochain (le vrai travail est fait par la
-    // fonction lire-evenement)
+    // fonction lire-lien)
     async lireEvenementDocument(doc) {
       return (await lecteur()).lireEvenementIci(doc)
     },

@@ -21,9 +21,8 @@ test('emploi du temps : le dimanche se choisit, et ne se montre que s’il sert'
   assert.equal(C.joursMontres(d(7), 'papa'), 5)
   // dimanche 27 décembre 2026
   assert.equal(C.creneauxDuJour(d(7), 'moi', new Date(2026, 11, 27)).length, 1)
-  // la base et la lecture d'une photo l'acceptent aussi
+  // la base l'accepte aussi
   assert.match(lire('supabase/migrations/20261226221500_cours_dimanche.sql'), /jour between 1 and 7/)
-  assert.match(lire('supabase/functions/lire-emploi-du-temps/index.ts'), /jour >= 1 && jour <= 7/)
 })
 
 test('partager › NIDOO : le lien arrive entier, et rien d’autre qu’un vrai lien', () => {

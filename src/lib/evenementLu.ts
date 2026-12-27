@@ -1,4 +1,4 @@
-// Ce qu'un billet, un lien ou une invitation donne à l'agenda (lire-evenement, src/lib/lecture) : l'événement pré-rempli, et ce
+// Ce qu'un billet, un lien ou une invitation donne à l'agenda (src/lib/lecture) : l'événement pré-rempli, et ce
 // qu'il reste à vérifier. Une date qu'on n'a pas lue ne s'invente pas : elle reste à choisir, et la fiche le dit (avant, elle
 // tombait sur le samedi suivant sans prévenir). Testé à part : tests/evenementLu.test.mjs.
 import type { EvenementLu } from './lienImport'
