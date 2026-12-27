@@ -467,10 +467,12 @@ export type FamilyState = {
 
 /** Une recette ajoutée par la famille (un lien TikTok, Instagram, un site, ou un texte collé), relue avant d'être
  *  gardée. Les quantités sont pour « parts » personnes (ou pour un plat entier, si « plat »). */
-export type IngredientEcrit = { nom: string; qty: number; unit: string; placard: boolean }
+export type IngredientEcrit = { nom: string; qty: number; unit: string; placard: boolean; /** resté dans la langue de la vidéo : ce que l'iPhone peut traduire (jamais enregistré) */ brut?: string }
 export type RecetteEcrite = {
   nom: string; emoji: string; cat: 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete'; plat: boolean; parts: number
   minutes: number; difficulte: 'facile' | 'moyen'; ingredients: IngredientEcrit[]; etapes: string[]; site: string
+  /** Écrite dans une autre langue que celle du téléphone (`langue`) : son nom et ses étapes, s'ils restent à traduire (src/lib/traduction.ts). */
+  langue?: string; nomBrut?: string; etapesBrutes?: boolean
 }
 export type RecetteLue = { recette: RecetteEcrite; image: string | null; lien: string }
 /** Lue sur une photo ou un PDF : `plat` dit où est la photo du plat fini (la page, à partir de 1, et son cadre [haut,

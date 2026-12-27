@@ -127,6 +127,46 @@ test('les idées de repas prennent les prochains repas libres, et gardent leur j
   assert.deepEqual(M.placerRepas([{}, {}], libres.slice(0, 1)).map(Boolean), [true, false])
 })
 
+test('une liste de repas, quelle que soit sa façon d’être écrite', () => {
+  const p = ['Mediterranean Bowl', 'Parmesan Crusted Chicken with Roasted Potatoes and Green Beans', 'Garlic Butter Steak Bites w/Creamy Tomato Orzo', 'Steak, Eggs & Potatoes']
+  const F = [(x) => `- ${x}`, (x, i) => `${i + 1}. ${x}`, (x, i) => `${i + 1}️⃣ ${x}`, (x, i) => `${['🥗', '🍗', '🥩', '🍳'][i]} ${x}`, (x) => x, (x, i) => `Dinner ${i + 1}: ${x}`, (x, i) => `${['Monday', 'Tuesday', 'Wednesday', 'Thursday'][i]}: ${x}`, (x, i) => `${['Breakfast', 'Lunch', 'Dinner', 'Snack'][i]}: ${x}`]
+  for (const titre of ['What I ate this week 🍽️', 'Easy high protein dinners', '']) for (const f of F) {
+    const legende = `${titre}\n${p.map(f).join('\n')}\n#mealprep #easyrecipes`, l = X.lectureDuLien(T({ legende }), 'courses')
+    assert.equal(l.vers, 'plats', legende)
+    assert.deepEqual(l.plats.map((x) => x.nom.replace(/’/g, "'")), ['Bowl méditerranéen', 'Poulet pané au parmesan avec des pommes de terre rôties et des haricots verts', "Bouchées de steak au beurre à l'ail avec de l'orzo crémeux à la tomate", 'Steak, œufs et pommes de terre'])
+  }
+})
+
+test('ce que l’appli ne sait pas dire est marqué, pour la traduction de l’iPhone', () => {
+  const en = lire('Creamy garlic chicken 🍗\nIngredients:\n- 2 chicken breasts\n- 1 cup heavy cream\n- 2 tbsp umami dust\nMethod:\n1. Season the chicken with salt.\n2. Bake at 400°F for 20 mins.')
+  assert.equal(en.langue, 'en'); assert.equal(en.nomBrut, undefined); assert.equal(en.etapesBrutes, true)
+  assert.deepEqual(en.ingredients.map((i) => i.brut), [undefined, undefined, 'umami dust'])
+  // un plat italien, un plat français sur un téléphone anglais : leurs noms aussi
+  const it = X.lectureDuLien(T({ legende: 'Menu della settimana\n- Pasta al limone con ricotta\n- Pollo al forno con patate\n- Zuppa di ceci e spinaci' }), 'courses')
+  assert.equal(it.langue, 'it'); assert.ok(it.plats.every((p) => p.brut))
+  telephone('en')
+  const fr = X.lectureDuLien(T({ titre: 'Idées de recettes pour la semaine', legende: '• Saumon grillé, riz & courgettes\n• Dinde rôtie, purée maison & haricots verts\n• Bœuf & carottes express' }), 'courses')
+  assert.equal(fr.langue, 'fr'); assert.equal(fr.plats[0].brut, 'Saumon grillé, riz et courgettes'); assert.equal(fr.titreBrut, 'Idées de recettes pour la semaine')
+  assert.equal(X.recetteDuLien(T({ legende: 'Creamy garlic chicken with rice\n- 2 chicken breasts\n- 1 cup cream\n- 3 cloves garlic' })).langue, undefined)
+  telephone('fr')
+  assert.equal(X.langueEtrangere('Wrap poulet'), undefined)
+})
+
+test('autour de la traduction d’Apple : des mots entiers avant, le ton de l’appli après', () => {
+  assert.equal(X.avantTraduction('Season w/ s&p & bake at 400°F for 20 mins.', 'en'), 'Season with salt and pepper and bake at 200°C for 20 minutes.')
+  assert.equal(X.avantTraduction('Add 2 tbsp oil and 1 lb of beef.', 'en'), 'Add 2 tablespoons oil and 1 pound of beef.')
+  assert.equal(X.avantTraduction('Bake at 180°C for 200 seconds', 'en'), 'Bake at 180°C for 200 seconds')
+  for (const [apple, nous] of [['Ajoutez l’ail et la crème, puis laissez mijoter pendant 5 minutes.', 'Ajoute l’ail et la crème, puis laisse mijoter pendant 5 min.'], ['Garnir de persil et servir immédiatement.', 'Garnis de persil et sers immédiatement.'], ['Répétez avec le reste de la pâte.', 'Répète avec le reste de la pâte.'], ['Vous pouvez également utiliser du lait de coco.', 'Tu peux également utiliser du lait de coco.'], ['Ajoutez 2 cuillères à soupe d’huile d’olive.', 'Ajoute 2 c. à soupe d’huile d’olive.']]) assert.equal(X.apresTraduction(apple, 'etape').replace(/’/g, "'"), nous.replace(/’/g, "'"))
+  // l'iPhone annonce les deux méthodes ; une appli d'avant ne les a pas, et rien ne s'affiche
+  const swift = readFileSync(new URL('../ios/App/App/NidooPlugin.swift', import.meta.url), 'utf8'), ts = readFileSync(new URL('../src/lib/traduction.ts', import.meta.url), 'utf8')
+  for (const m of ['traductionEtat', 'traduire']) assert.match(swift, new RegExp(`CAPPluginMethod\\(name: "${m}"`))
+  assert.match(ts, /pontSait\('traduire'\)/)
+})
+
+test('le tutoiement : « laisse mijoter », jamais « lais »', () => {
+  for (const [v, t] of [['laissez', 'laisse'], ['baissez', 'baisse'], ['graissez', 'graisse'], ['tapissez', 'tapisse'], ['choisissez', 'choisis'], ['épaississez', 'épaissis'], ['répétez', 'répète'], ['levez', 'lève'], ['décongelez', 'décongèle'], ['maintenez', 'maintiens'], ['étendez', 'étends'], ['rabattez', 'rabats'], ['produisez', 'produis'], ['feuilletez', 'feuillette'], ['pressez', 'presse'], ['réservez', 'réserve'], ['liez', 'lie']]) assert.equal(X.tutoyer(v), t)
+})
+
 test('le clavier qui se ferme ne fait plus sauter la feuille', () => {
   const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8'), ui = readFileSync(new URL('../src/components/ui.tsx', import.meta.url), 'utf8'), clavier = readFileSync(new URL('../src/lib/useKeyboardViewport.ts', import.meta.url), 'utf8')
   // le haut de la feuille suit --haut-feuille tant que le clavier n'a pas fini de descendre

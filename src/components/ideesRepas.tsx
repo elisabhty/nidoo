@@ -8,8 +8,10 @@ import { nomDuSite, type LectureLien } from '../lib/lienImport'
 import { creneauEnClair, creneauxLibres, EVT_MENUS, idMenu, lireCreneaux, placerRepas, premierJourOuvert, type Creneau, type Menu } from '../lib/menus'
 import { recetteDe } from '../lib/recettes'
 import { useHome } from '../lib/store'
+import { useTraduction } from '../lib/traduction'
 import { useMaintenant } from './nuits'
 import { Vignette } from './menus'
+import { LigneTraduction } from './traduite'
 import { Btn, Sheet } from './ui'
 
 /** « Ce soir », « Demain midi », « Mardi soir » */
@@ -34,6 +36,13 @@ export function IdeesRepasSheet({ lien, onClose }: { lien: string; onClose: () =
     void api.menus(fid, isoJour(du), isoJour(plusJours(du, 27))).then((m) => vivant.current && setLibres(creneauxLibres(m, lireCreneaux(fid), maintenant, 28)), () => vivant.current && setLibres([]))
     return () => { vivant.current = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // des plats dits dans une autre langue : l'iPhone les traduit
+  const reste = [...(l?.titreBrut ? [{ texte: l.titreBrut, quoi: 'nom' as const }] : []), ...(l?.plats ?? []).flatMap((p) => (p.brut ? [{ texte: p.brut, quoi: 'nom' as const }] : []))]
+  const traduction = useTraduction(l ? 1 : 0, l?.langue, reste, (dits) => setL((x) => {
+    if (!x) return x
+    const d = new Map(reste.map((r, k) => [r.texte, dits[k]]))
+    return { ...x, titre: d.get(x.titreBrut ?? '') ?? x.titre, plats: x.plats?.map((p) => ({ ...p, nom: (d.get(p.brut ?? '') ?? p.nom).slice(0, 80) })) }
+  }))
   const plats = useMemo(() => (l?.plats ?? []).map((p) => ({ ...p, r: recetteDe(p.nom) })), [l])
   const ou = useMemo(() => placerRepas(plats.map((p, i) => (sans.has(i) ? null : p)), libres ?? []), [plats, libres, sans])
   const n = plats.length - sans.size
@@ -75,6 +84,7 @@ export function IdeesRepasSheet({ lien, onClose }: { lien: string; onClose: () =
               <a href={l.lien} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex min-h-8 items-center gap-1 text-note font-semibold text-teinte-fonce">{site} <ExternalLink size={13} aria-hidden="true" /></a>
             </span>
           </div>
+          <LigneTraduction etat={traduction.etat} de={l.langue} lancer={traduction.lancer} />
           <div className="mb-2 mt-5 flex items-baseline justify-between px-1">
             <h3 className="text-note font-bold text-brume">{`${plats.length} repas`}</h3>
             <button type="button" onClick={() => (select(), setSans(sans.size ? new Set() : new Set(plats.map((_, i) => i))))} className="presse min-h-9 px-1 text-note font-bold text-teinte-fonce">{sans.size ? 'Tout cocher' : 'Tout décocher'}</button>
@@ -83,7 +93,7 @@ export function IdeesRepasSheet({ lien, onClose }: { lien: string; onClose: () =
             {plats.map((p, i) => {
               const pris = !sans.has(i), c = ou[i]
               return (
-                <li key={p.nom}>
+                <li key={i}>
                   <button type="button" role="checkbox" aria-checked={pris} onClick={() => basculer(i)} className="presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3 py-2 text-left">
                     <span className={`shrink-0 transition-opacity duration-200 ${pris ? '' : 'opacity-45'}`}><Vignette r={p.r} titre={p.nom} taille={42} /></span>
                     <span className="min-w-0 flex-1">

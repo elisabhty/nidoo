@@ -18,13 +18,16 @@ import { exact } from '../langues/parole'
 import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
 import { photoDuLien } from './importerLien'
 import { ScanQr } from './scanQr'
+import { useTraduction } from '../lib/traduction'
+import { LigneTraduction } from './traduite'
 import { Btn, Sheet, Etage } from './ui'
 
 type Brouillon = {
   nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; difficulte: RecetteEcrite['difficulte']
-  ingredients: { cle: number; nom: string; qte: string; placard: boolean; /** ce qui est écrit à l'écran, dans la langue du téléphone, et ce qu'il veut dire */ vrai?: { nom: string; qte: string; ditNom: string; ditQte: string } }[]
+  ingredients: { cle: number; nom: string; qte: string; placard: boolean; brut?: string; /** ce qui est écrit à l'écran, dans la langue du téléphone, et ce qu'il veut dire */ vrai?: { nom: string; qte: string; ditNom: string; ditQte: string } }[]
   etapes: { cle: number; texte: string; vrai?: { texte: string; dit: string } }[]
   site: string; image: string | null; lien: string
+  /** ce qui est resté dans la langue de la vidéo, et que l'iPhone peut traduire */ langue?: string; nomBrut?: string; etapesBrutes?: boolean
 }
 type Souci = 'verrou' | 'lien' | 'page' | 'pas-assez' | 'photo' | 'document' | 'gros' | 'limite' | 'indisponible' | 'reseau'
 /** Une page donnée à lire : une photo (réduite sur le téléphone) ou un PDF. */
@@ -60,9 +63,9 @@ const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [
 
 let cles = 0
 const brouillonDe = (r: RecetteEcrite, image: string | null, lien: string): Brouillon => ({
-  nom: r.nom, emoji: r.emoji, cat: r.cat, plat: r.plat, parts: r.parts, minutes: r.minutes, difficulte: r.difficulte, site: r.site, image, lien,
+  nom: r.nom, emoji: r.emoji, cat: r.cat, plat: r.plat, parts: r.parts, minutes: r.minutes, difficulte: r.difficulte, site: r.site, image, lien, langue: r.langue, nomBrut: r.nomBrut, etapesBrutes: r.etapesBrutes,
   // (« Œufs », « 2 c. à soupe » : dans la langue de l'appli ; le nom français, celui de toute la maison, revient à l'enregistrement)
-  ingredients: r.ingredients.map((i) => { const qte = ecrireQuantite(i.qty, i.unit), ditNom = exact(i.nom) ?? i.nom, ditQte = exact(qte) ?? qte; return { cle: ++cles, nom: ditNom, qte: ditQte, placard: i.placard, vrai: { nom: i.nom, qte, ditNom, ditQte } } }),
+  ingredients: r.ingredients.map((i) => { const qte = ecrireQuantite(i.qty, i.unit), ditNom = exact(i.nom) ?? i.nom, ditQte = exact(qte) ?? qte; return { cle: ++cles, nom: ditNom, qte: ditQte, placard: i.placard, brut: i.brut, vrai: { nom: i.nom, qte, ditNom, ditQte } } }),
   etapes: r.etapes.map((texte) => { const dit = exact(texte) ?? texte; return { cle: ++cles, texte: dit, vrai: { texte, dit } } }),
 })
 const recetteDe = (b: Brouillon): RecetteEcrite => ({
@@ -182,7 +185,9 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
       const l = await api.lireRecette(u ?? '', t || undefined)
       if (!vivant.current || n !== demande.current) return
       success()
-      setB(brouillonDe(l.recette, l.image, l.lien))
+      const neuf = brouillonDe(l.recette, l.image, l.lien)
+      setB(neuf)
+      setLue(neuf)
       setEtape({ k: 'revue' })
     } catch (e) {
       if (!vivant.current || n !== demande.current) return
@@ -275,6 +280,19 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
   }
 
   const maj = (f: (x: Brouillon) => Brouillon) => setB((x) => (x ? f(x) : x))
+  // une recette étrangère : l'iPhone dit le reste dans la langue de l'appli (son nom, ses étapes, un ingrédient inconnu). Ce qu'on a
+  // corrigé soi-même pendant ce temps n'est pas touché.
+  const [lue, setLue] = useState<Brouillon | null>(null)
+  const reste: { ou: string; texte: string; quoi: 'etape' | 'nom' }[] = lue ? [...(lue.nomBrut ? [{ ou: 'nom', texte: lue.nomBrut, quoi: 'nom' as const }] : []), ...lue.ingredients.flatMap((i) => (i.brut ? [{ ou: `i${i.cle}`, texte: i.brut, quoi: 'nom' as const }] : [])), ...(lue.etapesBrutes ? lue.etapes.filter((e) => !e.vrai || e.vrai.dit === e.vrai.texte).map((e) => ({ ou: `e${e.cle}`, texte: e.texte, quoi: 'etape' as const })) : [])] : []
+  const traduction = useTraduction(lue?.ingredients[0]?.cle ?? 0, lue?.langue, reste, (dits) => {
+    const d = new Map(reste.map((r, k) => [r.ou, dits[k]]))
+    maj((x) => ({
+      ...x,
+      nom: x.nom === lue?.nom ? (d.get('nom') ?? x.nom).slice(0, 60) : x.nom,
+      ingredients: x.ingredients.map((i) => { const t = d.get(`i${i.cle}`), avant = lue?.ingredients.find((y) => y.cle === i.cle); return t && i.nom === avant?.nom ? { ...i, nom: t.slice(0, 60), vrai: undefined } : i }),
+      etapes: x.etapes.map((e) => { const t = d.get(`e${e.cle}`), avant = lue?.etapes.find((y) => y.cle === e.cle); return t && e.texte === avant?.texte ? { ...e, texte: t.slice(0, 400), vrai: undefined } : e }),
+    }))
+  })
   const final = b ? recetteDe(b) : null
   const pret = !!final && !!final.nom && final.ingredients.length > 0 && final.etapes.length > 0
 
@@ -540,6 +558,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
               )}
             </div>
           </div>
+
+          <LigneTraduction etat={traduction.etat} de={lue?.langue} lancer={traduction.lancer} />
 
           {/* une recette sur deux pages : tant qu'on n'a rien corrigé, une photo de plus et tout est relu ensemble */}
           {b === intact.current && pages.length > 0 && pages.length < PAGES_MAX && pages.every((p) => p.apercu) && (

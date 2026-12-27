@@ -32,7 +32,7 @@ export type LectureLien = {
   lien: string
   /** la vignette (une image en data: ou une adresse) */
   image: string | null
-  articles: { nom: string; qte: string }[]
+  articles: { nom: string; qte: string; brut?: string }[]
   cadeaux: { nom: string; prix: string }[]
   via: 'ia' | 'page'
   /** la vidéo ne donnait que le nom du plat : ce sont ses ingrédients habituels, à vérifier */
@@ -40,7 +40,10 @@ export type LectureLien = {
   /** ni des ingrédients ni un produit, mais on sait où ça se range : un resto, une sortie, un événement daté, une recette sans liste */
   vers?: VersLien
   /** « plats » : une liste de repas (« idées de recettes pour la semaine »), chacun son nom ; `jour` : 0 pour lundi, si la vidéo le dit */
-  plats?: { nom: string; jour?: number }[]
+  plats?: { nom: string; jour?: number; brut?: string }[]
+  /** écrite dans une autre langue que celle du téléphone ; `titreBrut`, `brut` : ce que l'appli n'a pas su dire, à traduire */
+  langue?: string
+  titreBrut?: string
 }
 /** Où un lien partagé peut se ranger, en plus des courses. */
 export type VersLien = 'recette' | 'plats' | 'resto' | 'lieu' | 'cadeau' | 'evenement'

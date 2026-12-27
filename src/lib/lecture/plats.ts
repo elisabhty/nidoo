@@ -4,18 +4,20 @@
 import './ancien'
 import { alimentsDans, accentsCuisine } from './aliments'
 import { estPlatAnglais } from './anglais'
-import { langueLue, platPour, type LangueLue } from './etranger'
+import { langueLue, platDit, type LangueLue } from './etranger'
 import { lignesDeLegende, sansEmojis, sansHashtags } from './legende'
 import { majuscule, platNet, sansCrier } from './texte'
 
 /** `jour` : 0 pour lundi, quand la vidéo le dit (« Mardi : tacos »). */
-export type PlatLu = { nom: string; jour?: number }
-const ANNONCE = /(?:id[ée]es?|menus?|repas|plats?|recettes?|d[îi]ners?)\s[^\n.!?]{0,34}(?:semaines?|mois\b|soirs?\b|jours\b|rapides?|faciles?|simples?|rentr[ée]e|hiver|automne|printemps|[ée]t[ée]\b|famille|enfants)|id[ée]es? (?:de |d['’])?(?:recettes?|repas|menus?|d[îi]ners?|plats?)|\b\d+ (?:recettes|repas|d[îi]ners|plats|id[ée]es|menus)\b|what (?:i|we) (?:eat|ate|cook)|meal ?(?:plan|prep|ideas?)|(?:dinner|lunch|meal|recipe) ideas?|\b\d+ (?:easy |healthy |quick |high protein )*(?:dinners|meals|recipes|lunches)\b|(?:weekly|week of|dinners? for the week|this week)|ideas de (?:cenas?|comidas?|recetas?)|men[úu] (?:semanal|de la semana)|card[áa]pio|ideias? de (?:jantar|refei|receita)|idee (?:per|cena|pranzo)|men[ùu] (?:settimanale|della settimana)|wochenplan|essensplan|(?:rezept|essens)ideen/i
+export type PlatLu = { nom: string; jour?: number; /** resté dans la langue de la vidéo : à traduire */ brut?: string }
+const ANNONCE = /(?:id[ée]es?|menus?|repas|plats?|recettes?|d[îi]ners?)\s[^\n.!?]{0,34}(?:semaines?|mois\b|soirs?\b|jours\b|rapides?|faciles?|simples?|rentr[ée]e|hiver|automne|printemps|[ée]t[ée]\b|famille|enfants)|id[ée]es? (?:de |d['’])?(?:recettes?|repas|menus?|d[îi]ners?|plats?)|\b\d+ (?:recettes|repas|d[îi]ners|plats|id[ée]es|menus)\b|what (?:i|we) (?:eat|ate|cook)|meal ?(?:plan|prep|ideas?)|(?:dinner|lunch|meal|recipe) ideas?|\b\d+ (?:easy |healthy |quick |high protein )*(?:dinners|meals|recipes|lunches)\b|\b(?:easy|healthy|quick|simple|high[- ]protein|cozy|weeknight|family|budget|favou?rite)\b[^\n.!?]{0,20}\b(?:dinners|meals|lunches|breakfasts|recipes)\b|what['’]?s for dinner|(?:weekly|week of|dinners? for the week|this week)|ideas de (?:cenas?|comidas?|recetas?)|men[úu] (?:semanal|de la semana)|card[áa]pio|ideias? de (?:jantar|refei|receita)|idee (?:per|cena|pranzo)|men[ùu] (?:settimanale|della settimana)|wochenplan|essensplan|(?:rezept|essens)ideen/i
 const CUISINE = /(?:^|[^\p{L}])(?:laqu[ée]e?s?|r[ôo]tie?s?|grill[ée]e?s?|farcie?s?|pan[ée]e?s?|cr[ée]meu(?:x|ses?)|saut[ée]e?s?|brais[ée]e?s?|mijot[ée]e?s?|croustillante?s?|marin[ée]e?s?|express|maison|one ?pot|one ?pan|au four|airfryer|[àa] la cr[èe]me|[àa] l['’]ail|fa[çc]on|bowl|gratin[ée]?e?s?|po[êe]l[ée]e?|parmentier|lasagnes?|quiche|tarte|gratin|curry|risotto|wraps?|burgers?|tacos|fajitas|chili|couscous|tajine|maf[ée]|soupe|velout[ée]|salade|omelette|pizza|croque|bolognaise|carbonara|gnocchis?|ramen|nouilles|p[âa]tes|raclette|tartiflette|hachis|boulettes|brochettes|nuggets|cordon bleu|blanquette|bourguignon|riz (?:cantonais|saut[ée])|poke|buddha|crumble|flan|cake|sandwich)(?![\p{L}])/iu
 const QUANTITE = /(?:^|\s)\d+(?:[.,/]\d+)?\s?(?:g|gr|kg|ml|cl|l|cas|cac|c[àa]s|c[àa]c|c\.|cs|cc|tbsp|tsp|cups?|oz|lbs?|gousses?|cuill\S*|el|tl|cucharad\S*|colher\S*|cucchia\S*)(?=\s|$)|^(?:\d|[½¼¾])/i
 const JOURS = [/^(?:lundi|monday|mon|lunes|segunda(?:-feira)?|luned[iì]|montag)$/, /^(?:mardi|tuesday|tue|tues|martes|ter[cç]a(?:-feira)?|marted[iì]|dienstag)$/, /^(?:mercredi|wednesday|wed|miercoles|quarta(?:-feira)?|mercoled[iì]|mittwoch)$/, /^(?:jeudi|thursday|thu|thurs|jueves|quinta(?:-feira)?|gioved[iì]|donnerstag)$/, /^(?:vendredi|friday|fri|viernes|sexta(?:-feira)?|venerd[iì]|freitag)$/, /^(?:samedi|saturday|sat|sabado|sabato|samstag)$/, /^(?:dimanche|sunday|sun|domingo|domenica|sonntag)$/]
 const PAS_LISTE = /(?:^|\n)\W*(?:les |the )?(?:ingr[ée]dients?|ingredientes|ingredienti|zutaten|what you(?:'ll)? need|il (?:te |vous )?(?:faut|faudra)|pr[ée]paration|[ée]tapes?|method|instructions?|directions?|preparaci[óo]n|modo de preparo|zubereitung)\b/i
 
+/** « Dinner 1: », « Breakfast: », « Idée 2 : », « Jour 3 - » : le plat vient après. */
+const ETIQUETTE = /^[-\s]*(?:(?:breakfast|brunch|lunch|dinner|supper|snack|dessert|meal|recipe|idea|day|petit[- ]d[ée]j(?:euner|’)?|d[ée]jeuner|d[îi]ner|go[ûu]ter|midi|soir|repas|recette|id[ée]e|plat|jour|desayuno|almuerzo|comida|cena|merienda|receta|d[íi]a|caf[ée] da manh[ãa]|almo[çc]o|jantar|lanche|receita|dia|colazione|pranzo|ricetta|giorno|fr[üu]hst[üu]ck|mittagessen|abendessen|rezept|tag)\s?(?:n?°?\s?\d{1,2})?)\s*[:–—-]\s+(?=\S)/i
 /** Ce nom est-il celui d'un repas, plutôt que d'un seul aliment ? */
 function estUnPlat(t: string, l: LangueLue): boolean {
   const mots = t.split(/\s+/).length
@@ -33,19 +35,19 @@ export function platsDe({ titre, legende, photos = [] }: { titre: string; legend
   const annonce = ANNONCE.test(sansHashtags(tout))
   // « On a pris : • burger • frites • tiramisu » : ce qu'on mange dans un resto ne va pas au menu
   if (!annonce && /restos?\b|restaurant|brunch|adresse|📍|[àa] la carte|€|£|\bspot\b/i.test(tout)) return []
-  const dire = (t: string) => (l === 'fr' ? net(t) : platPour(net(t).replace(/ et /g, ' & '), l))
-  const lignes = lignesDeLegende(legende).texte.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => /\p{L}{2}/u.test(x))
+  const dire = (t: string) => platDit(l === 'fr' ? net(t) : net(t).replace(/ et /g, ' & '), l)
+  const lignes = lignesDeLegende(legende).texte.split('\n').map((x) => x.replace(/\s+/g, ' ').trim().replace(ETIQUETTE, '- ')).filter((x) => /\p{L}{2}/u.test(x))
   // « Lundi : poulet rôti », « Monday - Tacos » : chacun a son jour
-  const dates = lignes.flatMap((x) => { const m = /^[-\s]*(\p{L}+(?:-feira)?)(?:\s(?:soir|midi|night))?\s*[:–—-]\s*(.{3,80})$/u.exec(x), j = m ? JOURS.findIndex((r) => r.test(platNet(m[1]))) : -1; return m && j >= 0 ? [{ nom: dire(m[2]), jour: j }] : [] })
+  const dates = lignes.flatMap((x) => { const m = /^[-\s]*(\p{L}+(?:-feira)?)(?:\s(?:soir|midi|night))?\s*[:–—-]\s*(.{3,80})$/u.exec(x), j = m ? JOURS.findIndex((r) => r.test(platNet(m[1]))) : -1; return m && j >= 0 ? [{ ...dire(m[2]), jour: j }] : [] })
   if (dates.length > 2 && !dates.some((x) => QUANTITE.test(x.nom))) return dates.slice(0, 14)
-  const puces = lignes.filter((x) => /^(?:-|\d{1,2}\s?[.)]\s)/.test(x)), nus = (puces.length > 2 ? puces : annonce ? lignes.filter((x) => !ANNONCE.test(x) && x.split(' ').length < 10) : []).map((x) => x.replace(/^[-\s]+/, '').replace(/^\d{1,2}\s?[.)]\s*/, ''))
+  const puces = lignes.filter((x) => /^(?:-|\d{1,2}\s?[.)]\s)/.test(x)), nus = (puces.length > 2 ? puces : lignes.filter((x) => !ANNONCE.test(x) && x.split(' ').length < 13)).map((x) => x.replace(/^[-\s]+/, '').replace(/^\d{1,2}\s?[.)]\s*/, ''))
   const bons = nus.filter((x) => estUnPlat(x, l)), part = nus.length ? bons.length / nus.length : 0
   const compte = nus.filter((x) => QUANTITE.test(x)).length
-  if (bons.length > 2 && compte <= nus.length * 0.15 && part >= (annonce ? 0.5 : bons.length > 3 ? 0.75 : 2)) return (puces.length > 2 ? nus : bons).map((x) => ({ nom: dire(x) })).filter((x, i, a) => x.nom.length > 2 && a.findIndex((y) => y.nom === x.nom) === i).slice(0, 14)
+  if (bons.length > 2 && compte <= nus.length * 0.15 && part >= (annonce ? 0.5 : bons.length < 4 ? 2 : puces.length > 2 ? 0.75 : 1)) return (puces.length > 2 ? nus : bons).map((x) => dire(x)).filter((x, i, a) => x.nom.length > 2 && a.findIndex((y) => y.nom === x.nom) === i).slice(0, 14)
   // un diaporama : un plat par photo, son nom écrit dessus
   if (annonce && photos.length > 2) {
     const vus = photos.map((p) => net(p.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 3).join(' '))).filter((x) => x.length < 70 && !ANNONCE.test(x) && !QUANTITE.test(x) && estUnPlat(x, l))
-    if (vus.length > 2) return vus.map((x) => ({ nom: dire(x) })).filter((x, i, a) => a.findIndex((y) => y.nom === x.nom) === i).slice(0, 14)
+    if (vus.length > 2) return vus.map((x) => dire(x)).filter((x, i, a) => a.findIndex((y) => y.nom === x.nom) === i).slice(0, 14)
   }
   return []
 }

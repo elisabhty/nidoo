@@ -16,6 +16,8 @@ type Reglage = {
   /** un produit dit dans une autre langue → son nom français (src/langues/lectureLangue.ts) */ mots: Partial<Record<LangueLue, (nom: string) => string | null>>
 }
 let R: Reglage = { langue: 'fr', dit: (x) => x, mots: {} }
+/** La langue de l'appli, sur ce téléphone. */
+export const langueIci = (): LangueLue => R.langue
 export const reglerLecture = (r: Partial<Reglage>) => { R = { ...R, ...r, mots: { ...R.mots, ...r.mots } } }
 
 // ───── Quelle langue ? ─────
@@ -36,6 +38,14 @@ export function langueLue(texte: string): LangueLue {
   const n = Object.fromEntries(marques.map(([l, s]) => [l, [...mots].filter((m) => s.has(m)).length])) as Record<LangueLue, number>
   const [l] = (Object.entries(n) as [LangueLue, number][]).filter(([x]) => x !== 'fr').sort((a, b) => b[1] - a[1])[0]
   return n[l] > 2 && n[l] > n.fr * 1.25 ? l : 'fr'
+}
+/** Écrit dans une autre langue que celle de ce téléphone, sûrement ; `undefined` : non, ou on ne sait pas (trois mots ne disent rien). */
+export function langueEtrangere(texte: string): LangueLue | undefined {
+  const l = langueLue(texte)
+  if (l === R.langue) return undefined
+  if (l !== 'fr') return l
+  const mots = new Set(plat(texte.replace(/[#@]\S+|https?:\S+/g, ' ')).split(/[^a-z]+/))
+  return [...marques!.find(([x]) => x === 'fr')![1]].filter((m) => mots.has(m)).length > 2 ? 'fr' : undefined
 }
 
 // ───── Les lignes ─────
@@ -128,25 +138,27 @@ const sait = (fr: string): boolean => { const x = majuscule(fr); return [x, `${x
 /** Ce qui ne change pas ce qu'on achète : « rôtie », « râpé », « 5 % ». */
 const FAIT = /^(?:rôti|râpé|grillé|sauté|cuit|poêlé|frais|fraîche|frit|écrasé|fondu|séché|surgelé|haché|cru|tiède|mûr|\d+|%)/
 /** Le nom à garder : le français (chaque téléphone le relit dans sa langue), sauf si l'appli ne sait pas le dire ici. */
-function nomPour(fr: string, ecrit: string, l: LangueLue): string {
-  if (R.langue === 'fr' || sait(fr)) return majuscule(fr)
+function nomPour(fr: string, ecrit: string, l: LangueLue): { nom: string; brut?: string } {
+  if (R.langue === 'fr' || sait(fr)) return { nom: majuscule(fr) }
   if (l !== R.langue) for (let m = fr.split(' ').slice(0, -1); m.length; m = m.slice(0, -1)) if (!/^(?:de|d’|au|aux|à)$/.test(m[m.length - 1]) && sait(m.join(' '))) {
     // « miel pimenté » : l'appli ne sait dire que « miel » ici ; les mots de la vidéo restent à côté (« Miel (hot honey) »)
     const perdu = fr.split(' ').slice(m.length).some((x) => !FAIT.test(x))
-    return perdu ? `${R.dit(majuscule(m.join(' '))) ?? majuscule(m.join(' '))} (${ecrit.toLowerCase()})` : majuscule(m.join(' '))
+    return { nom: perdu ? `${R.dit(majuscule(m.join(' '))) ?? majuscule(m.join(' '))} (${ecrit.toLowerCase()})` : majuscule(m.join(' ')), ...(perdu ? { brut: ecrit } : {}) }
   }
-  return majuscule(ecrit)
+  return garde(ecrit, l)
 }
+/** Les mots de la vidéo ; à traduire, s'ils ne sont pas dans la langue du téléphone. */
+const garde = (ecrit: string, l: LangueLue): { nom: string; brut?: string } => ({ nom: majuscule(ecrit), ...(l !== R.langue ? { brut: ecrit } : {}) })
 const ecritNet = (t: string) => t.replace(/\s*,.*$/, '').replace(/[\s.;:]+$/, '').trim().slice(0, 60)
 /** Une ligne d'ingrédient d'une autre langue → un ou deux ingrédients de l'appli. */
 export function ingredientsEtrangers(ligne: string, l: LangueLue): IngredientEcrit[] {
   if (l === 'en') {
     const m = mesureAnglaise(ligne), lus = lignesAnglaises(ligne)
-    if (lus) return lus.map((x) => { const i = ingredientDe(x.fr); return { ...i, nom: nomPour(i.nom, ecritNet(x.en), l) } })
+    if (lus) return lus.map((x) => { const i = ingredientDe(x.fr); return { ...i, ...nomPour(i.nom, ecritNet(x.en), l) } })
     const nom = ecritNet(sansEmojis(m.reste))
     if (!/\p{L}{2}/u.test(nom) || nom.split(' ').length > 7) return []
     const q = mesureDite(m)
-    return [{ ...ingredientDe(q ? (/\d$/.test(q) ? `${q} x` : `${q} de x`) : 'x'), nom: majuscule(nom), placard: false }]
+    return [{ ...ingredientDe(q ? (/\d$/.test(q) ? `${q} x` : `${q} de x`) : 'x'), ...garde(nom, l), placard: false }]
   }
   const m = mesureEtrangere(ligne, l), bouts = m.reste.split(/\s+(?:y|e|ed|und)\s+|\s*\/\s*/)
   const lus = bouts.map((b) => produitEtranger(b, l)), tous = lus.every(Boolean) ? bouts : [m.reste]
@@ -155,7 +167,7 @@ export function ingredientsEtrangers(ligne: string, l: LangueLue): IngredientEcr
     if (!/\p{L}{2}/u.test(nom) || nom.split(' ').length > 8) return []
     const q = k ? '' : mesureDite(m, fr ?? '')
     const i = ingredientDe(q ? (/\d$/.test(q) ? `${q} ${fr ?? 'x'}` : `${q} de ${fr ?? 'x'}`) : fr ?? 'x')
-    return [{ ...i, nom: fr ? nomPour(fr, nom, l) : majuscule(nom), placard: fr ? i.placard : false }]
+    return [{ ...i, ...(fr ? nomPour(fr, nom, l) : garde(nom, l)), placard: fr ? i.placard : false }]
   })
 }
 /** Le titre d'une liste de repas, dans la langue de la personne ; '' : on ne sait pas le dire. */
@@ -166,3 +178,5 @@ export function platPour(titre: string, l: LangueLue): string {
   if (l !== 'en' || R.langue !== 'fr') return majuscule(net)
   return platAnglais(net) ?? majuscule(net)
 }
+/** Le même, et ce qu'il en reste à traduire (`brut`) : rien, s'il est déjà dans la langue du téléphone. */
+export const platDit = (titre: string, l: LangueLue): { nom: string; brut?: string } => { const nom = platPour(titre, l); return l !== R.langue && nom === majuscule(titre.replace(/\s+/g, ' ').trim()) ? { nom, brut: nom } : { nom } }

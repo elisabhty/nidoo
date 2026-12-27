@@ -61,6 +61,10 @@ export type Pont = {
   /** Le diaporama en plein écran : l'appli se couche (et la recopie sur la télé avec elle), puis se remet debout ; `allume` :
    *  l'écran ne s'éteint pas tant que le film joue. */
   ecran(o: { couche: boolean; allume: boolean }): Promise<{ couche: boolean }>
+  /** La traduction d'Apple, dans l'iPhone (iOS 18 ; src/lib/traduction.ts) : les deux langues y sont-elles, puis les textes, dans
+   *  l'ordre. S'il en manque une, l'iPhone propose lui-même de la télécharger. */
+  traductionEtat(o: { de: string; vers: string }): Promise<{ etat: 'prete' | 'a-telecharger' | 'non' }>
+  traduire(o: { textes: string[]; de: string; vers: string }): Promise<{ textes: string[] }>
   /** La coque déclare la reconnaissance vocale : le micro de l'appli peut écouter lui-même (src/lib/dictee.ts). */
   /** `partager` : NIDOO est dans le menu Partager de l'iPhone (l'extension NidooPartager, 26 déc.) ; absent : coque d'avant. */
   ecouteDirecte(): Promise<{ ok: boolean; partager?: boolean }>

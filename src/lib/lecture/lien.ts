@@ -13,7 +13,7 @@ import { compteCite, compteNomme, endroitsDans, nomDit, nomCroise, nomDuCompte, 
 import { endroitsDesPhotos, type EndroitPhoto } from './diaporama'
 import { lireEvenement } from './evenement'
 import { lignesDeLegende, lireLegende, mesuresEcrites, sansEmojis, sansHashtags, type Legende } from './legende'
-import { ingredientsEtrangers, langueLue, legendeEtrangere, platPour, titrePour, type LangueLue } from './etranger'
+import { ingredientsEtrangers, langueEtrangere, langueLue, legendeEtrangere, platDit, platPour, titrePour, type LangueLue } from './etranger'
 import { lireParoles } from './paroles'
 import { platsDe, type PlatLu } from './plats'
 import { auTutoiement, duree, finirRecette, ingredientDe, pave } from './recette'
@@ -79,14 +79,14 @@ const respirer = (t: string) => t.replace(/([^\s,.;:!?()]+)\s(\p{Ll}{3,}(?:er|ir
   return !verbeDe(v) || /(?:^|[\s'])(?:pour|sans|avant|afin|fais|faire|faites|faite|laisse|laisser|laissez|viens|venir|venez|commence\S*|continue\S*|peux|pouvez|peut|faut|faudra|suffit|allez|vas|va|dois|devez|evite\S*|hesite\S*|penser?|pensez|oublie\S*|temps|plat|preferable|qu'a)\s(?:\S+\s){0,4}$/.test(avant) || /^(?:et|ou|puis|a|à|de|d|le|la|les|l|un|une|des|du|au|aux|en|y|ne|se|me|te|lui|bien|ensuite|enfin|alors|encore|tout|aussi|vous|nous|tu|je|on|delicatement|legerement|simplement|rapidement|doucement|egalement|maintenant|soigneusement|vivement|avec|par|dans|sur|plus|jamais|pas|directement|d'abord|cotes?)$/.test(plat(a).replace(/'$/, '')) ? m : `${a}, ${v}`
 })
 /** « Puis ajoutez », « Et mélanger », « Vous n'avez plus qu'à dresser », « Bien malaxer » : l'étape commence par son geste. */
-const parLeGeste = (t: string) => t.replace(/^[\s,.-]+/, '').replace(/^n'h[ée]site[sz]? (?:surtout )?pas [àa] /i, '').replace(/^(?:(?:et|puis|ensuite|enfin|alors)[\s,]+)+(?=\p{L}+(?:er|ir|ez|re)(?!\p{L}))/iu, '').replace(/^(?:il (?:vous |te )?(?:suffit|faut) (?:juste )?(?:de |d')?|(?:vous n'avez |tu n'as |y'?a |il (?:ne )?(?:vous |te )?reste |il n'y a )?plus qu'[àa] |n'oubliez pas de |commence[rz]? par |vous (?:pouvez|allez) |tu (?:peux|vas ))/i, '').replace(/^bien (\p{L}+(?:er|ir|ez))(?!\p{L})/iu, '$1 bien')
+const parLeGeste = (t: string) => t.replace(/^[\s,.-]+/, '').replace(/^n'h[ée]site[sz]? (?:surtout )?pas [àa] /i, '').replace(/^(?:(?:et|puis|ensuite|enfin|alors)[\s,]+)+(?=\p{L}+(?:er|ir|ez|re)(?!\p{L}))/iu, '').replace(/^(?:il (?:vous |te )?(?:suffit|faut) (?:juste )?(?:de |d')?|(?:vous n'avez |tu n'as |y'?a |il (?:ne )?(?:vous |te )?reste |il n'y a )?plus qu'[àa] |n'oubliez pas de |commence[rz]? par |vous (?:pouvez|allez) (?!(?:aussi|[ée]galement|toujours|bien|encore|tout)\s)|tu (?:peux |vas )(?!(?:aussi|[ée]galement|toujours|bien|encore|tout)\s))/i, '').replace(/^bien (\p{L}+(?:er|ir|ez))(?!\p{L})/iu, '$1 bien')
 const mesures = (t: string) => t.replace(/°(?=\p{Ll})/gu, '° ').replace(/(\d)\s?\/\s?(\d+)\s?(?=min|mn|h\b)/g, '$1 à $2 ').replace(/\s=\s(?=\d+\s?(?:h|min))/g, ' pendant ').replace(/(\d)\s?(?:minutes?|mn|min)\b/gi, '$1 min').replace(/(\d)\s?(?:degr[ée]s?|°\s?C?)(?!\p{L})/giu, '$1 °C').replace(/(?<=\s)à (1[0-9]0|2[0-5]0)(?=[\s.,)]|$)(?!\s?(?:°|g\b|ml|cl|min))/gi, 'à $1 °C').replace(/(\d)\s?(g|kg|ml|cl)\b/g, '$1 $2').replace(/(\d)\s?(?:cs|cas|càs|c\.?\s?à\.?\s?s\.?)(?=\s|$)/gi, '$1 c. à soupe').replace(/(\d)\s?(?:cc|cac|càc|c\.?\s?à\.?\s?c\.?)(?=\s|$)/gi, '$1 c. à café')
 /** « SHORTBREAD », au milieu d'un texte : un mot crié se dit normalement. */
 const baisser = (t: string) => ((t.match(/\p{Lu}/gu)?.length ?? 0) > (t.match(/\p{L}/gu)?.length ?? 1) * 0.6 && t.length > 4 ? majuscule(t.toLowerCase()) : t).replace(/(?<!\p{L})\p{Lu}{4,}(?!\p{L})/gu, (m, i: number) => (i ? m.toLowerCase() : majuscule(m.toLowerCase())))
 const ANGLAIS = /\b(?:the|with|and|until|into|add|cup|cups|bowl|then|heat|bake)\b/gi
 export const enAnglais = (t: string) => (t.match(ANGLAIS)?.length ?? 0) > t.split(/\s+/).length * 0.09
 const commenceBien = (t: string) => { const m = parLeGeste(t).match(/^[\p{L}-]+/u); return !!m && !!verbeDe(m[0]) }
-const enEtape = (t: string): string => {
+export const enEtape = (t: string): string => {
   if (enAnglais(t)) return t.trim()
   const net = baisser(mesures(accentuer(sansEmojis(t).replace(/[«»]\s?/g, '')))).replace(/\s+/g, ' ').replace(/\s*[!]?\s*(?:bon app[ée]tit|bonne d[ée]gustation|r[ée]galez[- ]vous).*$/i, '').trim()
   // « j'ai formé 20 boules, puis je les ai aplaties » : raconté, pas demandé
@@ -135,13 +135,13 @@ function nomDuPlat(l: Legende | null, t: TexteLien, ing: readonly IngredientEcri
 }
 /** Le nom d'une recette écrite dans une autre langue, dans celle du téléphone quand on sait le dire en entier. */
 const ACCROCHE = /^(?:recipe|save|follow|pov|day \d|part \d|episode|this|these|that|if you|when|i |i'|we |my |you|how|comment|sometimes|let|not |it|here|ingredients?|full|receta|guarda|esta|este|ricetta|salva|questa|rezept|speicher|receita)\b/i
-function nomEtranger(l: Legende | null, t: TexteLien, ing: readonly IngredientEcrit[], langueDite: LangueLue): string {
+function nomEtranger(l: Legende | null, t: TexteLien, ing: readonly IngredientEcrit[], langueDite: LangueLue): { nom: string; brut?: string } {
   const net = (x: string) => sansEmojis(sansHashtags(x)).replace(/\s*[|•·–—].*$/, '').replace(/^(?:the (?:best|ultimate|perfect) |(?:easy|quick) recipe\s*:?\s*)/i, '').replace(/\s*(?:[!?.:…]+|\(.*)$/, '').trim()
   const c = [t.titre.replace(/\s+-\s+YouTube$/i, ''), ...(l?.tete ?? []).flatMap((x) => x.split(/(?<=[!?.:])\s+/))].map(net).filter((x) => x.length > 3 && x.length < 90 && x.split(' ').length < 13)
   const dit = c.map((x) => ({ x, fr: platPour(x, langueDite) })), sur = dit.find(({ x, fr }) => fr !== majuscule(x)) ?? dit.find(({ x }) => !ACCROCHE.test(x) && x.split(' ').length < 9)
-  if (sur) return couper(sansCrier(sur.fr))
+  if (sur) return { nom: couper(sansCrier(sur.fr)), ...(sur.fr === majuscule(sur.x) ? { brut: sur.x } : {}) }
   const dedans = ing.filter((i) => !i.placard).slice(0, 3).map((i, k) => (k ? i.nom.charAt(0).toLowerCase() + i.nom.slice(1) : i.nom))
-  return dedans.length > 1 ? couper(dedans.join(', ').replace(/, ([^,]*)$/, ' et $1')) : t.auteur ? couper(`Recette de ${baisser(sansEmojis(t.auteur))}`) : 'Ma recette'
+  return { nom: dedans.length > 1 ? couper(dedans.join(', ').replace(/, ([^,]*)$/, ' et $1')) : t.auteur ? couper(`Recette de ${baisser(sansEmojis(t.auteur))}`) : 'Ma recette' }
 }
 const couper = (x: string) => (x.length <= 50 ? x : x.slice(0, 51).replace(/\s+\S*$/, '').replace(/\s+(?:de|du|des|et|à|au|aux|avec|la|le|les|&)$/i, ''))
 
@@ -251,21 +251,27 @@ function recetteDite(t: TexteLien): RecetteEcrite | null {
   }
   // tout est dans les gestes : « Faire revenir 4 carottes, 1 oignon… »
   if (!ailleurs && ingredients.length < 2 && etapes.length > 1) ingredients = lireParoles(etapes.join(' ')).ingredients
-  if (t.paroles && (ingredients.length < 2 || !etapes.length)) {
-    const dit = lireParoles(t.paroles)
+  // (ce qui est dit en anglais ne se lit pas comme du français)
+  const paroles = t.paroles && langueLue(t.paroles) === 'fr' ? t.paroles : ''
+  if (paroles && (ingredients.length < 2 || !etapes.length)) {
+    const dit = lireParoles(paroles)
     if (ingredients.length < 2) ingredients = dit.ingredients
     if (!etapes.length) etapes = dit.etapes
   }
   if (ingredients.length < 2) return null
   // « Thon », dans la légende ; « une boîte de thon », dans la vidéo
-  if (t.paroles && ingredients.every((i) => !i.qty)) { const dit = lireParoles(t.paroles).ingredients; ingredients = ingredients.map((i) => { const d = dit.find((x) => x.qty && memeArticle(x.nom, i.nom)); return d ? { ...i, qty: d.qty, unit: d.unit } : i }) }
+  if (paroles && !ailleurs && ingredients.every((i) => !i.qty)) { const dit = lireParoles(paroles).ingredients; ingredients = ingredients.map((i) => { const d = dit.find((x) => x.qty && memeArticle(x.nom, i.nom)); return d ? { ...i, qty: d.qty, unit: d.unit } : i }) }
   if (!etapes.length && l && !ailleurs) etapes = cuisson(l)
   if (!etapes.length || (etapes.length === 1 && /^Fais cuire \d/.test(etapes[0]))) { if (/tiktok|insta|youtu/.test(t.site)) etapes.unshift(VOIR_LA_VIDEO); else return null }
   const infos = `${t.recette?.parts ?? ''}\n${l?.infos.join('\n') ?? ''}\n${l?.tete.join('\n') ?? ''}`
   const minutes = t.recette?.minutes || 15 + etapes.reduce((s, x) => s + duree(x), 0)
   const uniques = ingredients.filter((x, i) => ingredients.findIndex((y) => plat(y.nom) === plat(x.nom) && y.qty === x.qty) === i)
-  const nom = ailleurs ? (t.recette?.nom ? couper(sansCrier(platPour(t.recette.nom.replace(/\s+recipe$/i, ''), ici))) : nomEtranger(l, t, uniques, ici)) : page && t.titre && nomDePage(t.titre) ? nomDePage(t.titre) : t.recette?.nom ? couper(majuscule(sansCrier(t.recette.nom)).replace(/\s+:\s+(?:la (?:meilleure|vraie|recette)|recette|facile|rapide|une? )\S*.*$/i, '')) : nomDuPlat(l, t, uniques)
-  return { ...finirRecette(nom, uniques.slice(0, 40), etapes, partsDe(t.recette?.parts && /^\s*\d+\s*$/.test(t.recette.parts) ? `${t.recette.parts} parts` : infos), minutes), site: t.site }
+  const titre = !ailleurs ? null : t.recette?.nom ? platDit(sansCrier(t.recette.nom.replace(/\s+recipe$/i, '')), ici) : nomEtranger(l, t, uniques, ici)
+  const nom = titre ? couper(titre.nom) : page && t.titre && nomDePage(t.titre) ? nomDePage(t.titre) : t.recette?.nom ? couper(majuscule(sansCrier(t.recette.nom)).replace(/\s+:\s+(?:la (?:meilleure|vraie|recette)|recette|facile|rapide|une? )\S*.*$/i, '')) : nomDuPlat(l, t, uniques)
+  // ce qui n'est pas dans la langue du téléphone : l'iPhone peut le traduire (src/lib/traduction.ts)
+  const autre = langueEtrangere(t.recette ? `${t.recette.nom} ${t.recette.ingredients.join(' ')} ${t.recette.etapes.join(' ')}` : `${t.titre} ${texte} ${t.paroles}`), nomBrut = titre ? titre.brut : nom
+  return { ...finirRecette(nom, uniques.slice(0, 40), etapes, partsDe(t.recette?.parts && /^\s*\d+\s*$/.test(t.recette.parts) ? `${t.recette.parts} parts` : infos), minutes), site: t.site,
+    ...(autre ? { langue: autre, ...(nomBrut ? { nomBrut } : {}), etapesBrutes: etapes.some((x) => x !== VOIR_LA_VIDEO) } : {}) }
 }
 
 // ───── Une envie : un resto, un lieu, un cadeau ─────
@@ -369,8 +375,11 @@ function titreVu(t: TexteLien): string {
   const x = sansEmojis(sansHashtags(t.titre || t.legende)).replace(/^[\s.,;:!#-]+/, ''), nom = nomDuTitre(x)
   return nom && /tiktok|insta|youtu/.test(t.site) ? majuscule(couper(x.split('\n')[0])) : nom
 }
+/** Une liste de repas dans une autre langue : la sienne, et son titre s'il reste à traduire. */
+const enAutreLangue = (t: TexteLien) => { const l = langueEtrangere(`${t.titre} ${t.legende}`), brut = l && enTete(t); return l ? { langue: l, ...(brut && titreDeListe(t) !== brut ? {} : brut ? { titreBrut: brut } : {}) } : {} }
 /** « IDÉES DE RECETTES POUR LA SEMAINE » : ce que la vidéo dit d'elle-même, avant ses plats. */
-const titreDeListe = (t: TexteLien) => { const l = lignesDeLegende(t.titre || t.legende).texte.split('\n').map((x) => x.trim()).find((x) => /\p{L}{3}/u.test(x) && !/^-/.test(x)) ?? ''; return titrePour(couper(majuscule(sansCrier(accentsDesLieux(sansEmojis(sansHashtags(l))))).replace(/[\s:.!…]+$/, '').replace(/\bla semaines\b/i, 'la semaine')), langueLue(`${t.titre} ${t.legende}`)) || sansEmojis(t.auteur) }
+const enTete = (t: TexteLien) => { const l = lignesDeLegende(t.titre || t.legende).texte.split('\n').map((x) => x.trim()).find((x) => /\p{L}{3}/u.test(x) && !/^-/.test(x)) ?? ''; return couper(majuscule(sansCrier(accentsDesLieux(sansEmojis(sansHashtags(l))))).replace(/[\s:.!…]+$/, '').replace(/\bla semaines\b/i, 'la semaine')) }
+const titreDeListe = (t: TexteLien) => titrePour(enTete(t), langueLue(`${t.titre} ${t.legende}`)) || enTete(t) || sansEmojis(t.auteur)
 /** Ni ingrédients ni produit (Elisa, 27 déc. : une vidéo de resto partagée finissait en « Aucun ingrédient ni produit ») :
  *  un concert avec sa date va dans l'agenda, un resto ou une sortie dans les envies. */
 function versDuLien(t: TexteLien, e: EnvieLue, maintenant: Date): VersLien | undefined {
@@ -387,9 +396,9 @@ export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new 
   const base = { site: t.site, lien: t.lien, image: t.image, via: 'page' as const, articles: [], cadeaux: [] }
   const r = t.produit && !t.recette && prefere === 'wishlist' ? null : recetteDuLien(t)
   const plats = prefere === 'courses' ? platsDuLien(t) : []
-  if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats }
+  if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats, ...enAutreLangue(t) }
   const recette = r && parleDeCuisine(t)
-  if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '' })) }
+  if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '', ...(i.brut ? { brut: i.brut } : {}) })), ...(r.langue ? { langue: r.langue, ...(r.nomBrut ? { titreBrut: r.nomBrut } : {}) } : {}) }
   if (t.produit && aVendre(t)) return { ...base, pour: 'wishlist', titre: t.produit.nom, cadeaux: [{ nom: t.produit.nom, prix: t.produit.prix }] }
   const e = envieDuLien(t)
   // un spa, un resto, dans une liste de cadeaux : son nom
