@@ -33,3 +33,8 @@ s=s[:i]+'''    static func envoyer(_ fonction: String, _ corps: [String: Any], r
 
 '''+s[j:]
 open(p,'w').write(s)
+# la famille d'exemple n'est celle de personne : « Moi » et « Papa » s'y disent dans la langue du téléphone
+p=S+'/Modeles.swift'; s=open(p).read()
+a='    private static func noms(_ e: Etat) { '
+assert a in s
+open(p,'w').write(s.replace(a,a+'if e.membres.first?.a.hasPrefix("exemple:") == true { return }; '))

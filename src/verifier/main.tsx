@@ -5,6 +5,7 @@
 // où trouver la référence (Elisa, 25 déc. : « pareil pour cette page »).
 import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { garderNoms, heureDite } from '../langues/nomsDeux'
 import { preparerLangue } from '../langues/parole'
 import { ArrowLeftRight, CalendarDays, Check, CheckCheck, CircleX, Clock, CloudOff, FileText, Hourglass, Link2, LockKeyhole, Moon, Search, ShieldCheck, Sun, Undo2, WifiOff, X } from 'lucide-react'
 import '../index.css'
@@ -34,7 +35,7 @@ const Fait = ({ i, children }: { i: ReactNode; children: ReactNode }) => <p clas
 const Details = ({ r, noms, prenom, vacances }: { r: Rythme; noms: Noms; prenom: string; vacances?: string }) => { const d = detailPlanning(r, noms, prenom), min = (t: string) => t[0].toLowerCase() + t.slice(1); return <><Fait i={<ArrowLeftRight size={16} strokeWidth={2.4} />}>Relais : {entiere(min(d[3].v))}</Fait><Fait i={<Sun size={16} strokeWidth={2.4} />}>Vacances scolaires : {vacances ?? entiere(min(d[4].v))}</Fait></> }
 const Nuit = ({ j, c, noms }: { j: string; c: Cote; noms: Noms }) => <p className="mt-1.5 flex items-start gap-2 text-[15.5px] font-bold leading-snug"><Moon size={16} strokeWidth={2.5} className="mt-1 flex-none" style={{ color: TEINTES[c].encre }} aria-hidden="true" /><span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1"><span>Nuit {entiere(nuitEntiere(j))}</span><Pilule c={c}>chez {noms[c]}</Pilule></span></p>
 function Geste({ e, avant, jour, noms, prenom }: { e: Ligne; avant?: Ligne; jour: string; noms: Noms; prenom: string }) {
-  const [j, h] = dateEntiere(e.quand).split(' à '), neuf = ceQuiChange(avant, e, noms), s = e.effet ? STATUTS[e.ton === 'oui' ? 'oui' : 'annule'] : null
+  const [j, h0] = dateEntiere(e.quand).split(' à '), h = heureDite(h0), neuf = ceQuiChange(avant, e, noms), s = e.effet ? STATUTS[e.ton === 'oui' ? 'oui' : 'annule'] : null
   return (
     <li className="flex gap-3 pt-3.5">
       <span className="grid h-10 w-10 flex-none place-items-center rounded-full text-[14.5px] font-bold" style={verre(TEINTES[e.cote])} aria-hidden="true">{initiales(noms)[e.cote]}</span>
@@ -131,6 +132,7 @@ function Page() {
     return () => window.removeEventListener('hashchange', f)
   }, [chercher])
   const autre = () => { history.replaceState(null, '', location.pathname + location.search); setPiece(null); setRef(''); setEtat('vide'); window.scrollTo(0, 0); window.setTimeout(() => champ.current?.focus({ preventScroll: true }), 30) }
+  if (piece) garderNoms([piece.a, piece.b, piece.prenom])
   const noms = piece && { a: piece.a, b: piece.b }, l = piece && noms ? dossiers(piece, noms, piece.prenom) : [], rythme = piece?.rythme ? cetteAnnee(piece.rythme, jourDe(new Date(piece.quand))) : null, nuits = piece && noms ? nuitsAcceptees(piece, noms) : []
   const compte = (e: keyof typeof STATUTS) => piece?.demandes.filter((d) => d.etat === e).length ?? 0
   const oui = etat === 'oui' && piece && noms, exemple = piece?.ref === REF_EXEMPLE

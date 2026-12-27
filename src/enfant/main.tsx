@@ -2,7 +2,8 @@
 // et il a l'essentiel : où dort l'enfant, quand ça change, proposer, répondre, son agenda (Elisa, 24 déc.).
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { preparerLangue } from '../langues/parole'
+import { langue, preparerLangue } from '../langues/parole'
+import { garderDeux, garderNoms } from '../langues/nomsDeux'
 import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, FileText, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
 import '../index.css'
 import './enfant.css'
@@ -85,6 +86,7 @@ function Lien({ jeton }: { jeton: string }) {
   if (vue.etat === 'ferme') return <Message titre="Ce planning n’est plus accessible avec ce lien" bas={<Retrouver sorte="planning" discret onCle={retrouve} />}>Si besoin, demande une nouvelle invitation.</Message>
   // le planning partagé est supprimé : cet appareil garde l'historique
   if (vue.etat === 'fini') return <Cadre><main className="pe-jour"><header><h1>{vue.copies.length > 1 ? 'Ces plannings ont été supprimés' : `Le planning ${elideDe(vue.copies[0]?.prenom || 'ton enfant')} a été supprimé`}</h1></header><p className="ciel-suite mx-5 mb-5 text-[16px] leading-snug text-brume">Tu gardes ta copie de l’historique. Pour la garder longtemps, télécharge-la : elle ne s’ouvre que depuis cet appareil.</p><Copies vert copies={vue.copies} editer={documentDe(jeton)} /></main></Cadre>
+  if (vue.etat === 'oui') garderDeux(vue.enfants); else garderNoms([...vue.enfants.map((e) => e.prenom), vue.autre, vue.moi])
   const a = vue.autre, fiches = vue.etat === 'oui' ? vue.enfants.map((e) => e.fiche) : vue.enfants, p = nomsDe(fiches), premier = fiches[0], pron = fiches.length > 1 ? Sujet(fiches).toLowerCase() : premier && sujet(premier)
   if (!premier) return <Message titre="Ce planning n’est plus accessible avec ce lien">Si besoin, demande une nouvelle invitation.</Message>
   if (vue.etat === 'non') return <Message titre="Accès non accordé">Ce lien ne permet pas de consulter le planning. Tu peux fermer cette page.</Message>
@@ -143,8 +145,8 @@ function PageGarder({ g }: { g: Garder }) {
     </Cadre>
   )
 }
-/** « Ce soir, Noé dort chez Maman » */
-const ceSoir = (t: string) => (t.endsWith(' ce soir') ? `Ce soir, ${t.slice(0, -8)}` : t)
+/** « Ce soir, Noé dort chez Maman » (ailleurs, la phrase d'origine : « Noé is sleeping at Mom’s tonight ») */
+const ceSoir = (t: string) => (langue() === 'fr' && t.endsWith(' ce soir') ? `Ce soir, ${t.slice(0, -8)}` : t)
 // ───── Tous les jours ─────
 type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda' | 'histoire' | 'aide'
 /** Un document écrit par la base, pour un planning en cours ou pour ma copie d'un planning supprimé. */

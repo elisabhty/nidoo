@@ -11,6 +11,31 @@ final class Gestes: XCTestCase {
     }()
     var n = 0
     override func setUp() { continueAfterFailure = true }
+    /// La langue de l'iPhone filmé (« fr », « en »…), donnée par film.yml.
+    static let langue = ProcessInfo.processInfo.environment["LANGUE"] ?? "fr"
+    /// Les mots d'iOS (et de Nidoo) à toucher : français, anglais, espagnol, portugais, italien, allemand. Ceux d'une autre langue ne se trouvent pas : on les cherche tous.
+    static let mots: [String: [String]] = [
+        "modifier": ["Modifier", "Edit", "Editar", "Modifica", "Bearbeiten"],
+        "ajouter": ["Ajouter un widget", "Add Widget", "Añadir widget", "Adicionar Widget", "Aggiungi widget", "Widget hinzufügen"],
+        "poser": ["Ajouter le widget", "Add Widget", "Añadir widget", "Adicionar Widget", "Aggiungi widget", "Widget hinzufügen"],
+        "continuer": ["Continuer", "Continue", "Continuar", "Continua", "Fortfahren", "Weiter"],
+        "ok": ["OK", "Terminé", "Done", "Listo", "Concluir", "Concluído", "Fine", "Fertig"],
+        "effacer": ["Effacer", "Tout effacer", "Clear", "Borrar", "Limpar", "Cancella", "Löschen", "Entfernen"],
+        "personnaliser": ["Personnaliser", "Customize", "Customise", "Personalizar", "Personalizza", "Anpassen"],
+        "zone": ["Ajouter le widget", "Ajouter des widgets", "Add Widgets", "Add Widget", "Añadir widgets", "Añadir widget", "Adicionar Widgets", "Adicionar Widget", "Aggiungi widget", "Widgets hinzufügen", "Widget hinzufügen"],
+        "famille": ["Nidoo, Ma famille", "Nidoo, My family", "Nidoo, Mi familia", "Nidoo, Minha família", "Nidoo, La mia famiglia", "Nidoo, Meine Familie"],
+        "fermer": ["Fermer", "Close", "Cerrar", "Fechar", "Chiudi", "Schließen"],
+        "raccourci": ["Nouveau raccourci", "Créer un raccourci", "New Shortcut", "Create Shortcut", "Nuevo atajo", "Crear atajo", "Novo Atalho", "Criar Atalho", "Nuovo comando", "Crea comando rapido", "Neuer Kurzbefehl", "Kurzbefehl erstellen"],
+        "noter": ["Noter dans Nidoo", "Add in Nidoo", "Apuntar en Nidoo", "Anotar no Nidoo", "Segna in Nidoo", "In Nidoo notieren"],
+        "renommer": ["Renommer", "Rename", "Renombrar", "Cambiar nombre", "Renomear", "Rinomina", "Umbenennen"],
+        "retour": ["BackButton", "Précédent", "Back", "Atrás", "Voltar", "Indietro", "Zurück"],
+    ]
+    func m(_ k: String) -> [String] { Self.mots[k]! }
+    static let familles = ["Ma famille", "My family", "Mi familia", "Minha família", "La mia famiglia", "Meine Familie"]
+    static let mamies = "label CONTAINS[c] 'Mamie' OR label CONTAINS[c] 'Grandma' OR label CONTAINS[c] 'Abuela' OR label CONTAINS[c] 'Vovó' OR label CONTAINS[c] 'Nonna' OR label CONTAINS[c] 'Oma'"
+    static let nomDuRaccourci = ["fr": "Note maison", "en": "Home note", "es": "Nota de casa", "pt": "Nota da casa", "it": "Nota casa", "de": "Hausnotiz"][langue] ?? "Note maison"
+    /// La feuille est-elle encore levée ? (sa poignée, sous son nom dans chaque langue)
+    func levee(_ a: XCUIApplication) -> Bool { a.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Poignée' OR label CONTAINS[c] 'grabber' OR label CONTAINS[c] 'tirador' OR label CONTAINS[c] 'alça' OR label CONTAINS[c] 'maniglia' OR label CONTAINS[c] 'greifer' OR label CONTAINS[c] 'griff' OR label CONTAINS[c] 'folha' OR label CONTAINS[c] 'hoja' OR label CONTAINS[c] 'foglio'")).firstMatch.exists }
 
     func note(_ t: String) {
         let l = "\(Date().timeIntervalSince1970) \(t)\n"
@@ -51,7 +76,7 @@ final class Gestes: XCTestCase {
         point(0.5, 0.45).press(forDuration: 0.05, thenDragTo: point(0.5, 0.8)); attendre(3)
         let c = sb.searchFields.firstMatch
         if c.waitForExistence(timeout: 3) { c.tap(); attendre(1.5); c.typeText("a"); attendre(1.5) }
-        for a in [sb, XCUIApplication(bundleIdentifier: "com.apple.Spotlight")] { let b = a.buttons["Continuer"].firstMatch; if b.exists { b.tap(); note("rodage continuer"); attendre(1.5) } }
+        for a in [sb, XCUIApplication(bundleIdentifier: "com.apple.Spotlight")] { for t in m("continuer") { let b = a.buttons[t].firstMatch; if b.exists { b.tap(); note("rodage continuer"); attendre(1.5); break } } }
         XCUIDevice.shared.press(.home); attendre(1.5); XCUIDevice.shared.press(.home); attendre(2)
     }
 
@@ -59,30 +84,44 @@ final class Gestes: XCTestCase {
         rodage()
         photo("accueil")
         note("appui 0.5 0.62"); point(0.5, 0.62).press(forDuration: 1.8); attendre(2.5)
+        // (un appui passé trop vite : l'écran ne tremble pas, on recommence)
+        for _ in 0..<3 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("modifier"))).firstMatch.exists { note("on rappuie"); XCUIDevice.shared.press(.home); attendre(2); point(0.5, 0.62).press(forDuration: 2.4); attendre(3) }
         photo("tremble")
-        toucher(["Modifier", "Edit"], "modifier"); attendre(3)
-        let cc = sb.buttons["Continuer"].firstMatch; if cc.exists { cc.tap(); note("continuer"); attendre(2) }
+        toucher(m("modifier"), "modifier"); attendre(3)
+        for t in m("continuer") { let cc = sb.buttons[t].firstMatch; if cc.exists { cc.tap(); note("continuer"); attendre(2); break } }
         photo("menu")
-        toucher(["Ajouter un widget", "Add Widget"], "ajouter"); attendre(9)
+        toucher(m("ajouter"), "ajouter"); attendre(9)
         photo("galerie")
         let c = sb.searchFields.firstMatch
         if c.waitForExistence(timeout: 3) {
             note("champ \(c.frame)"); c.tap(); attendre(2)
-            let k = sb.buttons["Continuer"].firstMatch; if k.exists { k.tap(); attendre(1.5) }
+            for t in m("continuer") { let k = sb.buttons[t].firstMatch; if k.exists { k.tap(); attendre(1.5); break } }
             photo("champ", arbre: false); c.typeText("Nidoo")
         } else { note("RATÉ champ") }
         attendre(5); photo("recherche")
         toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(8)
         photo("choix-0")
-        sb.swipeLeft(); attendre(3); sb.swipeLeft(); attendre(3); photo("choix-2"); sb.swipeRight(); attendre(2); photo("choix-1b", arbre: false); sb.swipeRight(); attendre(2.5); photo("choix-0b", arbre: false); sb.swipeLeft(); attendre(2); sb.swipeLeft(); attendre(3); photo("choix-2b")
-        toucher(["Ajouter le widget", "Add Widget"], "poser", types: [.button, .staticText]); attendre(4)
+        // on balaye jusqu'à « Ma famille »
+        for k in 1...12 {
+            sb.swipeLeft(); attendre(2.5)
+            let t = sb.staticTexts.matching(NSPredicate(format: "label IN %@", Self.familles)).allElementsBoundByIndex.first { $0.frame.midX > 60 && $0.frame.midX < 342 }
+            if let t { note("famille après \(k) \(t.frame)"); break }
+        }
+        attendre(1.5); photo("choix-2b")
+        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(18)
         photo("pose")
-        toucher(["OK", "Terminé", "Done"], "ok", types: [.button]); attendre(3)
+        toucher(m("ok"), "ok", types: [.button]); attendre(3)
+        // (sur un iPhone lent, le widget reste gris un moment : on attend la famille. Pas avant « OK » : l'écran cesserait de trembler)
+        let grand = sb.descendants(matching: .any).matching(NSPredicate(format: Self.mamies)).firstMatch
+        note(grand.waitForExistence(timeout: 60) ? "le widget est là" : "RATÉ widget gris"); attendre(4)
         photo("fini")
         // et il marche : un cœur pour Mamie
-        let m = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Mamie'")).firstMatch
-        if m.exists { note("touche mamie \(m.frame) \(m.label)"); m.tap() } else { note("RATÉ mamie") }
-        for i in 0..<5 { attendre(0.8); photo("coeur-\(i)", arbre: false) }
+        let mamie = sb.descendants(matching: .any).matching(NSPredicate(format: Self.mamies)).firstMatch
+        if mamie.exists { note("touche mamie \(mamie.frame) \(mamie.label)"); mamie.tap() } else { note("RATÉ mamie") }
+        // le cœur arrive quand l'iPhone a fini de le ranger (jusqu'à trente secondes ici), et reste six secondes
+        let parti = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Envoyé à' OR label CONTAINS[c] 'Sent to' OR label CONTAINS[c] 'Enviado a' OR label CONTAINS[c] 'Inviato a' OR label CONTAINS[c] 'gesendet'")).firstMatch
+        if parti.waitForExistence(timeout: 45) { note("le cœur est parti"); attendre(1); photo("coeur", arbre: false) }
+        else { note("RATÉ cœur"); photo("sans-coeur"); if mamie.exists { mamie.tap() }; for i in 0..<14 { attendre(1.8); photo("coeur-\(i)", arbre: false) } }
     }
 
     /// Comme `toucher`, dans une autre appli.
@@ -107,27 +146,40 @@ final class Gestes: XCTestCase {
         XCUIDevice.shared.press(.home); attendre(2.5)
         // une annonce d'iOS peut attendre là : on l'efface
         let ann = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Apple Intelligence'")).firstMatch
-        if ann.exists { note("annonce \(ann.frame)"); ann.swipeLeft(); attendre(1.5); toucher(["Effacer", "Tout effacer", "Clear"], "effacer", attente: 3); attendre(2) }
+        if ann.exists { note("annonce \(ann.frame)"); ann.swipeLeft(); attendre(1.5); toucher(m("effacer"), "effacer", attente: 3); attendre(2) }
         photo("verrou")
         note("appui 0.5 0.55"); point(0.5, 0.55).press(forDuration: 1.8); attendre(6)
-        photo("verrou-appui")
         let pb = XCUIApplication(bundleIdentifier: "com.apple.PosterBoard")
-        toucher(["Personnaliser", "Customize"], "personnaliser"); attendre(8)
+        // (l'écran se rapetisse et « Personnaliser » arrive dessous : on attend qu'il y soit)
+        for _ in 0..<12 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("personnaliser"))).firstMatch.isHittable { attendre(1) }
+        attendre(2.5); photo("verrou-appui")
+        toucher(m("personnaliser"), "personnaliser"); attendre(8)
+        for _ in 0..<15 where !pb.buttons.matching(NSPredicate(format: "label IN %@", m("zone"))).firstMatch.exists { attendre(1) }
+        attendre(3)
         photo("verrou-perso", arbre: false); arbre(pb, "pb-perso"); arbre(sb, "sb-perso")
-        if !dans(pb, ["Ajouter le widget", "Ajouter des widgets"], "zone-widgets", attente: 4) { note("à la main 0.5 0.79"); point(0.5, 0.79).tap() }
-        attendre(6); photo("verrou-galerie", arbre: false); arbre(pb, "pb-galerie")
-        dans(pb, ["Nidoo"], "nidoo", attente: 4); attendre(6); photo("verrou-choix", arbre: false)
-        dans(pb, ["Nidoo, Ma famille"], "widget", attente: 4); attendre(4); photo("verrou-pose", arbre: false)
+        if !dans(pb, m("zone"), "zone-widgets", attente: 4) { note("à la main 0.5 0.79"); point(0.5, 0.79).tap() }
+        attendre(6)
+        // la liste est dans l'ordre de l'alphabet : on descend jusqu'à Nidoo
+        for _ in 0..<6 {
+            let e = pb.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Nidoo'")).firstMatch
+            if e.exists, e.frame.height > 10, e.frame.maxY < 850 { note("dans la liste \(e.frame)"); break }
+            pb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)).press(forDuration: 0.05, thenDragTo: pb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))); attendre(2)
+        }
+        photo("verrou-galerie", arbre: false); arbre(pb, "pb-galerie")
+        dans(pb, ["Nidoo"], "nidoo", attente: 4); attendre(6)
+        // le grand widget de la première page (« Câlins et bisous ») ; on lui laisse le temps de se dessiner
+        attendre(14); photo("verrou-choix", arbre: false); arbre(pb, "pb-choix")
+        note("touche widget (170.0, 598.0, 156.0, 68.0) à la main"); pb.coordinate(withNormalizedOffset: CGVector(dx: 0.617, dy: 0.723)).tap(); attendre(6); photo("verrou-pose", arbre: false)
         // la croix de la fiche, puis on baisse la feuille
-        dans(pb, ["Fermer", "Close"], "fermer", attente: 2); attendre(3); photo("verrou-ferme", arbre: false)
+        dans(pb, m("fermer"), "fermer", attente: 2); attendre(3); photo("verrou-ferme", arbre: false)
         for (i, y) in [0.45, 0.45, 0.4].enumerated() {
             pb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).press(forDuration: 0.05, thenDragTo: pb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97))); attendre(3)
             photo("verrou-baisse-\(i)", arbre: false); arbre(pb, "pb-baisse-\(i)"); arbre(sb, "sb-baisse-\(i)")
-            if !pb.buttons["Poignée de feuille"].exists { break }
+            if !levee(pb) { break }
         }
-        if !dans(pb, ["OK", "Terminé", "Done", "Ajouter", "Valider"], "ok", attente: 2, contient: false), !toucher(["OK", "Terminé", "Done"], "ok-sb", types: [.button], attente: 2) { note("à la main 0.905 0.075"); point(0.905, 0.075).tap() }
+        if !dans(pb, m("ok") + ["Ajouter", "Valider"], "ok", attente: 2, contient: false), !toucher(m("ok"), "ok-sb", types: [.button], attente: 2) { note("à la main 0.905 0.075"); point(0.905, 0.075).tap() }
         attendre(5); photo("verrou-ok", arbre: false); arbre(pb, "pb-ok"); arbre(sb, "sb-ok")
-        toucher(["duo de fonds"], "duo", types: [.button], attente: 2); attendre(3)
+        toucher(["duo de fonds", "Wallpaper Pair", "Wallpaper", "par de fondos", "Par de Imagens", "Coppia sfondi", "Hintergrundbildpaar"], "duo", types: [.button], attente: 2); attendre(3)
         point(0.5, 0.45).tap(); attendre(4); photo("verrou-fini", arbre: false)
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); attendre(2); XCUIDevice.shared.press(.home); attendre(3); photo("verrou-fini-2", arbre: false)
     }
@@ -136,18 +188,23 @@ final class Gestes: XCTestCase {
     func testRaccourci() {
         let r = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
         r.launch(); attendre(5); photo("racc-0"); arbre(r, "racc-0")
-        for b in ["Continuer", "Continue"] { if dans(r, [b], "racc-continuer", attente: 2, contient: false) { attendre(2.5); photo("racc-1", arbre: false) } }
-        if !dans(r, ["Nouveau raccourci", "Créer un raccourci", "New Shortcut", "Create Shortcut"], "plus", attente: 5) { note("à la main 0.9 0.09"); r.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.09)).tap() }
+        for b in m("continuer") { if dans(r, [b], "racc-continuer", attente: b == "Continuer" || b == "Continue" ? 2 : 0.4, contient: false) { attendre(2.5); photo("racc-1", arbre: false); break } }
+        if !dans(r, m("raccourci"), "plus", attente: 5) { note("à la main 0.9 0.09"); r.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.09)).tap() }
         attendre(3); photo("racc-2", arbre: false); arbre(r, "racc-2")
         let c = r.searchFields.firstMatch
         if c.waitForExistence(timeout: 4) { note("champ \(c.frame)"); c.tap(); attendre(1); c.typeText("Nidoo"); attendre(2.5) } else { note("RATÉ champ") }
+        for k in 0..<10 {
+            if r.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", m("noter"))).firstMatch.exists { break }
+            note("les actions n'y sont pas encore (\(k))"); attendre(12)
+            c.typeText(XCUIKeyboardKey.delete.rawValue); attendre(1); c.typeText("o"); attendre(3)
+        }
         photo("racc-3", arbre: false); arbre(r, "racc-3")
-        dans(r, ["Noter dans Nidoo"], "noter", attente: 4); attendre(3); photo("racc-4", arbre: false); arbre(r, "racc-4")
-        dans(r, ["Noter dans Nidoo, Menu d’actions", "Menu d’actions"], "titre", attente: 4); attendre(2.5); photo("racc-5", arbre: false); arbre(r, "racc-5")
-        dans(r, ["Renommer", "Rename"], "renommer", attente: 4); attendre(2.5); photo("racc-6", arbre: false); arbre(r, "racc-6")
-        r.typeText("Note maison"); attendre(1.5); photo("racc-7", arbre: false); arbre(r, "racc-7")
-        if !dans(r, ["OK", "Terminé", "Done"], "termine", attente: 2, contient: false) { r.typeText("\n") }
+        dans(r, m("noter"), "noter", attente: 4); attendre(3); photo("racc-4", arbre: false); arbre(r, "racc-4")
+        if Self.langue != "fr" || !dans(r, ["Noter dans Nidoo, Menu d’actions", "Menu d’actions"], "titre", attente: 4) { note("touche titre {{120.0, 64.0}, {162.0, 40.0}} à la main"); r.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.096)).tap() }; attendre(2.5); photo("racc-5", arbre: false); arbre(r, "racc-5")
+        dans(r, m("renommer"), "renommer", attente: 4); attendre(2.5); photo("racc-6", arbre: false); arbre(r, "racc-6")
+        r.typeText(Self.nomDuRaccourci); attendre(1.5); photo("racc-7", arbre: false); arbre(r, "racc-7")
+        if !dans(r, m("ok"), "termine", attente: 2, contient: false) { r.typeText("\n") }
         attendre(2.5); photo("racc-8", arbre: false)
-        dans(r, ["BackButton", "Précédent"], "retour", attente: 3, contient: false); attendre(3); photo("racc-9", arbre: false); arbre(r, "racc-9")
+        dans(r, m("retour"), "retour", attente: 3, contient: false); attendre(3); photo("racc-9", arbre: false); arbre(r, "racc-9")
     }
 }

@@ -31,6 +31,9 @@ jobs:
       - run: npm run build
       # la mise à jour à distance des iPhone : l'annonce et la liste des fichiers (src/lib/majDistance.ts)
       - run: node scripts/maj-paquet.mjs
+      # les guides filmés dans les autres langues : sur le site seulement, l'appli va les chercher quand on les ouvre
+      # (src/lib/demosLangue.ts) ; après maj-paquet, pour ne pas les faire télécharger à tous les iPhone
+      - run: cp -r demos dist/art/demos
       - run: touch dist/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:

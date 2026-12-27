@@ -5,6 +5,7 @@ import { select, tap } from '../lib/haptic'
 import { PANDA, type PieceTour, type TourState } from '../lib/parties'
 import { compagnonJeu } from '../lib/compagnonJeu'
 import { TeteCompagnon } from './teteCompagnon'
+import { langue } from '../langues/parole'
 import { jouer } from '../lib/sons'
 import { BORD, contour, FORMES, hauteurDeDepart, LIGNE_CHUTE, Monde, SOCLE, type Piece } from '../lib/tour'
 import type { Member, Partie } from '../lib/types'
@@ -455,7 +456,7 @@ export function TourJeu({ p, me, members = [], busy, act }: Props) {
       {aMoi && !tombe && (
         <p className="px-2 text-center text-note leading-snug text-brume">
           {/* les gestes, le temps de les apprendre ; ensuite, ce que l'autre vient de poser */}
-          {posees < 3 || !dernier ? 'Glisse ta forme, tourne-la, puis lâche-la.' : `Dernière forme : ${(FORMES[dernier.k]?.nom ?? 'une forme').replace(/^une? /, '')} ${deQui(members, dernier.par, me)}.`}
+          {posees < 3 || !dernier ? 'Glisse ta forme, tourne-la, puis lâche-la.' : langue() !== 'fr' ? `Dernière forme : ${FORMES[dernier.k]?.nom ?? 'une forme'}.` : `Dernière forme : ${(FORMES[dernier.k]?.nom ?? 'une forme').replace(/^une? /, '')} ${deQui(members, dernier.par, me)}.`}
         </p>
       )}
         {tourPanda && !tombe && (

@@ -1,6 +1,7 @@
 // « Ton document » (Elisa, 24 déc.) : avant de télécharger l'historique, on y met les vrais prénoms et noms (Nidoo ne connaît
 // que des surnoms), puis on choisit tout l'historique ou une période. Les noms restent sur ce téléphone. Aussi : la copie que
 // chacun garde quand un planning partagé est supprimé, et le motif qu'on peut joindre à une demande.
+import { langue } from '../langues/parole'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, Check, Download, FileText, History, Lock, MessageSquareText, Trash2 } from 'lucide-react'
 import { direErreur, persoDe, type CopieDeux, type Historique, type Piece } from '../lib/deuxMaisons'
@@ -96,7 +97,7 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
             <div className="mb-2.5 flex items-center gap-2.5" aria-hidden="true">{x.tete}<span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{x.titre}</b>{x.dit && <span className="block truncate text-[13.5px] text-brume">{x.dit}</span>}</span></div>
             <div className="grid grid-cols-2 gap-2">
               {Champ({ t: 'Prénom', v: noms[x.k].prenom, surnom: { moi: s.monPrenom || s.moi, autre: s.autre, enfant: s.prenom }[x.k], auto: x.k === 'moi' ? 'given-name' : 'off', onChange: (v) => ecrire({ ...noms, [x.k]: { ...noms[x.k], prenom: v } }) })}
-              {Champ({ t: 'Nom', v: noms[x.k].nom, auto: x.k === 'moi' ? 'family-name' : 'off', onChange: (v) => ecrire({ ...noms, [x.k]: { ...noms[x.k], nom: v } }) })}
+              {Champ({ t: langue() === 'fr' ? 'Nom' : 'Nom de famille', v: noms[x.k].nom, auto: x.k === 'moi' ? 'family-name' : 'off', onChange: (v) => ecrire({ ...noms, [x.k]: { ...noms[x.k], nom: v } }) })}
             </div>
           </fieldset>
         ))}

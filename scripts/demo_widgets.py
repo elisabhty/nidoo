@@ -4,7 +4,8 @@ La galerie (ci/galerie, pages 60 à 71, 75 pour les nuits, 83 et 84 pour les deu
 taille, et on note où se pose le doigt. À refaire quand un widget change d'allure :
     1. .github/workflows/ios.yml, lancé sur ces pages (« 60 61 … 71 ») ;
     2. son artefact « widgets », déplié : les captures en pleine taille sont dans captures-hd ;
-    3. python3 scripts/demo_widgets.py <dossier> [NidooNuits …] (sans nom : tous)
+    3. python3 scripts/demo_widgets.py <dossier> [fr en es pt it de] [NidooNuits …] (sans langue : le français ; sans nom : tous)
+Dans une autre langue que le français : ios.yml avec « langue », et les images vont dans demos/<langue>/ (src/lib/demosLangue.ts).
 """
 import json
 import os
@@ -13,8 +14,7 @@ import sys
 from PIL import Image
 
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-SORTIE = os.path.join(RACINE, 'public/art/demo')
-PLANS = os.path.join(RACINE, 'src/lib/demosPlans.json')
+LANGUES = ('fr', 'en', 'es', 'pt', 'it', 'de')
 HAUT = {'p': 510, 'm': 510, 'g': 1146}  # petit, moyen, grand, en pixels
 # chaque page, de haut en bas (« pp » : deux petits côte à côte)
 PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g', 75: 'pp pp m m', 83: 'pp pp m m', 84: 'm m m m', 87: 'g g', 90: 'g g'}
@@ -47,21 +47,25 @@ def boites(rangs):
     return out
 
 
-def main(dossier, *seuls):
-    plans = json.load(open(PLANS))
+def main(dossier, l, seuls):
+    sortie = os.path.join(RACINE, 'public/art/demo' if l == 'fr' else f'demos/{l}')
+    fichier = os.path.join(RACINE, 'src/lib/demosPlans.json') if l == 'fr' else f'{sortie}/plans.json'
+    plans = json.load(open(fichier)) if os.path.exists(fichier) else {}
     for nom, film in FILMS.items():
         if seuls and nom.split('-')[0] not in seuls:
             continue
         petit, x = nom.endswith('petit'), {}
-        os.makedirs(f'{SORTIE}/{nom}', exist_ok=True)
+        os.makedirs(f'{sortie}/{nom}', exist_ok=True)
         for i, ((page, rang), doigt) in enumerate(film, 1):
-            im = Image.open(f'{dossier}/page-{page}.png').convert('RGB').crop(boites(PAGES[page].split())[rang])
+            im = Image.open(f"{dossier}/page-{page}{'' if l == 'fr' else f'-{l}'}.png").convert('RGB').crop(boites(PAGES[page].split())[rang])
             ratio, large = round(im.height / im.width, 4), 510 if petit else 860
-            im.resize((large, round(im.height * large / im.width)), Image.LANCZOS).save(f'{SORTIE}/{nom}/{i}.webp', quality=80, method=6)
+            im.resize((large, round(im.height * large / im.width)), Image.LANCZOS).save(f'{sortie}/{nom}/{i}.webp', quality=80, method=6)
             x[str(i)] = {'img': str(i), **({'doigt': list(doigt)} if doigt else {})}
         plans[nom] = {'format': 'widget-petit' if petit else 'widget', 'ratio': ratio, 'plans': x}
-    with open(PLANS, 'w') as f:
+    with open(fichier, 'w') as f:
         f.write(json.dumps(plans, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
-main(*sys.argv[1:])
+reste = sys.argv[2:]
+for langue in [x for x in reste if x in LANGUES] or ['fr']:
+    main(sys.argv[1], langue, [x for x in reste if x not in LANGUES])

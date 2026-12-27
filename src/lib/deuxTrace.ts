@@ -6,6 +6,7 @@ import { aGarder, enReponseA, remplaceePar } from './deuxDemandes'
 import type { Acces, Demande, Deux, Historique, Piece } from './deuxMaisons'
 import { differences, direHabitude, nuitsDe } from './deuxMots'
 import { elideDe } from './elision'
+import { tr } from '../langues/parole'
 import { autreCote, direDate, plus, soirEnPlus, type Cote, type Echange, type Rythme } from './garde'
 
 type R = Rythme & { zone?: string }
@@ -47,8 +48,9 @@ function alternance(r: R, noms: Noms, prenom: string): string {
 function semaine(r: R, s: 0 | 1, noms: Noms): string {
   const c = r.cycle.slice(s * 7, s * 7 + 7), blocs: { de: number; a: number; x: Cote }[] = []
   for (let i = 0; i < 7; i++) { const b = blocs[blocs.length - 1]; if (b && b.x === c[i]) b.a = i; else blocs.push({ de: i, a: i, x: c[i] as Cote }) }
-  if (blocs.length === 1) return `toutes les nuits chez ${noms[blocs[0].x]}`
-  return `nuits ${blocs.map((b) => `${b.de === b.a ? `du ${JOURS[b.de]}` : b.a === b.de + 1 ? `des ${JOURS[b.de]} et ${JOURS[b.a]}` : `du ${JOURS[b.de]} au ${JOURS[b.a]}`} chez ${noms[b.x]}`).join(', ')}`
+  if (blocs.length === 1) return tr(`toutes les nuits chez ${noms[blocs[0].x]}`)
+  // (chaque morceau se dit dans la langue : la phrase entière a trop de formes pour le dictionnaire)
+  return `${tr('nuits')} ${blocs.map((b) => tr(`${b.de === b.a ? `du ${JOURS[b.de]}` : b.a === b.de + 1 ? `des ${JOURS[b.de]} et ${JOURS[b.a]}` : `du ${JOURS[b.de]} au ${JOURS[b.a]}`} chez ${noms[b.x]}`)).join(', ')}`
 }
 /** Le planning en vigueur, ligne par ligne : ce qu'il faut pour savoir où il dort n'importe quel soir. */
 export function detailPlanning(r: R, noms: Noms, prenom: string): { t: string; v: string }[] {

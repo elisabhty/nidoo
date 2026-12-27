@@ -4,7 +4,9 @@
 // étape montre son image. (Pas de vidéo : iOS les bloque en économie d'énergie.)
 import { ChevronUp, Pause, Play } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { DEMOS, planDe, type NomDemo, type Plan } from '../lib/demos'
+import { tr } from '../langues/parole'
+import { DEMOS, filmee, FRANCAISES, planDe, type NomDemo, type Plan, type Prises } from '../lib/demos'
+import { usePrises } from '../lib/demosLangue'
 import { select } from '../lib/haptic'
 import { Repli } from './gestes'
 import './demo.css'
@@ -14,15 +16,23 @@ const calme = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pre
 const dureeDe = (p: Plan) => p.ms ?? (p.geste === 'appui' ? 3000 : p.doigt ? 2500 : 2300)
 type Ici = { e: number; p: number; ph: 'arrive' | 'doigt' | 'touche' }
 
-export function Demo({ nom, vert, des = 0, dits }: { nom: NomDemo; /** chez l'autre parent, tout est en vert */ vert?: boolean; /** on y est déjà : les premières étapes sont passées */ des?: number; /** les mots de ce cas-là (le nom du widget choisi) */ dits?: (string | undefined)[] }) {
-  const film = DEMOS[nom], fixe = useMemo(calme, [])
+type Quoi = { nom: NomDemo; /** chez l'autre parent, tout est en vert */ vert?: boolean; /** on y est déjà : les premières étapes sont passées */ des?: number; /** les mots de ce cas-là (le nom du widget choisi) */ dits?: (string | undefined)[] }
+/** Les écrans suivent la langue des réglages (lib/demosLangue.ts) ; une image qui n'arrive pas : ceux en français. */
+export function Demo(x: Quoi) {
+  const siennes = usePrises(), [secours, setSecours] = useState(false)
+  if (!siennes) return <div className="demo" data-f={DEMOS[x.nom].format} aria-busy="true"><div className="demo-scene" style={{ ['--r' as string]: DEMOS[x.nom].ratio }} /></div>
+  const prises = secours || !filmee(x.nom, siennes) ? FRANCAISES : siennes
+  return <Film key={prises.base} {...x} prises={prises} onRate={() => prises !== FRANCAISES && setSecours(true)} />
+}
+function Film({ nom, vert, des = 0, dits, prises, onRate }: Quoi & { prises: Prises; onRate: () => void }) {
+  const film = { ...DEMOS[nom], ratio: prises.brut[nom].ratio }, fixe = useMemo(calme, [])
   // chaque étape dure au moins le temps de lire sa phrase
   const mots = dits?.join('|')
   const etapes = useMemo(() => film.etapes.map((x, i) => ({ ...x, dit: dits?.[i] ?? x.dit })).slice(des).map((x) => {
-    const plans = x.plans.map((id) => planDe(nom, id)), t = plans.map(dureeDe), manque = 1500 + 42 * x.dit.length - t.reduce((a, b) => a + b, 0)
+    const plans = x.plans.map((id) => planDe(nom, id, prises)), t = plans.map(dureeDe), manque = 1500 + 42 * tr(x.dit).length - t.reduce((a, b) => a + b, 0)
     if (manque > 0) t[0] += manque
     return { dit: x.dit, plans, t, total: t.reduce((a, b) => a + b, 0) }
-  }), [film, nom, des, mots]) // eslint-disable-line react-hooks/exhaustive-deps
+  }), [prises, nom, des, mots]) // eslint-disable-line react-hooks/exhaustive-deps
   const images = useMemo(() => [...new Set(etapes.flatMap((x) => x.plans.map((p) => p.img)))], [etapes])
   const dernier = (e: number): Ici => ({ e, p: etapes[e].plans.length - 1, ph: 'doigt' })
   const [ici, setIci] = useState<Ici>(() => (fixe ? dernier(0) : { e: 0, p: 0, ph: 'arrive' }))
@@ -69,7 +79,7 @@ export function Demo({ nom, vert, des = 0, dits }: { nom: NomDemo; /** chez l'au
   }
   // un zoom à 0 : l'écran en entier, quelle que soit la place qu'on a
   const [entier, setEntier] = useState(0.45)
-  useLayoutEffect(() => { const b = scene.current?.getBoundingClientRect(); if (b?.width) setEntier(Math.min(1, (b.height - 30) / ((b.width - 36) * film.ratio))) }, [film])
+  useLayoutEffect(() => { const b = scene.current?.getBoundingClientRect(); if (b?.width) setEntier(Math.min(1, (b.height - 30) / ((b.width - 36) * film.ratio))) }, [film.ratio])
   const plan = etapes[ici.e].plans[ici.p], [cx, cy, z] = plan.vue ?? [0.5, 0.5, 1], zoom = z || entier
   // (sans doigt sur ce plan, il attend, caché, là où il était)
   const ou = plan.doigt && (ici.ph === 'touche' && plan.vers ? plan.vers : plan.doigt), garde = useRef<[number, number]>([0.5, 0.5])
@@ -80,7 +90,7 @@ export function Demo({ nom, vert, des = 0, dits }: { nom: NomDemo; /** chez l'au
       <div className="relative">
         <div ref={scene} className="demo-scene" style={{ ['--r' as string]: film.ratio }} role="img" aria-label={`Démonstration. ${etapes[ici.e].dit}`} onClick={() => !fixe && (select(), setPause((v) => !v))}>
           <div className="demo-camera" style={{ ['--x' as string]: cx, ['--y' as string]: cy, ['--d' as string]: plan.doigt?.[1] ?? cy, ['--z' as string]: zoom } as CSSProperties}>
-            {images.map((src, i) => <img key={src} src={src} alt="" draggable={false} decoding="async" data-la={i <= rang || undefined} ref={(n) => { if (n?.complete) pretes.current.add(src) }} onLoad={() => pretes.current.add(src)} />)}
+            {images.map((src, i) => <img key={src} src={src} alt="" draggable={false} decoding="async" data-la={i <= rang || undefined} onError={onRate} ref={(n) => { if (n?.complete) pretes.current.add(src) }} onLoad={() => pretes.current.add(src)} />)}
             <span className="demo-doigt" data-ph={plan.doigt ? ici.ph : 'arrive'} data-g={plan.geste ?? 'touche'} style={{ left: `${garde.current[0] * 100}%`, top: `${garde.current[1] * 100}%` }}><i /></span>
           </div>
         </div>

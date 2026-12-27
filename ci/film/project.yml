@@ -13,7 +13,7 @@ targets:
   Nidoo:
     type: application
     platform: iOS
-    sources: [App.swift, ../../ios/App/App/Assets.xcassets, ../../ios/App/App/SiriRaccourcis.swift, ../../ios/App/Partage]
+    sources: [App.swift, ../../ios/App/App/Assets.xcassets, ../../ios/App/App/SiriRaccourcis.swift, ../../ios/App/App/Localizable.xcstrings, ../../ios/App/Partage]
     dependencies: [{ target: NidooWidgets, embed: true }]
     settings:
       base:
