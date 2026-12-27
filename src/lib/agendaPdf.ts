@@ -5,7 +5,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { titreCalendrier } from './calendrierMots'
 import { categorieDe } from './categories'
-import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import type { FamEvent, Member } from './types'
 import { finDe, nextOccurrence, occursOn, timeLabel } from './util'
 
@@ -202,5 +202,5 @@ export async function pdfAgenda(events: readonly FamEvent[], o: { annee: number;
       y += 4
     }
   }
-  return new File([doc.output('blob')], `Agenda ${titreMois}.pdf`, { type: 'application/pdf' })
+  return fichierPdf(doc.output('blob'), 'Agenda', titreMois)
 }

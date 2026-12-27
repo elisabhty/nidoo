@@ -408,9 +408,7 @@ pièces	pieces	unidades	unidades	pezzi	Stück
 pincée	pinch	pizca	pitada	pizzico	Prise
 {0} pincées	{0} pinches	{0} pizcas	{0} pitadas	{0} pizzichi	{0} Prisen
 pincées	pinches	pizcas	pitadas	pizzichi	Prisen
-{0} c. à soupe	{0} tbsp	{0} cda.	{0} c. sopa	{0} cucchiaio	{0} EL
 c. à soupe	tbsp	cda.	c. sopa	cucchiaio	EL
-{0} c. à café	{0} tsp	{0} cdta.	{0} c. chá	{0} cucchiaino	{0} TL
 c. à café	tsp	cdta.	c. chá	cucchiaino	TL
 {0} cuisse	{0} leg	{0} muslo	{0} coxa	{0} coscia	{0} Keule
 cuisse	leg	muslo	coxa	coscia	Keule
@@ -2436,3 +2434,94 @@ Nidoo lit la page et la range au bon endroit : courses, recettes, restos, sortie
 Cette page ne se laisse pas lire, mais Nidoo garde le lien.	This page can’t be read, but Nidoo keeps the link.	Esta página no se deja leer, pero Nidoo guarda el enlace.	Esta página não pode ser lida, mas o Nidoo guarda o link.	Questa pagina non si lascia leggere, ma Nidoo conserva il link.	Diese Seite lässt sich nicht lesen, aber Nidoo behält den Link.
 Nidoo garde le lien.	Nidoo keeps the link.	Nidoo guarda el enlace.	O Nidoo guarda o link.	Nidoo conserva il link.	Nidoo behält den Link.
 Cette vidéo est privée, supprimée ou bloquée par TikTok. Nidoo garde le lien.	This video is private, deleted or blocked by TikTok. Nidoo keeps the link.	Este vídeo es privado, se ha eliminado o TikTok lo bloquea. Nidoo guarda el enlace.	Este vídeo é privado, foi apagado ou está bloqueado pelo TikTok. O Nidoo guarda o link.	Questo video è privato, eliminato o bloccato da TikTok. Nidoo conserva il link.	Dieses Video ist privat, gelöscht oder von TikTok gesperrt. Nidoo behält den Link.
+Casserole	Saucepan	Cazo	Panela	Pentolino	Kochtopf
+Passoire	Colander	Escurridor	Escorredor	Scolapasta	Sieb
+Saladier	Large bowl	Bol grande	Tigela grande	Ciotola grande	Große Schüssel
+Presse-purée	Potato masher	Pasapurés	Espremedor de batatas	Schiacciapatate	Kartoffelstampfer
+Moule	Baking pan	Molde	Forma	Stampo	Backform
+Fouet	Whisk	Varillas	Fouet	Frusta	Schneebesen
+Plaque du four	Baking sheet	Bandeja de horno	Assadeira	Teglia da forno	Backblech
+Cocotte	Dutch oven	Cazuela	Caçarola	Casseruola	Schmortopf
+Wok	Wok	Wok	Wok	Wok	Wok
+Marmite	Large pot	Olla	Panela grande	Pentola	Großer Topf
+Mixeur	Blender	Batidora	Mixer	Frullatore	Mixer
+Au frais 1h (conseillé)	Chill 1 h (recommended)	En la nevera 1 h (aconsejado)	Na geladeira 1 h (recomendado)	In frigo 1 h (consigliato)	Kühlen 1 Std. (empfohlen)
+Pour les enfants, fais cuire les steaks hachés à cœur, sans les laisser rosés.	For children, cook burger patties all the way through, leaving no pink.	Para los niños, haz las hamburguesas bien por dentro, sin que queden rosadas.	Para as crianças, cozinhe os hambúrgueres bem por dentro, sem deixar rosados.	Per i bambini, cuoci gli hamburger fino al cuore, senza lasciarli rosa.	Für Kinder die Hacksteaks ganz durchbraten, sie dürfen nicht rosa bleiben.
+Friteuse	Deep fryer	Freidora	Fritadeira	Friggitrice	Fritteuse
+Cuit-vapeur	Steamer	Vaporera	Panela a vapor	Vaporiera	Dampfgarer
+Repos de la pâte 1 à 2h	Batter rest 1 to 2 h	Reposo de la masa 1 a 2 h	Descanso da massa 1 a 2 h	Riposo della pastella 1-2 h	Teigruhe 1 bis 2 Std.
+Marinade 10h (facultatif)	Marinade 10 h (optional)	Marinada 10 h (opcional)	Marinada 10 h (opcional)	Marinatura 10 h (facoltativa)	Marinieren 10 Std. (optional)
+Le vin et le kirsch restent alcoolisés : pour les enfants, prépare la fondue avec du bouillon, sans kirsch.	The wine and kirsch remain alcoholic: for children, make the fondue with stock, without kirsch.	El vino y el kirsch siguen teniendo alcohol: para los niños, prepara la fondue con caldo, sin kirsch.	O vinho e o kirsch continuam alcoólicos: para as crianças, prepare a fondue com caldo, sem kirsch.	Il vino e il kirsch restano alcolici: per i bambini, prepara la fonduta con del brodo, senza kirsch.	Wein und Kirschwasser bleiben alkoholhaltig: Für Kinder das Fondue mit Brühe und ohne Kirschwasser zubereiten.
+Caquelon	Fondue pot	Olla de fondue	Panela de fondue	Pentola da fonduta	Fonduetopf
+Trempage 1 nuit	Soak overnight	Remojo 1 noche	De molho 1 noite	Ammollo 1 notte	Einweichen über Nacht
+Le rhum est facultatif : laisse-le de côté pour les enfants.	The rum is optional: leave it out for children.	El ron es opcional: no lo pongas si es para los niños.	O rum é opcional: deixe de fora para as crianças.	Il rum è facoltativo: lascialo da parte per i bambini.	Der Rum ist optional: Für Kinder weglassen.
+Batteur	Electric mixer	Batidora de varillas	Batedeira	Fruste elettriche	Handrührgerät
+Au frais 4h	Chill 4 h	En la nevera 4 h	Na geladeira 4 h	In frigo 4 h	Kühlen 4 Std.
+Ramequins	Ramekins	Cuencos individuales	Ramequins	Stampini	Förmchen
+Au frais 3 à 6h	Chill 3 to 6 h	En la nevera 3 a 6 h	Na geladeira 3 a 6 h	In frigo 3-6 h	Kühlen 3 bis 6 Std.
+Le rhum est facultatif : laisse-le de côté pour les enfants. Pour les tout-petits, retire la fève de leur part.	The rum is optional: leave it out for children. For toddlers, remove the charm from their slice.	El ron es opcional: no lo pongas si es para los niños. Para los más pequeños, quita la figurita de su trozo.	O rum é opcional: deixe de fora para as crianças. Para os pequeninos, retire a fava da fatia deles.	Il rum è facoltativo: lascialo da parte per i bambini. Per i più piccoli, togli la sorpresa dalla loro fetta.	Der Rum ist optional: Für Kinder weglassen. Bei Kleinkindern die Figur aus ihrem Stück entfernen.
+Au frais 45 min (facultatif)	Chill 45 min (optional)	En la nevera 45 min (opcional)	Na geladeira 45 min (opcional)	In frigo 45 min (facoltativo)	Kühlen 45 Min. (optional)
+Les cerises gardent leur noyau : préviens les enfants, ou dénoyaute-les pour les plus petits. Le kirsch est facultatif.	The cherries keep their pits: warn the children, or pit them for the youngest. The kirsch is optional.	Las cerezas llevan hueso: avisa a los niños, o deshuésalas para los más pequeños. El kirsch es opcional.	As cerejas ficam com o caroço: avise as crianças, ou retire para os mais novos. O kirsch é opcional.	Le ciliegie hanno il nocciolo: avvisa i bambini, o snocciolale per i più piccoli. Il kirsch è facoltativo.	Die Kirschen haben noch Kerne: Kinder darauf hinweisen oder sie für die Kleinsten entsteinen. Das Kirschwasser ist optional.
+Au frais 2h	Chill 2 h	En la nevera 2 h	Na geladeira 2 h	In frigo 2 h	Kühlen 2 Std.
+Pour les petits, coupe les tomates cerises en quatre.	For little ones, cut the cherry tomatoes into quarters.	Para los pequeños, corta los tomates cherry en cuartos.	Para os pequenos, corte os tomates-cereja em quatro.	Per i piccoli, taglia i pomodorini in quattro.	Für die Kleinen die Kirschtomaten vierteln.
+Pour les petits, coupe les grains de raisin en quatre et évite les bonbons durs.	For little ones, cut grapes into quarters and avoid hard candies.	Para los pequeños, corta las uvas en cuartos y evita los caramelos duros.	Para os pequenos, corte as uvas em quatro e evite balas duras.	Per i piccoli, taglia gli acini d’uva in quattro ed evita le caramelle dure.	Für die Kleinen Trauben vierteln und harte Bonbons vermeiden.
+Mayonnaise maison (œufs crus) : pas pour les tout-petits ni pendant la grossesse ; celle du commerce convient.	Homemade mayonnaise (raw eggs): not for toddlers or during pregnancy; store-bought is fine.	Mayonesa casera (huevo crudo): no apta para los más pequeños ni durante el embarazo; la de bote sí vale.	Maionese caseira (ovos crus): não é para os pequeninos nem durante a gravidez; a industrializada serve.	Maionese fatta in casa (uova crude): non adatta ai più piccoli né in gravidanza; quella in commercio va bene.	Selbst gemachte Mayonnaise (rohe Eier): nichts für Kleinkinder und in der Schwangerschaft; gekaufte ist in Ordnung.
+Huile très chaude : les enfants restent loin du caquelon. Mayonnaise maison (œufs crus) : pas pour les tout-petits ni pendant la grossesse.	Very hot oil: keep children away from the fondue pot. Homemade mayonnaise (raw eggs): not for toddlers or during pregnancy.	Aceite muy caliente: los niños, lejos de la olla de fondue. Mayonesa casera (huevo crudo): no apta para los más pequeños ni durante el embarazo.	Óleo muito quente: crianças longe da panela de fondue. Maionese caseira (ovos crus): não é para os pequeninos nem durante a gravidez.	Olio bollente: i bambini stanno lontani dalla pentola da fonduta. Maionese fatta in casa (uova crude): non adatta ai più piccoli né in gravidanza.	Sehr heißes Öl: Kinder vom Fonduetopf fernhalten. Selbst gemachte Mayonnaise (rohe Eier): nichts für Kleinkinder und in der Schwangerschaft.
+Le cidre ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends du jus de pomme.	Cider doesn’t fully evaporate when cooked: for an alcohol-free version, use apple juice.	La sidra no se evapora del todo al cocinarla: para una versión sin alcohol, usa zumo de manzana.	A sidra não evapora por completo no cozimento: para uma versão sem álcool, use suco de maçã.	Il sidro non evapora del tutto in cottura: per una versione senza alcol, usa del succo di mela.	Cidre verdunstet beim Garen nicht ganz: Für eine alkoholfreie Variante Apfelsaft nehmen.
+Repos 24h (facultatif)	Rest 24 h (optional)	Reposo 24 h (opcional)	Descanso 24 h (opcional)	Riposo 24 h (facoltativo)	Ruhen 24 Std. (optional)
+Pousses 2h15	Rising 2 h 15 min	Levado 2 h 15 min	Fermentação 2 h 15 min	Lievitazione 2 h 15 min	Gehzeit 2 Std. 15 Min.
+Repos de la pâte 1h	Dough rest 1 h	Reposo de la masa 1 h	Descanso da massa 1 h	Riposo dell’impasto 1 h	Teigruhe 1 Std.
+Cœur coulant (œuf peu cuit) : pas pour les tout-petits ni pendant la grossesse.	Runny center (undercooked egg): not for toddlers or during pregnancy.	Centro líquido (huevo poco hecho): no apto para los más pequeños ni durante el embarazo.	Centro cremoso (ovo pouco cozido): não é para os pequeninos nem durante a gravidez.	Cuore fluido (uovo poco cotto): non adatto ai più piccoli né in gravidanza.	Flüssiger Kern (nicht durchgegartes Ei): nichts für Kleinkinder und in der Schwangerschaft.
+Au frais 6h	Chill 6 h	En la nevera 6 h	Na geladeira 6 h	In frigo 6 h	Kühlen 6 Std.
+Trempage 1 nuit (pois chiches secs)	Soak overnight (dried chickpeas)	Remojo 1 noche (garbanzos secos)	De molho 1 noite (grão-de-bico seco)	Ammollo 1 notte (ceci secchi)	Einweichen über Nacht (getrocknete Kichererbsen)
+Trempage 1 nuit (haricots secs)	Soak overnight (dried beans)	Remojo 1 noche (alubias secas)	De molho 1 noite (feijão seco)	Ammollo 1 notte (fagioli secchi)	Einweichen über Nacht (getrocknete Bohnen)
+Marinade 12h (facultatif)	Marinade 12 h (optional)	Marinada 12 h (opcional)	Marinada 12 h (opcional)	Marinatura 12 h (facoltativa)	Marinieren 12 Std. (optional)
+La bière ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends une bière sans alcool.	Beer doesn’t fully evaporate when cooked: for an alcohol-free version, use alcohol-free beer.	La cerveza no se evapora del todo al cocinarla: para una versión sin alcohol, usa cerveza sin alcohol.	A cerveja não evapora por completo no cozimento: para uma versão sem álcool, use cerveja sem álcool.	La birra non evapora del tutto in cottura: per una versione senza alcol, usa una birra analcolica.	Bier verdunstet beim Garen nicht ganz: Für eine alkoholfreie Variante alkoholfreies Bier nehmen.
+Marinade 2h à 1 nuit	Marinade 2 h to overnight	Marinada de 2 h a 1 noche	Marinada de 2 h a 1 noite	Marinatura da 2 h a 1 notte	Marinieren 2 Std. bis über Nacht
+Barbecue ou plancha	Barbecue or griddle	Barbacoa o plancha	Churrasqueira ou chapa	Barbecue o piastra	Grill oder Plancha
+Pour une pâte sans alcool, remplace la bière par de l’eau pétillante bien froide.	For an alcohol-free batter, replace the beer with very cold sparkling water.	Para una masa sin alcohol, cambia la cerveza por agua con gas bien fría.	Para uma massa sem álcool, troque a cerveja por água com gás bem gelada.	Per una pastella senza alcol, sostituisci la birra con acqua frizzante ben fredda.	Für einen Teig ohne Alkohol das Bier durch sehr kaltes Sprudelwasser ersetzen.
+Marinade 30 min	Marinade 30 min	Marinada 30 min	Marinada 30 min	Marinatura 30 min	Marinieren 30 Min.
+Marinade 1h à 1 nuit	Marinade 1 h to overnight	Marinada de 1 h a 1 noche	Marinada de 1 h a 1 noite	Marinatura da 1 h a 1 notte	Marinieren 1 Std. bis über Nacht
+Trempage 12 à 24h	Soak 12 to 24 h	Remojo 12 a 24 h	De molho 12 a 24 h	Ammollo 12-24 h	Einweichen 12 bis 24 Std.
+Au frais 1 nuit	Chill overnight	En la nevera 1 noche	Na geladeira 1 noite	In frigo 1 notte	Kühlen über Nacht
+Poisson cru : pas pour les tout-petits ni pendant la grossesse.	Raw fish: not for toddlers or during pregnancy.	Pescado crudo: no apto para los más pequeños ni durante el embarazo.	Peixe cru: não é para os pequeninos nem durante a gravidez.	Pesce crudo: non adatto ai più piccoli né in gravidanza.	Roher Fisch: nichts für Kleinkinder und in der Schwangerschaft.
+Râpe	Grater	Rallador	Ralador	Grattugia	Reibe
+Marinade 1h	Marinade 1 h	Marinada 1 h	Marinada 1 h	Marinatura 1 h	Marinieren 1 Std.
+Au frais 8h à 1 nuit	Chill 8 h to overnight	En la nevera de 8 h a 1 noche	Na geladeira de 8 h a 1 noite	In frigo da 8 h a 1 notte	Kühlen 8 Std. bis über Nacht
+Pas de sel, de sucre ni de cube de bouillon ajouté, et aucun miel avant 1 an, même cuit. Le lait maternel ou infantile reste la base de son alimentation. Fais bien cuire la viande, le poisson et les œufs. Ajoute un peu de matière grasse crue à la portion servie (une cuillère à café d’huile de colza, de noix ou d’olive). Adapte les textures à l’âge et aux capacités de bébé : pas de fruits à coque entiers ni d’aliments petits, durs et ronds.	No added salt, sugar or stock cubes, and no honey before age 1, even cooked. Breast milk or infant formula remains the basis of baby’s diet. Cook meat, fish and eggs all the way through. Add a little raw fat to the portion you serve (one teaspoon of canola, walnut or olive oil). Adapt textures to baby’s age and abilities: no whole nuts and no small, hard, round foods.	Sin sal, azúcar ni pastillas de caldo añadidas, y nada de miel antes de 1 año, ni siquiera cocida. La leche materna o infantil sigue siendo la base de su alimentación. Cocina bien la carne, el pescado y los huevos. Añade un poco de grasa cruda a la ración servida (una cucharadita de aceite de colza, de nuez o de oliva). Adapta las texturas a la edad y las capacidades del bebé: nada de frutos secos enteros ni alimentos pequeños, duros y redondos.	Sem sal, açúcar nem cubos de caldo adicionados, e nada de mel antes de 1 ano, nem cozido. O leite materno ou a fórmula infantil continua sendo a base da alimentação. Cozinhe bem a carne, o peixe e os ovos. Junte um pouco de gordura crua à porção servida (uma colher de chá de óleo de canola, de nozes ou de azeite). Adapte as texturas à idade e às capacidades do bebê: nada de oleaginosas inteiras nem alimentos pequenos, duros e redondos.	Niente sale, zucchero né dado aggiunti, e niente miele prima di 1 anno, nemmeno cotto. Il latte materno o per l’infanzia resta la base della sua alimentazione. Cuoci bene carne, pesce e uova. Aggiungi un po’ di grasso crudo alla porzione servita (un cucchiaino di olio di colza, di noci o d’oliva). Adatta le consistenze all’età e alle capacità del bebè: niente frutta a guscio intera né alimenti piccoli, duri e rotondi.	Kein zugesetztes Salz, kein Zucker, keine Brühwürfel und kein Honig vor dem 1. Geburtstag, auch nicht erhitzt. Muttermilch oder Säuglingsmilch bleibt die Grundlage der Ernährung. Fleisch, Fisch und Eier ganz durchgaren. Zur fertigen Portion etwas rohes Fett geben (einen Teelöffel Raps-, Walnuss- oder Olivenöl). Die Konsistenz an Alter und Fähigkeiten des Babys anpassen: keine ganzen Nüsse und keine kleinen, harten, runden Lebensmittel.
+Il te faut :	You need:	Necesitas:	Você precisa de:	Ti serve:	Du brauchst:
+c’est prêt, bon appétit !	it’s ready, enjoy your meal!	¡está listo, buen provecho!	está pronto, bom apetite!	è pronto, buon appetito!	fertig, guten Appetit!
+{0} c. à soupe	{0} tbsp	{0} cda.	{0} c. sopa	{0} cucchiai	{0} EL
+1 c. à soupe	1 tbsp	1 cda.	1 c. sopa	1 cucchiaio	1 EL
+{0} c. à café	{0} tsp	{0} cdta.	{0} c. chá	{0} cucchiaini	{0} TL
+1 c. à café	1 tsp	1 cdta.	1 c. chá	1 cucchiaino	1 TL
+Mijote	Simmering	A fuego lento	Fogo baixo	Sobbolle	Köchelt
+Cuisson au four	In the oven	En el horno	No forno	In forno	Im Ofen
+Cuisson	Cooking	Cocción	Cozimento	Cottura	Garen
+Repos	Resting	Reposo	Descanso	Riposo	Ruhezeit
+Pâte	Dough	Masa	Massa	Impasto	Teig
+Œuf	Egg	Huevo	Ovo	Uovo	Ei
+Œufs	Eggs	Huevos	Ovos	Uova	Eier
+Flocons d’avoine fins	Fine rolled oats	Copos de avena finos	Aveia em flocos finos	Fiocchi d’avena fini	Zarte Haferflocken
+Pommes de terre entières	Whole potatoes	Patatas enteras	Batatas inteiras	Patate intere	Ganze Kartoffeln
+Endives	Belgian endives	Endibias	Endívias	Indivia belga	Chicorée
+Cuisson des pommes de terre	Cooking the potatoes	Cocción de las patatas	Cozimento das batatas	Cottura delle patate	Kartoffeln garen
+Cuisson des œufs	Cooking the eggs	Cocción de los huevos	Cozimento dos ovos	Cottura delle uova	Eier kochen
+Cuisson des endives	Cooking the endives	Cocción de las endibias	Cozimento das endívias	Cottura dell’indivia	Chicorée garen
+Cuisson du chou-fleur	Cooking the cauliflower	Cocción de la coliflor	Cozimento da couve-flor	Cottura del cavolfiore	Blumenkohl garen
+Cuisson du riz	Cooking the rice	Cocción del arroz	Cozimento do arroz	Cottura del riso	Reis kochen
+Cuisson des lentilles	Cooking the lentils	Cocción de las lentejas	Cozimento das lentilhas	Cottura delle lenticchie	Linsen kochen
+Cuisson du saumon	Cooking the salmon	Cocción del salmón	Cozimento do salmão	Cottura del salmone	Lachs garen
+Cuisson de la patate douce	Cooking the sweet potato	Cocción del boniato	Cozimento da batata-doce	Cottura della patata dolce	Süßkartoffel garen
+Cuisson du poulet	Cooking the chicken	Cocción del pollo	Cozimento do frango	Cottura del pollo	Hähnchen garen
+Cuisson de la pomme de terre	Cooking the potato	Cocción de la patata	Cozimento da batata	Cottura della patata	Kartoffel garen
+Cuisson du poisson	Cooking the fish	Cocción del pescado	Cozimento do peixe	Cottura del pesce	Fisch garen
+Cuisson de l’œuf	Cooking the egg	Cocción del huevo	Cozimento do ovo	Cottura dell’uovo	Ei kochen
+Cuisson des courgettes	Cooking the zucchini	Cocción de los calabacines	Cozimento das abobrinhas	Cottura delle zucchine	Zucchini garen
+Cuisson des carottes	Cooking the carrots	Cocción de las zanahorias	Cozimento das cenouras	Cottura delle carote	Karotten garen
+Cuisson des flocons d’avoine fins	Cooking the oats	Cocción de los copos de avena	Cozimento da aveia	Cottura dei fiocchi d’avena	Haferflocken kochen
+Cuisson des pommes de terre entières	Cooking the whole potatoes	Cocción de las patatas enteras	Cozimento das batatas inteiras	Cottura delle patate intere	Ganze Kartoffeln garen
+Difficulté	Difficulty	Dificultad	Dificuldade	Difficoltà	Aufwand
+Exporter en PDF	Export as PDF	Exportar en PDF	Exportar em PDF	Esporta in PDF	Als PDF
+Glucides	Carbs	Hidratos	Carboidr.	Carboidr.	KH
+Historique du planning de garde	Custody schedule history	Historial del calendario de custodia	Histórico do calendário de guarda	Cronologia del calendario di affidamento	Verlauf des Betreuungsplans

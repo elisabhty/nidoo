@@ -15,12 +15,22 @@ export const POLICES = [
 const ECRIT = /[\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\u201D\u2022\u2026\u20AC]|(?![\u0108\u0109\u0114\u0115\u011C\u011D\u0124\u0125\u012C\u012D\u0134\u0135\u0138\u013F\u0140\u0149\u014E\u014F\u015C\u015D\u0162\u0163\u0166\u0167\u017F])[\u0100-\u017F\u0218-\u021B]/
 /** Tout ce texte s'écrit-il avec les polices du PDF ? (les noms turcs, polonais, tchèques, roumains : oui ; un emoji : non) */
 export const ecritDansLePdf = (t: string) => [...t.normalize('NFC')].every((c) => /\s/.test(c) || ECRIT.test(c))
+/** Pendant `telQuel`, rien n'est traduit : le texte l'est déjà (les étapes d'une recette, src/langues/cuisine.ts). */
+let dejaDit = false
+const dit = (t: string) => (dejaDit ? t : tr(t))
+export function telQuel<T>(f: () => T): T {
+  const avant = dejaDit
+  dejaDit = true
+  try { return f() } finally { dejaDit = avant }
+}
 export const propre = (t: string) =>
-  [...tr(t).normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
+  [...dit(t).normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
     .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('')))
     .join('')
     .replace(/ {2,}/g, ' ')
     .trim()
+/** Le PDF fini, son nom dans la langue de l'appli : c'est lui qu'on voit en le partageant. */
+export const fichierPdf = (blob: Blob, ...nom: string[]) => new File([blob], `${nom.map((t) => tr(t)).join(' ')}.pdf`, { type: 'application/pdf' })
 /** Un texte en lignes, dans la police du moment : aux espaces, ou après un tiret (« parents-professeurs ») ; un mot n'est coupé que s'il
  *  est plus large que la ligne à lui seul. */
 export function couper(doc: Pick<JsPDF, 'getTextWidth' | 'splitTextToSize'>, t: string, largeur: number): string[] {
@@ -56,8 +66,8 @@ function danslaLangue(J: typeof JsPDF): typeof JsPDF {
     constructor(...o: ConstructorParameters<typeof JsPDF>) {
       super(...o)
       const { text, getTextWidth } = this
-      this.text = ((t: string | string[], ...r: [number, number]) => text.call(this, Array.isArray(t) ? t.map(tr) : tr(t), ...r)) as typeof text
-      this.getTextWidth = (t: string) => getTextWidth.call(this, tr(t))
+      this.text = ((t: string | string[], ...r: [number, number]) => text.call(this, Array.isArray(t) ? t.map(dit) : dit(t), ...r)) as typeof text
+      this.getTextWidth = (t: string) => getTextWidth.call(this, dit(t))
     }
   } as unknown as typeof JsPDF
 }

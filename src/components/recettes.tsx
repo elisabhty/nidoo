@@ -25,6 +25,8 @@ import { EcranPanda } from './victoire'
 import { annonceDe, attentionDe, ceQuiCuit, chrono, duree, fourDe, net, preparationDe, tempsDe, ustensilesDe, type Attente, type Feu, type Preparation } from '../lib/etapes'
 import { astucesPour, BONS_REFLEXES_BEBE, type Astuce } from '../lib/etapes/astuces'
 import { dosesDites, pourLaVoix } from '../lib/etapes/voix'
+import { avantDeCuisiner, direAussi, dureeDite, dureeEnLignes, dureeVue, etapeDite, etapeSans, morceaux } from '../langues/cuisine'
+import { langue, locale } from '../langues/parole'
 import { arreter, lancer, mettreEnPause, reprendre, resteDe, useMinuteur, useMinuteurs, useTic } from '../lib/minuteurs'
 
 /** Le fond de la carte d'une recette, selon sa catégorie : des pastels doux, comme le reste de l'appli. */
@@ -32,7 +34,10 @@ export const FONDS = Object.fromEntries(Object.entries(FONDS_PLATS).map(([c, [ha
 
 /** Dans une étape, les durées en gras (« 35 min », « 1h30 », « 10 à 12 min ») : on les repère d'un coup d'œil. */
 const RE_TEMPS = /(\d+(?:\sà\s\d+)?(?:\smin\b|h(?:\d{2})?\b|\s°C))/
-function avecTemps(texte: string) {
+function avecTemps(texte: string): ReactNode {
+  // dans une autre langue : l'étape est déjà dite, durées comprises (src/langues/cuisine.ts)
+  const dits = morceaux(texte)
+  if (dits) return <span translate="no">{dits.map((x, i) => (x.gras ? <b key={i} className="font-semibold" translate="no">{x.t}</b> : x.t))}</span>
   return texte.split(RE_TEMPS).map((bout, i) => (i % 2 ? <b key={i} className="font-semibold">{bout}</b> : bout))
 }
 
@@ -103,7 +108,7 @@ function PastilleMinuteur({ cle, attente, titre, compact = false, grand = false 
         <span className={`flex ${rond} shrink-0 items-center justify-center rounded-full bg-teinte text-white shadow-[0_2px_6px_rgba(104,66,206,0.35)]`} aria-hidden="true">
           <Play size={grand ? 14 : 12} strokeWidth={3} className="ml-px fill-white" />
         </span>
-        {compact ? 'Lancer' : <span>Lancer <span className="text-teinte-fonce">{duree(attente.minutes)}</span></span>}
+        {compact ? 'Lancer' : <span>Lancer <span className="whitespace-nowrap text-teinte-fonce" translate="no">{dureeVue(attente.minutes)}</span></span>}
       </button>
     )
   else if (fini)
@@ -390,7 +395,7 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
   const blocs: number[][] = []
   prep.etapes.forEach((_, i) => (prep.ensemble[i] && blocs.length ? blocs[blocs.length - 1].push(i) : blocs.push([i])))
   const numeros = numerosDe(prep)
-  const titre = `${recette.emoji} ${recette.nom}`
+  const titre = `${recette.emoji} ${direAussi(recette.nom)}`
   // les astuces d'une étape, sous son texte
   const sous = (i: number) => astuces.some((x) => x.etape === i)
   const lesAstuces = (i: number) => astuces.filter((x) => x.etape === i).map((x, n) => <CarteAstuce key={n} astuce={x} aide={aide} />)
@@ -452,8 +457,8 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
             {faite ? <Check size={18} strokeWidth={3.2} /> : <IconeAttente genre={a.genre} />}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`block font-rond text-titre3 leading-tight ${faite ? 'text-brume' : 'text-encre'}`}>{a.libelle}</span>
-            <span className="block text-note text-brume">{a.sans}</span>
+            <span className={`block font-rond text-titre3 leading-tight ${faite ? 'text-brume' : 'text-encre'}`} translate="no">{dureeDite(a.libelle)}</span>
+            <span className="block text-note text-brume" translate="no">{etapeSans(prep.etapes[i], a.sans)}</span>
             {prep.feux[i].length > 0 && (
               <span className="mt-1.5 block">
                 <JaugeFeu feux={prep.feux[i]} eteint={faite} />
@@ -485,8 +490,8 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
           {t.passif > 0 && <span className="h-full" style={{ width: `${(t.passif / total) * 100}%`, background: 'repeating-linear-gradient(135deg, #D9D2F3 0 4px, #EEEAFB 4px 8px)' }} />}
         </div>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-note">
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-teinte" aria-hidden="true" /> Aux fourneaux <b className="font-bold">{duree(t.actif)}</b></span>
-          {t.genre && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#D9D2F3]" aria-hidden="true" /> {LIBELLE_PASSIF[t.genre]} <b className="font-bold">{duree(t.passif)}</b></span>}
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-teinte" aria-hidden="true" /> Aux fourneaux <b className="whitespace-nowrap font-bold" translate="no">{dureeVue(t.actif)}</b></span>
+          {t.genre && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#D9D2F3]" aria-hidden="true" /> {LIBELLE_PASSIF[t.genre]} <b className="whitespace-nowrap font-bold" translate="no">{dureeVue(t.passif)}</b></span>}
         </div>
       </li>
       {recette.cat === 'bebe' && (
@@ -630,7 +635,7 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="cuisine-cadran-emoji leading-none" aria-hidden="true">{fini ? <BellRing size="1em" strokeWidth={2.4} className="text-teinte" /> : <IconeAttente genre={attente.genre} />}</span>
           <span className="cuisine-cadran-temps mt-2 font-rond font-bold leading-none tabular-nums" role="timer" aria-live="off">
-            {fini ? 'Prêt !' : m ? chrono(reste) : attente.libelle}
+            {fini ? 'Prêt !' : m ? chrono(reste) : <span translate="no" style={langue() !== 'fr' && dureeDite(attente.libelle).length > 7 ? { display: 'block', maxWidth: '5.4em', margin: '0 auto', fontSize: '0.7em', whiteSpace: 'pre-line' } : undefined}>{langue() === 'fr' ? attente.libelle : dureeEnLignes(attente.libelle)}</span>}
           </span>
           <span className="mt-1.5 text-note font-semibold text-brume">{fini ? 'C’est l’heure' : enPause ? 'En pause' : m ? 'Il reste' : 'Minuteur'}</span>
         </div>
@@ -642,7 +647,7 @@ function GrandMinuteur({ cle, attente, titre }: { cle: string; attente: Attente;
               <Play size={15} strokeWidth={3} className="ml-0.5 fill-white" />
             </span>
             <span>
-              Lancer <span className="text-teinte-fonce">{duree(attente.minutes)}</span>
+              Lancer <span className="whitespace-nowrap text-teinte-fonce" translate="no">{dureeVue(attente.minutes)}</span>
             </span>
           </button>
         )}
@@ -774,7 +779,7 @@ function MinuteursFlottants({ recette, prep }: { recette: Recette; prep: Prepara
   const montres = cles.filter((k) => !aLEcran.has(k.split(':')[1]))
   if (!montres.length) return null
   const numeros = numerosDe(prep)
-  const titre = `${recette.emoji} ${recette.nom}`
+  const titre = `${recette.emoji} ${direAussi(recette.nom)}`
   const allerA = (i: number) => {
     const el = [...document.querySelectorAll<HTMLElement>(`[data-etape-fiche="${i}"]`)].pop()
     el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })
@@ -1017,7 +1022,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
   const [plan, setPlan] = useState<OngletPlan | null>(null)
   // le rond qu'on vient de toucher : lui seul rebondit (pas ceux qu'on retrouve cochés en revenant sur la page)
   const [touche, setTouche] = useState<number | null>(null)
-  const titre = `${recette.emoji} ${recette.nom}`
+  const titre = `${recette.emoji} ${direAussi(recette.nom)}`
   const [voix, setVoix] = useState(() => {
     try {
       return localStorage.getItem('nidoo.cuisine.voix') === '1'
@@ -1041,15 +1046,15 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
   }
   // ce que la voix lit : l'étape, puis les quantités de ses ingrédients (les mains prises, on n'a pas à regarder l'écran)
   const texteDe = (p: number) => {
-    if (p < 0) return `Avant de commencer, prépare tes ingrédients pour ${recette.nom}.`
-    if (p >= blocs.length) return 'Bon appétit !'
+    if (p < 0) return avantDeCuisiner(recette.nom)
+    if (p >= blocs.length) return direAussi('Bon appétit !')
     const parEtape = ingredientsPage(p)
     return blocs[p]
       .map((i) => {
-        if (prep.attentes[i] && estPause(prep, i)) return `${prep.attentes[i]!.sans} Pendant ${prep.attentes[i]!.libelle}.`
-        return prep.etapes[i] + dosesDites(parEtape.get(i) ?? [])
+        if (langue() === 'fr' && prep.attentes[i] && estPause(prep, i)) return `${prep.attentes[i]!.sans} Pendant ${prep.attentes[i]!.libelle}.`
+        return etapeDite(prep.etapes[i], true) + dosesDites(parEtape.get(i) ?? [], direAussi)
       })
-      .reduce((tout, t, n) => (n ? `${tout} ${n === 1 && pendantDe(prep, blocs[p]) ? `${pendantDe(prep, blocs[p])} :` : 'En même temps :'} ${t}` : t), '')
+      .reduce((tout, t, n) => (n ? `${tout} ${n === 1 && pendantDe(prep, blocs[p]) ? `${direAussi(pendantDe(prep, blocs[p])!)}${langue() === 'fr' ? ' ' : ''}:` : direAussi('En même temps :')} ${t}` : t), '')
   }
   const taire = () => {
     tour.current++
@@ -1061,8 +1066,8 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
     try {
       const moi = ++tour.current
       window.speechSynthesis.cancel()
-      const u = new SpeechSynthesisUtterance(pourLaVoix(texte))
-      u.lang = 'fr-FR'
+      const u = new SpeechSynthesisUtterance(langue() === 'fr' ? pourLaVoix(texte) : texte)
+      u.lang = locale()
       u.rate = 0.98
       u.onstart = () => moi === tour.current && setParle(true)
       u.onend = u.onerror = () => moi === tour.current && setParle(false)
@@ -1170,11 +1175,14 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
     const bas = z.getBoundingClientRect().bottom
     return [...z.querySelectorAll<HTMLElement>('[data-etape]')].find((e) => e.getBoundingClientRect().top > bas - 44)
   }
+  // la hauteur de la page elle-même : celle d'avant s'efface encore par-dessus un instant (lib/apparitions), et comptait dans le
+  // défilement (un texte trop petit, une flèche « plus bas » vers rien)
+  const hauteur = () => feuille.current?.offsetHeight ?? 0
   const voir = () => {
     const z = zone.current
     if (!z) return
     setDessous(z.scrollTop > 6)
-    if (z.scrollHeight - z.scrollTop - z.clientHeight <= 12) return setEncore(false)
+    if (hauteur() - z.scrollTop - z.clientHeight <= 12) return setEncore(false)
     setEncore(Number(etapeCachee()?.dataset.etape) || true)
   }
   const descendre = () => {
@@ -1197,7 +1205,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
     const tailles = TAILLES_CUISINE.filter((t) => t <= tailleMaxCuisine(z.clientWidth))
     let k = 0
     const poser = () => f.style.setProperty('--t', `${Math.round(tailles[k] * echelle)}px`)
-    const deborde = () => z.scrollHeight > z.clientHeight + 1
+    const deborde = () => hauteur() > z.clientHeight + 1
     const reduire = () => {
       while (deborde() && k < tailles.length - 1) (k++, poser())
     }
@@ -1292,7 +1300,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
         quand={(i) => {
           success()
           const a = prep.attentes[i]
-          if (voix) dire(a ? `C’est l’heure ! Le minuteur de ${a.libelle} est terminé.` : 'C’est l’heure ! Le minuteur est terminé.')
+          if (voix) dire(a && langue() === 'fr' ? `C’est l’heure ! Le minuteur de ${a.libelle} est terminé.` : direAussi('C’est l’heure ! Le minuteur est terminé.'))
         }}
       />
 
@@ -1363,7 +1371,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               // une pause : le grand minuteur
               <div className="flex flex-col items-center text-center">
                 <GrandMinuteur cle={`${recette.id}:${b![0]}`} attente={prep.attentes[b![0]]!} titre={titre} />
-                <p className="mt-6 text-[22px] leading-snug">{prep.attentes[b![0]]!.sans}</p>
+                <p className="mt-6 text-[22px] leading-snug" translate="no">{etapeSans(prep.etapes[b![0]], prep.attentes[b![0]]!.sans)}</p>
                 {prep.feux[b![0]].length > 0 && (
                   <div className="mt-3">
                     <JaugeFeu feux={prep.feux[b![0]]} grand />
@@ -1414,7 +1422,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                         </button>
                         <div className="min-w-0 flex-1">
                           {replie ? (
-                            <button type="button" onClick={() => (tap(), setDeplies((d) => [...d, i]))} aria-label={`${prep.etapes[i]} Afficher l’étape en entier`} className="presse block w-full pt-[7px] text-left text-sous leading-snug text-pale">
+                            <button type="button" onClick={() => (tap(), setDeplies((d) => [...d, i]))} translate="no" aria-label={`${etapeDite(prep.etapes[i])} ${direAussi('Afficher l’étape en entier')}`} className="presse block w-full pt-[7px] text-left text-sous leading-snug text-pale">
                               {avecTemps(prep.etapes[i])}
                             </button>
                           ) : (
@@ -1497,7 +1505,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
           <button type="button" onClick={() => setPlan('etapes')} aria-haspopup="dialog" className="presse flex min-h-[44px] w-full items-center gap-2.5 px-1 text-left">
             <ListOrdered size={16} strokeWidth={2.4} className="shrink-0 text-encre/55" aria-label="Voir toute la recette" />
             <span className="line-clamp-2 min-w-0 flex-1 text-note text-encre/70">
-              <b className="font-bold text-encre">Ensuite :</b> {page === -1 ? blocs[0].map((i) => prep.etapes[i]).join(' ') : ensuite ? ensuite.map((i) => prep.etapes[i]).join(' ') : 'c’est prêt, bon appétit !'}
+              <b className="font-bold text-encre">Ensuite :</b> {page === -1 || ensuite ? <span translate="no">{(page === -1 ? blocs[0] : ensuite!).map((i) => etapeDite(prep.etapes[i])).join(' ')}</span> : <span>c’est prêt, bon appétit{'\u00A0'}!</span>}
             </span>
           </button>
         </div>
@@ -1629,7 +1637,7 @@ function CarteReperes({ recette, prep, pourBebe }: { recette: Recette; prep: Pre
       <div className="grid grid-cols-3">
         <div className="min-w-0 pr-2">
           <span className={titre}>Prête en</span>
-          <span className="mt-0.5 block font-rond text-[24px] font-bold leading-tight tracking-[-0.02em] text-encre">{duree(prep.minutes)}</span>
+          <span className="mt-0.5 block font-rond text-[24px] font-bold leading-tight tracking-[-0.02em] text-encre" style={dureeVue(prep.minutes).length > 7 ? { fontSize: 18, lineHeight: 1.45 } : undefined} translate="no">{dureeVue(prep.minutes)}</span>
           {t.passif > 0 && <span className="block text-mini leading-tight text-brume">dont {duree(t.actif)} en cuisine</span>}
         </div>
         <div className="min-w-0 border-l border-trait px-3">
@@ -2644,11 +2652,11 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
             {/* le nom en entier (« Pizza maison jambon-champignons »), jamais coupé : les cartes d'une rangée prennent
                 la hauteur de la plus haute */}
-            <span className="wrap-break-word text-sous font-bold leading-snug [hyphens:auto]" lang="fr">{r.nom}</span>
+            <span className="wrap-break-word text-sous font-bold leading-snug [hyphens:auto]" lang={langue()}>{r.nom}</span>
             {allergie && <span className="mt-0.5 text-mini font-bold leading-snug text-[#C0392B]">{allergie.texte}</span>}
             <span className="mt-auto flex min-w-0 items-center gap-1 pt-1 text-note text-brume">
               {/* (le petit réveil prenait la place de « /pers. », coupé sur l'iPhone : « 1,06 €/pe… ») */}
-              <span className="min-w-0 tracking-[-0.01em]">{prep && <><span className="whitespace-nowrap">{duree(prep.minutes)}</span> · </>}<span className="whitespace-nowrap">{rep ? `${euros(rep.prix)}/pers.` : pour}</span></span>
+              <span className="min-w-0 tracking-[-0.01em]">{prep && <><span className="whitespace-nowrap" translate="no">{dureeVue(prep.minutes)}</span> · </>}<span className="whitespace-nowrap">{rep ? `${euros(rep.prix)}/pers.` : pour}</span></span>
             </span>
           </span>
         </button>

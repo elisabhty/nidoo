@@ -2992,7 +2992,6 @@ kcal	kcal	kcal	kcal	kcal	kcal
 par personne	per person	por persona	por pessoa	a persona	pro Person
 hors bébé	not counting baby	sin contar al bebé	sem contar o bebê	escluso il bebè	ohne Baby
 Protéines	Protein	Proteínas	Proteínas	Proteine	Eiweiß
-Glucides	Carbs	Hidratos	Carboidratos	Carboidrati	Kohlenhydrate
 Lipides	Fat	Grasas	Gorduras	Grassi	Fett
 Les repas de {0}	Meals for {0}	Las comidas de {0}	As refeições de {0}	I pasti di {0}	Mahlzeiten für {0}
 Entrée	Starter	Entrante	Entrada	Antipasto	Vorspeise
@@ -3794,7 +3793,6 @@ Toute la recette	The whole recipe	Toda la receta	Toda a receita	Tutta la ricetta
 Ingrédients	Ingredients	Ingredientes	Ingredientes	Ingredienti	Zutaten
 Mise en place	Getting ready	Puesta a punto	Organização	Preparazione iniziale	Alles bereitlegen
 Tu es ici	You are here	Estás aquí	Você está aqui	Sei qui	Du bist hier
-Avant de commencer, prépare tes ingrédients pour {0}.	Before you start, get your ingredients ready for {0}.	Antes de empezar, prepara tus ingredientes para {0}.	Antes de começar, prepare seus ingredientes para {0}.	Prima di iniziare, prepara gli ingredienti per {0}.	Bereite vor dem Start deine Zutaten für {0} vor.
 {0} Pendant {1}.	{0} For {1}.	{0} Durante {1}.	{0} Durante {1}.	{0} Per {1}.	{0} {1} lang.
 En même temps :	Meanwhile:	Al mismo tiempo:	Ao mesmo tempo:	Nel frattempo:	Gleichzeitig:
 C’est prêt	It’s ready	Está listo	Está pronto	È pronto	Fertig
@@ -3833,7 +3831,6 @@ Ensuite :	Next:	Después:	Depois:	Poi:	Danach:
 de {0} à {1}	from {0} to {1}	de {0} a {1}	de {0} a {1}	da {0} a {1}	von {0} bis {1}
 Prête en	Ready in	Lista en	Pronta em	Pronta in	Fertig in
 dont {0} en cuisine	including {0} of work	de los que {0} en la cocina	sendo {0} na cozinha	di cui {0} ai fornelli	davon {0} Arbeit
-Difficulté	Difficulty	Dificultad	Dificuldade	Difficoltà	Schwierigkeit
 La portion	Per portion	La ración	A porção	La porzione	Pro Portion
 Par personne	Per person	Por persona	Por pessoa	A persona	Pro Person
 en moyenne	on average	de media	em média	in media	im Durchschnitt
@@ -3851,7 +3848,6 @@ Rien à ajouter	Nothing to add	Nada que añadir	Nada a adicionar	Niente da aggiu
 {0}Four {1} °C	{0}Oven {1} °C	{0}Horno {1} °C	{0}Forno {1} °C	{0}Forno {1} °C	{0}Ofen {1} °C
 Vérifie aussi les étiquettes, les marques varient.	Check the labels too, brands vary.	Comprueba también las etiquetas, las marcas varían.	Confira também os rótulos, as marcas variam.	Controlla anche le etichette, le marche variano.	Prüf auch die Etiketten, Marken unterscheiden sich.
 D’après les préférences de la maison.	Based on the home’s preferences.	Según las preferencias de la casa.	De acordo com as preferências da casa.	In base alle preferenze della casa.	Nach den Vorlieben des Zuhauses.
-Exporter en PDF	Export as PDF	Exportar en PDF	Exportar em PDF	Esporta in PDF	Als PDF exportieren
 Pendant la grossesse	During pregnancy	Durante el embarazo	Durante a gravidez	In gravidanza	In der Schwangerschaft
 Précaution	Precaution	Precaución	Precaução	Precauzione	Vorsichtsmaßnahme
 Préparation	Preparation	Preparación	Preparo	Preparazione	Zubereitung
@@ -5898,7 +5894,6 @@ Entretien et maison	Cleaning and home	Limpieza y hogar	Limpeza e casa	Pulizia e 
 Surgelés	Frozen food	Congelados	Congelados	Surgelati	Tiefkühlkost
 Carottes	Carrots	Zanahorias	Cenouras	Carote	Karotten
 Poireaux	Leeks	Puerros	Alho-poró	Porri	Lauch
-Endives	Endives	Endibias	Endívias	Indivia belga	Chicorée
 Potiron	Pumpkin	Calabaza	Abóbora	Zucca	Kürbis
 Choux de Bruxelles	Brussels sprouts	Coles de Bruselas	Couve-de-bruxelas	Cavoletti di Bruxelles	Rosenkohl
 Pommes de terre	Potatoes	Patatas	Batatas	Patate	Kartoffeln
@@ -5968,7 +5963,6 @@ Crème fraîche	Crème fraîche	Nata fresca	Creme de leite fresco	Panna acida	Cr
 Pâtes	Pasta	Pasta	Macarrão	Pasta	Nudeln
 Riz	Rice	Arroz	Arroz	Riso	Reis
 Tomates cerises	Cherry tomatoes	Tomates cherry	Tomates-cereja	Pomodorini	Kirschtomaten
-Œufs	Eggs	Huevos	Ovos	Uova	Eier
 Fromage râpé	Grated cheese	Queso rallado	Queijo ralado	Formaggio grattugiato	Reibekäse
 Café	Coffee	Café	Café	Caffè	Kaffee
 Papier toilette	Toilet paper	Papel higiénico	Papel higiênico	Carta igienica	Toilettenpapier

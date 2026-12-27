@@ -4,13 +4,15 @@
 // droite les étapes, écrites aussi grand que la page le permet, et « le petit + Nidoo » ; en bas, de quoi noter.
 // jsPDF et les polices ne se chargent qu'au premier export (ou juste avant, quand la fiche s'ouvre).
 import type { jsPDF as JsPDF } from 'jspdf'
-import { duree, preparationDe, ustensilesDe } from './etapes'
+import { preparationDe, ustensilesDe } from './etapes'
 import { astucesPour } from './etapes/astuces'
 import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, platDe, qteAcote, type Ligne, type Recette } from './recettes'
 import { desAge } from './regimes'
 import { DIFFICULTES, difficulteDe, euros, reperesSurs } from './reperesRecettes'
 import { choisir } from '../components/ui'
-import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, couper, logo, POLICES, prechargerPdf, propre, telQuel } from './pdfBase'
+import { dureeVue, morceaux } from '../langues/cuisine'
+import { tr } from '../langues/parole'
 import { partagerFichier } from './pdfPartage'
 export { prechargerPdf }
 
@@ -95,6 +97,8 @@ function drapeauPdf(emoji: string): string | null {
 type Bout = { t: string; gras: boolean }
 /** les durées et les températures, en gras, comme dans la fiche */
 const RE_TEMPS = /(\d+(?:\sà\s\d+)?(?:\smin\b|h(?:\d{2})?\b|\s°C))/
+/** Un morceau de phrase, avec les espaces de ses bords (`propre` les enlève). */
+const bords = (t: string) => (/^\s/.test(t) ? ' ' : '') + propre(t) + (/\S\s+$/.test(t) ? ' ' : '')
 
 /** Le PDF d'une recette, pour tant de personnes (les quantités de la fiche, telles qu'on les voit). */
 export async function pdfDeRecette(recette: Recette, o: { personnes: number; lignes: Ligne[]; famille?: string }): Promise<File> {
@@ -232,7 +236,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
     },
   }
   const cartes: { icone: keyof typeof icones; valeur: string; mot: string }[] = []
-  if (prep) cartes.push({ icone: 'temps', valeur: duree(prep.minutes), mot: 'en tout' })
+  if (prep) cartes.push({ icone: 'temps', valeur: dureeVue(prep.minutes), mot: 'en tout' })
   if (diff) cartes.push({ icone: 'difficulte', valeur: DIFFICULTES.find((d) => d.key === diff)!.label, mot: 'difficulté' })
   if (rep) cartes.push({ icone: 'prix', valeur: euros(rep.prix), mot: pourBebe ? 'la portion' : 'par personne' })
   if (rep && !pourBebe) cartes.push({ icone: 'kcal', valeur: `${rep.kcal} kcal`, mot: 'par personne' })
@@ -283,8 +287,10 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   const finGauche = y0 + hIng + (equilibre ? 5 + equilibre : 0)
 
   // un texte où les durées sont en gras : coupé en lignes à la main (jsPDF ne sait couper que d'une seule police)
-  const enLignes = (texte: string, taille: number, largeur: number): Bout[][] => {
-    const mots = propre(texte).split(RE_TEMPS).flatMap((b, i) => (i % 2 ? [{ t: b, gras: true }] : (b.match(/[^ ]* |[^ ]+$/g) ?? []).map((t) => ({ t, gras: false }))))
+  // (dans une autre langue, l'étape arrive déjà dite, ses durées à part : src/langues/cuisine.ts)
+  const enLignes = (texte: string, taille: number, largeur: number): Bout[][] => telQuel(() => {
+    const dits = morceaux(texte) ?? propre(texte).split(RE_TEMPS).map((t, i) => ({ t, gras: i % 2 === 1 }))
+    const mots = dits.flatMap((b) => (b.gras ? [{ t: propre(b.t), gras: true }] : (bords(b.t).match(/[^ ]* |[^ ]+$/g) ?? []).map((t) => ({ t, gras: false }))))
     const mesure = (b: Bout) => (police(b.gras ? 'Gras' : 'Texte', taille), doc.getTextWidth(b.t))
     const lignes: Bout[][] = [[]]
     let x = 0
@@ -301,8 +307,8 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
       x += mesure(b)
     })
     return lignes
-  }
-  const ecrire = (lignes: Bout[][], x: number, yy: number, taille: number, pas: number, couleur = ENCRE) =>
+  })
+  const ecrire = (lignes: Bout[][], x: number, yy: number, taille: number, pas: number, couleur = ENCRE) => telQuel(() =>
     lignes.forEach((l, i) => {
       let xx = x
       for (const b of l) {
@@ -310,7 +316,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
         doc.text(b.t, xx, yy + i * pas)
         xx += doc.getTextWidth(b.t)
       }
-    })
+    }))
 
   const etapes = prep?.etapes ?? []
   const astuces = etapes.length ? astucesPour(recette.id, etapes).slice(0, 2) : []
@@ -491,7 +497,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
       doc.text(`${p} / ${page}`, A4.l / 2, 289.6, { align: 'center' })
     }
   }
-  const nomFichier = `Nidoo - ${recette.nom}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  const nomFichier = `Nidoo - ${tr(recette.nom)}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim()
   return new File([doc.output('blob')], `${nomFichier}.pdf`, { type: 'application/pdf' })
 }
 

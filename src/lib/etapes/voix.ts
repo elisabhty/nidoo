@@ -20,7 +20,7 @@ export function pourLaVoix(texte: string): string {
 }
 
 /** Les quantités d'une étape, dites après elle : « Il te faut : Steak, 6 ; Frites, 1 kg. » (« 6 pièces » se dit « 6 »). */
-export function dosesDites(lignes: { nom: string; besoin: string }[]): string {
+export function dosesDites(lignes: { nom: string; besoin: string }[], dire: (t: string) => string = (t) => t): string {
   const doses = lignes.filter((l) => l.besoin)
-  return doses.length ? ` Il te faut : ${doses.map((l) => `${l.nom}, ${l.besoin.replace(/\spièces?$/, '')}`).join(' ; ')}.` : ''
+  return doses.length ? ` ${dire('Il te faut :')} ${doses.map((l) => `${dire(l.nom)}, ${dire(l.besoin.replace(/\spièces?$/, ''))}`).join(' ; ')}.` : ''
 }

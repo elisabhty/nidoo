@@ -3,7 +3,7 @@
 import { heureLocale } from '../langues/dates'
 import type { jsPDF as JsPDF } from 'jspdf'
 import { assignes } from './ajoutTache'
-import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import type { ListItem, Member } from './types'
 
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', PECHE = '#B4501F', TRAIT = '#E4DDF4', CASE = '#A996DC', PT = 0.3528
@@ -92,5 +92,5 @@ export async function pdfTaches(taches: readonly Tache[], o: { membres: readonly
   }
   if (page > 1) for (let p = 1; p <= page; p++) { doc.setPage(p); police('Texte', 9, BRUME); doc.text(`${p} / ${page}`, 210 - M, 291, { align: 'right' }) }
   const jj = (v: number) => String(v).padStart(2, '0')
-  return new File([doc.output('blob')], `A faire ${jj(maintenant.getDate())}-${jj(maintenant.getMonth() + 1)}-${maintenant.getFullYear()}.pdf`, { type: 'application/pdf' })
+  return fichierPdf(doc.output('blob'), 'À faire', `${jj(maintenant.getDate())}-${jj(maintenant.getMonth() + 1)}-${maintenant.getFullYear()}`)
 }

@@ -3,7 +3,7 @@
 // couleur ET ses initiales (imprimé en noir et blanc, on s'y retrouve) ; les plannings se voient nuit par nuit ; chaque demande
 // est une carte avec ses réponses, son résultat en haut, l'heure de chaque geste et les motifs mot pour mot. Les dates, les
 // numéros et la référence viennent de la base ; les prénoms et les noms, du parent qui télécharge : c'est écrit dedans.
-import { initialesJours } from '../langues/parole'
+import { initialesJours, tr } from '../langues/parole'
 import { lienVerifier, type Demande, type Piece } from './deuxMaisons'
 import { STATUTS, TEINTES, type Teinte } from './deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, type Dossier, type Ligne, type Noms } from './deuxTrace'
@@ -340,6 +340,6 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     au_milieu(`${p.ref ? `Référence ${direReference(p.ref)}  ·  ` : ''}${jourEntier(p.quand)}`, M, 288, 'Texte', 8.2, BRUME); au_milieu(`${i} / ${pages}`, M + L, 288, 'Gras', 8.2, BRUME, 'right')
   }
   doc.setProperties({ title: `Historique du planning de garde ${elideDe(prenom)}`, subject: p.ref ? `Référence ${direReference(p.ref)}` : '', creator: 'Nidoo', author: 'Nidoo' })
-  const nom = `Nidoo - Historique du planning de garde - ${prenom}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim()
+  const nom = `Nidoo - ${tr('Historique du planning de garde')} - ${prenom}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim()
   return new File([doc.output('blob')], `${nom}.pdf`, { type: 'application/pdf' })
 }

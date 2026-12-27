@@ -3,7 +3,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { euro, euroSigne, parPoste, parts, posteDe, POSTES, type Depense, type Poste } from './budget'
 import { deLaPeriode, moisDe, nomDuFichier, nomDuMois } from './budgetExport'
-import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 import { moisEntiers, nomDePeriode, type Bornes } from './periode'
 
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', TRAIT = '#E4DDF4', VERT = '#2F7A55', PT = 0.3528
@@ -92,5 +92,5 @@ export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famill
     y += 11
   }
   if (page > 1) for (let i = 1; i <= page; i++) { doc.setPage(i); police('Texte', 9, BRUME); doc.text(`${i} / ${page}`, 210 - M, 291, { align: 'right' }) }
-  return new File([doc.output('blob')], `Budget ${nomDuFichier(p, o.filtre)}.pdf`, { type: 'application/pdf' })
+  return fichierPdf(doc.output('blob'), 'Budget', nomDuFichier(p, o.filtre))
 }

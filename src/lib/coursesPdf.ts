@@ -5,7 +5,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { AUTRES, iconeDe, iconeDuRayon, lireArticle, qteLisible, RAYONS, rayonDe } from './courses'
 import { COULEUR_RAYON } from './coursesCouleurs'
-import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
+import { chargerImage, fichierPdf, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
 
 const ENCRE = '#1D1A2B', BRUME = '#5F5A73', VIOLET = '#5634C2', TRAIT = '#E4DDF4', CASE = '#A996DC'
 const M = 15, L = 210 - 2 * M, ENTRE = 6, COL = (L - ENTRE) / 2, HAUT = 53, BAS = 284, PT = 0.3528
@@ -173,5 +173,5 @@ export async function pdfCourses(titres: string[], o: { famille?: string; mainte
   if (pages > 1) for (let p = 1; p <= pages; p++) { doc.setPage(p); police('Texte', 9, BRUME); doc.text(`${p} / ${pages}`, 210 - M, 291, { align: 'right' }) }
 
   const jj = (v: number) => String(v).padStart(2, '0')
-  return new File([doc.output('blob')], `Liste de courses ${jj(maintenant.getDate())}-${jj(maintenant.getMonth() + 1)}-${maintenant.getFullYear()}.pdf`, { type: 'application/pdf' })
+  return fichierPdf(doc.output('blob'), 'Liste de courses', `${jj(maintenant.getDate())}-${jj(maintenant.getMonth() + 1)}-${maintenant.getFullYear()}`)
 }

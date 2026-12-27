@@ -42,11 +42,19 @@ function noms(d) {
   for (const t of Object.values(d)) for (const m of t.matchAll(/([\p{L}\d,;'’)-]) (\p{Lu}[\p{L}-]+)/gu)) l.set(m[2], 1)
   return [...l.keys()].join(' ')
 }
-/** Le module « virtual:langue/en » (vite.config.ts). */
+/** Les étapes et les astuces des recettes (src/langues/recettes.tsv), dans une langue. */
+export const RECETTES = resolve(DOSSIER, '../recettes.tsv')
+export const lignesRecettes = () => readFileSync(RECETTES, 'utf8').split('\n').filter((x) => x && !x.startsWith('#')).map((x) => x.split('\t'))
+export const recettesDites = (code) => Object.fromEntries(lignesRecettes().map((c) => [c[0], c[COLONNES.indexOf(code) + 1]]))
+/** Les modules « virtual:langue/en » et « virtual:recettes/en » (vite.config.ts). */
 export const langues = () => ({
   name: 'nidoo-langues',
-  resolveId: (id) => (id.startsWith('virtual:langue/') ? `\0${id}` : null),
+  resolveId: (id) => (/^virtual:(?:langue|recettes)\//.test(id) ? `\0${id}` : null),
   load(id) {
+    if (id.startsWith('\0virtual:recettes/')) {
+      this.addWatchFile(RECETTES)
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(recettesDites(id.slice(18))))})`
+    }
     if (!id.startsWith('\0virtual:langue/')) return null
     for (const f of readdirSync(DOSSIER)) this.addWatchFile(`${DOSSIER}/${f}`)
     // (essai : tout ce qui est relevé dans le code s'affiche entre ‹ › ; ce qui reste nu n'est pas traduisible)

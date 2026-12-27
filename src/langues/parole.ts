@@ -95,7 +95,11 @@ export function locale(l: Langue = courante): string {
   return { en: 'en-GB', es: 'es-ES', pt: 'pt-BR', it: 'it-IT', de: 'de-DE' }[l]
 }
 
+/** Ce qui se charge avec la langue, pour qui en a besoin (les recettes, src/langues/cuisine.ts). */
+const avecLaLangue: ((l: Langue) => Promise<void>)[] = []
+export const enPlus = (f: (l: Langue) => Promise<void>) => void avecLaLangue.push(f)
 async function mettre(l: Langue) {
+  const plus = Promise.all(avecLaLangue.map((f) => f(l)))
   if (l === 'fr') { mots = null; datesDites(null) }
   else {
     const { '#noms': noms, ...d } = (await DICOS[l]()).default
@@ -103,6 +107,7 @@ async function mettre(l: Langue) {
     const loc = locale(l)
     mots = traducteur(d, () => propres, datesDites(loc), (t) => sansMajuscule(t, l), () => dits, (t) => (l === 'es' ? `«${t}»` : l === 'de' ? `„${t}“` : `“${t}”`))
   }
+  await plus
   courante = l
   vus = new WeakSet()
   document.documentElement.lang = l
