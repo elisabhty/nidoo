@@ -182,22 +182,37 @@ jobs:
     needs: appli
     if: contains(github.event.head_commit.message, '[agenda]')
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 25
+    env: { FORCE: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: appli }
-      - run: |
-          tar xzf App.tgz; brew install xcodegen 2>&1 | tail -1; B=$(plutil -extract CFBundleIdentifier raw App.app/Info.plist); echo $B
-          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name'] or 'Plus' in x['name']];print(l[0][1]['udid']);print(l[0],file=sys.stderr)")
-          xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
-          xcrun simctl spawn $U defaults write -g AppleLanguages -array fr-FR; xcrun simctl spawn $U defaults write -g AppleLocale fr_FR; xcrun simctl shutdown $U; sleep 3; xcrun simctl boot $U; xcrun simctl bootstatus $U -b | tail -1
-          xcrun simctl install $U App.app; xcrun simctl privacy $U reset calendar $B || true
-          cd ci/vrai/doigt; sed -i '' "s/com.getupworkspace.nidoo\"/$B\"/" Doigt.swift; xcodegen generate | tail -1
-          (xcrun simctl spawn $U log stream --style compact --predicate 'eventMessage CONTAINS "ESSAI"' > ../../../journal.txt 2>&1 &)
-          xcodebuild test -project Doigt.xcodeproj -scheme Doigt -destination "id=$U" -resultBundlePath "$RUNNER_TEMP/r.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "ESSAI|error:|passed|failed" | head -40
-          cd ../../..; sleep 5; xcrun simctl io $U screenshot apres.png; grep -a "ESSAI" journal.txt | sed 's/.*ESSAI/ESSAI/' | cut -c1-260 | head -400
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path captures || true; ls captures | head
+      - name: Un iPhone Pro Max
+        timeout-minutes: 7
+        run: |
+          mkdir -p rendu; tar xzf App.tgz; B=$(plutil -extract CFBundleIdentifier raw App.app/Info.plist); echo "B=$B" >> $GITHUB_ENV; echo $B
+          U=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[(k,x) for k,v in sorted(d.items(),reverse=True) if 'iOS' in k for x in v if 'Pro Max' in x['name'] or 'Plus' in x['name']];print(l[0][1]['udid']);print(l[0],file=sys.stderr)"); echo "U=$U" >> $GITHUB_ENV
+          xcrun simctl boot $U; perl -e 'alarm 240; exec @ARGV' xcrun simctl bootstatus $U -b | tail -1; date
+          xcrun simctl install $U App.app; date
+      - name: Accès déjà donné
+        timeout-minutes: 4
+        run: |
+          xcrun simctl privacy $U grant calendar $B || true
+          (xcrun simctl launch --console-pty $U $B -AppleLanguages "(fr-FR)" -AppleLocale fr_FR > rendu/donne.txt 2>&1 &)
+          for i in $(seq 1 150); do sleep 1; if [ $((i % 10)) = 0 ]; then xcrun simctl io $U screenshot rendu/donne-$i.png >/dev/null 2>&1 || true; fi; if grep -aq "ESSAI TOUT\|ESSAI RATE\|Terminating app" rendu/donne.txt; then break; fi; done
+          grep -a "ESSAI" rendu/donne.txt | sed 's/.*ESSAI/ESSAI/' | cut -c1-330 | head -200; tail -3 rendu/donne.txt | cut -c1-300
+      - name: Avec la question d'iOS
+        timeout-minutes: 9
+        if: always()
+        run: |
+          xcrun simctl terminate $U $B || true; xcrun simctl privacy $U reset calendar $B || true
+          (brew install xcodegen 2>&1 | tail -1); cd ci/vrai/doigt; xcodegen generate | tail -1
+          (sleep 45; xcrun simctl launch --console-pty $U $B -AppleLanguages "(fr-FR)" -AppleLocale fr_FR > ../../../rendu/question.txt 2>&1 &)
+          perl -e 'alarm 420; exec @ARGV' xcodebuild test -project Doigt.xcodeproj -scheme Doigt -destination "id=$U" -resultBundlePath "$RUNNER_TEMP/r.xcresult" CODE_SIGNING_ALLOWED=NO > ../../../rendu/xc.txt 2>&1 || true
+          cd ../../..; grep -E "ESSAI|error:|passed|failed" rendu/xc.txt | head -30; xcrun simctl io $U screenshot rendu/question-fin.png || true
+          grep -a "ESSAI" rendu/question.txt | sed 's/.*ESSAI/ESSAI/' | cut -c1-330 | head -200
+          perl -e 'alarm 60; exec @ARGV' xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path rendu/doigt || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: agenda, path: "captures\njournal.txt\napres.png" }
+        with: { name: agenda, path: rendu }
