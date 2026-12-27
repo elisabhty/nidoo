@@ -22,32 +22,32 @@
       .page { min-height: 100vh; min-height: 100svh; background: linear-gradient(#E9E0FB, #F3EEFD 200px, #FAF8FE 380px); }
       .rond { font-family: 'Bricolage Nidoo', ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif; }
       /* la page remplit l'écran : le pied se pose en bas, pas de grand vide mort sous la liste */
-      main { display: flex; flex-direction: column; max-width: 420px; min-height: 100vh; min-height: 100svh; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 6px) 20px calc(env(safe-area-inset-bottom) + 14px); }
+      main { display: flex; flex-direction: column; max-width: 420px; min-height: 100vh; min-height: 100svh; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 20px calc(env(safe-area-inset-bottom) + 8px); }
       svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
       /* le haut : le panda tient le calendrier */
       .tete { text-align: center; }
       .logo { position: relative; display: inline-block; animation: hop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-      .panda { display: block; width: 62px; height: 62px; object-fit: cover; border-radius: 19px; box-shadow: 0 14px 30px -14px rgba(102, 70, 204, 0.6); }
+      .panda { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 21px; box-shadow: 0 14px 30px -14px rgba(102, 70, 204, 0.6); }
       .badge { position: absolute; right: -7px; bottom: -5px; display: flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: #7050D5; color: #fff; border: 3px solid #F1EBFD; animation: pop 0.5s 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
       .badge svg { width: 14px; height: 14px; stroke-width: 2.6; }
-      h1 { margin: 10px 0 3px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
+      h1 { margin: 14px 0 5px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; }
       .sous { margin: 0 8px; color: rgba(60, 56, 82, 0.76); font-size: 14.5px; line-height: 1.35; }
       .erreur { color: #D93B42; }
 
       /* le parcours Safari, en trois pas courts numérotés plutôt qu'une phrase à déchiffrer */
-      .etapes { margin: 10px 0 0; padding: 9px 14px; list-style: none; border-radius: 20px; background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.18); }
-      .etapes li { display: flex; gap: 10px; align-items: center; padding: 3px 0; font-size: 14.5px; line-height: 1.35; color: rgba(60, 56, 82, 0.92); }
+      .etapes { margin: 14px 0 0; padding: 12px 14px; list-style: none; border-radius: 20px; background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.18); }
+      .etapes li { display: flex; gap: 10px; align-items: center; padding: 5px 0; font-size: 14.5px; line-height: 1.35; color: rgba(60, 56, 82, 0.92); }
       .etapes b { color: #1D1A2B; }
       .pas { display: grid; place-items: center; width: 23px; height: 23px; flex-shrink: 0; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px #B7A0EE; color: #5634C2; font-size: 14px; font-weight: 800; }
       .aide { margin: 12px 8px 0; color: rgba(60, 56, 82, 0.76); font-size: 14.5px; text-align: center; }
 
       /* ce qui part dans le calendrier, mois par mois */
-      .mois { display: flex; align-items: center; gap: 9px; margin: 17px 4px 7px; font-size: 16px; font-weight: 800; }
+      .mois { display: flex; align-items: center; gap: 9px; margin: 22px 4px 9px; font-size: 16px; font-weight: 800; }
       .mois::first-letter { text-transform: uppercase; }
       .compte { padding: 2px 10px; border-radius: 999px; background: #EEE8FC; color: #5634C2; font-family: 'Jakarta Nidoo', -apple-system, sans-serif; font-size: 12.5px; font-weight: 700; }
       .liste { margin: 0; padding: 0; list-style: none; border-radius: 22px; background: #fff; box-shadow: 0 1px 1px rgba(29, 26, 43, 0.03), 0 10px 28px -14px rgba(29, 26, 43, 0.16); overflow: hidden; }
-      .liste li { display: flex; gap: 11px; align-items: center; padding: 8px 12px 8px 9px; }
+      .liste li { display: flex; gap: 11px; align-items: center; padding: 11px 12px 11px 9px; }
       .liste li + li { border-top: 1px solid rgba(60, 56, 82, 0.09); }
       /* la date en pastille lavande, comme sur la fiche d'un événement */
       .jour { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 45px; height: 48px; flex-shrink: 0; border-radius: 14px; background: #F1EBFD; line-height: 1.05; }
@@ -59,9 +59,9 @@
       .picto { width: 30px; height: 30px; flex-shrink: 0; object-fit: contain; }
 
       /* le pied de page : ce que la page fait de l'agenda, posé en bas de l'écran (le retour du haut suffit) */
-      .pied { margin-top: auto; padding-top: 16px; text-align: center; }
-      .pied p { display: flex; gap: 7px; align-items: flex-start; justify-content: center; max-width: 340px; margin: 0 auto; color: rgba(60, 56, 82, 0.72); font-size: 13px; line-height: 1.4; }
-      .pied svg { width: 15px; height: 15px; margin-top: 2px; color: #6646CC; }
+      .pied { margin-top: auto; padding-top: 20px; text-align: center; }
+      .pied p { display: flex; gap: 6px; align-items: center; justify-content: center; max-width: 340px; margin: 0 auto; color: rgba(60, 56, 82, 0.66); font-size: 12.5px; line-height: 1.4; }
+      .pied svg { width: 14px; height: 14px; flex-shrink: 0; color: rgba(102, 70, 204, 0.75); }
       /* le bouton reste sous le pouce quand la liste est longue : il réapparaît en bas dès qu'on a défilé */
       .barre-bas { position: fixed; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 10px); max-width: 380px; margin: 0 auto; z-index: 5; opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
       .barre-bas[data-la] { opacity: 1; transform: none; pointer-events: auto; }
@@ -76,7 +76,7 @@
       .btn:active { transform: scale(0.97); opacity: 0.85; }
       .violet { background: #7050D5; color: #fff; box-shadow: 0 12px 24px -12px rgba(112, 80, 213, 0.8); animation-delay: 0.2s; }
       .retour { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.78); box-shadow: inset 0 0 0 1px rgba(150, 122, 235, 0.22); color: #5634C2; font-size: 14.5px; font-weight: 700; text-decoration: none; }
-      .retour { width: fit-content; margin-bottom: 10px; }
+      .retour { width: fit-content; margin-bottom: 14px; }
       .retour svg { width: 16px; height: 16px; }
       .retour:active { opacity: 0.7; }
       .btn:focus-visible, .retour:focus-visible { outline: 2px solid #6646CC; outline-offset: 3px; }
@@ -117,7 +117,7 @@
         <p class="sous" id="sous" role="status">On prépare ton agenda…</p>
       </header>
       <div class="souci" id="souci" role="alert" hidden><b>Ton agenda est introuvable</b>Reviens dans Nidoo et recommence.</div>
-      <button class="btn violet" id="ajouter" type="button" style="margin-top: 14px">
+      <button class="btn violet" id="ajouter" type="button" style="margin-top: 16px">
         <svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4" /><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M3 10h18M12 13v6M9 16h6" /></svg>
         <span class="ajouter-txt">Ajouter à mon calendrier</span>
       </button>
@@ -129,7 +129,7 @@
       <p class="aide" id="aide" hidden>Rien ne s’ouvre ? Copie l’adresse de cette page dans Safari.</p>
       <div id="liste"></div>
       <footer class="pied">
-        <p><svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg><span>Ton agenda reste sur ton téléphone : rien n’est envoyé à un serveur.</span></p>
+        <p><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><circle cx="12" cy="8" r="0.5" fill="currentColor" /></svg><span>Ton agenda reste sur ton téléphone : rien n’est envoyé à un serveur.</span></p>
       </footer>
       <div class="barre-bas" id="barre-bas" aria-hidden="true">
         <button class="btn violet" id="ajouter-bas" type="button" tabindex="-1">

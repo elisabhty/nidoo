@@ -52,17 +52,17 @@ test('enfant : l’arrivée répartit la hauteur sans trou entre le texte et les
   const css = lire('src/enfant/enfant.css')
   const main = lire('src/enfant/main.tsx')
   assert.match(main, /<main className="pe-arrivee">[\s\S]*?<Paysage[^>]*h=\{300\}/)
-  assert.match(css, /\.pe-arrivee \{[^}]*justify-content:center/)
-  assert.match(css, /\.pe-arrivee \.dpay \{ height:clamp\(250px, 35dvh, 300px\) \}/)
-  assert.match(css, /\.pe-arrivee \.pe-bas \{ margin-top:30px; padding-top:0 \}/)
-  assert.doesNotMatch(css, /\.pe-arrivee \.pe-bas \{ margin-top:auto/)
+  assert.doesNotMatch(css, /\.pe-arrivee \{[^}]*justify-content:center/)
+  assert.match(css, /\.pe-arrivee \.dpay \{ height:clamp\(240px, 32dvh, 282px\) \}/)
+  assert.match(css, /\.pe-arrivee \.pe-bas \{ margin-top:auto; padding-top:38px/)
+  assert.match(css, /\.pe-arrivee \.pe-note \{[^}]*align-items:center/)
 })
 
 test('agenda et calendrier : un seul retour, celui du haut, page qui tient sans scroller', () => {
   for (const page of [agenda, calendrier]) {
     assert.equal(page.match(/Retour à Nidoo/g).length, 1)
     assert.doesNotMatch(page, /100lvh/)
-    assert.match(page, /\.panda \{[^}]*width: 62px/)
+    assert.match(page, /\.panda \{[^}]*width: 72px/)
   }
   // le bouton du bas invisible ne prend pas de place dans la page : fixe, pas collant
   assert.match(agenda, /\.barre-bas \{ position: fixed/)

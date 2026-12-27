@@ -4,7 +4,7 @@ import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState, 
 import { createRoot } from 'react-dom/client'
 import { langue, preparerLangue } from '../langues/parole'
 import { garderDeux, garderNoms } from '../langues/nomsDeux'
-import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, FileText, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
+import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, FileText, History, Info, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
 import '../index.css'
 import './enfant.css'
 import { Bandeau, Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
@@ -113,7 +113,7 @@ function Lien({ jeton }: { jeton: string }) {
           <Bouton vert genre="doux" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>Ouvrir dans Nidoo</Bouton>
           <Bouton genre="texte" onClick={() => setQuelquun(true)}>Ce lien ne m’est pas destiné</Bouton>
           {horsLigne && <p role="alert" className="pe-alerte">Ça n’a pas marché. Vérifie ta connexion.</p>}
-          <p className="pe-note">Invitation pour {vue.moi}. Aucun compte à créer.</p>
+          <p className="pe-note"><Info size={14} strokeWidth={2.2} aria-hidden />Invitation pour {vue.moi}. Aucun compte à créer.</p>
         </div>
       </main>
     </Cadre>
