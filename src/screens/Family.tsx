@@ -11,7 +11,7 @@ import { DrawingsSheet } from '../components/drawing'
 import { DrawSheet } from '../components/planche'
 import { MoodSheet } from '../components/sheets'
 import { DemandesSheet, nomsDemandes } from '../components/requests'
-import { SecuriteMaisonSheet } from '../components/securiteMaison'
+import { SecuriteMaisonSheet, useRole } from '../components/securiteMaison'
 import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, BoutonRetour, type Retour, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
@@ -208,6 +208,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
     if (ok) void run((a) => a.removeMember(m.id))
   }
 
+  const changerRole = useRole()
   const manage = async (m: Member) => {
     if (!admin || !m.user_id || m.id === me.id) return
     const boss = m.role === 'responsable'
@@ -216,7 +217,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       message: boss ? 'Responsable : accepte les nouveaux venus et gère le code d’invitation.' : 'Membre de la famille.',
       actions: [{ label: boss ? 'Retirer le rôle de responsable' : 'Nommer responsable' }, { label: 'Retirer de la famille', destructive: true }],
     })
-    if (i === 0) void run((a) => a.setRole(m.id, boss ? 'membre' : 'responsable')).then((ok) => ok && success())
+    if (i === 0) void changerRole(m)
     if (i === 1) {
       const ok = await confirmer({
         title: `Retirer ${m.display_name} de la famille ?`,
@@ -427,7 +428,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         {admin && (
           <GroupeReglages titre="Ma maison">
             {reponds && <Row icon={<UserRoundPlus size={17} strokeWidth={2.4} />} tint="#E0892B" label="Demandes en attente" value={state.requests.length ? String(state.requests.length) : 'Aucune'} onClick={() => setSheet('demandes')} />}
-            <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité et sécurité" hint="Le code, les demandes, les personnes bloquées" onClick={() => setSheet('securite')} last />
+            <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité et sécurité" hint="Les responsables, le code, les demandes" onClick={() => setSheet('securite')} last />
           </GroupeReglages>
         )}
         <GroupeReglages titre="Mon profil">
@@ -521,7 +522,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
             {(admin || proche.managed_by === me.id) && <button type="button" onClick={() => void retirerPetit(proche)} className="presse mx-auto mt-5 flex min-h-11 items-center rounded-full px-4 text-sous font-semibold text-rouge">Retirer {proche.display_name} de la maison</button>}
             </>
           )}
-          {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer son profil</Btn>}
+          {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer sa place dans la maison</Btn>}
         </Sheet>
       )}
       {quelEnfant && (

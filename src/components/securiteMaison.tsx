@@ -1,17 +1,29 @@
 // « Confidentialité et sécurité » de la maison (Elisa, 25 déc.) : qui invite, qui répond aux demandes, et ce qui s'est passé à la
 // porte. Tout est vérifié par la base (20261225174043_demandes_securite.sql) ; l'écran ne montre que ce qu'on peut régler.
-import { History, KeyRound, ShieldOff, UserRoundCheck } from 'lucide-react'
+import { History, KeyRound, ShieldCheck, ShieldOff, UserRoundCheck } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { accepteDemandes } from '../lib/invitation'
 import { useHome } from '../lib/store'
-import type { DemandePassee, PersonneBloquee, ReglagesAcces, ReglagesNotifications } from '../lib/types'
+import type { DemandePassee, Member, PersonneBloquee, ReglagesAcces, ReglagesNotifications } from '../lib/types'
 import { errorText } from '../lib/util'
-import { Avatar, HauteurDouce, Row, Segments, Sheet, Switch, Volet } from './ui'
+import { Avatar, confirmer, HauteurDouce, Row, Segments, Sheet, Switch, Volet } from './ui'
 import { Repli } from './gestes'
 
 type Vue = 'reglages' | 'bloquees' | 'historique'
 const jour = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(new Date(d).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const }) })
+
+/** Nommer quelqu'un responsable, ou lui retirer ce rôle : on dit d'abord ce que ça change. Au même endroit pour cette page et la fiche du proche. */
+export function useRole() {
+  const { run } = useHome()
+  return async (m: Member): Promise<void> => {
+    const boss = m.role === 'responsable', role = boss ? 'membre' as const : 'responsable' as const
+    if (!(await confirmer(boss
+      ? { title: `${m.display_name} ne sera plus responsable ?`, message: 'Cette personne reste dans la maison, sans gérer les demandes ni le code.', confirm: 'Retirer ce rôle', icone: <ShieldOff size={24} strokeWidth={2.3} /> }
+      : { title: `Nommer ${m.display_name} responsable ?`, message: 'Cette personne pourra, comme toi, accepter ou retirer quelqu’un, et gérer le code et les réglages de la maison.', confirm: 'Nommer responsable', icone: <ShieldCheck size={24} strokeWidth={2.3} /> }))) return
+    if (await run((a) => a.setRole(m.id, role), undefined, (s) => ({ ...s, members: s.members.map((x) => (x.id === m.id ? { ...x, role } : x)) }))) success()
+  }
+}
 
 export function SecuriteMaisonSheet({ onClose, onCode }: { onClose: () => void; /** le code d'invitation, dans sa feuille */ onCode: () => void }) {
   const { state, api, run } = useHome()
@@ -23,6 +35,8 @@ export function SecuriteMaisonSheet({ onClose, onCode }: { onClose: () => void; 
   const [souci, setSouci] = useState('')
   const reponds = accepteDemandes(me, family, members)
   const createur = members.find((m) => m.user_id === family.created_by && m.role === 'responsable')
+  // (un enfant sans téléphone n'a pas de compte : il ne peut pas l'être)
+  const comptes = members.filter((m) => m.user_id && m.id !== me.id), seul = !comptes.some((m) => m.role === 'responsable'), changerRole = useRole()
   useEffect(() => {
     if (!reponds) return
     let vivant = true
@@ -46,16 +60,22 @@ export function SecuriteMaisonSheet({ onClose, onCode }: { onClose: () => void; 
       <HauteurDouce className="-mx-5 px-5 pb-1">
         <div key={vue} className={vue === 'reglages' ? '' : 'anim-fondu'}>
           {vue === 'reglages' && <>
+            {/* (Elisa, 27 déc. : « Il n'y a qu'un responsable, non ? » : on pouvait en nommer un autre, au fond de sa fiche) */}
+            <Groupe titre="Responsables">
+              <Personne m={me} toi last={!comptes.length} />
+              {comptes.map((m, i) => <Personne key={m.id} m={m} last={i === comptes.length - 1} onChange={() => void changerRole(m)} />)}
+              {!comptes.length && <p className="border-t border-trait px-4 py-3 text-note text-brume">Quand un proche aura rejoint la maison avec son téléphone, tu pourras le nommer responsable ici.</p>}
+            </Groupe>
             <Groupe titre="Inviter">
               <Row icon={<KeyRound size={16} strokeWidth={2.4} />} label="Code d’invitation" value={family.invite_code} onClick={onCode} />
               <Choix titre="Qui peut inviter un proche ?" detail={family.qui_invite === 'tous' ? 'Tous ceux qui ont un compte ici voient le code. Chaque demande attend toujours une réponse.' : undefined}>
-                <Segments value={family.qui_invite ?? 'responsables'} onChange={(v) => regler({ qui_invite: v })} options={[{ key: 'responsables', label: 'Les responsables' }, { key: 'tous', label: 'Toute la maison' }]} />
+                <Segments value={family.qui_invite ?? 'responsables'} onChange={(v) => regler({ qui_invite: v })} options={[{ key: 'responsables', label: seul ? 'Moi uniquement' : 'Les responsables' }, { key: 'tous', label: 'Toute la maison' }]} />
               </Choix>
               <Interrupteur titre="Montrer nos personnages" detail="Sur l’invitation ouverte, sans les prénoms ni les enfants sans téléphone" on={family.invitation_proches !== false} onChange={(v) => regler({ invitation_proches: v })} last />
             </Groupe>
             <Groupe titre="Accepter">
-              {/* la personne qui a créé la maison est la seule à pouvoir se le réserver, ou le rendre aux autres */}
-              {me.user_id === family.created_by ? (
+              {/* la personne qui a créé la maison est la seule à pouvoir se le réserver, ou le rendre aux autres ; seule responsable, rien à choisir */}
+              {seul ? null : me.user_id === family.created_by ? (
                 <Choix titre="Qui peut accepter les demandes ?" last={!reponds}>
                   <Segments value={family.qui_accepte ?? 'responsables'} onChange={(v) => regler({ qui_accepte: v })} options={[{ key: 'responsables', label: 'Les responsables' }, { key: 'createur', label: 'Moi uniquement' }]} />
                 </Choix>
@@ -137,6 +157,17 @@ function Bloquees({ liste, retirer, parti }: { liste: PersonneBloquee[]; retirer
   </>
 }
 
+/** Une personne qui a un compte : responsable ou non. Soi-même, ça se lit seulement (quelqu'un d'autre peut le changer). */
+const Personne = ({ m, toi, last, onChange }: { m: Member; toi?: boolean; last?: boolean; onChange?: () => void }) => {
+  const on = m.role === 'responsable'
+  return (
+    <div className={`flex min-h-[62px] items-center gap-3 px-4 py-2 ${last ? '' : 'border-b border-trait'}`}>
+      <Avatar m={m} size={40} />
+      <span className="min-w-0 flex-1 wrap-break-word text-corps font-semibold">{m.display_name}{toi && <span className="font-normal text-brume"> (toi)</span>}</span>
+      {onChange ? <Switch on={on} label={`${m.display_name}, responsable`} onChange={() => (select(), onChange())} /> : on && <span className="shrink-0 text-sous text-brume">Responsable</span>}
+    </div>
+  )
+}
 const Rien = ({ icone, children }: { icone: ReactNode; children: ReactNode }) => (
   <div className="flex flex-col items-center pb-6 pt-4 text-center">
     <span className="grid h-14 w-14 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" aria-hidden="true">{icone}</span>
