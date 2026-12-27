@@ -269,3 +269,16 @@ test('une période : les raccourcis, et son nom en français', async () => {
   assert.deepEqual([n('2026-12-03', '2026-12-18'), n('2026-12-01', '2026-12-15'), n('2026-11-28', '2026-12-03'), n('2026-12-28', '2027-01-03'), n('2026-12-03', '2026-12-03')], ['Du 3 au 18 décembre 2026', 'Du 1er au 15 décembre 2026', 'Du 28 novembre au 3 décembre 2026', 'Du 28 décembre 2026 au 3 janvier 2027', 'Le 3 décembre 2026'])
   assert.deepEqual([P.unSeulMois({ du: '2026-12-01', au: '2026-12-31' }), P.unSeulMois({ du: '2026-11-01', au: '2026-12-31' }), P.unSeulMois({ du: '2026-12-02', au: '2026-12-31' })], ['2026-12', null, null])
 })
+
+test('les bâtons du budget : le temps garde ses mois vides, dans l’appli comme dans le PDF (Elisa, 27 déc.)', async () => {
+  const { moisSuivis } = await loadTs('src/lib/budgetVivant.ts')
+  assert.deepEqual(moisSuivis('2025-11', '2026-02'), ['2025-11', '2025-12', '2026-01', '2026-02'])
+  assert.deepEqual(moisSuivis('2026-12', '2026-12'), ['2026-12'])
+  assert.deepEqual(moisSuivis('2027-01', '2026-12'), [])
+  const lire = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+  // debout, posés sur leur ligne : plus de barres couchées
+  assert.match(lire('src/lib/budgetPdf.ts'), /const batons = /)
+  assert.doesNotMatch(lire('src/lib/budgetPdf.ts'), /roundedRect/)
+  // une seule catégorie a son bâton aussi
+  assert.match(lire('src/components/budget.tsx'), /postes\.length > 0 \|\| moisNotes > 1/)
+})
