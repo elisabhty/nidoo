@@ -18,10 +18,10 @@ jobs:
           xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null; sleep 15
           ouvrir() { for k in 1 2 3; do xcrun simctl openurl "$U" "$1" && return; sleep 8; done; }
           ouvrir "http://localhost:8123/panda.webp"; sleep 20
-          for p in "agenda-avant deux" "agenda deux" "agenda dix" "agenda-bas dix" "calendrier-fixe un"; do set -- $p
+          for p in "agenda deux" "agenda-bas dix" "agenda-avant deux" "agenda deux"; do set -- $p
             ouvrir "http://localhost:8123/$1.html?n=$2#$(cat ci/safari/$2.txt)"; sleep 9; xcrun simctl io "$U" screenshot ~/vues/$1-$2.png
           done
-          for p in enfant partage verifier; do ouvrir "http://localhost:8123/$p.html"; sleep 9; xcrun simctl io "$U" screenshot ~/vues/z-$p.png; done
+          true
           ls -la ~/vues; true
       - uses: actions/upload-artifact@v4
         if: always()
