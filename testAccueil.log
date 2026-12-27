@@ -1,0 +1,349 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -testLanguage pt -project Film.xcodeproj -scheme Film -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testAccueil"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-27 13:26:53.304530+0000 Gestes-Runner[12327:43809] [Default] Running tests...
+2026-12-27 13:26:53.454945+0000 Gestes-Runner[12327:44346] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-27 13:26:53.498625+0000 Gestes-Runner[12327:44346] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+objc[12327]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1097bc310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x109720398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-27 13:27:06.280.
+Test Suite 'Gestes.xctest' started at 2026-12-27 13:27:06.281.
+Test Suite 'Gestes' started at 2026-12-27 13:27:06.281.
+Test Case '-[Gestes.Gestes testAccueil]' started.
+    t =     0.00s Start Test at 2026-12-27 13:27:06.283
+    t =     0.74s Set Up
+    t =     0.75s Pressing Home button
+    t =     2.89s Pressing Home button
+    t =     4.47s Press Application 'com.apple.springboard'[0.50, 0.45] for 0.1 seconds, then drag to Application 'com.apple.springboard'[0.50, 0.80] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =     4.47s     Wait for com.apple.springboard to idle
+    t =     4.69s     Find the Application 'com.apple.springboard'
+    t =     5.37s     Check for interrupting elements affecting " " Application
+    t =     5.56s     Synthesize event
+    t =     5.56s         Find the Application 'com.apple.springboard'
+    t =     5.64s         Find the Application 'com.apple.springboard'
+    t =     5.74s         Find the Application 'com.apple.springboard'
+    t =     5.80s         Find the Application 'com.apple.springboard'
+    t =     5.91s         Find the Application 'com.apple.springboard'
+    t =     6.95s     Wait for com.apple.springboard to idle
+    t =    10.55s Waiting 3.0s for SearchField (First Match) to exist
+    t =    11.68s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    11.68s         Checking existence of `SearchField (First Match)`
+    t =    12.22s         Capturing element debug description
+    t =    12.68s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    12.68s         Checking existence of `SearchField (First Match)`
+    t =    13.08s         Capturing element debug description
+    t =    13.59s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    13.59s         Checking existence of `SearchField (First Match)`
+    t =    13.89s         Capturing element debug description
+    t =    13.90s     Checking existence of `SearchField (First Match)`
+    t =    14.45s Collecting debug information to assist test failure triage
+    t =    14.45s     Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =    14.81s Checking existence of `"Continuer" Button`
+    t =    15.05s Checking existence of `"Continue" Button`
+    t =    15.28s Checking existence of `"Continuar" Button`
+    t =    15.53s Checking existence of `"Continua" Button`
+    t =    15.77s Checking existence of `"Fortfahren" Button`
+    t =    16.01s Checking existence of `"Weiter" Button`
+    t =    16.19s Checking existence of `"Continuer" Button`
+    t =    17.24s Checking existence of `"Continue" Button`
+    t =    17.52s Checking existence of `"Continuar" Button`
+    t =    17.59s Tap "Continuar" Button
+    t =    17.59s     Wait for com.apple.Spotlight to idle
+    t =    17.59s     Find the "Continuar" Button
+    t =    17.62s     Check for interrupting elements affecting "Continuar" Button
+    t =    17.69s     Synthesize event
+    t =    18.01s     Wait for com.apple.Spotlight to idle
+NOTE 1798378044.292488 rodage continuer
+
+    t =    19.54s Pressing Home button
+    t =    21.70s Pressing Home button
+    t =    24.52s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =    25.35s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378051.751787 photo 01-accueil
+
+NOTE 1798378051.752397 appui 0.5 0.62
+
+    t =    25.47s Press Application 'com.apple.springboard'[0.50, 0.62] for 1.8 seconds
+    t =    25.47s     Wait for com.apple.springboard to idle
+    t =    25.48s     Find the Application 'com.apple.springboard'
+    t =    25.55s     Check for interrupting elements affecting " " Application
+    t =    25.63s     Synthesize event
+    t =    25.64s         Find the Application 'com.apple.springboard'
+    t =    25.70s         Find the Application 'com.apple.springboard'
+    t =    25.77s         Find the Application 'com.apple.springboard'
+    t =    27.88s     Wait for com.apple.springboard to idle
+    t =    30.41s Checking existence of `Button (First Match)`
+    t =    30.57s Checking existence of `Button (First Match)`
+    t =    30.67s Checking existence of `Button (First Match)`
+    t =    31.29s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =    34.70s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378061.138565 photo 02-tremble
+
+    t =    34.86s Checking existence of `Button (First Match)`
+    t =    35.07s Checking existence of `Button (First Match)`
+    t =    35.31s Checking existence of `Button (First Match)`
+    t =    35.36s Find the Button (First Match)
+    t =    35.47s Find the "Editar" Button
+    t =    35.61s Find the "Editar" Button
+NOTE 1798378061.994461 touche modifier (39.0, 19.0, 66.0, 28.0) 9 Editar
+
+    t =    35.74s Find the "Editar" Button
+    t =    35.88s Tap "Editar" Button
+    t =    35.88s     Wait for com.apple.springboard to idle
+    t =    35.89s     Find the "Editar" Button
+    t =    36.01s     Check for interrupting elements affecting "Editar" Button
+    t =    36.11s     Synthesize event
+    t =    37.24s     Wait for com.apple.springboard to idle
+    t =    41.12s Checking existence of `"Continuer" Button`
+    t =    41.53s Checking existence of `"Continue" Button`
+    t =    41.91s Checking existence of `"Continuar" Button`
+    t =    42.29s Checking existence of `"Continua" Button`
+    t =    42.67s Checking existence of `"Fortfahren" Button`
+    t =    43.07s Checking existence of `"Weiter" Button`
+    t =    43.92s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =    45.34s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378071.8434548 photo 03-menu
+
+    t =    45.56s Checking existence of `Button (First Match)`
+    t =    45.95s Checking existence of `Button (First Match)`
+    t =    46.32s Checking existence of `Button (First Match)`
+    t =    46.74s Checking existence of `Button (First Match)`
+    t =    47.00s Find the Button (First Match)
+    t =    47.33s Find the "Adicionar Widget" Button
+    t =    47.65s Find the "Adicionar Widget" Button
+NOTE 1798378074.190141 touche ajouter (38.0, 72.0, 250.0, 42.0) 9 Adicionar Widget
+
+    t =    47.91s Find the "Adicionar Widget" Button
+    t =    48.23s Tap "Adicionar Widget" Button
+    t =    48.23s     Wait for com.apple.springboard to idle
+    t =    48.24s     Find the "Adicionar Widget" Button
+    t =    48.55s     Check for interrupting elements affecting "Adicionar Widget" Button
+    t =    48.68s     Synthesize event
+    t =    49.69s     Wait for com.apple.springboard to idle
+    t =    60.10s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =    61.04s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378087.4708838 photo 04-galerie
+
+    t =    61.19s Waiting 3.0s for SearchField (First Match) to exist
+    t =    62.24s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    62.24s         Checking existence of `SearchField (First Match)`
+    t =    62.39s Find the SearchField (First Match)
+NOTE 1798378088.7970881 champ (26.166666666666657, 154.0, 349.66666666666663, 44.0)
+
+    t =    62.52s Tap "Buscar Widgets" SearchField
+    t =    62.52s     Wait for com.apple.springboard to idle
+    t =    62.53s     Find the "Buscar Widgets" SearchField
+    t =    62.68s     Check for interrupting elements affecting "Buscar Widgets" SearchField
+    t =    62.80s     Synthesize event
+    t =    68.17s     Wait for com.apple.springboard to idle
+    t =    87.83s Checking existence of `"Continuer" Button`
+    t =    88.29s Checking existence of `"Continue" Button`
+    t =    88.78s Checking existence of `"Continuar" Button`
+    t =    89.36s Checking existence of `"Continua" Button`
+    t =    89.98s Checking existence of `"Fortfahren" Button`
+    t =    90.65s Checking existence of `"Weiter" Button`
+NOTE 1798378117.9664211 photo 05-champ
+
+    t =    91.69s Type 'Nidoo' into "Buscar Widgets" SearchField
+    t =    91.69s     Wait for com.apple.springboard to idle
+    t =    91.70s     Find the "Buscar Widgets" SearchField
+    t =    92.12s     Check for interrupting elements affecting "Buscar Widgets" SearchField
+    t =    92.32s     Synthesize event
+    t =    92.68s     Wait for com.apple.springboard to idle
+    t =    98.32s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =   100.11s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378126.650303 photo 06-recherche
+
+    t =   100.37s Checking existence of `Cell (First Match)`
+    t =   100.56s Find the Cell (First Match)
+    t =   100.75s Find the "Nidoo" Cell
+    t =   100.96s Find the "Nidoo" Cell
+NOTE 1798378127.359146 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 Nidoo
+
+    t =   101.08s Find the "Nidoo" Cell
+    t =   101.24s Tap "Nidoo" Cell
+    t =   101.24s     Wait for com.apple.springboard to idle
+    t =   101.25s     Find the "Nidoo" Cell
+    t =   101.41s     Check for interrupting elements affecting "Nidoo" Cell
+    t =   101.53s     Synthesize event
+    t =   103.77s     Wait for com.apple.springboard to idle
+    t =   113.24s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =   114.83s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378141.334783 photo 07-choix-0
+
+    t =   115.06s Swipe left Application 'com.apple.springboard'
+    t =   115.06s     Wait for com.apple.springboard to idle
+    t =   115.06s     Find the Application 'com.apple.springboard'
+    t =   115.19s     Check for interrupting elements affecting " " Application
+    t =   115.33s     Synthesize event
+    t =   115.94s     Wait for com.apple.springboard to idle
+    t =   118.88s Get all elements bound by index for: Elements matching predicate 'label IN {"Ma famille", "My family", "Mi familia", "Minha família", "La mia famiglia", "Meine Familie"}'
+    t =   119.02s Swipe left Application 'com.apple.springboard'
+    t =   119.02s     Wait for com.apple.springboard to idle
+    t =   119.02s     Find the Application 'com.apple.springboard'
+    t =   119.11s     Check for interrupting elements affecting " " Application
+    t =   119.22s     Synthesize event
+    t =   119.68s     Wait for com.apple.springboard to idle
+    t =   122.72s Get all elements bound by index for: Elements matching predicate 'label IN {"Ma famille", "My family", "Mi familia", "Minha família", "La mia famiglia", "Meine Familie"}'
+    t =   122.85s Swipe left Application 'com.apple.springboard'
+    t =   122.85s     Wait for com.apple.springboard to idle
+    t =   122.85s     Find the Application 'com.apple.springboard'
+    t =   122.96s     Check for interrupting elements affecting " " Application
+    t =   123.10s     Synthesize event
+    t =   123.59s     Wait for com.apple.springboard to idle
+    t =   126.52s Get all elements bound by index for: Elements matching predicate 'label IN {"Ma famille", "My family", "Mi familia", "Minha família", "La mia famiglia", "Meine Familie"}'
+    t =   126.66s Swipe left Application 'com.apple.springboard'
+    t =   126.66s     Wait for com.apple.springboard to idle
+    t =   126.68s     Find the Application 'com.apple.springboard'
+    t =   126.78s     Check for interrupting elements affecting " " Application
+    t =   126.90s     Synthesize event
+    t =   127.63s     Wait for com.apple.springboard to idle
+    t =   130.39s Get all elements bound by index for: Elements matching predicate 'label IN {"Ma famille", "My family", "Mi familia", "Minha família", "La mia famiglia", "Meine Familie"}'
+    t =   130.62s Find the StaticText (Element at index 0)
+    t =   130.82s Find the "Minha família" StaticText
+    t =   130.97s Find the "Minha família" StaticText
+NOTE 1798378157.425012 famille après 4 (16.0, 215.66666666666666, 370.0, 33.666666666666686)
+
+    t =   133.05s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =   134.64s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378161.23378 photo 08-choix-2b
+
+    t =   134.95s Checking existence of `Button (First Match)`
+    t =   135.23s Checking existence of `Button (First Match)`
+    t =   135.50s Checking existence of `Button (First Match)`
+    t =   135.82s Checking existence of `Button (First Match)`
+    t =   136.11s Checking existence of `Button (First Match)`
+    t =   136.46s Checking existence of `Button (First Match)`
+    t =   136.74s Checking existence of `StaticText (First Match)`
+    t =   137.11s Checking existence of `StaticText (First Match)`
+    t =   137.38s Checking existence of `StaticText (First Match)`
+    t =   137.66s Checking existence of `StaticText (First Match)`
+    t =   137.97s Checking existence of `StaticText (First Match)`
+    t =   138.23s Checking existence of `StaticText (First Match)`
+    t =   138.50s Checking existence of `Button (First Match)`
+    t =   138.77s Checking existence of `Button (First Match)`
+    t =   139.01s Checking existence of `Button (First Match)`
+    t =   139.27s Checking existence of `Button (First Match)`
+    t =   139.47s Find the Button (First Match)
+    t =   139.75s Find the " Adicionar Widget" Button
+    t =   140.13s Find the " Adicionar Widget" Button
+    t =   140.48s Find the " Adicionar Widget" Button
+NOTE 1798378167.034711 touche~ poser (24.0, 766.0, 354.0, 50.0) 9  Adicionar Widget
+
+    t =   140.76s Tap " Adicionar Widget" Button
+    t =   140.76s     Wait for com.apple.springboard to idle
+    t =   140.77s     Find the " Adicionar Widget" Button
+    t =   141.06s     Check for interrupting elements affecting " Adicionar Widget" Button
+    t =   141.18s     Synthesize event
+    t =   143.41s     Wait for com.apple.springboard to idle
+    t =   156.20s Waiting 14.0s for Any (First Match) to exist
+    t =   157.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   157.26s         Checking existence of `Any (First Match)`
+    t =   157.57s         Capturing element debug description
+    t =   158.26s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   158.26s         Checking existence of `Any (First Match)`
+    t =   158.48s         Capturing element debug description
+    t =   159.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   159.22s         Checking existence of `Any (First Match)`
+    t =   159.50s         Capturing element debug description
+    t =   160.27s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   160.27s         Checking existence of `Any (First Match)`
+    t =   160.51s         Capturing element debug description
+    t =   161.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   161.22s         Checking existence of `Any (First Match)`
+    t =   161.49s         Capturing element debug description
+    t =   162.23s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   162.23s         Checking existence of `Any (First Match)`
+    t =   162.51s         Capturing element debug description
+    t =   163.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   163.22s         Checking existence of `Any (First Match)`
+    t =   163.48s         Capturing element debug description
+    t =   164.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   164.22s         Checking existence of `Any (First Match)`
+    t =   164.51s         Capturing element debug description
+    t =   165.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   165.23s         Checking existence of `Any (First Match)`
+    t =   165.46s         Capturing element debug description
+    t =   166.29s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   166.29s         Checking existence of `Any (First Match)`
+    t =   166.50s         Capturing element debug description
+    t =   167.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   167.22s         Checking existence of `Any (First Match)`
+    t =   167.52s         Capturing element debug description
+    t =   168.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   168.22s         Checking existence of `Any (First Match)`
+    t =   168.50s         Capturing element debug description
+    t =   169.23s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   169.23s         Checking existence of `Any (First Match)`
+    t =   169.45s         Capturing element debug description
+    t =   170.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   170.22s         Checking existence of `Any (First Match)`
+    t =   170.49s         Capturing element debug description
+    t =   170.49s     Checking existence of `Any (First Match)`
+    t =   170.75s Collecting debug information to assist test failure triage
+    t =   170.75s     Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =   173.06s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =   174.47s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378200.986655 photo 09-pose
+
+    t =   174.71s Checking existence of `Button (First Match)`
+    t =   174.85s Find the Button (First Match)
+    t =   174.98s Find the "OK" Button
+    t =   175.11s Find the "OK" Button
+NOTE 1798378201.50882 touche ok (297.0, 19.0, 66.0, 28.0) 9 OK
+
+    t =   175.24s Find the "OK" Button
+    t =   175.45s Tap "OK" Button
+    t =   175.45s     Wait for com.apple.springboard to idle
+    t =   175.45s     Find the "OK" Button
+    t =   175.60s     Check for interrupting elements affecting "OK" Button
+    t =   175.71s     Synthesize event
+    t =   176.35s     Wait for com.apple.springboard to idle
+    t =   180.78s Waiting 60.0s for Any (First Match) to exist
+    t =   181.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   181.84s         Checking existence of `Any (First Match)`
+NOTE 1798378208.6286411 le widget est là
+
+    t =   186.89s Requesting snapshot of accessibility hierarchy for app with pid 3684
+    t =   188.29s Requesting snapshot of accessibility hierarchy for app with pid 3684
+NOTE 1798378214.743928 photo 10-fini
+
+    t =   188.46s Checking existence of `Any (First Match)`
+    t =   188.69s Find the Any (First Match)
+    t =   188.89s Find the "Vovó" Button
+NOTE 1798378215.373714 touche mamie (107.33333333333337, 137.00000000000003, 60.333343505859375, 58.99999999999997) Vovó
+
+    t =   189.10s Tap "Vovó" Button
+    t =   189.10s     Wait for com.apple.springboard to idle
+    t =   189.10s     Find the "Vovó" Button
+    t =   189.33s     Check for interrupting elements affecting "Vovó" Button
+    t =   189.53s     Synthesize event
+    t =   190.45s     Wait for com.apple.springboard to idle
+    t =   190.46s Waiting 45.0s for Any (First Match) to exist
+    t =   191.55s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   191.56s         Checking existence of `Any (First Match)`
+NOTE 1798378218.661921 le cœur est parti
+
+NOTE 1798378220.0751739 photo 11-coeur
+
+    t =   193.83s Tear Down
+Test Case '-[Gestes.Gestes testAccueil]' passed (195.042 seconds).
+Test Suite 'Gestes' passed at 2026-12-27 13:30:21.328.
+	 Executed 1 test, with 0 failures (0 unexpected) in 195.042 (195.047) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-27 13:30:21.329.
+	 Executed 1 test, with 0 failures (0 unexpected) in 195.042 (195.048) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 13:30:21.330.
+	 Executed 1 test, with 0 failures (0 unexpected) in 195.042 (195.049) seconds
+2026-12-27 13:30:24.061 xcodebuild[11157:40653] [MT] IDETestOperationsObserverDebug: 242.769 elapsed -- Testing started completed.
+2026-12-27 13:30:24.062 xcodebuild[11157:40653] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-27 13:30:24.063 xcodebuild[11157:40653] [MT] IDETestOperationsObserverDebug: 242.769 sec, +242.769 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.27_13-26-17-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
