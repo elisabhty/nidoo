@@ -18,6 +18,7 @@ import type { FamEvent } from '../lib/types'
 import type { Changement } from '../lib/useDeux'
 import { nextOccurrence } from '../lib/util'
 import { visioMontree } from '../lib/visio'
+import { hauteurVue, suivreHauteur } from '../lib/hauteurSuivie'
 import { AgendaTelephoneSheet } from './agendaTelephone'
 import { LigneRetiree, Repli } from './gestes'
 import { ActionsEvenement, albumDe, gestesDe } from './gestesEvenement'
@@ -112,7 +113,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     return () => window.clearTimeout(t)
   }, [neufs])
   const retraits = useRetraits()
-  const hauteurs = useRef(new Map<string, number>())
+  const lignesVues = useRef(new Map<string, HTMLElement>())
   const [relier, setRelier] = useState(false)
   if (attend) return attend === 'lit' ? <AgendaSeLit /> : <AgendaPasLu />
 
@@ -178,7 +179,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     )
     const retrait = retraits.get(cleEvenement(e.id))
     if (retrait) return (
-      <div className="rdv-retire" style={{ minHeight: hauteurs.current.get(e.id) }}>
+      <div className="rdv-retire" style={{ minHeight: hauteurVue(lignesVues.current.get(e.id)) || undefined }}>
         <LigneRetiree nom={e.title} retrait={retrait} icone={<span data-reste="date" className="shrink-0 opacity-50"><EventIcon event={e} size={42} /></span>} className="w-full" />
       </div>
     )
@@ -201,7 +202,7 @@ export function VueAgenda({ jours, ouvert, attend, maintenant, onJour, onChangem
     const ou = p || repas || (!e.all_day && aussiMaison(at, e.fuseau)) ? '' : visioMontree(e) ? 'En visio' : e.lieu && s?.precis ? s.detail : ''
     return (
       // (retirée, elle garde sa hauteur : rien ne saute)
-      <div ref={(el) => { if (el) hauteurs.current.set(e.id, el.offsetHeight) }} data-rdv={e.id} data-kind={e.kind} data-passe={y.passe || undefined} className={`rdv-ligne ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
+      <div ref={(el) => { if (el) { lignesVues.current.set(e.id, el); suivreHauteur(el) } }} data-rdv={e.id} data-kind={e.kind} data-passe={y.passe || undefined} className={`rdv-ligne ${neufs.includes(e.id) ? 'agenda-arrive' : ''}`}>
         <button type="button" onClick={() => (tap(), onEvenement(e, at))} aria-label={`Ouvrir : ${[e.title, dit, repas, ou, signe && DIT[signe]].filter(Boolean).join(', ')}`} className="rdv-ouvre" />
         <span data-reste="date" className={`rdv-image ${y === tete ? 'rdv-flotte' : ''}`} aria-hidden="true"><ImageSignee e={e} taille={42} /></span>
         <div className="rdv-corps">

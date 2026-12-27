@@ -20,6 +20,7 @@ import { PEAUX } from './peaux'
 import { accPlace, accTop, CH, CW, menton, persoOf, PERSOS, type Perso } from './persos'
 import { TENUES } from './tenues'
 import { bordsDePeau, lab2rgb, lueurDeLaPeau, nouvellePeau, reliefDe, remelanger, rgb2lab, teindreCheveux, type Lab, type Relief } from './teinture'
+import { ouvrirImage } from './ouvrirImage'
 import { garderTenue, lireTenue } from './tenuesGardees'
 import { VISAGES } from './visages'
 import { FERMES } from './visagesFermes'
@@ -126,28 +127,50 @@ export function pliDe(q: Pose, nom: string, cote: 0 | 1): ((y: number) => number
 // ───────── les images ─────────
 
 type Calque = { rgb: Uint8ClampedArray; a: Uint8ClampedArray }
+/** Ces calculs se font dans l'atelier, à côté de l'écran (atelier.ts, atelier.worker.ts) ; ici, dans la page, sur un vieil iPhone. */
+const DANS_LA_PAGE = typeof document !== 'undefined'
+/** Dans l'atelier : comment avoir une image (il la demande à la page, qui sait toujours lire les fichiers de l'appli). */
+export const reserve: { chercher?: (src: string) => Promise<Blob> } = {}
 const images = new Map<string, Promise<HTMLImageElement>>()
+/** L'atelier ne garde que les dernières : ouvertes, elles pèsent chacune quelques mégaoctets. */
+const OUVERTES = 12
+const ouvrir = async (src: string) => {
+  // (l'atelier dessine avec comme avec une image de la page)
+  return (await ouvrirImage(await reserve.chercher!(src))) as unknown as HTMLImageElement
+}
 export const charger = (src: string) => {
   let j = images.get(src)
+  if (!DANS_LA_PAGE && j) {
+    images.delete(src)
+    images.set(src, j)
+  }
   if (!j) {
-    j = new Promise((ok, ko) => {
+    j = DANS_LA_PAGE ? new Promise((ok, ko) => {
       const im = new Image()
       im.onload = () => ok(im)
       im.onerror = ko
       im.src = src
-    })
+    }) : ouvrir(src)
+    if (!DANS_LA_PAGE) for (const vieille of [...images.keys()].slice(0, Math.max(0, images.size + 1 - OUVERTES))) images.delete(vieille)
     images.set(src, j)
     j.catch(() => images.delete(src))
   }
   return j
 }
 
-function toile(w: number, h: number) {
+export function toile(w: number, h: number): { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+  if (!DANS_LA_PAGE) {
+    const cv = new OffscreenCanvas(w, h)
+    return { cv: cv as unknown as HTMLCanvasElement, ctx: cv.getContext('2d', { willReadFrequently: true }) as unknown as CanvasRenderingContext2D }
+  }
   const cv = document.createElement('canvas')
   cv.width = w
   cv.height = h
   return { cv, ctx: cv.getContext('2d', { willReadFrequently: true })! }
 }
+/** La toile en image, prête à garder. */
+export const enImage = (cv: HTMLCanvasElement): Promise<Blob | null> =>
+  DANS_LA_PAGE ? new Promise((ok) => cv.toBlob(ok, 'image/webp', 0.92)) : (cv as unknown as OffscreenCanvas).convertToBlob({ type: 'image/webp', quality: 0.92 }).catch(() => null)
 function pixels(im: CanvasImageSource, sx: number, sy: number, w: number, h: number, W = w, H = h, x = 0, y = 0) {
   const { ctx } = toile(W, H)
   ctx.drawImage(im, sx, sy, w, h, x, y, w, h)
@@ -1090,13 +1113,24 @@ export async function tour<T>(f: () => Promise<T>): Promise<T> {
   }
 }
 
+/** L'atelier, quand il est ouvert (la page l'installe : atelier.ts) : l'écran reste libre pendant qu'il coud. */
+export const atelier: { tenue?: (look: Look) => Promise<Blob> } = {}
+/** Dans l'atelier : la figurine habillée, en image, et déjà gardée sur l'appareil. */
+export const coudre = (look: Look) => rendre(persoOf(look), look, cleHabille(look))
+
 export function habiller(look: Look): Promise<string> {
   const p = persoOf(look)
   const cle = cleHabille(look)
   if (!cle) return Promise.resolve(figurineHD(p))
   const hit = encours.get(cle)
   if (hit) return hit
-  const job = lireTenue(`${VERSION}/${cle}`).then((u) => u ?? tour(() => rendre(p, look, cle))).then((u) => {
+  const job = lireTenue(`${VERSION}/${cle}`).then(async (u) => {
+    if (u) return u
+    const image = await atelier.tenue?.(look).catch(() => null)
+    const faite = image ?? (await tour(() => rendre(p, look, cle)))
+    if (!faite) throw new Error('image')
+    return URL.createObjectURL(faite)
+  }).then((u) => {
     fait.set(cle, u)
     return u
   })
@@ -1105,17 +1139,16 @@ export function habiller(look: Look): Promise<string> {
   return job
 }
 
-async function rendre(p: Perso, look: Look, cle: string): Promise<string> {
+async function rendre(p: Perso, look: Look, cle: string): Promise<Blob | null> {
   const h = porteDe(look)
   const { cv, ctx } = toile(LW, LH)
   const sortie = async (o: Uint8ClampedArray) => {
     const id = ctx.createImageData(LW, LH)
     id.data.set(o)
     ctx.putImageData(id, 0, 0)
-    return new Promise<string>((ok) => cv.toBlob((bl) => {
-      if (bl) void garderTenue(`${VERSION}/${cle}`, bl)
-      ok(bl ? URL.createObjectURL(bl) : cv.toDataURL())
-    }, 'image/webp', 0.92))
+    const bl = await enImage(cv)
+    if (bl) void garderTenue(`${VERSION}/${cle}`, bl)
+    return bl
   }
   // rien de la boutique sur le corps : la figurine entière, à ses couleurs
   if (![h.haut, h.robe, h.veste, h.bas, h.pieds, h.cou].some(Boolean)) {

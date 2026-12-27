@@ -1,7 +1,7 @@
 // « OK », juste au-dessus du clavier, pour les champs que le clavier ne sait pas finir : un texte où l'on va à la ligne, un
 // prix, un téléphone (src/lib/validerChamp.ts). Elle prend sa place sous l'appli, au lieu de flotter sur les boutons.
 import { Check } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { tap } from '../lib/haptic'
 import { montrer } from '../lib/useKeyboardViewport'
 import { validerChamp, veutOk, type Champ } from '../lib/validerChamp'
@@ -24,9 +24,17 @@ export function BarreOk() {
     const t = window.setTimeout(() => montrer(champ), 300)
     return () => window.clearTimeout(t)
   }, [champ])
+  // l'appli lui laisse sa place (index.css, .avec-ok)
+  const barre = useRef<HTMLDivElement>(null)
+  const la = !!champ
+  useLayoutEffect(() => {
+    const autour = barre.current?.parentElement
+    autour?.classList.add('avec-ok')
+    return () => autour?.classList.remove('avec-ok')
+  }, [la])
   if (!champ) return null
   return (
-    <div className="barre-ok">
+    <div ref={barre} className="barre-ok">
       {/* le toucher ne quitte pas le champ avant l'heure : sinon l'écran bouge sous le doigt et le bouton se dérobe */}
       <button type="button" aria-label="OK, j’ai fini d’écrire" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), validerChamp(champ, montrer))}
         className="presse cible flex h-9 items-center gap-1.5 rounded-full bg-teinte-doux pl-3 pr-4 text-sous font-bold text-teinte-fonce">

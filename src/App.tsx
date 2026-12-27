@@ -2,7 +2,7 @@ import { garderLesMots, garderLesNoms } from './langues/parole'
 import { revientAuxReglages } from './components/langueSheet'
 import { prechargerFiche } from './lib/ficheEvenement'
 import { CalendarDays, CircleUserRound, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { BordRetour } from './components/bordRetour'
 import { BarreOk } from './components/barreOk'
 import { chercherAutour, repereDe } from './lib/adresses'
@@ -152,6 +152,22 @@ function Splash({ children }: { children?: React.ReactNode }) {
   )
 }
 
+// Les pages des onglets (Elisa, 27 déc. : « quand on passe d'onglet en onglet, ça saute ») : passer de l'un à l'autre
+// recalculait les cinq pages, deux fois. Chacune ne se recalcule que si ce qu'on lui donne change, ou quand elle arrive à
+// l'écran (`vue`) ; ce qui change dans la maison leur parvient toujours, par useStore.
+type Vue = { vue: boolean }
+const PageMaison = memo(function PageMaison({ vue: _, ...p }: ComponentProps<typeof Home> & Vue) { return <Home {...p} /> })
+const PageFil = memo(function PageFil({ vue: _, ...p }: ComponentProps<typeof FilFamilial> & Vue) { return <FilFamilial {...p} /> })
+const PageOrganiser = memo(function PageOrganiser({ vue: _, ...p }: ComponentProps<typeof Organize> & Vue) { return <Organize {...p} /> })
+const PageEnvies = memo(function PageEnvies({ vue: _, ...p }: ComponentProps<typeof Wishlist> & Vue) { return <Wishlist {...p} /> })
+const PageFamille = memo(function PageFamille({ vue: _, ...p }: ComponentProps<typeof Family> & Vue) { return <Family {...p} /> })
+/** La même fonction d'un affichage à l'autre, qui fait toujours ce que dit la dernière version. */
+function useFixe<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R {
+  const derniere = useRef(f)
+  derniere.current = f
+  return useCallback((...a: A) => derniere.current(...a), [])
+}
+
 export default function App() {
   const { keyboard, decale } = useKeyboardViewport()
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
@@ -209,9 +225,20 @@ export default function App() {
   const panes = useRef<HTMLDivElement>(null)
   /** Le haut d'un onglet (Elisa, 21 novembre : « à chaque appui, que les onglets reviennent en haut »). */
   const enHaut = (t: Tab, doux: boolean) => {
+    // (jamais descendu depuis qu'il est en haut : rien à remonter, et rien à mesurer au milieu du changement d'onglet)
+    if (!doux && !descendus.current.delete(t)) return
     const scroll = Array.from(panes.current?.querySelectorAll<HTMLElement>(`[data-tab="${t}"] .no-bar`) ?? []).find(el => el.getClientRects().length > 0 && el.scrollHeight > el.clientHeight)
     scroll?.scrollTo({top:0,behavior:doux && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'})
   }
+  const descendus = useRef(new Set<string>())
+  useEffect(() => {
+    const noter = (e: Event) => {
+      const t = e.target instanceof Element ? e.target.closest<HTMLElement>('.nidoo-panes > [data-tab]')?.dataset.tab : undefined
+      if (t) descendus.current.add(t)
+    }
+    document.addEventListener('scroll', noter, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', noter, true)
+  }, [])
   // Passer d'un onglet à l'autre (Elisa, 12 déc. : « rends le passage de page en page plus fluide ») : la page qu'on
   // quitte ne disparaît plus d'un coup, elle s'efface par-dessus l'autre, déjà là, sur place
   // (une page ouverte depuis une autre se pousse par la droite, comme une page iOS, et repart par où elle est venue).
@@ -269,9 +296,12 @@ export default function App() {
   const venuDe = tab === 'famille' || tab === 'organiser' || tab === 'envies' ? retours[tab] : undefined
   const pan = (t: Tab) => panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${t}"]`)
   /** Le bouton de retour d'un onglet ouvert depuis un autre : où il ramène, là où on l'avait laissé. */
+  const revenir = useFixe((vers: Retour['vers']) => navigate(vers, false, 'retour'))
+  const versLaMaison = useMemo<Retour>(() => ({ vers: 'maison', aller: () => revenir('maison') }), [revenir])
+  const versOrganiser = useMemo<Retour>(() => ({ vers: 'organiser', aller: () => revenir('organiser') }), [revenir])
   const retourDe = (t: Tab): Retour | undefined => {
     const vers = retours[t] ?? (parti?.tab === t && enPartant.current?.tab === t ? enPartant.current.vers : undefined)
-    return vers === 'maison' || vers === 'organiser' ? { vers, aller: () => navigate(vers, false, 'retour') } : undefined
+    return vers === 'maison' ? versLaMaison : vers === 'organiser' ? versOrganiser : undefined
   }
   // d'un onglet de la barre à l'autre : image par image (lib/mouvement.ts), une fois la nouvelle page dessinée dessous
   useEffect(() => {
@@ -671,6 +701,10 @@ export default function App() {
     setALaSuite(false)
     setInstallation(state.family.id)
   }
+  const allerFixe = useFixe(go), publicationFixe = useFixe(ouvrirPublication), installerFixe = useFixe(installer), guider = useFixe(() => setGuide(true))
+  const quitterRaccourci = useFixe(() => navigate('maison', false))
+  const raccourciId = raccourciFil?.id
+  const raccourciFixe = useMemo(() => (raccourciId ? { id: raccourciId, onClose: quitterRaccourci, onFil: () => setPublication(null) } : undefined), [raccourciId, quitterRaccourci])
   const fermerInstallation = () => {
     closeGuide()
     if (!maison || !nidADecouvrir(maison)) return setInstallation(null)
@@ -770,25 +804,21 @@ export default function App() {
             {/* ce qui a été dit à Siri sans réseau */}
             <SuiviSiri key={`siri-${state.family.id}`} />
             <div ref={panes} data-sans-place="ici" className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><Home go={go} ouvrirPublication={ouvrirPublication} onInstaller={installer} active={tab === 'maison' && !installe && !auNid} /></div>
+              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><PageMaison vue={tab === 'maison'} go={allerFixe} ouvrirPublication={publicationFixe} onInstaller={installerFixe} active={tab === 'maison' && !installe && !auNid} /></div>
               {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
-                <FilFamilial raccourci={raccourciFil ? {
-                  id: raccourciFil.id,
-                  onClose: () => navigate('maison', false),
-                  onFil: () => setPublication(null),
-                } : undefined} retour={retourDe('fil')} />
+                <PageFil vue={tab === 'fil'} raccourci={raccourciFixe} retour={retourDe('fil')} />
               </div>}
-              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><Organize retour={retourDe('organiser')} /></div>}
-              {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><Wishlist retour={retourDe('envies')} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><Family onGuide={() => setGuide(true)} onInstaller={installer} retour={retourDe('famille')} /></div>}
+              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><PageOrganiser vue={tab === 'organiser'} retour={retourDe('organiser')} /></div>}
+              {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><PageEnvies vue={tab === 'envies'} retour={retourDe('envies')} /></div>}
+              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><PageFamille vue={tab === 'famille'} onGuide={guider} onInstaller={installerFixe} retour={retourDe('famille')} /></div>}
               {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
             </div>
 
             {/* Barre d'onglets flottante en verre */}
             {/* clavier ouvert : la barre s'efface ; elle ne revient qu'une fois l'appli revenue à sa taille, en glissant
                 d'en bas (Elisa, 21 novembre : « quand on ajoute une tâche, la barre de nav remonte, redescend ») */}
-            <div className="nav-voile" aria-hidden="true" />
-            <nav className={`ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5 ${keyboard ? 'barre-cachee' : ''}`} style={{ bottom: 'var(--nidoo-nav-bottom)' }} aria-label="Navigation principale">
+            <div className={`nav-voile ${keyboard ? 'cachee' : ''}`} aria-hidden="true" />
+            <nav data-sans-place="" className={`ios-tabbar absolute inset-x-5 z-30 flex h-[66px] items-center rounded-full p-1.5 ${keyboard ? 'barre-cachee' : ''}`} style={{ bottom: 'var(--nidoo-nav-bottom)' }} aria-label="Navigation principale">
               <div className="nidoo-nav-marque" aria-hidden="true"><img src="./panda.webp" alt="" width={36} height={36} /> <span>Nidoo</span></div>
               <span aria-hidden="true" className="ios-tab-selection" style={{width:`calc((100% - 12px) / ${TABS.length})`,transform:`translateX(${TABS.findIndex(t => t.key === tab) * 100}%)`}} />
               {TABS.map((t) => {

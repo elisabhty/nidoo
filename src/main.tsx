@@ -13,6 +13,7 @@ import { installerCurseurAuBout } from './lib/curseur'
 import { animerLesApparitions } from './lib/apparitions'
 import { suivreLesDeplis } from './lib/suivreDepli'
 import { aiderLesVieuxIphone } from './lib/vieilIphone'
+import { ouvrirAtelier } from './lib/atelier'
 
 aiderLesVieuxIphone()
 import { preparerLangue, useLangue } from './langues'
@@ -27,6 +28,7 @@ suivreLaBandeDuHaut()
 installerCurseurAuBout()
 animerLesApparitions()
 suivreLesDeplis()
+ouvrirAtelier()
 
 /** La langue change : tout se réaffiche, la maison reste chargée. */
 const DansSaLangue = () => <App key={useLangue()} />

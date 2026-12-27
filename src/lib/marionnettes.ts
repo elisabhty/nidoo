@@ -5,7 +5,7 @@
 // habillées (tenuesGardees.ts) : aux lancements suivants, ils sont prêts tout de suite.
 
 import { CORPS } from './corps'
-import { calquesDe, cleHabille, composer, pliDe, porteDe, poignetHabille, poseDe, tour, type Calques } from './habille'
+import { calquesDe, cleHabille, composer, enImage, pliDe, porteDe, poignetHabille, poseDe, toile, tour, type Calques } from './habille'
 import { type Look } from './look'
 import { MAINS } from './mains'
 import { demembrer, LH, LW, type Entree, type Membres, type NomMembre, type Pixels } from './membres'
@@ -213,17 +213,11 @@ function ranger(m: Membres, e: number): { cv: HTMLCanvasElement; pieces: Marionn
     x += w + G
     haut = Math.max(haut, h)
   }
-  const cv = document.createElement('canvas')
-  cv.width = L
-  cv.height = y + haut + G
-  const ctx = cv.getContext('2d')!
+  const { cv, ctx } = toile(L, y + haut + G)
   ctx.imageSmoothingQuality = 'high'
   for (const n of noms) {
     const q = m[n]!, r = pieces[n]!
-    const t = document.createElement('canvas')
-    t.width = q.w
-    t.height = q.h
-    const c = t.getContext('2d')!
+    const { cv: t, ctx: c } = toile(q.w, q.h)
     const id = c.createImageData(q.w, q.h)
     id.data.set(q.d)
     c.putImageData(id, 0, 0)
@@ -248,12 +242,21 @@ const cleDe = (look: Look, e: number) => `${VERSION}/${e}/${cleHabille(look) || 
 /** `echelle` : 0.5 pour le jardin (300x440), 1 pour une page où il est en grand. */
 export const marionnettePrete = (look: Look, echelle = 0.5) => faites.get(cleDe(look, echelle))
 
+/** L'atelier, quand il est ouvert (atelier.ts) : il découpe à côté de l'écran, qui reste libre. */
+export const decoupe: { faire?: (look: Look, echelle: number) => Promise<Marionnette> } = {}
+/** Découper sa figurine, et la garder sur l'appareil (en grand, elle ne sert que le temps d'un essayage : on ne la garde pas). */
+export async function decouper(look: Look, echelle: number) {
+  const p = persoOf(look)
+  const { cv, pieces } = ranger(await demembrer(entreeDe(p, look, await calquesDe(p, look)), souffler), echelle)
+  const rangee = echelle === 1 ? null : enImage(cv).then((b) => b && garderTenue(cleDe(look, echelle), b, JSON.stringify(pieces)))
+  return { cv, pieces, rangee }
+}
+
 export function marionnetteDe(look: Look, echelle = 0.5): Promise<Marionnette> {
   const cle = cleDe(look, echelle)
   const deja = encours.get(cle)
   if (deja) return deja
   const job = (async () => {
-    // (en grand, elles ne servent que le temps d'un essayage : on ne les garde pas sur l'appareil)
     const garde = echelle === 1 ? null : await lireTenueAvec(cle)
     if (garde?.plus) {
       try {
@@ -269,12 +272,10 @@ export function marionnetteDe(look: Look, echelle = 0.5): Promise<Marionnette> {
       }
     }
     // en grand, il est sous nos yeux dans la cabine : il n'attend pas derrière les dix looks de la collection
-    const m = await (echelle === 1 ? toutDeSuite : tour)(async () => {
-      const p = persoOf(look)
-      const { cv, pieces } = ranger(await demembrer(entreeDe(p, look, await calquesDe(p, look)), souffler), echelle)
-      if (echelle !== 1) cv.toBlob((b) => b && void garderTenue(cle, b, JSON.stringify(pieces)), 'image/webp', 0.92)
+    const m = (await decoupe.faire?.(look, echelle).catch(() => null)) ?? (await (echelle === 1 ? toutDeSuite : tour)(async () => {
+      const { cv, pieces } = await decouper(look, echelle)
       return { planche: cv, pieces }
-    })
+    }))
     retenir(cle, m, echelle)
     return m
   })()

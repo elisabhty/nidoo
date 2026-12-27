@@ -957,6 +957,10 @@ export function createSupabaseBackend(): Backend {
       // Les oiseaux oubliés trop longtemps s'envolent avant qu'on regarde le jardin ; le compagnon, lui, ne part
       // jamais (migration 20261203230000_compagnon_reste : tant qu'elle n'est pas passée, cet appel échoue et rien ne
       // part ; l'ancien check_garden faisait partir le compagnon au 4e jour sans repas).
+      // (ce que la base sait faire, demandé une fois par lancement, part en même temps : à la toute première ouverture, l'appli
+      // posait une quinzaine de questions l'une après l'autre, et la maison attendait ; Elisa, 27 déc.)
+      const sait = Promise.all([commentairesEnBase(), videosEnBase(), photosEnBase(), horsFilEnBase(), modifiablesEnBase(), corbeilleEnBase()])
+      sait.catch(() => undefined)
       await sb.rpc('check_cabane', { p_family: fid }).then(
         () => undefined,
         () => undefined,
@@ -1027,8 +1031,11 @@ export function createSupabaseBackend(): Backend {
       }
       const moms = check(moments) as Moment[]
       const reponses = (check(answers) ?? []) as Answer[]
+      // Tout ce qui complète la maison se demande ensemble, et on attend le tout une seule fois.
+      const ensemble: Promise<unknown>[] = []
+      const enMemeTemps = (f: () => Promise<unknown>) => { ensemble.push(f()) }
       // les cœurs sur les réponses du jour (si la base les connaît)
-      if (reponses.length && (coeursEnBase !== false || Date.now() - coeursVuLe > 15 * 60000)) {
+      enMemeTemps(async () => { if (reponses.length && (coeursEnBase !== false || Date.now() - coeursVuLe > 15 * 60000)) {
         const r = await sb.from('answer_hearts').select('answer_id, member_id').in('answer_id', reponses.map((a) => a.id))
         if (!r.error) {
           coeursEnBase = true
@@ -1038,10 +1045,10 @@ export function createSupabaseBackend(): Backend {
           coeursEnBase = false
           coeursVuLe = Date.now()
         }
-      }
+      } })
       // Photos du fil et de la question du jour : même espace privé, lisible par la famille.
       const paths = [...moms.flatMap(fichiersDe), ...reponses.map((a) => a.photo_path)].filter((x): x is string => !!x)
-      if (paths.length) {
+      if (paths.length) enMemeTemps(async () => {
         const byPath = await signedUrls('moments', paths)
         for (const m of moms) {
           m.image_url = m.image_path ? (byPath.get(m.image_path) ?? null) : null
@@ -1051,54 +1058,58 @@ export function createSupabaseBackend(): Backend {
           if (m.photos?.length) m.photo_urls = m.photos.map((x) => byPath.get(x) ?? null)
         }
         for (const a of reponses) a.photo_url = a.photo_path ? (byPath.get(a.photo_path) ?? null) : null
-      }
+      })
       // Photos et couvertures des dossiers : liens signés, lisibles par les seuls membres.
       const dossiers = (check(folders) ?? []) as Folder[]
       const contenus = (check(folderItems) ?? []) as FolderItem[]
       const fichiers = [...new Set([...contenus.flatMap((i) => [i.image_path, i.media_path]), ...dossiers.map((d) => d.cover_path)].filter((x): x is string => !!x))]
-      if (fichiers.length) {
+      if (fichiers.length) enMemeTemps(async () => {
         const byPath = await signedUrls('dossiers', fichiers)
         for (const i of contenus) {
           i.image_url = i.image_path ? (byPath.get(i.image_path) ?? null) : null
           i.media_url = i.media_path ? (byPath.get(i.media_path) ?? null) : null
         }
         for (const d of dossiers) d.cover_url = d.cover_path ? (byPath.get(d.cover_path) ?? null) : null
-      }
+      })
       // Un geste déjà rendu depuis le widget ou l'île dynamique est vu : l'appli ne redemande pas d'y répondre.
       const gestes = (check(thoughts) ?? []) as Thought[]
-      const rendus = await gestesRendus()
-      const repondus = gestes.filter((t) => !t.seen_at && rendus.has(t.id))
-      if (repondus.length) {
+      enMemeTemps(async () => {
+        const rendus = await gestesRendus()
+        const repondus = gestes.filter((t) => !t.seen_at && rendus.has(t.id))
+        if (!repondus.length) return
         const le = new Date().toISOString()
         for (const t of repondus) t.seen_at = le
         void sb.from('thoughts').update({ seen_at: le }).in('id', repondus.map((t) => t.id)).then(() => undefined, () => undefined)
-      }
+      })
       // Dessins : les traits ne sont téléchargés qu'une fois, puis gardés en mémoire.
       const dessins = (check(drawings) ?? []) as Omit<Drawing, 'data'>[]
       const manquants = dessins.filter((d) => !traits.has(d.id)).map((d) => d.id)
-      if (manquants.length) {
+      if (manquants.length) enMemeTemps(async () => {
         for (const r of check(await sb.from('drawings').select('id, data').in('id', manquants)) as { id: string; data: DrawingData }[]) traits.set(r.id, r.data)
-      }
+      })
       // Photos des instants : liens signés, lisibles seulement par ceux qui voient l'instant.
       const fonds = dessins.map((d) => d.photo_path).filter((x): x is string => !!x)
-      if (fonds.length) {
+      if (fonds.length) enMemeTemps(async () => {
         const byPath = await signedUrls('instants', fonds)
         for (const d of dessins) d.photo_url = d.photo_path ? (byPath.get(d.photo_path) ?? null) : null
-      }
+      })
       // le memory photos est retiré (21 déc.) : ses anciennes parties ne sont plus montrées
       const parties = ((check(games) ?? []) as Game[]).filter(jeuConnu)
       const groupes = (jeux2.data ?? []) as Partie[]
       // Devine l'année : les photos, lisibles par la famille
       const cartes = [...new Set(groupes.flatMap((p) => (p.kind === 'annee' ? (p.state as AnneeState).photos : [])))]
-      if (cartes.length) {
+      if (cartes.length) enMemeTemps(async () => {
         const byPath = await signedUrls('jeux', cartes)
         for (const p of groupes) if (p.kind === 'annee') p.photos = (p.state as AnneeState).photos.map((x) => byPath.get(x) ?? null)
-      }
+      })
+      const endroits = nosEndroits(fid, adresses)
+      ensemble.push(endroits)
+      await Promise.all(ensemble)
+      const [commentaires, videos, photos, defiHorsFil, modifiables, enBase] = await sait
       // Plus de corbeille (Elisa, 19 déc. : « il n'y aura pas les trucs de 30 jours conservés ») : supprimer efface tout de
       // suite. Ce qui était encore à la corbeille (la base ne la montre qu'à la personne qui l'a remplie) part pour de
       // bon, sans attendre 30 jours ; un album supprimé emporte ses souvenirs avec lui.
       const corbeille = false
-      const enBase = await corbeilleEnBase()
       const jete = (x: { deleted_at?: string | null }) => !!x.deleted_at
       const perime = jete
       const albumsVivants = new Set(dossiers.filter((d) => !jete(d) && !dossiers.some((r) => r.id === d.root_id && jete(r))).map((d) => d.id))
@@ -1155,14 +1166,14 @@ export function createSupabaseBackend(): Backend {
         flags: Object.fromEntries(((flags.data ?? []) as ({ key: string } & AppFlag)[]).map(({ key, ...f }) => [key, f])),
         advent: (advent.data ?? []) as AdventDoor[],
         positions: (positions.data ?? []) as { member_id: string }[],
-        commentaires: await commentairesEnBase(),
-        videos: await videosEnBase(),
-        photos: await photosEnBase(),
-        defiHorsFil: await horsFilEnBase(),
-        modifiables: await modifiablesEnBase(),
+        commentaires,
+        videos,
+        photos,
+        defiHorsFil,
+        modifiables,
         corbeille,
         jetes,
-        ...(await nosEndroits(fid, adresses)),
+        ...(await endroits),
         numerosPartages,
       }
       return state

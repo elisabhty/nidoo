@@ -11,6 +11,7 @@ import type { NomGeste } from '../lib/gestesPersos'
 import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
+import { Marcheur } from './marcheur'
 import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
 import { dayPhase, season as seasonOf, todayKey, type Season } from '../lib/util'
@@ -18,6 +19,7 @@ import { animalMood, careFor, CareIcon, HandIcon, hungerOf, NoteIcon, RainCloud 
 import { PetFigure } from './pet'
 import { pose } from './jeuCompagnon'
 import { useVieLibre } from './vieLibre'
+import { useSceneAuRepos } from '../lib/sceneAuRepos'
 import { ouEst, sonMoment, useVieMaison, type VieMaison } from './vieMaison'
 import type { Acteur } from '../lib/vieMaison'
 
@@ -294,6 +296,7 @@ export default function House({
     return { id: p.m.id, x: at.x, y: at.y, k: at.k, ou: at.where, moi: p.me, petit: a >= 2, bebe: a === 3, triste: LOURDES.includes(p.mood ?? ''), retenu: !!p.attention || !!p.loin }
   })
   const racine = useRef<HTMLDivElement>(null)
+  useSceneAuRepos(racine, enPause)
   const vie = useVieMaison({
     actif: vivante && !scene, acteurs, fleurs: has('fleurs') ? 35.5 : null, racine,
     animal: pet && !ilDort() && !soigne ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, vie: vieAnimal } : null,
@@ -1113,17 +1116,18 @@ function Jardin({
         // sous une fenêtre, on lève la tête et on envoie le geste vers le haut
         const lookUp = isFrom && toWin && doing
         return (
-          <button
+          <Marcheur
             key={p.m.id}
             data-calme
             onClick={click}
             className="cible absolute flex -translate-x-1/2 flex-col items-center"
+            x={pos.x}
+            y={pos.y}
+            l={TAILLE * pos.k * scale * s}
+            duree={bouge ? m!.s * 1000 : 1300}
+            allure={bouge ? 'linear' : 'ease-in-out'}
             style={{
-              left: `${pos.x}%`,
-              bottom: `${pos.y}%`,
-              width: `${TAILLE * pos.k * scale * s}%`,
               zIndex: isFrom ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
-              transition: bouge ? `left ${m!.s}s linear, bottom ${m!.s}s linear, width ${m!.s}s linear` : 'left 1.3s ease-in-out, bottom 1.3s ease-in-out, width 1.3s ease-in-out',
             }}
             aria-label={label}
           >
@@ -1163,7 +1167,7 @@ function Jardin({
                 </span>
               }
             />
-          </button>
+          </Marcheur>
         )
       })}
 

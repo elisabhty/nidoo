@@ -25,6 +25,7 @@ import {
 import { estDeSaison, type Recette } from '../lib/recettes'
 import { useHome } from '../lib/store'
 import { tomber, voler } from '../lib/mouvement'
+import { hauteurVue, suivreHauteur } from '../lib/hauteurSuivie'
 import { BoutonAnnuler, useAnnuler } from './gestes'
 import { DeplacerSheet } from './deplacerRepas'
 import { AjouterRepasSheet, CoursesSheet, Vignette } from './menus'
@@ -359,16 +360,18 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
 
   // d'un jour à l'autre, la carte change de hauteur en douceur
   const corps = useRef<HTMLDivElement>(null)
-  const avant = useRef<{ cle: string; h: number } | null>(null)
+  const avant = useRef<{ cle: string; el: HTMLElement } | null>(null)
   const cleVue = `${cleRepas}|${plat?.id ?? 'idee'}|${pret}`
   useLayoutEffect(() => {
     const el = corps.current
     if (!el) return
     const a = avant.current
-    const h = el.offsetHeight
-    avant.current = { cle: cleVue, h }
-    if (!a || a.cle === cleVue || !a.h || !h || Math.abs(a.h - h) < 2 || calme() || !el.animate) return
-    el.animate([{ height: `${a.h}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' })
+    avant.current = { cle: cleVue, el }
+    suivreHauteur(el)
+    if (!a || a.cle === cleVue || calme() || !el.animate) return
+    const h0 = hauteurVue(a.el), h = el.offsetHeight
+    if (!h0 || !h || Math.abs(h0 - h) < 2) return
+    el.animate([{ height: `${h0}px`, overflow: 'clip' }, { height: `${h}px`, overflow: 'clip' }], { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' })
   })
 
   // ce qui va avec, en deux mots : « + entrée et dessert » (le pain et le fromage ne se disent que s'il n'y a qu'eux)

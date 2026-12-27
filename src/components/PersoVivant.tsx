@@ -156,16 +156,21 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
   /** jusqu'à quand un geste est en cours ; la marche dure tant qu'on ne l'arrête pas */
   const occupe = useRef(0)
   const minuteurs = useRef<number[]>([])
+  /** les bras qui passent devant la tête, puis qui reviennent */
+  const devant = useRef<number[]>([])
+  useEffect(() => () => devant.current.forEach((x) => window.clearTimeout(x)), [])
 
   const jouer = useCallback((nom: NomGeste, cote: 1 | -1 = 1, combien?: number) => {
     const mv = gesteDe(nom, cote)
     const fois = mv.boucle ? combien ?? Infinity : 1
     jouerPistes(membres(), mv.pistes, mv.duree, sens, fois)
     // les bras levés passent devant la tête, le temps du geste
-    for (const el of [brasG.current, brasD.current]) {
-      el?.getAnimations().forEach((a) => a.id === 'devant' && a.cancel())
-      if (mv.devant) el?.animate([{ zIndex: 3 }, { zIndex: 3, offset: 0.1 }, { zIndex: 7, offset: 0.1 }, { zIndex: 7, offset: 0.9 }, { zIndex: 3, offset: 0.9 }, { zIndex: 3 }], { duration: mv.duree, id: 'devant' })
-    }
+    // (deux simples changements de calque, au départ et à la fin : en animation, le téléphone refaisait l'ordre de toute la
+    // scène à chaque image, presque tout le temps : Elisa, 27 déc., « au ralenti »)
+    devant.current.forEach((x) => window.clearTimeout(x))
+    const calque = (z: string) => { for (const el of [brasG.current, brasD.current]) if (el) el.style.zIndex = z }
+    calque('3')
+    devant.current = mv.devant ? [window.setTimeout(() => calque('7'), mv.duree * 0.1), window.setTimeout(() => calque('3'), mv.duree * 0.9)] : []
     // … mais ils sortent toujours de dessous l'écharpe
     echarpe.current?.getAnimations().forEach((a) => a.cancel())
     if (mv.devant) echarpe.current?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.1 }, { opacity: 1, offset: 0.1 }, { opacity: 1, offset: 0.9 }, { opacity: 0, offset: 0.9 }, { opacity: 0 }], { duration: mv.duree })

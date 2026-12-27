@@ -1014,6 +1014,22 @@ export function Vide({ art, title, text, children }: { art: string; title: strin
   )
 }
 
+/** Une feuille ou une question est ouverte par-dessus la page : regardé seulement tant qu'un message est à l'écran. */
+function useFeuilleOuverte(regarder: boolean): boolean {
+  const [ouverte, setOuverte] = useState(false)
+  useLayoutEffect(() => {
+    if (!regarder) return setOuverte(false)
+    const cadre = document.querySelector('.app-frame')
+    const voir = () => setOuverte(!!cadre?.querySelector('.nidoo-panes > :not([hidden]) [data-nidoo-sheet]:not(.fantome), :scope > [role="alertdialog"], :scope > [data-nidoo-sheet]:not(.fantome, [hidden])'))
+    voir()
+    if (!cadre || typeof MutationObserver === 'undefined') return
+    const o = new MutationObserver(voir)
+    o.observe(cadre, { childList: true, subtree: true })
+    return () => o.disconnect()
+  }, [regarder])
+  return ouverte
+}
+
 /** Notifications discrètes en haut d'écran, comme les bandeaux système. */
 export function Toasts() {
   const { toasts, fermerToast } = useStore()
@@ -1033,8 +1049,9 @@ export function Toasts() {
   const enEtoiles = (t: { tone: string; action?: unknown }) => t.tone === 'ok' && !t.action && !animationsCalmes()
   // retiré d'un endroit où on ne le voit pas se barrer (un événement ouvert depuis un album) : on peut l'annuler ici
   const retires = [...useRetraits().values()].filter((r) => r.bandeau && r.phase === 'attend')
+  const feuille = useFeuilleOuverte(retires.length + toasts.length > 0)
   return (
-    <div className={`nidoo-toasts ${retires.length || toasts.some((t) => t.action) ? 'en-haut' : ''} pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5`} aria-live="polite">
+    <div className={`nidoo-toasts ${feuille || retires.length || toasts.some((t) => t.action) ? 'en-haut' : ''} pointer-events-none absolute inset-x-0 z-70 flex flex-col items-center gap-2 px-5`} aria-live="polite">
       {/* VoiceOver entend toujours la réussite */}
       {toasts.filter(enEtoiles).map((t) => <span key={t.id} className="sr-only">{t.text}</span>)}
       {retires.map((r) => (
