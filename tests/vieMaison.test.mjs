@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { idees, choisir, trajet } = await loadTs('src/lib/vieMaison.ts')
+const { idees, choisir, trajet, chemin, profondeur } = await loadTs('src/lib/vieMaison.ts')
 const { sortieA, papillonA, trot, envie, ou } = await loadTs('src/lib/vieLibre.ts')
 const CLIPS = JSON.parse(readFileSync('src/lib/clipsCompagnon.json', 'utf8'))
 const OMBRES = JSON.parse(readFileSync('src/lib/ombresCompagnon.json', 'utf8'))
@@ -36,6 +36,32 @@ test('personne ne sort du décor, ni ne se pose sur quelqu’un', () => {
     const t = trajet(famille.find((f) => f.id === i.qui), i.vers)
     assert.ok(t >= 0.6 && t <= 4.4)
   }
+})
+
+test('on ne marche sur personne : le trajet contourne par derrière, le rang suit les pieds', () => {
+  const lieu = (x, y = 3) => ({ x, y, k: 1 })
+  // ligne droite libre : pas de détour
+  assert.deepEqual(chemin(lieu(18), lieu(41), [lieu(78), lieu(89)]), [])
+  // quelqu'un sur le chemin, vers la droite : couloir du devant, derrière lui, rang 6
+  const via = chemin(lieu(18), lieu(70), [lieu(41), lieu(82)])
+  assert.equal(via.length, 2)
+  assert.ok(via.every((v) => v.y === 10.5 && v.z === 6 && v.k < 1))
+  // vers la gauche : couloir du fond, rang 5, deux qui se croisent ne se traversent pas
+  const retour = chemin(lieu(70), lieu(18), [lieu(41)])
+  assert.ok(retour.every((v) => v.y === 14 && v.z === 5))
+  // tout le chemin contourné reste à distance de celui qui est arrêté là
+  const points = [lieu(18), ...via, lieu(70)]
+  for (let n = 1; n < points.length; n++) for (let t = 0; t <= 1; t += 0.02) {
+    const x = points[n - 1].x + (points[n].x - points[n - 1].x) * t, y = points[n - 1].y + (points[n].y - points[n - 1].y) * t
+    assert.ok(Math.hypot((x - 41) / 8.5, (y - 3) / 6) >= 1, `sur lui à ${x.toFixed(1)}, ${y.toFixed(1)}`)
+  }
+  // le détour prend le temps de le marcher, à la même allure
+  assert.ok(trajet(lieu(18), lieu(70), false, via) > trajet(lieu(18), lieu(70)))
+  // plus bas à l'écran, plus devant ; le jardin devant le couloir, le couloir devant la porte
+  assert.ok(profondeur(1.5) > profondeur(3) && profondeur(3) > profondeur(10.5) && profondeur(10.5) > profondeur(21))
+  // et c'est bien branché : les étapes du détour et le rang des pieds arrivent à l'écran
+  assert.match(readFileSync('src/components/House.tsx', 'utf8'), /etapes=\{bouge \? \(m!\.etape === 'retour' \? m!\.viaRetour : m!\.via\)/)
+  assert.match(readFileSync('src/components/House.tsx', 'utf8'), /zIndex: m\?\.voulu && m\.etape !== 'retour' \? 10 : isFrom \? 9 : profondeur\(pos\.y\)/)
 })
 
 test('seul, ou sans animal, il se passe encore quelque chose', () => {

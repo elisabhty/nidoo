@@ -22,7 +22,7 @@ import { pose } from './jeuCompagnon'
 import { useVieLibre } from './vieLibre'
 import { useSceneAuRepos } from '../lib/sceneAuRepos'
 import { ouEst, sonMoment, useVieMaison, type VieMaison } from './vieMaison'
-import type { Acteur } from '../lib/vieMaison'
+import { profondeur, type Acteur } from '../lib/vieMaison'
 
 // La maison de la famille : un décor vivant qui suit l'heure, la maison en 3D
 // et les décorations débloquées avec les étoiles. Tout réagit au toucher.
@@ -1152,9 +1152,11 @@ function Jardin({
             l={TAILLE * pos.k * scale * s}
             duree={bouge ? m!.s * 1000 : 1300}
             allure={bouge ? 'linear' : 'ease-in-out'}
+            etapes={bouge ? (m!.etape === 'retour' ? m!.viaRetour : m!.via).map((v) => ({ x: v.x, y: v.y, l: TAILLE * v.k * scale * s, z: v.z ?? profondeur(v.y) })) : undefined}
             style={{
-              // (celui qui le prend dans ses bras passe devant l'animal, pas derrière)
-              zIndex: m?.voulu && m.etape !== 'retour' ? 10 : isFrom ? 9 : bouge && m!.etape !== 'retour' ? 8 : at.where === 'porte' ? 6 : pos.k < 1 ? 7 : 8,
+              // son rang suit ses pieds : plus bas à l'écran, plus devant (lib/vieMaison.ts, profondeur) ;
+              // celui qui prend l'animal dans ses bras passe devant lui, pas derrière
+              zIndex: m?.voulu && m.etape !== 'retour' ? 10 : isFrom ? 9 : profondeur(pos.y),
             }}
             aria-label={label}
           >

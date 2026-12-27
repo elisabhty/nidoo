@@ -5,8 +5,8 @@
 // de câlin envoyé) : ce qu'on reçoit de ses proches garde son sens. Ici, qui peut faire quoi ; components/vieMaison.tsx le joue.
 import type { NomGeste } from './gestesPersos'
 
-/** x, y : sa place dans le décor, en % ; k : sa taille là-bas. */
-export type Lieu = { x: number; y: number; k: number }
+/** x, y : sa place dans le décor, en % ; k : sa taille là-bas ; z : son rang, quand le couloir le décide (chemin). */
+export type Lieu = { x: number; y: number; k: number; z?: number }
 export type Acteur = Lieu & {
   id: string; ou: 'jardin' | 'porte' | 'fenetre'; moi: boolean; /** un enfant, un bébé */ petit: boolean; bebe: boolean
   /** une humeur lourde : on ne le fait pas danser, on va plutôt le voir */ triste: boolean
@@ -24,7 +24,39 @@ export type Idee = {
 
 /** À quelle vitesse on marche, en % du décor par seconde ; en courant. */
 const MARCHE = 13, COURSE = 24
-export const trajet = (de: Lieu, vers: Lieu, court = false) => Math.max(0.6, Math.min(4.4, Math.hypot(vers.x - de.x, (vers.y - de.y) * 1.4) / (court ? COURSE : MARCHE)))
+/** Le temps du trajet, détours compris (chemin) : on marche toujours à la même allure. */
+export const trajet = (de: Lieu, vers: Lieu, court = false, via: Lieu[] = []) => {
+  const points = [de, ...via, vers]
+  let long = 0
+  for (let n = 1; n < points.length; n++) long += Math.hypot(points[n].x - points[n - 1].x, (points[n].y - points[n - 1].y) * 1.4)
+  return Math.max(0.6, Math.min(via.length ? 5.6 : 4.4, long / (court ? COURSE : MARCHE)))
+}
+
+/** Son rang dans le décor, selon où sont ses pieds : plus bas à l'écran, plus devant. La maison est à 4, les fenêtres
+ *  et le pas de la porte à 5, le jardin devant les fleurs et l'animal (9 et 10). Avant, tout le monde au jardin était
+ *  au même rang et celui qui marchait aussi : l'ordre de la page décidait, on passait devant ou derrière au hasard,
+ *  comme un fantôme (Elisa, 27 déc. : « ils se marchent dessus… se passent devant comme des fantômes »). */
+export const profondeur = (y: number) => (y <= 2 ? 8 : y <= 6 ? 7 : y <= 17 ? 6 : 5)
+
+/** Le chemin pour aller là-bas sans marcher sur personne : rien si la ligne droite est libre, sinon un détour par un
+ *  couloir derrière les gens du jardin, puis on redescend à sa place. Vers la droite on passe par le couloir du
+ *  devant (rang 6), vers la gauche par celui du fond (rang 5) : deux qui se croisent ne se traversent pas non plus.
+ *  `obstacles` : là où sont les autres (à leur place, ou là où ils sont allés), et l'animal quand on ne va pas vers lui.
+ *  Avant, seule la destination était vérifiée (libre) : le trajet, lui, traversait tout le monde en ligne droite. */
+export function chemin(de: Lieu, vers: Lieu, obstacles: Lieu[]): Lieu[] {
+  // à moins de tant l'un de l'autre, on se marche dessus : 8,5 % de côté, ou les pieds à moins de 6 % de profondeur
+  const gene = (o: Lieu) => {
+    const dx = (vers.x - de.x) / 8.5, dy = (vers.y - de.y) / 6
+    const t = Math.max(0, Math.min(1, ((o.x - de.x) / 8.5 * dx + (o.y - de.y) / 6 * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot((de.x + (vers.x - de.x) * t - o.x) / 8.5, (de.y + (vers.y - de.y) * t - o.y) / 6) < 1
+  }
+  if (!obstacles.some(gene)) return []
+  const droite = vers.x >= de.x
+  const y = Math.max(droite ? 10.5 : 14, de.y, vers.y)
+  const k = Math.min(de.k, vers.k, y >= 15 ? 0.82 : 0.88)
+  const z = droite ? 6 : 5
+  return [{ x: de.x, y, k, z }, { x: vers.x, y, k, z }].filter((p, n, l) => (p.x !== de.x || p.y !== de.y) && (p.x !== vers.x || p.y !== vers.y) && l.findIndex((q) => q.x === p.x && q.y === p.y) === n)
+}
 
 const borne = (x: number) => Math.max(9, Math.min(91, x))
 

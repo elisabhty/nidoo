@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { aLEcran, animable } from '../lib/animer'
 import { gesteDe } from '../lib/gestesPersos'
 import { ou as ouAller } from '../lib/vieLibre'
-import { choisir, idees, pourUnCalin, trajet, type Acteur, type Idee, type Lieu, type Objet } from '../lib/vieMaison'
+import { chemin, choisir, idees, pourUnCalin, trajet, type Acteur, type Idee, type Lieu, type Objet } from '../lib/vieMaison'
 import type { Ordre } from './PersoVivant'
 import type { VieLibre } from './vieLibre'
 
@@ -11,7 +11,7 @@ import type { VieLibre } from './vieLibre'
 // retrouve toujours chacun au même endroit pour le toucher). Pendant ce temps, l'animal a sa vie à lui, et les autres font
 // leurs gestes. Ce qui peut arriver : lib/vieMaison.ts.
 
-export type Moment = Idee & { id: number; etape: 'aller' | 'la' | 'retour'; /** le temps du trajet, en secondes */ s: number; /** c'est moi qui l'ai demandé, en touchant l'animal */ voulu?: boolean }
+export type Moment = Idee & { id: number; etape: 'aller' | 'la' | 'retour'; /** le temps du trajet, en secondes */ s: number; /** le détour derrière les autres, à l'aller puis au retour (lib/vieMaison.ts, chemin) */ via: Lieu[]; viaRetour: Lieu[]; /** c'est moi qui l'ai demandé, en touchant l'animal */ voulu?: boolean }
 export type VieMaison = { moments: Moment[]; /** les gestes du moment, par personne */ ordres: Record<string, Ordre>
   /** j'ai touché l'animal : mon personnage vient lui faire un câlin, et `arrive` quand il est là ; faux s'il ne peut pas venir */
   venir: (id: string, animal: { x: number; large: number }, arrive: () => void) => boolean }
@@ -55,6 +55,18 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
     if (occupes.current.get(id) === moment) occupes.current.delete(id)
   }, [])
 
+  /** là où sont les autres, pour ne pas leur marcher dessus en chemin : à leur place, ou là où ils sont allés ;
+   *  et l'animal, quand on ne va pas vers lui (Elisa, 27 déc. : « ils se marchent dessus ») */
+  const obstacles = useCallback((qui: string, quoi?: Idee['quoi']): Lieu[] => {
+    const { acteurs: gens, animal: a } = vu.current
+    const la = gens.filter((g) => g.id !== qui && g.ou !== 'fenetre').map((g) => {
+      const m = enCours.current.find((q) => q.qui === g.id)
+      return m && m.etape !== 'retour' ? m.vers : g
+    })
+    if (a && quoi !== 'caresse' && quoi !== 'course') la.push({ x: a.base + a.vie.ou.current * a.large, y: 1.5, k: 1 })
+    return la
+  }, [])
+
   const venir = useCallback((id: string, a: { x: number; large: number }, arrive: () => void) => {
     const moi = vu.current.acteurs.find((g) => g.id === id)
     if (!marche.current || !animable() || enCours.current.some((m) => m.qui === id && m.voulu)) return false
@@ -63,18 +75,21 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
     const ici = moi && scene && lui && scene.width ? { ...moi, x: ((lui.left + lui.width / 2 - scene.left) / scene.width) * 100 } : moi
     const i = pourUnCalin(ici, a, vu.current.acteurs, enCours.current.filter((m) => m.qui !== id && m.etape !== 'retour').map((m) => m.vers), vu.current.objets)
     if (!moi || !ici || !i) return false
-    const n = Date.now() + Math.random(), s = trajet(ici, i.vers, true), retour = trajet(moi, i.vers)
+    const n = Date.now() + Math.random()
+    const via = chemin(ici, i.vers, obstacles(id, 'caresse')), s = trajet(ici, i.vers, true, via)
     const change = (q: Partial<Moment>) => setMoments((l) => l.map((m) => (m.id === n ? { ...m, ...q } : m)))
     occupes.current.set(id, n)
     pris.current = true
-    setMoments((l) => [...l.filter((m) => m.qui !== id), { ...i, id: n, etape: 'aller', s, voulu: true }])
+    setMoments((l) => [...l.filter((m) => m.qui !== id), { ...i, id: n, etape: 'aller', s, via, viaRetour: [], voulu: true }])
     plusTard(() => {
       change({ etape: 'la' })
       setOrdres((o) => ({ ...o, [id]: { geste: 'calin', cote: i.cote, n: `${n}a` } }))
       arrive()
       plusTard(() => {
         pris.current = false
-        change({ etape: 'retour', s: retour })
+        // le retour se recalcule là, avec les gens là où ils sont maintenant
+        const viaRetour = chemin(i.vers, moi, obstacles(id)), retour = trajet(i.vers, moi, false, viaRetour)
+        change({ etape: 'retour', s: retour, viaRetour })
         plusTard(() => {
           setMoments((l) => l.filter((m) => m.id !== n))
           libre(id, n)
@@ -82,7 +97,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
       }, gesteDe('calin').duree / 1000 + 0.15)
     }, s + 0.05)
     return true
-  }, [plusTard, libre, racine])
+  }, [plusTard, libre, racine, obstacles])
 
   // les proches, un moment après l'autre
   useEffect(() => {
@@ -90,7 +105,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
     const minuteurs = attentes.current
     let avant: Idee | null = null
     let n = 0
-    const change = (id: number, etape: Moment['etape'] | null) => setMoments((l) => (etape ? l.map((m) => (m.id === id ? { ...m, etape } : m)) : l.filter((m) => m.id !== id)))
+    const change = (id: number, etape: Moment['etape'] | null, plus: Partial<Moment> = {}) => setMoments((l) => (etape ? l.map((m) => (m.id === id ? { ...m, etape, ...plus } : m)) : l.filter((m) => m.id !== id)))
     const tour = () => {
       const { acteurs: gens, animal: a, fleurs: f } = vu.current
       if (!aLEcran(racine.current)) return plusTard(tour, 1.2)
@@ -134,7 +149,8 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
         setOrdres(Object.fromEntries(joyeux.map((g): [string, Ordre] => [g.id, { geste: g.ou === 'fenetre' ? 'applaudit' : Math.random() < 0.22 ? (Math.random() < 0.5 ? 'applaudit' : 'joie') : 'danse', cote: Math.random() < 0.5 ? 1 : -1, n: `${id}-${g.id}`, attente: Math.random() * 900 }])))
         return plusTard(tour, 5.2 + Math.random() * 1.6)
       }
-      const court = i.quoi === 'course', s = trajet(qui, i.vers, court)
+      const court = i.quoi === 'course'
+      const via = chemin(qui, i.vers, obstacles(i.qui, i.quoi)), s = trajet(qui, i.vers, court, via)
       if (a && (i.quoi === 'caresse' || court)) pris.current = true
       if (a && court) {
         vise.current = ouTrotte(a, i)
@@ -142,19 +158,21 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
       }
       const eux = [i.qui, i.avec].filter((q): q is string => !!q)
       eux.forEach((q) => pr.set(q, id))
-      setMoments((l) => [...l, { ...i, id, etape: 'aller', s }])
+      setMoments((l) => [...l, { ...i, id, etape: 'aller', s, via, viaRetour: [] }])
       plusTard(() => {
         change(id, 'la')
         if (i.quoi === 'caresse' && pr.get(i.qui) === id) plusTard(() => vu.current.caresser(), 0.35)
         plusTard(() => {
           if ((i.quoi === 'caresse' || court) && !enCours.current.some((m) => m.voulu && m.etape !== 'retour')) pris.current = false
-          change(id, 'retour')
+          // le retour se recalcule là, avec les gens là où ils sont maintenant
+          const viaRetour = chemin(i.vers, qui, obstacles(i.qui)), retour = trajet(i.vers, qui, court, viaRetour)
+          change(id, 'retour', { s: retour, viaRetour })
           if (i.avec) libre(i.avec, id)
           plusTard(() => {
             change(id, null)
             libre(i.qui, id)
             plusTard(tour, 0.7 + Math.random() * 1.9)
-          }, s + 0.1)
+          }, retour + 0.1)
         }, gestes() + 0.15)
       }, s + 0.05)
     }
@@ -170,7 +188,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
       setMoments([])
       setOrdres({})
     }
-  }, [actif, racine, plusTard, libre])
+  }, [actif, racine, plusTard, libre, obstacles])
 
   // l'animal, de son côté
   const la = !!animal
