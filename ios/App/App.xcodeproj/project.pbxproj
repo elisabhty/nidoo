@@ -51,6 +51,7 @@
 		A1D0DE60A459595C0A03363A /* VuesCompagnon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0BD6026031AB5C0F64851 /* VuesCompagnon.swift */; };
 		A1D0C0DE00000000000000C2 /* VuesUrgences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE00000000000000C1 /* VuesUrgences.swift */; };
 		A1D0D5A33B3AA23CEE99C584 /* VuesMaison.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0B74DEA75F912638810C0 /* VuesMaison.swift */; };
+		A1D0FDDFA4B23C4D3216F104 /* Coucou.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D081CF7666656856BF0556 /* Coucou.swift */; };
 		A1D0217D272516C614B909B9 /* VuesOrganisation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0F882478FC3848FB49E44 /* VuesOrganisation.swift */; };
 		A1D0D6B358B7DF8B750F829C /* VuesTendresse.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0A7AE37399237217AC37E /* VuesTendresse.swift */; };
 		A1D097ED9D0966C7C50BC71D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1D063744C4C2ED4E7AFEF17 /* Assets.xcassets */; };
@@ -85,12 +86,14 @@
 		A1D02310811F42B2A546A610 /* DeuxRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */; };
 		A1D0561D8AE897623F52FAEC /* NuitsDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */; };
 		A1D07344E5826E684DF5EDC4 /* NuitsRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D033AD3D908853C3205287 /* NuitsRegles.swift */; };
+		A1D0C9D0371BE3951D5AF61C /* Soleil.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0768C69C1B1136271A526 /* Soleil.swift */; };
 		A1D022E5F572951C5FD89141 /* GesteDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */; };
 		A1D0F3689B227D73BAE030AB /* Fraicheur.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D08787819AFD8D2047C684 /* Fraicheur.swift */; };
 		A1D048CCCB849674296B7070 /* DeuxDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */; };
 		A1D033118BB5406F5D48AA70 /* DeuxRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */; };
 		A1D0CE0A2AD413350836EDA5 /* NuitsDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */; };
 		A1D0C667DF459CF9953B13F2 /* NuitsRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D033AD3D908853C3205287 /* NuitsRegles.swift */; };
+		A1D0F8941BCF1273159F5B68 /* Soleil.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0768C69C1B1136271A526 /* Soleil.swift */; };
 		A1D01FF73764C38AA3306F51 /* NidooTexte-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D07E968DBB9CE7F9A33747 /* NidooTexte-Medium.ttf */; };
 		A1D08CF01E82097C049CB872 /* NidooTexte-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */; };
 		A1D0E83EA8806FE2FA33593A /* NidooTexte-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */; };
@@ -120,6 +123,8 @@
 		A1D05DE1FDC14F763097F454 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1D053D7135E4646663BBC2E /* InfoPlist.xcstrings */; };
 		A1D0317869BEEE9A668A2AE6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1D05F3659115BB60AF6E42B /* Localizable.xcstrings */; };
 		A1D06A1D0395F85AA859104A /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1D0E75532E10EB8DC92F826 /* AppShortcuts.strings */; };
+		A1D07382E77C8EC97B141B57 /* fuseaux.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0A62A712BF0FE01AA91E0 /* fuseaux.json */; };
+		A1D0063A26520D6A4B214F31 /* fuseaux.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0A62A712BF0FE01AA91E0 /* fuseaux.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -204,6 +209,7 @@
 		A1D0BD6026031AB5C0F64851 /* VuesCompagnon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesCompagnon.swift; sourceTree = "<group>"; };
 		A1D0C0DE00000000000000C1 /* VuesUrgences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesUrgences.swift; sourceTree = "<group>"; };
 		A1D0B74DEA75F912638810C0 /* VuesMaison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesMaison.swift; sourceTree = "<group>"; };
+		A1D081CF7666656856BF0556 /* Coucou.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coucou.swift; sourceTree = "<group>"; };
 		A1D0F882478FC3848FB49E44 /* VuesOrganisation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesOrganisation.swift; sourceTree = "<group>"; };
 		A1D0A7AE37399237217AC37E /* VuesTendresse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesTendresse.swift; sourceTree = "<group>"; };
 		A1D063744C4C2ED4E7AFEF17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -236,6 +242,7 @@
 		A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeuxRegles.swift; sourceTree = "<group>"; };
 		A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuitsDirect.swift; sourceTree = "<group>"; };
 		A1D033AD3D908853C3205287 /* NuitsRegles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuitsRegles.swift; sourceTree = "<group>"; };
+		A1D0768C69C1B1136271A526 /* Soleil.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Soleil.swift; sourceTree = "<group>"; };
 		A1D07E968DBB9CE7F9A33747 /* NidooTexte-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-Medium.ttf"; sourceTree = "<group>"; };
 		A1D00F1A0A5C716E1240BEEC /* NidooTexte-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-SemiBold.ttf"; sourceTree = "<group>"; };
 		A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-Bold.ttf"; sourceTree = "<group>"; };
@@ -261,6 +268,7 @@
 		A1D0DB8C26932A5E0FA168E5 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "pt-BR"; path = "pt-BR.lproj/AppIntentVocabulary.plist"; sourceTree = "<group>"; };
 		A1D03D6A04CD16AD57A627E8 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = it; path = it.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
 		A1D028B5A52A362B49DCA0DB /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = de; path = de.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
+		A1D0A62A712BF0FE01AA91E0 /* fuseaux.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = fuseaux.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -371,6 +379,7 @@
 				A1D05F3659115BB60AF6E42B /* Localizable.xcstrings */,
 				A1D05E539FCE0BACBB0D2FDF /* VuesPhotos.swift */,
 				A1D0B74DEA75F912638810C0 /* VuesMaison.swift */,
+				A1D081CF7666656856BF0556 /* Coucou.swift */,
 				A1D0F882478FC3848FB49E44 /* VuesOrganisation.swift */,
 				A1D0A7AE37399237217AC37E /* VuesTendresse.swift */,
 				A1D0C0DE00000000000000C1 /* VuesUrgences.swift */,
@@ -394,12 +403,14 @@
 				A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */,
 				A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */,
 				A1D033AD3D908853C3205287 /* NuitsRegles.swift */,
+				A1D0768C69C1B1136271A526 /* Soleil.swift */,
 				A1D06EB55DC2417B58FB75C8 /* SiriListe.swift */,
 				A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */,
 				A1D09A6879C255F3EC4766AC /* DitSiri.swift */,
 				A1D0209D5173F3E74168C9B2 /* Coffre.swift */,
 				A1D0D601B3C9BCC2784C055B /* Cerveau.swift */,
 				A1D0767AD8E9B48D2B0D1357 /* cerveau.js */,
+				A1D0A62A712BF0FE01AA91E0 /* fuseaux.json */,
 				A1D02EDEC3A66561346E465F /* langue-de.json */,
 				A1D0DDDC147712B48236094C /* langue-it.json */,
 				A1D0354EBD9245CD0E4C3313 /* langue-pt.json */,
@@ -586,6 +597,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D07382E77C8EC97B141B57 /* fuseaux.json in Resources */,
 				A1D06A1D0395F85AA859104A /* AppShortcuts.strings in Resources */,
 				A1D05DE1FDC14F763097F454 /* InfoPlist.xcstrings in Resources */,
 				A1D0D7171DD2DE8E5B404F5C /* Localizable.xcstrings in Resources */,
@@ -611,6 +623,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D0063A26520D6A4B214F31 /* fuseaux.json in Resources */,
 				A1D0317869BEEE9A668A2AE6 /* Localizable.xcstrings in Resources */,
 				A1D0051E482F9ED828F13017 /* langue-de.json in Resources */,
 				A1D08BB336C2E13DAD2B5F51 /* langue-it.json in Resources */,
@@ -681,6 +694,7 @@
 				A1D02310811F42B2A546A610 /* DeuxRegles.swift in Sources */,
 				A1D0561D8AE897623F52FAEC /* NuitsDirect.swift in Sources */,
 				A1D07344E5826E684DF5EDC4 /* NuitsRegles.swift in Sources */,
+				A1D0C9D0371BE3951D5AF61C /* Soleil.swift in Sources */,
 				A1D03FD9342E66536D44814E /* SiriRaccourcis.swift in Sources */,
 				A1D04B7B8BF72CA240E91056 /* SiriListe.swift in Sources */,
 				A1D06A4491CE4A71D020722D /* DitSiri.swift in Sources */,
@@ -702,6 +716,7 @@
 				A1D033118BB5406F5D48AA70 /* DeuxRegles.swift in Sources */,
 				A1D0CE0A2AD413350836EDA5 /* NuitsDirect.swift in Sources */,
 				A1D0C667DF459CF9953B13F2 /* NuitsRegles.swift in Sources */,
+				A1D0F8941BCF1273159F5B68 /* Soleil.swift in Sources */,
 				A1D0202838289660956C26ED /* Actions.swift in Sources */,
 				A1D09950D36C44537ACFA771 /* Donnees.swift in Sources */,
 				A1D0D1CD08139A6B15CFFB45 /* Modeles.swift in Sources */,
@@ -717,6 +732,7 @@
 				A1D0F10E5C87E3B529CE1516 /* VuesGestes.swift in Sources */,
 				A1D037FF8D6333FC8498E36D /* VuesPhotos.swift in Sources */,
 				A1D0D5A33B3AA23CEE99C584 /* VuesMaison.swift in Sources */,
+				A1D0FDDFA4B23C4D3216F104 /* Coucou.swift in Sources */,
 				A1D0217D272516C614B909B9 /* VuesOrganisation.swift in Sources */,
 				A1D0D6B358B7DF8B750F829C /* VuesTendresse.swift in Sources */,
 				A1D0C0DE00000000000000C2 /* VuesUrgences.swift in Sources */,

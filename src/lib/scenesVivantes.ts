@@ -542,7 +542,7 @@ const vers = ([a, e, c = 0, f = e]: Angle, u: number, [x, y, z = 0, w = y]: Angl
 /** Un bras, tourné autour de l'épaule. Écarté du corps, sa main se retourne (le pouce vers le haut) et l'épaule monte ; ramené
  *  vers le cœur, c'est le beau bord de la manche qu'on voit. `quoi` : tout, sans le haut de la manche, ou l'avant-bras seul ; `ombre` : il passe
  *  devant quelqu'un. */
-function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'tout' | 'fondu' | 'avant' = 'tout', ombre = a < 0) {
+function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'tout' | 'fondu' | 'avant' = 'tout', ombre = a < 0, /** l'avant-bras à part (la famille qui fait coucou) */ sansAvant = false) {
   const b = q[n]
   if (!b) return
   const s = n === 'g' ? 1 : -1, [x, y] = b.epaule, h = HAUSSE(a), plie = Math.abs(pli) > 2 || a + pli < -10 || (!!b.avantNu && a > 10)
@@ -570,6 +570,7 @@ function bras(c: C, q: Acteur, n: Cote, [a, e, pli = 0, f = e]: Angle, quoi: 'to
       poser(c, quoi === 'fondu' && a > 0 ? b.hautFondu : b.haut)
       c.restore()
     }
+    if (sansAvant) return void c.restore()
     c.translate(X * 1.04, Y * 1.04 * e)
     c.rotate(rad(s * pli))
     allonge(f)
@@ -1295,4 +1296,53 @@ export async function imageScene(geste: ThoughtKind, n: number, de: Qui, a: Qui,
   c.scale(l / LARGE, l / LARGE)
   jouer(c, geste, n, { ...j, mot: '', prenom: '' }, SCENES[geste][n].fixe, { fond: false, texte: false })
   return t.toDataURL('image/png')
+}
+
+// ───────── la famille fait coucou (le widget « Notre maison ») ─────────
+
+/** Le cadre d'un proche qui fait coucou : la hauteur et l'échelle de son personnage en pied (lib/widgets.tsx, 180 × 264), en plus
+ *  large, pour son bras. */
+export const COUCOU = { l: 300, h: 264 }
+/** Son bras levé, coude plié, et son avant-bras droit vers le ciel : le widget le balance autour du coude. */
+const SALUE: Angle = [66, 1, 82, 1]
+export type Salut = { /** lui, sans l'avant-bras qui salue */ corps: string; /** l'avant-bras et la main, à leur place */ main: string; /** son coude, en part du cadre */ coude: [number, number] }
+/** `echelle` : sa taille parmi la famille (un enfant est plus petit) ; null : un personnage d'avant, qui n'a pas de poses. */
+export async function imageCoucou(qui: Qui, echelle: number): Promise<Salut | null> {
+  const q = await acteur(qui)
+  if (!q?.d) return null
+  const e = (0.3 * echelle), a = installer(q.f, 0, 0, 0, e)
+  // ses pieds en bas du cadre, son corps au milieu (installer place son menton : on remonte de là)
+  const X = COUCOU.l / 2 + (a.pivot[0] - q.f.t.width / 2) * e, Y = COUCOU.h - (q.f.t.height - a.pivot[1]) * e
+  const p: Pose = { x: X, y: Y - (1 - e) * 230 - 190 * e, e: e / q.taille, v: 'joie', tete: 4 }
+  const dessin = (faire: (c: C) => void) => {
+    const t = toile(COUCOU.l, COUCOU.h), c = crayon(t)
+    dansSonCorps(c, q, p, () => faire(c))
+    return t.toDataURL('image/png')
+  }
+  const jambes = menage((garder) => garder(morceaux(q.f, q.m, ['jambeG', 'jambeD', 'bassin'])))
+  const b = q.d, h = HAUSSE(SALUE[0]), r = rad(-SALUE[0]), dx = (b.coude[0] - b.epaule[0]) * 1.04, dy = (b.coude[1] - b.epaule[1]) * 1.04
+  const coude = ou(q, p, [b.epaule[0] - 7 * h + dx * Math.cos(r) - dy * Math.sin(r), b.epaule[1] - 13 * h + dx * Math.sin(r) + dy * Math.cos(r)])
+  const [x, y] = q.cou
+  const aLaTete = (c: C, im: Morceau) => {
+    c.save()
+    c.translate(x, y)
+    c.rotate(rad(p.tete ?? 0))
+    c.translate(-x, -y)
+    poser(c, im)
+    c.restore()
+  }
+  const corps = dessin((c) => {
+    c.drawImage(jambes, 0, 0)
+    if (q.fond) aLaTete(c, q.fond)
+    bras(c, q, 'd', SALUE, 'tout', false, true)
+    poser(c, q.corps)
+    bras(c, q, 'g', [0, 1])
+    if (q.echarpe) poser(c, q.echarpe)
+    aLaTete(c, q.tete('joie'))
+    // (devant ses cheveux longs : derrière, on ne voyait plus que l'avant-bras, tout seul)
+    bras(c, q, 'd', SALUE, 'fondu', false, true)
+  })
+  const main = dessin((c) => bras(c, q, 'd', SALUE, 'avant', false))
+  jambes.width = jambes.height = 0
+  return { corps, main, coude: [coude[0] / COUCOU.l, coude[1] / COUCOU.h] }
 }

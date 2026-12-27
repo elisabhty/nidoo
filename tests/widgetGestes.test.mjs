@@ -43,8 +43,8 @@ test('on ne redessine que ce qui a changé, en commençant par ceux qui viennent
 
 test('passer dans une autre maison n’efface pas les visages de la première', () => {
   const listes = { 'cle.a.moi': 'nw_x', 'bustes.a': '{"mamie":"b4"}', 'poses.a': '{"calin-mamie":"p1"}', 'bustes.b': '{"leo":"b4"}', 'poses.b': 'pas du json', 'fuseau.a': 'Europe/Paris|x' }
-  assert.deepEqual(imagesDesAutres(listes, 'b'), ['mamie', 'pied-mamie', 'calin-mamie'])
-  assert.deepEqual(imagesDesAutres(listes, 'a'), ['leo', 'pied-leo'])
+  assert.deepEqual(imagesDesAutres(listes, 'b'), ['mamie', 'pied-mamie', 'coucou-mamie', 'main-mamie', 'calin-mamie'])
+  assert.deepEqual(imagesDesAutres(listes, 'a'), ['leo', 'pied-leo', 'coucou-leo', 'main-leo'])
   assert.deepEqual(imagesDesAutres({}, 'a'), [])
 })
 

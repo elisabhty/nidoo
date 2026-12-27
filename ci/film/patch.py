@@ -38,3 +38,11 @@ p=S+'/Modeles.swift'; s=open(p).read()
 a='    private static func noms(_ e: Etat) { '
 assert a in s
 open(p,'w').write(s.replace(a,a+'if e.membres.first?.a.hasPrefix("exemple:") == true { return }; '))
+# la famille d'exemple sait faire coucou (ses images sont dans ci/galerie), à chaque fois que le widget se redessine
+import glob
+for d in glob.glob('ci/galerie/Galerie.xcassets/coucou-ex-*.imageset')+glob.glob('ci/galerie/Galerie.xcassets/main-ex-*.imageset'): shutil.copytree(d,S+'/Assets.xcassets/'+os.path.basename(d))
+shutil.copy('ci/galerie/Coudes.swift',S+'/Coudes.swift')
+p=S+'/Coucou.swift'; s=open(p).read()
+for a,b in [('static var coudesExemple: [String: UnitPoint] = [:]','static var coudesExemple: [String: UnitPoint] = NidooCoudes.tous'),('let le = r.double(forKey: "coucou_le")','let le = d.timeIntervalSince1970')]:
+    assert a in s; s=s.replace(a,b)
+open(p,'w').write(s)

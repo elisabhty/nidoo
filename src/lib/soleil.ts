@@ -37,6 +37,13 @@ function fuseauDuTelephone(): string {
 
 const ecart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
 
+/** L'adresse « Maison » de la famille, arrondie à une dizaine de kilomètres (le soleil n'en demande pas plus) : ce que l'appli en
+ *  dit aux widgets (ios/App/Partage/Soleil.swift). Vide : pas d'adresse. */
+export function maisonDuCiel(endroits: { nom: string; lat: number; lon: number }[] = []): string {
+  const m = endroits.find((e) => cle(e.nom) === 'maison')
+  return m ? `${m.lat.toFixed(1)},${m.lon.toFixed(1)}` : ''
+}
+
 /** Là où on regarde le ciel : la maison si le téléphone est dans les parages, sinon la ville de son fuseau. */
 export function lieuDuCiel(endroits: { nom: string; lat: number; lon: number }[] = [], zone = fuseauDuTelephone()): Lieu | null {
   const ville = lieuDuFuseau(zone)

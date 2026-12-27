@@ -12,10 +12,11 @@ import { createRoot } from 'react-dom/client'
 import { Character } from '../components/Character'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { photographier } from './bustes'
-import { cleDePose, imagesDesAutres, posesAFaire, posesVoulues, scenesPressees, scenesVoulues, type PoseVoulue } from './posesVoulues'
+import { cleDePose, imagesDe, imagesDesAutres, posesAFaire, posesVoulues, scenesPressees, scenesVoulues, type PoseVoulue } from './posesVoulues'
 import { AGE_SCALE, echelleTaille, lookOf } from './look'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, FamilyState, Member } from './types'
+import { maisonDuCiel } from './soleil'
 
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */
 export const WIDGETS = NATIF_IOS
@@ -33,6 +34,8 @@ const VERSION_POSE = 'p2'
 const VERSION_CALIN = 'c2'
 /** Les scènes qui passent chacune à leur tour (lib/scenesVivantes.ts). */
 const VERSION_SCENE = 's1'
+/** La famille qui fait coucou, devant la maison (« Notre maison »). */
+const VERSION_COUCOU = 'h1'
 
 const lire = (cle: string) => {
   try {
@@ -91,6 +94,12 @@ export async function buste(avatar: string, graine: string, cote = COTE): Promis
   }
 }
 
+/** Sa taille devant la maison : un enfant est plus petit qu'un adulte. */
+function tailleEnPied(avatar: string, graine: string): number {
+  const look = lookOf(avatar, graine)
+  return Math.min(1, (AGE_SCALE[look.a ?? 0] ?? 1) * echelleTaille(look))
+}
+
 /**
  * Le personnage en entier, debout, en PNG (180 × 264, les pieds en bas) : pour le widget « Notre maison », où la famille
  * se tient devant la maison comme dans l'appli. Un enfant est plus petit qu'un adulte (même cadre pour tous).
@@ -98,7 +107,7 @@ export async function buste(avatar: string, graine: string, cote = COTE): Promis
 export async function enPied(avatar: string, graine: string): Promise<string | null> {
   const W = 150, H = 220
   const look = lookOf(avatar, graine)
-  const echelle = Math.min(1, (AGE_SCALE[look.a ?? 0] ?? 1) * echelleTaille(look))
+  const echelle = tailleEnPied(avatar, graine)
   const boite = document.createElement('div')
   boite.setAttribute('aria-hidden', 'true')
   boite.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px;overflow:hidden;pointer-events:none;display:flex;align-items:flex-end;justify-content:center`
@@ -168,6 +177,14 @@ async function donnerFuseau(api: Backend, famille: string, moi: string): Promise
   await api.widgetFuseau(famille, ici).then(() => ecrire(`fuseau.${famille}`, dit)).catch(() => undefined)
 }
 
+/** Le ciel des widgets suit le soleil de là où l'on est (Elisa, 27 déc.) : l'iPhone connaît son fuseau, on lui dit la maison. */
+async function donnerMaison(state: FamilyState): Promise<void> {
+  if (!pont || !pontSait('ciel')) return
+  const maison = maisonDuCiel(state.endroits)
+  if (lire('ciel') === maison) return
+  await pont.ciel({ maison }).then(() => ecrire('ciel', maison)).catch(() => undefined)
+}
+
 /** Les bustes des proches dont le personnage a changé depuis la dernière fois. */
 async function photographierProches(famille: string, membres: Member[], moi: string): Promise<void> {
   if (!pont) return
@@ -215,7 +232,7 @@ function aGarder(famille: string, membres: Member[], moi: string): string[] {
     // (les poses d'avant restent le temps que toutes les scènes soient là : le widget n'est jamais sans personne)
     gestes = scenes.every((p) => faites.includes(`"${cleDePose(p)}"`)) ? scenes : [...scenes, ...gestes]
   }
-  return [...membres.flatMap((m) => [m.id, `pied-${m.id}`]), ...gestes.map(cleDePose), ...imagesDesAutres(listes, famille)]
+  return [...membres.flatMap((m) => imagesDe(m.id)), ...gestes.map(cleDePose), ...imagesDesAutres(listes, famille)]
 }
 
 /** L'appli installée montre les scènes, chacune à son tour ; sinon, une pose par geste (une coque d'avant). */
@@ -264,6 +281,42 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
   }
 }
 
+/** Chacun qui fait coucou, pour « Notre maison » (Elisa, 27 déc. : « la famille fait coucou au début, et après c'est bon »). Faits
+ *  une fois, puis seulement quand un personnage change. */
+async function dessinerCoucous(s: FamilyState): Promise<void> {
+  if (!pont || !pontSait('coucou')) return
+  const famille = s.family.id
+  let faits: Record<string, { s: string; coude?: [number, number] }> = {}
+  try {
+    faits = JSON.parse(lire(`coucou.${famille}`) ?? '{}') as typeof faits
+  } catch {
+    /* on les refera tous */
+  }
+  const signature = (m: Member) => `${VERSION_COUCOU}|${m.avatar}|${m.user_id ?? m.id}`
+  // ce que l'iPhone a vraiment : une image perdue (réinstallation, place libérée) se redessine
+  const la = await pont.scenes().then((r) => new Set(r.noms), () => null)
+  faits = Object.fromEntries(Object.entries(faits).filter(([id, f]) => s.members.some((m) => m.id === id) && (!f.coude || !la || la.has(`coucou-${id}`))))
+  const garder = aGarder(famille, s.members, s.me.id)
+  const aFaire = s.members.filter((x) => faits[x.id]?.s !== signature(x))
+  // celui qui vient de changer de personnage reste debout en attendant : jamais l'ancien qui salue
+  const perimes = aFaire.filter((m) => faits[m.id]?.coude)
+  if (perimes.length) await pont.coucou({ coudes: Object.fromEntries(perimes.map((m) => [m.id, []])) })
+  for (const m of aFaire) {
+    if (dernier !== s) return
+    while (document.hidden) await attendre(1500)
+    const graine = m.user_id ?? m.id
+    const v = await import('./scenesVivantes').then((x) => x.imageCoucou({ avatar: m.avatar, graine }, tailleEnPied(m.avatar, graine))).catch(() => null)
+    // (un personnage d'avant n'a pas de poses : il reste debout, comme maintenant)
+    if (v) {
+      await pont.personnages({ images: { [`coucou-${m.id}`]: v.corps, [`main-${m.id}`]: v.main }, garder })
+      await pont.coucou({ coudes: { [m.id]: v.coude } })
+    }
+    faits[m.id] = { s: signature(m), coude: v?.coude }
+    ecrire(`coucou.${famille}`, JSON.stringify(faits))
+    await attendre(350)
+  }
+}
+
 let dernier: FamilyState | null = null
 let minuteur: number | undefined
 
@@ -282,6 +335,7 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
       try {
         if (!(await brancher(api, s.family.id, s.me.id))) return
         await donnerFuseau(api, s.family.id, s.me.id)
+        await donnerMaison(s)
         await photographierProches(s.family.id, s.members, s.me.id)
         // les gestes, un peu plus tard : ils sont plus longs à dessiner, et l'ouverture de l'appli passe d'abord
         window.clearTimeout(plusTard)
@@ -303,7 +357,7 @@ let dessins: Promise<void> | null = null
 async function dessinerPlusTard() {
   if (dessins || !dernier) return
   const s = dernier
-  dessins = dessinerGestes(s).catch(() => undefined)
+  dessins = dessinerCoucous(s).catch(() => undefined).then(() => dessinerGestes(s)).catch(() => undefined)
   await dessins
   dessins = null
   if (dernier && dernier !== s) void dessinerPlusTard()

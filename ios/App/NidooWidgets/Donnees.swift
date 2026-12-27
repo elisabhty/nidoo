@@ -70,6 +70,8 @@ struct Entree: TimelineEntry {
     var images: [String: UIImage] = [:]
     /// « Câlins et bisous » : le geste vient de partir, ils se serrent (0 à 5)
     var battement = 0
+    /// « Notre maison » : la famille fait coucou (1 à 6), puis plus rien (0)
+    var coucou = 0
     /// « Photos et dessins » en petit : les photos arrivées depuis peu et pas encore regardées (la pastille rose), et la flèche
     /// à la main des premières fois
     var nouvelles: [String] = []
@@ -95,8 +97,9 @@ enum Source {
         return await Demande.commune.etat()
     }
 
-    /// La suite des instants où le widget change tout seul, sans rien redemander au serveur.
-    static func chronologie(_ base: Entree) -> Timeline<Entree> {
+    /// La suite des instants où le widget change tout seul, sans rien redemander au serveur. `ciel` : il a un ciel, qui change au
+    /// lever, au crépuscule et à la nuit tombée (Partage/Soleil.swift).
+    static func chronologie(_ base: Entree, ciel: Bool = false) -> Timeline<Entree> {
         let maintenant = base.date
         var instants: [Date] = []
         // la confirmation « envoyé » et le message d'erreur s'effacent
@@ -106,6 +109,7 @@ enum Source {
         if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
             instants.append(demain.addingTimeInterval(2))
         }
+        if ciel { instants += Soleil.changements(maintenant, Soleil.ici) }
         let suite = maintenant.addingTimeInterval(15 * 60)
         var entrees = [base]
         for i in instants.sorted() where i > maintenant {
@@ -140,6 +144,9 @@ actor Demande {
 
 /// Les widgets sans réglage.
 struct Fournisseur: TimelineProvider {
+    /// il a un ciel (« Notre compagnon »)
+    var ciel = false
+
     func placeholder(in context: Context) -> Entree { .exemple() }
 
     func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
@@ -151,7 +158,7 @@ struct Fournisseur: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entree>) -> Void) {
-        Task { completion(Source.chronologie(await Source.entree())) }
+        Task { completion(Source.chronologie(await Source.entree(), ciel: ciel)) }
     }
 }
 

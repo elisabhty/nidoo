@@ -7,7 +7,7 @@ on:
       langues: { description: 'Les langues à filmer, par exemple ["fr","de"]', required: false, default: '["fr","en","es","pt","it","de"]' }
       tests: { description: 'Seulement ces gestes : testAccueil testVerrou testRaccourci', required: false, default: '' }
 # les photos de chaque langue arrivent sur la branche tmp-film-<langue>
-concurrency: { group: film, cancel-in-progress: true }
+concurrency: { group: "film-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   film:
     strategy: { fail-fast: false, matrix: { langue: "${{ fromJSON(inputs.langues || '[\"en\",\"es\",\"pt\",\"it\",\"de\"]') }}" } }
@@ -30,6 +30,8 @@ jobs:
           echo "UDID=$UDID" >> $GITHUB_ENV
           case "$LANGUE" in en) REGION=en-US ;; es) REGION=es-ES ;; pt) REGION=pt-BR ;; it) REGION=it-IT ;; de) REGION=de-DE ;; *) REGION=fr-FR ;; esac
           xcrun simctl list devices available | grep iPhone | head -12
+          # (le ciel des widgets suit le soleil : à l'heure de Paris, comme le téléphone d'Elisa)
+          case "$TESTS" in *testCoucou*) sudo systemsetup -settimezone Europe/Paris || true ;; esac
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array $REGION
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string ${REGION/-/_}
@@ -45,15 +47,20 @@ jobs:
           cd ci/film; mkdir -p ~/film
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
+          # (le coucou est un mouvement : lui, on le filme vraiment)
+          case "$TESTS" in *testCoucou*) xcrun simctl io "$UDID" recordVideo --codec h264 --force ~/film/coucou.mp4 & CAMERA=$! ;; esac
           for t in ${TESTS:-testAccueil testVerrou testRaccourci}; do
             TEST_RUNNER_LANGUE="$LANGUE" xcodebuild test-without-building -testLanguage "$LANGUE" -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
           done
+          [ -z "$CAMERA" ] || { kill -INT "$CAMERA"; wait "$CAMERA" || true; }
           ls -la ~/film
       - name: Déposer
         if: always()
         run: |
           mkdir -p ~/film && cd ~/film
           cp "$RUNNER_TEMP/film.log" . || true; mkdir -p ~/lourd; mv ./*.mov ~/lourd/ 2>/dev/null || true
+          # (GitHub refuse un fichier de plus de 100 Mo : la vidéo part en morceaux, « cat coucou.mp4.* » la recolle)
+          [ ! -f coucou.mp4 ] || { split -b 40m coucou.mp4 coucou.mp4.; rm coucou.mp4; }
           for f in *.log; do tail -c 200000 "$f" > "x$f" && mv "x$f" "$f"; done
           git init -q -b "tmp-film-$LANGUE"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -q -m "Film ($GITHUB_SHA)"

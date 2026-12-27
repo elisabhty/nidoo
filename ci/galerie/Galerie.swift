@@ -11,6 +11,7 @@ struct GalerieApp: App {
         // « -langue en » : les mêmes widgets, en anglais
         if let l = UserDefaults.standard.string(forKey: "langue"), !l.isEmpty { Partage.reglages.set(l, forKey: "langue") } else { Partage.reglages.set("fr", forKey: "langue") }
         Contexte.galerie = true
+        Coucou.coudesExemple = NidooCoudes.tous
         Memoire.connaitre(["Léa", "Tom", "Noé", "Lou", "Sam", "Elisa", "Jean-Christophe"])
         // les polices des widgets (dans l'appli, c'est l'Info.plist de l'extension qui les déclare)
         for u in Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) }
@@ -108,6 +109,12 @@ struct Planche: View {
         Entree.exemple(Calendar.current.date(bySettingHour: heure, minute: 0, second: 0, of: Date()) ?? Date())
     }
     private var soir: Entree { vers(19) }
+    /// La famille qui fait coucou, à tel battement (27 déc.)
+    private func coucou(_ b: Int, _ heure: Int, six: Bool = false) -> Entree {
+        var x = six ? sixA(heure) : vers(heure)
+        x.coucou = b
+        return x
+    }
 
     /// « Mon humeur » en petit, sur telle page, avec telle humeur choisie (20 déc.).
     private func humeur(page: Int?, _ h: String?) -> Entree {
@@ -1157,6 +1164,35 @@ struct Planche: View {
             // choisir avec qui partager : le clin d'œil, puis Mochi rouvre l'œil
             Cadre(f: .systemLarge) { VuePhoto(e: avec("tous", clin: true, releve("Ce que tu vois en levant les yeux, là, maintenant")), f: .systemLarge) }
             Cadre(f: .systemLarge) { VuePhoto(e: avec("mamie", releve("Ton goûter du jour, avant de le manger", gens: 2)), f: .systemLarge) }
+        case 130:
+            // Le ciel suit le soleil (27 déc.) : matin, jour, crépuscule, nuit
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: vers(8), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: vers(12), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: vers(19), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: vers(22), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueMaison(e: vers(19), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: vers(22), f: .systemMedium) }
+        case 131:
+            // Le coucou : deux battements, de jour et de nuit, à cinq et à six
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: coucou(1, 12), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: coucou(2, 22, six: true), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueMaison(e: vers(12), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: coucou(1, 12), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: coucou(2, 22, six: true), f: .systemMedium) }
+        case 132:
+            // Le compagnon, au crépuscule et la nuit
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueCompagnon(e: vers(19), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueCompagnon(e: vers(22), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueCompagnon(e: vers(8), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueCompagnon(e: vers(22), f: .systemMedium) }
         case 91:
             reduit(329, 345) { VuePhoto(e: aCinq, f: .systemLarge) }
             HStack(spacing: 24) {

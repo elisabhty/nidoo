@@ -78,6 +78,9 @@ export function posesAFaire(voulues: readonly PoseVoulue[], faits: Readonly<Reco
     .map((x) => x.p)
 }
 
+/** Les images d'un proche : son buste, son personnage en pied, et lui qui fait coucou (sans son avant-bras, puis l'avant-bras). */
+export const imagesDe = (id: string) => [id, `pied-${id}`, `coucou-${id}`, `main-${id}`]
+
 /** Les images de mes autres maisons, déjà dessinées : l'iPhone les garde aussi, sinon en y revenant leurs widgets n'avaient
  *  plus de visages. `listes` : ce que lib/widgets.tsx a noté (« bustes.<maison> », « poses.<maison> »). */
 export function imagesDesAutres(listes: Readonly<Record<string, string | null>>, maison: string): string[] {
@@ -86,7 +89,7 @@ export function imagesDesAutres(listes: Readonly<Record<string, string | null>>,
     if (!sorte || laquelle === maison) return []
     try {
       const noms = Object.keys(JSON.parse(texte ?? '{}') as Record<string, string>)
-      return sorte === 'bustes' ? noms.flatMap((id) => [id, `pied-${id}`]) : noms
+      return sorte === 'bustes' ? noms.flatMap(imagesDe) : noms
     } catch {
       return []
     }
