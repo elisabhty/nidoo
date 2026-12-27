@@ -108,7 +108,9 @@ final class Gestes: XCTestCase {
             if let t { note("famille après \(k) \(t.frame)"); break }
         }
         attendre(1.5); photo("choix-2b")
-        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(18)
+        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(12)
+        // (l'écran tremble encore une trentaine de secondes : pas plus longtemps)
+        _ = sb.descendants(matching: .any).matching(NSPredicate(format: Self.mamies)).firstMatch.waitForExistence(timeout: 14); attendre(1.5)
         photo("pose")
         toucher(m("ok"), "ok", types: [.button]); attendre(3)
         // (sur un iPhone lent, le widget reste gris un moment : on attend la famille. Pas avant « OK » : l'écran cesserait de trembler)
