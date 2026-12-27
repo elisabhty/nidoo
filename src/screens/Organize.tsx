@@ -41,6 +41,7 @@ import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
+import { GuideMaison } from '../components/guideMaison'
 import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Budget, EstimeListe, TicketDesCourses } from '../components/budget'
@@ -2877,7 +2878,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
         {/* dans un rond blanc, comme sur les autres écrans (Elisa, 21 déc.) */}
         {/* (pas à côté d'euros : on croirait un solde) */}
         {seg !== 'budget' && <CompteurEtoiles />}
-        {raccourciAjout &&
+        {/* (sur un tout petit écran, le « + » des courses laisse sa place au « ? » : le champ d'ajout est juste dessous) */}
+        {raccourciAjout && <span className={seg === 'course' ? 'contents max-[359px]:hidden' : 'contents'}>
         <Rond label={seg === 'agenda' && vue === 'cours' ? 'Ajouter à l’emploi du temps' : seg === 'agenda' ? 'Nouvel événement' : seg === 'tache' ? 'Saisir une tâche' : 'Saisir un article'} tint onClick={() => {
           if (seg === 'agenda' && vue === 'cours') setAjoutCours({ enfant: enfantCours })
           else if (seg === 'agenda') {
@@ -2889,7 +2891,9 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
             champ?.closest('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
             champ?.focus()
           }
-        }}><Plus size={21} strokeWidth={2.4} /></Rond>}
+        }}><Plus size={21} strokeWidth={2.4} /></Rond></span>}
+        {/* le guide des courses, comme sur les autres pages qui en ont un (Elisa, 27 déc.) */}
+        {seg === 'course' && <GuideMaison sujet="courses" />}
       </>} pose={false} tete={<>
         {/* sous le titre (maquette d'Elisa, 14 déc.) : ce qui arrive, et l'école quand Pronote est branché */}
         <p className="ciel-phrase mb-3.5 flex items-center gap-1.5">

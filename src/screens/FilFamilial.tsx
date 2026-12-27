@@ -19,6 +19,7 @@ import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, Switch, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
+import { GuideMaison } from '../components/guideMaison'
 import { QuiAReagi, ReactionImg, ToutesReactions, useReagir } from '../components/reactions'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer, VideoDuFil } from '../components/videos'
 import { dureeEnMots, VIDEO_FIL_MAX_S } from '../lib/video'
@@ -421,8 +422,10 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     <Screen
       principal
       title="Le fil"
+      // (trois boutons à droite : sur un tout petit écran ou en texte agrandi, le titre se réduit au lieu de passer dessous)
+      titreClasse="pr-[190px]! max-[359px]:pr-[182px]!"
       // aligné à gauche, là où est le grand titre : jamais coupé par les boutons, même sur un petit iPhone
-      barreClasse="left-5 right-[140px] text-left!"
+      barreClasse="left-5 right-[190px] text-left!"
       // les étoiles de la maison : écrire dans le fil en rapporte, elles y volent (Elisa, 19 déc.)
       trailing={<>
         <CompteurEtoiles />
@@ -434,6 +437,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
             racine.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
           }}><Search size={20} /></Rond>
         </div>
+        <GuideMaison sujet="fil" />
       </>}
     >
       <div ref={racine}>
