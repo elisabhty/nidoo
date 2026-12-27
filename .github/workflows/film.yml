@@ -46,6 +46,7 @@ jobs:
           cd ci/film; mkdir -p ~/film
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
+          [ -z "$TESTS" ] || command -v ffmpeg || brew install ffmpeg >/dev/null 2>&1 || true
           for t in ${TESTS:-testAccueil testVerrou testRaccourci}; do
             # (des gestes choisis : on les filme aussi, pour voir comment ça bouge)
             R=""; if [ -n "$TESTS" ]; then xcrun simctl io "$UDID" recordVideo --codec h264 --force ~/film/$t.mov & R=$!; sleep 2; fi

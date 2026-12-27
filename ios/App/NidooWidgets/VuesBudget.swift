@@ -493,12 +493,14 @@ struct VueBudget: View {
     }
 
     /// Son image, son nom, et « Décembre » ou « En tout ».
-    private func tete(_ v: VuBudget, _ art: CGFloat, _ taille: CGFloat) -> some View {
-        HStack(spacing: art * 0.21) {
+    private func tete(_ v: VuBudget, _ art: CGFloat, _ grande: CGFloat, place: CGFloat = .infinity) -> some View {
+        // (un nom un peu long, à côté des flèches : un rien plus petit plutôt que sur deux lignes)
+        let taille = grande * min(1, max(0.8, place / Self.largeur(v.nom, grande * 1.03)))
+        return HStack(spacing: art * 0.21) {
             Art(v.image).frame(width: art, height: art)
             VStack(alignment: .leading, spacing: 0) {
                 nom(v, taille, .heavy)
-                Text(verbatim: v.b.mois ? Self.mois(e.date) : Langue.tr("En tout")).font(rond(taille * 0.78, .semibold)).foregroundStyle(brume).lineLimit(1)
+                Text(verbatim: v.b.mois ? Self.mois(e.date) : Langue.tr("En tout")).font(rond(grande * 0.78, .semibold)).foregroundStyle(brume).lineLimit(1)
             }
         }
     }
@@ -593,7 +595,7 @@ struct VueBudget: View {
         return ZStack(alignment: .topTrailing) {
             glisse(
                 VStack(alignment: .leading, spacing: 0) {
-                    tete(v, 46 * u, 17 * u).padding(.trailing, l.count > 4 ? 100 * u : 0)
+                    tete(v, 46 * u, 17 * u, place: (l.count > 4 ? 158 : 258) * u).padding(.trailing, l.count > 4 ? 100 * u : 0)
                     Spacer(minLength: 0).frame(maxHeight: 8 * u)
                     phrase(v, (serre ? 46 : 50) * u, u)
                     if v.donne != nil {
@@ -645,7 +647,7 @@ struct VueBudget: View {
                         // (une ou deux : il y a la place de dire laquelle)
                         if v.parts.count < 3 { Text(BudgetRegles.poste(p.k).nom).font(rond(12.5 * u, .semibold)).foregroundStyle(CouleurBudget.brume) }
                     }
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.6).fixedSize(horizontal: false, vertical: true)
                 }
                 if parts.count < 4 { Spacer(minLength: 0) }
             }
