@@ -488,7 +488,7 @@ struct VueDeux: View {
                         Text(d.titre).font(rond((trois ? 13 : 14.5) * u, .heavy)).foregroundStyle(encre)
                         Text(d.suite).font(rond((trois ? 11 : 11.5) * u, .semibold)).foregroundStyle(brume)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityElement(children: .ignore)

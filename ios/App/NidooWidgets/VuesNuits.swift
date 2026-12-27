@@ -364,7 +364,7 @@ struct BoutonNuit: View {
     }
 
     @ViewBuilder private var mot: some View {
-        if let texte { Text(texte).font(rond(taille)).lineLimit(1).minimumScaleFactor(0.75) }
+        if let texte { Text(texte).font(rond(taille)).lineLimit(1).minimumScaleFactor(0.62) }
     }
 }
 
@@ -795,7 +795,7 @@ struct VueNuits: View {
                         Text("jusqu’à \(Nuits.heure(Nuits.seul(l[0]) ? g.fin : g.jusqua, Nuits.calendrier(l[0])))").font(rond((petit ? 11.5 : 12) * u, .semibold)).foregroundStyle(c.brume)
                     }
                 }
-                .lineLimit(1).minimumScaleFactor(0.75)
+                .lineLimit(1).minimumScaleFactor(0.65)
                 .padding(.horizontal, petit ? 3 * u : 0)
                 Spacer(minLength: 0)
             }
