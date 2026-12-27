@@ -25,7 +25,10 @@ test('les fêtes du calendrier ne prennent la place d’aucun rendez-vous', () =
 
 test('l’en-tête ne répète plus la date du premier événement', () => {
   const s = lire('src/components/agendaAccueil.tsx')
-  assert.ok(s.includes("{finie ? nom : 'À venir'}"), 'en-tête simplifié')
+  // un seul titre, sans date, au-dessus des journées : il ne descend pas quand on en déplie une autre (Elisa, 28 déc.)
+  assert.equal(s.split('className="rdv-jour"').length - 1, 1, 'un seul titre')
+  assert.ok(s.includes('<h3 className="rdv-jour"><b>À venir</b></h3>'), 'en-tête simplifié')
+  assert.ok(s.indexOf('className="rdv-jour"') < s.indexOf('className="rdv-jours"'), 'au-dessus des journées')
   assert.ok(s.includes('Voir tout'), 'voir tout gardé')
 })
 
