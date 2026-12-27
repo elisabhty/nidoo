@@ -9,7 +9,7 @@ const CLIPS = JSON.parse(readFileSync('src/lib/clipsCompagnon.json', 'utf8'))
 const OMBRES = JSON.parse(readFileSync('src/lib/ombresCompagnon.json', 'utf8'))
 
 const qui = (id, x, o = {}) => ({ id, x, y: 2, k: 1, ou: 'jardin', moi: false, petit: false, bebe: false, triste: false, retenu: false, ...o })
-const famille = [qui('moi', 11, { moi: true }), qui('leo', 24, { petit: true }), qui('papa', 47, { ou: 'porte', y: 16 }), qui('lea', 58, { ou: 'fenetre', y: 27 }), qui('mamie', 89, { retenu: true }), qui('lou', 76, { bebe: true, petit: true })]
+const famille = [qui('moi', 11, { moi: true }), qui('leo', 24, { petit: true }), qui('papa', 47, { ou: 'maison', y: 14.5 }), qui('lea', 58, { ou: 'maison', y: 14.5, retenu: true }), qui('mamie', 89, { retenu: true }), qui('lou', 76, { bebe: true, petit: true })]
 
 test('à l’accueil, chacun bouge à son tour, petits et grands', () => {
   const l = idees(famille, { x: 67, large: 10 }, 35.5)
@@ -24,7 +24,7 @@ test('à l’accueil, chacun bouge à son tour, petits et grands', () => {
   for (const id of ['moi', 'leo', 'papa']) assert.ok(vus[id] > 500, `${id} ne bouge presque pas : ${vus[id]}`)
   // un bébé ne va que vers l'animal
   assert.ok(l.filter((i) => i.qui === 'lou').every((i) => i.quoi === 'caresse') && vus.lou > 200)
-  // celle qui a une attention pour moi reste là où on la touche ; à la fenêtre, on ne traverse pas le jardin
+  // celle qui a une attention pour moi reste là où on la touche
   for (const id of ['mamie', 'lea']) assert.equal(vus[id], undefined)
 })
 
@@ -41,29 +41,20 @@ test('personne ne sort du décor, ni ne se pose sur quelqu’un', () => {
 })
 
 // ── personne ne traverse personne (Elisa, 27 déc. : « je veux pas qu'ils soient comme des fantômes à se marcher dessus »)
-const S = 16 / 11 / 1.7, MAISONS = { maison: [47, 0.487, 0.885, [[0.261, 0.8], [0.712, 0.8]]], chalet: [49, 0.433, 0.856, [[0.667, 0.744]]], appartement: [33, 0, 0, [[0.399, 0.585], [0.676, 0.585]]] }
 const objets = [{ x: COIN.x, y: 3, l: 8.5 }, { x: SPOTS.boite.x, y: SPOTS.boite.bottom, l: 6.5 }]
 /** la famille à sa place, comme sur l'accueil (House.tsx, arrange) */
-const chezEux = (m, n) => {
-  const [w, px, py, f] = MAISONS[m], hw = w * S, fen = n <= 3 ? 0 : Math.min(f.length, n - 2), porte = n > 3 && px && n - fen >= 3 ? 1 : 0, g = Math.min(4, n - fen - porte)
-  const la = (x, y) => ({ x: 50 + (x - 0.5) * hw, y: 15 + (1 - y) * hw * 1.7 })
-  return [
-    ...JARDIN[g].map((p, i) => qui(i ? `j${i}` : 'moi', p.x, { ...p, moi: !i, petit: i === 1, h: 36 })),
-    ...(porte ? [qui('porte', 0, { ...la(px, py), k: 0.8, ou: 'porte', h: 36 })] : []),
-    ...f.slice(0, fen).map(([x, y], i) => qui(`f${i}`, 0, { ...la(x, y), ou: 'fenetre' })),
-  ]
-}
+const chezEux = (n) => JARDIN[n].map((p, i) => qui(i ? `j${i}` : 'moi', p.x, { ...p, moi: !i, petit: i === 1, h: 36, ou: i < 4 ? 'jardin' : 'maison' }))
 
 test('la voie est libre, ou on reste à sa place', () => {
   const de = (x, y = 3) => ({ x, y, k: 1 }), la = [qui('a', 41, { y: 3 }), qui('b', 82, { y: 3 })]
   assert.ok(voieLibre(de(18), de(31), 36, la))
-  // quelqu'un sur le chemin, devant ou derrière : non, et même s'il est sur le pas de la porte
+  // quelqu'un sur le chemin, devant ou derrière : non, et même s'il est au pied de la maison
   assert.ok(!voieLibre(de(18), de(70), 36, la) && !voieLibre(de(18), de(34), 36, la))
-  assert.ok(!voieLibre(de(18), de(60), 36, [qui('p', 47, { ou: 'porte', y: 24, k: 0.8 })]))
+  assert.ok(!voieLibre(de(18), de(60), 36, [qui('p', 47, { ou: 'maison', y: 14.5, k: 0.86 })]))
   // un bout de jardin déjà pris : non ; le voisin derrière soi ne gêne pas
   assert.ok(!voieLibre(de(18), de(60), 36, [], [[50, 80]]) && voieLibre(de(82), de(91), 36, [qui('v', 73.6)]))
   assert.ok(voieLibre(de(82), de(60), 36, [qui('v', 90.6)]))
-  // en marchant, toujours devant les fenêtres (rang 5), jamais derrière la vitre
+  // en marchant, toujours devant la maison
   for (let y = 0; y <= 17; y += 0.5) assert.ok(profondeur(y) >= 6)
   const maison = readFileSync('src/components/House.tsx', 'utf8')
   assert.match(maison, /Math\.max\(bouge \? 6 : 0, profondeur\(pos\.y\)\)/)
@@ -72,11 +63,11 @@ test('la voie est libre, ou on reste à sa place', () => {
   assert.equal(trajet(de(18), de(18)), 0, 'il ne marche pas sur place')
 })
 
-test('une journée entière dans chaque maison : aucun corps n’en touche un autre, et tout le monde vit', () => {
+test('une journée entière, de deux à six : aucun corps n’en touche un autre, et tout le monde vit', () => {
   let graine = 7
   const hasard = () => ((graine = (graine * 48271) % 2147483647) / 2147483647)
-  for (const m of Object.keys(MAISONS)) for (const n of [2, 3, 4, 5, 6, 7]) {
-    const gens = chezEux(m, n), { zone, arrets } = couloir({ large: 10.3, coin: true, gamelle: false, fleurs: true, gens: gens.filter((g) => g.ou === 'jardin').length })
+  for (const n of [2, 3, 4, 5, 6]) {
+    const m = 'à', gens = chezEux(n), { zone, arrets } = couloir({ large: 10.3, coin: true, gamelle: false, fleurs: true, gens: n })
     let x = arrets[1], avant = null
     const vus = {}, quoi = new Set()
     for (let t = 0; t < 1500; t++) {
@@ -92,22 +83,20 @@ test('une journée entière dans chaque maison : aucun corps n’en touche un au
       for (let k = 0; k <= 1; k += 0.1) for (let q = 0; q <= 1; q += deux ? 0.1 : 2) {
         const la = vont.map((i, r) => ou(i, r ? q : k)), autres = gens.filter((g) => !vont.some((i) => i.qui === g.id))
         for (const a of la) for (const b of [...la.filter((z) => z !== a), ...autres]) {
-          const l = Math.abs(a.x - b.x), h = Math.min(a.y + 36 * a.k, b.y + (b.ou === 'fenetre' ? 27 : 36 * b.k)) - Math.max(a.y, b.y)
-          // (le bas d'une fenêtre, les pieds de celui qui est sur le perron : à peine)
-          assert.ok(l >= 7.9 || h <= (b.ou === 'fenetre' ? 12.1 : 5.1), `${m} ${n} : ${a.id} sur ${b.id} (${un.quoi} de ${un.qui}, ${deux?.quoi} de ${deux?.qui}) à ${a.x.toFixed(1)} et ${b.x.toFixed(1)}`)
+          const l = Math.abs(a.x - b.x), h = Math.min(a.y + 36 * a.k, b.y + 36 * b.k) - Math.max(a.y, b.y)
+          assert.ok(l >= 7.9 || h <= 5.1, `${m} ${n} : ${a.id} sur ${b.id} (${un.quoi} de ${un.qui}, ${deux?.quoi} de ${deux?.qui}) à ${a.x.toFixed(1)} et ${b.x.toFixed(1)}`)
         }
         // l'animal non plus, on ne lui marche pas dessus
-        for (const a of la) if (vont.every((i) => i.animalVers === undefined) && a.y < 17) assert.ok(Math.abs(a.x - x) > 8, `${m} ${n} : ${a.id} sur l'animal (${a.x.toFixed(1)}, lui ${x.toFixed(1)})`)
+        for (const a of la) if (vont.every((i) => i.animalVers === undefined) && a.y < 13) assert.ok(Math.abs(a.x - x) > (a.ou === 'maison' ? 5.5 : 8), `${m} ${n} : ${a.id} sur l'animal (${a.x.toFixed(1)}, lui ${x.toFixed(1)})`)
       }
-      // il s'arrête là où on le voit : ni derrière les fleurs, ni juste sous la fenêtre de quelqu'un
+      // il s'arrête là où on le voit : pas derrière les fleurs
       for (const i of vont) if (trajet(gens.find((g) => g.id === i.qui), i.vers) && i.quoi !== 'caresse') assert.ok(Math.abs(i.vers.x - SPOTS.fleurs.x) >= 8, `${m} ${n} : ${i.quoi} de ${i.qui} dans les fleurs`)
-      for (const i of vont) if (i.quoi === 'caresse') assert.ok(gens.every((g) => g.ou !== 'fenetre' || g.y > 32 || Math.abs(g.x - i.vers.x) >= 5.5), `${m} ${n} : ${i.qui} devant la fenêtre`)
       for (const i of vont) { quoi.add(i.quoi); vus[i.qui] = (vus[i.qui] ?? 0) + 1 }
       avant = un
       x = arrets[0] + (arrets[1] - arrets[0]) * hasard()
     }
     // et ça vit : chacun a son tour, il se passe des choses différentes, et je peux aller voir l'animal
-    for (const g of gens) if (g.ou !== 'fenetre') assert.ok(vus[g.id] > 100, `${m} ${n} : ${g.id} ne bouge presque pas (${vus[g.id]})`)
+    for (const g of gens) assert.ok(vus[g.id] > 100, `${m} ${n} : ${g.id} ne bouge presque pas (${vus[g.id]})`)
     assert.ok(quoi.has('caresse') && quoi.size >= 4, `${m} ${n} : ${[...quoi]}`)
     const calin = pourUnCalin(gens[0], { x: arrets[1], large: 10.3, zone, arrets }, gens, [], objets)
     assert.ok(calin && Math.abs((calin.animalVers ?? arrets[1]) - calin.vers.x) < 9, `${m} ${n} : je ne peux pas lui faire de câlin`)

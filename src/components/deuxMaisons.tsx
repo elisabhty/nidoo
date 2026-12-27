@@ -40,7 +40,7 @@ const noterEnvoi = (jeton: string) => { try { for (const k of Object.keys(localS
 export const brouillonDe = (x: Deux): Garde | null => { const d = x.rythme ? null : enAttente(x, 'rythme'); return d && d.par === x.cote && x.decide ? gardeAvec(d.contenu, x.vacances) : null }
 const direBrouillon = (x: Deux) => (x.relie ? `${x.autre} n’a pas encore répondu.` : partie(x.jeton) ? `${x.autre} n’a pas encore ouvert ton lien.` : `Il te reste à envoyer le lien à ${x.autre}.`)
 
-/** Les enfants qui dorment en ce moment dans leur autre maison : leur fenêtre reste allumée ici. */
+/** Les enfants qui dorment en ce moment dans leur autre maison : elle est dans une bulle, au-dessus de leur tête. */
 export function useLoin(): Map<string, Deux> {
   const { liste } = useDeux(), m = useMinute(liste.length > 0)
   return useMemo(() => new Map(liste.flatMap((x) => { const g = gardeDe(x); return g && x.enfant && ouEnEst(g, m).ici !== x.cote ? [[x.enfant, x] as const] : [] })), [liste, m])

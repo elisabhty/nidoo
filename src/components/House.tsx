@@ -12,7 +12,7 @@ import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
 import { Marcheur } from './marcheur'
-import { COIN, couloir, GAMELLE, JARDIN, SPOTS } from '../lib/placesMaison'
+import { COIN, couloir, GAMELLE, JARDIN, PLACES, SPOTS } from '../lib/placesMaison'
 import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
 import { dayPhase, season as seasonOf, todayKey, type Season } from '../lib/util'
@@ -39,14 +39,6 @@ const SKY = {
 type Phase = keyof typeof SKY
 
 // Positions en % du décor (largeur de référence : celle du cadre).
-// Les fenêtres du bas et la porte de chaque maison, mesurées sur l'image (carrée) : x au centre, rebord, largeur du carreau.
-// box : largeur minimale du cadre dans le décor (en %), pour qu'on voie bien le visage ; frame : couleur du cadre.
-// L'immeuble n'a personne sur le pas de la porte : sa porte est trop près des fenêtres.
-const OPENINGS: Record<HouseType, { win: { x: number; sill: number; w: number }[]; door: { x: number; y: number } | null; box: number; frame: string }> = {
-  maison: { win: [{ x: 0.261, sill: 0.8, w: 0.169 }, { x: 0.712, sill: 0.8, w: 0.169 }], door: { x: 0.487, y: 0.885 }, box: 10, frame: '#E9A882' },
-  appartement: { win: [{ x: 0.399, sill: 0.585, w: 0.112 }, { x: 0.676, sill: 0.585, w: 0.1 }], door: null, box: 8.5, frame: '#9C86D9' },
-  chalet: { win: [{ x: 0.667, sill: 0.744, w: 0.118 }], door: { x: 0.433, y: 0.856 }, box: 9.5, frame: '#C98F55' },
-}
 // le vide transparent sous chaque image (en % de sa hauteur), pour la poser bien au sol en vignette
 const VIDE_BAS: Record<HouseType, number> = { maison: 6.1, appartement: 2.7, chalet: 9.4 }
 const HOUSE: Record<HouseType, { w: number; bottom: number; smoke: [number, number] }> = {
@@ -88,7 +80,7 @@ const dejaVenu = () => {
 
 /** Un proche dans le jardin, avec son humeur du jour (null : pas encore donnée). */
 /** attention : il pense à moi (un petit mot, un dessin pas encore découverts) : un cœur bat au-dessus de sa tête. */
-export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean; /** il dort dans son autre maison : sa fenêtre reste allumée ici, avec cette maison-là dans une bulle */ loin?: string }
+export type HousePerson = { m: Member; mood: string | null; label: string; me: boolean; attention?: boolean; /** il dort dans son autre maison : elle est dans une bulle, au-dessus de sa tête */ loin?: string }
 
 /** Un geste envoyé à un proche, joué pour de vrai dans le jardin : on va le voir et on le fait. */
 export type HouseScene = { id: string; from: string; to: string; kind: string }
@@ -173,16 +165,7 @@ export default function House({
   const s = ratio ? Math.min(1, BASE / ratio) : 1
   // En vignette, la maison occupe presque tout le cadre.
   const h = bare ? { ...base, w: base.w * 1.5, bottom: 11 } : { ...base, w: base.w * s, smoke: [50 + (base.smoke[0] - 50) * s, base.smoke[1]] as [number, number] }
-  // Les fenêtres et la porte, placées dans le décor : une partie de la famille s'y installe.
   const R = ratio ?? BASE
-  const op0 = OPENINGS[type]
-  const openings: Openings = {
-    win: op0.win.map((w) => ({ x: 50 + (w.x - 0.5) * h.w, y: h.bottom + (1 - w.sill) * h.w * R, w: Math.max(w.w * h.w, op0.box * s) })),
-    door: op0.door && { x: 50 + (op0.door.x - 0.5) * h.w, y: h.bottom + (1 - op0.door.y) * h.w * R },
-    frame: op0.frame,
-    ground: Math.max(0, h.bottom - 10),
-    R,
-  }
   const has = (k: string) => items.includes(k) || (k === 'compagnon' && !!pet)
   // le compagnon grandit : bébé, jeune, adulte
   const spotW = (k: string) => SPOTS[k].w * (k === 'compagnon' && pet ? petStage(pet.love).scale : 1)
@@ -283,13 +266,13 @@ export default function House({
 
   // ───── la maison vit (Elisa, 26 déc. 2026 : « tout le monde vit et ça fait vrai ») : l'animal se promène, trotte, court après
   // un papillon ; les proches vont se voir, le caressent, courent avec lui (vieMaison.tsx)
-  const { placed, extra } = arrange(people, openings)
+  const { placed, extra } = arrange(people)
   const vivante = !bare && !enPause
   const luiAnimal = useRef<HTMLSpanElement>(null), figureAnimal = useRef<HTMLSpanElement>(null), ombreAnimal = useRef<HTMLSpanElement>(null)
   const bulleAnimal = useRef<HTMLSpanElement | null>(null), ouAnimal = useRef(0)
   const largeAnimal = spotW('compagnon') * s, baseAnimal = SPOTS.compagnon.x
   // il se promène dans son couloir, et se pose là où il ne cache ni son coin, ni les fleurs, ni personne
-  const passage = couloir({ large: largeAnimal, coin: !!pet?.bed, gamelle: gold, fleurs: has('fleurs'), gens: placed.filter((x) => x.at.where === 'jardin').length })
+  const passage = couloir({ large: largeAnimal, coin: !!pet?.bed, gamelle: gold, fleurs: has('fleurs'), gens: placed.length })
   const enLui = ([a, b]: [number, number]): [number, number] => [(a - baseAnimal) / largeAnimal, (b - baseAnimal) / largeAnimal]
   const zoneAnimal = enLui(passage.zone)
   const [caresses, setCaresses] = useState(0)
@@ -320,7 +303,7 @@ export default function House({
       setPets((p) => [...p.filter((x) => x.key !== 'compagnon'), { key: 'compagnon', id, n: etoileDuCalin.current.id === id ? etoileDuCalin.current.n : 0, moi: avecMoi }])
       setJarrive(null)
     }
-    // d'où il est (à la fenêtre, déjà en visite), il ne peut pas venir : la main, tout de suite
+    // d'où il est (quelqu'un sur le chemin), il ne peut pas venir : la main, tout de suite
     if (venir(moi, { x: baseAnimal + ouAnimal.current * largeAnimal, large: largeAnimal }, () => calin(true))) dejaVenu()
     else calin(false)
   }, [jarrive?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -842,7 +825,7 @@ export default function House({
       )}
 
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
-      {!bare && people.length > 0 && <Jardin people={people} placed={placed} acteurs={acteurs} animal={pet ? { x: baseAnimal + ouAnimal.current * largeAnimal, large: largeAnimal } : null} extra={extra} vie={vie} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
+      {!bare && people.length > 0 && <Jardin people={people} placed={placed} acteurs={acteurs} animal={pet ? { x: baseAnimal + ouAnimal.current * largeAnimal, large: largeAnimal } : null} extra={extra} vie={vie} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} R={R} enPause={enPause} />}
       {!bare && onInviter && people.length === 1 && (
         <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '78%', bottom: '3%', zIndex: 8 }}>
           <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
@@ -890,55 +873,28 @@ function Fanion({ c }: { c: [string, string] }) {
   )
 }
 
-// Où se tient chacun : dans le jardin, devant la porte d'entrée, ou à une fenêtre du bas.
-type Where = 'jardin' | 'porte' | 'fenetre'
+// Où se tient chacun : dehors, toujours. Au premier rang du jardin, ou juste derrière, au pied de la maison.
+type Where = 'jardin' | 'maison'
 /** La largeur d'une grande personne au jardin, en % du décor. */
 const TAILLE = 15.5
 
-/** x, y : position dans le décor (en %) ; pour une fenêtre, y est le rebord et w la largeur du cadre. */
-type At = { x: number; y: number; k: number; where: Where; w?: number }
+/** x, y : position dans le décor (en %) ; k : sa taille là-bas. */
+type At = { x: number; y: number; k: number; where: Where }
 type Placed = { p: HousePerson; at: At; i: number; scale: number }
-/** Les ouvertures de la maison, déjà placées dans le décor. */
-export type Openings = { win: { x: number; y: number; w: number }[]; door: { x: number; y: number } | null; frame: string; ground: number; R: number }
 
-/** Répartit la famille : jusqu'à 3, tout le monde au jardin ; au-delà, deux restent au moins dehors,
- *  les autres vont aux fenêtres du bas et sur le pas de la porte. Moi et les petits restent au jardin. */
-function arrange(tous: HousePerson[], op0: Openings): { placed: Placed[]; extra: number } {
-  const loin = tous.filter((p) => p.loin).slice(0, op0.win.length)
-  if (loin.length) {
-    const w = op0.win.slice(op0.win.length - loin.length)
-    const reste = arrange(tous.filter((p) => !loin.includes(p)), { ...op0, win: op0.win.slice(0, op0.win.length - loin.length) })
-    return { placed: [...reste.placed, ...loin.map((p, k): Placed => ({ p, i: 5 + k, scale: 1, at: { x: w[k].x, y: w[k].y, k: 1, w: w[k].w, where: 'fenetre' } }))], extra: reste.extra }
-  }
-  const people = tous, op = op0
+/** Répartit la famille (lib/placesMaison.ts) : personne dans la maison, ni devant sa porte (Elisa, 27 déc., au soir) ; avant, à partir
+ *  de quatre, il y en avait aux fenêtres et sur le perron. Moi et les petits devant. Six se voient ; au-delà, cinq et « +2 ». */
+function arrange(people: HousePerson[]): { placed: Placed[]; extra: number } {
   const age = (p: HousePerson) => lookOf(p.m.avatar, p.m.user_id ?? p.m.id).a
   const rank = (p: HousePerson) => (p.me ? 0 : age(p) >= 2 ? 1 : 2)
   const ordered = [...people].sort((a, b) => rank(a) - rank(b))
-  const cap = 4 + (op.door ? 1 : 0) + op.win.length
-  const shown = ordered.length > cap ? ordered.slice(0, cap - 1) : ordered
-  const n = shown.length
+  const shown = ordered.length > PLACES ? ordered.slice(0, PLACES - 1) : ordered
   // la taille réglée au curseur s'ajoute à celle de l'âge
   const scale = (p: HousePerson) => {
     const l = lookOf(p.m.avatar, p.m.user_id ?? p.m.id)
     return (AGE_SCALE[l.a] ?? 1) * echelleTaille(l)
   }
-  // jusqu'à 3 au jardin : toujours sur les côtés, personne devant la porte (Elisa, 26 novembre : « on ne voit pas la maison »)
-  if (n <= 3) return { placed: shown.map((p, i) => ({ p, i, scale: scale(p), at: { ...JARDIN[n][i], where: 'jardin' as const } })), extra: 0 }
-  const wins = Math.min(op.win.length, n - 2)
-  const rest = n - wins
-  const door = op.door && rest >= 3 ? 1 : 0
-  const garden = rest - door
-  const placed = shown.map((p, i): Placed => {
-    let at: At
-    if (i < garden) at = { ...JARDIN[garden][i], where: 'jardin' }
-    else if (i < garden + door && op.door) at = { x: op.door.x, y: op.door.y - 1, k: 0.8, where: 'porte' }
-    else {
-      const w = op.win[i - garden - door]
-      at = { x: w.x, y: w.y, k: 1, w: w.w, where: 'fenetre' }
-    }
-    return { p, i, scale: scale(p), at }
-  })
-  return { placed, extra: people.length - shown.length }
+  return { placed: shown.map((p, i) => ({ p, i, scale: scale(p), at: { ...JARDIN[shown.length][i], where: i < 4 ? 'jardin' as const : 'maison' as const } })), extra: people.length - shown.length }
 }
 
 /** Seul dans la maison (Elisa, 26 novembre : « s'il est seul, dire : moi je me sens un peu seul… ») : mon personnage
@@ -965,11 +921,8 @@ function BulleSeul({ m, x }: { m: Member; x: number }) {
 /** Des humeurs lourdes : on ne le fait pas danser, on va plutôt le voir. */
 const LOURDES = ['triste', 'chagrin', 'malade', 'fatigue', 'stresse', 'agace', 'bof', 'nostalgique']
 
-/** À la fenêtre, on ne voit que son buste. */
-const A_LA_FENETRE: NomGeste[] = ['coucou', 'regarde', 'rire', 'reflechit']
-
 /** Le geste d'une attention, chez celui qui l'envoie (`de`) et chez celui qui la reçoit. `cote` : où est celui qui envoie par
- *  rapport à l'autre (-1 : à sa gauche). Lancé de loin (vers une fenêtre), on le fait de la main. */
+ *  rapport à l'autre (-1 : à sa gauche). Lancé de loin (quelqu'un est entre eux deux), on le fait de la main. */
 function demande(quoi: string, de: boolean, loin: boolean, cote: 1 | -1): Omit<Ordre, 'n'> {
   const vers = (de ? -cote : cote) as 1 | -1
   if (loin) return de ? { geste: quoi === 'courage' ? 'courage' : quoi === 'mot' ? 'coucou' : 'coeur', cote: vers } : { geste: quoi === 'courage' ? 'courage' : 'joie', cote: vers, attente: 900 }
@@ -983,7 +936,7 @@ function demande(quoi: string, de: boolean, loin: boolean, cote: 1 | -1): Omit<O
 }
 
 function Jardin({
-  people, placed, acteurs, animal, extra, vie, onTouch, onPerson, poke, scene, act, s = 1, op, enPause = false,
+  people, placed, acteurs, animal, extra, vie, onTouch, onPerson, poke, scene, act, s = 1, R, enPause = false,
 }: {
   people: HousePerson[]
   placed: Placed[]
@@ -997,7 +950,7 @@ function Jardin({
   scene: HouseScene | null
   act: null | 'aller' | 'geste' | 'retour'
   s?: number
-  op: Openings
+  /** la forme du décor : largeur / hauteur */ R: number
   enPause?: boolean
 }) {
   // touché, il saute ; un instant après, il retourne à sa vie
@@ -1012,15 +965,12 @@ function Jardin({
   const from = scene && placed.find((x) => x.p.m.id === scene.from)
   const to = scene && placed.find((x) => x.p.m.id === scene.to)
   const live = from && to && from !== to ? { from, to, side: from.at.x <= to.at.x ? -1 : 1 } : null
-  // Vers quelqu'un à sa fenêtre : on va sous la fenêtre et on lui envoie le geste vers le haut.
-  // Depuis une fenêtre : on l'envoie de là-haut. Sinon, on va le voir et on le fait pour de vrai.
-  const fromWin = live?.from.at.where === 'fenetre'
-  const toWin = live?.to.at.where === 'fenetre'
-  // quelqu'un est entre eux deux : il ne lui passe pas dessus, il l'envoie de sa place (Elisa, 27 déc. : « pas des fantômes »)
-  const but: At | null = !live || fromWin ? null : toWin ? { x: live.to.at.x + live.side * 11, y: op.ground, k: live.from.at.k, where: 'jardin' } : { ...live.to.at, x: live.to.at.x + live.side * 8 * live.to.at.k * s, where: 'jardin' }
-  const autres = acteurs.filter((a) => a.id !== scene?.from && a.id !== (toWin ? '' : scene?.to))
-  const dest = but && voieLibre(live!.from.at, but, TAILLE * live!.from.scale * s * 1.6 * op.R, autres) ? but : null
-  const thrown = live && (fromWin || toWin || !dest)
+  // On va le voir et on le fait pour de vrai. Quelqu'un est entre eux deux : il ne lui passe pas dessus, il l'envoie de sa place
+  // (Elisa, 27 déc. : « pas des fantômes »).
+  const but: At | null = live && { ...live.to.at, x: live.to.at.x + live.side * 8 * live.to.at.k * s, where: 'jardin' }
+  const height = (x: Placed) => TAILLE * x.at.k * x.scale * s * 1.6 * R
+  const dest = but && voieLibre(live!.from.at, but, height(live!.from) / live!.from.at.k, acteurs.filter((a) => a.id !== scene?.from && a.id !== scene?.to)) ? but : null
+  const thrown = live && !dest
   // l'animal, lui, est tout petit : on passe derrière lui, un peu plus loin de nous
   const parDerriere = (() => {
     if (!dest || !animal) return []
@@ -1029,7 +979,6 @@ function Jardin({
     return [animal.x - c * d, c > 0 ? Math.min(dest.x, animal.x + d) : Math.max(dest.x, animal.x - d)].map((x) => ({ x, y: 9.5, k: 0.92 * live!.from.at.k }))
   })()
   const doing = live && act === 'geste' ? scene!.kind : null
-  const R = op.R
   const nuit = ilDort()
   // ses quelques pas ne le mènent ni devant son voisin, ni derrière les fleurs (en pixels, sur un iPhone de 390 de large)
   const pasDeCote = (at: At) => {
@@ -1037,17 +986,8 @@ function Jardin({
     const px = Math.min(13, ((place - 8) / 2) * 3.9)
     return px >= 3.5 ? px : false
   }
-  const height = (x: Placed, k = x.at.k) => (x.at.where === 'fenetre' ? (x.at.w ?? 10) * R * 1.08 : TAILLE * k * x.scale * s * 1.6 * R)
-  // le trajet du geste lancé (bas → fenêtre, ou fenêtre → bas)
-  const flight =
-    thrown && doing
-      ? {
-          x0: dest ? dest.x : live.from.at.x,
-          y0: fromWin ? live.from.at.y + height(live.from) * 0.5 : dest ? dest.y + height(live.from, 1) * 0.72 : live.from.at.y + height(live.from) * 0.72,
-          x1: live.to.at.x,
-          y1: toWin ? live.to.at.y + height(live.to) * 0.45 : live.to.at.y + height(live.to) * 0.7,
-        }
-      : null
+  // le trajet du geste lancé, de l'un à l'autre
+  const flight = thrown && doing ? { x0: live.from.at.x, y0: live.from.at.y + height(live.from) * 0.72, x1: live.to.at.x, y1: live.to.at.y + height(live.to) * 0.7 } : null
 
   return (
     <>
@@ -1061,7 +1001,7 @@ function Jardin({
           ? md ? `Moi : ${md.label}. Changer mon humeur` : 'Partager mon humeur'
           : p.attention
             ? `${p.label} pense à toi. Découvrir son attention`
-            : `${p.label}${at.where === 'fenetre' ? ', à la fenêtre' : at.where === 'porte' ? ', sur le pas de la porte' : ''} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. ${p.loin ? 'Voir ses deux maisons' : p.m.user_id ? 'Lui envoyer un câlin' : 'Donner son humeur du jour'}`
+            : `${p.label} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. ${p.loin ? 'Voir ses deux maisons' : p.m.user_id ? 'Lui envoyer un câlin' : 'Donner son humeur du jour'}`
         const bubble = p.loin ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
             <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />
@@ -1085,7 +1025,7 @@ function Jardin({
         ) : p.me && seul ? (
           <BulleSeul m={p.m} x={at.x} />
         ) : p.me ? (
-          // un peu vers la gauche : au-dessus de moi, elle ne cache ni l'arbre ni celui qui est à la fenêtre d'à côté
+          // un peu vers la gauche : au-dessus de moi, elle ne cache pas la maison
           <span className="relative -ml-[26%] mb-[3px] self-start whitespace-nowrap rounded-full bg-teinte px-[7px] py-[2px] text-[11px] font-bold leading-[15px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)] max-[360px]:ml-0 max-[360px]:self-center" style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
             Comment vas-tu ?
             <span className="absolute bottom-[-3px] left-[34%] h-[7px] w-[7px] rotate-45 bg-teinte max-[360px]:left-[48%]" />
@@ -1107,51 +1047,12 @@ function Jardin({
         const bouge = !!m
         const recoit = !scene && vie.moments.some((q) => q.avec === p.m.id && q.etape === 'la')
 
-        // ── à la fenêtre : le buste derrière le rebord, dans la lumière de la maison
-        if (at.where === 'fenetre') {
-          const busy = (isFrom || isTo) && doing
-          return (
-            <button key={p.m.id} data-calme onClick={click} className="cible absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${at.x}%`, bottom: `${at.y}%`, width: `${at.w}%`, zIndex: 5 }} aria-label={label}>
-              {bubble}
-              <span className="relative block w-full overflow-hidden" style={{ aspectRatio: '1 / 1.08', borderRadius: '44% 44% 9% 9% / 36% 36% 7% 7%', background: 'radial-gradient(circle at 50% 30%, #FFF4D2 0%, #FFDB8F 52%, #F0B661 100%)' }}>
-                <span key={hop ? poke!.n : 0} className="absolute bottom-[-16%] left-[-5%] block w-[110%]" style={{ animation: hop || (isTo && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
-                  <PersoVivant
-                    look={look}
-                    mood={p.mood}
-                    bust
-                    blush={doing === 'bisou' && isTo}
-                    className="block h-auto w-full"
-                    vit={!busy && !p.loin && !enPause && !recoit}
-                    vif
-                    gestes={A_LA_FENETRE}
-                    debut={2600 + i * 700}
-                    nuit={nuit}
-                    ordre={ordre}
-                    repli={
-                      <span className="block" style={{ animation: busy && isFrom ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`, transformOrigin: '50% 100%' }}>
-                        <Character look={look} mood={p.mood} bust blush={doing === 'bisou' && isTo} className="block h-auto w-full" blinkDelay={i * 1.3} />
-                      </span>
-                    }
-                  />
-                </span>
-                {/* le cadre de la fenêtre, par-dessus */}
-                <span className="pointer-events-none absolute inset-0" style={{ borderRadius: 'inherit', boxShadow: `inset 0 0 0 ${Math.max(1.5, 2.6 * s)}px ${op.frame}, inset 0 6px 10px rgba(255,255,255,0.35)` }} />
-              </span>
-              {/* le rebord */}
-              <span className="block h-[4px] w-[118%] rounded-full shadow-[0_2px_3px_rgba(29,26,43,0.18)]" style={{ background: op.frame }} />
-            </button>
-          )
-        }
-
-        // ── au jardin ou sur le pas de la porte
         const away = isFrom && !!dest && (act === 'aller' || act === 'geste')
         const pos = away ? dest! : ouEst(m, at)
         const hug = !thrown && doing === 'calin' && (isFrom || isTo)
         const lean = !thrown && doing && (isFrom || (isTo && doing === 'calin')) ? (isFrom ? -live!.side : live!.side) * (doing === 'bisou' ? 11 : 7) : 0
         const walking = isFrom && !!dest && act !== 'geste'
         const pas = at.where === 'jardin' && pasDeCote(at)
-        // sous une fenêtre, on lève la tête et on envoie le geste vers le haut
-        const lookUp = isFrom && toWin && doing
         return (
           <Marcheur
             key={p.m.id}
@@ -1167,13 +1068,13 @@ function Jardin({
             etapes={walking ? (away ? parDerriere : [...parDerriere].reverse()).map((v) => ({ x: v.x, y: v.y, l: TAILLE * v.k * scale * s })) : undefined}
             style={{
               // son rang suit ses pieds : plus bas à l'écran, plus devant (lib/vieMaison.ts, profondeur) ; en marchant, toujours
-              // devant la maison et ses fenêtres ; celui qui va voir l'animal passe devant les fleurs et le panier, et celui qui le
+              // devant la maison ; celui qui va voir l'animal passe devant les fleurs et le panier, et celui qui le
               // prend dans ses bras, devant lui
               zIndex: m?.voulu ? 10 : m?.quoi === 'caresse' ? 9 : isFrom ? (act === 'geste' ? 9 : 8) : Math.max(bouge ? 6 : 0, profondeur(pos.y)),
             }}
             aria-label={label}
           >
-            {/* pas de bulle pendant qu'on va voir quelqu'un : elle passerait devant ceux qui sont à la fenêtre */}
+            {/* pas de bulle pendant qu'on va voir quelqu'un : elle passerait devant les autres */}
             {(away || bouge) && !p.attention && !p.loin ? null : bubble}
             {/* le personnage, en marionnette : il fait quelques pas, salue, danse selon son humeur, cligne des yeux, saute quand
                 on le touche. En attendant qu'elle soit prête : sa figurine fixe, comme avant. */}
@@ -1198,8 +1099,8 @@ function Jardin({
                     <span
                       className="block transition-transform duration-500"
                       style={{
-                        animation: walking ? 'sautille 0.42s ease-in-out infinite' : lookUp || (doing === 'courage' && isFrom) ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`,
-                        transform: lookUp ? `rotate(${live!.side * 6}deg)` : lean ? `rotate(${lean}deg)` : undefined,
+                        animation: walking ? 'sautille 0.42s ease-in-out infinite' : doing === 'courage' && isFrom ? 'sautille 0.5s ease-in-out infinite' : MOVES[p.mood ?? ''] ?? `respire ${3 + (i % 3) * 0.6}s ease-in-out infinite`,
+                        transform: lean ? `rotate(${lean}deg)` : undefined,
                         transformOrigin: '50% 100%',
                       }}
                     >
@@ -1213,7 +1114,7 @@ function Jardin({
         )
       })}
 
-      {/* le geste lui-même : entre les deux, ou lancé vers la fenêtre (et depuis la fenêtre) */}
+      {/* le geste lui-même : entre les deux, ou lancé de loin */}
       {doing && live && !flight && (
         <span className="pointer-events-none absolute" style={{ left: `${live.to.at.x + live.side * 4 * live.to.at.k - 6 * s}%`, bottom: `${live.to.at.y + 30}%`, width: `${12 * s}%`, zIndex: 10 }}>
           {[0, 1, 2].map((n) => (
@@ -1247,8 +1148,8 @@ function Jardin({
         ))}
 
       {extra > 0 && (
-        // au pied de la maison, au-dessus de l'animal et à gauche des derniers (la famille de 12, 22 déc.)
-        <span aria-label={`et ${extra} autres`} role="img" className="absolute bottom-[22%] left-[69%] flex h-[30px] w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-white/90 text-[12px] font-semibold text-encre shadow-[0_2px_8px_rgba(29,26,43,0.2)]" style={{ zIndex: 8 }}>
+        // à la sixième place, au-dessus de l'animal (la famille de 12, 22 déc.)
+        <span aria-label={`et ${extra} autres`} role="img" className="absolute bottom-[31%] left-[67%] flex h-[30px] w-[30px] -translate-x-1/2 items-center justify-center rounded-full bg-white/90 text-[12px] font-semibold text-encre shadow-[0_2px_8px_rgba(29,26,43,0.2)]" style={{ zIndex: 8 }}>
           +{extra}
         </span>
       )}

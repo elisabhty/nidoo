@@ -46,11 +46,11 @@ test('une fois sur deux, mon personnage vient faire le câlin, là où il ne gê
     assert.equal(Math.sign(animal.x - i.vers.x), i.cote)
     assert.ok(Math.abs(animal.x - i.vers.x) < 11.5 && Math.abs(animal.x - i.vers.x) > animal.large / 2)
   }
-  // quelqu'un sur le pas de la porte, entre eux deux : il s'arrête avant, et c'est l'animal qui vient
-  const vient = pourUnCalin({ ...moi, x: 18.6 }, { x: 62, large: 10, zone: [39, 69], arrets: [61, 69] }, [{ ...moi, id: 'p', ou: 'porte', x: 47, y: 24, k: 0.8 }])
+  // quelqu'un au pied de la maison, entre eux deux : il s'arrête avant, et c'est l'animal qui vient
+  const vient = pourUnCalin({ ...moi, x: 18.6 }, { x: 62, large: 10, zone: [39, 69], arrets: [61, 69] }, [{ ...moi, id: 'p', ou: 'maison', x: 47, y: 14.5, k: 0.86 }])
   assert.ok(vient.vers.x < 39 && Math.abs(vient.animalVers - vient.vers.x) < 9 && vient.animalVers >= 39)
-  // à la fenêtre, il ne traverse pas le mur : la main
-  assert.equal(pourUnCalin({ ...moi, ou: 'fenetre' }, { x: 60, large: 12 }), null)
+  // il pense à moi : il reste là où on le touche, ce sera la main
+  assert.equal(pourUnCalin({ ...moi, retenu: true }, { x: 60, large: 12 }), null)
   assert.equal(pourUnCalin(undefined, { x: 60, large: 12 }), null)
   // la main reste vide le temps d'être teinte : jamais une autre couleur, même un instant
   assert.doesNotMatch(readFileSync('src/components/care.tsx', 'utf8'), /art\/main-/)

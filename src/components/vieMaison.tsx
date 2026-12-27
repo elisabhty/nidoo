@@ -162,7 +162,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
         const joyeux = gens.filter((g) => !g.triste && !g.retenu)
         joyeux.forEach((g) => pr.set(g.id, id))
         plusTard(() => joyeux.forEach((g) => libre(g.id, id)), 4.6)
-        setOrdres(Object.fromEntries(joyeux.map((g): [string, Ordre] => [g.id, { geste: g.ou === 'fenetre' ? 'applaudit' : Math.random() < 0.22 ? (Math.random() < 0.5 ? 'applaudit' : 'joie') : 'danse', cote: Math.random() < 0.5 ? 1 : -1, n: `${id}-${g.id}`, attente: Math.random() * 900 }])))
+        setOrdres(Object.fromEntries(joyeux.map((g): [string, Ordre] => [g.id, { geste: Math.random() < 0.22 ? (Math.random() < 0.5 ? 'applaudit' : 'joie') : 'danse', cote: Math.random() < 0.5 ? 1 : -1, n: `${id}-${g.id}`, attente: Math.random() * 900 }])))
         return plusTard(tour, 5.2 + Math.random() * 1.6)
       }
       const court = i.quoi === 'course'
