@@ -142,6 +142,28 @@ test('TikTok rend une page vide : on redemande une fois', async () => {
   assert.deepEqual(appels, [VIDEO, VIDEO])
 })
 
+test('une vidéo sans légende ni sous-titres existe quand même : son auteur, et pas de deuxième demande', async () => {
+  const item = { id: '7100000000000000001', desc: '', author: { uniqueId: 'lou', nickname: 'Lou' }, video: {} }
+  const noembed = 'https://noembed.com/embed?url=' + encodeURIComponent(VIDEO)
+  const { statut, lu, appels } = await laFonction([{ url: VIDEO, corps: pageTiktok(item) }, { url: noembed, corps: '{"error":"no matching providers found"}' }], { url: VIDEO, mode: 'texte' })
+  assert.equal(statut, 200); assert.equal(lu.auteur, 'Lou'); assert.equal(lu.legende, '')
+  assert.deepEqual(appels, [VIDEO, noembed])
+  assert.equal(lectureDuLien({ ...VIDE, ...lu }, 'courses').titre, 'Lou')
+})
+
+test('un diaporama photo : son titre compte autant que sa légende', async () => {
+  const item = { id: '7100000000000000001', desc: '#paris #foodtok', author: { uniqueId: 'lou', nickname: 'Lou' }, video: {}, imagePost: { title: '5 restos à tester à Paris', images: [] } }
+  const { lu } = await laFonction([{ url: VIDEO, corps: pageTiktok(item) }], { url: VIDEO, mode: 'texte' })
+  assert.equal(lu.titre, '5 restos à tester à Paris')
+  assert.equal(lectureDuLien({ ...VIDE, ...lu }, 'courses').pour, 'rien')
+})
+
+test('une vidéo retirée ou privée : TikTok le dit, on ne garde rien', async () => {
+  const page = `<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.reflow.video.detail': { statusCode: 10204, statusMessage: '' } } })}</script></html>`
+  const { statut, lu } = await laFonction([{ url: VIDEO, corps: page }, { url: 'https://noembed.com/embed?url=' + encodeURIComponent(VIDEO), corps: '{"error":"no matching providers found"}' }], { url: VIDEO, mode: 'texte' })
+  assert.equal(statut, 422); assert.equal(lu.erreur, 'page')
+})
+
 test('un « short » YouTube : sa description, comme aux aperçus de liens', async () => {
   const u = 'https://www.youtube.com/shorts/abcdefghijk'
   const { lu } = await laFonction([{ url: u, corps: '<title>Crêpes - YouTube</title><script>var a={"shortDescription":"250 g de farine\\n4 œufs"}</script>' }, { url: 'https://www.youtube.com/oembed?url=' + encodeURIComponent(u) + '&format=json', corps: '{"title":"Crêpes","author_name":"Lou"}', type: 'application/json' }], { url: u, mode: 'texte' }, true)

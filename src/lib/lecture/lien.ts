@@ -262,6 +262,9 @@ const villeDe = (a: string) => a.replace(/,?\s*(?:Île-de-France|France)\b/gi, '
 
 /** Un article de blog se dit parfois « produit » pour montrer ses étoiles : sans prix, dans un blog ou sur une recette, rien n'est à vendre. */
 const aVendre = (t: TexteLien) => !!t.produit?.nom && (!!t.produit.prix || !/\/blog\/|recettes?|recipes?/i.test(t.lien))
+// le titre d'un diaporama photo TikTok (« 5 restos à tester à Paris ») dit souvent tout, quand la légende n'a que des mots-dièse
+const TITRE_RESTO = /\b(?:restos?|restaurants?|brunchs?|bruncher|cafes|coffee ?shops?|bistrots?|brasseries?|pizzerias?|creperies?|rooftops?|ou (?:manger|diner|dejeuner|bruncher))\b/
+const TITRE_LIEU = /\b(?:sorties?|musees?|parcs?|expos?|expositions?|activites?|balades?|randonnees?|visiter|que faire|plages?|marches? de noel|spectacles?|escape games?|parcs? d'attractions?)\b/
 /** L'envie d'un lien : un resto, un lieu à faire ou un cadeau ; `recette` : c'est une recette, l'appli propose de l'ajouter aux recettes. */
 export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   const vide: EnvieLue = { genre: 'rien', titre: '', adresse: '', prix: '', image: t.image, lien: t.lien, site: t.site }
@@ -275,12 +278,13 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   const n = { resto: compter(p, RESTO) * 1.5 + compter(dit, RESTO) * 0.5, lieu: compter(p, LIEU) * 1.5 + compter(dit, LIEU) * 0.5, cadeau: compter(p, CADEAU) * 1.5 + compter(dit, CADEAU) * 0.5 + (OBJET.test(p) ? 1 : 0) - (l.length || vrai ? 4 : 0) }
   const l0 = l.length || vrai || t.endroit
   if (!reseau && !t.endroit && (/ingr[ée]dients/i.test(t.page) && recetteDuLien(t) || /recettes?\b|recipes?\b/i.test(t.lien))) return { ...vide, recette: true }
+  const annonce = /tiktok/.test(t.site) ? couper(majuscule(sansEmojis(sansHashtags(t.titre)))) : '', dans = plat(annonce)
   if (!l0 && reseau) {
     if (parleDeCuisine(t) && (recetteDuLien(t) || /\b(?:recettes?|recipes?)\b/.test(p))) return { ...vide, recette: true }
-    const achat = compter(p, CADEAU) > 0 || OBJET.test(sansHashtags(t.legende)) || !!prixDans(t.legende)
-    if (achat && !/youtu/.test(t.site) && n.cadeau > Math.max(n.resto, n.lieu) || (n.cadeau >= 1.5 && OBJET.test(/youtu/.test(t.site) ? t.titre : t.legende))) {
+    const achat = compter(p, CADEAU) > 0 || /idees? cadeaux?/.test(dans) || OBJET.test(sansHashtags(t.legende)) || !!prixDans(t.legende)
+    if (/idees? cadeaux?/.test(dans) || achat && !/youtu/.test(t.site) && n.cadeau > Math.max(n.resto, n.lieu) || (n.cadeau >= 1.5 && OBJET.test(/youtu/.test(t.site) ? t.titre : t.legende))) {
       // « 5 idées cadeaux pour enfant » : une liste, pas un objet
-      const idees = accentsDesLieux(sansEmojis(sansHashtags(t.legende))).match(/^\W*(\d{1,2} (?:id[ée]es?|cadeaux|produits?|jouets?|trouvailles?|indispensables?|livres?)[^.!?\n]{0,60})/i)?.[1]
+      const idees = accentsDesLieux(sansEmojis(sansHashtags(`${annonce}\n${t.legende}`.trim()))).match(/^\W*(\d{1,2} (?:id[ée]es?|cadeaux|produits?|jouets?|trouvailles?|indispensables?|livres?)[^.!?\n]{0,60})/i)?.[1]
       if (idees) return { ...vide, genre: 'cadeau', titre: couper(majuscule(idees.replace(/\s(?:[àa] moins de|chez|pour moins).*$/i, '').trim())) }
       const titre = objetDe(t)
       if (titre) return { ...vide, genre: 'cadeau', titre, prix: prixDans(t.legende) || prixDans(t.paroles) }
@@ -289,6 +293,8 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   // la page d'accueil d'un restaurant (« chezjanou.com ») : son nom, et une page qui parle de carte, de cuisine, de terrasse
   const accueil = !reseau && !l0 && /^https?:\/\/[^/]+\/?(?:fr\/?)?(?:[?#].*)?$/.test(t.lien) && compter(plat(t.page.slice(0, 1200)), RESTO) > 1 ? nomDuTitre(t.titre) : ''
   if (accueil && n.lieu < 3) return { ...vide, genre: 'resto', titre: accueil, adresse: villeDans(t.page.slice(0, 600)) }
+  // « 5 restos à tester à Paris » : ni nom ni adresse, mais on sait où ça se range
+  if (!l0 && annonce && (TITRE_RESTO.test(dans) || TITRE_LIEU.test(dans)) && !nomParDiese(t.legende) && !nomDit(t.legende)) return { ...vide, genre: TITRE_RESTO.test(dans) ? 'resto' : 'lieu', titre: annonce, adresse: villeDans(`${annonce} ${sansHashtags(t.legende)}`) }
   const genre: 'resto' | 'lieu' = t.endroit?.genre ?? (n.lieu > n.resto ? 'lieu' : 'resto')
   if (!l0 && Math.max(n.resto, n.lieu) < 1.5) return vide
   if (t.endroit) return { ...vide, genre, titre: accentsDesLieux(t.endroit.nom).slice(0, 60), adresse: t.endroit.adresse }
@@ -299,7 +305,7 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   if (!l.length) { const titre = (reseau ? '' : nomDuTitre(t.titre)) || nomParDiese(t.legende) || nomDit(t.legende) || nomDit(t.paroles) || compteCite(t.legende) || [...t.legende.matchAll(/@([A-Za-z][\w.]{3,30})(?=\s|$|[!,.])/g)].map((m) => nomDuCompte(m[1])).pop() || ''; if (!titre) return vide; l = [{ titre, adresse: ville }] }
   const auteur = sansEmojis(t.auteur)
   const liste = l.map((e, k) => {
-    let titre = e.titre || (l.length === 1 ? nomParDiese(t.legende) || (vrai?.titre ?? '') || compteNomme(t.legende) || nomDit(t.paroles) || compteCite(t.legende) : '') || (reseau ? '' : k ? '' : nomDuTitre(t.titre))
+    let titre = e.titre || (l.length === 1 ? nomParDiese(t.legende) || (vrai?.titre ?? '') || compteNomme(t.legende) || nomDit(t.paroles) || compteCite(t.legende) : '') || (reseau ? (l.length === 1 ? annonce : '') : k ? '' : nomDuTitre(t.titre))
     // le compte d'un restaurant parle de lui
     if (!titre && /restaurant|resto|caf[ée]|brunch|pizz|burger|bistro|mus[ée]e|parc|h[ôo]tel/i.test(auteur)) titre = auteur
     const sortie = genre === 'lieu' && l.length === 1 ? TYPE_DE_SORTIE.find(([r]) => r.test(t.legende.slice(0, 160)))?.[1] : undefined

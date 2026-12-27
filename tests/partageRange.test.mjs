@@ -83,3 +83,17 @@ test('un lien court de TikTok meurt un jour : on garde l’adresse de la vidéo,
   assert.equal(cleLienEnvie(`${long}?_r=1`), cleLienEnvie('https://www.tiktok.com/@lou/video/7492066609645899038'))
   assert.notEqual(cleLienEnvie(long), cleLienEnvie('https://www.tiktok.com/@lou/video/7492066609645899039'))
 })
+
+test('un diaporama photo TikTok se range d’après son titre', () => {
+  const D = (titre, legende = '#fyp') => { const t = T({ lien: 'https://www.tiktok.com/@a/photo/7100000000000000001', titre, legende, auteur: 'Lou' }); return { a: lectureDe(t, 'courses'), e: envieDe(t) } }
+  const r = D('5 restos à tester à Paris 🍝', '#paris #foodtok')
+  assert.equal(r.a.vers, 'resto'); assert.equal(r.e.titre, '5 restos à tester à Paris'); assert.equal(r.e.adresse, 'Paris')
+  assert.equal(D('10 sorties gratuites avec les enfants').a.vers, 'lieu')
+  assert.equal(D('5 idées cadeaux pour maman').a.pour, 'wishlist')
+  // une adresse sans nom dans la légende : le titre est le nom
+  assert.equal(D('Le Café des Lilas', '📍 12 rue des Lilas, 75015 Paris #resto').e.titre, 'Le Café des Lilas')
+  // des endroits nommés dans la légende : eux d'abord
+  assert.equal(D('Où bruncher à Lyon ?', 'Chez Rosa 📍 3 rue du Lac, Lyon\nLe Petit Moulin 📍 8 rue Mercière, Lyon').e.titre, 'Chez Rosa')
+  // rien à ranger : on demande, avec son titre
+  for (const x of ['Mon menu de la semaine', 'Glow up de ma chambre', 'Pain']) { const { a } = D(x); assert.equal(a.pour, 'rien'); assert.equal(a.vers, undefined, x); assert.equal(a.titre, x) }
+})

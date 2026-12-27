@@ -94,7 +94,7 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
   const etablissement = ld.find((o) => RESTO.some((t) => estDeType(o, t))) ?? ld.find((o) => LIEU.some((t) => estDeType(o, t)) && !!o.name)
   const evt = ld.find((o) => [o['@type']].flat().some((t) => typeof t === 'string' && EVENEMENT.test(t)) && !!(o.startDate ?? o.checkinTime ?? o.startTime ?? o.reservationFor))
   const sujet = (evt?.reservationFor ?? evt) as Objet | undefined, ou = [sujet?.location ?? evt?.location].flat()[0] as Objet | string | undefined
-  const titre = propre(r.nom, 120) || propre(produit?.name, 120) || (tiktok || instagram ? '' : propre(vid?.title, 200) || propre(m.get('og:title') ?? m.get('twitter:title'), 200) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200)).replace(/^\s*-?\s*YouTube$/i, '')
+  const titre = propre(r.nom, 120) || propre(produit?.name, 120) || (tiktok ? propre(tt?.titre, 120) : instagram ? '' : propre(vid?.title, 200) || propre(m.get('og:title') ?? m.get('twitter:title'), 200) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200)).replace(/^\s*-?\s*YouTube$/i, '')
   const legende = tiktok ? (tt?.desc || String(vid?.title ?? '')) : youtube ? descriptionYoutube(html) : ig ? ig.legende : ''
   const range = r.ingredients.length > 0
   return {

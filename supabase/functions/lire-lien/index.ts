@@ -159,7 +159,7 @@ async function lireTexte(lien: URL): Promise<TexteLien | { carte: EnvieLue } | {
   const ici = page?.url ?? lien, html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
   let vid = titres, t = texteDeLaPage(html, lien, ici, vid, prixLisible)
   // TikTok rend parfois une page vide, une fois sur cinquante : on redemande (10204 : la vidéo est retirée ou privée)
-  if (/(^|\.)tiktok\.com$/.test(hote) && !t.legende && !t.srcParoles && !html.includes('"statusCode":10204')) {
+  if (/(^|\.)tiktok\.com$/.test(hote) && !t.legende && !t.srcParoles && !t.auteur && !html.includes('"statusCode":10204')) {
     const encore = await chercher(ici, { ua: NAVIGATEUR })
     if (encore) t = texteDeLaPage(enTexte(encore.corps, encore.type), lien, encore.url, null, prixLisible)
   }
@@ -168,7 +168,8 @@ async function lireTexte(lien: URL): Promise<TexteLien | { carte: EnvieLue } | {
     if (vid) t = texteDeLaPage(html, lien, ici, vid, prixLisible)
   }
   const { srcImage, srcProduit, srcParoles, ...reste } = t
-  if (!reste.titre && !reste.legende && !reste.page && !reste.recette && !srcParoles) return { erreur: 'page' }
+  // une vidéo sans légende ni sous-titres existe quand même : son auteur et sa couverture (enquête du 27 déc.)
+  if (!reste.titre && !reste.legende && !reste.page && !reste.recette && !srcParoles && !reste.auteur) return { erreur: 'page' }
   const sousTitres = srcParoles ? lienSur(srcParoles) : null
   const [image, photos, vtt] = await Promise.all([srcImage ? imageEnDonnees(srcImage, ici) : null, Promise.all(srcProduit.map((u) => imageEnDonnees(u, ici, 1_200_000, true))), sousTitres ? chercher(sousTitres, { accept: '*/*', max: 200_000 }) : null])
   // une redirection marchande peut retirer le paramètre de coloris : on garde le lien partagé, qui le contient
@@ -218,7 +219,7 @@ async function apercu(lien: URL): Promise<Apercu | { erreur: string }> {
       // le pseudo de l'adresse d'abord : la page en cite d'autres (suggestions, commentaires)
       const pseudo = propre(ici.pathname.match(/^\/@([^/]+)/)?.[1], 60) || propre(v.pseudo, 60)
       auteur = pseudo ? `@${pseudo}` : propre(v.nom, 60)
-      titre = sansEmojisAuBord(sansHashtags(propre(v.desc, 400))) || (auteur && v.image ? `${v.photos || /\/photo\//.test(ici.pathname) ? 'Photos' : 'Vidéo'} de ${auteur}` : '')
+      titre = sansEmojisAuBord(sansHashtags(propre(v.titre || v.desc, 400))) || (auteur && v.image ? `${v.photos || /\/photo\//.test(ici.pathname) ? 'Photos' : 'Vidéo'} de ${auteur}` : '')
       imageSrc = propre(v.image, 3000)
     }
   } else if (yt) {
