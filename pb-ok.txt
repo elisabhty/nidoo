@@ -1,0 +1,148 @@
+Attributes: Application, 0x118098000, pid: 3523
+Element subtree:
+ →Application, 0x118098000, pid: 3523
+    Window, 0x118098140, {{60.3, 131.3}, {281.3, 611.7}}
+      Other, 0x118098280, {{60.3, 131.3}, {281.3, 611.7}}
+        Other, 0x1180983c0, {{60.3, 131.3}, {281.3, 611.7}}
+    Window, 0x118098500, {{60.3, 131.3}, {281.3, 611.7}}
+      Other, 0x118098640, {{60.3, 131.3}, {281.3, 611.7}}
+        Other, 0x118098780, {{60.3, 131.3}, {281.3, 611.7}}
+          Other, 0x1180988c0, {{60.3, 131.3}, {281.3, 611.7}}
+            Other, 0x118098a00, {{81.3, 185.2}, {239.3, 25.2}}, identifier: '(null):(null)', label: 'Calendario, fecha, widget superior'
+            Other, 0x118098b40, {{81.3, 607.9}, {239.3, 50.4}}
+              Other, 0x118098c80, {{75.0, 582.0}, {251.9, 63.0}}
+                Button, 0x118098dc0, {{75.0, 582.0}, {251.9, 63.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+              Other, 0x118098f00, {{67.3, 593.9}, {267.3, 78.4}}
+                Other, 0x118099040, {{67.3, 593.9}, {267.3, 78.4}}
+                Icon, 0x118099180, {{79.9, 606.5}, {116.2, 63.0}}, identifier: 'Nidoo', label: 'Nidoo', value: Widget
+                  Other, 0x1180992c0, {{81.3, 607.9}, {113.4, 60.2}}
+                    Other, 0x118099400, {{81.3, 607.9}, {113.4, 50.4}}
+                      Other, 0x118099540, {{81.3, 607.9}, {113.4, 50.4}}
+                        Button, 0x118099680, {{81.3, 607.9}, {113.4, 50.4}}, identifier: 'com.getupworkspace.nidoo.film.widgets:NidooGestes', label: 'Nidoo, Widget de Abrazos y besos', value: Widget
+    Window (Main), 0x1180997c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x118099900, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x118099a40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x118099b80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x118099cc0, {{0.0, 0.0}, {402.0, 47.0}}
+              Other, 0x118099e00, {{0.0, 0.0}, {402.0, 47.0}}
+            CollectionView, 0x118099f40, {{60.3, 131.3}, {281.3, 611.7}}, identifier: 'posterboard-posteruuid-8154D00A-19A4-4EE5-BC0E-73E6F7EB2729', value: Fondo de pantalla ...
+              Cell, 0x11809a080, {{365.7, 131.3}, {281.3, 611.7}}, identifier: 'posterboard-affordance-cell-add-button', label: 'Añadir nuevo fondo de la pantalla de bloqueo'
+                Other, 0x11809a1c0, {{365.7, 131.3}, {281.3, 611.7}}
+                  Other, 0x11809a300, {{365.7, 131.3}, {281.3, 611.7}}
+                    Other, 0x11809a440, {{365.7, 131.3}, {281.3, 611.7}}
+                      Other, 0x11809a580, {{365.7, 131.3}, {281.3, 611.7}}
+                        Other, 0x11809a6c0, {{365.7, 131.3}, {281.3, 611.7}}
+                          Other, 0x11809a800, {{365.7, 131.3}, {281.3, 611.7}}
+                            Other, 0x11809a940, {{365.7, 131.3}, {281.3, 611.7}}
+                              Other, 0x11809aa80, {{365.7, 131.3}, {281.3, 611.7}}
+                          Other, 0x11809abc0, {{365.7, 131.3}, {281.3, 611.7}}
+                            Other, 0x11809ad00, {{365.7, 131.3}, {281.3, 611.7}}
+                Other, 0x11809ae40, {{365.7, 131.3}, {281.3, 611.7}}
+                  Button, 0x11809af80, {{481.4, 412.2}, {50.2, 50.2}}, identifier: 'posterboard-affordance-cell-add-button', label: 'añadir'
+              Cell, 0x11809b0c0, {{60.3, 131.3}, {281.3, 611.7}}, identifier: 'posterboard-posteruuid-8154D00A-19A4-4EE5-BC0E-73E6F7EB2729', label: 'Fondo de pantalla “COLECCIONES”'
+                Other, 0x11809b200, {{60.3, 131.3}, {281.3, 611.7}}
+                  Other, 0x11809b340, {{60.3, 131.3}, {281.3, 611.7}}
+                  Other, 0x11809b480, {{60.3, 131.3}, {281.3, 611.7}}
+                    Image, 0x11809b5c0, {{60.3, 131.3}, {281.3, 611.7}}
+                    Other, 0x11809b700, {{60.3, 131.3}, {281.3, 611.7}}
+                      Other, 0x11809b840, {{60.3, 131.3}, {281.3, 611.7}}
+                        Other, 0x11809b980, {{60.3, 131.3}, {281.3, 611.7}}
+                    Other, 0x11809bac0, {{60.3, 131.3}, {281.3, 611.7}}
+                      Other, 0x11809bc00, {{60.3, 131.3}, {281.3, 611.7}}
+                        Other, 0x11809bd40, {{60.3, 131.3}, {281.3, 611.7}}
+                    Other, 0x11809be80, {{60.3, 131.3}, {281.3, 611.7}}
+                      Other, 0x117e68000, {{60.3, 131.3}, {281.3, 611.7}}
+                        Other, 0x117e68140, {{60.3, 131.3}, {281.3, 611.7}}
+                          Other, 0x117e68280, {{60.3, 131.3}, {281.3, 611.7}}
+                            Other, 0x117e683c0, {{60.3, 131.3}, {281.3, 611.7}}
+                              Other, 0x117e68500, {{60.3, 131.3}, {281.3, 611.7}}
+                                Other, 0x117e68640, {{0.0, 0.0}, {0.0, 0.0}}
+                                Other, 0x117e68780, {{60.3, 131.3}, {281.3, 611.7}}
+                                  Other, 0x117e688c0, {{60.3, 131.3}, {281.3, 611.7}}
+                                    Other, 0x117e68a00, {{60.3, 131.3}, {281.3, 611.7}}
+                                      Other, 0x117e68b40, {{60.3, 131.3}, {281.3, 611.7}}
+                                        Other, 0x117e68c80, {{60.3, 131.3}, {281.3, 611.7}}
+                                          Other, 0x117e68dc0, {{60.3, 131.3}, {281.3, 611.7}}
+                                            Other, 0x117e68f00, {{60.3, 131.3}, {281.3, 611.7}}
+                                        Other, 0x117e69040, {{60.3, 131.3}, {281.3, 611.7}}
+                                ScrollView, 0x117e69180, {{60.3, 131.3}, {281.3, 611.7}}
+                                  Other, 0x117e692c0, {{60.3, 131.3}, {1406.7, 611.7}}
+                                Other, 0x117e69400, {{60.3, 131.3}, {281.3, 611.7}}
+                                  Other, 0x117e69540, {{60.3, 131.3}, {281.3, 611.7}}
+                                    Other, 0x117e69680, {{60.3, 131.3}, {281.3, 611.7}}
+                                      Other, 0x117e697c0, {{60.3, 131.3}, {281.3, 611.7}}
+                                        Other, 0x117e69900, {{60.3, 131.3}, {281.3, 611.7}}
+                                Other, 0x117e69a40, {{60.3, 131.3}, {281.3, 611.7}}
+                                Other, 0x117e69b80, {{60.3, 131.3}, {281.3, 611.7}}
+                                Other, 0x117e69cc0, {{60.3, 131.3}, {281.3, 611.7}}
+                                  Other, 0x117e69e00, {{60.3, 131.3}, {281.3, 611.7}}
+                                Other, 0x117e69f40, {{60.3, 131.3}, {281.3, 611.7}}
+                                  Other, 0x117e6a080, {{60.3, 131.3}, {281.3, 611.7}}
+                                    Other, 0x117e6a1c0, {{60.3, 131.3}, {281.3, 611.7}}
+                                      Other, 0x117e6a300, {{60.3, 131.3}, {281.3, 611.7}}
+                                        Other, 0x117e6a440, {{60.3, 131.3}, {281.3, 611.7}}
+                                          Other, 0x117e6a580, {{60.3, 131.3}, {281.3, 611.7}}
+                                            Other, 0x117e6a6c0, {{81.3, 185.2}, {239.3, 25.2}}, identifier: '(null):(null)', label: 'Calendario, fecha, widget superior'
+                                            Other, 0x117e6a800, {{81.3, 607.9}, {239.3, 50.4}}
+                                              Other, 0x117e6a940, {{75.0, 582.0}, {251.9, 63.0}}
+                                                Button, 0x117e6aa80, {{75.0, 582.0}, {251.9, 63.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+                                              Other, 0x117e6abc0, {{67.3, 593.9}, {267.3, 78.4}}
+                                                Other, 0x117e6ad00, {{67.3, 593.9}, {267.3, 78.4}}
+                                                Icon, 0x117e6ae40, {{79.9, 606.5}, {116.2, 63.0}}, identifier: 'Nidoo', label: 'Nidoo', value: Widget
+                                                  Other, 0x117e6af80, {{81.3, 607.9}, {113.4, 60.2}}
+                                                    Other, 0x117e6b0c0, {{81.3, 607.9}, {113.4, 50.4}}
+                                                      Other, 0x117e6b200, {{81.3, 607.9}, {113.4, 50.4}}
+                                                        Button, 0x117e6b340, {{81.3, 607.9}, {113.4, 50.4}}, identifier: 'com.getupworkspace.nidoo.film.widgets:NidooGestes', label: 'Nidoo, Widget de Abrazos y besos', value: Widget
+                                Other, 0x117e6b480, {{75.0, 177.1}, {251.9, 468.0}}
+                                  Button, 0x117e6b5c0, {{75.0, 177.1}, {251.9, 22.4}}, identifier: 'inline-widget-reticle-view', label: 'Calendario, fecha, widget superior'
+                                  Button, 0x117e6b700, {{75.0, 203.7}, {251.9, 81.2}}, identifier: 'clock-reticle-view', label: 'Widget del reloj'
+                                  Button, 0x117e6b840, {{75.0, 582.0}, {251.9, 63.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+                                    Other, 0x117e6b980, {{60.3, 131.3}, {281.3, 611.7}}
+                                      Other, 0x117e6bac0, {{60.3, 131.3}, {281.3, 611.7}}
+                                        Other, 0x117e6bc00, {{60.3, 131.3}, {281.3, 611.7}}
+                                          Other, 0x117e6bd40, {{60.3, 131.3}, {281.3, 611.7}}
+                                            Other, 0x117e6be80, {{60.3, 131.3}, {281.3, 611.7}}
+                                              Other, 0x11809c000, {{60.3, 131.3}, {281.3, 611.7}}
+                                                Other, 0x11809c140, {{81.3, 185.2}, {239.3, 25.2}}, identifier: '(null):(null)', label: 'Calendario, fecha, widget superior'
+                                                Other, 0x11809c280, {{81.3, 607.9}, {239.3, 50.4}}
+                                                  Other, 0x11809c3c0, {{75.0, 582.0}, {251.9, 63.0}}
+                                                    Button, 0x11809c500, {{75.0, 582.0}, {251.9, 63.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+                                                  Other, 0x11809c640, {{67.3, 593.9}, {267.3, 78.4}}
+                                                    Other, 0x11809c780, {{67.3, 593.9}, {267.3, 78.4}}
+                                                    Icon, 0x11809c8c0, {{79.9, 606.5}, {116.2, 63.0}}, identifier: 'Nidoo', label: 'Nidoo', value: Widget
+                                                      Other, 0x11809ca00, {{81.3, 607.9}, {113.4, 60.2}}
+                                                        Other, 0x11809cb40, {{81.3, 607.9}, {113.4, 50.4}}
+                                                          Other, 0x11809cc80, {{81.3, 607.9}, {113.4, 50.4}}
+                                                            Button, 0x11809cdc0, {{81.3, 607.9}, {113.4, 50.4}}, identifier: 'com.getupworkspace.nidoo.film.widgets:NidooGestes', label: 'Nidoo, Widget de Abrazos y besos', value: Widget
+                                Other, 0x11809cf00, {{75.0, 203.7}, {251.9, 81.2}}
+                                Other, 0x11809d040, {{306.6, 264.4}, {24.0, 24.0}}, identifier: 'title-resize-handle'
+                                  Other, 0x11809d180, {{306.6, 264.4}, {24.0, 24.0}}
+                                    Other, 0x11809d2c0, {{306.6, 264.4}, {24.0, 24.0}}
+                                Button, 0x11809d400, {{91.1, 537.2}, {35.0, 35.0}}, label: 'Efecto de profundidad'
+                                Button, 0x11809d540, {{275.9, 537.2}, {35.0, 35.0}}, label: 'Aspecto'
+                                Other, 0x11809d680, {{88.3, 554.7}, {225.3, 0.7}}
+                                Other, 0x11809d7c0, {{175.6, 680.7}, {51.1, 14.2}}
+                                  StaticText, 0x11809d900, {{175.6, 680.7}, {51.1, 14.2}}, label: 'Dinámico'
+                                PageIndicator, 0x11809da40, {{173.0, 706.1}, {56.2, 29.2}}, identifier: 'editing-page-control', value: Dinámico, Página 1...
+                                Other, 0x11809db80, {{60.3, 131.3}, {281.3, 611.7}}
+                                  Other, 0x11809dcc0, {{60.3, 131.3}, {281.3, 611.7}}
+                                    Other, 0x11809de00, {{60.3, 131.3}, {281.3, 611.7}}
+                                      Other, 0x11809df40, {{60.3, 131.3}, {281.3, 611.7}}
+                                        Other, 0x11809e080, {{60.3, 131.3}, {281.3, 611.7}}
+                      Other, 0x11809e1c0, {{60.3, 131.3}, {281.3, 611.7}}
+                    Other, 0x11809e300, {{60.3, 131.3}, {281.3, 611.7}}
+              Button, 0x11809e440, {{129.9, 675.6}, {142.5, 30.8}}, identifier: 'posterboard-focus-configuration-button', label: 'Vincular a un modo de concentración'
+                StaticText, 0x11809e580, {{162.7, 682.6}, {94.2, 16.8}}, label: 'Concentración'
+              Other, 0x11809e6c0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0 %
+                Other, 0x11809e800, {{396.0, 808.0}, {3.0, 7.0}}
+            PageIndicator, 0x11809e940, {{85.0, 760.3}, {232.0, 14.7}}, identifier: 'posterboard-page-control', value: 1 fondo de pantalla
+            Button, 0x11809ea80, {{107.7, 787.3}, {187.0, 50.3}}, identifier: 'posterboard-customize-button', label: 'Personalizar'
+              StaticText, 0x11809ebc0, {{152.0, 802.3}, {98.3, 20.3}}, label: 'Personalizar'
+            Button, 0x11809ed00, {{315.3, 787.3}, {50.3, 50.3}}, identifier: 'posterboard-add-button', label: 'Añadir nuevo fondo de la pantalla de bloqueo'
+Path to element:
+ →Application, 0x118098000, pid: 3523
+Query chain:
+ →Find: Application 'com.apple.PosterBoard'
+  Output: {
+    Application, 0x11809ee40, pid: 3523
+  }

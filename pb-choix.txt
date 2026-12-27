@@ -1,0 +1,194 @@
+Attributes: Application, 0x117e5ed00, pid: 3523
+Element subtree:
+ →Application, 0x117e5ed00, pid: 3523
+    Window, 0x117e5ef80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x117e5fd40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x117e5f480, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x117e5ebc0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x117e5ee40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x117e5ea80, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x117e5e300, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x117e5f840, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x117e5f980, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x117e5fe80, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x117e5e440, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x117e5e6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x117e5fc00, {{0.0, 0.0}, {402.0, 874.0}}
+              Button, 0x117e5fac0, {{37.0, 757.0}, {26.0, 26.0}}, label: 'Eliminar Linterna'
+              Button, 0x117e5e800, {{40.0, 760.0}, {70.0, 70.0}}, label: 'Linterna'
+              Button, 0x117e5e940, {{292.0, 760.0}, {70.0, 70.0}}, label: 'Añadir acción rápida'
+    Window, 0x117e5e580, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x117e5f340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x117e5e080, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x117e5f0c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x117e5f5c0, {{30.0, 63.3}, {342.0, 36.0}}, identifier: '(null):(null)', label: 'Calendario, fecha, widget superior'
+            Other, 0x117e5e1c0, {{30.0, 261.2}, {342.0, 72.0}}
+              Other, 0x117e5f700, {{21.0, 252.2}, {360.0, 90.0}}
+                Button, 0x117e5f200, {{21.0, 252.2}, {360.0, 90.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+              Other, 0x1187b8000, {{10.0, 241.2}, {382.0, 112.0}}
+                Other, 0x1187b8140, {{10.0, 241.2}, {382.0, 112.0}}
+    Window (Main), 0x1187b8280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1187b83c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1187b8500, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1187b8640, {{-402.0, -874.0}, {1206.0, 2622.0}}
+          Other, 0x1187b8780, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1187b88c0, {{0.0, 0.0}, {402.0, 47.0}}
+              Other, 0x1187b8a00, {{0.0, 0.0}, {402.0, 47.0}}
+            CollectionView, 0x1187b8b40, {{0.0, 0.0}, {402.0, 874.0}}
+              Cell, 0x1187b8c80, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'posterboard-posteruuid-8154D00A-19A4-4EE5-BC0E-73E6F7EB2729'
+                Other, 0x1187b8dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1187b8f00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1187b9040, {{0.0, 0.0}, {402.0, 874.0}}
+                    Image, 0x1187b9180, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1187b92c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1187b9400, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1187b9540, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1187b9680, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1187b97c0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1187b9900, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1187b9a40, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1187b9b80, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1187b9cc0, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x1187b9e00, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x1187b9f40, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x1187ba080, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1187ba1c0, {{0.0, 0.0}, {0.0, 0.0}}
+                                Other, 0x1187ba300, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1187ba440, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x1187ba580, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1187ba6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1187ba800, {{0.0, 0.0}, {402.0, 874.0}}
+                                          Other, 0x1187ba940, {{0.0, 0.0}, {402.0, 874.0}}
+                                            Other, 0x1187baa80, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1187babc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                ScrollView, 0x1187bad00, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1187bae40, {{0.0, 0.0}, {2010.0, 874.0}}
+                                Other, 0x1187baf80, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1187bb0c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x1187bb200, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1187bb340, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1187bb480, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1187bb5c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1187bb700, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1187bb840, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1187bb980, {{0.0, 0.0}, {402.0, 874.0}}
+                                Other, 0x1187bbac0, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1187bbc00, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x1187bbd40, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1187bbe80, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1187bc000, {{0.0, 0.0}, {402.0, 874.0}}
+                                          Other, 0x1187bc140, {{0.0, 0.0}, {402.0, 874.0}}
+                                            Other, 0x1187bc280, {{30.0, 63.3}, {342.0, 36.0}}, identifier: '(null):(null)', label: 'Calendario, fecha, widget superior'
+                                            Other, 0x1187bc3c0, {{30.0, 261.2}, {342.0, 72.0}}
+                                              Other, 0x1187bc500, {{21.0, 252.2}, {360.0, 90.0}}
+                                                Button, 0x1187bc640, {{21.0, 252.2}, {360.0, 90.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+                                              Other, 0x1187bc780, {{10.0, 241.2}, {382.0, 112.0}}
+                                                Other, 0x1187bc8c0, {{10.0, 241.2}, {382.0, 112.0}}
+                                Other, 0x1187bca00, {{21.0, 65.3}, {360.0, 668.7}}
+                                  Button, 0x1187bcb40, {{21.0, 65.3}, {360.0, 32.0}}, identifier: 'inline-widget-reticle-view', label: 'Calendario, fecha, widget superior'
+                                  Button, 0x1187bcc80, {{21.0, 103.3}, {360.0, 116.0}}, identifier: 'clock-reticle-view', label: 'Widget del reloj'
+                                  Button, 0x1187bcdc0, {{21.0, 644.0}, {360.0, 90.0}}, identifier: 'grouped-widgets-reticle-view', label: 'Añadir widget'
+                                Other, 0x1187bcf00, {{21.0, 103.3}, {360.0, 116.0}}
+                                Other, 0x1187bd040, {{351.8, 190.2}, {34.3, 34.3}}, identifier: 'title-resize-handle'
+                                  Other, 0x1187bd180, {{351.8, 190.2}, {34.3, 34.3}}
+                                    Other, 0x1187bd2c0, {{351.8, 190.2}, {34.3, 34.3}}
+                                Button, 0x1187bd400, {{44.0, 580.0}, {50.0, 50.0}}, label: 'Efecto de profundidad'
+                                Button, 0x1187bd540, {{308.0, 580.0}, {50.0, 50.0}}, label: 'Aspecto'
+                                Other, 0x1187bd680, {{40.0, 605.0}, {322.0, 1.0}}
+                                Other, 0x1187bd7c0, {{164.7, 785.0}, {73.0, 20.3}}
+                                  StaticText, 0x1187bd900, {{164.7, 785.0}, {73.0, 20.3}}, label: 'Dinámico'
+                                PageIndicator, 0x1187bda40, {{161.0, 821.3}, {80.3, 41.7}}, identifier: 'editing-page-control', value: Dinámico, Página 1...
+                                Other, 0x1187bdb80, {{0.0, 0.0}, {402.0, 874.0}}
+                                  Other, 0x1187bdcc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x1187bde00, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x1187bdf40, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x1187be080, {{0.0, 0.0}, {402.0, 874.0}}
+                                          Other, 0x1187be1c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                            Other, 0x1187be300, {{0.0, 0.0}, {402.0, 874.0}}
+                                              Other, 0x1187be440, {{0.0, 0.0}, {402.0, 874.0}}
+                                                Other, 0x1187be580, {{0.0, 0.0}, {402.0, 874.0}}
+                                                  Other, 0x1187be6c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                                    Other, 0x1187be800, {{0.0, 0.0}, {402.0, 874.0}}
+                                                      Other, 0x1187be940, {{0.0, 0.0}, {402.0, 874.0}}
+                                                        Other, 0x1187bea80, {{0.0, 0.0}, {402.0, 874.0}}
+                                                    Other, 0x1187bebc0, {{0.0, 0.0}, {402.0, 874.0}}
+                                                      Other, 0x1187bed00, {{0.0, 0.0}, {402.0, 874.0}}
+                                              Button, 0x1187bee40, {{37.0, 757.0}, {26.0, 26.0}}, label: 'Eliminar Linterna'
+                                              Button, 0x1187bef80, {{40.0, 760.0}, {70.0, 70.0}}, label: 'Linterna'
+                                              Button, 0x1187bf0c0, {{292.0, 760.0}, {70.0, 70.0}}, label: 'Añadir acción rápida'
+                      Other, 0x1187bf200, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1187bf340, {{0.0, 0.0}, {402.0, 241.2}}
+                        Other, 0x1187bf480, {{0.0, 241.2}, {10.0, 112.0}}
+                        Other, 0x1187bf5c0, {{392.0, 241.2}, {10.0, 112.0}}
+                        Other, 0x1187bf700, {{0.0, 353.2}, {402.0, 520.8}}
+              Other, 0x1187bf840, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0 %
+                Other, 0x1187bf980, {{396.0, 808.0}, {3.0, 7.0}}
+              Other, 0x1187bfac0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Barra de desplazamiento vertical, 2 páginas', value: 0 %
+                Other, 0x1187bfc00, {{396.0, 808.0}, {3.0, 7.0}}
+      Other, 0x1187bfd40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1187bfe80, {{-402.0, -874.0}, {1206.0, 2622.0}}
+      Other, 0x1187c4000, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1187c4140, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x1187c4280, {{8.0, 391.0}, {386.0, 475.0}}
+          Other, 0x1187c43c0, {{8.0, 391.0}, {386.0, 475.0}}
+            Other, 0x1187c4500, {{8.0, 391.0}, {386.0, 475.0}}
+              Other, 0x1187c4640, {{8.0, 391.0}, {386.0, 475.0}}
+                ScrollView, 0x1187c4780, {{8.0, 391.0}, {386.0, 442.3}}
+                  Other, 0x1187c48c0, {{8.0, 391.0}, {386.0, 442.3}}
+                    Other, 0x1187c4a00, {{8.0, 391.0}, {386.0, 442.3}}
+                      Other, 0x1187c4b40, {{8.0, 391.0}, {386.0, 78.7}}
+                        Other, 0x1187c4c80, {{8.0, 391.0}, {386.0, 78.7}}, label: 'Nidoo'
+                      ScrollView, 0x1187c4dc0, {{8.0, 469.8}, {386.0, 224.4}}, identifier: 'complicationGalleryScrollView'
+                        Other, 0x1187c4f00, {{8.0, 469.8}, {1930.0, 224.4}}
+                          Other, 0x1187c5040, {{8.0, 469.8}, {386.0, 224.4}}
+                            Other, 0x1187c5180, {{8.0, 469.8}, {386.0, 224.4}}
+                              Other, 0x1187c52c0, {{8.0, 469.8}, {386.0, 97.9}}, label: 'Abrazos y besos, Un abrazo, un beso, una notita: los tuyos te lo hacen de verdad. Devuélvelo con un toque o envía uno a quien quieras.'
+                              Other, 0x1187c5400, {{79.1, 596.5}, {243.9, 69.1}}
+                                Button, 0x1187c5540, {{79.1, 596.5}, {69.1, 69.1}}, label: 'Nidoo, Abrazos y besos', value: Widget, Circular
+                                Button, 0x1187c5680, {{167.4, 596.5}, {155.6, 69.1}}, label: 'Nidoo, Abrazos y besos', value: Widget, Rectangular
+                          Other, 0x1187c57c0, {{394.0, 469.8}, {386.0, 224.4}}
+                            Other, 0x1187c5900, {{394.0, 469.8}, {386.0, 224.4}}
+                              Other, 0x1187c5a40, {{394.0, 469.8}, {386.0, 97.9}}, label: 'Mi familia, Todos y su ánimo del día. Toca a alguien: «pienso en ti». En grande, lo que queda por hacer y comprar.'
+                              Other, 0x1187c5b80, {{384.4, 596.5}, {155.6, 69.1}}
+                                Button, 0x1187c5cc0, {{384.4, 596.5}, {155.6, 69.1}}, label: 'Nidoo, Mi familia', value: Widget, Rectangular
+                          Other, 0x1187c5e00, {{780.0, 469.8}, {386.0, 224.4}}
+                            Other, 0x1187c5f40, {{780.0, 469.8}, {386.0, 224.4}}
+                              Other, 0x1187c6080, {{780.0, 469.8}, {386.0, 97.9}}, label: 'Mi ánimo, Dile a tu familia cómo te sientes, con un toque.'
+                              Other, 0x1187c61c0, {{602.4, 596.5}, {69.1, 69.1}}
+                                Button, 0x1187c6300, {{602.4, 596.5}, {69.1, 69.1}}, label: 'Nidoo, Mi ánimo', value: Widget, Circular
+                          Other, 0x1187c6440, {{1166.0, 469.8}, {386.0, 224.4}}
+                            Other, 0x1187c6580, {{1166.0, 469.8}, {386.0, 224.4}}
+                              Other, 0x1187c66c0, {{1166.0, 469.8}, {386.0, 97.9}}, label: 'Urgencias, Llamar: elige a quién llamar, a los tuyos o a emergencias. Avisar: un mensaje a tu contacto principal, con tu ubicación.'
+                              Other, 0x1187c6800, {{820.3, 596.5}, {69.1, 69.1}}
+                                Button, 0x1187c6940, {{820.3, 596.5}, {69.1, 69.1}}, label: 'Nidoo, Urgencias', value: Widget, Circular
+                          Other, 0x1187c6a80, {{1552.0, 469.8}, {386.0, 224.4}}
+                            Other, 0x1187c6bc0, {{1552.0, 469.8}, {386.0, 224.4}}
+                              Other, 0x1187c6d00, {{1552.0, 469.8}, {386.0, 97.9}}, label: 'Próximas fechas, La cuenta atrás para el cumpleaños, la comida, las vacaciones…'
+                              Other, 0x1187c6e40, {{1300.4, 596.5}, {243.9, 69.1}}
+                                Button, 0x1187c6f80, {{1300.4, 596.5}, {69.1, 69.1}}, label: 'Nidoo, Próximas fechas', value: Widget, Circular
+                                Button, 0x1187c70c0, {{1388.8, 596.5}, {155.6, 69.1}}, label: 'Nidoo, Próximas fechas', value: Widget, Rectangular
+                        Other, 0x1187c7200, {{362.3, 469.8}, {28.8, 224.4}}, label: 'Barra de desplazamiento vertical, 5 páginas', value: 0 %
+                          Other, 0x1187c7340, {{388.2, 472.6}, {2.9, 251.3}}
+                        Other, 0x1187c7480, {{362.3, 469.8}, {28.8, 224.4}}, label: 'Barra de desplazamiento vertical, 5 páginas', value: 0 %
+                          Other, 0x1187c75c0, {{388.2, 472.6}, {2.9, 251.3}}
+                      StaticText, 0x1187c7700, {{8.0, 694.1}, {386.0, 18.6}}, label: 'Toca o arrastra para añadir el widget.'
+                      Other, 0x1187c7840, {{8.0, 712.7}, {386.0, 120.7}}
+                Other, 0x1187c7980, {{8.0, 391.0}, {386.0, 475.0}}
+                Button, 0x1187c7ac0, {{352.4, 411.2}, {21.4, 20.2}}, label: 'cerrar'
+                Other, 0x1187c7c00, {{8.0, 793.3}, {386.0, 72.7}}
+                  PageIndicator, 0x1187c7d40, {{31.0, 793.3}, {339.9, 29.4}}, value: página 1 de 5
+          Other, 0x1187c7e80, {{8.0, 391.0}, {386.0, 475.0}}
+            Other, 0x1187d4000, {{8.0, 391.0}, {386.0, 475.0}}
+              Other, 0x1187d4140, {{8.0, 391.0}, {386.0, 475.0}}
+                Other, 0x1187d4280, {{8.0, 391.0}, {386.0, 475.0}}
+                  Other, 0x1187d43c0, {{8.0, 391.0}, {386.0, 475.0}}
+                    Other, 0x1187d4500, {{8.0, 391.0}, {386.0, 475.0}}
+                Other, 0x1187d4640, {{8.0, 391.0}, {386.0, 475.0}}
+                  Other, 0x1187d4780, {{8.0, 391.0}, {386.0, 475.0}}
+Path to element:
+ →Application, 0x117e5ed00, pid: 3523
+Query chain:
+ →Find: Application 'com.apple.PosterBoard'
+  Output: {
+    Application, 0x1187d48c0, pid: 3523
+  }
