@@ -19,6 +19,14 @@ const COMPOSEES = `
 5 jours · Anniversaire de Léa
 Auj. · Piscine de Léa
 Demain · Dentiste
+Bravo !
+Joyeux anniversaire !
+Qui allaite ?
+Terminé !
+Avec qui ?
+Papa a gagné !
+Coucou Léa !
+Retirer Léa ?
 Dans 8 jours
 Dans 12 jours · Repas chez Mamie
 Mamie Jo : Nostalgie

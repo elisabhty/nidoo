@@ -260,7 +260,7 @@ final class Dictionnaire {
         g.indices.contains { i in
             let n = g[i].trimmingCharacters(in: .whitespaces)
             // « Anniversaire de Léa · Dans 5 jours » n'est pas l'anniversaire de « Léa · Dans 5 jours » : les morceaux d'abord
-            if n.va("^(?:[·:,;]|[!?]$)") || (n.contains(" · ") && !m.cites.contains(i)) { return true }
+            if n.va("^(?:[·:,;]|[!?](?: |$))") || (n.contains(" · ") && !m.cites.contains(i)) { return true }
             if m.cites.contains(i) || n.va("^« [^«»]+ »$") { return false }
             let nu = sansPetit(n)
             return (nu.va(Self.duFrancais, true) || nu.va("^[a-zà-ÿœ]")) && !desNoms(n) && !desNoms(nu) && chercher(n, fond + 2, net: true) == nil
@@ -318,6 +318,11 @@ final class Dictionnaire {
             if m.lettres < 3, g[0].va(Self.verbe) { continue }
             if m.heures.contains(where: { g[$0].contains(" · ") }) { continue }
             if mele(m, g, fond) || (net && !complet(g, fond)) { continue }
+            // « Retirer Léa ? » dans « Retirer {0} » : le signe est à la phrase, pas au prénom (« ¿Quitar a Léa? »)
+            // (en allemand, le verbe passe après : « Léa entfernen? », pas « Léa? entfernen »)
+            if code == "es" || !m.vers.va("\\{@?\\d+\\}$"), let bout = g.last, bout.va("[!?]$"), !m.cites.contains(g.count - 1), let q = groupes("^([\\s\\S]*[^.…:!?\\s])\\s?([!?])$", t), let r = parModele(q[1], fond, net) {
+                return (ouvrir(r.dit, q[2]), r.grand)
+            }
             var dit = m.vers
             for (k, n) in m.trous.enumerated() {
                 let x = contenu(g[k], fond, heure: m.heures.contains(k))
@@ -388,8 +393,15 @@ final class Dictionnaire {
         }
         // ce qui entoure un texte connu : un émoji, un nombre (« +3 »), une puce
         if let p = groupes("^([^a-zA-ZÀ-ÿœŒ«]*)([\\s\\S]*?)((?: \\(?\\+?[\\d ]+\\)?)?[^a-zA-ZÀ-ÿœŒ»?!.…)]*)$", t), !(p[1] + p[3]).isEmpty, !p[2].isEmpty, p[2] != t, let r = chercher(p[2], fond + 1, net: net) { return p[1] + r + p[3] }
-        if let f = groupes("^([\\s\\S]*[^.…:!? ])( ?(?:\\.{1,3}|…|:|!|\\?))$", t), let r = mot(f[1]) ?? parModele(f[1], fond, net)?.dit { return r + f[2].trimmingCharacters(in: .whitespaces) }
+        if let f = groupes("^([\\s\\S]*[^.…:!? ])( ?(?:\\.{1,3}|…|:|!|\\?))$", t), let r = mot(f[1]) ?? parModele(f[1], fond, net)?.dit { return ouvrir(r, f[2].trimmingCharacters(in: .whitespaces)) }
         return nil
+    }
+
+    /// « Copié » puis « ! » : en espagnol, la phrase s'ouvre aussi (« ¡Copiado! ») ; la dernière, s'il y en a plusieurs.
+    private func ouvrir(_ r: String, _ fin: String) -> String {
+        guard code == "es", let d = fin == "!" ? "¡" : fin == "?" ? "¿" : nil,
+              let x = groupes("^([\\s\\S]*[.!?…] )?([^a-zA-ZÀ-ÿ¡¿«\\d]*)([\\s\\S]*)$", r), !x[3].contains(d) else { return r + fin }
+        return x[1] + x[2] + d + x[3] + fin
     }
 
     /// « Bonjour. Ça va ? » → les deux phrases.
