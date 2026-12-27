@@ -244,7 +244,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         leading={retour && <BoutonRetour retour={retour} />}
         trailing={<BoutonUrgences onClick={() => demanderUrgences('appeler')} />}
         // le titre de la barre à côté de « ‹ Accueil », pas dessous (sur un petit écran ils se chevauchaient)
-        barreClasse={retour ? 'left-[126px] right-[126px]' : 'inset-x-[126px]'}
+        barreClasse={retour ? 'left-[126px] right-[126px]' : 'left-5 right-[140px] text-left!'}
         pose={false}
         tete={<div className="mx-4 mt-1.5"><Segments passage value={section} onChange={setSection} options={[{key:'proches',label:'Mes proches'},{key:'maison',label:'Mes maisons'},{key:'reglages',label:'Réglages'}]} /></div>}
       >
@@ -278,18 +278,19 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
           <div className="mt-3 grid grid-cols-2 gap-2">
             <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <UserRoundPlus size={18} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0">{admin ? 'Inviter un proche' : 'Comment inviter ?'}</span>
+              {/* deux lignes chacun, l'icône contre les mots (27 déc.) : « Proche sans téléphone » ne tenait pas sur une */}
+              <span className="min-w-0 text-left">{admin ? <>Inviter<br />un proche</> : <>Comment<br />inviter ?</>}</span>
             </button>
             <button type="button" onClick={() => (select(), setPetit(nouveauProche()))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <Baby size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0">Proche sans téléphone</span>
+              <span className="min-w-0 text-left">Proche sans<br />téléphone</span>
             </button>
           </div>
         </section>
 
         <section className="mx-4 mt-4" aria-labelledby="membres-famille">
           <h2 id="membres-famille" className="mb-2 px-1 font-rond text-titre3">Membres de la maison</h2>
-          {(members.length >= 6 || q) && (
+          {(members.length >= 9 || q) && (
             <div className="-mx-4 -mb-2.5"><SearchField value={recherche} onChange={setRecherche} placeholder="Rechercher un proche" /></div>
           )}
           {visibles.length > 0 ? (
@@ -400,7 +401,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
           <Row icon={<Sparkles size={17} strokeWidth={2.4} />} tint="#F58B5C" label="Décorer la maison et le jardin" onClick={() => setDecor(true)} />
           <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Le style de la maison" hint={STYLE_MAISON[family.house_type]} onClick={() => setSheet('maison')} />
           <Row icon={<PawPrint size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Notre compagnon" onClick={() => lieux.open({ k: 'compagnon' })} />
-          <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Mes widgets" value={String(NOMBRE_WIDGETS)} onClick={() => setSheet('catalogue')} last />
+          <Row icon={<LayoutGrid size={16} strokeWidth={2.4} />} tint="#3FA58A" label="Mes widgets" value={String(NOMBRE_WIDGETS)} onClick={() => setSheet('catalogue')} last />
         </GroupeReglages>
 
         <NosLieux />
@@ -451,7 +452,7 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
         </GroupeReglages>
         {/* « Gestion du compte » ouvre une fenêtre : quitter la maison, supprimer son compte */}
         <GroupeReglages titre="Mon compte">
-          {api.mode === 'supabase' && <Row icon={<KeyRound size={16} strokeWidth={2.4} />} tint="#5AA3E0" label="Sauvegarder mon compte" value={compte?.fournisseur ? NOMS[compte.fournisseur] : undefined} onClick={() => setSheet('compte')} />}
+          {api.mode === 'supabase' && <Row icon={<KeyRound size={16} strokeWidth={2.4} />} tint="#7A5AE0" label="Sauvegarder mon compte" value={compte?.fournisseur ? NOMS[compte.fournisseur] : undefined} onClick={() => setSheet('compte')} />}
           <Row icon={<UserCog size={17} strokeWidth={2.4} />} tint="#8E8AA3" label="Gestion du compte" onClick={() => setSheet('gestion')} last />
         </GroupeReglages>
         <GroupeReglages titre="Aide et informations">
@@ -721,13 +722,14 @@ function InfosMembre({ membre, fiche = false, soir }: { membre: Member; fiche?: 
   const humeur = isToday(membre.mood_at) ? moodOf(membre.mood) : null
   if (!fiche && membre.user_id && membre.role !== 'responsable' && !humeur) return null
   return (
+    // (le point reste au bout de la ligne : il ne commence jamais la suivante)
     // une seule ligne de texte, plus de pastilles (Elisa, 11 déc. : « deux badges, ça fait trop ») : « Responsable » en
     // violet avec son bouclier, « Enfant · sans téléphone » en gris, puis l'humeur
     <span className="mt-0.5 block text-note leading-snug text-brume wrap-break-word">
       {membre.role === 'responsable' && membre.user_id && <span className="font-semibold text-teinte-fonce"><ShieldCheck size={13} className="-mt-0.5 mr-0.5 inline align-middle" aria-hidden="true" />Responsable</span>}
-      {!membre.user_id && <span>{AGES[lookOf(membre.avatar, membre.id).a]} · {soir ?? 'sans téléphone'}</span>}
-      {(humeur || fiche) && (membre.role === 'responsable' && membre.user_id || !membre.user_id) && ' · '}
-      {humeur ? `${humeur.label}${membre.mood_note ? ` · ${membre.mood_note}` : ''}` : fiche && 'Pas d’humeur partagée aujourd’hui'}
+      {!membre.user_id && <span>{AGES[lookOf(membre.avatar, membre.id).a]}{'\u00a0'}· {soir ?? 'sans téléphone'}</span>}
+      {(humeur || fiche) && (membre.role === 'responsable' && membre.user_id || !membre.user_id) && '\u00a0· '}
+      {humeur ? `${humeur.label}${membre.mood_note ? `\u00a0· ${membre.mood_note}` : ''}` : fiche && 'Pas d’humeur partagée aujourd’hui'}
     </span>
   )
 }
@@ -966,7 +968,7 @@ function ConfortRows() {
     <>
       <Row
         icon={<Saute n={sautGrand}><ALargeSmall size={18} strokeWidth={2.4} /></Saute>}
-        tint="#5AA3E0"
+        tint="#E0892B"
         // le mode simplifié écrit déjà en gros : plus d'interrupteur bloqué, on dit « inclus », et ce qui revient en sortant
         // (le choix d'avant est gardé : lib/confort.ts)
         label={simple ? 'Texte agrandi inclus' : 'Texte agrandi'}
@@ -1060,7 +1062,7 @@ function SonsRow() {
 function AgendaRow({ onClick }: { onClick: () => void }) {
   const { state } = useHome()
   const etat = useEtatAgenda(state.family.id, state.me.id)
-  return <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#2F7FD0" label="Synchroniser mon agenda" hint={etat === 'Désactivé' ? 'À autoriser sur ton iPhone' : undefined} value={etat} onClick={onClick} />
+  return <Row icon={<CalendarSync size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Synchroniser mon agenda" hint={etat === 'Désactivé' ? 'À autoriser sur ton iPhone' : undefined} value={etat} onClick={onClick} />
 }
 
 /** L'activité en direct (appli iPhone, si iOS le permet) : le prochain rendez-vous s'affiche tout seul sur l'écran
@@ -1074,11 +1076,11 @@ function DirectRow() {
   const [on, setOn] = useState(autoActif)
   const [saut, sauter] = useSaut()
   if (!lu || (!possible && !connaitLeDirect())) return null
-  if (!possible) return <Row icon={<Smartphone size={17} strokeWidth={2.4} />} tint="#5AA3E0" label="Écran verrouillé" hint="À autoriser sur ton iPhone" value="Désactivé" onClick={() => { tap(); window.location.href = 'app-settings:' }} />
+  if (!possible) return <Row icon={<Smartphone size={17} strokeWidth={2.4} />} tint="#8E6FF0" label="Écran verrouillé" hint="À autoriser sur ton iPhone" value="Désactivé" onClick={() => { tap(); window.location.href = 'app-settings:' }} />
   return (
     <Row
       icon={<Saute n={saut}><Smartphone size={17} strokeWidth={2.4} /></Saute>}
-      tint="#5AA3E0"
+      tint="#8E6FF0"
       label="Écran verrouillé"
       hint="Tes événements, 2 h avant"
       value={

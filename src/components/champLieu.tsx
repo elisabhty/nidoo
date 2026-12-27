@@ -351,7 +351,7 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
           <div className="flex flex-col gap-1.5">
             {villes.map((v, i) => (
               <button key={`${v.cp}${v.ville}`} type="button" onClick={() => choisirVille(v)} className="presse ligne-arrive-pop flex min-h-11 items-center gap-2.5 rounded-[12px] bg-carte px-3 text-left" style={{ animationDelay: `${i * 40}ms` }}>
-                <span className="shrink-0 rounded-full bg-[#E3F0FF] px-2 py-0.5 text-note font-bold tabular-nums text-[#2F6FD6]">{v.cp}</span>
+                <span className="shrink-0 rounded-full bg-teinte-doux px-2 py-0.5 text-note font-bold tabular-nums text-teinte-fonce">{v.cp}</span>
                 <span className="min-w-0 flex-1 truncate text-sous font-semibold text-encre">{v.detail || v.ville}</span>
               </button>
             ))}
@@ -379,14 +379,14 @@ export const ChampLieu = memo(function ChampLieu({ value, onChange, placeholder,
                   className={`presse-ligne anim-fondu flex min-h-11 w-full items-center gap-3 text-left aria-selected:bg-teinte-doux ${dansEnvie ? 'rounded-xl px-1' : 'pl-4'}`}
                   style={{ animationDelay: `${i * 25}ms` }}
                 >
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${dansEnvie ? 'bg-teinte-doux text-teinte-fonce' : s.genre === 'lieu' ? 'bg-peche-doux text-peche-fonce' : 'bg-[#E3F0FF] text-[#2F6FD6]'}`}>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${!dansEnvie && s.genre === 'lieu' ? 'bg-peche-doux text-peche-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>
                     <Icone s={s} />
                   </span>
                   <span className={`min-w-0 flex-1 ${dansEnvie ? 'py-2' : 'py-2.5 pr-4'} ${i < suggestions.length - 1 ? 'border-b border-trait' : ''}`}>
                     <span className={dansEnvie ? 'block text-sous font-semibold wrap-anywhere' : 'line-clamp-2 wrap-break-word text-corps leading-snug'}>{s.titre}</span>
                     {(s.detail || s.cp) && (
                       <span className="mt-px flex items-center gap-1.5 text-note text-brume">
-                        {s.cp && s.genre !== 'ville' && <span className={`shrink-0 rounded-full px-1.5 text-mini font-bold tabular-nums leading-[18px] ${dansEnvie ? 'bg-teinte-doux text-teinte-fonce' : 'bg-[#E3F0FF] text-[#2F6FD6]'}`}>{s.cp}</span>}
+                        {s.cp && s.genre !== 'ville' && <span className="shrink-0 rounded-full bg-teinte-doux px-1.5 text-mini font-bold tabular-nums leading-[18px] text-teinte-fonce">{s.cp}</span>}
                         <span className={dansEnvie ? 'min-w-0 wrap-anywhere' : 'min-w-0 truncate'}>{s.genre === 'lieu' && s.cp ? s.detail.replace(`${s.cp} `, '') : s.detail}</span>
                       </span>
                     )}

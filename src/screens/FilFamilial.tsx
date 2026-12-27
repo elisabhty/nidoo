@@ -521,7 +521,7 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
               {state.videos && <Raccourci teinte="corail" icone={<Video size={19} strokeWidth={2.3} />} label="Vidéo" onClick={() => void ajouterVideo()} />}
               <Raccourci teinte="miel" icone={<Smile size={19} />} label="Sticker" onClick={() => (tap(), setCompose({ outil: 'sticker' }))} />
               <Raccourci teinte="violet" icone={<Link2 size={19} />} label="Lien" onClick={() => (tap(), setCompose({ outil: 'lien' }))} />
-              <Raccourci teinte="bleu" icone={<ChartNoAxesColumn size={17} strokeWidth={2.6} />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
+              <Raccourci teinte="rose" icone={<ChartNoAxesColumn size={17} strokeWidth={2.6} />} label="Sondage" onClick={() => { tap(); setSondage({ question: '' }) }} />
             </div>
             {/* une publication pas finie : on la retrouve ici, on la reprend. Un vrai bloc, avec sa photo (Elisa, 16 déc. :
                 « il manque un truc » : un trait en haut qui s'arrondissait puis s'arrêtait, comme un cadre pas fini) */}
@@ -707,12 +707,12 @@ function ParPaquets<T>({ items, cle, children }: { items: T[]; cle: string; chil
 }
 
 /** Chaque geste a sa couleur (2 déc. : moins de violet) : la photo en vert, la vidéo en corail, le sticker en miel,
- *  le sondage en bleu. Le violet reste au bouton principal et à ce qui est choisi. */
+ *  le sondage en rose. Le violet reste au bouton principal et à ce qui est choisi. */
 const PICTO = {
   vert: 'bg-[#E3F4EA] text-[#1F8A57]',
   corail: 'bg-[#FDE9E1] text-[#D9603A]',
   miel: 'bg-[#FDF0D5] text-[#B9770E]',
-  bleu: 'bg-[#E3EEFB] text-[#2F6FB5]',
+  rose: 'bg-[#FBE7F0] text-[#B04377]',
   violet: 'bg-teinte-doux text-teinte-fonce',
 } as const
 /** Ce qu'on avait commencé, en petit : sa photo, sinon un crayon (ou la caméra). */
@@ -1090,7 +1090,7 @@ function Publication({
       {/* ce qu'on publie */}
       {/* les rubriques (Elisa, 11 déc.) : le même format pour toutes — le nom de la rubrique en gros, puis la question
           (ou le défi) du jour, puis la réponse ; seul le sujet change d'un jour à l'autre */}
-      {sorte === 'photo' && <Rubrique art="picto-photo" nom="Défi photo" sujet={mo.challenge!} />}
+      {sorte === 'photo' && <Rubrique art="picto-photo" nom="Défi du jour" sujet={mo.challenge!} />}
       {sorte === 'question' && (
         <Rubrique art="picto-bulle" nom="Question du jour" sujet={mo.challenge!}>
           {!voilee && mo.body?.trim() && (
@@ -1496,13 +1496,13 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
           {premier?.kind === 'note' && (
             <div className="rounded-[13px] border border-[#efe5cc] bg-[#fffbef] px-3 py-2.5">
               <p className="font-rond text-corps font-bold">{premier.title || 'Une note'}</p>
-              <p className="mt-1 line-clamp-2 whitespace-pre-line wrap-break-word text-sous text-encre/80">{premier.body}</p>
+              <p className="mt-1 line-clamp-6 whitespace-pre-line wrap-break-word text-sous text-encre/80">{premier.body}</p>
             </div>
           )}
           {premier?.kind === 'audio' && (premier.media_url ? <audio src={premier.media_url} controls preload="metadata" className="w-full" /> : <p className="text-sous text-brume">Un souvenir vocal</p>)}
           {premier?.kind === 'video' && premier.media_url && <video src={premier.media_url} controls playsInline preload="metadata" className="max-h-[340px] w-full rounded-[16px] bg-black" />}
           {dits.map((d, n) => (
-            <p key={d.id} className={`line-clamp-3 wrap-break-word px-1 text-corps ${n || premier ? 'mt-2' : ''}`}>
+            <p key={d.id} className={`line-clamp-6 wrap-break-word px-1 text-corps ${n || premier ? 'mt-2' : ''}`}>
               {plusieurs && <span className="font-bold">{nomAuteur(d.author_id)} : </span>}« {d.body} »
             </p>
           ))}
@@ -2420,7 +2420,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
       if (!tiroir) window.setTimeout(() => montrerDans(tiroirBas.current, 'nearest'), 320)
     } }] : []),
     ...(!album ? [{ cle: 'lien', teinte: 'violet' as const, label: 'Lien', icone: <Link2 size={21} strokeWidth={2.2} />, actif: champLien || !!lien, go: () => void ouvrirLien() }] : []),
-    ...(!album && !video ? [{ cle: 'sondage', teinte: 'bleu' as const, label: 'Sondage', icone: <ChartNoAxesColumn size={20} strokeWidth={2.4} />, actif: false, go: () => { tap(); if (texte.trim().length > 200) return toast('La question du sondage ne doit pas dépasser 200 caractères.', 'err'); void clavierRange().then(() => onSondage({ question: texte.trim(), photo: photo?.blob, masque: masqueLien })) } }] : []),
+    ...(!album && !video ? [{ cle: 'sondage', teinte: 'rose' as const, label: 'Sondage', icone: <ChartNoAxesColumn size={20} strokeWidth={2.4} />, actif: false, go: () => { tap(); if (texte.trim().length > 200) return toast('La question du sondage ne doit pas dépasser 200 caractères.', 'err'); void clavierRange().then(() => onSondage({ question: texte.trim(), photo: photo?.blob, masque: masqueLien })) } }] : []),
   ]
   // une idée choisie reste allumée tant qu'on n'a rien écrit après : on peut en changer, ou la retoucher pour l'enlever
   const amorce = IDEES.find((i) => i.debut === texte)
@@ -2774,7 +2774,7 @@ const COULEURS_NOTE: Record<(typeof NOTES_LIEN)[number], { emoji: string; fond: 
   'Coup de cœur': { emoji: '💜', fond: '#FCEAF1', encre: '#A53F65' },
   'Idée': { emoji: '💡', fond: '#FFF2DD', encre: '#8A5A12' },
   'À faire': { emoji: '📍', fond: '#E2F1E4', encre: '#2F6B3F' },
-  'Inspiration': { emoji: '🪄', fond: '#E8EDFC', encre: '#3B4FA8' },
+  'Inspiration': { emoji: '🪄', fond: '#FDEAE0', encre: '#9A4B24' },
 }
 
 /** Une rubrique du fil (question du jour, défi photo, mot mystère…) : toujours le même format — son nom en gros, le

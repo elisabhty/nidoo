@@ -13,7 +13,7 @@ import { Pancarte } from './gestesEvenement'
 
 const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: string }> = {
   maison: { Icone: House, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce' },
-  ecole: { Icone: Backpack, fond: 'bg-[#E3F1FD]', trait: 'text-[#2F7FD0]' },
+  ecole: { Icone: Backpack, fond: 'bg-[#FCE6E2]', trait: 'text-[#B5443A]' },
   creche: { Icone: Baby, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]' },
   travail: { Icone: Briefcase, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]' },
   sport: { Icone: Volleyball, fond: 'bg-peche-doux', trait: 'text-peche-fonce' },
@@ -23,7 +23,7 @@ const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: str
   transport: { Icone: TrainFront, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]' },
   nature: { Icone: Trees, fond: 'bg-[#E4F5E4]', trait: 'text-[#3C9645]' },
   famille: { Icone: Heart, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]' },
-  autre: { Icone: MapPin, fond: 'bg-[#E3F1FD]', trait: 'text-[#2F7FD0]' },
+  autre: { Icone: MapPin, fond: 'bg-[#EFEDF4]', trait: 'text-[#5B5670]' },
 }
 
 /** L'icône seule, à glisser dans une ligne de texte (elle prend la couleur de son genre, sauf `sobre`). */

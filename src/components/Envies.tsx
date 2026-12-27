@@ -528,7 +528,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
           {delai && !evenement && <span className="block text-note font-medium text-brume">{delai}</span>}
         </span>
       </button>
-      {editable && <button type="button" onClick={() => { tap(); setListeEnModif(occasion) }} aria-label={`Modifier la liste ${labelOccasion(occasion)}`} className="presse flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce shadow-carte max-[359px]:px-0">
+      {editable && <button type="button" onClick={() => { tap(); setListeEnModif(occasion) }} aria-label={`Modifier la liste ${labelOccasion(occasion)}`} className="presse cible flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-teinte-fonce shadow-carte max-[359px]:px-0">
         {/* sur un petit écran, le crayon seul : « Anniversaire » garde sa ligne */}
         <Pencil size={14} strokeWidth={2.5} aria-hidden="true"/> <span className="max-[359px]:hidden">Modifier</span>
       </button>}

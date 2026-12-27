@@ -9,7 +9,7 @@ import { Sheet } from './ui'
 export function ConfidentialiteSheet({ onClose }: { onClose: () => void }) {
   const { state } = useHome()
   const points: { icone: ReactNode; teinte: string; titre: string; detail: string }[] = [
-    { icone: <Users size={18} strokeWidth={2.4} />, teinte: 'bg-[#E3F1FD] text-[#2F7FD0]', titre: 'Ta maison, rien que vous', detail: 'Seuls ses membres voient ce que vous y mettez. Un responsable accepte chaque arrivée.' },
+    { icone: <Users size={18} strokeWidth={2.4} />, teinte: 'bg-[#FDE8F1] text-[#B4406F]', titre: 'Ta maison, rien que vous', detail: 'Seuls ses membres voient ce que vous y mettez. Un responsable accepte chaque arrivée.' },
     { icone: <ShieldCheck size={18} strokeWidth={2.4} />, teinte: 'bg-teinte-doux text-teinte-fonce', titre: 'Les demandes d’entrée', detail: 'Seuls ceux qui y répondent voient l’historique, gardé un an. Un compte bloqué le reste, même sous un autre nom.' },
     { icone: <MapPin size={18} strokeWidth={2.4} />, teinte: 'bg-vert-doux text-vert-fonce', titre: 'Personne ne te suit', detail: 'Nidoo ne montre à personne où tu es. Ta position se lit seulement quand tu la demandes : dans « Urgences », ou pour enregistrer un lieu.' },
     { icone: <Images size={18} strokeWidth={2.4} />, teinte: 'bg-[#FBEADB] text-[#A4602A]', titre: 'Tes photos et tes documents', detail: 'Un billet, une recette, l’emploi du temps, une photo de toi : Nidoo les lit dans ton téléphone, sans les envoyer à un autre service.' },

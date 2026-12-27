@@ -465,7 +465,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
 
   return (
     <Sheet
-      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? (photos.length && !preview ? 'Les photos du jour' : 'Défi photo du jour') : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
+      title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? (photos.length && !preview ? 'Les photos du jour' : 'Défi du jour') : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
       onClose={souvenir ? () => { if (!verrou.current) onClose() } : onClose}
       tall={!!preview}
       footer={
@@ -686,7 +686,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
                 onClick={async () => {
                   tap()
                   // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
-                  const r = await prendrePhoto({ titre: 'Défi photo', consigne: challenge, galerie: false })
+                  const r = await prendrePhoto({ titre: 'Défi du jour', consigne: challenge, galerie: false })
                   if (r instanceof File) void pick(r)
                   else if (r === 'natif') camera.current?.click()
                 }}
@@ -710,7 +710,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
               onClick={async () => {
                 // l'appareil photo de Nidoo (le défi posé sur l'image). Le défi se relève sur le moment : pas de
                 // photothèque (Elisa, 27 novembre : « ne pas pouvoir importer de photo dans le défi du jour »)
-                const r = await prendrePhoto({ titre: challenge ? 'Défi photo' : 'Photo surprise', consigne: challenge, galerie: !challenge })
+                const r = await prendrePhoto({ titre: challenge ? 'Défi du jour' : 'Photo surprise', consigne: challenge, galerie: !challenge })
                 if (r instanceof File) void pick(r)
                 else if (r === 'galerie' && !challenge) gallery.current?.click()
                 else if (r === 'natif') camera.current?.click()
@@ -2001,15 +2001,16 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   )
 }
 
-/** Une option de la fiche « Nouvel événement », repliée : son nom et un « + » ; remplie, ce qu'on a choisi. */
-function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte, valeurDessous }: { icone: typeof CalendarDays; label: string; valeur: string; valeurDessous?: boolean; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
+/** Une option de la fiche « Nouvel événement », repliée : son nom et un « + » ; remplie, ce qu'on a choisi (en
+ *  entier : long, il passe sous le nom au lieu de finir par « … », 27 déc.). */
+function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte, valeurDessous = valeur.length > 17 }: { icone: typeof CalendarDays; label: string; valeur: string; valeurDessous?: boolean; ouvert: boolean; onToggle: () => void; children: React.ReactNode; alerte?: string }) {
   return (
     <div data-remonter>
       <button type="button" onClick={onToggle} aria-expanded={ouvert} className="presse-ligne presse-large flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
         <I size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
         <span className={valeurDessous ? 'min-w-0 flex-1 py-2' : 'flex-1'}>
           {label}
-          {valeurDessous && !ouvert && <span className="block wrap-anywhere text-sous font-semibold text-encre">{valeur}</span>}
+          {valeurDessous && !ouvert && <span className="line-clamp-4 wrap-anywhere text-sous font-semibold text-encre">{valeur}</span>}
         </span>
         {valeurDessous && !ouvert ? (
           <ChevronRight size={16} className="shrink-0 text-brume" aria-hidden="true" />

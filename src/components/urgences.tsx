@@ -135,7 +135,7 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
   return (
     <section className="groupe p-4 shadow-carte" aria-labelledby="urgence-ici" aria-busy={etat === 'cherche'}>
       <div className="flex min-h-10 items-center gap-2">
-        <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-[#2F7FD0]" aria-hidden="true" />
+        <LocateFixed size={19} strokeWidth={2.4} className="shrink-0 text-teinte" aria-hidden="true" />
         <h3 id="urgence-ici" className="min-w-0 flex-1 text-corps font-bold">Ma position actuelle</h3>
         {!demo && (etat === 'ok' || etat === 'cherche') && ici && (
           <button type="button" disabled={etat === 'cherche'} onClick={() => (tap(), void chercher())} aria-label="Actualiser ma position" className="presse -mr-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-brume">
@@ -563,7 +563,7 @@ function MesContacts({ contacts, ouvrir, titre = true, lienSms = lienMessage }: 
       <div className="cascade groupe shadow-carte">
         {contacts.map((c, i) => (
           <div key={c.id} className="flex items-center gap-3 border-b border-trait pl-3.5">
-            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-rond text-corps font-extrabold ${i === 0 ? 'bg-[#F6E3EE] text-[#8E3B67]' : 'bg-[#E3E8F6] text-[#3B4F8E]'}`} aria-hidden="true">
+            <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-rond text-corps font-extrabold ${i === 0 ? 'bg-[#F6E3EE] text-[#8E3B67]' : 'bg-teinte-doux text-teinte-fonce'}`} aria-hidden="true">
               {initiale(c.nom)}
             </span>
             {gerer ? (

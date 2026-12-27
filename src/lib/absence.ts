@@ -132,7 +132,7 @@ export function recus(s: Etat, dessins: Drawing[], { b }: Marques): Recu[] {
     const m = l[0], defi = sorteDeDefi(m.challenge)
     const images = l.flatMap((x) => (imageDe(x) ? [imageDe(x)!] : []))
     const commun = { id: `p:${m.id}`, quand: ms(m.created_at), de: [m.member_id], image: images[0], ...(images.length > 1 ? { plus: images.length - 1 } : {}), ou: (m.hors_fil ? { k: 'defi' } : { k: 'publication', id: m.id }) as Ou }
-    if (defi) return { ...commun, dit: defi === 'photo' ? 'a relevé le défi photo' : defi === 'question' ? 'a répondu à la question du jour' : 'a fait le mot mystère', detail: m.challenge === MOT_DEFI ? undefined : extrait(m.challenge), ...(images.length ? {} : { art: defi === 'photo' ? 'picto-photo' : defi === 'question' ? 'picto-bulle' : 'picto-bravo' }) }
+    if (defi) return { ...commun, dit: defi === 'photo' ? 'a relevé le défi du jour' : defi === 'question' ? 'a répondu à la question du jour' : 'a fait le mot mystère', detail: m.challenge === MOT_DEFI ? undefined : extrait(m.challenge), ...(images.length ? {} : { art: defi === 'photo' ? 'picto-photo' : defi === 'question' ? 'picto-bulle' : 'picto-bravo' }) }
     return { ...commun, dit: l.length > 1 ? `a partagé ${l.length} publications` : publie(m), detail: l.length > 1 ? undefined : extrait(m.body), ...(images.length ? {} : { art: 'picto-message' }) }
   })
   for (const l of parGroupe(s.folderItems.filter((i) => i.author_id && i.author_id !== moi && !i.source_moment_id && !i.deleted_at && neuf(i.created_at)), (i) => `${i.author_id}:${i.folder_id}`)) {

@@ -2026,7 +2026,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 {[
                   { k: 'rayons', couleur: 'text-[#3F8A4B]', label: 'Tous les rayons', icone: <LayoutGrid size={16} strokeWidth={2.4} />, actif: false, go: () => setTousRayons(true) },
                   { k: 'sugg', couleur: 'text-[#B9770E]', label: 'Suggestions', icone: <Sparkles size={16} strokeWidth={2.4} />, actif: suggestionsOuvertes, go: () => setSuggestionsOuvertes((on) => !on) },
-                  { k: 'histo', couleur: 'text-[#2F6FB5]', label: 'Historique', icone: <History size={16} strokeWidth={2.4} />, actif: false, go: () => setHisto('recents') },
+                  { k: 'histo', couleur: 'text-teinte', label: 'Historique', icone: <History size={16} strokeWidth={2.4} />, actif: false, go: () => setHisto('recents') },
                   { k: 'rec', couleur: 'text-[#D9603A]', label: 'Recettes', icone: <BookOpen size={16} strokeWidth={2.4} />, actif: false, go: () => setToutesRecettes(true) },
                   // (les repas de la semaine : le rappel tout en haut des Courses, Elisa, 14 déc.)
                 ].map((t) => (
@@ -2035,7 +2035,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                     type="button"
                     onClick={() => (select(), t.go())}
                     {...(t.k === 'sugg' ? { 'aria-expanded': suggestionsOuvertes, 'aria-controls': 'course-suggestions' } : {})}
-                    className={`presse flex min-h-10 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[11.5px] duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
+                    className={`presse course-raccourci flex min-h-10 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13px] font-semibold leading-tight tracking-[-0.01em] transition-colors max-[360px]:gap-1 max-[360px]:px-1 max-[360px]:text-[11.5px] duration-200 ${t.actif ? 'bg-teinte text-white' : 'bg-neutre text-encre'}`}
                   >
                     <span className={`shrink-0 ${t.actif ? '' : t.couleur}`}>{t.icone}</span>
                     {t.label}
@@ -2466,7 +2466,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           return (
             <Sheet title={i.title} onClose={() => setQuiConcerne(null)}
               footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier la tâche</Btn>}>
-              <div className="space-y-3 px-4 pb-4">
+              <div className="space-y-3 pb-4">
                 {/* « Pour qui » toujours, d'accord avec qui la voit (Elisa, 21 déc. : « il prend pas la confidentialité et
                     quand c'est toute la maison ») : confiée à quelqu'un, ses têtes ; sinon toute la maison quand toute la
                     maison la voit, « Personne en particulier » sinon (comme dans le choix « Pour qui ? ») */}
@@ -2649,7 +2649,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         {actif && histo && !tache && (() => {
           const l = historique(family.id, histo).slice(0, 60)
           return (
-            <Sheet title="Historique" tall onClose={() => setHisto(null)}>
+            <Sheet title="Historique" tall={l.length > 5} onClose={() => setHisto(null)}>
               <p className="px-1 text-note text-brume">Ce que tu as déjà ajouté à la liste sur ce téléphone. Touche + pour le remettre.</p>
               <div className="mt-3 flex gap-1.5" role="group" aria-label="Trier l’historique">
                 {([['recents', 'Récents'], ['frequents', 'Les plus fréquents']] as const).map(([k, label]) => (
@@ -3050,7 +3050,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
                               data-reste="date"
                               className={`flex h-[48px] w-[44px] shrink-0 flex-col items-center justify-center rounded-[13px] leading-none ${i ? 'anim-fondu' : ''} ${today ? 'bg-teinte text-white' : 'bg-teinte-doux/60 text-encre'}`}
                             >
-                              <span className="text-[11px] font-bold uppercase tracking-[0.03em]">{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
+                              <span className="jour-tuile text-[11px] font-bold uppercase tracking-[0.03em]">{at.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span>
                               <span className="mt-0.5 font-rond text-[19px] font-semibold">{at.getDate()}</span>
                             </span>
                           )

@@ -6,6 +6,8 @@
 .budget-contour { background: #fff; box-shadow: inset 0 0 0 1.5px #b9a6ea; }
 /* ce qui se lit en second : assez grand et assez plein pour une grand-mère (l'avis du designer, 26 déc.) */
 .budget-dit { font-size: var(--t-sous); font-weight: 500; line-height: 1.35; color: #4a4458; }
+.budget-dit.poste-nom { font-size: 13.5px; }
+html.grand-texte .budget-dit.poste-nom { font-size: 15px; }
 .budget-qui { transition: background-color 0.22s ease; }
 .budget-qui-on { background: #f7f2ff; }
 /* les mois glissent sous le bord de la carte */

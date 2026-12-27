@@ -145,14 +145,14 @@ export function Budget() {
       <img src="./art/mochi-photo.webp" alt="" width={168} height={168} className="flotte-doux" draggable={false} />
       <h2 className="mt-2 font-rond text-titre2">{ajout.scanne ? 'Un ticket, une photo' : 'Ce que la maison dépense'}</h2>
       <p className="budget-dit mt-1.5 max-w-[30ch] text-balance">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : responsable || budget ? 'Note une dépense, le total du mois se fait tout seul.' : 'Note une dépense, elle ira dans le budget de la maison.'}</p>
-      <Btn kind="teinte" className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
+      <Btn className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
       {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter à la main</button> : <span className="h-2" />}
       {feuilles}
     </div>
   )
   const boutons = (
     <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: ajout.scanne ? '1fr 1fr' : '1fr' }}>
-      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-teinte-doux px-2 text-appel font-bold text-teinte-fonce">{ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> Un ticket</> : Ajouter}</button>
+      <button type="button" onClick={ajout.ticket} className="presse flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full ios-primary px-2 text-appel font-bold text-white">{ajout.scanne ? <><Camera size={20} strokeWidth={2.4} aria-hidden="true" /> Un ticket</> : Ajouter}</button>
       {ajout.scanne && <button type="button" onClick={ajout.main} className="presse budget-contour flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-2 text-appel font-bold text-teinte-fonce"><Plus size={20} strokeWidth={2.6} aria-hidden="true" /> À la main</button>}
     </div>
   )
@@ -173,7 +173,7 @@ export function Budget() {
     return (
       <button key={d.id} type="button" data-retire={!!toutes === dehors ? cleDepense(d.id) : undefined} onClick={() => (tap(), setOuverte(d.id))} className={`budget-ligne presse-ligne flex min-h-[68px] w-full items-center gap-3 px-3.5 py-2 text-left ${neuve === d.id ? 'ligne-arrive' : ''}`}>
         <span className="relative shrink-0"><ImagePoste poste={d.poste} taille={40} />{d.prive && <span className="absolute -bottom-1 -right-1.5 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Moi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}{auteurDe(d) && <span className="absolute -bottom-1 -right-1.5 rounded-full shadow-[0_0_0_2px_#fff]" role="img" aria-label={`Ajouté par ${auteurDe(d)!.display_name}`}><Avatar m={auteurDe(d)!} size={19} /></span>}</span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-corps font-semibold">{d.ou || posteDe(d.poste).nom}</span><span className="budget-dit block truncate">{jourDit(d.jour)}{article ? ` · ${article.q ? `${article.q} × ` : ''}${nomArticle(article.n)}` : d.total < 0 ? ' · remboursé' : d.mensuel ? ' · chaque mois' : repartie(d) ? ` · ${repartie(d)}` : ''}</span></span>
+        <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-semibold leading-snug">{d.ou || posteDe(d.poste).nom}</span><span className="budget-dit block truncate">{jourDit(d.jour)}{article ? ` · ${article.q ? `${article.q} × ` : ''}${nomArticle(article.n)}` : d.total < 0 ? ' · remboursé' : d.mensuel ? ' · chaque mois' : repartie(d) ? ` · ${repartie(d)}` : ''}</span></span>
         <span className={`shrink-0 text-right text-corps font-bold tabular-nums ${d.prive ? 'text-brume' : d.total < 0 ? 'text-vert-fonce' : ''}`}>{euroSigne(montre)}{montre !== d.total && <span className="budget-dit block">sur {euro(d.total)}</span>}</span>
       </button>
     )
@@ -291,7 +291,7 @@ const repartie = (d: Pick<SaisieDepense, 'total' | 'poste' | 'articles'>) => { c
 const Tuile = ({ poste, nom, total, on, serre, onClick }: { poste: Poste; nom: string; total: number; on: boolean; serre: boolean; onClick: () => void }) => (
   <button type="button" aria-pressed={on} onClick={onClick} style={{ flex: serre ? '0 0 max(78px, calc((100% - 32px) / 4.35))' : '1 0 78px' }} className={`presse budget-poste flex min-w-0 flex-col items-center rounded-[20px] px-0.5 pb-2.5 pt-2 ${on ? 'budget-poste-on' : ''}`}>
     <ImagePoste poste={poste} taille={44} />
-    <span className="budget-dit mt-1 max-w-full truncate text-[13.5px]! font-semibold!">{nom}</span>
+    <span className="budget-dit poste-nom mt-1 max-w-full truncate font-semibold!">{nom}</span>
     <span className="font-rond text-corps font-bold tabular-nums">{euro(total, true)}</span>
   </button>
 )

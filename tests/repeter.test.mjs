@@ -39,6 +39,10 @@ test('la petite phrase du rythme', () => {
   assert.equal(rythme(ev('2026-11-02', '2semaines'), le('2026-11-30')), 'Un lundi sur deux')
   assert.equal(rythme(ev('2026-11-01', 'mois'), le('2026-12-01')), 'Tous les mois, le 1er')
   assert.equal(rythme(ev('2026-11-14', 'mois'), le('2026-12-14')), 'Tous les mois, le 14')
+  // un séjour garde ses vraies dates, quel que soit le jour qu'on regarde (27 déc. : « Du 26 décembre au 10 janvier »)
+  const vacances = { ...ev('2026-12-19'), all_day: true, ends_on: '2027-01-03' }
+  for (const j of ['2026-12-19', '2026-12-26', '2027-01-03']) assert.equal(rythme(vacances, le(j)), 'Du 19 décembre au 3 janvier')
+  assert.equal(rythme({ ...ev('2026-11-28'), all_day: true, ends_on: '2026-11-29' }, le('2026-11-29')), 'Du 28 au 29 novembre')
 })
 
 test('la fiche garde l’occurrence sélectionnée et le vrai début d’un événement de plusieurs jours', () => {

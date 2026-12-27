@@ -11,6 +11,6 @@ export const AJOUTER_ENVIE = 'nidoo-envie-ajouter'
 export default function Wishlist({ retour }: { /** ouverte depuis un événement : « ‹ Agenda » y ramène */ retour?: Retour }) {
   const { state } = useHome()
   return (
-    <BoiteEnvies key={state.family.id + state.me.id} leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[68px]' : undefined} trailing={<Rond label="Ajouter à la wishlist" tint onClick={() => (tap(), window.dispatchEvent(new Event(AJOUTER_ENVIE)))}><Plus size={21} strokeWidth={2.4} /></Rond>} />
+    <BoiteEnvies key={state.family.id + state.me.id} leading={retour && <BoutonRetour retour={retour} />} barreClasse={retour ? 'left-[152px] right-[68px]' : 'left-5 right-[68px] text-left!'} trailing={<Rond label="Ajouter à la wishlist" tint onClick={() => (tap(), window.dispatchEvent(new Event(AJOUTER_ENVIE)))}><Plus size={21} strokeWidth={2.4} /></Rond>} />
   )
 }

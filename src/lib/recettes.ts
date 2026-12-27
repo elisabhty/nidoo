@@ -29,7 +29,7 @@ export const FONDS_PLATS: Record<Categorie, [string, string]> = {
   dessert: ['#FFF1F6', '#F9D5E2'],
   fete: ['#FFF8E5', '#FBE2A9'],
   liste: ['#F6F4FB', '#E5E0F1'],
-  bebe: ['#EEF6FF', '#D4E6FA'],
+  bebe: ['#EFF9F6', '#CDE9E2'],
 }
 
 export const CATEGORIES: { key: Categorie; label: string }[] = [

@@ -135,7 +135,7 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
     : etape.k === 'refuser' ? `Refuser la demande ${elideDe(nom)} ?`
     : etape.k === 'inconnu' ? 'Tu ne reconnais pas cette personne ?'
     : etape.k === 'protegee' ? (etape.bloque ? 'Demande refusée, personne bloquée' : 'Demande refusée, code renouvelé')
-    : liste ? 'Qui rejoint la maison ?' : 'Quelqu’un souhaite vous rejoindre !'
+    : !carte && !lignes.length ? 'Demandes en attente' : liste ? 'Qui rejoint la maison ?' : 'Quelqu’un souhaite vous rejoindre !'
 
   const boutons = (d: JoinRequest, compact: boolean) => (
     <>
@@ -162,7 +162,7 @@ export function DemandesSheet({ places, onClose, onBienvenue }: {
       <HauteurDouce className="-mx-5 px-5 pb-1">
         <div key={etape.k} ref={haut} tabIndex={-1} className={`outline-hidden ${etape.k === 'voir' && premiere.current ? '' : 'anim-fondu'}`}>
           {etape.k === 'voir' && (!state.requests.length && !sortants.length && !carte ? (
-            <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Toutes les demandes ont reçu leur réponse.</p>
+            <p className="rounded-[16px] bg-carte px-4 py-3 text-sous text-brume" role="status">Personne n’attend ta réponse.</p>
           ) : <>
             {!places && <p className="mb-3 rounded-[14px] bg-peche-doux px-3 py-2.5 text-sous font-semibold text-peche-fonce">Toutes les places sont prises. Une place doit se libérer pour accepter une demande.</p>}
             {carte ? <>

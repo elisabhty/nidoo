@@ -1887,6 +1887,12 @@ html.grand-texte .univers { grid-template-columns: 1fr; }
 html.grand-texte .univers-carte { flex-direction: row; align-items: center; gap: 14px; padding: 9px 14px 9px 9px; text-align: left; }
 html.grand-texte .univers-carte .maison-lieu-image { width: 76px; height: 76px; flex: none; }
 html.grand-texte .univers-texte { flex: 1; }
+/* « Texte agrandi » (27 déc.) : ces mots-là restaient petits quand tout le reste grandissait */
+html.grand-texte .univers-texte > :first-child { font-size: 19px; }
+html.grand-texte .univers-etat { font-size: 14.5px; }
+html.grand-texte .fil-geste { font-size: 13.5px; }
+html.grand-texte .jour-tuile { font-size: 12.5px; }
+html.grand-texte .course-raccourci { font-size: 15px; }
 html.grand-texte .univers-fleche { display: block; flex: none; }
 .univers-etat { display: inline-block; max-width: 100%; margin-top: 6px; padding: 3px 9px; border-radius: 999px; background: var(--color-neutre); color: var(--color-brume); font-size: 12.5px; font-weight: 700; line-height: 1.3; }
 .maison-lieu-attend .univers-etat { background: var(--u-fond); color: var(--u-encre); }
@@ -1940,8 +1946,11 @@ html.grand-texte .univers-fleche { display: block; flex: none; }
 .maison-defi-question { --defi-trait: #e8e0f2; --defi-fond: var(--color-teinte-doux); --defi-encre: #412d60; }
 .maison-defi-photo { --defi-trait: #f1e6cd; --defi-fond: var(--color-creme); --defi-encre: #644820; }
 .maison-defi-mot { --defi-trait: #f2e2da; --defi-fond: var(--color-peche-doux); --defi-encre: #653c32; }
-.maison-defi-biscuit { --defi-trait: #dae7f6; --defi-fond: #e5effb; --defi-encre: #23415f; }
+.maison-defi-biscuit { --defi-trait: #d5e9dc; --defi-fond: var(--color-vert-doux); --defi-encre: #234a36; }
 .maison-defi-visuel { display: flex; flex: none; align-items: center; justify-content: center; height: 34px; }
+/* (27 déc.) l'image remplit le haut de la carte : avant, un grand vide entre une petite image et son titre. Le mot mystère
+   garde la sienne en petit : il a déjà les têtes et les essais dessous */
+.rituel-carte:not(.maison-defi-mot) .maison-defi-visuel { height: 58px; }
 .maison-defi-titre { display: block; font-size: var(--t-sous); font-weight: 800; line-height: 1.2; }
 /* un défi fait : il s'efface un peu, la coche verte dit « c'est fait » */
 
@@ -2977,7 +2986,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .nuit-part-retire { opacity: 0; transform: translateX(-14px); transition: opacity 0.2s ease, transform 0.22s ease-in; }
 
 /* la ligne de l'accueil : une petite lune ; la nuit, sa pastille passe au bleu nuit */
-.maison-icone-nuit { background: #E7E8F6; color: #3C4482; }
+.maison-icone-nuit { background: var(--color-teinte-doux); color: var(--color-teinte-fonce); }
 .maison-icone-nuit.maison-icone-nuit-noire { background: linear-gradient(160deg, #2E3360, #1E2041); color: #F5C26B; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -181,11 +181,11 @@ export function useAilleurs(): (bebe: string, cle: string) => { autre: string; r
 
 /** Ce que dit la ligne de l'accueil. */
 export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: Member, members: Member[], now: Date, /** pas d'autre parent dans la maison */ seul = false): { detail: string; accent: boolean; nuit: boolean } {
-  if (!r) return { detail: seul ? 'Note une tétée ou un biberon d’un toucher' : 'Organisez-vous pour que chacun puisse se reposer', accent: true, nuit: false }
+  if (!r) return { detail: seul ? 'Note une tétée ou un biberon d’un toucher' : 'Organisez-vous pour que chacun puisse se reposer', accent: false, nuit: false }
   // un parent seul : pas de tour à dire, mais où on en est
   if (enSolo(r)) {
     const { repas, coteSuivant } = pourLaReleve(reveils, r.bebe_id, now), nuit = etatNuit(r, now).enCours
-    if (!repas) return { detail: 'Note une tétée ou un biberon d’un toucher', accent: true, nuit }
+    if (!repas) return { detail: 'Note une tétée ou un biberon d’un toucher', accent: false, nuit }
     return { detail: `${repas.kind === 'tetee' ? 'Tétée' : 'Biberon'} à ${heureDe(new Date(repas.at))}${coteSuivant ? ` · la prochaine : côté ${nomCote(coteSuivant)}` : ''}`, accent: false, nuit }
   }
   if (parentsPartis(r, members).length) return { detail: 'Choisir avec qui partager les nuits', accent: true, nuit: false }

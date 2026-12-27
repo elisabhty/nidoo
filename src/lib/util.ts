@@ -139,9 +139,10 @@ export function rythme(e: Quand, at: Date): string | null {
   }
   const n = joursEnPlus(e)
   if (!n) return null
-  const fin = finDe(e, at)
-  const memeMois = fin.getMonth() === at.getMonth()
-  return `Du ${at.toLocaleDateString('fr-FR', memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
+  // (`at` peut être un jour au milieu : le 26 décembre, les vacances de Noël restent « Du 19 décembre au 3 janvier »)
+  const debut = nextOccurrence(e, false, at), fin = finDe(e, debut)
+  const memeMois = fin.getMonth() === debut.getMonth() && fin.getFullYear() === debut.getFullYear()
+  return `Du ${debut.toLocaleDateString('fr-FR', memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
 }
 
 /** Jours civils locaux : ni l’heure ni le passage à l’heure d’été ne changent le compte. */

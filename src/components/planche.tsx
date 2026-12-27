@@ -612,11 +612,11 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   if (phase === 'format') {
     const humeur = recipient && isToday(recipient.mood_at) ? moodOf(recipient.mood) : null
-    const tuiles: { k: string; label: string; hint: string; icon: typeof Pencil; tint: string; go: () => void; off?: string }[] = [
-      { k: 'dessin', label: 'Un dessin', hint: 'Sur une feuille vierge', icon: Pencil, tint: '#7A5AE0', go: () => (vierge(), setPhase('edition'), setTool('feutre')) },
-      { k: 'photo', label: 'Une photo', hint: 'À décorer', icon: Images, tint: '#3E9BE9', go: () => (vierge(), void photoMenu()) },
-      { k: 'carte', label: 'Une carte', hint: 'Anniversaire, merci…', icon: Gift, tint: '#E5484D', go: () => setPhase('cartes') },
-      { k: 'coloriage', label: 'Un coloriage', hint: 'Avec le pot de peinture', icon: Palette, tint: '#F76B15', go: () => setPhase('coloriages') },
+    const tuiles: { k: string; label: string; hint: string; icon: typeof Pencil; go: () => void; off?: string }[] = [
+      { k: 'dessin', label: 'Un dessin', hint: 'Sur une feuille vierge', icon: Pencil, go: () => (vierge(), setPhase('edition'), setTool('feutre')) },
+      { k: 'photo', label: 'Une photo', hint: 'À décorer', icon: Images, go: () => (vierge(), void photoMenu()) },
+      { k: 'carte', label: 'Une carte', hint: 'Anniversaire, merci…', icon: Gift, go: () => setPhase('cartes') },
+      { k: 'coloriage', label: 'Un coloriage', hint: 'Avec le pot de peinture', icon: Palette, go: () => setPhase('coloriages') },
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
     return (
@@ -665,12 +665,12 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 if (t.off) return toast(t.off, 'err')
                 t.go()
               }}
-              className={`presse geste-touche flex min-h-[104px] flex-col items-start justify-between rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.off ? 'opacity-60' : ''}`}
+              className={`presse geste-touche flex flex-col items-start rounded-groupe bg-carte p-3.5 text-left shadow-carte ${t.off ? 'opacity-60' : ''}`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] text-white" style={{ background: t.tint }}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-teinte-doux text-teinte-fonce">
                 <t.icon size={21} strokeWidth={2.3} />
               </span>
-              <span className="mt-2">
+              <span className="mt-2.5">
                 <span className="block text-appel font-semibold">{t.label}</span>
                 <span className="block text-note text-brume">{t.hint}</span>
               </span>

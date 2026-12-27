@@ -68,7 +68,7 @@ const GRADIENTS = [
   'linear-gradient(155deg, #F3EEFE 0%, #D9CBF8 100%)',
   'linear-gradient(155deg, #FFF2E8 0%, #FFD3B8 100%)',
   'linear-gradient(155deg, #EAF7ED 0%, #C3E6CB 100%)',
-  'linear-gradient(155deg, #E8F3FD 0%, #BFDDF6 100%)',
+  'linear-gradient(155deg, #FFF8E3 0%, #FBE3A6 100%)',
   'linear-gradient(155deg, #FEEBF1 0%, #F7C6D6 100%)',
 ]
 export function gradientOf(id: string): string {

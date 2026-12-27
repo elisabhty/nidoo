@@ -524,7 +524,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       <div ref={actionsSemaine} className="mt-2.5 grid grid-cols-3 gap-2">
         {[
           { k: 'composer', label: menus.length ? 'Compléter' : 'Composer', icone: <Sparkles size={18} strokeWidth={2.4} />, couleur: 'text-[#B9770E]' },
-          { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={18} strokeWidth={2.4} />, couleur: 'text-[#2F6FB5]' },
+          { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={18} strokeWidth={2.4} />, couleur: 'text-[#3F8A4B]' },
           { k: 'batch', label: 'Batch', icone: <CookingPot size={18} strokeWidth={2.4} />, couleur: 'text-[#D9603A]' },
         ].map((t) => (
           <button key={t.k} type="button" disabled={t.k === 'courses' ? !menus.some((m) => m.recette) : /* une semaine passée ne se compose plus */ jours[6] < aujourdHui} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
@@ -1545,7 +1545,7 @@ function BatchSheet({ planning, session, jourSession, aGarder, soirsLibres, ages
                               const on = (k === 'congelateur') === gele
                               return (
                                 <button key={k} type="button" role="radio" aria-checked={on} onClick={() => !on && onRanger(repas.map((m) => m.id), k)}
-                                  className={`presse flex min-h-9 items-center justify-center rounded-full px-3 transition-colors duration-200 ${on ? (k === 'frigo' ? 'bg-[#2F6FB5] text-white' : 'bg-[#4B45B5] text-white') : 'text-brume'}`}>
+                                  className={`presse flex min-h-9 items-center justify-center rounded-full px-3 transition-colors duration-200 ${on ? (k === 'frigo' ? 'bg-teinte text-white' : 'bg-[#4B45B5] text-white') : 'text-brume'}`}>
                                   {label}
                                 </button>
                               )

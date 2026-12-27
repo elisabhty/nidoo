@@ -43,7 +43,7 @@ test('les défis, les photos et les réponses à ce que j’ai publié ; jamais 
   assert.deepEqual(court(l), [
     ['papa', 'a commenté ta photo', '« Trop beau »'],
     ['lea', 'a partagé 2 photos', undefined],
-    ['papa', 'a relevé le défi photo', 'Une photo en levant les yeux'],
+    ['papa', 'a relevé le défi du jour', 'Une photo en levant les yeux'],
   ])
   assert.deepEqual(l.map((x) => x.ou.k), ['publication', 'publication', 'defi'])
 })

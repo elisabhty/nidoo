@@ -21,7 +21,7 @@ import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
 import { useAilleurs } from './fuseau'
-import { CalendarClock, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, List, Lock, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users } from 'lucide-react'
+import { CalendarClock, CalendarDays, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, Send, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { Rangee } from './rangee'
 import { CarteOrganiser } from './CarteOrganiser'
@@ -1299,11 +1299,11 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
 export type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
 
 // les mots d'Elisa (19 déc.) : les mêmes quatre façons pour tout le monde, l'école comme le travail
-const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: string; titre: string; texte: string }[] = [
-  { k: 'photo', icone: '📸', titre: 'Importer une photo', texte: 'À partir d’une photo ou d’une capture d’écran.' },
-  { k: 'lien', icone: '🔗', titre: 'Synchroniser un emploi du temps', texte: 'Depuis PRONOTE, ÉcoleDirecte ou un calendrier compatible.' },
-  { k: 'type', icone: '🗓️', titre: 'Créer une semaine type', texte: 'Pour les horaires qui se répètent chaque semaine.' },
-  { k: 'cours', icone: '✏️', titre: 'Ajouter un créneau', texte: 'Un cours, une activité ou un horaire de travail.' },
+const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: LucideIcon; titre: string; texte: string }[] = [
+  { k: 'photo', icone: Camera, titre: 'Importer une photo', texte: 'À partir d’une photo ou d’une capture d’écran.' },
+  { k: 'lien', icone: Link2, titre: 'Synchroniser un emploi du temps', texte: 'Depuis PRONOTE, ÉcoleDirecte ou un calendrier compatible.' },
+  { k: 'type', icone: CalendarDays, titre: 'Créer une semaine type', texte: 'Pour les horaires qui se répètent chaque semaine.' },
+  { k: 'cours', icone: Pencil, titre: 'Ajouter un créneau', texte: 'Un cours, une activité ou un horaire de travail.' },
 ]
 /** Un adulte n'a pas Pronote : le calendrier de son école, de sa formation ou de son travail (ADE, Hyperplanning…). */
 const OPTIONS_ADULTE: typeof OPTIONS_AJOUT = OPTIONS_AJOUT.map((o) => (o.k === 'lien' ? { ...o, texte: 'Depuis le calendrier de ton école, de ta formation ou de ton travail.' } : o))
@@ -1318,7 +1318,7 @@ function OptionsAjout({ onChoisir, pour }: { onChoisir: (k: Exclude<Mode, 'menu'
     <div className="groupe bg-fond">
       {options.map((o, i) => (
         <button key={o.k} type="button" onClick={() => (tap(), onChoisir(o.k))} className={`presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left ${i < options.length - 1 ? 'border-b border-trait' : ''}`}>
-          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-carte text-[20px] shadow-carte">{o.icone}</span>
+          <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-teinte-doux text-teinte-fonce"><o.icone size={20} strokeWidth={2.3} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-corps font-semibold">{o.titre}</span>
             <span className="block text-note text-brume">{o.texte}</span>

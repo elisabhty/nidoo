@@ -557,7 +557,7 @@ function CarteLieu({ lieu: x, index: i, setListe, recharger, ranger }: { lieu: E
         {/* un seul bouton plein (« Y aller ») ; les autres en mots (Elisa, 11 déc. : « ça fait trop »). Tant que la carte
             demande « Vous y êtes allés ? », pas de « Y aller » (Elisa, 21 déc.) : le « … » passe à côté de « Partager » */}
         {!passee && <div className="mt-2 flex items-center gap-x-2.5">
-          <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3 text-note font-bold text-white">
+          <button type="button" onClick={() => void ouvrirLieu(ouEst(x), undefined, ficheDe(lien))} className="presse cible flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
             <Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller
           </button>
           {prevu && x.event_id ? (
@@ -656,7 +656,7 @@ function Roulette({ genre, lieux }: { genre: GenreLieu; lieux: EnvieLieu[] }) {
           </div>
           {!tourne && (
             <div className="anim-entre mt-2.5 flex gap-2">
-              <button type="button" onClick={() => void ouvrirLieu(ouEst(tirage), undefined, ficheDe(lienEnvie(tirage.lien)))} className="presse flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte text-note font-bold text-white"><Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller</button>
+              <button type="button" onClick={() => void ouvrirLieu(ouEst(tirage), undefined, ficheDe(lienEnvie(tirage.lien)))} className="presse flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-teinte text-note font-bold text-white"><Navigation size={14} strokeWidth={2.6} aria-hidden="true" /> Y aller</button>
               <button type="button" onClick={() => setPlanifier(true)} className="presse flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-white text-note font-bold text-teinte-fonce"><CalendarPlus size={14} strokeWidth={2.4} aria-hidden="true" /> Planifier</button>
             </div>
           )}

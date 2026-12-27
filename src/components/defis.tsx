@@ -74,7 +74,7 @@ export function DefisDuJour({ onOpen, visible = true }: { visible?: boolean; onO
   // texte : en quelques mots sur la carte (Elisa, 3 déc.) ; entier : la question ou le défi complet, pour VoiceOver
   const lignesActuelles: { k: Defi; art: string; titre: string; texte: string; entier?: string; fait: boolean; etoiles: number; aide?: string }[] = [
     { k: 'question', art: 'picto-bulle', titre: 'Question du jour', texte: q.court, entier: q.text, fait: repondu, etoiles: repondu ? 2 : gainQuestion, aide: repondu ? (autres ? `${autres} réponse${autres > 1 ? 's' : ''} à lire` : 'Réponse envoyée') : questionEnBrouillon ? 'Reprendre ta réponse' : undefined },
-    { k: 'photo', art: 'picto-photo', titre: 'Défi photo', texte: DEFI_PHOTO_COURT[photo] ?? photo, entier: photo, fait: photoFaite, etoiles: photoFaite ? 3 : gainPhoto, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
+    { k: 'photo', art: 'picto-photo', titre: 'Défi du jour', texte: DEFI_PHOTO_COURT[photo] ?? photo, entier: photo, fait: photoFaite, etoiles: photoFaite ? 3 : gainPhoto, aide: photosAutres ? `${photosAutres} photo${photosAutres > 1 ? 's' : ''} à voir` : undefined },
     {
       k: 'mot',
       // les lettres en carré (MOT / ? ? et la loupe) : la bande d'origine, toute en largeur, devenait minuscule et coupée
@@ -148,7 +148,7 @@ export function DefisDuJour({ onOpen, visible = true }: { visible?: boolean; onO
                   className="rituel-face rituel-recto"
                 >
                   <span className="flex items-start justify-between gap-1">
-                    <span className="maison-defi-visuel" aria-hidden="true">{l.k === 'photo' && photosJour.length ? <MiniTirages urls={photosJour.slice(0, 3).map((m) => m.image_url!)} /> : <Art name={l.art} size={l.k === 'mot' || l.k === 'biscuit' ? 40 : 35} />}</span>
+                    <span className="maison-defi-visuel" aria-hidden="true">{l.k === 'photo' && photosJour.length ? <MiniTirages urls={photosJour.slice(0, 3).map((m) => m.image_url!)} /> : <Art name={l.art} size={l.k === 'mot' ? 40 : l.k === 'biscuit' ? 62 : 56} />}</span>
                     {l.fait ? (
                       <span className="relative grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full bg-vert text-white" aria-hidden="true">
                         <Check size={13} strokeWidth={3.4} className={vientDeFinir(l.k) ? 'defi-vient-fait' : ''} />
@@ -801,7 +801,7 @@ const HISTOIRES = [
   'linear-gradient(150deg, #FFF4EC 0%, #FFE0CF 100%)',
   'linear-gradient(150deg, #EEF8F0 0%, #D7EEDC 100%)',
   'linear-gradient(150deg, #FFF1F6 0%, #FADAE6 100%)',
-  'linear-gradient(150deg, #EEF5FF 0%, #D9E8FB 100%)',
+  'linear-gradient(150deg, #EEF8F6 0%, #D0E9E3 100%)',
   'linear-gradient(150deg, #FFF9E8 0%, #FBEAB8 100%)',
 ]
 

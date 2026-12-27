@@ -490,13 +490,13 @@ function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: R
         </div>
       </li>
       {recette.cat === 'bebe' && (
-        <li className="rounded-[18px] bg-[#EAF3FD]">
+        <li className="rounded-[18px] bg-[#E6F4F0]">
           <Repli
-            bouton="min-h-[52px] gap-2 px-3.5 py-3 text-sous font-bold text-[#1F5A99]"
+            bouton="min-h-[52px] gap-2 px-3.5 py-3 text-sous font-bold text-[#1C5F55]"
             chevron={17}
             titre={
               <>
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-carte text-[#2F6FB5]" aria-hidden="true">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-carte text-[#1F7566]" aria-hidden="true">
                   <Baby size={16} strokeWidth={2.4} />
                 </span>
                 Les bons réflexes pour bébé
@@ -2117,7 +2117,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         // pour bébé : combien de portions, et les repères de Santé publique France en deux lignes
         <div className="mt-4 rounded-groupe bg-carte p-3.5 shadow-carte">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E4F0FD] text-[#2F6FB5]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DDF1EC] text-[#1F7566]">
               <Baby size={18} strokeWidth={2.4} />
             </span>
             <div className="min-w-0 flex-1">
@@ -2137,7 +2137,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
             </span>
           </div>
           {/* les conseils, repliés (la revue du 1er déc. : « le bloc bleu prend beaucoup de place ») */}
-          <button type="button" onClick={() => (tap(), setConseils((c) => !c))} aria-expanded={conseils} className="presse mt-3 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-[#F1F7FE] px-3 text-left text-note font-semibold text-encre">
+          <button type="button" onClick={() => (tap(), setConseils((c) => !c))} aria-expanded={conseils} className="presse mt-3 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-[#EFF8F5] px-3 text-left text-note font-semibold text-encre">
             <span className="min-w-0 flex-1">Conseils pour bébé</span>
             <ChevronDown size={16} strokeWidth={2.6} className={`shrink-0 text-brume transition-transform duration-200 ${conseils ? 'rotate-180' : ''}`} />
           </button>
@@ -2632,7 +2632,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
               <span className="text-[50px] leading-none drop-shadow-[0_6px_8px_rgba(29,26,43,0.16)]" aria-hidden="true">{r.emoji}</span>
             )}
             {pays && <span className="absolute bottom-2 left-2 rounded-full bg-white/85 px-1.5 py-0.5 text-[13px] leading-none" title={pays.label} aria-hidden="true">{pays.drapeau}</span>}
-            {r.cat === 'bebe' && r.age && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-mini font-bold text-[#2F6FB5]">{desAge(r.age)}</span>}
+            {r.cat === 'bebe' && r.age && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-mini font-bold text-[#1F7566]">{desAge(r.age)}</span>}
           </span>
           <span className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
             {/* le nom en entier (« Pizza maison jambon-champignons »), jamais coupé : les cartes d'une rangée prennent
@@ -2684,7 +2684,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
         <Plus size={24} strokeWidth={2.8} />
       </span>
       <span className="text-sous font-bold leading-snug text-teinte-fonce">Ajouter une recette</span>
-      <span className="text-note leading-snug text-teinte-fonce/70">Un lien, une photo, un PDF…</span>
+      <span className="text-note leading-snug text-encre/75">Un lien, une photo, un PDF…</span>
     </button>
   )
   // le menu d'une occasion, rangé comme un repas : entrées et apéros, plats, desserts
