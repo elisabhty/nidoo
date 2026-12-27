@@ -53,16 +53,33 @@ export const TeteDe = ({ m, maison, size = 44, ring }: { m: Perso | null; maison
 
 /** (Le violet plein est au seul bouton qui valide, chez les deux parents ; le vert de l'autre maison n'est plus qu'un contour :
  *  Elisa, 25 déc.) */
-/** Le bouton : il attend la réponse (le petit rond qui tourne) et ne se touche pas deux fois. */
-export function Bouton({ children, onClick, genre = 'plein', vert, desactive, className = '' }: { children: ReactNode; onClick: () => unknown; genre?: 'plein' | 'doux' | 'texte'; vert?: boolean; desactive?: boolean; className?: string }) {
-  const [attend, setAttend] = useState(false)
+/** Le bouton : il attend la réponse (le petit rond qui tourne) et ne se touche pas deux fois. `fait` : c'est lui qui dit que
+ *  c'est fait, d'une coche, là où est le doigt, puis il reprend son texte (Elisa, 27 déc. : « j'aime pas les notifs du genre
+ *  lien prêt, je préfère une micro-interaction »). `avant` : une question à poser d'abord ; non : rien ne bouge. */
+export function Bouton({ children, onClick, genre = 'plein', vert, desactive, className = '', fait, avant }: { children: ReactNode; onClick: () => unknown; genre?: 'plein' | 'doux' | 'texte'; vert?: boolean; desactive?: boolean; className?: string; fait?: string; avant?: () => Promise<boolean> }) {
+  const [etat, setEtat] = useState<'attend' | 'fait' | null>(null)
+  const la = useRef(true), minuterie = useRef(0)
+  useEffect(() => { la.current = true; return () => { la.current = false; window.clearTimeout(minuterie.current) } }, [])
   const style = genre === 'texte' ? 'min-h-11 text-brume text-[16px] font-semibold' : genre === 'doux' ? (vert ? 'verre-vert text-vert-fonce' : 'bg-teinte-doux text-teinte-fonce') : 'ios-primary text-white'
+  const toucher = async () => {
+    tap()
+    if (avant && !(await avant())) return
+    const p = onClick()
+    if (!(p instanceof Promise)) return
+    setEtat('attend')
+    // (assez longtemps pour qu'on voie qu'il se passe quelque chose)
+    const [oui] = await Promise.all([p.then((x) => x !== false, () => false), fait ? new Promise((ok) => window.setTimeout(ok, 520)) : null])
+    if (!la.current) return
+    if (!fait || !oui) return setEtat(null)
+    success(); setEtat('fait')
+    minuterie.current = window.setTimeout(() => setEtat(null), 2300)
+  }
   return (
     <button
-      type="button" disabled={desactive || attend} aria-busy={attend || undefined}
-      onClick={() => { tap(); const p = onClick(); if (p instanceof Promise) { setAttend(true); void p.finally(() => setAttend(false)) } }}
-      className={`presse flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center leading-tight disabled:opacity-55 ${genre === 'texte' ? '' : 'min-h-[52px] text-[17px] font-bold'} ${style} ${className}`}
-    >{attend ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : children}</button>
+      type="button" disabled={desactive || etat === 'attend'} aria-busy={etat === 'attend' || undefined} data-fait={etat === 'fait' || undefined}
+      onClick={() => { if (etat !== 'fait') void toucher() }}
+      className={`dbtn presse flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center leading-tight disabled:opacity-55 aria-busy:opacity-100 ${genre === 'texte' ? '' : 'min-h-[52px] text-[17px] font-bold'} ${style} ${className}`}
+    >{etat === 'attend' ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : etat === 'fait' ? <span key="fait" role="status" className="dbtn-fait"><i><Check size={15} strokeWidth={3.8} /></i>{fait}</span> : fait ? <span key="dit" className="dbtn-dit">{children}</span> : children}</button>
   )
 }
 export const Titre3 = ({ children, droite }: { children: ReactNode; droite?: ReactNode }) => <div className="mx-5 mb-1.5 mt-6 flex items-baseline justify-between gap-3"><h2 className="font-rond text-[20px] font-extrabold leading-tight">{children}</h2>{droite}</div>

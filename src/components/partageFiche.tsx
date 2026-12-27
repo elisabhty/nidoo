@@ -122,7 +122,7 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
         </div>
       </>
     }>
-      {!partage && <p className="mb-5 px-1 text-sous leading-snug text-brume" style={{ textWrap: 'balance' }}>Choisis les informations à transmettre à une personne de confiance. Elle pourra les consulter même sans compte Nidoo.</p>}
+      {!partage && <p className="mb-5 px-1 text-sous leading-snug text-brume">Choisis les informations à transmettre à une personne de confiance. Elle pourra les consulter même sans compte Nidoo.</p>}
 
       {!prolonger && <><section>
         <Titre question icone={<UserRound strokeWidth={2.4} />}>Avec qui {colle('souhaites-tu')} la partager ?</Titre>

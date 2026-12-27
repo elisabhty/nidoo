@@ -32,6 +32,7 @@ import { ExporterBudget } from './exporterBudget'
 import { LigneRetiree, Repli } from './gestes'
 import { ToutesDepenses } from './toutesDepenses'
 import { Avatar, Btn, choisir, clavierRange, Etage, montrerDans, Segments, Sheet, Switch, useFocusPose } from './ui'
+import { UneLigne } from './uneLigne'
 import './budget.css'
 
 export const cleDepense = (id: string) => `depense:${id}`
@@ -591,7 +592,7 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
               </button>
             ))}
           </div>
-          <Etage ouvert={f.prive}><p className="budget-dit px-2 pt-2">{f.rembourse ? 'Personne d’autre ne le voit, et il ne compte pas dans le total.' : 'Personne d’autre ne la voit, et elle ne compte pas dans le total.'}</p></Etage>
+          <Etage ouvert={f.prive}><UneLigne className="budget-dit px-2 pt-2">{f.rembourse ? 'Personne d’autre ne le voit, et il ne compte pas dans le total.' : 'Personne d’autre ne la voit, et elle ne compte pas dans le total.'}</UneLigne></Etage>
           <Etage ouvert={!f.prive && !budget && !(responsable && f.poste === 'cadeaux')}><p className="budget-dit px-2 pt-2">{voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'la verront' : 'la verra'}.` : responsable ? 'Tu choisis juste après qui la voit avec toi.' : 'Ceux qui suivront le budget de la maison la verront.'}</p></Etage>
           <Etage ouvert={!f.prive && (!!budget || responsable) && f.poste === 'cadeaux'}><p className="budget-dit px-2 pt-2">Une surprise ? « Moi uniquement » la cache à tout le monde.</p></Etage>
         </>

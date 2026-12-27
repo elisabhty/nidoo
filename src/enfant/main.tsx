@@ -22,6 +22,7 @@ import { aGarder, appelerPage, aRepondre, aRepondreTout, compterDeux, direErreur
 import { messageCode, sujet, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { direHeure, direRythme, jourDe } from '../lib/garde'
+import { gardeAvec } from '../lib/gardeDates'
 import { partagerTexte } from '../lib/share'
 import { aiderLesVieuxIphone } from '../lib/vieilIphone'
 
@@ -211,11 +212,11 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
               </>
             ) : (
               // sa proposition, qu'il voit déjà pendant que l'autre y réfléchit
-              <>{mienne?.genre === 'rythme' ? <><Mois r={{ ...r, g: { rythme: mienne.contenu, vacances: x.vacances, echanges: [] } }} g={{ rythme: mienne.contenu, vacances: x.vacances, echanges: [] }} className="mt-3" /></> : <div className="pe-paysage"><Paysage fiche={x.fiche} maisons={[MAISONS[1], MAISONS[0]]} h={210} /></div>}
+              <>{mienne?.genre === 'rythme' ? <><Mois r={{ ...r, g: gardeAvec(mienne.contenu, x.vacances) }} g={gardeAvec(mienne.contenu, x.vacances)} className="mt-3" /></> : <div className="pe-paysage"><Paysage fiche={x.fiche} maisons={[MAISONS[1], MAISONS[0]]} h={210} /></div>}
                 <p className="mx-8 mt-4 text-center text-[16px] leading-snug text-brume">{mienne ? `Ce planning deviendra le vôtre quand ${a} l’acceptera.` : 'Tu pourras l’accepter ou proposer des modifications. Tu peux aussi en proposer un.'}</p>
                 {!mienne && <div className="mx-4 mt-4"><Bouton vert onClick={() => setVue('regler')}>Proposer un planning</Bouton></div>}</>
             )}
-            {mienne && <Attente r={r} d={mienne} vert court={!g} onRappeler={() => partagerTexte(`Je t’ai fait une proposition pour ${p}. Tu peux y répondre dans Nidoo.`)} onModifier={!g ? () => setVue('regler') : undefined} onRetirer={() => r.agir('repondre', { demande: mienne.id, oui: false }).then(() => setDit(mienne.genre === 'rythme' ? 'Proposition retirée' : 'Demande retirée'), (e: Error) => setDit(e.message))} />}
+            {mienne && <Attente r={r} d={mienne} vert court={!g} onRappeler={() => partagerTexte(`Je t’ai fait une proposition pour ${p}. Tu peux y répondre dans Nidoo.`)} onModifier={!g ? () => setVue('regler') : undefined} onRetirer={() => r.agir('repondre', { demande: mienne.id, oui: false }).catch((e: Error) => setDit(e.message))} />}
             <Carte className="mt-5 py-1">
               {g && <Entree vert icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
               {!g && aGarder(x.demandes).length > 0 && <Entree vert nombre={attendues.length} icone={<History size={19} strokeWidth={2.3} />} titre="Vos demandes" dit={attendue ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
@@ -229,10 +230,10 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda' }[vue]} onAide={SUJET[vue] && (() => aider(SUJET[vue]!))} key={vue === 'document' ? vue : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : vue === 'regler' && retour.current?.() ? undefined : setVue(null))}>
-        {vue === 'echanger' && g && <Echanger r={r} g={g} vert depart={nuitVoulue ?? undefined} onPlanning={() => setVueBrut('regler')} onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
+      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton récapitulatif', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda' }[vue]} onAide={SUJET[vue] && (() => aider(SUJET[vue]!))} key={vue === 'document' ? vue : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : vue === 'regler' && retour.current?.() ? undefined : setVue(null))}>
+        {vue === 'echanger' && g && <Echanger r={r} g={g} vert depart={nuitVoulue ?? undefined} onPlanning={() => setVueBrut('regler')} onFini={() => setVue(null)} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => (setNuitVoulue(null), setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger'))} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>)}
-        {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert retour={retour} onFini={() => { setVue(null); setDit(`Proposition envoyée à ${a}`) }} />}
+        {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert retour={retour} onFini={() => setVue(null)} />}
         {vue === 'traces' && <Traces r={r} vert onDocument={() => setVueBrut('document')} />}
         {vue === 'document' && <Document s={sourceDe(r)} vert />}
         {vue === 'copies' && copies && <Copies vert copies={copies} editer={documentDe(jeton)} />}

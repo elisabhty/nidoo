@@ -46,7 +46,7 @@ import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Budget, EstimeListe, TicketDesCourses } from '../components/budget'
 import { dicteNette } from '../lib/demande'
-import { Dictee, dicteeDansLAppli, entendu, type Reconnaissance } from '../lib/dictee'
+import { Dictee, dicteeDansLAppli, entendu, suiteDictee, suiteListe, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { passerContenu } from '../lib/mouvement'
 import { bravo, confettis } from '../lib/fete'
@@ -1233,6 +1233,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       r.interimResults = true
       r.continuous = false
       let dit = ''
+      const avant = champ.current?.value ?? ''
       // dans l'appli iPhone : si l'écoute n'a pas démarré au bout de 15 s (le temps de répondre aux autorisations
       // d'iOS), on revient au micro du clavier plutôt que de laisser « Dis-moi… » sans personne qui écoute
       let partie = false
@@ -1247,7 +1248,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       r.onresult = (e) => {
         if (ecoute.current !== r) return
         partie = true
-        dit = entendu(e)
+        // (ce qui est déjà écrit reste : on continue sa phrase)
+        dit = tache ? suiteDictee(avant, entendu(e)) : suiteListe(avant, entendu(e))
         // dans le champ, sans le point final de la dictée
         setTitle(dicteNette(dit.replace(/\.$/, ''), !tache))
       }

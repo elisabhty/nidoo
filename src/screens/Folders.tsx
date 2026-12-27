@@ -66,7 +66,7 @@ export function AlbumsListe({ onOpen, onBack }: { onOpen: (id: string) => void; 
           </button>
         }
         trailing={<Rond label="Nouvel album" tint onClick={() => setCreating(true)}><FolderPlus size={19} /></Rond>}
-        tete={<p className="ciel-phrase [text-wrap:pretty]">Rassemble tes plus beaux souvenirs en photos, vidéos, dessins et petits mots. {prives ? 'Garde-les pour toi ou partage-les avec tes proches.' : 'Partage-les avec tes proches.'}</p>}
+        tete={<p className="ciel-phrase">Rassemble tes plus beaux souvenirs en photos, vidéos, dessins et petits mots. {prives ? 'Garde-les pour toi ou partage-les avec tes proches.' : 'Partage-les avec tes proches.'}</p>}
       >
         {total === 0 ? (
           <Vide art="picto-photo" title="Votre premier souvenir commence ici" text={`Un album rassemble les souvenirs que tu choisis. Toute la maison le voit${prives ? ', ou seulement les proches de ton choix' : ''}.`}>
@@ -494,8 +494,8 @@ export function FolderView({ id, onBack, retour = 'Le fil' }: { id: string; onBa
 
             {/* quelques mots sur l'album (Elisa, 25 déc.) ; la personne qui le gère les change d'un toucher */}
             {folder.description && (admin
-              ? <button type="button" data-glisse="album-mots" onClick={() => (tap(), setSheet({ k: 'renommer' }))} aria-label={`${folder.description}. Modifier la description`} className="presse mx-5 mt-3 block text-left text-sous leading-relaxed text-encre/80"><span key={folder.description} className="nom-change block whitespace-pre-line wrap-anywhere [text-wrap:pretty]">{folder.description}</span></button>
-              : <p data-glisse="album-mots" className="mx-5 mt-3 whitespace-pre-line wrap-anywhere text-sous leading-relaxed text-encre/80 [text-wrap:pretty]">{folder.description}</p>)}
+              ? <button type="button" data-glisse="album-mots" onClick={() => (tap(), setSheet({ k: 'renommer' }))} aria-label={`${folder.description}. Modifier la description`} className="presse mx-5 mt-3 block text-left text-sous leading-relaxed text-encre/80"><span key={folder.description} className="nom-change block whitespace-pre-line wrap-anywhere">{folder.description}</span></button>
+              : <p data-glisse="album-mots" className="mx-5 mt-3 whitespace-pre-line wrap-anywhere text-sous leading-relaxed text-encre/80">{folder.description}</p>)}
 
             {!empty && <>
               {/* chercher : quand l'album a de quoi s'y perdre (pour trois photos, le champ encombrait) */}

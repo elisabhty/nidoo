@@ -4,11 +4,12 @@
 // choses se sont passées, avec la date et l'heure de Paris.
 import { aGarder, enReponseA, remplaceePar } from './deuxDemandes'
 import type { Acces, Demande, Deux, Historique, Piece } from './deuxMaisons'
-import { differences, direHabitude, nuitsDe } from './deuxMots'
+import { differences, direDates, direHabitude, nuitsDe } from './deuxMots'
+import { datesDe, type Planning } from './gardeDates'
 import { elideDe } from './elision'
 import { autreCote, direDate, plus, soirEnPlus, type Cote, type Echange, type Rythme } from './garde'
 
-type R = Rythme & { zone?: string }
+type R = Planning
 export type Noms = Record<Cote, string>
 /** `n` : le numéro de la demande dont parle la ligne ; `motif` : mot pour mot ; `vue` : quand l'autre parent l'a lue. */
 export type Ligne = { quand: string; qui: string; titre: string; quoi: string; ton: 'propose' | 'oui' | 'non' | 'retire' | 'acces'; n?: number; motif?: string; vue?: string
@@ -63,12 +64,14 @@ export function detailPlanning(r: R, noms: Noms, prenom: string): { t: string; v
     { t: 'Deuxième semaine', v: `Semaine du ${dateLongue(plus(r.ref, 7))} : ${semaine(r, 1, noms)}. Ces deux semaines se répètent.` },
     { t: 'Passage de relais', v: `${h}.` },
     { t: 'Vacances scolaires', v: r.vacances === 'moitie' ? `La moitié chacun${r.zone ? ` (zone ${r.zone})` : ''}, en commençant chez ${noms[r.premiere]} pour l’année ${r.annee}-${r.annee + 1}, puis en alternance.` : 'Le même rythme que le reste de l’année.' },
+    // des nuits choisies une par une, qui ne suivent pas le rythme : toutes, le document doit être complet
+    ...(datesDe(r).length ? [{ t: 'Dates choisies', v: nomme(direDates(datesDe(r), { moi: 'a', autre: noms.b }, 99), noms) }] : []),
   ]
 }
 /** Le même, en quelques phrases, pour la liste des demandes. */
 export function direPlanningEntier(r: R, noms: Noms, prenom: string): string {
-  const [un, deux, trois, relais, vacances] = detailPlanning(r, noms, prenom).map((x) => x.v)
-  return `${un} ${deux}${r.modele === 'perso' ? ` ${trois}` : ''} Relais : ${min(relais)} Vacances scolaires : ${min(vacances)}`
+  const [un, deux, trois, relais, vacances, dates] = detailPlanning(r, noms, prenom).map((x) => x.v)
+  return `${un} ${deux}${r.modele === 'perso' ? ` ${trois}` : ''} Relais : ${min(relais)} Vacances scolaires : ${min(vacances)}${dates ? ` Dates choisies : ${min(dates)}` : ''}`
 }
 const direNuits = (e: Echange, noms: Noms, prenom: string) => { const l = nuitsDe(e); return l.length > 1 ? `Propose la nuit ${nuitEntiere(l[0].j)} chez ${noms[l[0].c]} et celle ${nuitEntiere(l[1].j)} chez ${noms[l[1].c]}.` : `Propose que ${prenom} passe la nuit ${nuitEntiere(l[0].j)} chez ${noms[l[0].c]}.` }
 

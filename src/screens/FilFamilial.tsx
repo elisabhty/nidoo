@@ -17,7 +17,7 @@ import { challengeOfDay, questionOfDay } from '../lib/data'
 import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, sortePourTous, type SorteDefi } from '../lib/defisFil'
 import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
-import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
+import { Dictee, entendu, suiteDictee, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, Switch, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { GuideMaison } from '../components/guideMaison'
 import { QuiAReagi, ReactionImg, ToutesReactions, useReagir } from '../components/reactions'
@@ -2229,7 +2229,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
       const avant = zone.current?.value.trim() ?? ''
       r.onresult = (e) => {
         const dit = entendu(e)
-        setTexte(`${avant}${avant && dit ? ' ' : ''}${dit ? dit.charAt(0).toUpperCase() + dit.slice(1) : ''}`.slice(0, 1000))
+        setTexte(suiteDictee(avant, dit ? dit.charAt(0).toUpperCase() + dit.slice(1) : '').slice(0, 1000))
       }
       r.onerror = (e) => {
         // refusée ou impossible (pas de réseau…) : le micro du clavier prend le relais
@@ -2791,7 +2791,7 @@ function Rubrique({ art, nom, sujet, children }: { art: string; nom: string; suj
         <Art name={art} size={24} className="shrink-0" /> {nom}
       </h3>
       {sujet && (
-        <p className="mt-1.5 text-corps font-semibold text-encre/75" style={{ textWrap: 'pretty' }}>
+        <p className="mt-1.5 text-corps font-semibold text-encre/75">
           {insecable(sujet)}
         </p>
       )}

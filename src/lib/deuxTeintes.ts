@@ -11,7 +11,7 @@ export const TEINTES: Record<Cote | 'enfant', Teinte & { pale: string }> = {
 }
 export const STATUTS: Record<Demande['etat'], Teinte & { t: string; plusieurs: string; icone: 'coche' | 'croix' | 'retour' | 'horloge' }> = {
   oui: { t: 'Acceptée', plusieurs: 'Acceptées', fond: '#F0FAF5', trait: '#8CCBA8', encre: '#1F6B4A', icone: 'coche' }, non: { t: 'Déclinée', plusieurs: 'Déclinées', fond: '#FFF6F2', trait: '#EDB39D', encre: '#9A3412', icone: 'croix' },
-  annule: { t: 'Retirée', plusieurs: 'Retirées', fond: '#F8F7FB', trait: '#C9C3D7', encre: '#5B5669', icone: 'retour' }, attend: { t: 'Sans réponse', plusieurs: 'Sans réponse', fond: '#FFFAEE', trait: '#E9C67B', encre: '#6B4A0E', icone: 'horloge' },
+  annule: { t: 'Retirée', plusieurs: 'Retirées', fond: '#F8F7FB', trait: '#C9C3D7', encre: '#5B5669', icone: 'retour' }, attend: { t: 'En attente', plusieurs: 'En attente', fond: '#FFFAEE', trait: '#E9C67B', encre: '#6B4A0E', icone: 'horloge' },
 }
 /** Le même verre à l'écran : le contour, et un reflet clair en haut. */
 export const verre = ({ fond, trait, encre }: Teinte) => ({ background: `linear-gradient(#fff, ${fond})`, color: encre, boxShadow: `inset 0 0 0 1.3px ${trait}, inset 0 2.5px 1px #fff` })

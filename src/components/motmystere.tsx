@@ -429,7 +429,7 @@ function CarteAttente({ autres, dans }: { autres: Member[]; dans: number }) {
         </span>
         <div className="min-w-0 flex-1" role="status">
           <p className="font-rond text-titre3 font-extrabold leading-[1.12] text-encre [text-wrap:balance]">{un ? `Au tour ${elideDe(un)}` : 'Au tour des autres'}</p>
-          <p className="mt-1 text-note leading-snug text-brume [text-wrap:pretty]">Si {un ? `${un} ne joue pas` : 'personne ne joue'}, tu reprends la main {texteAvantMot(Math.max(0, dans))}.</p>
+          <p className="mt-1 text-note leading-snug text-brume">Si {un ? `${un} ne joue pas` : 'personne ne joue'}, tu reprends la main {texteAvantMot(Math.max(0, dans))}.</p>
         </div>
       </div>
       <button type="button" onClick={() => void faireSigne()} disabled={signe !== 'non'} aria-live="polite"
@@ -458,14 +458,14 @@ function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) 
       <div className="mot-regles">
         <img src="./art/jeu-mot-carre.webp" alt="" className="mot-regles-image mx-auto h-[68px] w-[68px] object-contain" draggable={false} />
         <p className="mx-auto mt-1 text-center font-rond text-titre3 text-encre [text-wrap:balance]">{seul ? 'Un mot par jour, à\u00A0trouver\u00A0!' : 'Un mot par jour, à\u00A0trouver ensemble\u00A0!'}</p>
-        <p className="mx-auto mt-1.5 max-w-[340px] text-center text-sous leading-snug text-brume [text-wrap:pretty]">
+        <p className="mx-auto mt-1.5 max-w-[340px] text-center text-sous leading-snug text-brume [text-wrap:balance]">
           {seul
             ? 'Tu disposes de 6\u00A0essais pour découvrir le mot du jour. Propose un mot et aide-toi des indices pour trouver la réponse. Invite des proches : vous partagerez la même grille.'
             : 'Vous partagez une même grille et disposez de 6\u00A0essais pour découvrir le mot du jour. À tour de rôle, proposez un mot et aidez-vous des indices pour trouver la réponse.'}
         </p>
         <section className="mt-3.5 rounded-[22px] bg-carte px-4 py-3.5 shadow-carte">
           <h3 className="flex items-start gap-1.5 font-rond text-appel font-extrabold leading-tight text-encre"><img src="./art/picto-etoile.webp" alt="" className="-mt-0.5 h-[21px] w-[21px] shrink-0" draggable={false} />{seul ? 'À toi' : 'À vous'} de décrocher les 6 étoiles{'\u00A0'}!</h3>
-          <p className="mt-1 text-note leading-snug text-brume [text-wrap:pretty]">{seul ? 'Moins tu utilises d’essais, plus tu gagnes d’étoiles pour ta maison.' : 'Moins vous utilisez d’essais, plus vous gagnez d’étoiles pour votre maison.'}</p>
+          <p className="mt-1 text-note leading-snug text-brume">{seul ? 'Moins tu utilises d’essais, plus tu gagnes d’étoiles pour ta maison.' : 'Moins vous utilisez d’essais, plus vous gagnez d’étoiles pour votre maison.'}</p>
           <ol className="mt-3 grid grid-cols-6 gap-1.5" aria-label="Les étoiles à gagner, essai par essai">
             {Array.from({ length: MOT_ESSAIS }, (_, i) => (
               <li key={i} className="flex min-w-0 flex-col items-center rounded-[12px] pb-2 pt-1.5 text-[#6b4300]" style={{ background: `rgba(255, 201, 74, ${0.5 - i * 0.075})` }}>
@@ -481,7 +481,7 @@ function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) 
             {INDICES.map(([c, l, nom, encre, t]) => (
               <li key={c} className="flex items-center gap-3">
                 <span data-signe={c} className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] font-rond text-appel font-bold" style={{ background: COULEUR[c], color: c === '0' ? '#5E5A70' : '#fff', boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.1)' }} aria-hidden="true">{l}</span>
-                <span className="min-w-0 leading-snug"><b className="block text-note font-extrabold leading-tight" style={{ color: encre }}>{nom}</b><span className="block text-note text-encre [text-wrap:pretty]">{t}</span></span>
+                <span className="min-w-0 leading-snug"><b className="block text-note font-extrabold leading-tight" style={{ color: encre }}>{nom}</b><span className="block text-note text-encre">{t}</span></span>
               </li>
             ))}
           </ul>

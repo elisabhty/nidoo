@@ -25,6 +25,7 @@ import { BoutonContacts, CHAMP, ETIQUETTE, repertoire } from './choisirContact'
 import { ChoixAcces } from './choixAcces'
 import { Repli } from './gestes'
 import { Avatar, Btn, confirmer, Etage, Sheet } from './ui'
+import { UneLigne } from './uneLigne'
 
 const TON: Record<Gravite | 'non', { point: string; texte: string }> = {
   severe: { point: 'bg-[#D6493C]', texte: 'text-[#B03A2E]' }, legere: { point: 'bg-[#E79A3C]', texte: 'text-[#8A5A08]' }, non: { point: 'bg-[#B9B3C6]', texte: 'text-brume' },
@@ -138,7 +139,7 @@ export function Pastille({ on, onClick, children, role = 'checkbox', pointille, 
 export const Titre = ({ icone, id, aide, question, children }: { icone: ReactNode; /** une phrase entière : un peu plus petite, pour tenir sur une ligne */ question?: boolean; id?: string; aide?: ReactNode; children: ReactNode }) => (
   <div className="mb-2.5 px-1">
     <h3 id={id} className={`flex items-center gap-2 font-rond ${question ? 'text-[18px] font-extrabold leading-snug tracking-[-0.01em]' : 'text-titre3'}`}><span className="text-teinte-fonce [&>svg]:h-[19px] [&>svg]:w-[19px]" aria-hidden="true">{icone}</span>{children}</h3>
-    {aide && <p className="mt-0.5 text-sous leading-snug text-brume">{aide}</p>}
+    {aide && <UneLigne className="mt-0.5 text-sous leading-snug text-brume">{aide}</UneLigne>}
   </div>
 )
 
@@ -391,7 +392,7 @@ export function UrgenceSheet({ membre, suggestion, onClose }: { membre: Member; 
       }>
         {suggestion ? (
 <CarteSuggestion membre={membre.id} s={suggestion} onRien={onClose} onSouci={setSouci} />
-        ) : <p className="mb-5 px-1 text-sous leading-snug text-brume" style={{ textWrap: 'balance' }}>Quelques informations utiles pour prendre soin {soi ? 'de toi' : elideDe(nom)}.</p>}
+        ) : <UneLigne className="mb-5 px-1 text-sous leading-snug text-brume">Quelques informations utiles pour prendre soin {soi ? 'de toi' : elideDe(nom)}.</UneLigne>}
 
         <section aria-labelledby={`${ids}-q`}>
           <Titre id={`${ids}-q`} icone={<Phone strokeWidth={2.4} />} aide="Sélectionne les proches à contacter en priorité.">Qui prévenir ?</Titre>

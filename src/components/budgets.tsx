@@ -13,6 +13,7 @@ import { todayKey, uid } from '../lib/util'
 import { garderLesMots, tr } from '../langues/parole'
 import { autresComptes, Champ, ChoixPersonnes, ImageBudget, quitterQuandMeme, Tetes } from './budgetPieces'
 import { Btn, clavierRange, confirmer, Etage, montrerDans, Segments, Sheet } from './ui'
+import { UneLigne } from './uneLigne'
 import './budget.css'
 
 const mois = () => todayKey().slice(0, 7)
@@ -184,7 +185,7 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
           <Etage ouvert={volet === 'qui'}><div ref={gens}><ChoixPersonnes autres={autres} avec={f.avec} onChange={(avec) => changer({ avec })} /></div></Etage>
         </> : <div className="budget-ligne flex min-h-[54px] items-center justify-between gap-3 px-4"><span className="text-corps text-brume">Qui le voit</span><Tetes l={state.members.filter((m) => e!.voient.includes(m.id))} taille={28} /></div>)}
       </div>
-      {!e && <p className="budget-dit mt-3 px-2 text-center text-balance">Ce que tu y mets ne compte pas dans le budget de la maison.</p>}
+      {!e && <UneLigne className="budget-dit mt-3 px-2 text-center text-balance">Ce que tu y mets ne compte pas dans le budget de la maison.</UneLigne>}
       {e && n > 0 && f.avec.some((x) => !depart.avec.includes(x)) && <p className="budget-dit mt-3 px-2 text-center text-balance">Ceux que tu ajoutes voient aussi les dépenses déjà notées, sauf celles pour toi uniquement.</p>}
     </Sheet>
   )

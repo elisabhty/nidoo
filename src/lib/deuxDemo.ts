@@ -1,12 +1,13 @@
 // La démo (sans serveur) : les mêmes règles que la base, sur cet appareil. L'appli et la page du lien, ouvertes dans deux
 // onglets du même navigateur, se répondent pour de vrai.
 import { rythmeValable, type Cote, type Echange, type Rythme, type Vacance } from './garde'
+import { datesValables, type Planning } from './gardeDates'
 import { cleNidoo, codeAcces } from './codeAcces'
 import { direReference, pieceDe } from './deuxTrace'
 import type { Piece, CopieDeux, Acces, ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheEnfant, Historique, VuePage } from './deuxMaisons'
 
 type App = AppareilLien & { cle: string; family?: string; parent?: string; enfants?: Record<string, string | null> }
-type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Rythme | null; vacances: Vacance[]; agenda_a: string; agenda_b: string; demandes: Demande[] }
+type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Planning | null; vacances: Vacance[]; agenda_a: string; agenda_b: string; demandes: Demande[] }
 /** Deux parents, leur lien, et tous les enfants qu'ils ont ensemble. */
 type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; /** chacun, dans sa maison : montré à tous ? */ a_montre?: boolean; b_montre?: boolean; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[]; acces?: Acces[] }
 const CLE = 'nidoo.demo.deux'
@@ -19,7 +20,7 @@ const dans7 = () => new Date(Date.now() + 7 * 864e5).toISOString()
 const jet = (m: string): never => { throw new Error(m) }
 
 const etat = (l: Lien, e: Enfant, cote: Cote, decide = true): Deux => ({
-  id: e.id, lien: l.id, cote, decide, piece: true, partage: (cote === 'a' ? l.a_montre : l.b_montre) ? 'maison' : 'prive', cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
+  id: e.id, lien: l.id, cote, decide, piece: true, dates: true, partage: (cote === 'a' ? l.a_montre : l.b_montre) ? 'maison' : 'prive', cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
   fiche: e.fiche, rythme: e.rythme, vacances: e.vacances,
   echanges: e.demandes.filter((d) => d.genre === 'echange' && d.etat === 'oui').sort((x, y) => (x.repondu_at ?? '').localeCompare(y.repondu_at ?? '')).map((d) => d.contenu as Echange),
   relie: !!l.b_family || l.appareils.some((a) => a.etat === 'oui'), demandes: decide ? [...e.demandes].reverse() : [], agenda: !decide ? null : cote === 'a' ? e.agenda_a : e.agenda_b,
@@ -27,7 +28,7 @@ const etat = (l: Lien, e: Enfant, cote: Cote, decide = true): Deux => ({
 })
 function proposer(e: Enfant, par: Cote, genre: Demande['genre'], brut: unknown) {
   const { motif, ...contenu } = brut as { motif?: string }
-  if (genre === 'rythme' ? !rythmeValable(contenu) : !(contenu as Echange)?.prend) jet('CONTENU')
+  if (genre === 'rythme' ? !rythmeValable(contenu) || !datesValables((contenu as Planning).dates) : !(contenu as Echange)?.prend) jet('CONTENU')
   if (genre === 'echange' && !e.rythme) jet('SANS_RYTHME')
   for (const d of e.demandes) if (d.genre === genre && d.etat === 'attend') { d.etat = d.par === par ? 'annule' : 'non'; d.repondu_at = dit(); if (d.par !== par) d.vu_at ??= d.repondu_at }
   e.demandes.push({ id: id(), par, genre, contenu, etat: 'attend', created_at: dit(), repondu_at: null, vu_at: null, motif: motif?.trim() || null, motif_reponse: null } as unknown as Demande)

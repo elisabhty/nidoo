@@ -83,6 +83,7 @@ import { gainPrevu } from '../lib/etoilesDuJour'
 import { ChoixDate } from './choixDate'
 import { PhotosDuJour } from './photosDuJour'
 import { prendrePhoto } from './appareil'
+import { UneLigne } from './uneLigne'
 
 // ───────── Humeur du jour ─────────
 
@@ -108,7 +109,7 @@ export function MoodSheet({ onClose, member }: { onClose: () => void; member?: M
 
   return (
     <Sheet title={mine ? 'Comment te sens\u2011tu aujourd’hui\u00A0?' : `Humeur ${elideDe(who.display_name)}`} onClose={onClose}>
-      <p className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment ${sujet({ prenom: who.display_name, avatar: who.avatar })} va aujourd’hui.`}</p>
+      <UneLigne className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment ${sujet({ prenom: who.display_name, avatar: who.avatar })} va aujourd’hui.`}</UneLigne>
       <div className="mt-4 grid grid-cols-4 gap-2">
         {MOODS.map((m) => {
           const on = mood === m.key

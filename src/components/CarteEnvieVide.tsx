@@ -1,5 +1,6 @@
 import { ChevronDown, Plus, Sparkles } from 'lucide-react'
 import { Btn } from './ui'
+import { UneLigne } from './uneLigne'
 
 // Chaque illustration occupe un carré dans une planche commune aux onglets ou aux occasions.
 const scenes = {
@@ -38,8 +39,8 @@ export function CarteEnvieVide({ scene, titre, description, ajout, art }: Props)
           ? <img key={art} src={`./art/${art}.webp`} alt="" draggable={false} className="flotte-doux absolute inset-[10%] h-[80%] w-[80%] select-none object-contain" />
           : <IllustrationEnvie key={scene} scene={scene} className="flotte-doux absolute inset-0 h-full w-full select-none object-cover" />}
       </div>
-      <h2 className="text-balance font-rond text-titre2 wrap-anywhere">{titre}</h2>
-      <p className="mt-2 max-w-[34ch] text-balance text-sous text-brume">{description}</p>
+      <UneLigne titre className="w-full text-balance font-rond text-titre2 wrap-anywhere" min={19}>{titre}</UneLigne>
+      <UneLigne className="mt-2 w-full text-balance text-sous text-brume">{description}</UneLigne>
       {ajout && <Btn className="mt-5 max-w-sm" onClick={ajout.ouvrir}><Plus className="shrink-0" size={18} aria-hidden="true" />{ajout.libelle}</Btn>}
     </div>
   )

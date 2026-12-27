@@ -31,7 +31,7 @@ const REPONDRE: Etape[] = [
 ]
 const DOCUMENT: Etape[] = [
   { dit: 'Touche « Voir l’historique ».', plans: ['1'] },
-  { dit: 'Tout en bas, touche « Préparer le document ».', plans: ['2'] },
+  { dit: 'Tout en bas, touche « Préparer le récapitulatif ».', plans: ['2'] },
   { dit: 'Vérifie les noms, choisis la période, puis télécharge.', plans: ['3', '4'] },
   { dit: 'Ton PDF est prêt à être imprimé ou envoyé.', plans: ['5'] },
 ]

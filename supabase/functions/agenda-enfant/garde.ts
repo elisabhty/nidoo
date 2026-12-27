@@ -158,16 +158,16 @@ export type Sejour = { c: Cote; du: string; au: string; avant: number; vacances:
 export function sejoursDesVacances(g: Garde, v: Vacance): Sejour[] {
   const m = moities(g, v)
   if (!m) return []
-  return [{ c: m.premiere, du: m.du, n: m.nuits[0] }, { c: autreCote(m.premiere), du: m.milieu, n: m.nuits[1] }].flatMap(({ c, du, n }) => {
-    const nuits = Array.from({ length: n }, (_, i) => plus(du, i))
-    // une date modifiée coupe la moitié en deux : on ne raconte plus un seul séjour, le calendrier le montre
-    if (nuits.some((j) => nuit(g, j) !== c)) return []
+  // d'un relais à l'autre : deux moitiés d'habitude, davantage si des dates ont été changées
+  const l: { c: Cote; du: string; n: number }[] = []
+  for (let j = m.du; j < m.reprise; j = plus(j, 1)) { const c = nuit(g, j), d = l[l.length - 1]; if (d?.c === c) d.n++; else l.push({ c, du: j, n: 1 }) }
+  return l.map(({ c, du, n }) => {
     let avant = 0, apres = 0
     while (avant < 60 && nuit(g, plus(du, -avant - 1)) === c) avant++
     while (apres < 60 && nuit(g, plus(du, n + apres)) === c) apres++
     const de = plus(du, -avant), au = plus(du, n + apres)
     const change = g.echanges.some((e) => [e.prend, e.rend].some((j) => !!j && j >= de && j < au))
-    return [{ c, du: de, au, avant, vacances: n, apres, change, relais: passages(g, au, au)[0] ?? null }]
+    return { c, du: de, au, avant, vacances: n, apres, change, relais: passages(g, au, au)[0] ?? null }
   })
 }
 /** Le jour où le rythme habituel reprend sans changement de maison : rien ne bouge, mais ce n'est plus les vacances. */

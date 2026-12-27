@@ -41,7 +41,7 @@ function Fiche({ w, place, setPlace }: { w: WidgetNidoo; place: Place; setPlace:
       <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Taille">
         {placesDe(w).map((p) => <Pastille key={p} pris={place === p} onClick={() => setPlace(p)}>{p === 'verrouille' && <Lock size={13} strokeWidth={2.6} aria-hidden="true" />}{NOM_PLACE[p]}</Pastille>)}
       </div>
-      <p className="mx-auto mt-4 max-w-[330px] px-1 text-center text-sous text-brume [text-wrap:pretty]">{w.long}</p>
+      <p className="mx-auto mt-4 max-w-[330px] px-1 text-center text-sous text-brume [text-wrap:balance]">{w.long}</p>
     </>
   )
 }

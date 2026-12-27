@@ -101,11 +101,12 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 
-  /* Des lignes mieux coupées : les titres s'équilibrent sur leurs lignes, et un texte ne finit plus sur un mot tout
-     seul (« Un petit mot, un dessin ou une / carte »). Hérité partout ; une classe text-wrap / text-nowrap l'emporte. */
+  /* Des lignes mieux coupées : les titres s'équilibrent sur leurs lignes ; un texte remplit les siennes. (Pas « pretty » :
+     l'iPhone passe alors à la ligne trop tôt, à la moitié de la largeur, là où la phrase continuait : Elisa, 27 déc. Le
+     dernier mot ne reste pas seul pour autant : lib/typo/insecable.ts.) Une classe text-wrap / text-nowrap l'emporte. */
   body {
     word-spacing: 0.04em;
-    text-wrap: pretty;
+    text-wrap: wrap;
     /* un mot trop long pour sa place (« d'anniversaire » sur un petit écran) passe à la ligne au lieu de déborder sous
        la tête ou le bouton d'à côté (le tour du 19 déc.) ; sans effet sur les mots qui tiennent */
     overflow-wrap: break-word;
@@ -1534,7 +1535,7 @@ p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: non
 .nidoo-home-salut-bas { display: none; position: relative; z-index: 1; width: 100%; padding: 2px 20px 8px; font-family: var(--font-rond); font-size: var(--t-titre2); font-weight: 800; line-height: 1.1; }
 .nidoo-home-titre.ios-toolbar-active .nidoo-home-etoiles button { background: #fff; box-shadow: inset 0 0 0 1px #e9e3f3; }
 .nidoo-home-salut time { font-size: var(--t-legende); line-height: 1.35; opacity: .88; }
-.nidoo-home-nom { font-size: var(--t-titre2); line-height: 1.06; letter-spacing: -.025em; text-wrap: pretty; }
+.nidoo-home-nom { font-size: var(--t-titre2); line-height: 1.06; letter-spacing: -.025em; }
 /* « Marie-Christine », « Nour-El-Houda » : sur une ligne, un cran plus petit, sans la lune ; sur trois lignes, la date passait
    sous la guirlande (les 20 familles, 22 déc.) */
 .nidoo-home-nom[data-long] { font-size: 18px; }
@@ -2193,7 +2194,7 @@ html.grand-texte .caisse-grille { grid-template-columns: repeat(3, minmax(0, 1fr
 
 /* Le mode cuisine, plus pratique (Elisa, 2 déc.) : le texte de l'étape prend la place libre (--t : la plus grande
    taille qui tient, choisie à l'arrivée sur la page) ; les durées ressortent ; une étape faite s'efface en douceur. */
-.cuisine-texte { font-size: var(--t, 24px); line-height: 1.3; letter-spacing: -0.3px; text-wrap: pretty; transition: color 0.3s ease; }
+.cuisine-texte { font-size: var(--t, 24px); line-height: 1.3; letter-spacing: -0.3px; transition: color 0.3s ease; }
 .cuisine-texte b { font-weight: 700; }
 /* ce qui se fait pendant que ça cuit : le même texte, un cran plus petit, pour laisser la vedette à l'étape en cours */
 .cuisine-texte-second { font-size: calc(var(--t, 24px) * 0.86); }
@@ -2779,14 +2780,16 @@ html.grand-texte .caisse-grille { grid-template-columns: repeat(3, minmax(0, 1fr
 /* (au-dessus de la suite du bandeau, même quand elle arrive en glissant) */
 .ciel > * { position: relative; z-index: 1; }
 .ciel[data-pose] { padding-bottom: 12px; }
-.ciel[data-pose]::before { bottom: -46px; }
+/* (une page : le bandeau s'éteint en douceur sous le titre. Il finissait par un bord arrondi, qui coupait en deux une question,
+   des choix ou le haut d'une carte : Elisa, 27 déc., « en haut ça déborde ») */
+.ciel[data-pose]::before { bottom: -46px; border-radius: 0; background: linear-gradient(#e9e0fb 440px, #f3eefd calc(100% - 58px), rgba(243,238,253,0)); }
 .ciel:not([data-pose]) { margin-bottom: 30px; }
 /* une page qui commence par une phrase ou une question : le bandeau descend jusque sous elle */
 .ciel-suite { --cote: 0px; position: relative; }
 .ciel-suite.mx-5 { --cote: -20px; }
 :is(.ciel + .ciel-suite, .ciel + * > .ciel-suite:first-child, .ciel + * > :first-child > .ciel-suite:first-child, .ciel + * > :first-child > :first-child > .ciel-suite:first-child, .pe-jour > header + .ciel-suite)::before {
-  content: ''; position: absolute; z-index: -1; inset: -64px var(--cote) -38px; border-radius: 0 0 32px 32px;
-  background: linear-gradient(rgba(243,238,253,0), #f3eefd 60px);
+  content: ''; position: absolute; z-index: -1; inset: -64px var(--cote) -38px;
+  background: linear-gradient(rgba(243,238,253,0), #f3eefd 60px, #f3eefd calc(100% - 58px), rgba(243,238,253,0));
 }
 /* La barre du haut, quand on descend : la même lavande que le bandeau, qui s'efface en bas au lieu de finir par un trait. Il
    n'y a plus deux barres l'une sur l'autre, ni de ligne qui coupe le bandeau encore visible dessous (Elisa, 25 déc.).
@@ -2798,6 +2801,12 @@ html.grand-texte .caisse-grille { grid-template-columns: repeat(3, minmax(0, 1fr
 }
 .ciel-barre[data-posee]::before { opacity: 1; }
 /* derrière la page : la lavande en haut (tirée vers le bas), le fond de l'appli en bas */
+.titre-souple { position: absolute; left: 0; right: 0; display: flex; }
+.titre-souple::before { content: ''; flex: 1 0 112px; }
+.titre-souple::after { content: ''; flex: 1 9999 112px; min-width: 16px; }
+/* le « ? » du guide, à droite : le titre s'arrête avant */
+.titre-souple[data-guide]::after { min-width: 62px; }
+.titre-souple > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ciel-derriere { background: linear-gradient(#e9e0fb 50%, var(--color-fond) 50%); }
 .ciel-corps { isolation: isolate; background: var(--color-fond); }
 .ciel-corps:not(.flex) { min-height: 100%; }
@@ -3103,9 +3112,9 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .page-soleil .game-room { width: 100%; margin: 0; border-radius: 0; background: none; padding-inline: 4px; }
 /* ce qui grandit avec l'écran : la question, les réponses, Panda (--libre : la hauteur sans les barres du système) */
 .soiree-scene { --libre: calc(100dvh - var(--sat, 0px) - var(--sab, 0px)); }
-.soiree-question { display: flex; flex-grow: 1; align-items: center; font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px); text-wrap: pretty; }
+.soiree-question { display: flex; flex-grow: 1; align-items: center; font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px); }
 /* la question, à la révélation : elle prend la place libre au-dessus de la réponse de la famille, et grandit avec l'écran */
-.soiree-question-verdict { display: flex; flex-grow: 1; align-items: center; font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.04), 21px); text-wrap: pretty; }
+.soiree-question-verdict { display: flex; flex-grow: 1; align-items: center; font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.04), 21px); }
 .soiree-choix { font-size: clamp(16px, calc(16px + (var(--libre) - 600px) * 0.04), 22px); }
 .soiree-duo > button { min-height: clamp(84px, calc((var(--libre) - 480px) * 0.5), 150px); }
 .soiree-emoji { font-size: clamp(26px, calc(26px + (var(--libre) - 600px) * 0.12), 46px); line-height: 1; }
@@ -3157,7 +3166,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .soiree-manche { background-color: #FDE047; transition: background-color .5s ease; }
 .soiree-manche[data-etat="apres"] { background-color: #FEF9EE; }
 .soiree-q {
-  font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px); text-wrap: pretty;
+  font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px);
   transition: font-size .45s cubic-bezier(.2, .8, .3, 1);
 }
 .soiree-q[data-taille="moyen"] { font-size: 22px; }

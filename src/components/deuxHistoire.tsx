@@ -80,7 +80,7 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
 }
 
 /** `fin` : le bouton de la dernière scène. `passer` : on l'a déjà vue, ou on est pressé. */
-export function Histoire({ pour, fin, onFin, onPasser }: { pour: PourHistoire; fin: string; onFin: () => void; onPasser?: () => void }) {
+export function Histoire({ pour, fin, onFin, onPasser }: { pour: PourHistoire; fin: string; onFin: () => unknown; onPasser?: () => void }) {
   const scenes = scenesDe(pour)
   const [i, setI] = useState(0)
   const [pause, setPause] = useState(false)
@@ -110,7 +110,7 @@ export function Histoire({ pour, fin, onFin, onPasser }: { pour: PourHistoire; f
         }}
         onPointerCancel={() => setPause(false)} onPointerLeave={() => setPause(false)}
       ><Dessin s={s.k} o={pour} /></div>
-      <div className="dh-texte" key={`t${s.k}`} aria-live="polite"><h2>{s.titre.replace(' ?', '\u00a0?')}</h2><p>{s.texte}</p></div>
+      <div className="dh-texte" key={`t${s.k}`} aria-live="polite"><h2 className={s.titre.length > 40 ? 'dh-long' : undefined}>{s.titre.replace(' ?', '\u00a0?')}</h2><p>{s.texte}</p></div>
       <div className="mt-auto pt-3">
         <Bouton vert={pour.invite} onClick={() => (derniere ? onFin() : aller(i + 1))}>{derniere ? fin : 'Suivant'}</Bouton>
         {onPasser && <button type="button" onClick={onPasser} className={`presse mx-auto mt-1 flex min-h-11 items-center px-5 text-[16px] font-semibold text-brume transition-opacity ${derniere ? 'pointer-events-none opacity-0' : ''}`} aria-hidden={derniere || undefined}>Passer</button>}

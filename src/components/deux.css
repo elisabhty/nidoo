@@ -18,21 +18,28 @@
 .dm-j { position:relative; display:grid; place-items:center; height:42px; font:700 16px/1 var(--font-rond); color:var(--color-encre); -webkit-tap-highlight-color:transparent }
 .dm-j i { position:absolute; inset:0; border:1.3px solid transparent }
 .dm-j i[data-c=ici] { background:var(--ici); border-color:var(--ici-trait) } .dm-j i[data-c=la] { background:var(--la); border-color:var(--la-trait) }
-.dm-j b { position:relative; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:700; transition:transform .32s var(--ease-rebond) }
+/* (l'anneau est à l'intérieur du rond, et rien ne rebondit au-delà : un jour touché ne dépasse plus de sa bande. Elisa, 27 déc.) */
+.dm-j b { position:relative; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; font-weight:700; transition:transform .22s var(--ease-ressort),background-color .18s ease,box-shadow .18s ease }
 .dm-j[data-passe] { opacity:.5 }
 .dm-j[data-passage] b { background:#fff; box-shadow:0 1px 5px rgba(60,40,120,.18) }
-.dm-j[data-auj] b { background:#fff; color:var(--ici-encre); box-shadow:0 0 0 2.5px var(--ici-encre) }
-.dm-j[data-veut] b { width:37px; height:37px; background:#fff; box-shadow:0 0 0 3px var(--ici-vif); transform:scale(1.04) }
-.dm-j[data-rend] b { width:37px; height:37px; background:#fff; box-shadow:0 0 0 3px var(--la-vif) }
-.dm-j[data-neuf=ici] b { width:37px; height:37px; background:var(--ici-vif); color:#fff; box-shadow:0 0 0 3px #fff }
-.dm-j[data-neuf=la] b { width:37px; height:37px; background:var(--la-vif); color:#fff; box-shadow:0 0 0 3px #fff }
+.dm-j[data-auj] b { background:#fff; color:var(--ici-encre); box-shadow:inset 0 0 0 2.5px var(--ici-encre) }
+.dm-j[data-veut] b { width:38px; height:38px; background:#fff; box-shadow:inset 0 0 0 3px var(--ici-vif) }
+.dm-j[data-rend] b { width:38px; height:38px; background:#fff; box-shadow:inset 0 0 0 3px var(--la-vif) }
+.dm-j[data-neuf=ici] b { width:36px; height:36px; background:var(--ici-vif); color:#fff; box-shadow:0 0 0 2px #fff }
+.dm-j[data-neuf=la] b { width:36px; height:36px; background:var(--la-vif); color:#fff; box-shadow:0 0 0 2px #fff }
 button.dm-j:active b { transform:scale(.9) }
 .dm-j[data-eteint] { opacity:.42 }
-.dm-j[data-demande] b { width:36px; height:36px; background:#fff3db; color:#5b4210; box-shadow:0 0 0 2.5px #e2a93b }
+.dm-j[data-demande] b { width:38px; height:38px; background:#fff3db; color:#5b4210; box-shadow:inset 0 0 0 2.5px #e2a93b }
 /* les vacances finissent sans changement de maison : un trait sous le jour, pas un rond (le rond, c'est un relais) */
 .dm-j[data-reprise]::after { content:''; position:absolute; bottom:4px; left:50%; width:18px; height:3.5px; margin-left:-9px; border-radius:3px; background:#e2a93b; box-shadow:0 0 0 1.5px #fff }
 .dm-legende i.dm-reprise { width:18px; height:4px; border-radius:3px; background:#e2a93b }
-.dm-j[data-vu] b { background:#fff; box-shadow:0 0 0 3px #33254f }
+.dm-j[data-vu] b { background:#fff; box-shadow:inset 0 0 0 2.5px #33254f }
+/* une nuit choisie au crayon : un point de la couleur de sa maison */
+.dm-j[data-choisi]::before { content:''; position:absolute; z-index:1; bottom:3px; left:50%; width:7px; height:7px; margin-left:-3.5px; border-radius:50%; background:var(--ici-encre); box-shadow:0 0 0 1.5px #fff } .dm-j[data-choisi=la]::before { background:var(--la-encre) }
+.dm-legende i.dm-choisi { width:7px; height:7px; background:#33254f }
+.dm-crayon { display:inline-flex; align-items:center; gap:7px; min-height:40px; border-radius:99px; background:#f3eefb; padding:0 15px; font-size:15px; font-weight:700; color:var(--color-teinte-fonce); transition:background-color .22s ease,color .22s ease } .deux[data-invite] .dm-crayon { background:#e0ede5; color:var(--color-vert-fonce) }
+.dm-crayon[data-actif] { background:var(--color-teinte); color:#fff } .deux[data-invite] .dm-crayon[data-actif] { background:var(--color-vert-fonce); color:#fff }
+.dm-note { display:flex; flex-direction:column; justify-content:center; min-height:132px; margin-top:12px; border-radius:18px; background:#f6f3fb; padding:11px 14px; font-size:15px; line-height:1.36; transition:background-color .22s ease } .dm-note b { display:block; font-size:15.5px } .dm-note[data-vide] { text-align:center; color:var(--color-brume) } .dm-note[data-vide] b { color:var(--color-encre) }
 .dm-detail { min-height:62px; margin-top:12px; border-radius:18px; background:#f6f3fb; padding:10px 14px; font-size:15px; line-height:1.36; color:var(--color-encre); transition:background-color .22s ease } .dm-detail b { display:block; font-size:15.5px } .dm-detail[data-vide] { display:grid; place-items:center; min-height:0; background:none; padding:2px 8px; font-size:14px; color:var(--color-brume) }
 .dm-legende { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:14px; font-size:14.5px; font-weight:700 }
 .dm-legende span { display:inline-flex; align-items:center; gap:6px }
@@ -63,16 +70,17 @@ button.dm-j:active b { transform:scale(.9) }
 .dh-barres [data-vu] i { transform:none }
 .dh-barres [data-la] i { animation:dh-barre var(--t) linear forwards }
 .dh[data-pause] .dh-barres i, .dh[data-pause] .dh-scene * { animation-play-state:paused !important }
-.dh-scene { position:relative; flex:1 1 300px; min-height:150px; max-height:430px; container-type:size; margin-top:14px; overflow:hidden; border-radius:28px; background:linear-gradient(#cfe5fb,#eef4fb 60%,#cfe9d4 60.4%,#b4dcbb); isolation:isolate }
+.dh-scene { position:relative; flex:1 1 300px; min-height:150px; max-height:560px; container-type:size; margin-top:14px; overflow:hidden; border-radius:28px; background:linear-gradient(#cfe5fb,#eef4fb 60%,#cfe9d4 60.4%,#b4dcbb); isolation:isolate }
 .dh-scene > * { position:absolute }
-.dh-texte { flex:none; min-height:204px; padding:20px 10px 0; text-align:center }
-.dh-texte h2 { font:800 25px/1.15 var(--font-rond); letter-spacing:-.4px; text-wrap:balance }
-.dh-texte p { margin:9px auto 0; max-width:330px; font-size:16.5px; line-height:1.42; color:var(--color-brume); text-wrap:pretty }
-.dh-m1 { left:4%; bottom:24%; width:min(33cqw,45cqh); height:min(37cqw,50cqh); object-fit:contain; object-position:50% 100% } .dh-m2 { right:4%; bottom:24%; width:min(36cqw,49cqh) }
-.dh-lui { bottom:8%; left:50%; width:min(19cqw,27cqh) }
+.dh-texte { flex:none; min-height:148px; padding:16px 6px 0; text-align:center }
+.dh-texte h2 { font:800 24px/1.15 var(--font-rond); letter-spacing:-.4px; text-wrap:balance }
+.dh-texte .dh-long { font-size:22.5px }
+.dh-texte p { margin:8px auto 0; max-width:350px; font-size:16.5px; line-height:1.42; color:var(--color-brume); text-wrap:balance }
+.dh-m1 { left:2%; bottom:25%; width:min(43cqw,50cqh); height:min(48cqw,56cqh); object-fit:contain; object-position:50% 100% } .dh-m2 { right:2%; bottom:25%; width:min(46cqw,53cqh) }
+.dh-lui { bottom:6%; left:50%; width:min(27cqw,33cqh) }
 .dh-sol { left:16%; width:68%; bottom:8%; height:18% }
 .dh-nuit { inset:0; background:linear-gradient(#2c2173,#5a45ad 58%,#2f5a55 60.4%,#264a44); opacity:0 }
-.dh-lunes { left:0; right:0; top:7%; display:grid; justify-items:center; gap:4px } .dh-lunes > span { display:flex; gap:10px } .dh-lunes img { width:min(46px,15cqh) } .dh-lunes b { font:800 min(20px,8cqh)/1.2 var(--font-rond); color:#fff }
+.dh-lunes { left:0; right:0; top:7%; display:grid; justify-items:center; gap:4px } .dh-lunes > span { display:flex; gap:10px } .dh-lunes img { width:min(62px,15cqh) } .dh-lunes b { font:800 min(25px,8cqh)/1.2 var(--font-rond); color:#fff }
 .dh-nuage { width:62px; height:20px; border-radius:99px; background:rgba(255,255,255,.85) } .dh-nuage::before { content:""; position:absolute; left:14px; bottom:6px; width:28px; height:28px; border-radius:50%; background:inherit }
 .dh-pile { inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:min(26px,7cqh) }
 .dh-pastille { display:inline-flex; align-items:center; gap:6px; border-radius:99px; background:#fff; padding:8px 13px; font-size:14.5px; font-weight:700; white-space:nowrap; box-shadow:0 5px 16px -6px rgba(40,40,110,.4) }
@@ -94,7 +102,19 @@ button.dm-j:active b { transform:scale(.9) }
 .dh-agenda p { display:flex; align-items:center; gap:8px; margin-top:min(9px,2.6cqh); border-radius:12px; padding:min(9px,2.8cqh) 10px; font-size:14px; font-weight:700; line-height:1.15; background:var(--ici-doux); color:var(--ici-encre) }
 .dh-agenda p[data-c=la] { background:var(--la-doux); color:var(--la-encre) }
 
+/* de l'histoire à l'invitation : l'une s'efface, l'autre arrive question par question */
+.rl-histoire { transition:opacity .22s ease,transform .24s cubic-bezier(.4,0,1,1) } .rl-histoire[data-part] { opacity:0; transform:translateY(-12px) scale(.985) }
+/* le bouton qui répond lui-même */
+.dbtn-dit, .dbtn-fait { display:inline-flex; align-items:center; justify-content:center; gap:8px }
+.dbtn-fait i { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--color-vert-fonce); color:#fff }
+.ios-primary .dbtn-fait i { background:#fff; color:var(--color-teinte-fonce) }
 @media (prefers-reduced-motion:no-preference) {
+  .dbtn-dit { animation:fondu .22s ease both } .dbtn-fait { animation:pc-monte .34s cubic-bezier(.2,.8,.2,1) both } .dbtn-fait i { animation:dh-pop .46s .06s cubic-bezier(.3,1.6,.5,1) both }
+  .rl-form > *, .ciel-corps:has(.rl-form) > .ciel > h1 { animation:pc-monte .5s cubic-bezier(.2,.8,.2,1) both }
+  .rl-form > :nth-child(1) { animation-delay:.05s } .rl-form > :nth-child(2) { animation-delay:.09s } .rl-form > :nth-child(3) { animation-delay:.14s } .rl-form > :nth-child(4) { animation-delay:.18s } .rl-form > :nth-child(5) { animation-delay:.24s } .rl-form > :nth-child(n+6) { animation-delay:.3s }
+  /* le lien est neuf : il reste à le partager */
+  .dbtn-appel { animation:dbtn-appel .62s .55s cubic-bezier(.3,.7,.3,1) 2 }
+  .dm-crayon svg { animation:dh-pop .34s cubic-bezier(.3,1.5,.5,1) both }
   .dm-vue { animation:dm-vue .3s var(--ease-ressort) both }
   .dh-texte > * { animation:pc-monte .45s cubic-bezier(.2,.8,.2,1) both } .dh-texte > p { animation-delay:.08s }
   .dh-m1 { animation:dh-pose .6s cubic-bezier(.3,1.4,.5,1) both; transform-origin:50% 100% } .dh-m2 { animation:dh-pose .6s .14s cubic-bezier(.3,1.4,.5,1) both; transform-origin:50% 100% }
@@ -127,6 +147,7 @@ button.dm-j:active b { transform:scale(.9) }
 }
 .dh-oui > span:first-child { opacity:0 }
 .dh-doigt { opacity:0 }
+@keyframes dbtn-appel { 45% { transform:scale(1.028); box-shadow:0 0 0 7px rgba(97,64,196,.16) } }
 @keyframes dh-barre { to { transform:none } }
 @keyframes dm-vue { from { opacity:0; transform:translateX(calc(var(--sens,1) * 14px)) } }
 @keyframes dh-pose { from { opacity:0; transform:translateY(14px) scale(.86) } }
@@ -152,6 +173,9 @@ button.dm-j:active b { transform:scale(.9) }
 .deux-depli { display:grid; grid-template-rows:0fr; transition:grid-template-rows .36s var(--ease-ressort) } .deux-depli > div { overflow:hidden; min-height:0 } .deux-depli[data-ouvert] { grid-template-rows:1fr }
 @media (prefers-reduced-motion:reduce) { .deux-depli { transition:none } }
 /* le petit iPhone : la même place pour chaque scène, rien de coupé */
-@media (max-height:700px) { .dh-scene { margin-top:10px } .dh-texte { min-height:180px; padding:13px 2px 0 } .dh-texte h2 { font-size:22px } .dh-texte p { margin-top:6px; font-size:15.5px; line-height:1.36 } }
+@media (max-height:700px) { .dh-scene { margin-top:10px } .dh-texte { min-height:138px; padding:13px 2px 0 } .dh-texte h2 { font-size:21px } .dh-texte .dh-long { font-size:19.5px } .dh-texte p { margin-top:6px; font-size:15.5px; line-height:1.36 } }
+/* une grande scène : la semaine, le téléphone et l'agenda grandissent avec elle, au lieu de flotter au milieu du ciel */
+@container (min-height:400px) { .dh-pile { scale:1.24; gap:38px !important } .dh-semaine { width:76% } .dh-semaine > span { height:62px } .dh-tel { width:min(54%,212px); margin-left:calc(min(54%,212px) / -2) } }
+@container (max-height:340px) { .dh-m1 { width:min(39cqw,42cqh) } .dh-m2 { width:min(41cqw,44cqh) } .dh-lui { width:min(24cqw,29cqh) } .dh-lunes { top:5% } }
 @container (max-height:205px) { .dh-agendas, .dh-tel u { display:none !important } }
 @media (max-width:359px) { .deux-lune { display:none } }

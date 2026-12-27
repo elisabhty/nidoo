@@ -13,11 +13,18 @@ const dit = (x, v) => G.sejoursDesVacances(x, hiver).map((s) => { const t = M.di
 
 test('chaque parent lit les mêmes dates et le même compte', () => {
   const maman = dit(g, { moi: 'a', autre: 'Papa' }), papa = dit(g, { moi: 'b', autre: 'Maman' })
-  assert.deepEqual(maman[1], ['Noé reste chez Papa du 13 au 26 février.', 'Ses 8 nuits de vacances sont suivies de 5 nuits au planning habituel.', 'Retour le vendredi 26 à 18 h, à l’école.'])
-  assert.deepEqual(papa[1], ['Noé reste chez toi du 13 au 26 février.', 'Ses 8 nuits de vacances sont suivies de 5 nuits au planning habituel.', 'Noé rejoint Maman le vendredi 26 à 18 h, à l’école.'])
-  assert.equal(maman[0][0], 'Noé reste chez toi du 29 janvier au 13 février.')
-  assert.equal(maman[0][1], 'Ses 8 nuits de vacances suivent 7 nuits au planning habituel.')
-  assert.match(papa[0][2], /^Retour le samedi 13 à 10 h/)
+  assert.deepEqual(maman[1], ['Chez Papa du 13 au 26 février', 'Noé passe 13 nuits chez Papa, dont 8 pendant les vacances et 5 dans le cadre du planning habituel.', 'Retour le vendredi 26 février à 18 h, à l’école.'])
+  assert.deepEqual(papa[1], ['Chez toi du 13 au 26 février', 'Noé passe 13 nuits chez toi, dont 8 pendant les vacances et 5 dans le cadre du planning habituel.', 'Relais le vendredi 26 février à 18 h, à l’école.'])
+  assert.deepEqual(maman[0].slice(0, 2), ['Chez toi du 29 janvier au 13 février', 'Noé passe 15 nuits chez toi, dont 8 pendant les vacances et 7 dans le cadre du planning habituel.'])
+  assert.match(papa[0][2], /^Retour le samedi 13 février à 10 h/)
+})
+test('les cartes de Noël, avec les mots d’Elisa', () => {
+  const noel = { nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04' }
+  const x = { rythme: { ...base, modele: 'semaine', cycle: 'bbbbbbbaaaaaaa', ref: '2026-12-28', heure: '18:00', lieu: 'maison', ou: 'autre', adresse: 'Devant la gare', premiere: 'a', annee: 2026 }, vacances: [noel], echanges: [] }
+  const l = G.sejoursDesVacances(x, noel).map((s) => { const t = M.direSejour(s, x, { moi: 'a', autre: 'Nadir' }, noe); return [t.titre, t.nuits, t.fin].map(n) })
+  // (une nuit de plus au planning habituel : « une », pas « 1 »)
+  assert.deepEqual(l[1], ['Chez Nadir du 26 décembre au 4 janvier', 'Noé passe 9 nuits chez Nadir, dont 8 pendant les vacances et une dans le cadre du planning habituel.', 'Retour le lundi 4 janvier à 18 h, devant la gare.'])
+  assert.match(l[0][2], /^Relais le samedi 26 décembre à 10 h, devant la gare\.$/)
 })
 test('les nuits annoncées font le compte du calendrier', () => {
   for (const premiere of ['a', 'b']) for (const zone of [hiver, { nom: 'Noël', debut: '2026-12-19', fin: '2027-01-04' }, { nom: 'Printemps', debut: '2027-04-03', fin: '2027-04-19' }]) {
@@ -35,9 +42,10 @@ test('le 21 : le planning habituel reprend, sans changement de maison', () => {
   assert.ok(!G.repriseSansRelais({ ...g, rythme: { ...g.rythme, premiere: 'b' } }, '2027-02-21'))
   assert.equal(n(M.direCeJour(g, '2027-02-21', { moi: 'a', autre: 'Papa' }, noe).quoi), 'Le planning habituel reprend. Noé reste chez Papa.')
 })
-test('une date modifiée pendant les vacances : on ne raconte plus un seul séjour', () => {
-  assert.equal(G.sejoursDesVacances({ ...g, echanges: [{ prend: '2027-02-15', rend: null, pour: 'a' }] }, hiver).length, 1)
+test('une date modifiée pendant les vacances : un séjour de plus, et le compte reste juste', () => {
+  const l = G.sejoursDesVacances({ ...g, echanges: [{ prend: '2027-02-15', rend: null, pour: 'a' }] }, hiver)
+  assert.deepEqual(l.map((s) => [s.c, s.du, s.au]), [['a', '2027-01-29', '2027-02-13'], ['b', '2027-02-13', '2027-02-15'], ['a', '2027-02-15', '2027-02-16'], ['b', '2027-02-16', '2027-02-26']])
   const s = G.sejoursDesVacances({ ...g, echanges: [{ prend: '2027-02-26', rend: null, pour: 'b' }] }, hiver)[1]
   assert.equal(s.au, '2027-02-27'); assert.ok(s.change)
-  assert.match(M.direSejour(s, g, { moi: 'a', autre: 'Papa' }, noe).nuits, /6 autres nuits/)
+  assert.equal(M.direSejour(s, g, { moi: 'a', autre: 'Papa' }, noe).nuits, 'Noé passe 14 nuits chez Papa, dont 8 pendant les vacances.')
 })

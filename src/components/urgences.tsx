@@ -24,6 +24,7 @@ import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
 import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
+import { UneLigne } from './uneLigne'
 
 /** Le petit bouton, en haut à droite de Compte (Elisa, 25 déc. : « en icône en haut, avec écrit urgence »). */
 export function BoutonUrgences({ onClick }: { onClick: () => void }) {
@@ -545,7 +546,7 @@ function MesContacts({ contacts, ouvrir, titre = true, lienSms = lienMessage }: 
           <p className="flex items-center justify-between gap-2 px-3.5 py-3 text-note text-brume">Nombre maximal de contacts atteint. <span className="shrink-0 tabular-nums">{contacts.length}/{MAX_CONTACTS}</span></p>
         )}
       </div>
-      {!contacts.length && titre && <p className="mt-1.5 px-1 text-note text-brume">Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</p>}
+      {!contacts.length && titre && <UneLigne className="mt-1.5 px-1 text-note text-brume" min={13}>Les personnes à prévenir d’un toucher. Elles restent sur ce téléphone.</UneLigne>}
     </section>
   )
 }
@@ -672,7 +673,7 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
           </div>
           {!secoursDe(paysParDefaut().code) && <AutresNumeros />}
           {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne), « 24 h/24 » jamais coupé */}
-          <p className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. Nidoo ne les remplace pas.</p>
+          <UneLigne className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume text-balance" min={13}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. Nidoo ne les remplace pas.</UneLigne>
         </>
       )}
     </FeuilleContacts>

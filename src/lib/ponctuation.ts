@@ -81,3 +81,18 @@ export function texteDicte(morceaux: { texte: string; fini: boolean }[]): string
     .join(' ')
     .replace(/\n /g, '\n')
 }
+
+/** Ce qu'on dicte s'ajoute à ce qui est déjà écrit (Elisa, 27 déc. : « quand je veux parler à la suite, ça efface tout »).
+ *  La phrase continue : « On se relaie le lundi », puis « À 18 h » donne « On se relaie le lundi à 18 h ». */
+const SUITE = /^(?:à|au|aux|le|la|les|l[’']|un|une|des|du|de|d[’']|et|ou|mais|puis|chez|avec|sans|pour|pendant|dans|devant|sur|en|par|vers|il|elle|on|je|j[’']|tu|nous|vous|ils|elles|qui|que|quand|mon|ma|mes|son|sa|ses|toutes?|tous|sauf|après|avant)(?![\p{L}])/iu
+export function suiteDictee(avant: string, dit: string): string {
+  const a = avant.replace(/\s+$/, '')
+  if (!a || !dit) return a || dit
+  return `${a} ${/[.!?…]$/.test(a) ? dit[0].toUpperCase() + dit.slice(1) : SUITE.test(dit) ? dit[0].toLowerCase() + dit.slice(1) : dit}`
+}
+
+/** Dans une liste de courses, « Lait » puis « Des œufs » font deux articles ; « Un kilo de » puis « Carottes », un seul. */
+export const suiteListe = (avant: string, dit: string): string => {
+  const a = avant.replace(/[\s,]+$/, '')
+  return a && dit ? `${a}${/(?:^|\s)(?:de|des|du|un|une|le|la|les|et|deux|trois|quatre|\d+)$|[’']$/i.test(a) ? ' ' : ', '}${dit[0].toLowerCase()}${dit.slice(1)}` : a || dit
+}

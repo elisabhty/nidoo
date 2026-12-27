@@ -5,14 +5,16 @@ import { initialesJours, langue } from '../langues/parole'
 import { heureLocale } from '../langues/dates'
 import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Send, Square, Undo2 } from 'lucide-react'
-import { appliquerPhrase, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitDemandable, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
+import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Pencil, Send, Square, Undo2 } from 'lucide-react'
+import { appliquerPhrase, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
 import { useDictee } from '../lib/dictee'
-import { colle, congeDe, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
+import { changerNuit, crayonnable, datesAVenir, datesDe, dejaChangee, demandable, epurer, gardeAvec, avecDates, MAX_DATES, repeterNuit, type Planning } from '../lib/gardeDates'
+import { colle, congeDe, direDates, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
+import { UneLigne } from './uneLigne'
 import { Motif, MotifDit } from './deuxDocument'
 import { copy } from '../lib/share'
 import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
@@ -25,16 +27,22 @@ type Marque = 'veut' | 'rend' | 'neuf'
 /** « Nuit du 6 au 7 février chez Papa », une ligne par nuit. */
 const Nuits = ({ r, e, className }: { r: Pick<Regard, 'x'>; e: Echange; className: string }) => <>{nuitsDe(e).map((n) => <span key={n.j} className={className}>Nuit {direNuit(n.j)} {chez(r, n.c)}</span>)}</>
 
-/** Les vacances de la zone d'un rythme, lues sur cet appareil ; en attendant (ou sans réseau), celles de la base. */
+const ZONES_LUES = new Map<string, Vacance[]>()
+const lireZone = async (z: string) => { if (ZONES_LUES.has(z)) return; const l = (await vacancesDeLaZone(z as Zone)).map(({ nom, debut, fin }) => ({ nom, debut, fin })); if (l.length) ZONES_LUES.set(z, l) }
+/** Les vacances de la zone d'un rythme, lues sur cet appareil ; en attendant (ou sans réseau), celles de la base. Quand on change de
+ *  zone, les précédentes restent affichées le temps de lire les nouvelles : la phrase ne disparaît plus un instant (Elisa, 27 déc. :
+ *  « flash quand je change de réponse »). */
 export function useVacances(zone: string | undefined, base: Vacance[]): Vacance[] {
-  const [l, setL] = useState<{ zone: string; v: Vacance[] } | null>(null)
+  const [, relire] = useState(0), derniere = useRef<Vacance[] | null>(null)
   useEffect(() => {
-    if (!zone) return
+    if (!zone || ZONES_LUES.has(zone)) return
     let la = true
-    void vacancesDeLaZone(zone as Zone).then((v) => la && v.length && setL({ zone, v: v.map(({ nom, debut, fin }) => ({ nom, debut, fin })) }))
+    void lireZone(zone).then(() => la && relire((n) => n + 1), () => undefined)
     return () => { la = false }
   }, [zone])
-  return l && l.zone === zone ? l.v : base
+  const l = zone ? ZONES_LUES.get(zone) : undefined
+  useEffect(() => { if (l) derniere.current = l }, [l])
+  return l ?? (zone ? derniere.current : null) ?? base
 }
 
 // ───── Où il est, et dans combien de nuits ça change ─────
@@ -80,21 +88,22 @@ const direMoities = (r: Pick<Regard, 'x'>, m: NonNullable<ReturnType<typeof moit
  *  relais qui finit le séjour. Le même texte pour les deux parents, vu de chacun. */
 function Vacances({ r, g, v }: { r: Pick<Regard, 'x'> & Regard; g: Garde; v: Deux['vacances'][number] }) {
   const l = sejoursDesVacances(g, v)
-  if (!l.length) return null
+  // (beaucoup de dates changées pendant les vacances : le calendrier le dit mieux qu'une pile de cartes)
+  if (!l.length || l.length > 4) return null
   return (
-    <section aria-label={v.nom} className="mt-3 rounded-[18px] bg-[#fff3db] px-3.5 pb-3.5 pt-3 text-[14.5px] leading-snug text-[#5b4210]">
-      <p className="flex items-center gap-2.5 text-[15.5px] font-bold"><Img n="picto-vacances" size={30} className="flex-none" />{v.nom}</p>
+    <section aria-label={v.nom} className="mt-3 rounded-[20px] bg-[#fff3db] p-2.5 text-[15px] leading-snug text-[#5b4210]">
+      <p className="flex items-center gap-2 px-1 text-[16px] font-bold"><Img n="picto-vacances" size={30} className="flex-none" />{v.nom}</p>
       {l.map((s) => { const t = direSejour(s, g, vu(r), r.x.fiche); return (
-        <div key={s.du} className="mt-3 flex items-start gap-3 rounded-[15px] bg-white/75 px-3 py-2.5">
-          <Img n={maison(r, s.c)} size={34} className="mt-0.5 flex-none" />
-          <p className="min-w-0 flex-1"><b className="block text-[15px]">{t.titre}</b><span className="mt-0.5 block">{t.nuits}</span>{t.fin && <span className="mt-0.5 block font-semibold">{t.fin}</span>}</p>
+        <div key={s.du} className="mt-2 flex items-start gap-2.5 rounded-[15px] bg-white/75 px-3 py-2.5">
+          <Img n={maison(r, s.c)} size={34} className="flex-none" />
+          <div className="min-w-0 flex-1"><UneLigne className="text-[15.5px] font-bold leading-tight" min={14}>{t.titre}</UneLigne><p className="mt-1">{t.nuits}</p>{t.fin && <p className="mt-0.5 font-semibold">{t.fin}</p>}</div>
         </div>) })}
     </section>
   )
 }
 
 // ───── Le mois ─────
-export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legende = true, sansConges, action, className = '' }: { /** le geste principal, sous les dates et avant les vacances ; il reçoit la nuit touchée si elle peut se demander (un seul bouton, qui dit ce qu'il va faire) */ action?: (j: string | null) => ReactNode; /** les nuits d'une demande qui attend, entourées sur le calendrier */ demande?: Echange; /** l'encadré des vacances est de trop ici */ sansConges?: boolean; r: Regard; g: Garde; marques?: Record<string, Marque>; onJour?: (j: string) => void; peut?: (j: string) => boolean; depart?: string; legende?: boolean; className?: string }) {
+export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legende = true, sansConges, action, detail, className = '' }: { /** au crayon : ce qu'on vient de changer, à la place du détail du jour */ detail?: ReactNode; /** le geste principal, sous les dates et avant les vacances ; il reçoit la nuit touchée si elle peut se demander (un seul bouton, qui dit ce qu'il va faire) */ action?: (j: string | null) => ReactNode; /** les nuits d'une demande qui attend, entourées sur le calendrier */ demande?: Echange; /** l'encadré des vacances est de trop ici */ sansConges?: boolean; r: Regard; g: Garde; marques?: Record<string, Marque>; onJour?: (j: string) => void; peut?: (j: string) => boolean; depart?: string; legende?: boolean; className?: string }) {
   const premierDe = (j: string) => `${j.slice(0, 7)}-01`
   const [mois, setMois] = useState(() => premierDe(depart ?? r.auj))
   const [vuJour, setVuJour] = useState<string | null>(null)
@@ -106,6 +115,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
   const aller = (m: string) => { sens.current = m < mois ? -1 : 1; select(); setVuJour(null); setMois(m) }
   const conges = r.x.vacances.filter((v) => g.vacances.includes(v) && v.debut < suivant && v.fin > mois && v.fin > r.auj && ecart(v.debut, v.fin) >= 11)[0]
   const moitie = conges && moities(g, conges), jourVu = vuJour ? direCeJour(g, vuJour, vu(r), r.x.fiche) : null
+  const choisies = useMemo(() => new Set(datesDe(g.rythme).map((x) => x.j)), [g])
   const voulues = demande ? nuitsDe(demande) : [], vouluVu = voulues.find((n) => n.j === vuJour)
   return (
     <Carte className={`px-3 pb-4 pt-2 ${className}`}>
@@ -124,7 +134,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
           const droite: CSSProperties = { left: '51%', right: col === 6 ? 2 : -.5, borderLeftWidth: 1.3, borderRightWidth: bout(col === 6), borderRadius: `${R}px ${bord(col === 6)}px ${bord(col === 6)}px ${R}px` }
           const tout: CSSProperties = { left: col === 0 ? 2 : -.5, right: col === 6 ? 2 : -.5, borderLeftWidth: bout(col === 0), borderRightWidth: bout(col === 6), borderRadius: `${bord(col === 0)}px ${bord(col === 6)}px ${bord(col === 6)}px ${bord(col === 0)}px` }
           const fond = <>{change ? <><i data-c={ici(r, hier)} style={gauche} /><i data-c={ici(r, soir)} style={droite} /></> : <i data-c={ici(r, soir)} style={tout} />}<b>{i + 1}</b></>
-          const attrs = { 'data-passe': j < r.auj || undefined, 'data-auj': j === r.auj || undefined, 'data-passage': (change && !m) || undefined, 'data-veut': m === 'veut' || undefined, 'data-rend': m === 'rend' || undefined, 'data-neuf': m === 'neuf' ? ici(r, soir) : undefined, 'data-vu': (!onJour && vuJour === j) || undefined, 'data-demande': voulues.some((n) => n.j === j) || undefined, 'data-reprise': (!onJour && repriseSansRelais(g, j)) || undefined }
+          const attrs = { 'data-passe': j < r.auj || undefined, 'data-auj': j === r.auj || undefined, 'data-passage': (change && !m) || undefined, 'data-veut': m === 'veut' || undefined, 'data-rend': m === 'rend' || undefined, 'data-neuf': m === 'neuf' ? ici(r, soir) : undefined, 'data-vu': (!onJour && vuJour === j) || undefined, 'data-demande': voulues.some((n) => n.j === j) || undefined, 'data-reprise': (!onJour && repriseSansRelais(g, j)) || undefined, 'data-choisi': (choisies.has(j) && !m) ? ici(r, soir) : undefined }
           const cj = direCeJour(g, j, vu(r), r.x.fiche), dit = `${cj.quand}. ${cj.quoi}${voulues.some((n) => n.j === j) ? ' Une demande attend pour cette nuit.' : ''}`
           if (!onJour) return <button key={j} type="button" className="dm-j" {...attrs} aria-pressed={vuJour === j} aria-label={dit} onClick={() => (select(), setVuJour(vuJour === j ? null : j))}>{fond}</button>
           const ok = !peut || peut(j)
@@ -132,8 +142,9 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
         })}
       </div>
       {!onJour && <p className="dm-detail" data-vide={!vuJour || undefined} style={jourVu ? { background: `var(--${ici(r, nuit(g, vuJour!))}-doux)` } : undefined}>{jourVu ? <><b>{jourVu.quand}</b>{jourVu.quoi}{vouluVu && <span className="mt-1 block font-semibold">Demande en attente : {r.x.fiche.prenom} dormirait {chez(r, vouluVu.c)} ce soir-là.</span>}</> : 'Touche un jour pour voir le détail.'}</p>}
-      {legende && <div className="dm-legende"><span><i data-c="ici" />Chez toi</span><span><i data-c="la" />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de relais</span>{!onJour && jours.some(({ j }) => repriseSansRelais(g, j)) && <span><i className="dm-reprise" />Retour au planning habituel</span>}{voulues.length > 0 && <span><i style={{ background: '#fff3db', boxShadow: '0 0 0 2px #e2a93b' }} />Demande en attente</span>}</div>}
-      {action && <div className="mt-4">{action(vuJour && !vouluVu && nuitDemandable(g, r.x.cote, vuJour, r.auj) ? vuJour : null)}</div>}
+      {detail}
+      {legende && <div className="dm-legende"><span><i data-c="ici" />Chez toi</span><span><i data-c="la" />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de relais</span>{!onJour && jours.some(({ j }) => repriseSansRelais(g, j)) && <span><i className="dm-reprise" />Retour au planning habituel</span>}{jours.some(({ j }) => choisies.has(j)) && <span><i className="dm-choisi" />Date choisie</span>}{voulues.length > 0 && <span><i style={{ background: '#fff3db', boxShadow: '0 0 0 2px #e2a93b' }} />Demande en attente</span>}</div>}
+      {action && <div className="mt-4">{action(vuJour && !vouluVu && demandable(g, r.x.cote, vuJour, r.auj) ? vuJour : null)}</div>}
       {conges && moitie && !sansConges && <Vacances r={r} g={g} v={conges} />}
     </Carte>
   )
@@ -168,7 +179,7 @@ const direEffet = (r: Pick<Regard, 'x'>, e: Echange, eux: Deux['fiche'][]) => {
 }
 export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard; g: Garde; vert?: boolean; /** la nuit touchée sur le calendrier de la page : déjà choisie */ depart?: string; /** pas une nuit : le rythme, l'heure ou le lieu du relais */ onPlanning?: () => void; onFini: (e: Echange) => void }) {
   const p = r.x.fiche.prenom, c = r.x.cote, a = r.x.autre
-  const deja = depart && nuitDemandable(g, c, depart, r.auj) ? depart : null
+  const deja = depart && demandable(g, c, depart, r.auj) ? depart : null
   const [prend, setPrend] = useState<string | null>(deja)
   const [rend, setRend] = useState<string | null>(() => (deja ? nuitsARendre(g, c, deja, r.auj)[0]?.jour ?? null : null))
   const enCours = enAttente(r.x, 'echange'), sienne = enCours && enCours.par !== c ? enCours.contenu : null
@@ -183,7 +194,7 @@ export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard
   const suite = useRef<HTMLDivElement>(null)
   const pourQui: Cote = donne ? lautre(r) : c
   const choix = useMemo(() => (prend && !donne ? nuitsARendre(g, c, prend, r.auj) : []), [g, c, prend, donne, r.auj])
-  const dejaVue = (j: string) => g.echanges.some((e) => e.prend === j || e.rend === j)
+  const dejaVue = (j: string) => dejaChangee(g, j)
   const rendable = (j: string) => !!prend && contre && !donne && j > r.auj && ecart(r.auj, j) <= 180 && nuit(g, j) === c && !dejaVue(j)
   const toucher = (j: string) => {
     if (rendable(j)) return setRend(j)
@@ -196,14 +207,14 @@ export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard
   const t = e ? trajetsEnPlus(g, e, r.auj) : 0
   const cartes = (rend && !choix.some((x) => x.jour === rend) ? [{ jour: rend, trajets: t }, ...choix.slice(0, 2)] : [...choix]).sort((x, y) => x.jour.localeCompare(y.jour))
   // un frère, une sœur qui a la même nuit au même endroit : on peut l'ajouter à la demande
-  const aussi = e ? r.fratrie.filter((y) => { const h = gardeDe(y); return h && nuitDemandable(h, e.pour, e.prend, r.auj) && (!e.rend || (nuit(h, e.rend) === c && !h.echanges.some((z) => z.prend === e.rend || z.rend === e.rend))) }) : []
+  const aussi = e ? r.fratrie.filter((y) => { const h = gardeDe(y); return h && demandable(h, e.pour, e.prend, r.auj) && (!e.rend || (nuit(h, e.rend) === c && !dejaChangee(h, e.rend))) }) : []
   const etape = (oui: boolean) => { setRelire(oui); setErreur(''); window.setTimeout(() => haut.current?.scrollIntoView({ block: 'end' }), 0) }
   const pour = aussi.filter((y) => avec.includes(y.id)), eux = [r.x.fiche, ...pour.map((y) => y.fiche)]
   if (relire && e) return (
     <div className="pb-4 dm-vue" style={{ ['--sens' as string]: 1 }}>
       <div ref={haut} className="ciel-suite px-5 pb-4">
         <h2 className="font-rond text-[23px] font-extrabold leading-tight">Ta demande à {a}</h2>
-        <p className="mt-2 text-[16px] leading-snug text-brume [text-wrap:pretty]" aria-live="polite">{direEffet(r, e, eux)}</p>
+        <p className="mt-2 text-[16px] leading-snug text-brume" aria-live="polite">{direEffet(r, e, eux)}</p>
       </div>
       <AvantApres r={r} e={e} />
       <Bilan e={e} t={t} />
@@ -211,7 +222,7 @@ export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard
       <h3 className="mx-6 mt-5 text-[16px] font-bold">Les relais de cette demande</h3>
       <Carte className="mt-2 px-4 pb-1">{ceQuiBouge(g, e).map((b, i) => <Bouge key={i} r={r} g={g} b={b} />)}</Carte>
       <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Pour qui fais-tu cette demande ?" />
-      {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta demande" />}
+      {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta demande" lecteur={a} />}
       <div className="mx-4 mt-5 flex flex-col gap-2">
         <Bouton vert={vert} onClick={async () => {
           setErreur('')
@@ -220,7 +231,7 @@ export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard
         <Bouton vert={vert} genre="doux" onClick={() => etape(false)}>Modifier</Bouton>
       </div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
-      <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">{enCours?.par === c ? 'Cette demande remplace celle qui attend encore.' : 'Le planning change seulement quand vous êtes tous les deux d’accord.'}</p>
+      <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">{enCours?.par === c ? 'Cette demande remplace celle qui attend encore.' : 'Votre planning sera mis à jour dès que vous serez tous les deux d’accord.'}</p>
     </div>
   )
   return (
@@ -238,7 +249,7 @@ export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard
         <h2 className="font-rond text-[23px] font-extrabold leading-tight">{sienne ? <>Quelle autre date te conviendrait&nbsp;?</> : <>Quelle nuit {colle('souhaites-tu')} demander&nbsp;?</>}</h2>
         <p className="mt-2 text-[16px] leading-snug text-brume">{sienne ? `Sélectionne une nuit en ${donne === !!r.invite ? 'vert' : 'violet'} dans le calendrier. ${p} passerait cette nuit ${donne ? `chez ${a}` : 'chez toi'} à la place du ${direDate(sienne.rend ?? sienne.prend)}.` : `Touche une nuit prévue chez ${a} : ${p} la passerait chez toi.`}</p>
       </div>
-      <Mois r={r} g={g} sansConges depart={deja ?? undefined} onJour={toucher} peut={(j) => nuitDemandable(g, pourQui, j, r.auj) || rendable(j)} marques={{ ...(prend ? { [prend]: donne ? 'rend' as const : 'veut' as const } : {}), ...(rend ? { [rend]: 'rend' as const } : {}) }} />
+      <Mois r={r} g={g} sansConges depart={deja ?? undefined} onJour={toucher} peut={(j) => demandable(g, pourQui, j, r.auj) || rendable(j)} marques={{ ...(prend ? { [prend]: donne ? 'rend' as const : 'veut' as const } : {}), ...(rend ? { [rend]: 'rend' as const } : {}) }} />
       <div ref={suite}>
         {prend && (
           <div className="dm-vue" style={{ ['--sens' as string]: 1 }}>
@@ -306,7 +317,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
     setErreur('')
     try { const plus_ = motif.trim() ? { motif: motif.trim() } : {}; await r.agir('repondre', { demande: d.id, oui, ...plus_ }); for (const y of aussi) await r.agir('repondre', { demande: memeDemande(y, d)!.id, oui, ...plus_ }, y.id); if (oui) success(); onFini(oui, p) } catch (x) { if (lue.current === d.id) setErreur((x as Error).message || 'Réessaie.') }
   }
-  const tete = (t: ReactNode, s?: ReactNode) => <div className="ciel-suite flex flex-col items-center px-6 pt-1 text-center"><TeteDe m={r.lui} maison={r.maisons[1]} size={68} ring /><h2 className="mt-4 font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2>{s && <p className="mt-2.5 max-w-[330px] text-[16.5px] leading-snug text-brume [text-wrap:pretty]">{s}</p>}</div>
+  const tete = (t: ReactNode, s?: ReactNode) => <div className="ciel-suite flex flex-col items-center px-6 pt-1 text-center"><TeteDe m={r.lui} maison={r.maisons[1]} size={68} ring /><h2 className="mt-4 font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2>{s && <p className="mt-2.5 max-w-[330px] text-[16.5px] leading-snug text-brume [text-wrap:balance]">{s}</p>}</div>
   // plusieurs enfants : on le redit juste au-dessus du bouton
   const pourEux = fiches.length > 1 && <p className="mx-4 mt-4 flex items-center justify-center gap-2.5 text-[16px] font-bold"><span className="flex">{fiches.map((f, i) => <span key={f.prenom} className={i ? '-ml-3 rounded-full shadow-[0_0_0_2.5px_#fff]' : ''}><Tete m={f} size={36} /></span>)}</span>Pour {p}</p>
   const tousDit = fiches.length > 1 ? ` pour ${fiches.length === 2 ? 'les deux' : 'tous'}` : ''
@@ -315,7 +326,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
   const sonMotif = d.motif && <Carte className="mt-4 px-4 py-3.5"><MotifDit de={a}>{d.motif}</MotifDit></Carte>
   const vac = useVacances(d.genre === 'rythme' ? d.contenu.zone : undefined, r.x.vacances)
   if (d.genre === 'rythme') {
-    const g: Garde = { rythme: d.contenu, vacances: vac, echanges: r.x.echanges }
+    const g = gardeAvec(d.contenu, vac, r.x.echanges)
     // d'abord ce qui change : par rapport à ma proposition, sinon au planning en cours
     const avant = (mienne?.contenu as Rythme | undefined) ?? r.x.rythme, l = avant ? differences(avant, d.contenu, vu(r), r.auj) : []
     return (
@@ -341,7 +352,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
         <div className={l.length ? '' : 'mt-5'}><Resume r={r} rythme={d.contenu} g={g} /></div>
         <Depli ouvert={voir} onOuvrir={() => setVoir(!voir)} titre="Voir le calendrier complet"><Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} className="!mx-0 !shadow-none" /></Depli>
         {pourEux}
-        {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta réponse" />}
+        {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta réponse" lecteur={a} />}
         <div className="mx-4 mt-5 flex flex-col gap-2">
           <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />Accepter ce planning{tousDit}</Bouton>
           <Bouton vert={vert} genre="doux" onClick={onAutre}>Faire une autre proposition</Bouton>
@@ -366,7 +377,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
           <Mois r={r} g={apres} depart={e.prend} marques={{ [e.prend]: 'neuf', ...(e.rend ? { [e.rend]: 'neuf' as const } : {}) }} sansConges className="!mx-0 !shadow-none" />
         </Depli></>}
       {pourEux}
-      {r.x.piece && !passe && <Motif v={motif} onChange={setMotif} pour="ta réponse" />}
+      {r.x.piece && !passe && <Motif v={motif} onChange={setMotif} pour="ta réponse" lecteur={a} />}
       <div className="mx-4 mt-5 flex flex-col gap-2">
         {!passe && <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />{fiches.length > 1 ? `Accepter${tousDit}` : e.rend ? 'Accepter les deux changements' : 'Accepter ce changement'}</Bouton>}
         <div className="grid grid-cols-2 gap-2">
@@ -427,18 +438,21 @@ export function Attente({ r, d, vert, court, entete, principal, onRappeler, onMo
 const Fait = ({ t, v, children }: { t: string; v: string; children?: ReactNode }) => <div className="deux-ligne py-3"><span className="block text-[14.5px] text-brume">{t}</span><b className="block text-[17px] leading-tight">{v}</b>{children}</div>
 export const Points = ({ r, cycle }: { r: Pick<Regard, 'x'>; cycle: string }) => <span className="deux-points mt-2" aria-hidden="true">{[...cycle].map((c, i) => <i key={i} data-c={ici(r, c as Cote)} />)}</span>
 /** Un jour hors de l'habitude (vacances, échange) : pourquoi l'heure ou l'endroit change, juste à côté de la date. */
-const pourquoi = (r: Regard, g: Garde, p: Passage) => { const v = p.motif === 'vacances' ? congeDe(g, p.jour) : null; return v ? `Pendant les ${v.nom.replace(/^Vacances/, 'vacances')}, ${r.x.fiche.prenom} arrive chez toi à ${direHeure(p.heure)}.` : p.motif === 'echange' ? 'Une date que vous avez modifiée ensemble.' : '' }
-export const Resume = ({ r, rythme, g }: { r: Regard; rythme: Rythme & { zone?: string }; g: Garde }) => {
+const pourquoi = (r: Regard, g: Garde, p: Passage) => { const v = p.motif === 'vacances' ? congeDe(g, p.jour) : null; return v ? `Pendant les ${v.nom.replace(/^Vacances/, 'vacances')}, ${r.x.fiche.prenom} arrive chez toi à ${direHeure(p.heure)}.` : p.motif === 'echange' ? (datesDe(g.rythme).some((x) => x.j === p.jour || plus(x.j, 1) === p.jour) ? 'Une date choisie à part, en dehors du rythme.' : 'Une date que vous avez modifiée ensemble.') : '' }
+export const Resume = ({ r, rythme, g }: { r: Regard; rythme: Planning; g: Garde }) => {
   const p = passages(g, r.auj, plus(r.auj, 60)).find((x) => x.vers === r.x.cote && x.jour > r.auj), q = p && pourquoi(r, g, p)
   return (
     <Carte className="px-4 py-1">
       <Fait t="Le rythme" v={direRythme(rythme)}><p className="mt-0.5 text-[15px] leading-snug text-brume">{expliquer(rythme, vu(r), r.x.fiche.prenom)}</p><Points r={r} cycle={rythme.cycle} /></Fait>
       <Fait t="D’habitude" v={direHabitude(rythme, vu(r))} />
+      {datesDe(rythme).some((x) => x.j >= r.auj) && <Fait t="Les dates choisies" v={direDates(datesDe(rythme).filter((x) => x.j >= r.auj), vu(r), 6)} />}
       <Fait t={`Vacances scolaires${rythme.zone ? ` · Zone ${rythme.zone}` : ''}`} v={rythme.vacances === 'moitie' ? 'La moitié des vacances chacun' : 'Comme d’habitude'}>{rythme.vacances === 'moitie' && <p className="mt-0.5 text-[15px] leading-snug text-brume">Cette année, la première moitié {chez(r, cetteAnnee(rythme, r.auj).premiere)}. L’année prochaine, {chez(r, autreCote(cetteAnnee(rythme, r.auj).premiere))}.</p>}</Fait>
       {p && <Fait t="Prochaine arrivée chez toi" v={Maj(direQuand(p, r.auj))}>{q && <p className="mt-0.5 text-[15px] leading-snug text-brume">{q}</p>}</Fait>}
     </Carte>
   )
 }
+/** Ce qui n'a de sens que pour une réponse : il s'ouvre et se referme en douceur, au lieu d'apparaître d'un coup. */
+const Pli = ({ ouvert, children }: { ouvert: boolean; children: ReactNode }) => <div className="deux-depli" data-ouvert={ouvert || undefined}><div {...(ouvert ? {} : { inert: '' })}>{children}</div></div>
 const MODELES: { k: Modele; t: string; dit?: string }[] = [{ k: 'semaine', t: 'Une semaine sur deux' }, { k: 'weekend', t: 'Un week-end sur deux' }, { k: '2255', t: 'Jours fixes et week-ends alternés', dit: 'Jours fixes et week-ends alternés (2-2-5-5)' }, { k: '223', t: 'Deux nuits, deux nuits, puis trois', dit: 'Deux nuits, deux nuits, puis trois (2-2-3)' }, { k: 'perso', t: 'Planning personnalisé' }]
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 const Q = ({ titre, children }: { titre: string; children: ReactNode }) => <div className="deux-ligne px-4 py-3.5"><h3 className="mb-2.5 text-[16px] font-bold leading-tight">{titre}</h3>{children}</div>
@@ -451,6 +465,24 @@ const ETAPES = ['Les nuits', 'Le relais', 'Les vacances']
 /** Où l'on en est : trois traits, et l'étape en toutes lettres. */
 const Progres = ({ n, vert }: { n: number; vert?: boolean }) => <div className="mx-5 mb-3" role="group" aria-label={`Étape ${n + 1} sur 3 : ${ETAPES[n]}`}><div className="flex gap-1.5" aria-hidden="true">{ETAPES.map((t, i) => <i key={t} className="h-[5px] flex-1 rounded-full transition-colors duration-300" style={{ background: i <= n ? (vert ? 'var(--color-vert-fonce)' : 'var(--color-teinte)') : 'rgba(75,46,163,.14)' }} />)}</div><p className="mt-2 text-[14.5px] font-semibold text-brume" aria-hidden="true">Étape {n + 1} sur 3 · {ETAPES[n]}</p></div>
 
+/** Sous le calendrier, le crayon à la main : la nuit qu'on vient de changer, son prochain relais, et de quoi la répéter ou revenir
+ *  en arrière. La place est réservée d'avance : les dates ne bougent pas sous le doigt. */
+function Crayon({ r, v, vac, g, j, annuler, repeter }: { r: Regard; v: Planning; vac: Vacance[]; g: Garde; j: string | null; annuler?: () => void; repeter: (n: Planning) => void }) {
+  const dit = j ? direCeJour(g, j, vu(r), r.x.fiche) : null, suivant = j ? passages(g, plus(j, 1), plus(j, 60))[0] : null
+  const encore = j && datesDe(v).some((x) => x.j === j) ? repeterNuit(v, vac, j) : null
+  const Geste = 'presse flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-[14.5px] font-bold text-(--ici-encre) shadow-[0_1px_4px_rgba(60,40,120,.14)]'
+  return (
+    <div className="dm-note" data-vide={!dit || undefined} style={j ? { background: `var(--${ici(r, nuit(g, j))}-doux)` } : undefined} aria-live="polite">
+      {dit ? <p><b>{dit.quand}</b>{dit.quoi}{suivant && <span className="block text-brume">Relais suivant : {direJour(suivant.jour)} à {direHeure(suivant.heure)}.</span>}</p>
+        : <p><b>Touche une nuit pour changer de maison.</b>Le jour du relais suit tout seul.</p>}
+      {(annuler || encore) && <div className="mt-2 flex flex-wrap gap-2">
+        {encore && <button type="button" className={Geste} onClick={() => { select(); repeter(encore) }}><CalendarSync size={16} strokeWidth={2.4} />Toutes les deux semaines</button>}
+        {annuler && <button type="button" aria-label="Annuler" className={Geste} onClick={() => { tap(); annuler() }}><Undo2 size={16} strokeWidth={2.5} />{encore ? <span className="max-[389px]:hidden">Annuler</span> : 'Annuler'}</button>}
+      </div>}
+    </div>
+  )
+}
+
 /** Une question à la fois (regard UI UX, 26 déc. : neuf questions sur une seule page très longue) : les nuits, le relais, les
  *  vacances ; puis tout se relit avec le calendrier, et chaque ligne se modifie d'un toucher. Un planning déjà là s'ouvre
  *  directement sur cette dernière page. */
@@ -461,7 +493,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   // un frère, une sœur : reprendre son rythme habituel (pas ses dates modifiées), ou en faire un autre
   const comme = base ? undefined : r.fratrie.find((y) => y.rythme)
   const [copie, setCopie] = useState(!!comme)
-  const [v, setV] = useState<Rythme & { zone?: string }>(() => base ? cetteAnnee(base, r.auj) : comme?.rythme ? cetteAnnee(comme.rythme, r.auj) : { ...rythmeDeDepart(r.auj, { premiere: moi, cycle: cycleDe('semaine') }), zone: zoneConnue ?? undefined })
+  const [v, setV] = useState<Planning>(() => base ? datesAVenir(cetteAnnee(base, r.auj), r.auj) : comme?.rythme ? avecDates(cetteAnnee(comme.rythme, r.auj), []) : { ...rythmeDeDepart(r.auj, { premiere: moi, cycle: cycleDe('semaine') }), zone: zoneConnue ?? undefined })
   const [touche, setTouche] = useState(false)
   const [etape, setEtape] = useState(base ? 3 : 0)
   /** la relecture a déjà été vue : une étape rouverte y revient tout droit */
@@ -484,19 +516,26 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   const [phrase, setPhrase] = useState('')
   const [autreNuit, setAutreNuit] = useState<string | null>(null)
   const [heureADire, setHeureADire] = useState(false)
-  const [gestes, setGestes] = useState<(Rythme & { zone?: string })[]>([])
+  const [gestes, setGestes] = useState<(Planning)[]>([])
   const vac = useVacances(v.zone, r.x.vacances)
   const [erreur, setErreur] = useState('')
   const [motif, setMotif] = useState('')
   const champ = useRef<HTMLTextAreaElement>(null)
-  const g = useMemo<Garde>(() => ({ rythme: v, vacances: vac, echanges: [] }), [v, vac])
+  // (un planning déjà en place garde ses changements acceptés : on les voit ici aussi)
+  const acceptes = r.x.rythme ? r.x.echanges : null
+  const g = useMemo<Garde>(() => gardeAvec(v, vac, acceptes ?? []), [v, vac, acceptes])
+  // toutes les zones d'avance : on en change sans attendre
+  useEffect(() => { if (etape === 2) for (const z of 'ABC') void lireZone(z).catch(() => undefined) }, [etape])
+  // le crayon (Elisa, 27 déc.) : on touche une nuit du calendrier, elle change de maison ; le relais suit
+  const [crayon, setCrayon] = useState(false), [touchee, setTouchee] = useState<string | null>(null), [pas, setPas] = useState<Planning[]>([])
+  const crayonner = (j: string) => { setPas((l) => [...l, v]); setTouchee(j); changer(changerNuit(v, vac, j)) }
   // « ce soir, il dort chez… » ; pendant des vacances partagées, ce soir ne dit rien du rythme : on demande pour la rentrée ;
   // et si ce soir est une exception, on part d'une autre nuit
   const conge = vacancesDuJour(g, r.auj), repere = autreNuit ?? (conge ? conge.v.fin : r.auj)
   const sansVacances = useMemo<Garde>(() => ({ rythme: { ...v, vacances: 'rythme' }, vacances: [], echanges: [] }), [v])
   const soir = nuit(sansVacances, repere)
-  const changer = (n: Rythme & { zone?: string }) => { setTouche(true); setV(n) }
-  const poser = (n: Rythme & { zone?: string }, chezQui: Cote = soir) => { setGestes([]); changer({ ...n, ...calerCeSoir({ ...n, ref: lundiDe(r.auj) }, repere, chezQui), zone: n.zone }) }
+  const changer = (n: Planning) => { setTouche(true); setV(n) }
+  const poser = (n: Planning, chezQui: Cote = soir) => { setGestes([]); changer({ ...n, ...calerCeSoir({ ...n, ref: lundiDe(r.auj) }, repere, chezQui), zone: n.zone }) }
   const jp = jourDuPassage(v) ?? 4
   const principal: Cote = [...v.cycle].filter((c) => c === 'a').length >= 7 ? 'a' : 'b', plusSoir = v.modele === 'weekend' ? soirEnPlus(v.cycle) : null
   const lire = (t: string) => {
@@ -511,13 +550,13 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   const compris = useMemo(() => { const l = lirePhrase(phrase, a); return !!l.modele }, [phrase, a])
   const exemple = `${p} passe une semaine chez chacun de nous. On se relaie le vendredi à 18 h, à la sortie de l’école.`
   const semaines = useRef<HTMLDivElement>(null)
-  const dictee = useDictee(lire, () => champ.current)
+  const dictee = useDictee(lire, () => champ.current, true)
   // la zone : pour partager les vacances, et pour savoir quand l'école est fermée si c'est là qu'on se retrouve (25 déc.)
   const zoneUtile = v.vacances === 'moitie' || v.lieu === 'ecole', auCalendrier = zoneUtile && !v.zone
   // l'aperçu : cette semaine, puis la suivante (le cycle peut avoir commencé bien avant)
   const lundi = lundiDe(r.auj), decale = (((ecart(v.ref, lundi) % 14) + 14) % 14)
   const premier = passages(g, r.auj, plus(r.auj, 75)).find((x) => x.jour > r.auj), pj = premier && direCeJour(g, premier.jour, vu(r), r.x.fiche)
-  const prochaines = vac.find((x) => x.fin > r.auj && moities({ ...g, rythme: { ...v, vacances: 'moitie' } }, x)), mv = prochaines && moities(g, prochaines)
+  const prochaines = vac.find((x) => x.fin > r.auj && moities({ ...g, rythme: { ...v, vacances: 'moitie' } }, x)), mv = prochaines && moities({ ...g, rythme: { ...v, vacances: 'moitie' } }, prochaines)
   const lieux = [{ k: moi as string, t: 'Chez toi' }, { k: lui as string, t: `Chez ${a}` }, { k: 'autre', t: 'Autre lieu' }]
   const eux = [r.x.fiche, ...aussi.filter((y) => avec.includes(y.id)).map((y) => y.fiche)]
   /** en bas d'une étape : avancer, ou revenir à la relecture */
@@ -530,15 +569,17 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   const ligne = (n: number, icone: ReactNode, t: string, dit: string) => <Entree vert={vert} icone={icone} titre={t} dit={dit} onClick={() => aller(n)} />
   if (etape === 0) return (
     <div key={etape} className="pb-4 dm-vue" style={{ ['--sens' as string]: -1 }} ref={tete}>
-      {!(comme && copie) && !revoir && <div className="ciel-suite pt-0.5"><Progres n={0} vert={vert} /></div>}
-      {comme ? (
+      <div className="ciel-suite pb-3.5 pt-0.5">
+        {!(comme && copie) && !revoir && <Progres n={0} vert={vert} />}
+        <h2 className="px-5 font-rond text-[22px] font-extrabold leading-tight">{comme ? `Quel planning de garde pour ${p} ?` : `Comment souhaites-tu organiser la garde ${elideDe(p)} ?`}</h2>
+      </div>
+      {comme && (
         <>
-          <h2 className="ciel-suite px-5 pb-3 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">Quel planning de garde pour {p}&nbsp;?</h2>
           <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label={`Quel planning de garde pour ${p}`}>
-            {([[true, `Reprendre le rythme habituel ${elideDe(comme.fiche.prenom)}`, direPlanning(comme.rythme!)], [false, 'Créer un planning de garde différent', `Rien ne change pour ${comme.fiche.prenom}`]] as const).map(([k, t, dit]) => <button key={t} type="button" role="radio" aria-checked={copie === k} onClick={() => { tap(); setCopie(k); if (k) changer(cetteAnnee(comme.rythme!, r.auj)) }} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-3 text-left"><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{t}</b><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{k ? Maj(dit) : dit}</span></span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${copie === k ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={copie === k ? { background: 'var(--ici-vif)' } : undefined}>{copie === k && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>
+            {([[true, `Reprendre le rythme habituel ${elideDe(comme.fiche.prenom)}`, direPlanning(comme.rythme!)], [false, 'Créer un planning de garde différent', `Rien ne change pour ${comme.fiche.prenom}`]] as const).map(([k, t, dit]) => <button key={t} type="button" role="radio" aria-checked={copie === k} onClick={() => { tap(); setCopie(k); if (k) changer(avecDates(cetteAnnee(comme.rythme!, r.auj), [])) }} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-3 text-left"><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{t}</b><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{k ? Maj(dit) : dit}</span></span><span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${copie === k ? 'text-white' : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`} style={copie === k ? { background: 'var(--ici-vif)' } : undefined}>{copie === k && <Check size={16} strokeWidth={3.4} />}</span></button>)}</div></Carte>
           {copie && <p className="mx-7 mb-1 mt-2.5 text-center text-[14.5px] leading-snug text-brume">Les dates déjà modifiées pour {comme.fiche.prenom} ne sont pas reprises.</p>}
         </>
-      ) : <h2 className="ciel-suite px-5 pb-3.5 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">Comment souhaites-tu organiser la garde {elideDe(p)}&nbsp;?</h2>}
+      )}
       {!copie && <>
       <Carte className={`flex items-end gap-2 p-3 ${comme ? 'mt-3' : ''}`}>
         <label className="min-w-0 flex-1"><span className="sr-only">Décris l’organisation souhaitée avec tes propres mots…</span>
@@ -599,11 +640,11 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
       <Carte>
         <Q titre="Les vacances scolaires">
           <Choix vert={vert} label="Les vacances" v={v.vacances} options={[{ k: 'moitie', t: 'La moitié des vacances chacun' }, { k: 'rythme', t: 'Comme d’habitude' }]} onChange={(k) => changer({ ...v, vacances: k })} />
-          {zoneUtile && <><Sous>La zone scolaire {elideDe(p)}</Sous><Choix vert={vert} label="La zone" v={(v.zone as Zone) ?? null} options={(['A', 'B', 'C'] as const).map((z) => ({ k: z, t: `Zone ${z}` }))} onChange={(k) => changer({ ...v, zone: k })} />
-            {v.zone && <p className="mt-2 text-[14px] leading-snug text-brume">{VILLES_DES_ZONES[v.zone as Zone]}</p>}{v.vacances === 'rythme' && <p className="mt-2 text-[14px] leading-snug text-brume">Pour que Nidoo sache quand l’école est fermée.</p>}</>}
-          {v.vacances === 'moitie' && <>
+          <Pli ouvert={zoneUtile}><Sous>La zone scolaire {elideDe(p)}</Sous><Choix vert={vert} label="La zone" v={(v.zone as Zone) ?? null} options={(['A', 'B', 'C'] as const).map((z) => ({ k: z, t: `Zone ${z}` }))} onChange={(k) => changer({ ...v, zone: k })} />
+            {v.zone && <p className="mt-2 text-[14px] leading-snug text-brume">{VILLES_DES_ZONES[v.zone as Zone]}</p>}{v.vacances === 'rythme' && <p className="mt-2 text-[14px] leading-snug text-brume">Pour que Nidoo sache quand l’école est fermée.</p>}</Pli>
+          <Pli ouvert={v.vacances === 'moitie'}>
             <Sous>Qui commence les vacances cette année&nbsp;?</Sous><Choix vert={vert} label="Qui commence les vacances" v={v.premiere} options={[{ k: moi, t: 'Chez toi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => changer({ ...v, premiere: k })} />
-            <p className="mt-2.5 text-[14.5px] leading-snug text-brume" aria-live="polite">{mv && prochaines ? <><b className="text-encre">{prochaines.nom} :</b> {direMoities(r, mv)} </> : ''}L’année prochaine, vous inversez.</p></>}
+            <p className="mt-2.5 text-[14.5px] leading-snug text-brume" aria-live="polite">{mv && prochaines ? <><b className="text-encre">{prochaines.nom} :</b> {direMoities(r, mv)} </> : ''}L’année prochaine, vous inversez.</p></Pli>
         </Q>
       </Carte>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
@@ -618,24 +659,25 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
       <h2 className="ciel-suite px-5 pb-3.5 font-rond text-[22px] font-extrabold leading-tight [text-wrap:balance]">{base && !touche ? <>Que souhaites-tu modifier&nbsp;?</> : 'Relis avant d’envoyer'}</h2>
       {/* chaque réponse, en une ligne : la toucher la rouvre */}
       <Carte className="py-1">
-        {ligne(0, <Moon size={18} strokeWidth={2.4} />, 'Les nuits', direRythme(v))}
+        {ligne(0, <Moon size={18} strokeWidth={2.4} />, 'Les nuits', datesDe(v).length ? `${direRythme(v)}, et ${datesDe(v).length === 1 ? 'une date choisie' : `${datesDe(v).length} dates choisies`}` : direRythme(v))}
         {ligne(copie && comme ? 0 : 1, <ArrowLeftRight size={18} strokeWidth={2.4} />, 'Le relais', direHabitude(v, vu(r)))}
         {ligne(copie && comme ? 0 : 2, <Img n="picto-vacances" size={26} />, 'Les vacances', v.vacances === 'moitie' ? `La moitié chacun${v.zone ? `, zone ${v.zone}` : ''}` : 'Comme d’habitude')}
       </Carte>
-      <Titre3>{r.x.rythme ? 'Votre calendrier' : 'Ton calendrier'}</Titre3>
-      <Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} />
+      <div className="mx-5 mb-1.5 mt-5 flex min-h-11 items-center justify-between gap-3"><h2 className="font-rond text-[20px] font-extrabold leading-tight">{r.x.rythme ? 'Votre calendrier' : 'Ton calendrier'}</h2>
+        {r.x.dates && <button type="button" aria-pressed={crayon} onClick={() => { tap(); setCrayon(!crayon); setTouchee(null); setPas([]) }} className="dm-crayon presse" data-actif={crayon || undefined}>{crayon ? <Check key="c" size={17} strokeWidth={3} /> : <Pencil key="p" size={16} strokeWidth={2.5} />}{crayon ? 'Terminé' : 'Modifier'}</button>}</div>
+      <Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} {...(crayon ? { onJour: crayonner, peut: (j: string) => crayonnable(g, j, r.auj) && (datesDe(v).length < MAX_DATES || datesDe(v).some((x) => x.j === j)), detail: <Crayon r={r} v={v} vac={vac} g={g} j={touchee} annuler={pas.length ? () => { setV(pas[pas.length - 1]); setPas(pas.slice(0, -1)); setTouchee(null) } : undefined} repeter={(n) => { setPas([...pas, v]); changer(n) }} /> } : {})} />
       {!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Ce planning de garde, pour qui ?" />}
       {!!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Changer le planning de garde de qui ?" />}
-      {pj && <Carte className="mt-4 flex items-center gap-3 px-4 py-3"><Img n={maison(r, premier!.vers)} size={42} className="flex-none" /><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><span className="block text-[13.5px] font-semibold">Prochain relais</span><b className="block text-[16px] text-encre">{pj.quand}</b>{premier!.vers === r.x.cote ? `${p} quittera la maison de ${a} pour te rejoindre.` : `${p} quittera ta maison pour rejoindre ${a}.`}</p></Carte>}
-      {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta proposition" />}
+      {pj && !crayon && <Carte className="mt-4 flex items-center gap-3 px-4 py-3"><Img n={maison(r, premier!.vers)} size={42} className="flex-none" /><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><span className="block text-[13.5px] font-semibold">Prochain relais</span><b className="block text-[16px] text-encre">{pj.quand}</b>{premier!.vers === r.x.cote ? `${p} quittera la maison de ${a} pour te rejoindre.` : `${p} quittera ta maison pour rejoindre ${a}.`}</p></Carte>}
+      {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta proposition" lecteur={a} />}
       <div className="mx-4 mt-4"><Bouton vert={vert} desactive={!!base && !touche && !phrase && !avec.length} onClick={async () => {
         if (auCalendrier && !copie) { aller(2); return setErreur('Choisis d’abord la zone scolaire.') }
         setErreur('')
-        const contenu = { ...v, ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined, ...(motif.trim() ? { motif: motif.trim() } : {}) }
+        const contenu = { ...epurer(v, vac), ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined, ...(motif.trim() ? { motif: motif.trim() } : {}) }
         try { for (const y of [r.x, ...aussi.filter((z) => avec.includes(z.id))]) await r.agir('proposer', { genre: 'rythme', contenu, vacances: vac }, y.id); success(); onFini() } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
       }}><Send size={18} strokeWidth={2.4} />{eux.length > 1 ? `Envoyer ma proposition pour ${nomsDe(eux)} à ${a}` : `Envoyer ma proposition à ${a}`}</Bouton></div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
-      <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">{!!base && !touche && !phrase && !avec.length ? 'Touche une ligne, en haut, pour la modifier.' : r.x.rythme ? 'Le planning actuel reste inchangé tant que vous n’avez pas tous les deux accepté cette modification.' : 'Le planning de garde s’applique uniquement si vous êtes tous les deux d’accord.'}</p>
+      <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">{!!base && !touche && !phrase && !avec.length ? 'Touche une ligne, en haut, pour la modifier.' : 'Votre planning sera mis à jour dès que vous serez tous les deux d’accord.'}</p>
     </div>
   )
 }
@@ -679,12 +721,13 @@ export function Traces({ r, vert, onDocument }: { r: Regard; vert?: boolean; onD
           </Carte>
         )
       })}
+      {/* un document à garder, sans jamais parler de conflit (Elisa, 27 déc. : ni juge, ni avocat, ni médiation) */}
       <Carte className="px-4 py-4">
-        <h2 className="text-[17px] font-bold leading-tight">Garder une trace</h2>
-        <p className="mb-3 mt-1 text-[15px] leading-snug text-brume">Un document daté, avec chaque demande et chaque réponse. Utile pour une médiation, un avocat ou un juge.</p>
-        <Bouton vert={vert} genre="doux" onClick={onDocument}><FileText size={18} strokeWidth={2.4} />Préparer le document</Bouton>
+        <h2 className="flex items-center gap-3 text-[17px] font-bold leading-tight"><span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={vert ? verre(TEINTES.b) : { background: '#f3eefb', color: 'var(--color-teinte-fonce)' }} aria-hidden="true"><FileText size={19} strokeWidth={2.3} /></span>Vos échanges en un seul document</h2>
+        <p className="mb-3 mt-2 text-[15px] leading-snug text-brume">Retrouve toutes vos demandes et vos réponses, classées par date, dans un document à conserver ou à partager si besoin.</p>
+        <Bouton vert={vert} genre="doux" onClick={onDocument}>Préparer le récapitulatif</Bouton>
       </Carte>
-      <p className="mx-8 text-center text-[14.5px] leading-snug text-brume">{r.x.piece ? 'Cet historique est le même pour vous deux, et personne ne peut le modifier. Si le planning partagé est supprimé, chacun garde sa copie.' : 'Cet historique est le même pour vous deux. Il s’efface si le planning partagé est supprimé.'}</p>
+      <p className="mx-6 text-center text-[14.5px] leading-snug text-brume">Vous avez tous les deux accès au même historique. Vos échanges restent tels quels et chacun en garde une copie, même si le planning partagé est supprimé.</p>
     </div>
   )
 }

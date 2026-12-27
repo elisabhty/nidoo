@@ -106,6 +106,8 @@ test('un changement, dit pareil aux deux parents', () => {
 test('ce sont des enfants : ni « échange », ni « contre », ni « à lui donner » dans les deux maisons', () => {
   for (const f of ['src/components/deuxMaisons.tsx', 'src/components/deuxEcrans.tsx', 'src/components/deuxHistoire.tsx', 'src/components/deuxBase.tsx', 'src/enfant/main.tsx', 'src/lib/deuxMots.ts', 'src/lib/deuxTrace.ts', 'src/lib/deuxPdf.ts', 'src/components/deuxDocument.tsx', 'src/verifier/main.tsx']) {
     const texte = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '')
+      // (« vos échanges » : ce que les deux parents se sont dit, ses mots à elle du 27 déc.)
+      .replace(/[Vv]os échanges|Échanges entre/g, '')
     assert.ok(!/échang|contre (la )?nuit|contre le|à lui donner|en retour/i.test(texte), `${f} : ${/.{40}(échang|contre (la )?nuit|contre le|à lui donner|en retour).{30}/i.exec(texte)?.[0]}`)
   }
 })

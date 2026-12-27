@@ -299,7 +299,7 @@ def document(e, cote):
     f.prise('1', b)
     b.click()
     e.p.wait_for_timeout(1200)
-    b = e.el('Préparer le document')
+    b = e.el('Préparer le récapitulatif')
     b.scroll_into_view_if_needed()
     f.prise('2', b)
     b.click()

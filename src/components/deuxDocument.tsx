@@ -1,9 +1,9 @@
-// « Ton document » (Elisa, 24 déc.) : avant de télécharger l'historique, on y met les vrais prénoms et noms (Nidoo ne connaît
-// que des surnoms), puis on choisit tout l'historique ou une période. Les noms restent sur ce téléphone. Aussi : la copie que
+// « Ton récapitulatif » (Elisa, 24 déc., puis 27 déc. : « que ça reste dans l'univers familial et rassurant de Nidoo ») : avant de
+// télécharger l'historique, on y met les prénoms et noms (Nidoo ne connaît que des surnoms), puis on choisit tout l'historique
+// ou une période. Jamais de juge, d'avocat ni de médiation. Les noms restent sur ce téléphone. Aussi : la copie que
 // chacun garde quand un planning partagé est supprimé, et le motif qu'on peut joindre à une demande.
-import { langue } from '../langues/parole'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, Check, Download, FileText, History, Lock, MessageSquareText, Trash2 } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Download, FileText, History, Lock, MessageSquareText, Trash2 } from 'lucide-react'
 import { direErreur, persoDe, type CopieDeux, type Historique, type Piece } from '../lib/deuxMaisons'
 import { dateEntiere, jourEntier, jourParis, pieceDe } from '../lib/deuxTrace'
 import type { Identite, Identites } from '../lib/deuxPdf'
@@ -49,6 +49,14 @@ const Champ = ({ t, v, onChange, auto = 'off', surnom }: { t: string; v: string;
     <input value={v} onChange={(e) => onChange(e.target.value)} maxLength={40} placeholder={t} autoComplete={auto} autoCapitalize="words" spellCheck={false} enterKeyHint="done" onFocus={(e) => { const c = e.currentTarget; if (surnom && c.value === surnom) window.setTimeout(() => { if (document.activeElement === c && c.value === surnom) c.setSelectionRange(0, c.value.length) }, 30) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="h-[46px] w-full min-w-0 rounded-[15px] bg-white px-3 text-[16.5px] font-semibold shadow-[inset_0_0_0_1.5px_#e2daf1] outline-hidden placeholder:font-medium placeholder:text-[#8f88a5] focus:shadow-[inset_0_0_0_2px_var(--ici-vif)]" /></label>
 )
 
+/** Une date du téléphone, en toutes lettres. (Hors de la page : recréée à chaque rendu, elle refermait le calendrier de l'iPhone
+ *  pendant qu'on choisissait.) */
+const Jour = ({ t, v, min, max, faux, onChange }: { t: string; v: string; min: string; max: string; faux?: boolean; onChange: (v: string) => void }) => (
+  <label className="presse relative block min-w-0 rounded-[15px] bg-white px-3 py-2 transition-shadow duration-200" style={{ boxShadow: faux ? 'inset 0 0 0 2px #e2a93b' : 'inset 0 0 0 1.5px #e2daf1' }}><span className="block text-[13.5px] font-semibold text-brume">{t}</span><b className="block text-[16px] leading-tight">{v ? `${direDate(v)} ${v.slice(0, 4)}` : 'Choisir'}</b>
+    <input type="date" aria-label={t} value={v} min={min} max={max} aria-invalid={faux || undefined} onChange={(e) => { if (e.target.value) { select(); onChange(e.target.value) } }} onClick={(e) => { try { e.currentTarget.showPicker?.() } catch { /* déjà ouvert */ } }} className="absolute inset-0 h-full w-full opacity-0" /></label>
+)
+const Rond = ({ on, vert }: { on: boolean; vert?: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${on ? `${vert ? 'bg-vert' : 'bg-teinte'} text-white` : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{on && <Check size={16} strokeWidth={3.4} />}</span>
+
 export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
   const [noms, setNoms] = useState(() => lireNoms(s))
   const [tout, setTout] = useState(true)
@@ -60,9 +68,13 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
   useEffect(() => { void s.historique().then((x) => setH(x), () => undefined); void prechargerPdf().catch(() => undefined) }, [s.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setPret(null); setErreur('') }, [tout, du, au, noms])
   const ecrire = (n: Noms3) => { setNoms(n); try { localStorage.setItem(cleNoms(s.lien), JSON.stringify({ [s.cote]: n.moi, [autreCote(s.cote)]: n.autre })); localStorage.setItem(cleNoms(s.id), JSON.stringify({ [s.cote]: n.moi, [autreCote(s.cote)]: n.autre, enfant: n.enfant })) } catch { /* navigation privée */ } }
-  const mauvais = !tout && (!du || !au || du > au)
+  const [apropos, setApropos] = useState(false)
+  const aLEnvers = !tout && !!du && !!au && du > au, mauvais = !tout && (!du || !au || du > au)
   const brouillon = useMemo(() => (h && !mauvais ? pieceDe({ cote: s.cote, moi: s.moi, autre: s.autre, cree: s.cree, rythme: s.rythme, fiche: { prenom: s.prenom } }, h, tout ? null : du, tout ? null : au) : null), [h, tout, du, au, mauvais, s])
-  const n = brouillon?.demandes.length
+  // (des dates à l'envers : la phrase sous le bouton garde le dernier compte, au lieu de disparaître)
+  const compte = useRef<number | undefined>(undefined)
+  if (brouillon) compte.current = brouillon.demandes.length
+  const n = compte.current
   const illisible = Object.values(noms).some((x) => !ecritDansLePdf(x.prenom + x.nom))
   const telecharger = async () => {
     setErreur('')
@@ -78,18 +90,13 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
     } catch (e) { setErreur(/TROP/.test((e as Error)?.message) ? 'Tu as déjà préparé beaucoup de documents aujourd’hui. Réessaie demain.' : 'Le PDF n’a pas pu être préparé. Vérifie ta connexion et réessaie.') }
   }
   const t = s.tetes, qui: { k: keyof Noms3; titre: string; dit: string; tete: ReactNode }[] = [
-    { k: 'moi', titre: 'Toi', dit: `${s.moi} dans Nidoo`, tete: t && <TeteDe m={t.moi} maison={t.maisons[0]} size={38} /> },
-    { k: 'autre', titre: 'L’autre parent', dit: `${s.autre} dans Nidoo`, tete: t && <TeteDe m={t.lui} maison={t.maisons[1]} size={38} /> },
-    { k: 'enfant', titre: 'Ton enfant', dit: s.prenom ? `${s.prenom} dans Nidoo` : '', tete: t?.enfant ? <Tete m={t.enfant} size={38} /> : null },
+    { k: 'moi', titre: 'Toi', dit: `${s.moi} sur Nidoo`, tete: t && <TeteDe m={t.moi} maison={t.maisons[0]} size={38} /> },
+    { k: 'autre', titre: 'L’autre parent', dit: `${s.autre} sur Nidoo`, tete: t && <TeteDe m={t.lui} maison={t.maisons[1]} size={38} /> },
+    { k: 'enfant', titre: 'Ton enfant', dit: s.prenom ? `${s.prenom} sur Nidoo` : '', tete: t?.enfant ? <Tete m={t.enfant} size={38} /> : null },
   ]
-  const Rond = ({ on }: { on: boolean }) => <span className={`grid h-7 w-7 flex-none place-items-center rounded-full ${on ? `${vert ? 'bg-vert' : 'bg-teinte'} text-white` : 'shadow-[inset_0_0_0_2px_#c3bad8]'}`}>{on && <Check size={16} strokeWidth={3.4} />}</span>
-  const Jour = ({ t: nom, v, min, max, onChange }: { t: string; v: string; min: string; max: string; onChange: (v: string) => void }) => (
-    <label className="presse relative block min-w-0 rounded-[15px] bg-white px-3 py-2 shadow-[inset_0_0_0_1.5px_#e2daf1]"><span className="block text-[13.5px] font-semibold text-brume">{nom}</span><b className="block text-[16px] leading-tight">{v ? `${direDate(v)} ${v.slice(0, 4)}` : 'Choisir'}</b>
-      <input type="date" aria-label={nom} value={v} min={min} max={max} onChange={(e) => { if (e.target.value) { select(); onChange(e.target.value) } }} onClick={(e) => { try { e.currentTarget.showPicker?.() } catch { /* déjà ouvert */ } }} className="absolute inset-0 h-full w-full opacity-0" /></label>
-  )
   return (
     <div className="pb-5">
-      <p className="ciel-suite mx-5 mb-4 text-[16px] leading-snug text-brume">Dans Nidoo, vous avez des surnoms. Pour un médiateur, un avocat ou un juge, écris vos vrais prénoms et noms.</p>
+      <div className="ciel-suite px-5 pb-4"><p className="text-[16px] leading-snug text-brume">Personnalise ton document en indiquant les prénoms et noms de chacun. Vos surnoms dans Nidoo resteront les mêmes.</p></div>
       <Carte className="px-4 py-1">
         {qui.map((x) => (
           <fieldset key={x.k} className="deux-ligne py-3.5">
@@ -97,47 +104,53 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
             <div className="mb-2.5 flex items-center gap-2.5" aria-hidden="true">{x.tete}<span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{x.titre}</b>{x.dit && <span className="block truncate text-[13.5px] text-brume">{x.dit}</span>}</span></div>
             <div className="grid grid-cols-2 gap-2">
               {Champ({ t: 'Prénom', v: noms[x.k].prenom, surnom: { moi: s.monPrenom || s.moi, autre: s.autre, enfant: s.prenom }[x.k], auto: x.k === 'moi' ? 'given-name' : 'off', onChange: (v) => ecrire({ ...noms, [x.k]: { ...noms[x.k], prenom: v } }) })}
-              {Champ({ t: langue() === 'fr' ? 'Nom' : 'Nom de famille', v: noms[x.k].nom, auto: x.k === 'moi' ? 'family-name' : 'off', onChange: (v) => ecrire({ ...noms, [x.k]: { ...noms[x.k], nom: v } }) })}
+              {Champ({ t: 'Nom de famille', v: noms[x.k].nom, auto: x.k === 'moi' ? 'family-name' : 'off', onChange: (v) => ecrire({ ...noms, [x.k]: { ...noms[x.k], nom: v } }) })}
             </div>
           </fieldset>
         ))}
-        <p className="deux-ligne flex items-start gap-2.5 py-3.5 text-[14.5px] leading-snug text-vert-fonce"><Lock size={17} strokeWidth={2.6} className="mt-0.5 flex-none" aria-hidden="true" /><span><b>Ces noms restent sur ton téléphone.</b> Nidoo ne les reçoit pas : ils sont écrits uniquement dans ton document.</span></p>
+        <p className="deux-ligne flex items-start gap-2.5 py-3.5 text-[14.5px] leading-snug text-vert-fonce"><Lock size={17} strokeWidth={2.6} className="mt-0.5 flex-none" aria-hidden="true" /><span><b className="block">Tes informations restent privées.</b>Les noms renseignés ici restent sur ton téléphone et servent uniquement à créer ton PDF.</span></p>
       </Carte>
       {illisible && <p role="status" className="mx-6 mt-2.5 text-[14.5px] leading-snug text-[#7a4b00]">Écris les noms en lettres latines, comme sur vos papiers : le document ne sait pas afficher les autres caractères.</p>}
 
-      <Titre3>Quelle période&nbsp;?</Titre3>
-      <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label="Quelle période">
-        {([[true, <History key="i" size={20} strokeWidth={2.3} />, 'Tout l’historique', `Depuis le ${jourEntier(s.cree)}`], [false, <CalendarDays key="i" size={20} strokeWidth={2.3} />, 'Une période précise', 'Tu choisis les dates']] as const).map(([k, icone, titre, dit]) => (
+      <Titre3>Quelle période souhaites-tu inclure&nbsp;?</Titre3>
+      <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label="Quelle période souhaites-tu inclure">
+        {([[true, <History key="i" size={20} strokeWidth={2.3} />, 'Tout l’historique', `Depuis le ${jourEntier(s.cree)}`], [false, <CalendarDays key="i" size={20} strokeWidth={2.3} />, 'Une période personnalisée', 'Choisis une date de début et de fin.']] as const).map(([k, icone, titre, dit]) => (
           <button key={titre} type="button" role="radio" aria-checked={tout === k} onClick={() => (tap(), setTout(k))} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-3 text-left">
             <span className="grid h-11 w-11 flex-none place-items-center rounded-[14px]" style={tout === k ? { background: 'var(--ici-doux)', color: 'var(--ici-encre)' } : { background: '#f1eff5', color: '#625e70' }}>{icone}</span>
-            <span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{titre}</b><span className="mt-0.5 block text-[14.5px] text-brume">{dit}</span></span><Rond on={tout === k} />
+            <span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{titre}</b><span className="mt-0.5 block text-[14.5px] text-brume">{dit}</span></span><Rond on={tout === k} vert={vert} />
           </button>
         ))}</div>
-        <div className="deux-depli" data-ouvert={!tout || undefined}><div {...(tout ? { inert: '' } : {})}><div className="grid grid-cols-2 gap-2 px-1.5 pb-2.5 pt-1">{Jour({ t: 'Du', v: du, min: premier, max: au || auj, onChange: setDu })}{Jour({ t: 'Au', v: au, min: du || premier, max: auj, onChange: setAu })}</div></div></div>
+        <div className="deux-depli" data-ouvert={!tout || undefined}><div {...(tout ? { inert: '' } : {})}><div className="grid grid-cols-2 gap-2 px-1.5 pb-2.5 pt-1"><Jour t="Du" v={du} min={premier} max={auj} onChange={setDu} /><Jour t="Au" v={au} min={du || premier} max={auj} faux={aLEnvers} onChange={setAu} /></div>
+          {/* des dates à l'envers se disent, au lieu de griser le bouton sans un mot (Elisa, 27 déc.) */}
+          <div className="deux-depli" data-ouvert={aLEnvers || undefined}><div><p role="alert" className="px-1.5 pb-3 text-[14.5px] font-semibold leading-snug text-[#7a4b00]">{aLEnvers ? `Choisis une date de fin à partir du ${direDate(du)}.` : ''}</p></div></div></div></div>
       </Carte>
 
       <div className="mx-4 mt-5"><Bouton vert={vert} desactive={mauvais} onClick={telecharger}><Download size={19} strokeWidth={2.4} />{pret ? 'Ton PDF est prêt : l’enregistrer' : 'Télécharger le PDF'}</Bouton></div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
-      <p className="mx-8 mt-2.5 min-h-[5.5em] text-center text-[14.5px] leading-snug text-brume" aria-live="polite">{n === undefined ? '' : n ? `${n} demande${n > 1 ? 's' : ''} dans ce document, avec les réponses, les heures et les motifs.` : tout ? 'Aucune demande pour l’instant.' : 'Aucune demande pendant cette période.'}{n !== undefined && <> Nidoo en garde le contenu 5 ans, pour qu’on puisse le vérifier. Il ne remplace pas une décision de justice.</>}</p>
+      <p className="mx-6 mt-2.5 text-center text-[14.5px] leading-snug text-brume" aria-live="polite">{n === undefined ? '\u00a0' : n ? `Ton récapitulatif contient ${n} demande${n > 1 ? 's' : ''}, les réponses associées, les messages ainsi que les dates et les heures de vos échanges.` : tout ? 'Aucune demande pour l’instant.' : 'Aucune demande pendant cette période.'}</p>
+      <div className="mx-4 mt-3">
+        <button type="button" aria-expanded={apropos} onClick={() => (tap(), setApropos(!apropos))} className="presse mx-auto flex min-h-11 items-center gap-1.5 px-3 text-[15px] font-bold text-(--ici-encre)">À propos de ton document<ChevronDown size={17} strokeWidth={2.6} className={`transition-transform duration-300 ${apropos ? 'rotate-180' : ''}`} /></button>
+        <div className="deux-depli" data-ouvert={apropos || undefined}><div {...(apropos ? {} : { inert: '' })}><p className="px-2 pb-2 text-center text-[14.5px] leading-snug text-brume">Nidoo conserve le contenu de vos échanges pendant 5 ans pour permettre leur vérification. Ce récapitulatif ne remplace pas une décision de justice.</p></div></div>
+      </div>
     </div>
   )
 }
 
 /** « Ajouter un motif » : facultatif, replié ; gardé mot pour mot dans l'historique. */
-export function Motif({ v, onChange, pour }: { v: string; onChange: (v: string) => void; /** « ta demande », « ta réponse » */ pour: string }) {
+export function Motif({ v, onChange, pour, lecteur }: { v: string; onChange: (v: string) => void; /** « ta demande », « ta réponse » */ pour: string; /** l'autre parent : c'est lui qui le lira */ lecteur: string }) {
   const [ouvert, setOuvert] = useState(!!v), champ = useRef<HTMLTextAreaElement>(null)
   return (
     <Carte className="mt-4 overflow-hidden">
-      <button type="button" aria-expanded={ouvert} onClick={() => { tap(); setOuvert(!ouvert); if (!ouvert) window.setTimeout(() => champ.current?.focus({ preventScroll: true }), 60) }} className="presse flex min-h-[54px] w-full items-center gap-3 px-4 text-left"><MessageSquareText size={19} strokeWidth={2.3} className="flex-none text-(--ici-encre)" /><span className="min-w-0 flex-1 text-[16px] font-bold">{v.trim() ? 'Ton motif' : 'Ajouter un motif'}</span><span className="text-[14.5px] text-brume">{v.trim() ? '' : 'Facultatif'}</span></button>
+      <button type="button" aria-expanded={ouvert} onClick={() => { tap(); setOuvert(!ouvert); if (!ouvert) window.setTimeout(() => champ.current?.focus({ preventScroll: true }), 60) }} className="presse flex min-h-[54px] w-full items-center gap-3 px-4 text-left"><MessageSquareText size={19} strokeWidth={2.3} className="flex-none text-(--ici-encre)" /><span className="min-w-0 flex-1 text-[16px] font-bold">{v.trim() || ouvert ? 'Ton motif' : 'Ajouter un motif'}</span><span className="text-[14.5px] text-brume">{v.trim() ? '' : 'Facultatif'}</span></button>
       <div className="deux-depli" data-ouvert={ouvert || undefined}><div {...(ouvert ? {} : { inert: '' })}><div className="px-4 pb-4 pt-1.5">
         <textarea ref={champ} value={v} onChange={(e) => onChange(e.target.value)} rows={3} maxLength={280} aria-label={`Le motif de ${pour}`} placeholder="Par exemple : je suis en déplacement ce soir-là." className="block w-full resize-none rounded-[16px] bg-white px-3.5 py-3 text-[16.5px] leading-snug shadow-[inset_0_0_0_1.5px_#e2daf1] outline-hidden placeholder:text-[#8f88a5] focus:shadow-[inset_0_0_0_2px_var(--ici-vif)]" />
-        <p className="mt-2 flex items-start justify-between gap-3 text-[14px] leading-snug text-brume"><span>L’autre parent le lira. Il est gardé mot pour mot dans votre historique, sans pouvoir être modifié ensuite.</span>{v.length > 200 && <span className="flex-none tabular-nums">{v.length}/280</span>}</p>
+        <p className="mt-2 flex items-start justify-between gap-3 text-[14px] leading-snug text-brume"><span>{lecteur} pourra lire ton message. Une fois envoyé, il restera dans votre historique.</span>{v.length > 200 && <span className="flex-none tabular-nums">{v.length}/280</span>}</p>
       </div></div></div>
     </Carte>
   )
 }
 /** Un motif, tel qu'il a été écrit. */
-export const MotifDit = ({ de, children, className = '' }: { de: string; children: string; className?: string }) => <figure className={`border-l-[3px] border-[#cbbdf0] pl-3 ${className}`}><figcaption className="text-[13.5px] font-semibold text-brume">Motif {elideDe(de)}</figcaption><blockquote className="whitespace-pre-line text-[15.5px] leading-snug [overflow-wrap:anywhere]">« {children} »</blockquote></figure>
+export const MotifDit = ({ de, children, className = '' }: { de: string; children: string; className?: string }) => <figure className={`border-l-[3px] border-[#cbbdf0] pl-3 ${className}`}><figcaption className="text-[13.5px] font-semibold text-brume">Message {elideDe(de)}</figcaption><blockquote className="whitespace-pre-line text-[15.5px] leading-snug [overflow-wrap:anywhere]">« {children} »</blockquote></figure>
 
 /** Les historiques gardés : le planning partagé n'existe plus, ma copie si. */
 export function Copies({ copies, vert, monPrenom, editer, effacer }: { copies: CopieDeux[]; vert?: boolean; monPrenom?: string; editer: (id: string, du: string | null, au: string | null) => Promise<Piece | null>; effacer?: (c: CopieDeux) => void }) {

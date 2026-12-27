@@ -8,6 +8,7 @@ import { IndiceModifier } from './ActionModifier'
 import { RondAppel } from './appeler'
 import { EndroitSheet } from './endroits'
 import { PastilleEndroit } from './iconeEndroit'
+import { UneLigne } from './uneLigne'
 
 // « Nos lieux » (Maison, École, Travail…) : dans Notre famille › Mes maisons, depuis que « Où sont mes proches ? » est
 // parti (Elisa, 25 déc.). L'agenda s'en sert : on y écrit « École », et l'itinéraire connaît l'adresse.
@@ -91,7 +92,7 @@ export function NosLieux() {
       </div>
       {/* tant que c'est vrai : nos lieux ne quittent pas ce téléphone (Elisa, 3 déc. : une ligne courte, pour ne pas
           laisser croire qu'ils sont partagés ; à quoi ils servent, la ligne « Ajouter un lieu » le dit déjà) */}
-      <p className="mt-2 px-5 text-note text-brume">{state.endroitsPartages ? 'Pour écrire « École » au lieu de l’adresse entière, dans l’agenda.' : 'Lieux enregistrés sur cet appareil'}</p>
+      <UneLigne className="mt-2 px-5 text-note text-brume" min={13}>{state.endroitsPartages ? 'Pour écrire « École » au lieu de l’adresse entière, dans l’agenda.' : 'Lieux enregistrés sur cet appareil'}</UneLigne>
       {fiche && <EndroitSheet endroit={fiche === 'nouvelle' ? undefined : fiche} onClose={() => setFiche(null)} onFait={(nom) => nom && setArrivee(cle(nom))} />}
     </>
   )
