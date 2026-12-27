@@ -8,6 +8,7 @@ struct Cas: Decodable {
     var maison: [Double]?
     var lieu: [Double]?
     var quand: Double
+    var decalage: Int
     var ciel: String
     var soleil: [Double]?
 }
@@ -17,12 +18,17 @@ struct Essais {
     static func main() throws {
         Soleil.fichier = URL(fileURLWithPath: CommandLine.arguments[1])
         let cas = try JSONDecoder().decode([Cas].self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2])))
-        var rates = 0
+        var rates = 0, vieux = Set<String>()
         func rate(_ t: String) { rates += 1; print("RATÉ", t) }
         for c in cas {
             var cal = Calendar(identifier: .gregorian)
             cal.timeZone = TimeZone(identifier: c.zone)!
             let d = Date(timeIntervalSince1970: c.quand)
+            // les fuseaux de ce Mac sont en retard sur ceux de l'appli : on garde l'heure de l'appli (fabriquer.mjs)
+            if cal.timeZone.secondsFromGMT(for: d) != c.decalage * 60 {
+                vieux.insert(c.zone)
+                cal.timeZone = TimeZone(secondsFromGMT: c.decalage * 60)!
+            }
             let l = Soleil.lieu(maison: c.maison.map { Lieu(lat: $0[0], lon: $0[1]) }, zone: c.zone)
             if l != c.lieu.map({ Lieu(lat: $0[0], lon: $0[1]) }) { rate("\(c.zone) : le lieu \(String(describing: l))") }
             let vu = Soleil.ciel(d, l, cal)
@@ -41,6 +47,7 @@ struct Essais {
                 (avant, t) = (neuf, q)
             }
         }
+        if !vieux.isEmpty { print("fuseaux en retard sur ce Mac :", vieux.sorted().joined(separator: ", ")) }
         print("\(cas.count) cas, \(rates) ratés")
         exit(rates == 0 ? 0 : 1)
     }

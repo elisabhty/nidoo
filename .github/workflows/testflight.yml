@@ -24,7 +24,8 @@ concurrency:
 jobs:
   envoi:
     name: Construire et envoyer sur TestFlight
-    runs-on: macos-26
+    # Xcode 27 (Elisa, 27 déc.) : obligatoire chez Apple à partir d'avril 2027. En cas de souci : macos-26 (Xcode 26.6)
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

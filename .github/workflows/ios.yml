@@ -27,7 +27,7 @@ concurrency:
 jobs:
   appli:
     name: Compiler l'appli, ses widgets, Siri et le partage
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +97,7 @@ jobs:
 
   galerie:
     name: Dessiner les widgets
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 40
     permissions:
       contents: write
