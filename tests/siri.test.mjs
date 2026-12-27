@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { lireSiri } = await loadTs('src/lib/siriCerveau.ts')
-const { aAjouter, contexteSiri, deRappel } = await loadTs('src/lib/ditASiri.ts')
+const { lireSiri } = await loadTs('src/lib/siriCerveau.ts', { sansReact: true })
+const { aAjouter, contexteSiri, deRappel } = await loadTs('src/lib/ditASiri.ts', { sansReact: true })
 const { rayonDe, iconeDe } = await loadTs('src/lib/courses.ts')
 const dit = (id, ligne, famille = 'f') => ({ id, ligne: typeof ligne === 'string' ? ligne : JSON.stringify(ligne), famille })
 const course = (titre) => ({ genre: 'course', titre })

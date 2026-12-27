@@ -3,12 +3,17 @@
 import { ChevronDown, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { agendaPossible, useEtatAgenda } from '../lib/agendaTelephone'
-import { personnesDe, useCuisine } from '../lib/cuisine'
+import { isoJour } from '../lib/cours'
+import { useCuisine } from '../lib/cuisine'
 import { choc, select, success, tap } from '../lib/haptic'
+import { lookOf } from '../lib/look'
+import { useMaintenant } from '../lib/maintenant'
 import { pont, pontSait } from '../lib/pont'
 import { activerRappels, noterRappels, ramasserRappels, rappelsActifs, rappelsCoupes, rappelsPossibles } from '../lib/rappels'
+import { reprisesDe } from '../lib/rythmeCourses'
 import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib/siri'
 import { useHome } from '../lib/store'
+import { useTablee } from '../lib/useTablee'
 import { Demo } from './demo'
 import { useAilleurs } from './fuseau'
 import { IconeArticle } from './iconeArticle'
@@ -45,14 +50,26 @@ export function SuiviSiri() {
   }, [])
   // pour combien on cuisine : « Pour combien de personnes ? D'habitude, c'est 2. »
   const cuisine = useCuisine(api, fid)
-  const personnes = cuisine.prefs.fait ? personnesDe(cuisine.prefs) : Math.max(1, state.members.length)
+  const tablee = useTablee(cuisine.prefs, useMemo(() => state.members.map((m) => ({ m, age: lookOf(m.avatar, m.user_id ?? m.id).a })), [state.members]))
+  // et ce qui change la réponse (Elisa, 27 déc.) : qui n'est pas là, les allergies (sans dire de qui : Siri parle tout haut), les
+  // courses qui reviennent. Les allergies ne partent que si on les connaît vraiment.
+  const jour = isoJour(useMaintenant())
+  const pourSiri = useMemo(() => {
+    const { repas, prive } = tablee.aVenir(new Date(`${jour}T12:00`), 21)
+    return {
+      personnes: Math.max(1, tablee.tous.length), ages: tablee.tous,
+      ...(Object.keys(repas).length ? { tablee: repas, planPrive: prive } : {}),
+      ...(cuisine.connue && tablee.prefs.allergies.length ? { allergies: tablee.prefs.allergies } : {}),
+      reprises: reprisesDe(fid, state.items).filter((r) => r.fin >= jour).slice(0, 12),
+    }
+  }, [tablee, cuisine.connue, jour, fid, state.items])
   // les prénoms, les lieux, l'agenda, où est la maison : Siri les apprend au calme, une fois la maison affichée
   const loin = useAilleurs()
   const voyage = !!loin
   useEffect(() => {
-    const t = window.setTimeout(() => instruireSiri(state, personnes), 1500)
+    const t = window.setTimeout(() => instruireSiri(state, pourSiri), 1500)
     return () => window.clearTimeout(t)
-  }, [state, personnes, voyage])
+  }, [state, pourSiri, voyage])
   return null
 }
 

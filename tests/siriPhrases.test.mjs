@@ -6,7 +6,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 import { fabriquer, FICHIER } from '../scripts/siri_phrases.mjs'
-const { lireSiri } = await loadTs('src/lib/siriCerveau.ts')
+const { lireSiri } = await loadTs('src/lib/siriCerveau.ts', { sansReact: true })
 const { LES_RECETTES } = await loadTs('src/lib/recettes.ts')
 
 const le = '2026-12-26T15:37:00' // un samedi

@@ -155,6 +155,19 @@ const allergiesDans = (n: string[], allergies: CleAllergie[]): CleAllergie[] =>
     const a = ALLERGENES.find((x) => x.key === k)
     return !!a && contient(n, a.mots, a.sauf)
   })
+/** Les allergies de la maison dans un plat : dans les ingrédients de sa recette ; sans recette, dans son nom (« gratin de crevettes »).
+ *  Siri s'en sert (lib/siriCerveau.ts) : rien ne veut pas dire « sans danger », seulement qu'on n'a rien reconnu. */
+export function allergiesDuPlat(r: Recette | null, titre: string, allergies: CleAllergie[]): CleAllergie[] {
+  if (r) return allergiesDans(noms(r), allergies)
+  const n = cle(titre)
+  return allergies.filter((k) => {
+    if (estLibre(k)) return contientMot([n], k)
+    const a = ALLERGENES.find((x) => x.key === k)
+    // (« noix de coco et amandes » : la noix de coco s'en va, les amandes restent)
+    const reste = a?.sauf ? [1, 2].reduce((t) => t.replace(new RegExp(a.sauf!.source, 'g'), ' '), n) : n
+    return !!a && a.mots.test(reste)
+  })
+}
 export function allergenesDe(r: Recette): Allergene[] {
   const n = noms(r)
   return ALLERGENES.filter((a) => contient(n, a.mots, a.sauf)).map((a) => a.key)

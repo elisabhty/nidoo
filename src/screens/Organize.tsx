@@ -24,6 +24,8 @@ import { MenusSemaine } from '../components/menus'
 import { IconeArticle } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
+import { isoJour } from '../lib/cours'
+import { aProposer, depuis, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { ImporterLienSheet } from '../components/importerLien'
 import { lienDans } from '../lib/lienImport'
@@ -1033,6 +1035,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const nomsListe = todo.map((i) => lireArticle(i.title).nom)
   const idees = tache ? [] : souvent(family.id, nomsListe, done.map((i) => lireArticle(i.title).nom), 10)
   const avec = tache ? [] : pourAllerAvec(nomsListe)
+  // ce qui revient ces jours-ci (Elisa, 27 déc.) : une seule chose à la fois, et « pas maintenant » la range
+  const [remises, setRemises] = useState(0)
+  const ceJour = isoJour(new Date())
+  const reviennent = useMemo(() => (tache ? [] : reprisesDe(family.id, state.items)), [tache, family.id, state.items, remises]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reprise = aProposer(reviennent, ceJour, nomsListe)
   const rayons = tache
     ? []
     : [...RAYONS, AUTRES]
@@ -2042,7 +2049,18 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                   </button>
                 ))}
               </div>
-              <Volet ouvert={ideeSiri}><IdeeSiri onOuvrir={() => (montrerSiri(), rangerSiri())} onFermer={rangerSiri} /></Volet>
+              <Volet ouvert={!!reprise}>{reprise && (
+                <div key={reprise.k} className="anim-fondu mt-2.5 flex min-h-[60px] items-center gap-3 rounded-[18px] bg-teinte-doux py-2 pl-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-carte" aria-hidden="true"><IconeArticle nom={reprise.nom} taille={30} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sous font-bold text-encre">{reprise.nom}</span>
+                    <span className="block text-note text-teinte-fonce">D’habitude, {direRythme(reprise.tous)}. La dernière fois, il y a {depuis(reprise, ceJour)} jours.</span>
+                  </span>
+                  <button type="button" onPointerDown={garderLeClavier} onClick={() => prendre(reprise.nom)} aria-label={`Ajouter ${reprise.nom}`} className="presse flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-teinte pl-2.5 pr-3.5 text-note font-bold text-white"><Plus size={15} strokeWidth={2.8} aria-hidden="true" /> Ajouter</button>
+                  <button type="button" onClick={() => (tap(), pasMaintenant(family.id, reprise, ceJour), setRemises((x) => x + 1))} aria-label="Pas maintenant" className="presse -ml-2 grid h-11 w-11 shrink-0 place-items-center text-brume"><X size={17} strokeWidth={2.6} /></button>
+                </div>
+              )}</Volet>
+              <Volet ouvert={ideeSiri && !reprise}><IdeeSiri onOuvrir={() => (montrerSiri(), rangerSiri())} onFermer={rangerSiri} /></Volet>
               <Volet ouvert={suggestionsOuvertes} guider="contenu">
               <div id="course-suggestions" className="pt-2">
                 {tuiles.length > 0 && (

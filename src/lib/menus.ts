@@ -271,12 +271,15 @@ export function portionsRemplacement(m: Menu, r: Recette) {
 // Une purée et une compote au même repas correspondent à un seul tout-petit.
 // Les convives réglés à la main restent prioritaires. Aucune déduction sur les
 // adultes ni sur les autres repas, même en cas de déplacement du plat.
-export function agesAuRepas(menus: Menu[], c: Creneau, ages: number[]) {
+/** Les âges de ceux qui mangent : toujours les mêmes, ou selon le repas (un enfant chez l'autre parent, lib/tablee.ts). */
+export type Ages = number[] | ((c: Creneau) => number[])
+export function agesAuRepas(menus: Menu[], c: Creneau, tous: Ages) {
+  const ages = typeof tous === 'function' ? tous(c) : tous
   const i = ages.indexOf(3)
   if (i < 0 || !menus.some((m) => m.jour === c.jour && m.repas === c.repas && estBebe(m))) return ages
   return ages.filter((_, j) => i !== j)
 }
-export function nombreAuRepas(menus: Menu[], c: Creneau, ages: number[]) {
+export function nombreAuRepas(menus: Menu[], c: Creneau, ages: Ages) {
   return Math.max(1, agesAuRepas(menus, c, ages).length)
 }
 
@@ -799,7 +802,7 @@ function enBase(qty: number, unit: Unite): Base {
 }
 /** Tous les ingrédients des plats de la semaine, additionnés (3 recettes avec des oignons : une seule ligne), puis
  *  arrondis aux formats du magasin, comme pour une recette seule. */
-export function coursesDeLaSemaine(menus: Menu[], ages: number[], planning = menus): Ligne[] {
+export function coursesDeLaSemaine(menus: Menu[], ages: Ages, planning = menus): Ligne[] {
   const precis = new Set<string>()
   const total = new Map<string, { ing: Ingredient; n: number; unit?: Unite; nom: string }>()
   for (const m of menus) {

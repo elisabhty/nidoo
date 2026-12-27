@@ -47,6 +47,8 @@ struct Essais {
             if lu != attendu { rates += 1; print("::error::« \(dit) » → \(lu), attendu \(attendu)") }
         }
         for x in ["non", "Non merci", "c’est tout", "non c'est bon merci", "rien d'autre", "Ça ira", "ok merci", "euh non", "stop", " "] where !Dit.fini(x) { rates += 1; print("::error::« \(x) » devrait arrêter") }
+        for (x, r) in [("oui", ""), ("Oui, merci", ""), ("ok", ""), ("oui et du beurre", "du beurre"), ("Oui, aussi du pain", "du pain"), ("vas-y ajoute-le", ""), ("d’accord", "")] where Dit.oui(x) != r { rates += 1; print("::error::oui : « \(x) » → \(Dit.oui(x) ?? "nil")") }
+        for x in ["non", "du lait", "okra", "merci", "des ouïes"] where Dit.oui(x) != nil { rates += 1; print("::error::« \(x) » n’est pas un oui") }
         for x in ["du lait", "non du pain", "merci d'ajouter du beurre", "des noix", "rien que du sel", "okra", "un stop-goutte"] where Dit.fini(x) { rates += 1; print("::error::« \(x) » ne devrait pas arrêter") }
         print("\(cas.count - rates) phrases sur \(cas.count)")
 

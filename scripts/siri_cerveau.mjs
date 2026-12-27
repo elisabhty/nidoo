@@ -10,6 +10,15 @@ import { writeFileSync } from 'node:fs'
 const RACINE = resolve(fileURLToPath(import.meta.url), '../..')
 export const FICHIER = resolve(RACINE, 'ios/App/Partage/cerveau.js')
 
+// lib/menus.ts et lib/cuisine.ts mêlent des calculs et l'écran : ici, seuls leurs calculs servent, React reste dehors
+const sansReact = {
+  name: 'sans-react',
+  setup(b) {
+    b.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'vide', sideEffects: false }))
+    b.onLoad({ filter: /.*/, namespace: 'vide' }, () => ({ contents: ['useCallback', 'useEffect', 'useMemo', 'useRef', 'useState', 'useSyncExternalStore'].map((h) => `export const ${h} = null`).join('\n') }))
+  },
+}
+
 export async function fabriquer() {
   const r = await build({
     stdin: {
@@ -18,7 +27,7 @@ globalThis.lire = (demande, contexte) => JSON.stringify(lireSiri(JSON.parse(dema
       resolveDir: RACINE,
       loader: 'ts',
     },
-    bundle: true, write: false, minify: true, format: 'iife', platform: 'neutral', target: ['safari16'], charset: 'utf8', logLevel: 'error', legalComments: 'none',
+    bundle: true, write: false, minify: true, plugins: [sansReact], format: 'iife', platform: 'neutral', target: ['safari16'], charset: 'utf8', logLevel: 'error', legalComments: 'none',
     define: { 'import.meta.env': '{}' },
   })
   return r.outputFiles[0].text

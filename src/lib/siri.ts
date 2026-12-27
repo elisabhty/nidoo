@@ -6,7 +6,7 @@ import { aAjouter, contexteSiri, nomDeLigne } from './ditASiri'
 import { fuseauMaison } from './fuseau'
 import { rappelsTachesActifs } from './rappelsTaches'
 import { pont, pontSait } from './pont'
-import type { LigneSiri } from './siriCerveau'
+import type { ContexteSiri, LigneSiri } from './siriCerveau'
 import type { Backend, FamilyState } from './types'
 
 /** L'appli installée sait-elle parler à Siri ? (Pas le web, ni une appli construite avant le 23 déc.) */
@@ -58,9 +58,9 @@ export function ramasserSiri(api: Backend, state: Pick<FamilyState, 'family' | '
 
 let donne = ''
 /** Siri apprend les prénoms, les lieux et l'agenda de la maison : à chaque changement, et seulement s'il y en a un. */
-export function instruireSiri(state: FamilyState, personnes?: number) {
+export function instruireSiri(state: FamilyState, cuisine: Pick<ContexteSiri, 'personnes' | 'ages' | 'tablee' | 'planPrive' | 'allergies' | 'reprises'> = {}) {
   if (!pontSait('siriContexte')) return
-  const json = JSON.stringify({ ...contexteSiri(pontSait('siriRepond') ? state : { ...state, items: undefined }), personnes, maison: fuseauMaison(), rappels: rappelsTachesActifs() })
+  const json = JSON.stringify({ ...contexteSiri(pontSait('siriRepond') ? state : { ...state, items: undefined }), ...cuisine, maison: fuseauMaison(), rappels: rappelsTachesActifs() })
   if (json === donne) return
   donne = json
   void pont!.siriContexte({ json }).catch(() => { donne = '' })

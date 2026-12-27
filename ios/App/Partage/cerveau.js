@@ -1,4 +1,4 @@
-(()=>{var be=new Set(`
+(()=>{var qe=new Set(`
   abandonnee abats abba abel able abois aboli abolis abondant abondante abondantes abondants abordons aboutissant aboutissants abreuver abri abris absente
   absentes abus abyme academia acajou accordee accordees accordons accouche accro accroissant accros accru accrus achat acheton achetons acid acide acides
   acidulee acoustique acoustiques acquiert acres acrobatique acrobatiques actes actu actus acuite adeline adhesion adieux admirateur adressee adressons
@@ -384,7 +384,7 @@
   vitrolles vitry vivez vivres vocal vocaux voeu voire voisin voisines voitures volage volant volants volatile voltaire votation votes votons votre votres
   voulu voulue voyagent voyager voyageur voyagez vraie vraies vrais vrille wales wallon wallonie wallonne wallonnes wallons wanna watch welle welles while
   whiskey willi williamson willis witch witness wrap write yacine yaourts yassine yates yoghourt yogourt ypres zappe zones
-  `.trim().split(/\s+/));function j(e){return e.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/['’\-_/]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim()}function Ke(e,a,s=3){if(e===a)return 0;if(Math.abs(e.length-a.length)>s)return s+1;let r=[],t=Array.from({length:a.length+1},(i,o)=>o);for(let i=1;i<=e.length;i++){let o=[i],l=i;for(let n=1;n<=a.length;n++){let u=e[i-1]===a[n-1]?0:1,p=Math.min(t[n]+1,o[n-1]+1,t[n-1]+u);i>1&&n>1&&e[i-1]===a[n-2]&&e[i-2]===a[n-1]&&(p=Math.min(p,r[n-2]+1)),o[n]=p,l=Math.min(l,p)}if(l>s)return s+1;r=t,t=o}return t[a.length]}var Pi=e=>e<5?0:e<8?1:2,yi=(e,a)=>{if(e.length!==a.length||e.length<3)return!1;let s=[...e].findIndex((r,t)=>r!==a[t]);return s>=0&&s<e.length-1&&e[s]===a[s+1]&&e[s+1]===a[s]&&e.slice(s+2)===a.slice(s+2)},La=e=>e.replace(/(.)\1+/g,"$1");function ma(e,a){if(e===a)return 0;if(/\d/.test(e)||/\d/.test(a))return null;let s=Pi(Math.max(e.length,a.length));if(!s)return yi(e,a)?1:null;let r=La(e)!==e||La(a)!==a?Ke(La(e),La(a),s)+1:1/0,t=Math.min(Ke(e,a,s),r);return t<=s?t:null}function Na(e,a){if(e===a)return 0;let s=e.split(" "),r=a.split(" ");if(s.length!==r.length)return null;let t=0;for(let i=0;i<s.length;i++){let o=ma(s[i],r[i]);if(o===null)return null;t+=o}return t}function gs(e,a){let s=e.split(" "),r=a.split(" ");return s.length===r.length&&s.some((t,i)=>t!==r[i]&&(be.has(t)||be.has(r[i])))}var Oa=(e,a)=>{let[s,r]=[j(e),j(a)];return Na(s,r)!==null&&!gs(s,r)};function Ye(e,a,s,r=(t,i)=>t===i){let t=j(e);if(!t)return null;let i=null,o=1/0,l=!1;for(let n of a){let u=Na(t,s(n));u===null||u>o||(u<o?(i=n,o=u,l=!1):i!==null&&!r(i,n)&&(l=!0))}return l?null:i}var wa=class{constructor(a){this.parForme=new Map;this.parLongueur=new Map;for(let s of a)for(let r of s.toLowerCase().split(/[\s'’\-,()/]+/)){let t=j(r);if(t.length<4||/\d/.test(t))continue;let i=r.replace(/[^a-zà-ÿœæ]/g,"");if(this.parForme.has(t)){this.parForme.get(t)!==i&&this.parForme.set(t,null);continue}this.parForme.set(t,i);let o=this.parLongueur.get(t.length)??[];o.push(t),this.parLongueur.set(t.length,o)}}mot(a,s=!1){let r=j(a);if(r.length<4)return null;if(this.parForme.has(r)){let n=this.parForme.get(r)??null;return n&&/ée?s?$/i.test(a)&&!/ée?s?$/.test(n)?null:n}if(s||be.has(r))return null;let t=[];for(let n=r.length-2;n<=r.length+2;n++)for(let u of this.parLongueur.get(n)??[])ma(r,u)!==null&&t.push(u);if(!t.length)return null;let i=Math.min(...t.map(n=>Ke(r,n,3))),o=t.filter(n=>Ke(r,n,3)===i);if(o.length!==1)return null;let l=this.parForme.get(o[0])??null;return l&&r===`${o[0]}s`?`${l}s`:l&&o[0]===`${r}s`?l.slice(0,-1):l}phrase(a){return a.replace(/[A-Za-zÀ-ÿŒœÆæ]+/g,(r,t)=>{let i=this.mot(r,t>0&&/^[A-ZÀ-ÝŒ][a-zà-ÿœ]/.test(r));return!i||j(i)===j(r)&&i.toLowerCase()===r.toLowerCase()?r:r[0]===r[0].toUpperCase()&&r[0]!==r[0].toLowerCase()?i.charAt(0).toUpperCase()+i.slice(1):i})}};var fs=[{key:"anniversaire",label:"Anniversaire",court:"Anniversaire",art:"picto-gateau",couleur:"#F58B5C",exemple:"Son prénom",lieu:"Où se fête-t-il ?",notes:"Ajouter un détail (idée de cadeau…)",journee:!0,heures:["12:00","16:00","19:30"],raccourcis:"aucun"},{key:"evenement",label:"Fête",court:"Fête",art:"picto-fete",couleur:"#7050D5",exemple:"Ex. : Noël, fête de l’école",lieu:"Ex. : Chez Mamie",notes:"Ajouter un détail (qui apporte quoi…)",journee:!1,heures:["19:30","12:00","16:00"],raccourcis:"fetes"},{key:"rdv",label:"Rendez-vous",court:"Rendez-vous",art:"picto-rdv",couleur:"#3E9BE9",exemple:"Ex. : Dentiste de Léa",lieu:"Ex. : Cabinet du Dr Martin",notes:"Ajouter un détail (papiers à apporter…)",journee:!1,heures:["09:00","14:00","17:00"],raccourcis:"semaine"},{key:"activite",label:"Sport",court:"Sport",art:"picto-activite",couleur:"#4C9A2A",exemple:"Ex. : Judo de Léa, foot",lieu:"Ex. : Gymnase Jean-Moulin",notes:"Ajouter un détail (tenue, matériel, qui l’emmène…)",journee:!1,heures:["17:00","14:00","10:00"],raccourcis:"semaine",repete:"semaine"},{key:"repas",label:"Repas en famille",court:"Repas",art:"picto-repas",couleur:"#E9A100",exemple:"Ex. : Déjeuner chez Mamie",lieu:"Ex. : Chez Mamie, à Lyon",notes:"Ajouter un détail (menu, qui apporte quoi…)",journee:!1,heures:["12:00","12:30","19:30"],raccourcis:"fetes"},{key:"sortie",label:"Sortie",court:"Sortie",art:"picto-sortie",couleur:"#12A594",exemple:"Ex. : Zoo, cinéma, parc",lieu:"Ex. : Parc de la Tête d’Or",notes:"Ajouter un détail (billets, goûter…)",journee:!0,heures:["10:00","14:00","16:00"],raccourcis:"weekend"},{key:"vacances",label:"Vacances",court:"Vacances",art:"picto-vacances",couleur:"#D6409F",exemple:"Ex. : Vacances à la mer",lieu:"Ex. : Biarritz",notes:"Ajouter un détail (train, location…)",journee:!0,plusieurs:!0,heures:["08:00","10:00","14:00"],raccourcis:"weekend"},{key:"ecole",label:"École",court:"École",art:"picto-ecole",couleur:"#E5484D",exemple:"Ex. : Réunion parents-profs",lieu:"Ex. : École Jean-Jaurès",notes:"Ajouter un détail (à apporter, qui y va…)",journee:!1,heures:["08:30","16:30","18:00"],raccourcis:"semaine"},{key:"autre",label:"Autre",court:"Autre",art:"picto-autre",couleur:"#8E8AA6",exemple:"Ex. : Réunion de parents",lieu:"Où ?",notes:"Ajouter un détail",journee:!0,heures:["09:00","14:00","18:00"],raccourcis:"weekend"}],Ql=fs.filter(e=>!e.cache),ar=e=>fs.find(a=>a.key===e)??fs.find(a=>a.key==="evenement");var sr=[["ecole",["reunion parents","parents profs","sortie scolaire","classe verte","classe de neige","rentree","conseil de classe","cantine","portes ouvertes","brevet","bac blanc","examen blanc","partiels","controle de math","controle de francais","controle d anglais","controle d histoire"]],["evenement",["fete","aid","aid el fitr","aid el kebir","aid el adha","ramadan","iftar","mawlid","hanouka","hanoucca","hanoukka","pessah","roch hachana","kippour","pourim","bar mitsva","bat mitsva","bar mitzvah","bat mitzvah","diwali","epiphanie","chandeleur","saint valentin","saint nicolas","cousinade","baby shower","noel","reveillon","nouvel an","mariage","bapteme","anniv*","halloween","paques","chasse aux oeufs","communion","soiree","carnaval","kermesse","cremaillere","enterrement de vie","feu d artifice"]],["sortie",["spectacle","gala","concert","festival","exposition","expo"]],["rdv",["dentiste","dentaire","detartrage","medecin","docteur","dr","generaliste","pediatre","orthodont*","orthophon*","orthopt*","kine","kinesi*","ophtalmo*","opticien","vaccin","vaccination","vacciner","rdv","rendez vous","coiffeur","coiffeuse","coiffure","pedicure","veto","veterinaire","notaire","banque","banquier","osteo*","dermato*","gyneco*","cardio*","neuro*","pneumo*","rhumato*","pmi","educateur","educatrice","assistante sociale","assistant social","assistante maternelle","conduite","examen","permis","visite de l appartement","visite d appartement","visite de la maison","etat des lieux","syndic","proprietaire","agence immobiliere","prefecture","mairie","passeport","allergo*","podologue","psy","psycho*","orl","radio","irm","scanner","echo","echographie","prise de sang","analyse","labo","laboratoire","hopital","clinique","maternite","sage femme","infirmier","infirmiere","nutritionniste","dieteticien*","visite medicale","plombier","electricien","chauffagiste","serrurier","ramoneur","ramonage","technicien","technicienne","mecanicien","garagiste","garage","controle technique","livraison","livreur","avocat","comptable","assureur","prefecture","mairie","passeport","entretien","estheticienne","manucure","etat des lieux"]],["vacances",["vacances","voyage","sejour","avion","aeroport","vol pour","vol vers","vol retour","vol aller","train pour","train vers","tgv","camping","colo","week end a","weekend a","week end chez","weekend chez","week end en","weekend en"]],["activite",["foot","football","judo","danse","tennis","basket","rugby","gym","gymnastique","natation","bebe nageur","bebes nageurs","equitation","poney","karate","taekwondo","escrime","escalade","athletisme","patinage","yoga","pilates","zumba","fitness","muscu","musculation","padel","badminton","ping pong","sport","entrainement","match","tournoi","competition","piano","guitare","violon","batterie","solfege","chorale","musique","eveil musical","cours de","cours d","velo","course a pied","footing","running","marathon","hand","handball","volley","boxe","ski","surf","piscine","scout"]],["repas",["diner","dejeuner","dejeune","repas","brunch","gouter","barbecue","bbq","apero","aperitif","resto","restaurant","pique nique","raclette","fondue","crepe","galette","petit dej"]],["sortie",["cinema","cine","zoo","parc","musee","theatre","cirque","balade","ballade","promenade","randonnee","rando","plage","aquarium","bowling","patinoire","karting","laser game","escape game","accrobranche","disneyland","disney","brocante","vide grenier","vernissage","fete foraine","bibliotheque","mediatheque","ludotheque"]],["ecole",["ecole","college","lycee","creche","maternelle","classe"]]],Ci=sr.map(([e,a])=>[e,new RegExp(` (?:${a.map(s=>s.endsWith("*")?`${s.slice(0,-1)}[a-z]*`:`${s}[sx]?`).join("|")}) `)]),ki=[...sr.flatMap(([e,a])=>a.filter(s=>!s.includes(" ")&&!s.endsWith("*")).map(s=>[e,s])),...["anniversaire"].map(e=>["evenement",e]),...["orthodontiste","orthophoniste","ophtalmologue","osteopathe","dermatologue","psychologue"].map(e=>["rdv",e])],Ei=new Set(["cousine","cousines","partie","parties","partir","anouka","hanouna","neurone","conduire"]);function Fe(e){let a=` ${j(e)} `;if(a.trim().length<3)return null;if(/ (?:ski|surf|neige|montagne|mer|campagne) /.test(a)&&/ du .*\d.* au /.test(a))return"vacances";for(let[s,r]of Ci)if(r.test(a))return s;for(let s of j(e).split(" ")){if(s.length<5||be.has(s)||Ei.has(s))continue;let r=Ye(s,ki,([,t])=>t,(t,i)=>t[0]===i[0]);if(r)return r[0]}return null}var Si=e=>`perso:${e}`;var Di=e=>e.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’']/g," "),Ai=[["animaux",["chien","chiens","chat","chats","chaton","chiot","croquettes","patee","litiere","veto","veterinaire","aquarium","poisson rouge","lapin","hamster","cochon d inde","vermifuge","toilettage","promener le chien","sortir le chien"]],["enfants",["ecole","devoirs","creche","nounou","cartable","cantine","sortie scolaire","babysitter","baby sitter","baby sitting","doudou","couches","biberon","pediatre","reunion parents","colo","centre aere","bain des enfants","gouter des enfants","lire une histoire","carnet de liaison","fournitures scolaires","signer le carnet","reviser le controle","reviser la lecon","lecon","lecons","maths","dictee","poesie","expose","donner le bain","coucher les enfants","garder les enfants","baby sit"]],["bricolage",["reparer","bricoler","bricolage","visser","percer","monter le meuble","monter l etagere","peindre","peinture","ampoule","fuite","plombier","electricien","serrure","joint","etagere","tringle","cheville","perceuse","tondre","pelouse","haie","pneu","pneus","vidange","garage","garagiste","reviser la voiture","revision de la voiture","controle technique","deboucher","bricole","desherber","jardiner"]],["admin",["impots","impot","payer","facture","factures","papiers","dossier","formulaire","caf","assurance","banque","mutuelle","secu","securite sociale","carte vitale","passeport","carte d identite","contrat","declaration","virement","rembourser","remboursement","resilier","abonnement","courrier","quittance","loyer","amende","permis","attestation","inscription","inscrire","imprimer","la poste","poster","recommande","timbres","releve","mairie","prefecture","prendre rendez vous","prendre rdv"]],["menage",["menage","aspirateur","aspirer","poussiere","serpillere","serpilliere","laver","lavage","lessive","linge","repasser","repassage","vaisselle","lave vaisselle","nettoyer","nettoyage","ranger","rangement","poubelle","poubelles","draps","salle de bain","toilettes","wc","vitres","balai","balayer","plier","etendre","desinfecter","detartrer","frotter","mettre la table","debarrasser","faire le lit","faire les lits","arroser les plantes","arroser les fleurs","trier"]],["cuisine",["cuisiner","cuisine","recette","preparer le repas","preparer le diner","repas","diner","dejeuner","petit dejeuner","gouter","cuire","four","mariner","batch","batch cooking","menu","menus","eplucher","pates","soupe","gateau maison","faire un gateau","patisserie","congeler","decongeler"]],["achats",["acheter","achat","commander","courses","amazon","cadeau","cadeaux","magasin","supermarche","pharmacie","colis","livraison","retourner le colis","recuperer le colis","drive"]]],zi=["appeler","rappeler","telephoner","telephone","ecrire a","envoyer un message","envoyer un sms","envoyer un mail","repondre","message","sms","mail","mails","prendre des nouvelles","souhaiter","remercier","rendre visite","passer voir","aller voir","rejoindre","retrouver","rdv","rendez vous","medecin","docteur","dentiste","orthodontiste","ostheo","osteo","kine","opticien","ophtalmo","dermato","gyneco","prise de sang","vaccin","medicament","medicaments","ordonnance","coiffeur","coiffeuse","manucure","esthetique","pressing","cordonnier","sport","gym","yoga","courir","marcher","piscine","lire","mediter","me reposer","dormir","reserver","recharger le telephone","faire le plein","bibliotheque","valise","faire mon sac","preparer mon sac"],hs=e=>` ${Di(e).replace(/[^a-z0-9]+/g," ").trim()} `,Fi=e=>{let a=hs(e).trim();return[a,...a.split(" ").slice(1)].filter(s=>s.length>=3)};function rr(e,a=[],s=[]){let r=hs(e);if(r.trim().length<3)return null;for(let t of a){let i=hs(t.nom).trim();if(i.length>=3&&r.includes(` ${i} `))return Si(t.id)}for(let[t,i]of Ai)if(i.some(o=>r.includes(` ${o} `)))return t;return s.some(t=>Fi(t).some(i=>r.includes(` ${i} `)))?"enfants":zi.some(t=>r.includes(` ${t} `))?"quotidien":null}var tr=`
+  `.trim().split(/\s+/));function j(e){return e.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae").replace(/['’\-_/]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim()}function We(e,a,s=3){if(e===a)return 0;if(Math.abs(e.length-a.length)>s)return s+1;let t=[],r=Array.from({length:a.length+1},(i,o)=>o);for(let i=1;i<=e.length;i++){let o=[i],l=i;for(let n=1;n<=a.length;n++){let u=e[i-1]===a[n-1]?0:1,c=Math.min(r[n]+1,o[n-1]+1,r[n-1]+u);i>1&&n>1&&e[i-1]===a[n-2]&&e[i-2]===a[n-1]&&(c=Math.min(c,t[n-2]+1)),o[n]=c,l=Math.min(l,c)}if(l>s)return s+1;t=r,r=o}return r[a.length]}var sn=e=>e<5?0:e<8?1:2,rn=(e,a)=>{if(e.length!==a.length||e.length<3)return!1;let s=[...e].findIndex((t,r)=>t!==a[r]);return s>=0&&s<e.length-1&&e[s]===a[s+1]&&e[s+1]===a[s]&&e.slice(s+2)===a.slice(s+2)},Va=e=>e.replace(/(.)\1+/g,"$1");function qa(e,a){if(e===a)return 0;if(/\d/.test(e)||/\d/.test(a))return null;let s=sn(Math.max(e.length,a.length));if(!s)return rn(e,a)?1:null;let t=Va(e)!==e||Va(a)!==a?We(Va(e),Va(a),s)+1:1/0,r=Math.min(We(e,a,s),t);return r<=s?r:null}function Ga(e,a){if(e===a)return 0;let s=e.split(" "),t=a.split(" ");if(s.length!==t.length)return null;let r=0;for(let i=0;i<s.length;i++){let o=qa(s[i],t[i]);if(o===null)return null;r+=o}return r}function Ps(e,a){let s=e.split(" "),t=a.split(" ");return s.length===t.length&&s.some((r,i)=>r!==t[i]&&(qe.has(r)||qe.has(t[i])))}var Ha=(e,a)=>{let[s,t]=[j(e),j(a)];return Ga(s,t)!==null&&!Ps(s,t)};function Ze(e,a,s,t=(r,i)=>r===i){let r=j(e);if(!r)return null;let i=null,o=1/0,l=!1;for(let n of a){let u=Ga(r,s(n));u===null||u>o||(u<o?(i=n,o=u,l=!1):i!==null&&!t(i,n)&&(l=!0))}return l?null:i}var Ua=class{constructor(a){this.parForme=new Map;this.parLongueur=new Map;for(let s of a)for(let t of s.toLowerCase().split(/[\s'’\-,()/]+/)){let r=j(t);if(r.length<4||/\d/.test(r))continue;let i=t.replace(/[^a-zà-ÿœæ]/g,"");if(this.parForme.has(r)){this.parForme.get(r)!==i&&this.parForme.set(r,null);continue}this.parForme.set(r,i);let o=this.parLongueur.get(r.length)??[];o.push(r),this.parLongueur.set(r.length,o)}}mot(a,s=!1){let t=j(a);if(t.length<4)return null;if(this.parForme.has(t)){let n=this.parForme.get(t)??null;return n&&/ée?s?$/i.test(a)&&!/ée?s?$/.test(n)?null:n}if(s||qe.has(t))return null;let r=[];for(let n=t.length-2;n<=t.length+2;n++)for(let u of this.parLongueur.get(n)??[])qa(t,u)!==null&&r.push(u);if(!r.length)return null;let i=Math.min(...r.map(n=>We(t,n,3))),o=r.filter(n=>We(t,n,3)===i);if(o.length!==1)return null;let l=this.parForme.get(o[0])??null;return l&&t===`${o[0]}s`?`${l}s`:l&&o[0]===`${t}s`?l.slice(0,-1):l}phrase(a){return a.replace(/[A-Za-zÀ-ÿŒœÆæ]+/g,(t,r)=>{let i=this.mot(t,r>0&&/^[A-ZÀ-ÝŒ][a-zà-ÿœ]/.test(t));return!i||j(i)===j(t)&&i.toLowerCase()===t.toLowerCase()?t:t[0]===t[0].toUpperCase()&&t[0]!==t[0].toLowerCase()?i.charAt(0).toUpperCase()+i.slice(1):i})}};var js=[{key:"anniversaire",label:"Anniversaire",court:"Anniversaire",art:"picto-gateau",couleur:"#F58B5C",exemple:"Son prénom",lieu:"Où se fête-t-il ?",notes:"Ajouter un détail (idée de cadeau…)",journee:!0,heures:["12:00","16:00","19:30"],raccourcis:"aucun"},{key:"evenement",label:"Fête",court:"Fête",art:"picto-fete",couleur:"#7050D5",exemple:"Ex. : Noël, fête de l’école",lieu:"Ex. : Chez Mamie",notes:"Ajouter un détail (qui apporte quoi…)",journee:!1,heures:["19:30","12:00","16:00"],raccourcis:"fetes"},{key:"rdv",label:"Rendez-vous",court:"Rendez-vous",art:"picto-rdv",couleur:"#3E9BE9",exemple:"Ex. : Dentiste de Léa",lieu:"Ex. : Cabinet du Dr Martin",notes:"Ajouter un détail (papiers à apporter…)",journee:!1,heures:["09:00","14:00","17:00"],raccourcis:"semaine"},{key:"activite",label:"Sport",court:"Sport",art:"picto-activite",couleur:"#4C9A2A",exemple:"Ex. : Judo de Léa, foot",lieu:"Ex. : Gymnase Jean-Moulin",notes:"Ajouter un détail (tenue, matériel, qui l’emmène…)",journee:!1,heures:["17:00","14:00","10:00"],raccourcis:"semaine",repete:"semaine"},{key:"repas",label:"Repas en famille",court:"Repas",art:"picto-repas",couleur:"#E9A100",exemple:"Ex. : Déjeuner chez Mamie",lieu:"Ex. : Chez Mamie, à Lyon",notes:"Ajouter un détail (menu, qui apporte quoi…)",journee:!1,heures:["12:00","12:30","19:30"],raccourcis:"fetes"},{key:"sortie",label:"Sortie",court:"Sortie",art:"picto-sortie",couleur:"#12A594",exemple:"Ex. : Zoo, cinéma, parc",lieu:"Ex. : Parc de la Tête d’Or",notes:"Ajouter un détail (billets, goûter…)",journee:!0,heures:["10:00","14:00","16:00"],raccourcis:"weekend"},{key:"vacances",label:"Vacances",court:"Vacances",art:"picto-vacances",couleur:"#D6409F",exemple:"Ex. : Vacances à la mer",lieu:"Ex. : Biarritz",notes:"Ajouter un détail (train, location…)",journee:!0,plusieurs:!0,heures:["08:00","10:00","14:00"],raccourcis:"weekend"},{key:"ecole",label:"École",court:"École",art:"picto-ecole",couleur:"#E5484D",exemple:"Ex. : Réunion parents-profs",lieu:"Ex. : École Jean-Jaurès",notes:"Ajouter un détail (à apporter, qui y va…)",journee:!1,heures:["08:30","16:30","18:00"],raccourcis:"semaine"},{key:"autre",label:"Autre",court:"Autre",art:"picto-autre",couleur:"#8E8AA6",exemple:"Ex. : Réunion de parents",lieu:"Où ?",notes:"Ajouter un détail",journee:!0,heures:["09:00","14:00","18:00"],raccourcis:"weekend"}],Vu=js.filter(e=>!e.cache),yr=e=>js.find(a=>a.key===e)??js.find(a=>a.key==="evenement");var Pr=[["ecole",["reunion parents","parents profs","sortie scolaire","classe verte","classe de neige","rentree","conseil de classe","cantine","portes ouvertes","brevet","bac blanc","examen blanc","partiels","controle de math","controle de francais","controle d anglais","controle d histoire"]],["evenement",["fete","aid","aid el fitr","aid el kebir","aid el adha","ramadan","iftar","mawlid","hanouka","hanoucca","hanoukka","pessah","roch hachana","kippour","pourim","bar mitsva","bat mitsva","bar mitzvah","bat mitzvah","diwali","epiphanie","chandeleur","saint valentin","saint nicolas","cousinade","baby shower","noel","reveillon","nouvel an","mariage","bapteme","anniv*","halloween","paques","chasse aux oeufs","communion","soiree","carnaval","kermesse","cremaillere","enterrement de vie","feu d artifice"]],["sortie",["spectacle","gala","concert","festival","exposition","expo"]],["rdv",["dentiste","dentaire","detartrage","medecin","docteur","dr","generaliste","pediatre","orthodont*","orthophon*","orthopt*","kine","kinesi*","ophtalmo*","opticien","vaccin","vaccination","vacciner","rdv","rendez vous","coiffeur","coiffeuse","coiffure","pedicure","veto","veterinaire","notaire","banque","banquier","osteo*","dermato*","gyneco*","cardio*","neuro*","pneumo*","rhumato*","pmi","educateur","educatrice","assistante sociale","assistant social","assistante maternelle","conduite","examen","permis","visite de l appartement","visite d appartement","visite de la maison","etat des lieux","syndic","proprietaire","agence immobiliere","prefecture","mairie","passeport","allergo*","podologue","psy","psycho*","orl","radio","irm","scanner","echo","echographie","prise de sang","analyse","labo","laboratoire","hopital","clinique","maternite","sage femme","infirmier","infirmiere","nutritionniste","dieteticien*","visite medicale","plombier","electricien","chauffagiste","serrurier","ramoneur","ramonage","technicien","technicienne","mecanicien","garagiste","garage","controle technique","livraison","livreur","avocat","comptable","assureur","prefecture","mairie","passeport","entretien","estheticienne","manucure","etat des lieux"]],["vacances",["vacances","voyage","sejour","avion","aeroport","vol pour","vol vers","vol retour","vol aller","train pour","train vers","tgv","camping","colo","week end a","weekend a","week end chez","weekend chez","week end en","weekend en"]],["activite",["foot","football","judo","danse","tennis","basket","rugby","gym","gymnastique","natation","bebe nageur","bebes nageurs","equitation","poney","karate","taekwondo","escrime","escalade","athletisme","patinage","yoga","pilates","zumba","fitness","muscu","musculation","padel","badminton","ping pong","sport","entrainement","match","tournoi","competition","piano","guitare","violon","batterie","solfege","chorale","musique","eveil musical","cours de","cours d","velo","course a pied","footing","running","marathon","hand","handball","volley","boxe","ski","surf","piscine","scout"]],["repas",["diner","dejeuner","dejeune","repas","brunch","gouter","barbecue","bbq","apero","aperitif","resto","restaurant","pique nique","raclette","fondue","crepe","galette","petit dej"]],["sortie",["cinema","cine","zoo","parc","musee","theatre","cirque","balade","ballade","promenade","randonnee","rando","plage","aquarium","bowling","patinoire","karting","laser game","escape game","accrobranche","disneyland","disney","brocante","vide grenier","vernissage","fete foraine","bibliotheque","mediatheque","ludotheque"]],["ecole",["ecole","college","lycee","creche","maternelle","classe"]]],tn=Pr.map(([e,a])=>[e,new RegExp(` (?:${a.map(s=>s.endsWith("*")?`${s.slice(0,-1)}[a-z]*`:`${s}[sx]?`).join("|")}) `)]),nn=[...Pr.flatMap(([e,a])=>a.filter(s=>!s.includes(" ")&&!s.endsWith("*")).map(s=>[e,s])),...["anniversaire"].map(e=>["evenement",e]),...["orthodontiste","orthophoniste","ophtalmologue","osteopathe","dermatologue","psychologue"].map(e=>["rdv",e])],on=new Set(["cousine","cousines","partie","parties","partir","anouka","hanouna","neurone","conduire"]);function Fe(e){let a=` ${j(e)} `;if(a.trim().length<3)return null;if(/ (?:ski|surf|neige|montagne|mer|campagne) /.test(a)&&/ du .*\d.* au /.test(a))return"vacances";for(let[s,t]of tn)if(t.test(a))return s;for(let s of j(e).split(" ")){if(s.length<5||qe.has(s)||on.has(s))continue;let t=Ze(s,nn,([,r])=>r,(r,i)=>r[0]===i[0]);if(t)return t[0]}return null}var ln=e=>`perso:${e}`;var un=e=>e.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[’']/g," "),cn=[["animaux",["chien","chiens","chat","chats","chaton","chiot","croquettes","patee","litiere","veto","veterinaire","aquarium","poisson rouge","lapin","hamster","cochon d inde","vermifuge","toilettage","promener le chien","sortir le chien"]],["enfants",["ecole","devoirs","creche","nounou","cartable","cantine","sortie scolaire","babysitter","baby sitter","baby sitting","doudou","couches","biberon","pediatre","reunion parents","colo","centre aere","bain des enfants","gouter des enfants","lire une histoire","carnet de liaison","fournitures scolaires","signer le carnet","reviser le controle","reviser la lecon","lecon","lecons","maths","dictee","poesie","expose","donner le bain","coucher les enfants","garder les enfants","baby sit"]],["bricolage",["reparer","bricoler","bricolage","visser","percer","monter le meuble","monter l etagere","peindre","peinture","ampoule","fuite","plombier","electricien","serrure","joint","etagere","tringle","cheville","perceuse","tondre","pelouse","haie","pneu","pneus","vidange","garage","garagiste","reviser la voiture","revision de la voiture","controle technique","deboucher","bricole","desherber","jardiner"]],["admin",["impots","impot","payer","facture","factures","papiers","dossier","formulaire","caf","assurance","banque","mutuelle","secu","securite sociale","carte vitale","passeport","carte d identite","contrat","declaration","virement","rembourser","remboursement","resilier","abonnement","courrier","quittance","loyer","amende","permis","attestation","inscription","inscrire","imprimer","la poste","poster","recommande","timbres","releve","mairie","prefecture","prendre rendez vous","prendre rdv"]],["menage",["menage","aspirateur","aspirer","poussiere","serpillere","serpilliere","laver","lavage","lessive","linge","repasser","repassage","vaisselle","lave vaisselle","nettoyer","nettoyage","ranger","rangement","poubelle","poubelles","draps","salle de bain","toilettes","wc","vitres","balai","balayer","plier","etendre","desinfecter","detartrer","frotter","mettre la table","debarrasser","faire le lit","faire les lits","arroser les plantes","arroser les fleurs","trier"]],["cuisine",["cuisiner","cuisine","recette","preparer le repas","preparer le diner","repas","diner","dejeuner","petit dejeuner","gouter","cuire","four","mariner","batch","batch cooking","menu","menus","eplucher","pates","soupe","gateau maison","faire un gateau","patisserie","congeler","decongeler"]],["achats",["acheter","achat","commander","courses","amazon","cadeau","cadeaux","magasin","supermarche","pharmacie","colis","livraison","retourner le colis","recuperer le colis","drive"]]],pn=["appeler","rappeler","telephoner","telephone","ecrire a","envoyer un message","envoyer un sms","envoyer un mail","repondre","message","sms","mail","mails","prendre des nouvelles","souhaiter","remercier","rendre visite","passer voir","aller voir","rejoindre","retrouver","rdv","rendez vous","medecin","docteur","dentiste","orthodontiste","ostheo","osteo","kine","opticien","ophtalmo","dermato","gyneco","prise de sang","vaccin","medicament","medicaments","ordonnance","coiffeur","coiffeuse","manucure","esthetique","pressing","cordonnier","sport","gym","yoga","courir","marcher","piscine","lire","mediter","me reposer","dormir","reserver","recharger le telephone","faire le plein","bibliotheque","valise","faire mon sac","preparer mon sac"],Cs=e=>` ${un(e).replace(/[^a-z0-9]+/g," ").trim()} `,mn=e=>{let a=Cs(e).trim();return[a,...a.split(" ").slice(1)].filter(s=>s.length>=3)};function jr(e,a=[],s=[]){let t=Cs(e);if(t.trim().length<3)return null;for(let r of a){let i=Cs(r.nom).trim();if(i.length>=3&&t.includes(` ${i} `))return ln(r.id)}for(let[r,i]of cn)if(i.some(o=>t.includes(` ${o} `)))return r;return s.some(r=>mn(r).some(i=>t.includes(` ${i} `)))?"enfants":pn.some(r=>t.includes(` ${r} `))?"quotidien":null}var Cr=`
 pomme|FL|kg|1|0.5
 poire|FL|kg|1|0.5
 banane|FL|kg|1|0.5
@@ -840,7 +840,7 @@ pâtée chien|ANI||1|1
 friandises chien|ANI||1|1
 sacs à crottes|ANI||1|1
 graines oiseaux|ANI||1|1
-`,ir=`
+`,kr=`
 pq,p q,papier wc,papier toilettes,rouleaux pq,pécu=Papier toilette
 sopalin,essuie tout,papier essuie-tout=Essuie-tout
 pdt,patate,pommes de terres,pomme-de-terre=Pommes de terre
@@ -856,7 +856,7 @@ basilique=Basilic
 sossisse,sossisses,socisse,socisses=Saucisses
 raison,raisons=Raisin
 petits poids,petit poids=Petits pois
-`,nr=`
+`,Sr=`
 oeuf,oeufs bio,douzaine d’oeufs=œufs
 yaourts,yaourt,yogourt,yoghourt,yaourts nature,danone=yaourt nature
 kleenex,mouchoir=mouchoirs
@@ -921,7 +921,7 @@ patates douces=patate douce
 huitres=huîtres
 saint jacques,st jacques=noix de Saint-Jacques
 dentifrices=dentifrice
-`,or=`
+`,Er=`
 pain=Beurre,Confiture,Jambon,Camembert
 baguette=Beurre,Camembert,Jambon,Saucisson
 pain de mie=Jambon,Fromage en tranches,Beurre,Pâte à tartiner
@@ -1090,7 +1090,7 @@ javel=Nettoyant WC,Gants de ménage
 croquettes chat=Litière,Pâtée chat,Friandises chat
 litière=Croquettes chat,Pâtée chat
 croquettes chien=Friandises chien,Pâtée chien,Sacs à crottes
-`,lr=`
+`,Dr=`
 FL fruit: mirabelle=kg/0.5/0.5, reine-claude=kg/0.5/0.5, quetsche=kg/1/0.5, groseille, cassis, mûre, litchi=kg/0.5/0.5, kaki, grenade, coing, papaye, goyave, physalis, fruit du dragon, pomelo, nashi, kumquat, noix de coco, datte fraîche, figue de Barbarie, carambole, melon jaune, pomme golden=kg/1/0.5, pomme granny=kg/1/0.5, pomme gala=kg/1/0.5, pomme pink lady=kg/1/0.5, poire conférence=kg/1/0.5, banane bio=kg/1/0.5, citron bio
 FL legume: panais=kg/0.5/0.5, topinambour=kg/0.5/0.5, salsifis, betterave crue, chou rouge, chou blanc, chou kale, chou chinois, pak choï, chou romanesco, chou pointu, chou-rave, céleri-rave, céleri branche, courge spaghetti, pâtisson, cardon, blettes, cresson, pourpier, jeunes pousses, mesclun, laitue, frisée, scarole, trévise, roquette, pois gourmands, haricots plats=kg/0.5/0.5, haricots beurre=kg/0.5/0.5, fèves=kg/0.5/0.5, edamame, radis noir, oignon blanc, oignons nouveaux, ail des ours, grenaille=kg/1/0.5, pommes de terre primeur=kg/1/0.5, pommes de terre à purée=kg/2/1, pommes de terre à frites=kg/2/1, poivron rouge, poivron vert, poivron jaune, piment vert, jalapeño, shiitakés, pleurotes, girolles, cèpes, champignons de saison, truffe, maïs doux, gingembre frais, curcuma frais, citronnelle, ciboule, oseille, estragon, cerfeuil, sauge, thym frais, laurier frais, menthe fraîche, coriandre fraîche, persil plat, persil frisé, herbes fraîches, avocat bio, tomates anciennes, tomates grappe, tomates cœur de bœuf, tomates allongées, concombre bio, mini concombres, carottes fanes, carottes bio=kg/1/0.5, salade de saison, potimarron bio, châtaignes
 BOUL pain: pain aux céréales, pain de seigle, pain sans gluten, pain aux noix, pain aux olives, pain viennois, pain au lait, ficelle, flûte, fougasse, ciabatta, focaccia, bagels, muffins anglais, pain nordique, pain naan, pain azyme, pain polaire, pain bagnat, pain brioché, brioche tressée, pain de mie complet, pain de mie sans croûte, pain à hamburger, pain spécial, pain tranché, demi-baguette, baguette tradition, baguette viennoise, pain de campagne tranché, pain bio, pain complet tranché, pain grillé, toasts
@@ -1151,7 +1151,7 @@ HYG: médicaments, aspirine, antiseptique spray, alcool à 70, eau oxygénée, c
 ENT: !cotillons, aérosol, produits ménagers, spray multi-usage, spray salle de bain, eau de Javel en pastilles, pastilles de javel, eau déminéralisée, ammoniaque, acétone, white spirit, soude, acide citrique, crème pour cuir, cirage, produit antirouille, lubrifiant, lingettes anti-décoloration, lingettes pour lunettes, recharge balai, éponge magique, éponge grattante, paille de fer, brosse à vaisselle, brosse à récurer, raclette vitre, raclette sol, pelle, poubelle, bassine, arrosoir, gants, gants de jardin, sacs plastique, sac cadeau, sacs à vêtements, film plastique, papier bulle, papier A4, papier de soie, papier peint, essuie-tout réutilisable, filtres à thé, ficelle de cuisine, cure-pipes, piques en bois, piques apéritif, barquettes alu, moules à muffins, moule à gâteau, bac à glaçons, tupperware, bocaux, ouvre-boîte, tire-bouchon, économe, couteau, couverts, assiettes, assiettes jetables, verres, verres jetables, tasses, cuillères jetables, poêle, casserole, couvercle, planche à découper, saladier, vase, barbecue jetable, ballons, guirlande, boules de Noël, sapin de Noël, décorations de Noël, décorations d’anniversaire, bougies de Noël, cadeau, carte d’anniversaire, carte cadeau, cartes de vœux, livre, journal, magazine, agenda, calendrier, gomme, crayons de couleur, feutres, marqueurs, règle, compas, taille-crayon, colle, bâton de colle, trombones, agrafes, agrafeuse, punaises, étiquettes, post-it, classeur, pochettes plastiques, peinture, pinceau, pâte à modeler, kit créatif, jouets, jeu de société, jeu de cartes, puzzle, peluche, chaussettes, collants, chaussons, clous, vis, marteau, tournevis, cheville murale, mètre ruban, perceuse, colle forte, rallonge, multiprise, lampe, lampe de poche, ampoule LED, chargeur, câble USB, écouteurs, cadenas, corde, ruban cadeau, essence, chlore piscine, pastilles pour piscine, graines à semer, graines de fleurs, gazon, pot de fleurs, tuteurs, orchidée, rosier, roses, muguet, chrysanthèmes, plante verte, cactus, cyprès, orties en purin, piège à souris, piège à fourmis, mort aux rats, tapette à mouches, spirales anti-moustiques, encens, cigarettes, sel adoucisseur, sel de déneigement, housse de couette, oreiller, draps, serviettes de toilette, tapis, balai à franges, sac à dos, parapluie, sac de sport, sac isotherme, glacière, pains de glace, thermos, gourde, boîte à goûter, lunch box
 ANI: aliment lapin, foin pour lapin, nourriture tortue, nourriture poules, blé pour poules, graines pour poules, nourriture hamster, nourriture cochon d’Inde, nourriture cheval, paille pour lapin, os à ronger, friandises lapin, brosse chien, brosse chat, griffoir, arbre à chat, panier chien, panier chat, transport chat, bac à litière, litière lapin, litière végétale, litière silice, pâtée chiot, croquettes chat stérilisé, croquettes sans céréales, mousse chat, terrine chien, balle pour chien, harnais chat, muselière, tapis éducateur, filtre aquarium, nid, abreuvoir, laisse chien, collier chien, gouttes anti-puces, graines pour canari
 SURG: gyozas, dim sum, bouchées vapeur, raviolis vapeur, brioches vapeur, onion rings, churros, cônes, cornets de glace, cuisses de grenouille, flammekueche, tarte flambée, escargots, omelette norvégienne, beignets de calamar, beignets de crevettes, crevettes panées, calamars à la romaine, croquettes de poisson, croquettes de poulet, croquettes de fromage, bâtonnets de mozzarella, pommes duchesse, pommes de terre rissolées, pommes rissolées, pommes sautées, galettes de pommes de terre râpées, gâteau glacé, glace à l’eau, glace au café, glace au caramel, glace à la fraise, glace à la pistache, glace au citron, glace rhum raisin, bac de glace, sundae, nougat glacé, sorbet citron, sorbet framboise, sorbet mangue, pâte feuilletée surgelée, haricots beurre surgelés, brocoli surgelé, courgettes surgelées, poivrons surgelés, potiron surgelé, fèves surgelées, edamame surgelés, choux de Bruxelles surgelés, cèpes surgelés, basilic surgelé, persil surgelé, ciboulette surgelée, riz surgelé, soupe de poisson surgelée, noix de Saint-Jacques congelées, steak végétal surgelé, pizza 4 fromages, pizza margherita, pizza reine, tarte aux pommes surgelée, pain au chocolat surgelé, gaufres surgelées, pancakes surgelés, macarons surgelés, éclairs surgelés, poêlée campagnarde, poêlée asiatique, fish and chips, tacos surgelés, naans surgelés
-`,ur=`
+`,Ar=`
 macaroni,macaronis,macaronni=pâtes
 raclette,fromage raclette,fromage pour raclette=fromage à raclette
 mont d’or chaud,mont dor,boîte chaude=mont d’or
@@ -1679,7 +1679,7 @@ capitaine igloo,findus=poisson pané
 sodebo,buitoni pizza,pizzas=pizza
 steaks surgelés=steaks hachés surgelés
 pomme duchesse=pommes duchesse
-`;var cr=`
+`;var Rr=`
 panier-fruits: fruits, fruit, corbeille de fruits, salade de fruits, salade de fruits frais
 cagette-legumes: légumes, légume, crudités, panier de légumes, brèdes
 abricot: abricot, nèfle
@@ -2119,13 +2119,1626 @@ puree: purée, flocons de pommes de terre, purée fraîche, purée surgelée
 tomates-sechees: tomates séchées, tomates confites, caviar de tomates
 livre: livre
 stylos: stylo, crayon, feutres, marqueurs, pinceau, surligneur
-`;var we=e=>e&&e.charAt(0).toUpperCase()+e.slice(1);function V(e){let a=e.lastIndexOf(" · ");return a>0?{nom:e.slice(0,a).trim(),qte:e.slice(a+3).trim()}:{nom:e.trim(),qte:""}}function qr(e){let a=e.qte.trim(),s=e.nom.trim();return(a&&a!=="1"?`${s} · ${a}`:s).slice(0,80)}var Ri=e=>e.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae"),$i=/(^|[^a-zà-ÿ])(p[âa]t|sabl|ros|poir)és?(?![a-zà-ÿ])/g,y=e=>Ri(e.toLowerCase().normalize("NFC").replace($i,(a,s,r)=>`${s}${r.startsWith("p")&&r.endsWith("t")?"pat":r}eh`)).replace(/['’]s\b/g,"s").replace(/['’-]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/(eau|eu|ou)x\b/g,"$1").replace(/([a-z0-9]{2})s\b/g,"$1").replace(/\bst(e?)\b/g,"saint$1").replace(/\s+/g," ").trim(),xr={FL:"fruits",BOUL:"boulangerie",VIA:"boucherie",CREM:"cremerie",TRAIT:"traiteur",EPS:"epicerie",EPSU:"sucre",BOI:"boissons",BEBE:"bebe",HYG:"hygiene",ENT:"maison",ANI:"animaux",SURG:"surgeles"},jr={kg:"kg",g:"g",l:"l",tr:"tranche",dz:"douzaine","":""},H=new Map;for(let e of tr.trim().split(`
-`)){let[a,s,r,t,i]=e.split("|");H.set(y(a),{nom:a,rayon:xr[s]??"autres",u:jr[r]??"",d:Number(t),p:Number(i)})}var lu=new Set(H.values()),Pr=e=>{let a=new Map;for(let s of e.trim().split(`
-`)){let[r,t]=s.split("=");for(let i of r.split(","))a.set(y(i),t.trim())}return a},ha=Pr(`${nr.trim()}
-${ur.trim()}`),We=Pr(ir);for(let e of lr.trim().split(`
-`)){let a=/^([A-Z]+)(?:\s+([a-z-]+))?\s*:\s*(.+)$/.exec(e.trim());if(!a)continue;let[,s,r,t]=a,i=xr[s]??"autres";for(let o of t.split(",")){let l=o.trim();if(!l)continue;let n=l.startsWith("!");n&&(l=l.slice(1));let[u,p=""]=l.split("="),g=y(u),v=H.get(g);if(v){n?H.set(g,{...v,rayon:i,fam:r??v.fam}):r&&!v.fam&&(v.fam=r);continue}let f=ha.get(g)??We.get(g);if(f&&y(f)!==g)continue;let[b="",h="1",F="1"]=p.split("/");H.set(g,{nom:u.trim(),rayon:i,u:jr[b]??"",d:Number(h)||1,p:Number(F)||1,fam:r})}}var uu=[...H.values()],Mi=[...[...H].map(([e,a])=>[e,a]),...[...ha,...We].map(([e,a])=>[e,H.get(y(a))]).filter(e=>!!e[1])].sort((e,a)=>a[0].length-e[0].length),Ti=[...H.keys()].filter(e=>!e.includes(" ")&&e.length>=5),Bi=(e,a)=>e[0]===a[0]&&ma(e,a)!==null,bs=new Map;function ga(e){let a=y(e);if(!a)return null;if(bs.has(a))return bs.get(a);let s=vs(a);if(!s&&!yr(a)){let r=y(fa(e));s=(r!==a?vs(r):null)??Ni(a)}return bs.set(a,s),s}function vs(e){let a=H.get(e)??null;if(!a){let s=ha.get(e)??We.get(e);a=H.get(y(s??""))??H.get(e.replace(/\bpate\b/,"pateh"))??null}if(!a){let s=` ${e} `,r=1/0,t=0;for(let[i,o]of Mi){let l=s.indexOf(` ${i} `);l>=0&&(l<r||l===r&&i.length>t)&&(a=o,r=l,t=i.length)}}return a}var Ps=e=>H.has(e)||ha.has(e)||We.has(e),Ia=e=>H.get(e)??H.get(y(ha.get(e)??We.get(e)??""))??null;function ba(e,a){let s=y(e),r=y(a);if(s===r)return!0;let t=Ia(s),i=Ia(r);if(t&&i)return t===i;let o=y(fa(e)),l=y(fa(a));if(o===l)return!0;let n=Ia(o),u=Ia(l);return n&&u?n===u:Na(o,l)!==null&&!gs(j(e),j(a))}var Va=new Map;for(let e of H.values()){let a=j(e.nom);Va.set(a,Va.has(a)&&Va.get(a)!==e.nom?null:e.nom)}var Li=new wa([...H.values()].map(e=>e.nom)),pr=new Map;function fa(e){let a=e.trim().replace(/\s+/g," ");if(!a)return e;let s=pr.get(a);if(s!==void 0)return s;let r=wi(a);return pr.set(a,r),r}function wi(e){let a=y(e);if(!a)return e;let s=Va.get(j(e));if(s)return we(s);if(Ps(a))return e;let r=j(e).split(" ").some(t=>be.has(t))?null:Ye(a,H.entries(),([t])=>t,(t,i)=>t[1]===i[1]);return we(r?r[1].nom:Li.phrase(e))}function Ni(e){for(let a of e.split(" ")){if(a.length<5||be.has(a))continue;let s=Ti.find(r=>Bi(a,r));if(s)return H.get(s)}return null}var Ua=[{key:"fruits",label:"Fruits et légumes",emoji:"🍎",mots:["fruit","legume","pomme","poire","banane","orange","citron","fraise","raisin","tomate","salade","carotte","courgette","oignon","ail","champignon","chou","herbe","potiron","courge"]},{key:"boulangerie",label:"Boulangerie",emoji:"🥖",mots:["pain","baguette","viennoiserie","wrap","tarte","brioche","patisserie"]},{key:"boucherie",label:"Viande et poisson",emoji:"🥩",mots:["viande","boeuf","porc","veau","agneau","canard","poisson","charcuterie","saucisse","filet","roti","bacon","escalope"]},{key:"cremerie",label:"Crèmerie",emoji:"🥛",mots:["lait","fromage","yaourt","creme","oeuf","dessert","kefir","tomme","brebis","chevre"]},{key:"traiteur",label:"Traiteur",emoji:"🥗",mots:["traiteur","quiche","plat cuisine","plat prepare","sushi","salade composee"]},{key:"epicerie",label:"Épicerie salée",emoji:"🥫",mots:["sauce","conserve","boite","epice","huile","pate","riz","apero","soupe","bocal"]},{key:"sucre",label:"Épicerie sucrée",emoji:"🍪",mots:["chocolat","biscuit","gateau","gouter","cafe","the","sucre","bonbon","confiserie"]},{key:"boissons",label:"Boissons",emoji:"🧃",mots:["eau","jus","boisson","vin","biere","limonade","sirop"]},{key:"bebe",label:"Bébé",emoji:"🍼",mots:["bebe","tetine","biberon"]},{key:"hygiene",label:"Hygiène et beauté",emoji:"🧴",mots:["savon","douche","shampoing","dent","deodorant","coton","rasoir","creme visage","maquillage","vernis","brosse"]},{key:"maison",label:"Entretien et maison",emoji:"🧽",mots:["nettoyant","menage","lessive","vaisselle","poubelle","ampoule","pile","sac","produit","detergent","desinfectant"]},{key:"animaux",label:"Animaux",emoji:"🐾",mots:["chat","chien","croquette","litiere","patee","oiseau","poisson rouge"]},{key:"surgeles",label:"Surgelés",emoji:"🧊",mots:["surgele","glace","congele","picard"]}],dr={key:"autres",label:"Autres",emoji:"🛒",mots:[]};function ys(e){let a=y(e);if(!Ps(a)){let r=` ${a} `;if(/ (surgelee?|congelee?) /.test(r))return Ua.find(t=>t.key==="surgeles");if(/ en (conserve|boite|bocal) /.test(r))return Ua.find(t=>t.key==="epicerie")}let s=ga(e);return s?Ua.find(r=>r.key===s.rayon)??dr:yr(y(e))??dr}function yr(e){let a=` ${e} `,s=null;for(let r of Ua)for(let t of r.mots){let i=y(t);a.includes(` ${i}`)&&(!s||i.length>s.l)&&(s={r,l:i.length})}return s?.r??null}var Cr=["kg","g","l","cl","ml"],mr={kg:"kg",kilo:"kg",kilos:"kg",kilogramme:"kg",kilogrammes:"kg",g:"g",gr:"g",gramme:"g",grammes:"g",l:"l",litre:"l",litres:"l",cl:"cl",ml:"ml",tranche:"tranche",tranches:"tranche",tr:"tranche",douzaine:"douzaine",douzaines:"douzaine",piece:"",pieces:"",pièce:"",pièces:"",unite:"",unites:"",unité:"",unités:"",boite:"boîte",boites:"boîte",boîte:"boîte",boîtes:"boîte",bocal:"bocal",bocaux:"bocal",rouleau:"rouleau",rouleaux:"rouleau",tete:"tête",tetes:"tête",tête:"tête",têtes:"tête"};function gr(e){let a=e.toLowerCase().replace(/\.$/,"");if(a in mr)return mr[a];let s=a.replace(/s$/,"");return/^(paquet|sachet|pot|brique|bouteille|canette|pack|lot|barquette|botte|filet|tube|flacon|tablette|plaquette|bidon|sac|boule|gousse|part|livre|verre|portion|pavé|pave|bouquet|carton|bombe|recharge|dosette|capsule)$/.test(s)?s==="pave"?"pavé":s:null}var Oi={bocal:"bocaux",rouleau:"rouleaux",boîte:"boîtes",tête:"têtes"},Ii=e=>Oi[e]??(/[sx]$/.test(e)?e:`${e}s`),_i=e=>String(Math.round(e*100)/100).replace(".",",");function kr(e){let a=_i(e.n);return e.u?Cr.includes(e.u)?`${a} ${e.u}`:`${a} ${e.n>1?Ii(e.u):e.u}`:a}var fr={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30},Er="(?:kg|kilos?|kilogrammes?|g|gr|grammes?|l|litres?|cl|ml|paquets?|sachets?|bo[iî]tes?|pots?|briques?|bouteilles?|canettes?|packs?|lots?|barquettes?|bottes?|filets?|tranches?|rouleaux?|tubes?|flacons?|bocal|bocaux|tablettes?|plaquettes?|bidons?|sacs?|boules?|t[eê]tes?|gousses?|parts?|pi[eè]ces?|unit[eé]s?|douzaines?|livres?|verres?|portions?|pav[eé]s?|bouquets?|cartons?)",Vi=new RegExp(`^(\\d+(?:[.,]\\d+)?)(?:\\s*(${Er})\\.?(?=\\s|d['’]|$)|(?=\\s))\\s*(?:de\\s+|d['’]\\s*|des\\s+|du\\s+)?(.+)$`,"i"),Ui=new RegExp(`^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${Er})\\.?$`,"i"),Gi=/(?:^|\s)(?:[x×*]\s?(\d+)|(\d+)\s?[x×*]|\((\d+)\)|(\d+)\s?fois)(?=\s|$)/i,hr=/(\d+)\s?[x×]\s?(\d+(?:[.,]\d+)?)\s?(l|cl|g|kg)\b/i;function Ga(e){let a=e.trim().replace(/\s+/g," "),s=V(a);if(s.qte)return{nom:fa(we(s.nom)),qte:s.qte};if(hr.test(a))return{nom:we(a.replace(hr,(v,f,b,h)=>`${f} × ${b.replace(".",",")} ${h.toUpperCase()==="L"?"L":h}`)),qte:""};a=a.replace(/^(?:un |une )?demi[- ]kilos?\b/i,"0,5 kg").replace(/^1\/2\s*(kg|l)\b/i,"0,5 $1").replace(/^(?:une )?demi[- ]douzaines?\b/i,"0,5 douzaine").replace(/^(\d+)\s+ou\s+(\d+)\b/,"$2").replace(/^(?:quelques|des|du|de la|les|le|la)\s+|^(?:de l|l)['’]\s*/i,"");let r=/^([a-zéè]+)\b/i.exec(a)?.[1]?.toLowerCase();r&&r in fr&&a.length>r.length+1&&(a=`${fr[r]}${a.slice(r.length)}`);let t=1,i=Gi.exec(a);i&&(t=Number(i[1]??i[2]??i[3]??i[4]),a=(a.slice(0,i.index)+a.slice(i.index+i[0].length)).trim());let o=a,l=null,n=Vi.exec(a);if(n&&!/^\d+\s*(?:ans?|h|min)\b/i.test(a)?(o=n[3],l={n:Number(n[1].replace(",",".")),u:n[2]?gr(n[2])??"":""}):(n=Ui.exec(a))&&(o=n[1],l={n:Number(n[2].replace(",",".")),u:gr(n[3])??""}),!l&&t===1){let v=/^(.+?)\s+(\d{1,2})$/.exec(o);v&&Number(v[2])>=1&&!/(?:^|\s)(?:taille|t|n°|numéro|numero|pointure|calibre|indice|âge|age|type|force)$/i.test(v[1])&&vs(y(v[1]))&&(o=v[1],l={n:Number(v[2]),u:""})}o=o.replace(/^(?:de |d['’]|des |du )/i,"").trim();let u=We.get(y(o));u&&(o=u);let p=ga(o)?.u==="tranche";if(l?(l.u==="livre"&&(l={n:l.n*500,u:"g"}),l.u==="douzaine"&&ga(o)?.u!=="douzaine"&&(l={n:l.n*12,u:""}),l={n:l.n*t,u:!l.u&&p?"tranche":l.u}):t>1&&(l={n:t,u:p?"tranche":""}),!o)return{nom:we(a),qte:""};let g=l&&l.n===1&&!Cr.includes(l.u)&&l.u!=="tranche"&&l.u!=="douzaine";return{nom:fa(we(o)),qte:l&&!g?kr(l):""}}var cu=new Map(or.trim().split(`
-`).map(e=>{let[a,s]=e.split("=");return[y(a),s.split(",").map(r=>r.trim())]}));var qs=e=>e===12||e<=2?0:e<=5?1:e<=8?2:3,xs=[["Carottes","Poireaux","Endives","Potiron","Choux de Bruxelles","Pommes de terre"],["Asperges","Radis","Petits pois","Épinards","Carottes","Salade"],["Tomates","Courgettes","Aubergines","Poivrons","Haricots verts","Concombre"],["Potiron","Champignons","Poireaux","Brocolis","Carottes","Courge butternut"]],Hi=["Tomates","Courgettes","Salade","Concombre","Oignons","Pommes de terre"],js=[["Clémentines","Oranges","Pommes","Poires","Kiwis","Bananes"],["Fraises","Pommes","Bananes","Kiwis","Rhubarbe","Citrons"],["Pêches","Abricots","Melon","Pastèque","Cerises","Fraises"],["Pommes","Poires","Raisin","Clémentines","Figues","Bananes"]],Qi=["Bananes","Pommes","Citrons","Kiwis"],br=e=>e.filter((a,s)=>e.findIndex(r=>y(r)===y(a))===s),Ji=[[["légumes","légume"],e=>br(["Carottes","Avocats",...xs[qs(e)],...Hi]).slice(0,10)],[["fruits","fruit"],e=>br([...js[qs(e)],...Qi]).slice(0,8)],[["légumes surgelés"],()=>["Haricots verts surgelés","Épinards surgelés","Petits pois surgelés","Brocolis surgelés"]],[["viande","viandes"],()=>["Poulet","Viande hachée","Saucisses","Lardons","Jambon"]],[["poisson","poissons"],()=>["Saumon","Cabillaud","Thon","Crevettes"]],[["fromage","fromages"],()=>["Emmental","Mozzarella","Camembert","Comté"]],[["charcuterie"],()=>["Jambon","Saucisson","Lardons","Saucisses"]],[["boisson","boissons"],()=>["Eau","Jus d’orange","Lait","Sirop","Thé"]],[["surgelés","surgelé"],()=>["Haricots verts surgelés","Épinards surgelés","Petits pois surgelés","Pizza surgelée","Glace"]],[["conserves","conserve"],()=>["Thon","Maïs","Tomates concassées"]],[["desserts","dessert"],()=>["Yaourts","Compote","Crème dessert","Glace"]],[["produits laitiers","laitages","laitage"],()=>["Lait","Yaourts","Beurre","Crème fraîche","Emmental"]],[["féculents","féculent"],()=>["Pâtes","Riz","Pommes de terre"]],[["crudités","crudité"],()=>["Carottes","Concombre","Tomates cerises","Radis"]]],pu=Object.fromEntries(Ji.flatMap(([e,a])=>e.map(s=>[y(s),a])));function Ki(e=new Date().getMonth()+1){let a=qs(e);return["Pain","Lait","Œufs",js[a][0],xs[a][0],"Beurre","Fromage râpé","Yaourts","Café","Pâtes","Riz",js[a][1],xs[a][1],"Papier toilette","Lessive"]}var du=Ki();function Yi(e){return e.split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i).map(a=>a.trim().replace(/^(?:et|puis|plus|aussi)\s+/i,"").replace(/[.!?]+$/,"")).filter(a=>a.length>1)}var _a=e=>Ps(y(e)),vr=/^(?:de la|de l’|du|des|une?|le|la|les|l’|deux|trois|quatre|cinq|six|sept|huit|dix|douze|\d+)\s*/i;function Cs(e){return Yi(e.replace(/[ʼ']/g,"’")).flatMap(a=>{if(_a(a.replace(vr,"")))return[a];if(vr.test(a)){let i=a.split(/\s+(?!(?:des (?:bois|champs|îles|iles|alpes)|du (?:jardin|pays|jour|terroir|marché)|de la (?:mer|ferme|maison)|de l’océan)(?=\s|$))(?=(?:de la|du|des|une?|deux|trois|quatre|cinq|six|\d+)\s|de l’)/i).filter(Boolean);return i.length>1&&i.every(o=>{let l=Ga(o.replace(/^(?:de la|de l’|du|des|une?)\s*/i,"")).nom;return l.split(" ").length<=4&&(_a(l)||_a(l.replace(/s$/,"")))})?i:[a]}let s=a.split(/\s+/);if(s.length<3||s.length>9)return[a];let r=[[]];for(let i=1;i<=s.length;i++){r[i]=null;for(let o=Math.min(3,i);o>0;o--){let l=r[i-o],n=s.slice(i-o,i).join(" ");l&&_a(n)&&(!r[i]||l.length+1<r[i].length)&&(r[i]=[...l,n])}}let t=r[s.length];return t&&t.length>2?t:[a]})}var Wi=[["pain de mie","🍞"],["pain","🥖"],["baguette","🥖"],["brioche","🍞"],["croissant","🥐"],["viennoiserie","🥐"],["wrap","🌯"],["tortilla","🌮"],["lait","🥛"],["oeuf","🥚"],["beurre","🧈"],["fromage","🧀"],["mozzarella","🧀"],["parmesan","🧀"],["emmental","🧀"],["raclette","🧀"],["yaourt","🥄"],["creme","🥛"],["poulet","🍗"],["dinde","🍗"],["viande hachee","🥩"],["steak","🥩"],["boeuf","🥩"],["veau","🥩"],["porc","🥩"],["agneau","🥩"],["jambon","🍖"],["lardon","🥓"],["bacon","🥓"],["saucisse","🌭"],["merguez","🌭"],["saumon","🐟"],["thon","🐟"],["poisson","🐟"],["crevette","🦐"],["moule","🦪"],["huitre","🦪"],["pate","🍝"],["spaghetti","🍝"],["lasagne","🍝"],["riz","🍚"],["farine","🌾"],["semoule","🌾"],["cereale","🥣"],["sucre","🍬"],["sel","🧂"],["poivre","🧂"],["huile","🫒"],["olive","🫒"],["vinaigre","🫙"],["moutarde","🫙"],["mayonnaise","🫙"],["ketchup","🍅"],["sauce tomate","🥫"],["tomate concassee","🥫"],["conserve","🥫"],["haricot","🫘"],["lentille","🫘"],["pois chiche","🫘"],["sauce soja","🍶"],["bouillon","🍲"],["epice","🌶️"],["piment","🌶️"],["herbe","🌿"],["basilic","🌿"],["persil","🌿"],["tomate","🍅"],["carotte","🥕"],["pomme de terre","🥔"],["oignon","🧅"],["ail","🧄"],["echalote","🧅"],["salade","🥬"],["poireau","🥬"],["chou","🥬"],["epinard","🥬"],["concombre","🥒"],["courgette","🥒"],["poivron","🫑"],["aubergine","🍆"],["champignon","🍄"],["brocoli","🥦"],["mai","🌽"],["avocat","🥑"],["potiron","🎃"],["courge","🎃"],["gingembre","🫚"],["citron","🍋"],["pomme","🍎"],["poire","🍐"],["banane","🍌"],["orange","🍊"],["clementine","🍊"],["mandarine","🍊"],["fraise","🍓"],["raisin","🍇"],["cerise","🍒"],["peche","🍑"],["abricot","🍑"],["ananas","🍍"],["mangue","🥭"],["kiwi","🥝"],["melon","🍈"],["pasteque","🍉"],["noix de coco","🥥"],["fruit","🍎"],["legume surgele","🥦"],["legume","🥕"],["cafe","☕"],["the","🍵"],["chocolat","🍫"],["biscuit","🍪"],["cookie","🍪"],["gateau","🍰"],["miel","🍯"],["confiture","🍯"],["pate a tartiner","🍫"],["bonbon","🍬"],["chip","🥔"],["noix","🥜"],["cacahuete","🥜"],["amande","🥜"],["glace","🍨"],["pizza","🍕"],["frite","🍟"],["surgele","🧊"],["eau","💧"],["jus","🧃"],["soda","🥤"],["coca","🥤"],["biere","🍺"],["vin","🍷"],["champagne","🍾"],["sirop","🧃"],["lessive","🧺"],["adoucissant","🧺"],["liquide vaisselle","🧽"],["pastille lave vaisselle","🧽"],["eponge","🧽"],["papier toilette","🧻"],["essuie tout","🧻"],["mouchoir","🧻"],["sac poubelle","🗑️"],["savon","🧼"],["gel douche","🧴"],["shampoing","🧴"],["dentifrice","🪥"],["brosse a dent","🪥"],["coton","☁️"],["couche","👶"],["lingette","🧻"],["petit pot","🍼"],["lait infantile","🍼"],["croquette","🐾"],["patee","🐾"],["litiere","🐈"]].sort((e,a)=>a[0].length-e[0].length),Zi={fromage:["🧀","fromage"],fruit:["🍎",null],legume:["🥕",null],pain:["🥖","baguette"],gateau:["🍰",null],lait:["🥛","lait"],yaourt:["🥄","yaourt"],creme:["🥛","creme"],steak:["🥩","steak"],poulet:["🍗","poulet"],jambon:["🍖","jambon"],poisson:["🐟","poisson"],pates:["🍝","pates"],riz:["🍚","riz"],conserve:["🥫",null],sauce:["🫙",null],epices:["🌶️","epices"],herbe:["🌿","basilic"],apero:["🥨",null],soupe:["🍲",null],biscuits:["🍪","biscuits"],chocolat:["🍫","chocolat"]};function va(e){let a=ga(e),s=y(a?.nom??e),r=y(e),t=(i,o)=>i===o||i.startsWith(o+" ");for(let[i,o]of Wi)if(t(s,i)||t(r,i))return o;return a?.fam&&Zi[a.fam]?.[0]||ys(e).emoji}var Xi=new Map,en=new Map;for(let e of cr.trim().split(`
-`)){let[a,s]=e.split(": ");for(let r of s.split(","))Xi.set(y(r),a);en.set(a,y(s.split(",")[0]))}var ve="n[iy]dd?(?:oo?s?|ou[xtsp]?|ôt?)|nil(?:oo|oux?)|need(?:oo?|ô)|ni doux?",ja="(?=$|[\\s,.;:!?])",Ja="s’il (?:te|vous) pla[iî]t|stp|svp|please",Rr=new RegExp(`^(?:(?:(?:dis|ok|okay|hey|h[ée]|eh|salut|bonjour|bonsoir|coucou)[\\s,]+)?(?:siri|${ve}|panda|mochi)${ja}|(?:${Ja}|alors|euh+|heu+|hum+|bah|donc|du coup|en fait|ah|oui|voil[àa]|ok|okay|d’accord|bonjour|bonsoir|salut|coucou|et aussi|et puis|puis|ensuite|aussi)${ja}|et(?!\\s+si\\b)(?=\\s)|bon(?=,)|non(?=[\\s,]+(?:d[eu]|des|une?)\\s)|que(?=\\s)|qu’)[\\s,:!.]*`,"i"),an=new RegExp(`[\\s,]+(?:${Ja}|merci(?: beaucoup| bien| d’avance)?|siri|panda|d’accord|ok|okay|hein|voil[àa]|quoi|aussi|[ée]galement|en plus|encore|euh+|heu+|si (?:c’est possible|tu peux|tu veux bien|possible))$`,"i"),$r=new RegExp(`^(?:est[- ]ce qu(?:e\\s+|’))?(?:(?:je|j’)\\s*(?:peux|pourrais)(?=\\s)|(?:tu|vous|on)\\s+(?:peux|pourrais|peut|pourrait|pouvez|pourriez|pourrez|pourras|sais|saurais|veux bien|voudrais bien|voudrais|accepterais de)|(?:peux|pourrais|pourras|sais|veux|voudrais)[- ]tu|(?:pouvez|pourriez|voulez)[- ]vous|(?:peut|pourrait)[- ]on|puis[- ]je|(?:c’est|c’était|ce serait|[çc]a serait|serait[- ]il|est[- ]il|il est|il serait|il te serait) possible (?:de\\s|d’|que tu\\s)|(?:j’aimerais|je voudrais|je veux|je souhaite|je souhaiterais|il faudrait|il faut|faudrait|faut|j’ai besoin|j’aurais besoin)(?: bien)? que tu\\s)\\s*(?:bien\\s+|aussi\\s+|juste\\s+|encore\\s+|(?:${Ja})\\s+)*`,"i"),Sr=/^(?:j’aimerais|j’aurais aim[ée]|je voudrais|je veux|je souhaite|je souhaiterais|j’ai envie d[e’]|j’ai besoin d[e’]|il faudrait|il faut|faudrait|faut|on doit|je dois|on va|je vais|on pourrait|n’oublie pas d[e’]|pense [àa]|merci d[e’])(?: bien| juste| aussi)?\s*/i,Ss="(?:(?:me|nous|moi|y|lui)\\s+|m’|l’)?",sn="r?ajoute[rsz]?|r?ajoutiez|r?ajouterais",ks="mets|met|mettre|mettes|mettez|remets|remettre|notes?|noter|notez|cr[ée]e[rsz]?|enregistre[rsz]?|programme[rsz]?|planifie[rsz]?|pr[ée]vo(?:is|ir|ies|yez)|marque[rsz]?|cale[rsz]?|bloque[rsz]?|ins[èeé]re[rsz]?|retiens|retenir|retiennes",Qa="rentre[rsz]?|pose[rsz]?|place[rsz]?|garde[rsz]?|inscri(?:s|re|ves|vez)|[ée]cri(?:s|re|ves|vez)",Mr=`(?:[- ](?:moi|nous|le|la|les|lui|y)(?=\\s))?(?:\\s+(?:aussi|encore|juste|bien|vite|vite fait|[ée]galement|en plus|${Ja}))*(?:\\s*:\\s*|\\s+|$)(?:que\\s+|qu’)?`,qa=new RegExp(`^(?:tu\\s+)?${Ss}(?:${sn})${Mr}`,"i"),Ha=new RegExp(`^(?:tu\\s+)?${Ss}(?:${ks}|${Qa})${Mr}`,"i"),rn=new RegExp(`^(?:tu\\s+)?${Ss}(?:${Qa})(?=[\\s-]|$)`,"i"),tn=new RegExp(`^(?:tu\\s+)?(?:(?:(?:me|nous)\\s+|m’)(?:${ks}|${Qa})|(?:${ks}|${Qa})[- ](?:moi|nous))${ja}`,"i"),nn=/^(?:note|notes|enregistre|mets|met|cr[ée]e|planifie|programme|cale|bloque|pr[ée]vois)\s+(?!(?:la table|le couvert|la nappe|le lave|la machine|le chauffage|la musique|de c[ôo]t[ée]|en )(?:\s|$|-))/i,on=/^(?:mettre|mets|met)\s+(?:la table|le couvert|la nappe|le lave|la machine|le chauffage|la musique|le r[ée]veil|une alarme|(?:le |du )?linge|les draps|la couette|(?:les?|la) poubelles?|de l’ordre|de c[ôo]t[ée]|en )/i,Dr=/^(?:une?|le|la|les|des|mon|ma|mes|notre|nos|l’)?\s*(?:nouve(?:l|au|lle)\s+|petite?\s+)*(?:rendez-vous|rdv|[ée]v[ée]nement|[ée]v[èe]nement|anniversaire|r[ée]union|t[âa]che|course|article|envie|id[ée]e (?:de )?cadeau|resto|restaurant|sortie|repas|plat)s?(?=$|[\s,:])/i,Ze="ce|cette|demain|apr[èe]s-demain|aujourd’hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine|le \\d",ln="(?:\\s+(?:de (?:la |notre )?(?:famille|maison)|familiale?|commune?|partag[ée]e?|(?:de |dans |sur )?(?:l’appli(?:cation)?\\s+)?(?:"+ve+")))*",Ar="(?:dans|sur|parmi)\\s+",Es="(?:(?:le|la|les|mon|ma|mes|notre|nos|votre|vos)\\s+|l’)",un=`(?:(?:[àa]|pour)\\s+${Es}|aux?\\s+)`,Tr=(e,a)=>new RegExp(`(?:^|[\\s,]+)(?:${a})(?:${e})${ln}${ja}[\\s,:]*`,"i"),xa="(?:listes? (?:de |des |d’)?)",Br=[["course",`${xa}?(?:courses|achats)`],["envie",`wish ?lists?|${xa}(?:cadeaux?|no[ëe]l|envies|souhaits|anniversaire)|envies(?: de cadeaux?)?|cadeaux`],["tache",`${xa}?(?:t[âa]ches|choses [àa] faire|to[- ]?do(?:[- ]?list)?|corv[ée]es)`],["evenement",`(?:agenda|calendrier(?! de l’avent)|planning(?! des repas))(?: d[eu](?=\\s+(?:${Ze})))?`],["repas",`(?:${xa}(?:repas|plats|menus?)|menus?|planning des repas|repas de la semaine|repas(?=\\s+(?:de |du )?(?:${Ze}))|repas(?=$))(?: de la semaine| du (?:soir|midi|jour))?(?: d[eu](?=\\s+(?:${Ze})))?`],["lieu",`${xa}(?:restos?|restaurants?|sorties|adresses)|(?:restos|restaurants|sorties|adresses)(?: [àa] (?:tester|essayer|faire))?`]],zr=Br.map(([e,a])=>[e,Tr(a,e==="repas"?`${Ar}${Es}|au\\s+`:`${Ar}${Es}`)]),cn=Br.map(([e,a])=>[e,Tr(a,un)]),pn=new RegExp(`[\\s,]+(?:dans|sur|avec|via|de)\\s+(?:l’appli(?:cation)?(?:\\s+(?:${ve}))?|${ve})${ja}[\\s,:]*`,"i"),dn=/[\s,]+(?:nidoo|nidoux?|niloo)$/i,Fr=new RegExp("[\\s,]+(?:dans|sur|[àa])\\s+(?:la|ma|notre)\\s+liste$","i"),Re=e=>e.replace(/[ʼ']/g,"’").replace(/rendez vous(?=\s|$)/gi,"rendez-vous").replace(/\s+/g," ").trim().replace(/[\s.,;:!?]+$/,"").replace(/^[\s.,;:!?]+/,"");function te(e){let a=Re(e);for(let s=0;s<4;s++){let r=a;if(a=Re(a.replace(Rr,"").replace($r,"")),a===r)break}return a}function ge(e,a=!1){let s=Re(e),r=null,t=te(s),i=u=>qa.test(u)||Ha.test(u),o=i(t)||i(t.replace(Sr,""));for(let[u,p]of o?[...zr,...cn]:zr){let g=p.exec(s);if(g){r=u,s=Re(`${s.slice(0,g.index)} ${s.slice(g.index+g[0].length)}`);break}}let l=o&&Fr.test(s),n=!1;for(let u=0;u<8;u++){let p=s;s=Re(s.replace(Rr,"").replace(an,"").replace(pn," ").replace(dn,"").replace(Fr,""));let g=$r.exec(s);g&&g[0].length<s.length+1&&(n=!0,s=Re(s.slice(g[0].length).replace(/^(?:(?:me|nous)\s+|m’)(?=r?achet|r?ach[èe]t|pren|fixer|trouver|commander|r[ée]server|appeler)/i,"")));let v=Sr.exec(s);if(v&&(qa.test(s.slice(v[0].length))||Ha.test(s.slice(v[0].length)))){let b=s.slice(v[0].length),h=qa.exec(b)??Ha.exec(b);(qa.test(b)||a||r||Dr.test(b.slice(h[0].length))||/^(?:j’aimerais|je voudrais|je veux|je souhait)/i.test(v[0]))&&(n=!0,s=b)}let f=qa.exec(s);if(f)s=Re(s.slice(f[0].length));else{let b=Ha.exec(s),h=!!r||l||tn.test(s)||!!b&&Dr.test(s.slice(b[0].length));b&&!on.test(s)&&(h||!rn.test(s)&&(a||n&&!/^pr[ée]vo/i.test(b[0])||nn.test(s)))&&(s=Re(s.slice(b[0].length)))}if(s===p)break}return{texte:s,ou:r}}var mn=e=>/^(?:[aeiouàâäéèêëîïôöûüœæ]|h[eéèêiîoôuy]|y[^aeiouéè])/i.test(e.trim()),Pa=e=>/^un proche$/i.test(e.trim())?"d’un proche":mn(e)?`d’${e}`:`de ${e}`;var gn=["#FFE6D5","#F8D3B8","#EDBB95","#D69D74","#B47852","#8C5A3B","#5F3C27"],fn=[{key:"noir",label:"Noir",hex:"#2A2224"},{key:"brun",label:"Brun",hex:"#4B3022"},{key:"chatain",label:"Châtain",hex:"#7B4E2F"},{key:"blond",label:"Blond",hex:"#D9AE55"},{key:"platine",label:"Blond clair",hex:"#EED9A0"},{key:"roux",label:"Roux",hex:"#C2542A"},{key:"gris",label:"Gris",hex:"#A9A4AF"},{key:"blanc",label:"Blanc",hex:"#EEEAF0"},{key:"rose",label:"Rose",hex:"#EE9BB8"},{key:"bleu",label:"Bleu nuit",hex:"#3E4C8A"}],hn=["#5A3A22","#8A6236","#4C8A5B","#3E7CC9","#7B8794","#2A2230"],bn=["#8E6FF0","#F58B5C","#5FB277","#5AA3E0","#E77BA0","#F2B33D","#3B3355","#F4F1F9"],vn=[{key:"court",label:"Court"},{key:"raie",label:"Raie sur le côté"},{key:"boucles",label:"Bouclés courts"},{key:"longs",label:"Longs"},{key:"bouclesLongs",label:"Bouclés longs"},{key:"carre",label:"Carré"},{key:"chignon",label:"Chignon"},{key:"queue",label:"Queue de cheval"},{key:"tresses",label:"Tresses"},{key:"afro",label:"Afro"},{key:"rase",label:"Rasés"},{key:"chauve",label:"Sans cheveux"},{key:"meche",label:"Petite mèche"}],qn=["Adulte","Ado","Enfant","Bébé"];var xn=["Sans","Rondes","Carrées","Soleil"],jn=["Sans","Courte","Moustache","Longue"],Pn=["Sans","Joue gauche","Joue droite","Au-dessus de la lèvre"],oe=["","bonnet","casquette","paille","fleurs","echarpe","lunettes","couronne","noeud","boucles","manteau","bottes","baskets","fourrure","trench","blazer","robe","jupe","short","colroule","chemise","mariniere","torsade","sweat","gilet","montre","jean","losanges","polo","demizip","blouse","capuche","noel","bomber","chevrons","doudoune","perfecto","robemaille","velours","salopette","tonneau","cotele","satin","tailleur","minijupe","mocassins","babies","bottines","retro","sabots","cavalieres"],yn={T:["bonnet","casquette","paille","fleurs","couronne","noeud"],Y:["lunettes"],O:["boucles"],C:["echarpe"],P:["montre"],H:["colroule","chemise","mariniere","torsade","sweat","gilet","losanges","polo","demizip","blouse","capuche","noel"],R:["robe","robemaille","velours","salopette"],V:["manteau","fourrure","trench","blazer","bomber","chevrons","doudoune","perfecto"],B:["jupe","short","jean","tonneau","cotele","satin","tailleur","minijupe"],S:["bottes","baskets","mocassins","babies","bottines","retro","sabots","cavalieres"]},qu=Object.keys(yn);var Cn=["s","h","c","e","g","b","m","f","o","l","t","a","p","v","k","q","x","y","n","u","j","w","z","d","T","Y","O","C","P","H","R","V","B","S","G","L"],kn=["s","h","c","e","g","b","m","o","t","p"],xu={s:gn.length,h:vn.length,c:fn.length,e:hn.length,g:xn.length,b:jn.length,m:Pn.length,f:2,o:2,l:6,t:bn.length,a:qn.length,p:2,v:oe.length,k:256,q:9,x:12,y:7,n:4,u:5,j:4,w:6,z:3,d:2,T:oe.length,Y:oe.length,O:oe.length,C:oe.length,P:oe.length,H:oe.length,R:oe.length,V:oe.length,B:oe.length,S:oe.length,G:10,L:10},Xe=e=>`perso:${Cn.filter(a=>!(e.k&&kn.includes(a))&&(a.match(/[qxynujwzdA-Z]/)?e[a]:!0)).map(a=>`${a}${e[a]??0}`).join(".")}`;var ju={"Mamie Jo":Xe({s:1,h:6,c:6,e:3,g:1,b:0,m:3,f:0,o:1,l:1,t:4,a:0,p:0,k:20}),Papa:Xe({s:2,h:1,c:1,e:0,g:0,b:1,m:0,f:0,o:0,l:0,t:3,a:0,p:0,k:26}),Léa:Xe({s:0,h:4,c:5,e:2,g:0,b:0,m:0,f:1,o:1,l:0,t:2,a:1,p:0,k:50}),"Cousin Hugo":Xe({s:5,h:9,c:0,e:0,g:2,b:0,m:0,f:0,o:0,l:0,t:1,a:0,p:0,k:28}),Noé:Xe({s:2,h:2,c:2,e:1,g:0,b:0,m:0,f:1,o:0,l:0,t:5,a:2,p:0,k:62}),"Bébé Lou":Xe({s:1,h:12,c:3,e:3,g:0,b:0,m:0,f:0,o:0,l:0,t:4,a:3,p:1,k:73})};var En=[{key:"noel",label:"Noël",art:"avent-sapin-mini",color:"#E8F1E7",ink:"#325D49"},{key:"anniversaire",label:"Anniversaire",art:"picto-gateau",color:"#F0E6FA",ink:"#65449A"},{key:"quotidien",label:"Toute l’année",art:"picto-cadeau",color:"#FCEFD9",ink:"#855B29"}];var Au=En.filter(e=>e.key!=="quotidien");function Sn(e=new Date){let a=new Date(e.getFullYear(),11,25);return new Date(e.getFullYear(),e.getMonth(),e.getDate())>a&&a.setFullYear(a.getFullYear()+1),a}var Lr=(e=new Date)=>Sn(e).getTime()-e.getTime()<45*864e5?"noel":"anniversaire";function wr(e){let a=e.trim().replace(/[\s€]/g,"").replace(",",".");return a?!/^\d+(?:\.\d{1,2})?$/.test(a)||!Number.isFinite(Number(a))?null:new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Number(a)):""}var Nr={Africa:"Abidjan 5.3 -4|Accra 5.5 -0.2|Addis_Ababa 9 38.7|Algiers 36.8 3|Asmara 15.3 38.9|Asmera 15.3 38.9|Bamako 12.7 -8|Bangui 4.4 18.6|Banjul 13.5 -16.6|Bissau 11.8 -15.6|Blantyre -15.8 35|Brazzaville -4.3 15.3|Bujumbura -3.4 29.4|Cairo 30.1 31.2|Casablanca 33.6 -7.6|Ceuta 35.9 -5.3|Conakry 9.5 -13.7|Dakar 14.7 -17.4|Dar_es_Salaam -6.8 39.3|Djibouti 11.6 43.1|Douala 4 9.7|El_Aaiun 27.1 -13.2|Freetown 8.5 -13.2|Gaborone -24.6 25.9|Harare -17.8 31.1|Johannesburg -26.2 28|Juba 4.8 31.6|Kampala 0.3 32.4|Khartoum 15.6 32.5|Kigali -1.9 30.1|Kinshasa -4.3 15.3|Lagos 6.5 3.4|Libreville 0.4 9.4|Lome 6.1 1.2|Luanda -8.8 13.2|Lubumbashi -11.7 27.5|Lusaka -15.4 28.3|Malabo 3.8 8.8|Maputo -26 32.6|Maseru -29.5 27.5|Mbabane -26.3 31.1|Mogadishu 2.1 45.4|Monrovia 6.3 -10.8|Nairobi -1.3 36.8|Ndjamena 12.1 15.1|Niamey 13.5 2.1|Nouakchott 18.1 -15.9|Ouagadougou 12.4 -1.5|Porto-Novo 6.5 2.6|Sao_Tome 0.3 6.7|Timbuktu 12.7 -8|Tripoli 32.9 13.2|Tunis 36.8 10.2|Windhoek -22.6 17.1",America:"Adak 51.9 -176.7|Anchorage 61.2 -149.9|Anguilla 18.2 -63.1|Antigua 17.1 -61.8|Araguaina -7.2 -48.2|Argentina/Buenos_Aires -34.6 -58.5|Argentina/Catamarca -28.5 -65.8|Argentina/ComodRivadavia -28.5 -65.8|Argentina/Cordoba -31.4 -64.2|Argentina/Jujuy -24.2 -65.3|Argentina/La_Rioja -29.4 -66.8|Argentina/Mendoza -32.9 -68.8|Argentina/Rio_Gallegos -51.6 -69.2|Argentina/Salta -24.8 -65.4|Argentina/San_Juan -31.5 -68.5|Argentina/San_Luis -33.3 -66.3|Argentina/Tucuman -26.8 -65.2|Argentina/Ushuaia -54.8 -68.3|Aruba 12.5 -70|Asuncion -25.3 -57.7|Atikokan 48.8 -91.6|Atka 51.9 -176.7|Bahia -13 -38.5|Bahia_Banderas 20.8 -105.2|Barbados 13.1 -59.6|Belem -1.4 -48.5|Belize 17.5 -88.2|Blanc-Sablon 51.4 -57.1|Boa_Vista 2.8 -60.7|Bogota 4.6 -74.1|Boise 43.6 -116.2|Buenos_Aires -34.6 -58.5|Cambridge_Bay 69.1 -105.1|Campo_Grande -20.4 -54.6|Cancun 21.1 -86.8|Caracas 10.5 -66.9|Catamarca -28.5 -65.8|Cayenne 4.9 -52.3|Cayman 19.3 -81.4|Chicago 41.9 -87.7|Chihuahua 28.6 -106.1|Ciudad_Juarez 31.7 -106.5|Coral_Harbour 48.8 -91.6|Cordoba -31.4 -64.2|Costa_Rica 9.9 -84.1|Coyhaique -45.6 -72.1|Creston 49.1 -116.5|Cuiaba -15.6 -56.1|Curacao 12.2 -69|Danmarkshavn 76.8 -18.7|Dawson 64.1 -139.4|Dawson_Creek 55.8 -120.2|Denver 39.7 -105|Detroit 42.3 -83|Dominica 15.3 -61.4|Edmonton 53.5 -113.5|Eirunepe -6.7 -69.9|El_Salvador 13.7 -89.2|Ensenada 32.5 -117|Fort_Nelson 58.8 -122.7|Fort_Wayne 39.8 -86.2|Fortaleza -3.7 -38.5|Glace_Bay 46.2 -60|Godthab 64.2 -51.7|Goose_Bay 53.3 -60.4|Grand_Turk 21.5 -71.1|Grenada 12.1 -61.8|Guadeloupe 16.2 -61.5|Guatemala 14.6 -90.5|Guayaquil -2.2 -79.8|Guyana 6.8 -58.2|Halifax 44.6 -63.6|Havana 23.1 -82.4|Hermosillo 29.1 -111|Indiana/Indianapolis 39.8 -86.2|Indiana/Knox 41.3 -86.6|Indiana/Marengo 38.4 -86.3|Indiana/Petersburg 38.5 -87.3|Indiana/Tell_City 38 -86.8|Indiana/Vevay 38.7 -85.1|Indiana/Vincennes 38.7 -87.5|Indiana/Winamac 41.1 -86.6|Indianapolis 39.8 -86.2|Inuvik 68.3 -133.7|Iqaluit 63.7 -68.5|Jamaica 18 -76.8|Jujuy -24.2 -65.3|Juneau 58.3 -134.4|Kentucky/Louisville 38.3 -85.8|Kentucky/Monticello 36.8 -84.8|Knox_IN 41.3 -86.6|Kralendijk 12.2 -68.3|La_Paz -16.5 -68.2|Lima -12.1 -77|Los_Angeles 34.1 -118.2|Louisville 38.3 -85.8|Lower_Princes 18.1 -63|Maceio -9.7 -35.7|Managua 12.2 -86.3|Manaus -3.1 -60|Marigot 18.1 -63.1|Martinique 14.6 -61.1|Matamoros 25.8 -97.5|Mazatlan 23.2 -106.4|Mendoza -32.9 -68.8|Menominee 45.1 -87.6|Merida 21 -89.6|Metlakatla 55.1 -131.6|Mexico_City 19.4 -99.2|Miquelon 47 -56.3|Moncton 46.1 -64.8|Monterrey 25.7 -100.3|Montevideo -34.9 -56.2|Montreal 43.6 -79.4|Montserrat 16.7 -62.2|Nassau 25.1 -77.3|New_York 40.7 -74|Nipigon 43.6 -79.4|Nome 64.5 -165.4|Noronha -3.9 -32.4|North_Dakota/Beulah 47.3 -101.8|North_Dakota/Center 47.1 -101.3|North_Dakota/New_Salem 46.8 -101.4|Nuuk 64.2 -51.7|Ojinaga 29.6 -104.4|Panama 9 -79.5|Pangnirtung 63.7 -68.5|Paramaribo 5.8 -55.2|Phoenix 33.4 -112.1|Port-au-Prince 18.5 -72.3|Port_of_Spain 10.7 -61.5|Porto_Acre -10 -67.8|Porto_Velho -8.8 -63.9|Puerto_Rico 18.5 -66.1|Punta_Arenas -53.1 -70.9|Rainy_River 49.9 -97.2|Rankin_Inlet 62.8 -92.1|Recife -8.1 -34.9|Regina 50.4 -104.7|Resolute 74.7 -94.8|Rio_Branco -10 -67.8|Rosario -31.4 -64.2|Santa_Isabel 32.5 -117|Santarem -2.4 -54.9|Santiago -33.5 -70.7|Santo_Domingo 18.5 -69.9|Sao_Paulo -23.5 -46.6|Scoresbysund 70.5 -22|Shiprock 39.7 -105|Sitka 57.2 -135.3|St_Barthelemy 17.9 -62.9|St_Johns 47.6 -52.7|St_Kitts 17.3 -62.7|St_Lucia 14 -61|St_Thomas 18.4 -64.9|St_Vincent 13.2 -61.2|Swift_Current 50.3 -107.8|Tegucigalpa 14.1 -87.2|Thule 76.6 -68.8|Thunder_Bay 43.6 -79.4|Tijuana 32.5 -117|Toronto 43.6 -79.4|Tortola 18.4 -64.6|Vancouver 49.3 -123.1|Virgin 18.4 -64.9|Whitehorse 60.7 -135.1|Winnipeg 49.9 -97.2|Yakutat 59.5 -139.7|Yellowknife 53.5 -113.5",Antarctica:"Casey -66.3 110.5|Davis -68.6 78|DumontDUrville -66.7 140|Macquarie -54.5 158.9|Mawson -67.6 62.9|McMurdo -77.8 166.6|Palmer -64.8 -64.1|Rothera -67.6 -68.1|South_Pole -77.8 166.6|Syowa -69 39.6|Troll -72 2.5|Vostok -78.4 106.9",Arctic:"Longyearbyen 78 16",Asia:"Aden 12.8 45.2|Almaty 43.2 77|Amman 31.9 35.9|Anadyr 64.8 177.5|Aqtau 44.5 50.3|Aqtobe 50.3 57.2|Ashgabat 38 58.4|Ashkhabad 38 58.4|Atyrau 47.1 51.9|Baghdad 33.4 44.4|Bahrain 26.4 50.6|Baku 40.4 49.9|Bangkok 13.8 100.5|Barnaul 53.4 83.8|Beirut 33.9 35.5|Bishkek 42.9 74.6|Brunei 4.9 114.9|Calcutta 22.5 88.4|Chita 52 113.5|Choibalsan 47.9 106.9|Chongqing 31.2 121.5|Chungking 31.2 121.5|Colombo 6.9 79.8|Dacca 23.7 90.4|Damascus 33.5 36.3|Dhaka 23.7 90.4|Dili -8.6 125.6|Dubai 25.3 55.3|Dushanbe 38.6 68.8|Famagusta 35.1 34|Gaza 31.5 34.5|Harbin 31.2 121.5|Hebron 31.5 35.1|Ho_Chi_Minh 10.8 106.7|Hong_Kong 22.3 114.2|Hovd 48 91.7|Irkutsk 52.3 104.3|Istanbul 41 29|Jakarta -6.2 106.8|Jayapura -2.5 140.7|Jerusalem 31.8 35.2|Kabul 34.5 69.2|Kamchatka 53 158.7|Karachi 24.9 67|Kashgar 43.8 87.6|Kathmandu 27.7 85.3|Katmandu 27.7 85.3|Khandyga 62.7 135.6|Kolkata 22.5 88.4|Krasnoyarsk 56 92.8|Kuala_Lumpur 3.2 101.7|Kuching 1.6 110.3|Kuwait 29.3 48|Macao 22.2 113.5|Macau 22.2 113.5|Magadan 59.6 150.8|Makassar -5.1 119.4|Manila 14.6 121|Muscat 23.6 58.6|Nicosia 35.2 33.4|Novokuznetsk 53.8 87.1|Novosibirsk 55 82.9|Omsk 55 73.4|Oral 51.2 51.4|Phnom_Penh 11.6 104.9|Pontianak -0 109.3|Pyongyang 39 125.8|Qatar 25.3 51.5|Qostanay 53.2 63.6|Qyzylorda 44.8 65.5|Rangoon 16.8 96.2|Riyadh 24.6 46.7|Saigon 10.8 106.7|Sakhalin 47 142.7|Samarkand 39.7 66.8|Seoul 37.5 127|Shanghai 31.2 121.5|Singapore 1.3 103.8|Srednekolymsk 67.5 153.7|Taipei 25.1 121.5|Tashkent 41.3 69.3|Tbilisi 41.7 44.8|Tehran 35.7 51.4|Tel_Aviv 31.8 35.2|Thimbu 27.5 89.7|Thimphu 27.5 89.7|Tokyo 35.7 139.7|Tomsk 56.5 85|Ujung_Pandang -5.1 119.4|Ulaanbaatar 47.9 106.9|Ulan_Bator 47.9 106.9|Urumqi 43.8 87.6|Ust-Nera 64.6 143.2|Vientiane 18 102.6|Vladivostok 43.2 131.9|Yakutsk 62 129.7|Yangon 16.8 96.2|Yekaterinburg 56.9 60.6|Yerevan 40.2 44.5",Atlantic:"Azores 37.7 -25.7|Bermuda 32.3 -64.8|Canary 28.1 -15.4|Cape_Verde 14.9 -23.5|Faeroe 62 -6.8|Faroe 62 -6.8|Jan_Mayen 59.9 10.8|Madeira 32.6 -16.9|Reykjavik 64.2 -21.9|South_Georgia -54.3 -36.5|St_Helena -15.9 -5.7|Stanley -51.7 -57.9",Australia:"ACT -33.9 151.2|Adelaide -34.9 138.6|Brisbane -27.5 153|Broken_Hill -31.9 141.4|Canberra -33.9 151.2|Currie -42.9 147.3|Darwin -12.5 130.8|Eucla -31.7 128.9|Hobart -42.9 147.3|LHI -31.6 159.1|Lindeman -20.3 149|Lord_Howe -31.6 159.1|Melbourne -37.8 145|NSW -33.9 151.2|North -12.5 130.8|Perth -31.9 115.8|Queensland -27.5 153|South -34.9 138.6|Sydney -33.9 151.2|Tasmania -42.9 147.3|Victoria -37.8 145|West -31.9 115.8|Yancowinna -31.9 141.4",Brazil:"Acre -10 -67.8|DeNoronha -3.9 -32.4|East -23.5 -46.6|West -3.1 -60",Canada:"Atlantic 44.6 -63.6|Central 49.9 -97.2|Eastern 43.6 -79.4|Mountain 53.5 -113.5|Newfoundland 47.6 -52.7|Pacific 49.3 -123.1|Saskatchewan 50.4 -104.7|Yukon 60.7 -135.1",Chile:"Continental -33.5 -70.7|EasterIsland -27.1 -109.4",Europe:"Amsterdam 52.4 4.9|Andorra 42.5 1.5|Astrakhan 46.4 48|Athens 38 23.7|Belfast 51.5 -0.1|Belgrade 44.8 20.5|Berlin 52.5 13.4|Bratislava 48.1 17.1|Brussels 50.8 4.3|Bucharest 44.4 26.1|Budapest 47.5 19.1|Busingen 47.7 8.7|Chisinau 47 28.8|Copenhagen 55.7 12.6|Dublin 53.3 -6.2|Gibraltar 36.1 -5.3|Guernsey 49.5 -2.5|Helsinki 60.2 25|Isle_of_Man 54.1 -4.5|Istanbul 41 29|Jersey 49.2 -2.1|Kaliningrad 54.7 20.5|Kiev 50.4 30.5|Kirov 58.6 49.6|Kyiv 50.4 30.5|Lisbon 38.7 -9.1|Ljubljana 46 14.5|London 51.5 -0.1|Luxembourg 49.6 6.2|Madrid 40.4 -3.7|Malta 35.9 14.5|Mariehamn 60.1 19.9|Minsk 53.9 27.6|Monaco 43.7 7.4|Moscow 55.8 37.6|Nicosia 35.2 33.4|Oslo 59.9 10.8|Paris 48.9 2.3|Podgorica 42.4 19.3|Prague 50.1 14.4|Riga 57 24.1|Rome 41.9 12.5|Samara 53.2 50.1|San_Marino 43.9 12.5|Sarajevo 43.9 18.4|Saratov 51.6 46|Simferopol 45 34.1|Skopje 42 21.4|Sofia 42.7 23.3|Stockholm 59.3 18.1|Tallinn 59.4 24.8|Tirane 41.3 19.8|Tiraspol 47 28.8|Ulyanovsk 54.3 48.4|Uzhgorod 50.4 30.5|Vaduz 47.1 9.5|Vatican 41.9 12.5|Vienna 48.2 16.3|Vilnius 54.7 25.3|Volgograd 48.7 44.4|Warsaw 52.2 21|Zagreb 45.8 16|Zaporozhye 50.4 30.5|Zurich 47.4 8.5",Indian:"Antananarivo -18.9 47.5|Chagos -7.3 72.4|Christmas -10.4 105.7|Cocos -12.2 96.9|Comoro -11.7 43.3|Kerguelen -49.4 70.2|Mahe -4.7 55.5|Maldives 4.2 73.5|Mauritius -20.2 57.5|Mayotte -12.8 45.2|Reunion -20.9 55.5",Mexico:"BajaNorte 32.5 -117|BajaSur 23.2 -106.4|General 19.4 -99.2",Pacific:"Apia -13.8 -171.7|Auckland -36.9 174.8|Bougainville -6.2 155.6|Chatham -44 -176.6|Chuuk 7.4 151.8|Easter -27.1 -109.4|Efate -17.7 168.4|Enderbury -2.8 -171.7|Fakaofo -9.4 -171.2|Fiji -18.1 178.4|Funafuti -8.5 179.2|Galapagos -0.9 -89.6|Gambier -23.1 -134.9|Guadalcanal -9.5 160.2|Guam 13.5 144.8|Honolulu 21.3 -157.9|Johnston 21.3 -157.9|Kanton -2.8 -171.7|Kiritimati 1.9 -157.3|Kosrae 5.3 163|Kwajalein 9.1 167.3|Majuro 7.2 171.2|Marquesas -9 -139.5|Midway 28.2 -177.4|Nauru -0.5 166.9|Niue -19 -169.9|Norfolk -29.1 168|Noumea -22.3 166.4|Pago_Pago -14.3 -170.7|Palau 7.3 134.5|Pitcairn -25.1 -130.1|Pohnpei 7 158.2|Ponape 7 158.2|Port_Moresby -9.5 147.2|Rarotonga -21.2 -159.8|Saipan 15.2 145.8|Samoa -14.3 -170.7|Tahiti -17.5 -149.6|Tarawa 1.4 173|Tongatapu -21.1 -175.2|Truk 7.4 151.8|Wake 19.3 166.6|Wallis -13.3 -176.2|Yap 7.4 151.8",US:"Alaska 61.2 -149.9|Aleutian 51.9 -176.7|Arizona 33.4 -112.1|Central 41.9 -87.7|East-Indiana 39.8 -86.2|Eastern 40.7 -74|Hawaii 21.3 -157.9|Indiana-Starke 41.3 -86.6|Michigan 42.3 -83|Mountain 39.7 -105|Pacific 34.1 -118.2|Samoa -14.3 -170.7"};var Or=30;var Mu=Array.from({length:10},(e,a)=>19*60+a*Or),Tu=Array.from({length:9},(e,a)=>5*60+a*Or);var qe=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch{return null}};var An="nidoo.fuseau.maison";var Ka={};function zn(e){if(Ka[e]===void 0)try{Ka[e]=localStorage.getItem(e)}catch{Ka[e]=null}return Ka[e]??null}var Ir=new Map,_r=(e,a)=>{let s=Ir.get(e);return s||Ir.set(e,s=new Intl.DateTimeFormat("en-GB",{timeZone:e,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"})),Object.fromEntries(s.formatToParts(a).map(r=>[r.type,Number(r.value)]))};function U(e,a){try{let s=_r(e,a);return Math.round((Date.UTC(s.year,s.month-1,s.day,s.hour,s.minute)-Math.floor(a.getTime()/6e4)*6e4)/6e4)}catch{return null}}function le(e,a){if(!a||Number.isNaN(e.getTime()))return e;try{let s=_r(a,e);return new Date(s.year,s.month-1,s.day,s.hour,s.minute)}catch{return e}}var Fn=()=>zn(An);function ya(e=new Date,a=qe(),s=Fn()){if(!s||!a||s===a)return null;let r=U(a,e),t=U(s,e);return r===null||t===null||r===t?null:{ici:a,maison:s}}var Rn={Algiers:"Alger",Athens:"Athènes",Brussels:"Bruxelles",Cairo:"Le Caire",Cayenne:"Cayenne",Copenhagen:"Copenhague",Havana:"La Havane",Ho_Chi_Minh:"Hô Chi Minh-Ville",Saigon:"Hô Chi Minh-Ville",Jakarta:"Jakarta",Jerusalem:"Jérusalem",Kolkata:"Delhi",Calcutta:"Delhi",Lisbon:"Lisbonne",London:"Londres",Mexico_City:"Mexico",Montreal:"Montréal",Moscow:"Moscou",Noumea:"Nouméa",Seoul:"Séoul",Singapore:"Singapour",Tehran:"Téhéran",Warsaw:"Varsovie",Vienna:"Vienne",Rome:"Rome",Dubai:"Dubaï",Beirut:"Beyrouth",Sao_Paulo:"São Paulo",Addis_Ababa:"Addis-Abeba",Kathmandu:"Katmandou",Katmandu:"Katmandou",Shanghai:"Shanghai",Maldives:"Maldives",Reykjavik:"Reykjavik"},Vr={Martinique:["Martinique","en Martinique"],Guadeloupe:["Guadeloupe","en Guadeloupe"],Reunion:["La Réunion","à La Réunion"],Mauritius:["Maurice","à Maurice"],Tahiti:["Tahiti","à Tahiti"],Maldives:["Maldives","aux Maldives"],Cairo:["Le Caire","au Caire"],Havana:["La Havane","à La Havane"],Canary:["Canaries","aux Canaries"],Azores:["Açores","aux Açores"],Madeira:["Madère","à Madère"],Mayotte:["Mayotte","à Mayotte"],Makassar:["Bali","à Bali"]},Wa=e=>e.split("/").pop()??e,Ds=e=>Vr[Wa(e)]?.[0]??Rn[Wa(e)]??Wa(e).replace(/_/g," "),As=e=>Vr[Wa(e)]?.[1]??`à ${Ds(e)}`;function ea(e,a,s){let r=Date.parse(`${e}T${a}:00Z`);if(Number.isNaN(r))return new Date(NaN);let t=r-(U(s,new Date(r))??0)*6e4;return new Date(r-(U(s,new Date(t))??0)*6e4)}var Ya=e=>String(e).padStart(2,"0"),zs=(e,a)=>ea(`${e.getFullYear()}-${Ya(e.getMonth()+1)}-${Ya(e.getDate())}`,`${Ya(e.getHours())}:${Ya(e.getMinutes())}`,a);function Ur(e,a=ya(),s=qe()){let r=e&&U(e,new Date)!==null?e:a?.maison;return r&&r!==s?r:null}function Za(e){let a=new Date(e);if(a.getMinutes()===0&&(a.getHours()===9||a.getHours()===0))return{a:a.getFullYear(),m:a.getMonth(),j:a.getDate()};let s=new Date(a.getTime()+(a.getUTCHours()>=20?864e5:0));return{a:s.getUTCFullYear(),m:s.getUTCMonth(),j:s.getUTCDate()}}var $n={"Europe/Paris":"france|francais|francaise|metropole|hexagone|lyon|marseille|toulouse|bordeaux|lille|nice|nantes|strasbourg|montpellier|rennes|corse","Europe/London":"angleterre|anglaise|royaume uni|grande bretagne|britannique|ecosse|edimbourg|manchester|liverpool","Europe/Dublin":"irlande|irlandaise","Europe/Lisbon":"portugal|portugaise|porto","Europe/Madrid":"espagne|espagnole|barcelone|seville|malaga|ibiza|majorque|baleares","Atlantic/Canary":"tenerife|gran canaria|lanzarote|fuerteventura","Europe/Rome":"italie|italienne|milan|venise|naples|sicile|sardaigne|turin","Europe/Athens":"grece|grecque|crete|santorin|mykonos","Europe/Istanbul":"turquie|turque|antalya","Asia/Nicosia":"chypre","Europe/Brussels":"belgique|belge","Europe/Zurich":"suisse|geneve|lausanne","Europe/Berlin":"allemagne|allemande|munich|francfort|hambourg","Europe/Amsterdam":"pays bas|hollande|neerlandaise","Europe/Vienna":"autriche|autrichienne","Europe/Warsaw":"pologne|polonaise|cracovie","Europe/Copenhagen":"danemark|danoise","Europe/Stockholm":"suede|suedoise","Europe/Oslo":"norvege|norvegienne","Europe/Helsinki":"finlande|finlandaise","Atlantic/Reykjavik":"islande|islandaise","Europe/Prague":"republique tcheque|tcheque","Europe/Budapest":"hongrie|hongroise","Europe/Bucharest":"roumanie|roumaine|bucarest","Europe/Zagreb":"croatie|croate|dubrovnik","Europe/Sofia":"bulgarie|bulgare","Europe/Malta":"malte|maltaise","Europe/Belgrade":"serbie|serbe","Europe/Kyiv":"ukraine|ukrainienne","Africa/Casablanca":"maroc|marocaine|marrakech|rabat|agadir|tanger|fes|essaouira","Africa/Algiers":"algerie|algerienne|oran|constantine|kabylie","Africa/Tunis":"tunisie|tunisienne|djerba|hammamet|sousse","Africa/Cairo":"egypte|egyptienne|caire|louxor|hurghada","Africa/Dakar":"senegal|senegalaise","Africa/Abidjan":"cote d ivoire|ivoirienne","Africa/Douala":"cameroun|camerounaise|yaounde","Africa/Bamako":"mali|malienne","Africa/Lome":"togo|togolaise","Africa/Porto-Novo":"benin|beninoise|cotonou","Africa/Ouagadougou":"burkina|burkina faso|burkinabe","Africa/Conakry":"guinee|guineenne","Africa/Libreville":"gabon|gabonaise","Africa/Johannesburg":"afrique du sud|cap","Africa/Nairobi":"kenya|kenyane","Africa/Dar_es_Salaam":"tanzanie|zanzibar","Atlantic/Cape_Verde":"cap vert","Africa/Addis_Ababa":"ethiopie","Indian/Antananarivo":"madagascar|malgache|tananarive","Indian/Mauritius":"ile maurice|mauricienne","Indian/Reunion":"ile de la reunion|reunionnaise|saint denis de la reunion","Indian/Mahe":"seychelles","Indian/Comoro":"comores","America/Martinique":"fort de france|martiniquaise|antilles|antillaise","America/Guadeloupe":"pointe a pitre|guadeloupeenne","America/Cayenne":"guyane|guyanaise","America/Miquelon":"saint pierre et miquelon","America/Marigot":"saint martin","America/St_Barthelemy":"saint barth|saint barthelemy","Pacific/Noumea":"nouvelle caledonie|caledonie|caledonienne","Pacific/Tahiti":"polynesie|polynesienne|papeete|bora bora|moorea","Pacific/Wallis":"wallis et futuna","America/New_York":"boston|miami|washington|orlando|philadelphie|atlanta|floride","America/Chicago":"dallas|houston|texas|nouvelle orleans","America/Los_Angeles":"san francisco|las vegas|californie|californienne|seattle|san diego","Pacific/Honolulu":"hawai|hawaii","America/Montreal":"quebec|quebecoise|ottawa","America/Mexico_City":"mexique|mexicaine","America/Havana":"cuba|cubaine|havane","America/Santo_Domingo":"republique dominicaine|punta cana|saint domingue","America/Port-au-Prince":"haiti|haitienne","America/Jamaica":"jamaique","America/Sao_Paulo":"bresil|bresilienne|rio|rio de janeiro","America/Buenos_Aires":"argentine","America/Santiago":"chili|chilienne","America/Lima":"perou|peruvienne","America/Bogota":"colombie|colombienne","America/Guayaquil":"equateur","Asia/Bangkok":"thailande|thailandaise|thai|phuket|chiang mai|koh samui|ko samui|krabi|pattaya","Asia/Ho_Chi_Minh":"vietnam|vietnamienne|viet nam|hanoi|ho chi minh","Asia/Phnom_Penh":"cambodge|cambodgienne|siem reap|angkor","Asia/Vientiane":"laos|laotienne","Asia/Kuala_Lumpur":"malaisie|malaisienne","Asia/Makassar":"denpasar|ubud|lombok","Asia/Manila":"philippines|manille","Asia/Yangon":"birmanie|myanmar","Asia/Tokyo":"japon|japonaise|osaka|kyoto|okinawa","Asia/Seoul":"coree|coree du sud|coreenne","Asia/Shanghai":"chine|chinoise|pekin|canton","Asia/Taipei":"taiwan|taiwanaise","Asia/Hong_Kong":"hongkong","Asia/Kolkata":"inde|indienne|new delhi|bombay|mumbai|goa|calcutta","Asia/Colombo":"sri lanka","Asia/Kathmandu":"nepal|nepalaise","Asia/Karachi":"pakistan|pakistanaise|islamabad|lahore","Asia/Dhaka":"bangladesh","Asia/Dubai":"emirats|emirats arabes unis|abu dhabi|abou dabi|abou dhabi","Asia/Riyadh":"arabie saoudite|arabie|saoudienne|mecque|medine|riyad|djeddah","Asia/Qatar":"doha","Asia/Beirut":"liban|libanaise","Asia/Jerusalem":"israel|israelienne","Asia/Amman":"jordanie","Asia/Tbilisi":"georgie|tbilissi","Asia/Yerevan":"armenie|armenienne|erevan","Asia/Baku":"bakou|azerbaidjan","Asia/Tehran":"iran|iranienne","Asia/Baghdad":"bagdad|irak","Australia/Sydney":"canberra","Pacific/Auckland":"nouvelle zelande|neo zelandaise","Pacific/Fiji":"fidji"},Mn=new Set("oral|nome|center|central|east|west|north|south|general|act|nsw|lhi|wake|truk|currie|creston|resolute|virgin|christmas|easter|victoria|regina|sofia|samara|rosario|kirov|gambier|stanley|palau|niue|midway|samoa|jersey".split("|")),Tn=["Europe","Africa","America","Asia","Atlantic","Australia","Indian","Pacific"],aa=null;function Bn(){if(aa)return aa;aa=new Map;let e=(a,s)=>{let r=j(a);r.length<3||Mn.has(r)||aa.has(r)||(aa.set(r,s),e(r.replace(/^(?:la|le|les) /,""),s))};for(let[a,s]of Object.entries($n))for(let r of s.split("|"))e(r,a);for(let a of Tn)for(let s of Nr[a].split("|")){let r=s.split(" ")[0],t=`${a}/${r}`;e(Ds(t),t),e((r.split("/").pop()??r).replace(/_/g," "),t)}return aa}var Gr=e=>U(e,new Date(0))!==null;function Hr(e,a=[]){let s=j(e),r=Bn().get(s);return r&&!a.some(t=>j(t)===s)&&Gr(r)?r:null}var Ln=/^(?:ici|locale?|sur place|la ou (?:je suis|on est|nous sommes))$/,wn=/^(?:(?:la |notre |ma )?maison|chez (?:nous|moi)|a la maison|domicile)$/,Xa=/(^|[\s,(]+)((?:à|en|sur|selon)\s+l’|(?:à|en)\s+|l’)?(?:heure|fuseau(?:\s+horaire)?)\s+(?:(?:de\s+la|de\s+l’|de|du|des|à\s+la|en|à|au|aux)\s+|(?:de\s+l|d)’)?/gi,Nn=/(?:^|[\s’])(?:une?|demie?|quart d|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d{1,2})$/i,On=/(?:^|[\s\d])h(?:eures?)?\s+(?:\d{1,2}|[a-zé-]+)$/i;function Qr(e,{ici:a,maison:s,prenoms:r=[]}){let t=e.replace(/[ʼ']/g,"’");Xa.lastIndex=0;for(let i=Xa.exec(t);i;i=Xa.exec(t)){let o=t.slice(0,i.index),l=i.index+i[0].length;if(Xa.lastIndex=i.index+i[1].length+1,!i[2]&&Nn.test(o)&&!On.test(o))continue;let n=/^([A-Z][A-Za-z_]+\/[A-Za-z_/+-]+\d*)(?=$|[\s,)])/.exec(t.slice(l)),u=[...t.slice(l).matchAll(/[^\s,.;:!?()]+/g)].slice(0,6);for(let p=n?1:u.length;p>0;p--){let g=n?n[0].length:u[p-1].index+u[p-1][0].length,v=t.slice(l,l+g);if(/[,.;:!?()]/.test(v)&&!n)continue;let f=j(v),b=n?Gr(v)?v:null:Ln.test(f)?a:wn.test(f)&&!/^\s+(?:de|des|du)\s/i.test(t.slice(l+g))?s??null:Hr(v,r);if(!b)continue;let h=t.slice(l+g).replace(/^\)/,"");return{texte:`${o}${/^[\s,]/.test(h)||!h?"":" "}${h}`.replace(/\s+/g," ").replace(/^[\s,]+|[\s,]+$/g,""),zone:b}}}return null}function Jr(e,a,s,r=[]){let t=U(a,s);return[...e.matchAll(/(?:^|\s)(?:à|en|au|aux)\s+([^\s,.;:!?()]+(?:\s+[^\s,.;:!?()]+){0,2})/gi)].some(([,i])=>{let o=i.split(/\s+/);return o.some((l,n)=>{let u=Hr(o.slice(0,n+1).join(" "),r);return!!u&&U(u,s)===t})})}function es(e){let a=e%19,s=Math.floor(e/100),r=e%100,t=Math.floor(s/4),i=s%4,o=Math.floor((s+8)/25),l=Math.floor((s-o+1)/3),n=(19*a+s-t-l+15)%30,u=Math.floor(r/4),p=r%4,g=(32+2*i+2*u-n-p)%7,v=Math.floor((a+11*n+22*g)/451),f=Math.floor((n+g-7*v+114)/31),b=(n+g-7*v+114)%31+1;return new Date(e,f-1,b,12)}var Q=(e,a,s)=>new Date(e,a,s,12),$e=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a,12);function Ca(e,a,s){if(s<0){let t=Q(e,a+1,0);return $e(t,-t.getDay())}let r=Q(e,a,1);return $e(r,(7-r.getDay())%7+7*(s-1))}function Fs(e){let a=es(e),s=$e(a,49),r=Ca(e,4,-1),t=r.getTime()===s.getTime()?Ca(e,5,1):r;return[{nom:"Jour de l’an",date:Q(e,0,1),ferie:!0},{nom:"Épiphanie",date:$e(Q(e,0,1),7-Q(e,0,1).getDay()||7),titre:"Galette des rois"},{nom:"Chandeleur",date:Q(e,1,2),titre:"Soirée crêpes"},{nom:"Saint-Valentin",date:Q(e,1,14)},{nom:"Fête des grands-mères",date:Ca(e,2,1)},{nom:"Mardi gras",date:$e(a,-47)},{nom:"Pâques",date:a,titre:"Repas de Pâques"},{nom:"Lundi de Pâques",date:$e(a,1),ferie:!0},{nom:"Fête du Travail",date:Q(e,4,1),ferie:!0},{nom:"8 Mai",date:Q(e,4,8),ferie:!0},{nom:"Ascension",date:$e(a,39),ferie:!0},{nom:"Pentecôte",date:s},{nom:"Lundi de Pentecôte",date:$e(a,50),ferie:!0},{nom:"Fête des mères",date:t},{nom:"Fête des pères",date:Ca(e,5,3)},{nom:"Fête de la musique",date:Q(e,5,21)},{nom:"14 Juillet",date:Q(e,6,14),ferie:!0},{nom:"Assomption",date:Q(e,7,15),ferie:!0},{nom:"Fête des grands-pères",date:Ca(e,9,1)},{nom:"Halloween",date:Q(e,9,31)},{nom:"Toussaint",date:Q(e,10,1),ferie:!0},{nom:"11 Novembre",date:Q(e,10,11),ferie:!0},{nom:"Réveillon de Noël",date:Q(e,11,24)},{nom:"Noël",date:Q(e,11,25),ferie:!0,titre:"Noël en famille"},{nom:"Saint-Sylvestre",date:Q(e,11,31),titre:"Réveillon du Nouvel An"}]}var In=[[/^(?:reveillon|soiree) (?:du nouvel an|de la saint[- ]sylvestre|du 31)|^(?:la )?saint[- ]sylvestre/,11,31],[/^(?:le )?(?:nouvel an|jour de l'an|premier de l'an)/,0,1],[/^(?:le )?reveillon/,11,24],[/^noel(?! (?:de|du|des|d') ?)/,11,25],[/^halloween/,9,31],[/^(?:la )?saint[- ]valentin/,1,14],[/^(?:la )?chandeleur/,1,2],[/^(?:la )?saint[- ]nicolas/,11,6]],_n=[[/^(?:la )?fete des (?:mere|maman)s?(?![a-z])/,"Fête des mères"],[/^(?:la )?fete des (?:pere|papa)s?(?![a-z])/,"Fête des pères"],[/^(?:la )?fete des (?:grands?[- ]mere|mamie)s?(?![a-z])/,"Fête des grands-mères"],[/^(?:la )?fete des (?:grands?[- ]pere|papi|papy)s?(?![a-z])/,"Fête des grands-pères"],[/^(?:la )?fete de la musique(?![a-z])/,"Fête de la musique"],[/^mardi[- ]gras(?![a-z])/,"Mardi gras"],[/^(?:l')?ascension(?![a-z])/,"Ascension"],[/^(?:la )?pentecote(?![a-z])/,"Pentecôte"],[/^(?:la )?toussaint(?![a-z])/,"Toussaint"]];function Kr(e,a){let s=e.trim();for(let[r,t,i]of In){let o=r.exec(s);if(!o||/^[a-z]/.test(s.slice(o[0].length)))continue;let l=new Date(a.getFullYear(),t,i);return l>=a?l:new Date(a.getFullYear()+1,t,i)}for(let[r,t]of _n){if(!r.test(s))continue;let i=[a.getFullYear(),a.getFullYear()+1].map(o=>Fs(o).find(l=>l.nom===t)?.date).map(o=>o&&new Date(o.getFullYear(),o.getMonth(),o.getDate())).find(o=>o&&o>=a);if(i)return i}if(/^paques(?![a-z])/.test(s)){let r=es(a.getFullYear());return r>=a?r:es(a.getFullYear()+1)}return null}var Pe=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],xe="(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)",st=[["janvier",0],["janv",0],["fevrier",1],["fevr",1],["fev",1],["mars",2],["avril",3],["avr",3],["mai",4],["juin",5],["juillet",6],["juil",6],["aout",7],["septembre",8],["sept",8],["octobre",9],["oct",9],["novembre",10],["nov",10],["decembre",11],["dec",11]],Rs=`(${st.map(([e])=>e).join("|")})\\.?(?![a-z])`,Ts={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15},Yr=`(\\d{1,3}|${Object.keys(Ts).join("|")})`,ka=e=>Ts[e]??Number(e),$s=e=>st.find(([a])=>a===e)[1],ye=e=>[...e].map(a=>{if(a==="’"||a==="ʼ")return"'";if(/\s/.test(a))return" ";let s=a.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();return s.length===a.length?s:a}).join(""),Ne=e=>String(e).padStart(2,"0"),Y=e=>`${e.getFullYear()}-${Ne(e.getMonth()+1)}-${Ne(e.getDate())}`,ie=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a),je=(e,a,s)=>{let r=new Date(e,a,s);return r.getMonth()===a&&r.getDate()===s?r:null},Vn=new Set(["rose","marine","olive","prune","violette","pierre","jade","ambre","clementine","melodie","noel","victoire","aurore","parfait","juste","celeste","ange","soleil","iris","capucine","marguerite","cerise","lune","jean","avril","mai","pat","colombe","april","eden","lou","tom","max"]),Un=new Set(["bebe","petit","petite","grand","grande","les","des","mon","mes","de","du","la","le"]);function Gn(e){let a=e.map(t=>({id:t.id,nom:ye(t.display_name).trim()})).filter(t=>t.nom.length>=2),s=a.flatMap(t=>t.nom.split(/\s+/).filter(i=>i!==t.nom&&i.length>=3&&!Un.has(i)).map(i=>({id:t.id,nom:i}))),r=s.filter(t=>!a.some(i=>i.nom===t.nom)&&s.filter(i=>i.nom===t.nom&&i.id!==t.id).length===0);return[...a.filter(t=>a.filter(i=>i.nom===t.nom).length===1),...r].sort((t,i)=>i.nom.length-t.nom.length)}var as=e=>e.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),Ea={sort:"Sortir",fait:"Faire",prend:"Prendre",met:"Mettre",va:"Aller",achete:"Acheter",appelle:"Appeler",range:"Ranger",lave:"Laver",nettoie:"Nettoyer",prepare:"Préparer",emmene:"Emmener",amene:"Amener",recupere:"Récupérer",ramene:"Ramener",paie:"Payer",paye:"Payer",repare:"Réparer",commande:"Commander",reserve:"Réserver",arrose:"Arroser",passe:"Passer",vide:"Vider",remplit:"Remplir",depose:"Déposer",cherche:"Chercher",envoie:"Envoyer",cuisine:"Cuisiner",repasse:"Repasser",tond:"Tondre",garde:"Garder",promene:"Promener",rappelle:"Rappeler",plie:"Plier",change:"Changer",apporte:"Apporter",organise:"Organiser",signe:"Signer",nourrit:"Nourrir",imprime:"Imprimer",emballe:"Emballer",choisit:"Choisir",verifie:"Vérifier",installe:"Installer",descend:"Descendre",monte:"Monter",debarrasse:"Débarrasser",charge:"Charger",gonfle:"Gonfler",trouve:"Trouver",bricole:"Bricoler",taille:"Tailler",pose:"Poser",finit:"Finir",termine:"Terminer",contacte:"Contacter",ferme:"Fermer",ouvre:"Ouvrir",accompagne:"Accompagner",conduit:"Conduire",aide:"Aider",surveille:"Surveiller",couche:"Coucher",habille:"Habiller",douche:"Doucher",balaie:"Balayer",essuie:"Essuyer",plante:"Planter",inscrit:"Inscrire",renvoie:"Renvoyer",renouvelle:"Renouveler",remplace:"Remplacer",apprend:"Apprendre",revise:"Réviser",regle:"Régler",recolte:"Récolter",demonte:"Démonter",assemble:"Assembler",peint:"Peindre",rachete:"Racheter",etend:"Étendre",demande:"Demander",previent:"Prévenir",loue:"Louer",baigne:"Baigner",seche:"Sécher",recoud:"Recoudre",gere:"Gérer",invite:"Inviter",decore:"Décorer",telecharge:"Télécharger",confirme:"Confirmer",retire:"Retirer",rapporte:"Rapporter",rend:"Rendre",coupe:"Couper",jette:"Jeter",trie:"Trier",poste:"Poster",ecrit:"Écrire"},Hn={sortent:"Sortir",font:"Faire",prennent:"Prendre",mettent:"Mettre",vont:"Aller",remplissent:"Remplir",choisissent:"Choisir",finissent:"Finir",descendent:"Descendre",rendent:"Rendre",ecrivent:"Écrire",conduisent:"Conduire",apprennent:"Apprendre",peignent:"Peindre",inscrivent:"Inscrire",etendent:"Étendre"},Qn={sors:"Sortir",fais:"Faire",prends:"Prendre",mets:"Mettre",vais:"Aller",remplis:"Remplir",choisis:"Choisir",finis:"Finir",descends:"Descendre",rends:"Rendre",ecris:"Écrire",conduis:"Conduire",apprends:"Apprendre",peins:"Peindre",inscris:"Inscrire",etends:"Étendre"},rt=e=>e.endsWith("e")&&/er$/.test(ye(Ea[e]??""))?Ea[e]:void 0,Wr=e=>Hn[e]??(e.endsWith("ent")?rt(e.slice(0,-2)):void 0),Zr=e=>Qn[e]??rt(e),Jn=new Set(Object.values(Ea).map(e=>ye(e))),Xr=/(?:^|[^a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/,Kn={lunid:"lundi",ludni:"lundi",lundie:"lundi",lundy:"lundi",madri:"mardi",marid:"mardi",mrdi:"mardi",mardie:"mardi",mardy:"mardi",jeuid:"jeudi",jedui:"jeudi",jeudie:"jeudi",juedi:"jeudi",jeudy:"jeudi",aujourdhui:"aujourd’hui",aujourdui:"aujourd’hui"},et=["demain","samedi","mercredi","vendredi","dimanche"],Yn=e=>e.replace(/[A-Za-zÀ-ÿ]{4,}/g,a=>{let s=ye(a);return s.length!==a.length||Pe.includes(s)||et.includes(s)||["domain","dedain","denain"].includes(s)?a:Kn[s]??et.find(r=>s[0]===r[0]&&!s.startsWith(r)&&Ke(s,r,1)===1)??a}),ss=/^(?:se |s'|s’)?[a-z]+(?:er|ir|re|oir)(?![a-z])/;function*Ms(e,a,s){let r=new RegExp(`(^|[^${a}])(?:${e})`,"g");for(let t=r.exec(s);t;t=r.exec(s)){let i=t[1].length,o=t.index+t[0].length,l=[t[0].slice(i),...t.slice(2)];l.index=t.index+i,l.input=s,r.lastIndex=Math.max(t.index+1,o-1),yield l}}function tt(e,a,s){let r=Yn(e.normalize("NFC").replace(/\s+/g," ")),t=ye(r),i=a.maintenant??new Date,o=new Date(i.getFullYear(),i.getMonth(),i.getDate()),l=s==="tache",n={titre:"",jour:null,heure:null,jusqua:null,fin:null,repete:null,habituel:!1,qui:[],lieu:null},u=[],p=l&&!!a.heures,g=null,v=(d,c)=>u.some(q=>d<q.a&&c>q.de),f=d=>{for(let c of Ms(`(?:${d})(?![a-z0-9])`,"a-z0-9",t))if(!v(c.index,c.index+c[0].length))return c;return null},b=(d,c)=>u.push({de:d.index,a:d.index+d[0].length,par:c}),h=(d,c=!1)=>{let q=(Pe.indexOf(d)-o.getDay()+7)%7;return ie(o,q||(c?0:7))},F=(d,c,q)=>{if(q)return je(q<100?2e3+q:q,d,c);let A=je(o.getFullYear(),d,c);return A&&A>=o?A:je(o.getFullYear()+1,d,c)??A},E=null,N=d=>d?/matin/.test(d)?"matin":/midi$/.test(d)&&!/apres/.test(d)?"midi":/apres|aprem/.test(d)?"aprem":/soir/.test(d)?"soir":null:null,_="(matin|midi|apres[- ]midi|aprem|soir)",x={matin:"le matin",midi:"à midi",aprem:"l’après-midi",soir:"le soir"},m=f(`du (?:${xe} )?(\\d{1,2})(?:er)?(?: ${Rs})?(?: (\\d{4}))? au (?:${xe} )?(\\d{1,2})(?:er)? ${Rs}(?: (\\d{4}))?`);if(m&&!l){let[,,d,c,q,,A,T,B]=m,$=$s(T),K=c?$s(c):$,da=B?je(Number(B),$,Number(A)):F($,Number(A)),ms=da&&je(q?Number(q):da.getFullYear()-(K>$?1:0),K,Number(d));ms&&da&&da>ms&&(n.jour=Y(ms),n.fin=Y(da),b(m))}if(!n.jour&&!l&&(m=f("du (\\d{1,2})/(\\d{1,2}) au (\\d{1,2})/(\\d{1,2})"))){let d=F(Number(m[4])-1,Number(m[3])),c=d&&je(d.getFullYear()-(Number(m[2])>Number(m[4])?1:0),Number(m[2])-1,Number(m[1]));c&&d&&d>c&&(n.jour=Y(c),n.fin=Y(d),b(m))}if(!n.jour&&!l&&(m=f(`du ${xe} au ${xe}`))){let d=h(m[1],!0),c=(Pe.indexOf(m[2])-Pe.indexOf(m[1])+7)%7;c&&(n.jour=Y(d),n.fin=Y(ie(d,c)),b(m))}if(!n.fin){let d="(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?";if(f(`(?:(?:tous les|chaque|le|les) )?${d}(?:,| et| ou) ?(?:le |les )?${d}`))return{...n,titre:at(r)};let q=[[`(?:un|une) ${d} sur deux(?: (?:au )?${_})?|(?:tous|toutes) les (?:deux|2) ${d}`,"2semaines"],["(?:une semaine sur (?:deux|2)|toutes les (?:deux|2) semaines|tous les (?:quinze|15) jours)","2semaines"],[`(?:tous les|chaque) ${d}(?: (?:au )?${_})?`,"semaine"],["(?:tous les jours|chaque jour|quotidien(?:nement)?)","jour"],[`(?:tous les|toutes les|chaque) ${_}s?`,"jour"],["(?:tous les|chaque) week-?ends?","semaine"],["(?:toutes les semaines|chaque semaine)","semaine"],["(?:tous les mois|chaque mois)","mois"],["(?:tous les ans|chaque annee|toutes les annees)","annee"]];if(m=f("(?:(?:tous les|chaque) (\\d{1,2}|1er|premiers?) (?:du|de chaque) mois|le (\\d{1,2}|1er|premier) de chaque mois)"),m){let A=Number.parseInt(m[1]??m[2],10)||1,T=null;for(let B=0;B<3&&!T;B++){let $=new Date(o.getFullYear(),o.getMonth()+B,1),K=A<=31?je($.getFullYear(),$.getMonth(),A):null;K&&K>=o&&(T=K)}T&&(n.repete="mois",n.jour=Y(T),(!l||a.repete)&&b(m))}for(let[A,T]of n.repete?[]:q){if(m=f(A),!m)continue;n.repete=T;let B=m.slice(1).find(K=>K&&Pe.includes(K));B?n.jour=Y(h(B,!0)):/week/.test(m[0])&&(n.jour=Y(o.getDay()===0?o:h("samedi",!0)));let $=N(m.slice(1).find(K=>K&&!Pe.includes(K)));l||(E=$),p&&$&&(E=$),p&&$&&(g=m),(!l||a.repete)&&b(m,l&&$?x[$]:void 0);break}l&&!a.repete&&(n.repete=null)}let O="(?:(?:pour|avant|d'ici|des) )?",ee=!1,W=(d,c,q)=>{if(!(!c||n.jour||ee)&&(n.jour=Y(c),E=N(q),!/(?:^|[^a-z])(?:de |du |d')$/.test(t.slice(0,d.index)))){if(l&&/^pour /.test(d[0])&&Xr.test(t.slice(0,d.index))){n.jour=null,E=null,ee=!0;return}p&&E&&(g=d),!(l&&E&&Y(c)===Y(o))&&b(d,l&&E?x[E]:void 0)}};if(!n.jour&&(!l||p)&&(m=f(`dans (?:(une demi[- ]heure)|(un quart d'heure)|(trois quarts d'heure)|(\\d{1,2}) ?h ?(\\d{2})|${Yr} ?(heures?|h|minutes?|min|mn)(?: et (demie?|quart))?)`))){let d=m[6]?ka(m[6]):0,c=m[1]?30:m[2]?15:m[3]?45:m[4]?Number(m[4])*60+Number(m[5]):(/^m/.test(m[7])?d:d*60)+(m[8]?/^d/.test(m[8])?30:15:0);if(c>0&&c<=24*60){let q=new Date(i.getTime()+c*6e4);n.jour=Y(q),n.heure=`${Ne(q.getHours())}:${Ne(q.getMinutes())}`,b(m)}}if(!n.jour&&(m=f(`${O}(?:le )?(?:${xe} )?(?:le )?(\\d{1,2}|1er|premier) ${Rs}(?: (\\d{4}))?(?: (?:au )?${_})?`))){let d=F($s(m[3]),/^(?:1er|premier)$/.test(m[2])?1:Number(m[2]),m[4]?Number(m[4]):void 0);W(m,d,m[5]),d&&m[1]&&Pe[d.getDay()]!==m[1]&&(n.pasLe=m[1])}if(!n.jour&&(m=f(`${O}(?:(le) |${xe} |le ${xe} )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?`))&&(m[1]||m[2]||m[3]||m[5].length===2)&&Number(m[5])>=1&&Number(m[5])<=12&&W(m,F(Number(m[5])-1,Number(m[4]),m[6]?Number(m[6]):void 0)),!n.jour&&(m=f(`${O}(?:le )?${xe} (\\d{1,2}|1er)(?! ?(?:h|:|/|\\d|heure))(?: (?:au )?${_})?`))){let d=m[2]==="1er"?1:Number(m[2]),c=null;for(let q=0;q<370&&!c;q++){let A=ie(o,q);A.getDate()===d&&Pe[A.getDay()]===m[1]&&(c=A)}c&&c.getTime()-o.getTime()<190*864e5&&W(m,c,m[3])}if(!n.jour&&(m=f(`${O}le (\\d{1,2}|1er)(?= *(?:$|,|a |a$|vers |chez |avec |pour |au |aux |de \\d|-|\\d{1,2} ?h))(?! ?(?:h|:|/|heure))`))){let d=m[1]==="1er"?1:Number(m[1]);if(d>=1&&d<=31){let c=je(o.getFullYear(),o.getMonth(),d);for(let q=1;(!c||c<o)&&q<4;q++)c=je(o.getFullYear(),o.getMonth()+q>11?o.getMonth()+q-12:o.getMonth()+q,d)&&new Date(o.getFullYear(),o.getMonth()+q,d);W(m,c)}}if(!n.jour&&(m=f(`${O}(?:apres[- ]demain)(?: (?:a )?${_})?`))&&W(m,ie(o,2),m[1]),!n.jour&&(m=f(`${O}demain(?: (?:a )?${_})?`))&&W(m,ie(o,1),m[1]),!n.jour&&(m=f(`${O}(?:aujourd'?hui|auj)(?: (?:a )?${_})?`))&&W(m,o,m[1]),!n.jour&&(m=f("(?:ce (matin|midi|soir)|cet(?:te)? (apres[- ]midi|aprem))"))&&W(m,o,m[1]??m[2]),!n.jour&&(m=f(`dans ${Yr} (jours?|semaines?|mois)`))){let d=/^j/.test(m[2])&&(ka(m[1])===15||ka(m[1])===8)?ka(m[1])-1:ka(m[1]),c=/^j/.test(m[2])?ie(o,d):/^s/.test(m[2])?ie(o,7*d):(()=>{let q=new Date(o.getFullYear(),o.getMonth()+d,1);return new Date(q.getFullYear(),q.getMonth(),Math.min(o.getDate(),new Date(q.getFullYear(),q.getMonth()+1,0).getDate()))})();d>0&&d<=400&&W(m,c)}if(!n.jour&&(m=f(`${O}(?:(?:le |ce )?week-?end prochain|(?:le )?prochain week-?end)`))&&W(m,ie(o,(o.getDay()===0?6:6-o.getDay())+(o.getDay()===0?0:7))),!n.jour&&(m=f(`${O}ce week-?end`))&&W(m,o.getDay()===0||o.getDay()===6?o:ie(o,6-o.getDay())),!n.jour&&(m=f(`${O}(?:(ce|le) )?${xe}(?![- ]gras)(?: (prochain|qui vient|en huit|de la semaine prochaine))?(?: (?:a )?${_})?`))){let d=ie(o,7-(o.getDay()+6)%7),c=m[3]==="en huit"?ie(h(m[2]),7):m[3]==="de la semaine prochaine"?ie(d,(Pe.indexOf(m[2])+6)%7):h(m[2],m[1]==="ce");n.habituel=m[1]==="le"&&!m[3],W(m,c,m[4])}let re=(d,c,q)=>{if(d>23||c>59)return null;let A=(q==="soir"||q==="aprem")&&d>=1&&d<12?d+12:d;return`${Ne(A)}:${Ne(c)}`},De="(\\d{1,2}) ?(?:h|heures?|:) ?(\\d{2})?",Ba="(?: (?:du |de l'|l')?(matin|soir|apres[- ]midi|aprem))?";if(m=n.heure?null:f(`(?:de |entre )?${De} ?(?:a|-|et|jusqu'a) ?${De}`),m&&!v(m.index,m.index+m[0].length)){let d=re(Number(m[1]),Number(m[2]??0),E),c=re(Number(m[3]),Number(m[4]??0),E);d&&c&&c>d&&(n.heure=d,n.jusqua=c,l||b(m))}if(!n.heure){let d=`((?:a|vers|pour|des|a partir de) )?(\\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h|(?: heures?)|:(?=\\d)) ?(\\d{2}(?!\\d)|et demie?|et quart|moins le quart)?${Ba}(?![a-z0-9])`;for(let c of Ms(d,"a-z0-9:",t)){if(v(c.index,c.index+c[0].length))continue;let q=t.slice(0,c.index),A=t.slice(c.index+c[0].length);if(/(?:pendant|duree|dure|durant|dans|toutes les|en|environ|moins de|plus de)\s*$/.test(q)||/^ (?:de|d'|par|avant|apres)(?![a-z])|^ d'/.test(A)||p&&(/(?:avant|jusqu'|\bde|\bdu|\ble|\bla)\s*$/.test(q)||/^(?:pour|a) /.test(c[1]??"")&&Xr.test(q))||!c[1]&&!c[4]&&(!/^\d/.test(c[2])||Number(c[2])<7&&!c[3]))continue;let T=/^\d/.test(c[2])?Number(c[2]):Ts[c[2]],B=0;c[3]==="et quart"?B=15:c[3]?.startsWith("et demi")?B=30:c[3]==="moins le quart"?(T-=1,B=45):c[3]&&(B=Number(c[3]));let $=N(c[4])??E,K=re(T,B,$);if(K){n.heure=K,(!l||p)&&b(c);break}}}if(!n.heure&&(m=f("(?:a |vers |pour )(midi|minuit)( et demie?)?"))&&(n.heure=m[1]==="midi"?m[2]?"12:30":"12:00":m[2]?"00:30":"00:00",(!l||p)&&b(m)),!n.heure&&E&&(!l||a.heures==="moments")){let d={matin:9,midi:12,aprem:15,soir:19}[E];n.heure=`${Ne(n.jour===Y(o)&&d<=i.getHours()?Math.min(23,i.getHours()+1):d)}:00`}if(p&&n.jusqua&&(n.heure=null),p&&n.heure&&g){let d=g,c=u.findIndex(q=>q.de===d.index);c>=0&&u.splice(c,1),b(d)}if(!n.jour&&!l){let d=Kr(t,o);d&&(n.jour=Y(d))}let He=[];if(!l)for(let d of[...a.endroits??[]].sort((c,q)=>q.nom.length-c.nom.length)){let c=ye(d.nom).trim();if(c.length<3)continue;let q=f(/^(?:chez|a|au|a la) /.test(c)?as(c):`(?:a la|a l'|a|au|aux|chez|dans) ?${as(c)}`);if(q){n.lieu=d,He.push({de:q.index,a:q.index+q[0].length});break}}let pa=Gn(a.membres),ae=`(${pa.map(d=>as(d.nom)).join("|")}|moi)`,Qe=d=>d==="moi"?a.moi:pa.find(c=>c.nom===d)?.id,me=(d,c)=>!Vn.has(c)||r[d]!==t[d],G=0,Je="";if(l){let d=`${ae}(?:(?:, ?| et )${ae})?`,c=new RegExp(`^ ?@?${d}(?: ?: ?| doi(?:t|s|vent) | devra(?:it)? | peu(?:t|x) |, ?| va )`).exec(t);if(c&&me(0,c[1])){let A=t.slice(c[0].length),T=ss.test(A),B=/ va $/.test(c[0]);(/: ?$/.test(c[0])||T||B)&&(n.qui=[c[1],c[2]].filter(Boolean).map($=>Qe($)).filter(Boolean),G=c[0].length,B&&!T&&(Je="Aller "))}let q=(A,T,B="")=>{n.qui=A.filter($=>!!$).map($=>Qe($)).filter(Boolean),G=T[0].length,Je=B};!G&&(c=new RegExp(`^ ?${ae} ([a-z]+) (?=[a-z])`).exec(t))&&Ea[c[2]]&&c[1]!=="moi"&&me(0,c[1])&&q([c[1]],c,`${Ea[c[2]]} `),!G&&(c=new RegExp(`^ ?@${d} (?=[a-z])`).exec(t))&&q([c[1],c[2]],c),!G&&(c=new RegExp(`^ ?${ae},? (?:est[- ]ce que )?(?:tu (?:peux|pourrais|dois|devrais|veux bien)|(?:peux|pourrais)[- ]tu) (?=[a-z])`).exec(t))&&c[1]!=="moi"&&ss.test(t.slice(c[0].length))&&q([c[1]],c),!G&&(c=new RegExp(`^ ?${ae}(?:, ?| et )${ae} ([a-z]+) (?=[a-z])`).exec(t))&&Wr(c[3])&&q([c[1],c[2]],c,`${Wr(c[3])} `),!G&&(c=new RegExp(`^ ?${d} (?=([a-z]+) [a-z])`).exec(t))&&c[1]!=="moi"&&Jn.has(c[3])&&me(0,c[1])&&q([c[1],c[2]],c),!G&&(c=new RegExp(`^ ?${ae} s'occupe (?=(?:de|du|des) |d')`).exec(t))&&me(0,c[1])&&q([c[1]],c,"S’occuper "),!G&&(c=new RegExp(`^ ?${ae} (?:ne )?(?:doit|dois) pas (?=[a-z]+(?:er|ir|re) )`).exec(t))&&me(0,c[1])&&q([c[1]],c,"Ne pas "),!G&&(c=/^ ?(?:je |j')([a-z]+) (?=[a-z])/.exec(t))&&Zr(c[1])&&q(["moi"],c,`${Zr(c[1])} `),!G&&(c=/^ ?je m'occupe (?=(?:de|du|des) |d')/.exec(t))&&q(["moi"],c,"S’occuper "),!G&&(c=/^ ?(?:je dois|j'ai a|rappelle[- ]moi (?:de |d')) ?/.exec(t))&&ss.test(t.slice(c[0].length))?(n.qui=[a.moi],G=c[0].length):!G&&(c=/^ ?(?:il faut|faut|il faudra|il faudrait|on doit|nous devons|(?:ne )?(?:pas )?oublier (?:de |d')|n'oubli(?:e|ons|ez) pas (?:de |d')|pense[rz]? a) ?/.exec(t))&&ss.test(t.slice(c[0].length))&&(G=c[0].length),!n.qui.length&&(c=new RegExp(`(?: par(?![a-z0-9])| ?-| ?—|,)? ?[(@]?${ae}\\)? ?$`).exec(t))&&c.index>0&&/^(?: par|.*[(@]| ?[-—])/.test(c[0])&&me(c.index+c[0].indexOf(c[1]),c[1])&&(n.qui=[Qe(c[1])],u.push({de:c.index,a:t.length}))}else if(!/(?:^|[^a-z])(?:anniv|anniversaire|cadeaux?|bapteme|mariage|communion|naissance|fete (?:de|des) )/.test(t)&&!/(?:^|[^a-z])(?:tous(?! les)|toutes(?! les)|en famille|toute la famille|tout le monde)(?![a-z])/.test(t)){let d=[],c=!1;for(let q of pa)for(let A of Ms(`${as(q.nom)}(?![a-z0-9])`,"a-z0-9",t)){let[T,B]=[A.index,A.index+q.nom.length];v(T,B)||He.some($=>T<$.a&&B>$.de)||/(?:chez|maison de|ecole de|bureau de) $/.test(t.slice(0,T))||!me(T,q.nom)||(He.push({de:T,a:B}),d.some($=>$.id===q.id)||d.push({id:q.id,place:T}),/avec (?:[a-z ,]+ et |[a-z]+, ?)?$/.test(t.slice(0,T))&&(c=!0))}n.qui=d.sort((q,A)=>q.place-A.place).map(q=>q.id),c&&n.qui.length&&!n.qui.includes(a.moi)&&d.every(q=>/avec/.test(t.slice(0,q.place)))&&(n.qui=[a.moi,...n.qui]),!n.qui.includes(a.moi)&&n.qui.length&&f("(?:et|avec|pour) moi")&&(n.qui=[a.moi,...n.qui])}let Ae="",ze=G;for(let d of u.sort((c,q)=>c.de-q.de))d.a<=ze||(Ae+=`${r.slice(ze,Math.max(ze,d.de))} ${d.par??""} `,ze=d.a);return Ae+=r.slice(ze),l&&G&&(Ae=Ae.replace(/[\s,]*(?:stp|svp|s['’]il te pla[iî]t|merci)?[\s?!]*$/i,"")),n.titre=at(Je+Ae),n}function at(e){let a=e.replace(/\s+/g," ").replace(/\s+([,.])/g,"$1").trim();for(let s=0;s<4;s++)a=a.replace(/[\s,;:·\-–—]+$/,"").replace(/^[\s,;:·\-–—.]+/,"").replace(/(?:^|\s)(?:à|a|le|la|les|de|du|des|pour|vers|et|dès|avant)$/i,"").replace(/^(?:à|le|et|pour|vers|dès|avant)\s+(?=\S)/i,r=>/^(?:le|pour)/i.test(r)&&!/^(?:le|pour)\s+$/i.test(e)?r:"").trim();return a?a.charAt(0).toUpperCase()+a.slice(1):""}var Wn=new Set(["de","du","des","la","le","les","l","d","a","au","aux","chez","pour","avec","et","en","un","une","rdv","rendez","vous","the","s","sa","son","ma","mon","mes","ses"]),Sa=e=>[...new Set(j(e).split(" ").filter(a=>a&&!Wn.has(a)))].sort();function Bs(e,a){let s=Sa(e),r=Sa(a);return s.length>0&&s.length===r.length&&s.every(t=>r.some(i=>i===t||Oa(i,t)))}function it(e,a){return Sa(e).some(s=>s.length>=4)?a.filter(s=>s.kind!=="anniversaire"&&Bs(s.title,e)).sort((s,r)=>r.starts_at.localeCompare(s.starts_at))[0]??null:null}var nt=`
+`;var Oe=e=>e&&e.charAt(0).toUpperCase()+e.slice(1);function V(e){let a=e.lastIndexOf(" · ");return a>0?{nom:e.slice(0,a).trim(),qte:e.slice(a+3).trim()}:{nom:e.trim(),qte:""}}function Wa(e){let a=e.qte.trim(),s=e.nom.trim();return(a&&a!=="1"?`${s} · ${a}`:s).slice(0,80)}var dn=e=>e.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae"),gn=/(^|[^a-zà-ÿ])(p[âa]t|sabl|ros|poir)és?(?![a-zà-ÿ])/g,P=e=>dn(e.toLowerCase().normalize("NFC").replace(gn,(a,s,t)=>`${s}${t.startsWith("p")&&t.endsWith("t")?"pat":t}eh`)).replace(/['’]s\b/g,"s").replace(/['’-]/g," ").replace(/[^a-z0-9 ]/g,"").replace(/(eau|eu|ou)x\b/g,"$1").replace(/([a-z0-9]{2})s\b/g,"$1").replace(/\bst(e?)\b/g,"saint$1").replace(/\s+/g," ").trim(),Nr={FL:"fruits",BOUL:"boulangerie",VIA:"boucherie",CREM:"cremerie",TRAIT:"traiteur",EPS:"epicerie",EPSU:"sucre",BOI:"boissons",BEBE:"bebe",HYG:"hygiene",ENT:"maison",ANI:"animaux",SURG:"surgeles"},Or={kg:"kg",g:"g",l:"l",tr:"tranche",dz:"douzaine","":""},Q=new Map;for(let e of Cr.trim().split(`
+`)){let[a,s,t,r,i]=e.split("|");Q.set(P(a),{nom:a,rayon:Nr[s]??"autres",u:Or[t]??"",d:Number(r),p:Number(i)})}var tc=new Set(Q.values()),_r=e=>{let a=new Map;for(let s of e.trim().split(`
+`)){let[t,r]=s.split("=");for(let i of t.split(","))a.set(P(i),r.trim())}return a},ya=_r(`${Sr.trim()}
+${Ar.trim()}`),Xe=_r(kr);for(let e of Dr.trim().split(`
+`)){let a=/^([A-Z]+)(?:\s+([a-z-]+))?\s*:\s*(.+)$/.exec(e.trim());if(!a)continue;let[,s,t,r]=a,i=Nr[s]??"autres";for(let o of r.split(",")){let l=o.trim();if(!l)continue;let n=l.startsWith("!");n&&(l=l.slice(1));let[u,c=""]=l.split("="),d=P(u),h=Q.get(d);if(h){n?Q.set(d,{...h,rayon:i,fam:t??h.fam}):t&&!h.fam&&(h.fam=t);continue}let f=ya.get(d)??Xe.get(d);if(f&&P(f)!==d)continue;let[b="",v="1",M="1"]=c.split("/");Q.set(d,{nom:u.trim(),rayon:i,u:Or[b]??"",d:Number(v)||1,p:Number(M)||1,fam:t})}}var ic=[...Q.values()],fn=[...[...Q].map(([e,a])=>[e,a]),...[...ya,...Xe].map(([e,a])=>[e,Q.get(P(a))]).filter(e=>!!e[1])].sort((e,a)=>a[0].length-e[0].length),hn=[...Q.keys()].filter(e=>!e.includes(" ")&&e.length>=5),bn=(e,a)=>e[0]===a[0]&&qa(e,a)!==null,ks=new Map;function ge(e){let a=P(e);if(!a)return null;if(ks.has(a))return ks.get(a);let s=Ss(a);if(!s&&!Ir(a)){let t=P(xa(e));s=(t!==a?Ss(t):null)??xn(a)}return ks.set(a,s),s}function Ss(e){let a=Q.get(e)??null;if(!a){let s=ya.get(e)??Xe.get(e);a=Q.get(P(s??""))??Q.get(e.replace(/\bpate\b/,"pateh"))??null}if(!a){let s=` ${e} `,t=1/0,r=0;for(let[i,o]of fn){let l=s.indexOf(` ${i} `);l>=0&&(l<t||l===t&&i.length>r)&&(a=o,t=l,r=i.length)}}return a}var Rs=e=>Q.has(e)||ya.has(e)||Xe.has(e),Qa=e=>Q.get(e)??Q.get(P(ya.get(e)??Xe.get(e)??""))??null;function fe(e,a){let s=P(e),t=P(a);if(s===t)return!0;let r=Qa(s),i=Qa(t);if(r&&i)return r===i;let o=P(xa(e)),l=P(xa(a));if(o===l)return!0;let n=Qa(o),u=Qa(l);return n&&u?n===u:Ga(o,l)!==null&&!Ps(j(e),j(a))}var Ya=new Map;for(let e of Q.values()){let a=j(e.nom);Ya.set(a,Ya.has(a)&&Ya.get(a)!==e.nom?null:e.nom)}var vn=new Ua([...Q.values()].map(e=>e.nom)),Mr=new Map;function xa(e){let a=e.trim().replace(/\s+/g," ");if(!a)return e;let s=Mr.get(a);if(s!==void 0)return s;let t=qn(a);return Mr.set(a,t),t}function qn(e){let a=P(e);if(!a)return e;let s=Ya.get(j(e));if(s)return Oe(s);if(Rs(a))return e;let t=j(e).split(" ").some(r=>qe.has(r))?null:Ze(a,Q.entries(),([r])=>r,(r,i)=>r[1]===i[1]);return Oe(t?t[1].nom:vn.phrase(e))}function xn(e){for(let a of e.split(" ")){if(a.length<5||qe.has(a))continue;let s=hn.find(t=>bn(a,t));if(s)return Q.get(s)}return null}var Ka=[{key:"fruits",label:"Fruits et légumes",emoji:"🍎",mots:["fruit","legume","pomme","poire","banane","orange","citron","fraise","raisin","tomate","salade","carotte","courgette","oignon","ail","champignon","chou","herbe","potiron","courge"]},{key:"boulangerie",label:"Boulangerie",emoji:"🥖",mots:["pain","baguette","viennoiserie","wrap","tarte","brioche","patisserie"]},{key:"boucherie",label:"Viande et poisson",emoji:"🥩",mots:["viande","boeuf","porc","veau","agneau","canard","poisson","charcuterie","saucisse","filet","roti","bacon","escalope"]},{key:"cremerie",label:"Crèmerie",emoji:"🥛",mots:["lait","fromage","yaourt","creme","oeuf","dessert","kefir","tomme","brebis","chevre"]},{key:"traiteur",label:"Traiteur",emoji:"🥗",mots:["traiteur","quiche","plat cuisine","plat prepare","sushi","salade composee"]},{key:"epicerie",label:"Épicerie salée",emoji:"🥫",mots:["sauce","conserve","boite","epice","huile","pate","riz","apero","soupe","bocal"]},{key:"sucre",label:"Épicerie sucrée",emoji:"🍪",mots:["chocolat","biscuit","gateau","gouter","cafe","the","sucre","bonbon","confiserie"]},{key:"boissons",label:"Boissons",emoji:"🧃",mots:["eau","jus","boisson","vin","biere","limonade","sirop"]},{key:"bebe",label:"Bébé",emoji:"🍼",mots:["bebe","tetine","biberon"]},{key:"hygiene",label:"Hygiène et beauté",emoji:"🧴",mots:["savon","douche","shampoing","dent","deodorant","coton","rasoir","creme visage","maquillage","vernis","brosse"]},{key:"maison",label:"Entretien et maison",emoji:"🧽",mots:["nettoyant","menage","lessive","vaisselle","poubelle","ampoule","pile","sac","produit","detergent","desinfectant"]},{key:"animaux",label:"Animaux",emoji:"🐾",mots:["chat","chien","croquette","litiere","patee","oiseau","poisson rouge"]},{key:"surgeles",label:"Surgelés",emoji:"🧊",mots:["surgele","glace","congele","picard"]}],zr={key:"autres",label:"Autres",emoji:"🛒",mots:[]};function Ms(e){let a=P(e);if(!Rs(a)){let t=` ${a} `;if(/ (surgelee?|congelee?) /.test(t))return Ka.find(r=>r.key==="surgeles");if(/ en (conserve|boite|bocal) /.test(t))return Ka.find(r=>r.key==="epicerie")}let s=ge(e);return s?Ka.find(t=>t.key===s.rayon)??zr:Ir(P(e))??zr}function Ir(e){let a=` ${e} `,s=null;for(let t of Ka)for(let r of t.mots){let i=P(r);a.includes(` ${i}`)&&(!s||i.length>s.l)&&(s={r:t,l:i.length})}return s?.r??null}var Vr=["kg","g","l","cl","ml"],Fr={kg:"kg",kilo:"kg",kilos:"kg",kilogramme:"kg",kilogrammes:"kg",g:"g",gr:"g",gramme:"g",grammes:"g",l:"l",litre:"l",litres:"l",cl:"cl",ml:"ml",tranche:"tranche",tranches:"tranche",tr:"tranche",douzaine:"douzaine",douzaines:"douzaine",piece:"",pieces:"",pièce:"",pièces:"",unite:"",unites:"",unité:"",unités:"",boite:"boîte",boites:"boîte",boîte:"boîte",boîtes:"boîte",bocal:"bocal",bocaux:"bocal",rouleau:"rouleau",rouleaux:"rouleau",tete:"tête",tetes:"tête",tête:"tête",têtes:"tête"};function $r(e){let a=e.toLowerCase().replace(/\.$/,"");if(a in Fr)return Fr[a];let s=a.replace(/s$/,"");return/^(paquet|sachet|pot|brique|bouteille|canette|pack|lot|barquette|botte|filet|tube|flacon|tablette|plaquette|bidon|sac|boule|gousse|part|livre|verre|portion|pavé|pave|bouquet|carton|bombe|recharge|dosette|capsule)$/.test(s)?s==="pave"?"pavé":s:null}var yn={bocal:"bocaux",rouleau:"rouleaux",boîte:"boîtes",tête:"têtes"},Pn=e=>yn[e]??(/[sx]$/.test(e)?e:`${e}s`),jn=e=>String(Math.round(e*100)/100).replace(".",",");function ea(e){let a=jn(e.n);return e.u?Vr.includes(e.u)?`${a} ${e.u}`:`${a} ${e.n>1?Pn(e.u):e.u}`:a}var Tr={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30},Ur="(?:kg|kilos?|kilogrammes?|g|gr|grammes?|l|litres?|cl|ml|paquets?|sachets?|bo[iî]tes?|pots?|briques?|bouteilles?|canettes?|packs?|lots?|barquettes?|bottes?|filets?|tranches?|rouleaux?|tubes?|flacons?|bocal|bocaux|tablettes?|plaquettes?|bidons?|sacs?|boules?|t[eê]tes?|gousses?|parts?|pi[eè]ces?|unit[eé]s?|douzaines?|livres?|verres?|portions?|pav[eé]s?|bouquets?|cartons?)",Cn=new RegExp(`^(\\d+(?:[.,]\\d+)?)(?:\\s*(${Ur})\\.?(?=\\s|d['’]|$)|(?=\\s))\\s*(?:de\\s+|d['’]\\s*|des\\s+|du\\s+)?(.+)$`,"i"),kn=new RegExp(`^(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s*(${Ur})\\.?$`,"i"),Sn=/(?:^|\s)(?:[x×*]\s?(\d+)|(\d+)\s?[x×*]|\((\d+)\)|(\d+)\s?fois)(?=\s|$)/i,wr=/(\d+)\s?[x×]\s?(\d+(?:[.,]\d+)?)\s?(l|cl|g|kg)\b/i;function Pa(e){let a=e.trim().replace(/\s+/g," "),s=V(a);if(s.qte)return{nom:xa(Oe(s.nom)),qte:s.qte};if(wr.test(a))return{nom:Oe(a.replace(wr,(h,f,b,v)=>`${f} × ${b.replace(".",",")} ${v.toUpperCase()==="L"?"L":v}`)),qte:""};a=a.replace(/^(?:un |une )?demi[- ]kilos?\b/i,"0,5 kg").replace(/^1\/2\s*(kg|l)\b/i,"0,5 $1").replace(/^(?:une )?demi[- ]douzaines?\b/i,"0,5 douzaine").replace(/^(\d+)\s+ou\s+(\d+)\b/,"$2").replace(/^(?:quelques|des|du|de la|les|le|la)\s+|^(?:de l|l)['’]\s*/i,"");let t=/^([a-zéè]+)\b/i.exec(a)?.[1]?.toLowerCase();t&&t in Tr&&a.length>t.length+1&&(a=`${Tr[t]}${a.slice(t.length)}`);let r=1,i=Sn.exec(a);i&&(r=Number(i[1]??i[2]??i[3]??i[4]),a=(a.slice(0,i.index)+a.slice(i.index+i[0].length)).trim());let o=a,l=null,n=Cn.exec(a);if(n&&!/^\d+\s*(?:ans?|h|min)\b/i.test(a)?(o=n[3],l={n:Number(n[1].replace(",",".")),u:n[2]?$r(n[2])??"":""}):(n=kn.exec(a))&&(o=n[1],l={n:Number(n[2].replace(",",".")),u:$r(n[3])??""}),!l&&r===1){let h=/^(.+?)\s+(\d{1,2})$/.exec(o);h&&Number(h[2])>=1&&!/(?:^|\s)(?:taille|t|n°|numéro|numero|pointure|calibre|indice|âge|age|type|force)$/i.test(h[1])&&Ss(P(h[1]))&&(o=h[1],l={n:Number(h[2]),u:""})}o=o.replace(/^(?:de |d['’]|des |du )/i,"").trim();let u=Xe.get(P(o));u&&(o=u);let c=ge(o)?.u==="tranche";if(l?(l.u==="livre"&&(l={n:l.n*500,u:"g"}),l.u==="douzaine"&&ge(o)?.u!=="douzaine"&&(l={n:l.n*12,u:""}),l={n:l.n*r,u:!l.u&&c?"tranche":l.u}):r>1&&(l={n:r,u:c?"tranche":""}),!o)return{nom:Oe(a),qte:""};let d=l&&l.n===1&&!Vr.includes(l.u)&&l.u!=="tranche"&&l.u!=="douzaine";return{nom:xa(Oe(o)),qte:l&&!d?ea(l):""}}function Gr(e){if(e.qte||/^\d+\/\d/.test(e.nom))return e;let a=ge(e.nom);return!a||a.d===1&&!a.u?e:{nom:e.nom,qte:ea({n:a.d,u:a.u})}}var nc=new Map(Er.trim().split(`
+`).map(e=>{let[a,s]=e.split("=");return[P(a),s.split(",").map(t=>t.trim())]}));var Es=e=>e===12||e<=2?0:e<=5?1:e<=8?2:3,Ds=[["Carottes","Poireaux","Endives","Potiron","Choux de Bruxelles","Pommes de terre"],["Asperges","Radis","Petits pois","Épinards","Carottes","Salade"],["Tomates","Courgettes","Aubergines","Poivrons","Haricots verts","Concombre"],["Potiron","Champignons","Poireaux","Brocolis","Carottes","Courge butternut"]],En=["Tomates","Courgettes","Salade","Concombre","Oignons","Pommes de terre"],As=[["Clémentines","Oranges","Pommes","Poires","Kiwis","Bananes"],["Fraises","Pommes","Bananes","Kiwis","Rhubarbe","Citrons"],["Pêches","Abricots","Melon","Pastèque","Cerises","Fraises"],["Pommes","Poires","Raisin","Clémentines","Figues","Bananes"]],Dn=["Bananes","Pommes","Citrons","Kiwis"],Lr=e=>e.filter((a,s)=>e.findIndex(t=>P(t)===P(a))===s),An=[[["légumes","légume"],e=>Lr(["Carottes","Avocats",...Ds[Es(e)],...En]).slice(0,10)],[["fruits","fruit"],e=>Lr([...As[Es(e)],...Dn]).slice(0,8)],[["légumes surgelés"],()=>["Haricots verts surgelés","Épinards surgelés","Petits pois surgelés","Brocolis surgelés"]],[["viande","viandes"],()=>["Poulet","Viande hachée","Saucisses","Lardons","Jambon"]],[["poisson","poissons"],()=>["Saumon","Cabillaud","Thon","Crevettes"]],[["fromage","fromages"],()=>["Emmental","Mozzarella","Camembert","Comté"]],[["charcuterie"],()=>["Jambon","Saucisson","Lardons","Saucisses"]],[["boisson","boissons"],()=>["Eau","Jus d’orange","Lait","Sirop","Thé"]],[["surgelés","surgelé"],()=>["Haricots verts surgelés","Épinards surgelés","Petits pois surgelés","Pizza surgelée","Glace"]],[["conserves","conserve"],()=>["Thon","Maïs","Tomates concassées"]],[["desserts","dessert"],()=>["Yaourts","Compote","Crème dessert","Glace"]],[["produits laitiers","laitages","laitage"],()=>["Lait","Yaourts","Beurre","Crème fraîche","Emmental"]],[["féculents","féculent"],()=>["Pâtes","Riz","Pommes de terre"]],[["crudités","crudité"],()=>["Carottes","Concombre","Tomates cerises","Radis"]]],oc=Object.fromEntries(An.flatMap(([e,a])=>e.map(s=>[P(s),a])));function Rn(e=new Date().getMonth()+1){let a=Es(e);return["Pain","Lait","Œufs",As[a][0],Ds[a][0],"Beurre","Fromage râpé","Yaourts","Café","Pâtes","Riz",As[a][1],Ds[a][1],"Papier toilette","Lessive"]}var lc=Rn();function Mn(e){return e.split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i).map(a=>a.trim().replace(/^(?:et|puis|plus|aussi)\s+/i,"").replace(/[.!?]+$/,"")).filter(a=>a.length>1)}var Ja=e=>Rs(P(e)),Br=/^(?:de la|de l’|du|des|une?|le|la|les|l’|deux|trois|quatre|cinq|six|sept|huit|dix|douze|\d+)\s*/i;function zs(e){return Mn(e.replace(/[ʼ']/g,"’")).flatMap(a=>{if(Ja(a.replace(Br,"")))return[a];if(Br.test(a)){let i=a.split(/\s+(?!(?:des (?:bois|champs|îles|iles|alpes)|du (?:jardin|pays|jour|terroir|marché)|de la (?:mer|ferme|maison)|de l’océan)(?=\s|$))(?=(?:de la|du|des|une?|deux|trois|quatre|cinq|six|\d+)\s|de l’)/i).filter(Boolean);return i.length>1&&i.every(o=>{let l=Pa(o.replace(/^(?:de la|de l’|du|des|une?)\s*/i,"")).nom;return l.split(" ").length<=4&&(Ja(l)||Ja(l.replace(/s$/,"")))})?i:[a]}let s=a.split(/\s+/);if(s.length<3||s.length>9)return[a];let t=[[]];for(let i=1;i<=s.length;i++){t[i]=null;for(let o=Math.min(3,i);o>0;o--){let l=t[i-o],n=s.slice(i-o,i).join(" ");l&&Ja(n)&&(!t[i]||l.length+1<t[i].length)&&(t[i]=[...l,n])}}let r=t[s.length];return r&&r.length>2?r:[a]})}var zn=[["pain de mie","🍞"],["pain","🥖"],["baguette","🥖"],["brioche","🍞"],["croissant","🥐"],["viennoiserie","🥐"],["wrap","🌯"],["tortilla","🌮"],["lait","🥛"],["oeuf","🥚"],["beurre","🧈"],["fromage","🧀"],["mozzarella","🧀"],["parmesan","🧀"],["emmental","🧀"],["raclette","🧀"],["yaourt","🥄"],["creme","🥛"],["poulet","🍗"],["dinde","🍗"],["viande hachee","🥩"],["steak","🥩"],["boeuf","🥩"],["veau","🥩"],["porc","🥩"],["agneau","🥩"],["jambon","🍖"],["lardon","🥓"],["bacon","🥓"],["saucisse","🌭"],["merguez","🌭"],["saumon","🐟"],["thon","🐟"],["poisson","🐟"],["crevette","🦐"],["moule","🦪"],["huitre","🦪"],["pate","🍝"],["spaghetti","🍝"],["lasagne","🍝"],["riz","🍚"],["farine","🌾"],["semoule","🌾"],["cereale","🥣"],["sucre","🍬"],["sel","🧂"],["poivre","🧂"],["huile","🫒"],["olive","🫒"],["vinaigre","🫙"],["moutarde","🫙"],["mayonnaise","🫙"],["ketchup","🍅"],["sauce tomate","🥫"],["tomate concassee","🥫"],["conserve","🥫"],["haricot","🫘"],["lentille","🫘"],["pois chiche","🫘"],["sauce soja","🍶"],["bouillon","🍲"],["epice","🌶️"],["piment","🌶️"],["herbe","🌿"],["basilic","🌿"],["persil","🌿"],["tomate","🍅"],["carotte","🥕"],["pomme de terre","🥔"],["oignon","🧅"],["ail","🧄"],["echalote","🧅"],["salade","🥬"],["poireau","🥬"],["chou","🥬"],["epinard","🥬"],["concombre","🥒"],["courgette","🥒"],["poivron","🫑"],["aubergine","🍆"],["champignon","🍄"],["brocoli","🥦"],["mai","🌽"],["avocat","🥑"],["potiron","🎃"],["courge","🎃"],["gingembre","🫚"],["citron","🍋"],["pomme","🍎"],["poire","🍐"],["banane","🍌"],["orange","🍊"],["clementine","🍊"],["mandarine","🍊"],["fraise","🍓"],["raisin","🍇"],["cerise","🍒"],["peche","🍑"],["abricot","🍑"],["ananas","🍍"],["mangue","🥭"],["kiwi","🥝"],["melon","🍈"],["pasteque","🍉"],["noix de coco","🥥"],["fruit","🍎"],["legume surgele","🥦"],["legume","🥕"],["cafe","☕"],["the","🍵"],["chocolat","🍫"],["biscuit","🍪"],["cookie","🍪"],["gateau","🍰"],["miel","🍯"],["confiture","🍯"],["pate a tartiner","🍫"],["bonbon","🍬"],["chip","🥔"],["noix","🥜"],["cacahuete","🥜"],["amande","🥜"],["glace","🍨"],["pizza","🍕"],["frite","🍟"],["surgele","🧊"],["eau","💧"],["jus","🧃"],["soda","🥤"],["coca","🥤"],["biere","🍺"],["vin","🍷"],["champagne","🍾"],["sirop","🧃"],["lessive","🧺"],["adoucissant","🧺"],["liquide vaisselle","🧽"],["pastille lave vaisselle","🧽"],["eponge","🧽"],["papier toilette","🧻"],["essuie tout","🧻"],["mouchoir","🧻"],["sac poubelle","🗑️"],["savon","🧼"],["gel douche","🧴"],["shampoing","🧴"],["dentifrice","🪥"],["brosse a dent","🪥"],["coton","☁️"],["couche","👶"],["lingette","🧻"],["petit pot","🍼"],["lait infantile","🍼"],["croquette","🐾"],["patee","🐾"],["litiere","🐈"]].sort((e,a)=>a[0].length-e[0].length),Fn={fromage:["🧀","fromage"],fruit:["🍎",null],legume:["🥕",null],pain:["🥖","baguette"],gateau:["🍰",null],lait:["🥛","lait"],yaourt:["🥄","yaourt"],creme:["🥛","creme"],steak:["🥩","steak"],poulet:["🍗","poulet"],jambon:["🍖","jambon"],poisson:["🐟","poisson"],pates:["🍝","pates"],riz:["🍚","riz"],conserve:["🥫",null],sauce:["🫙",null],epices:["🌶️","epices"],herbe:["🌿","basilic"],apero:["🥨",null],soupe:["🍲",null],biscuits:["🍪","biscuits"],chocolat:["🍫","chocolat"]};function ja(e){let a=ge(e),s=P(a?.nom??e),t=P(e),r=(i,o)=>i===o||i.startsWith(o+" ");for(let[i,o]of zn)if(r(s,i)||r(t,i))return o;return a?.fam&&Fn[a.fam]?.[0]||Ms(e).emoji}var $n=new Map,Tn=new Map;for(let e of Rr.trim().split(`
+`)){let[a,s]=e.split(": ");for(let t of s.split(","))$n.set(P(t),a);Tn.set(a,P(s.split(",")[0]))}var Hr=`
+
+# Q01 | 45 | facile
+Pèle et hache finement l'oignon, l'ail et les carottes.
+Fais-les revenir 5 min dans l'huile d'olive, puis ajoute la viande hachée et laisse-la dorer en l'émiettant.
+Verse les tomates concassées et les herbes de Provence, sale, poivre, et laisse mijoter 20 min à feu doux (1 h 30 si tu as le temps, c'est encore meilleur).
+& Fais cuire les spaghetti dans une grande casserole d'eau bouillante salée, le temps indiqué sur le paquet.
+Égoutte-les, nappe de sauce et sers avec le parmesan râpé.
+
+# Q02 | 20 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Fais dorer les lardons à sec dans une poêle.
+& Dans un bol, bats les jaunes d'œufs (et un œuf entier) avec la moitié du parmesan et beaucoup de poivre.
+Égoutte les pâtes en gardant de l'eau de cuisson ; hors du feu, mélange-les avec les lardons et leur gras, puis avec les œufs, en ajoutant un peu d'eau de cuisson jusqu'à ce que la sauce soit crémeuse.
+Sers aussitôt avec le reste de parmesan.
+
+# Q03 | 40 | facile
+Préchauffe le four à 200 °C et fais cuire les pâtes dans une casserole d'eau bouillante salée, 2 min de moins qu'indiqué.
+& Coupe le jambon en dés.
+Dans un saladier, mélange les pâtes égouttées avec le jambon, la crème fraîche, un peu de lait, la muscade, du sel et du poivre.
+Verse dans un plat beurré, couvre de fromage râpé et fais gratiner 20 min.
+
+# Q04 | 60 | facile
+Fais cuire les pommes de terre épluchées 20 min dans une casserole d'eau salée.
+& Dans une poêle, fais revenir l'oignon haché, ajoute la viande hachée et laisse cuire 10 min ; sale et poivre.
+& Préchauffe le four à 200 °C.
+Égoutte les pommes de terre et écrase-les au presse-purée avec le beurre, le lait chaud et une pointe de muscade.
+Étale la viande dans un plat, couvre de purée, parsème de fromage râpé.
+Fais gratiner 20 min.
+
+# Q05 | 55 | facile
+Préchauffe le four à 180 °C, étale la pâte dans un moule et pique-la à la fourchette.
+Fais-la cuire à blanc 15 min.
+Fais rissoler les lardons à sec dans une poêle et répartis-les sur la pâte.
+Dans un saladier, fouette les œufs avec la crème, le lait, la muscade et un peu de poivre.
+Verse sur les lardons et fais cuire 25 à 30 min à 180 °C, jusqu'à ce que la quiche soit prise et dorée.
+
+# Q06 | 20 | facile
+Préchauffe le four à 220 °C (ou le gril).
+Beurre légèrement les tranches de pain de mie.
+Pose une tranche de jambon et du fromage râpé entre deux tranches, puis un peu de fromage sur le dessus.
+Pose-les sur une plaque et fais dorer 10 min au four ; sers avec la salade.
+
+# Q07 | 15 | facile
+Nettoie et émince les champignons, fais-les sauter 5 min au beurre dans une poêle ; sale et poivre.
+Dans un bol, bats les œufs avec la ciboulette ciselée.
+Verse-les dans la poêle chaude sur les champignons et laisse prendre à feu moyen en ramenant les bords vers le centre.
+Plie l'omelette en deux quand le dessus est encore baveux et sers avec la salade.
+
+# Q08 | 90 | facile
+Préchauffe le four à 210 °C.
+Frotte le poulet avec le beurre mou, le thym, du sel et du poivre, et glisse quelques gousses d'ail à l'intérieur.
+Coupe les pommes de terre en quartiers, mélange-les à l'huile et aux gousses d'ail restantes, et dispose-les autour du poulet.
+Fais rôtir environ 1 h 15 en arrosant le poulet de son jus toutes les 20 min.
+Laisse reposer 10 min avant de découper.
+
+# Q09 | 30 | facile
+Coupe le poulet en morceaux et l'oignon en lamelles.
+Dans une sauteuse, fais dorer l'oignon dans l'huile, ajoute le poulet et laisse-le colorer 5 min.
+Saupoudre de curry, verse le lait de coco, sale et laisse mijoter 15 min.
+& Fais cuire le riz dans une casserole d'eau salée.
+Sers le poulet avec le riz.
+
+# Q10 | 50 | facile
+Dans une cocotte, fais revenir l'oignon et le poivron émincés dans un peu d'huile.
+Ajoute la viande hachée, laisse-la dorer, puis le cumin et le piment.
+Verse les tomates concassées, sale, et laisse mijoter 20 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Ajoute les haricots rouges et le maïs égouttés, et laisse chauffer 10 min à feu doux.
+Sers avec le riz.
+
+# Q11 | 90 | moyen
+Dans une sauteuse, prépare une bolognaise : oignon et carottes hachés revenus, viande hachée dorée, tomates concassées, 20 min de mijotage.
+Prépare la béchamel : dans une casserole, fais fondre le beurre, ajoute la farine, puis le lait petit à petit en fouettant jusqu'à ce qu'elle épaississe ; sale, poivre, ajoute la muscade.
+Préchauffe le four à 180 °C.
+Dans un plat, alterne béchamel, feuilles de lasagne et bolognaise, en finissant par la béchamel.
+Couvre de fromage râpé et fais cuire 40 min.
+
+# Q12 | 40 | moyen
+Fais chauffer le bouillon dans une casserole et garde-le frémissant.
+& Dans une poêle, fais sauter les champignons émincés dans un peu de beurre ; réserve.
+Dans une sauteuse, fais revenir les échalotes hachées dans la moitié du beurre, ajoute le riz et remue jusqu'à ce qu'il devienne nacré.
+Verse le vin blanc et laisse-le s'évaporer.
+Ajoute le bouillon louche par louche, en remuant, en attendant qu'il soit absorbé avant la suivante (18 min environ).
+Ajoute les champignons à la fin avec le reste du beurre et le parmesan.
+
+# Q13 | 25 | facile
+Fais cuire le riz la veille dans une casserole d'eau salée, ou laisse-le bien refroidir.
+Dans un wok, fais une omelette fine avec les œufs battus et coupe-la en lanières.
+Dans le même wok, fais revenir l'oignon haché dans l'huile, ajoute les petits pois et le jambon en dés.
+Ajoute le riz, mélange à feu vif 5 min, puis la sauce soja et l'omelette.
+
+# Q14 | 30 | facile
+Préchauffe le four à 200 °C.
+Coupe les courgettes en fines rondelles.
+Pour chaque papillote, pose sur du papier cuisson des courgettes, un pavé de saumon, une rondelle de citron, de l'aneth, un filet d'huile, du sel et du poivre.
+Ferme bien et fais cuire 15 min.
+& Fais cuire le riz.
+Sers avec le reste du citron.
+
+# Q15 | 40 | facile
+Fais cuire les pommes de terre 20 min dans une casserole d'eau salée.
+& Coupe le poisson en bâtonnets, sale-les, et passe-les dans la farine, puis dans l'œuf battu, puis dans la chapelure.
+Égoutte les pommes de terre et écrase-les au presse-purée avec le beurre et le lait chaud.
+Dans une poêle, fais dorer le poisson 3 min de chaque côté dans un peu de beurre ou d'huile.
+Sers avec la purée et des quartiers de citron.
+
+# Q16 | 40 | facile
+Lave et coupe en morceaux les poireaux, les carottes, les pommes de terre et l'oignon.
+Mets-les dans une marmite, couvre d'eau, ajoute le bouillon.
+Laisse cuire 25 min à petits bouillons.
+Mixe au mixeur plongeant, ajoute la crème fraîche, sale et poivre.
+
+# Q17 | 40 | facile
+Épluche le potiron et les pommes de terre et coupe-les en cubes ; émince l'oignon.
+Dans une marmite, fais revenir l'oignon, ajoute les légumes, couvre d'eau et ajoute le bouillon.
+Laisse cuire 25 min.
+Mixe au mixeur plongeant avec la crème, ajoute la muscade, sale et poivre.
+
+# Q18 | 30 | facile
+Fais cuire les œufs 10 min (durs) dans une casserole d'eau bouillante, et les haricots verts 8 min dans une autre, d'eau salée ; refroidis-les.
+Coupe les tomates en quartiers et le poivron en lamelles.
+Dans un grand plat, dispose la salade, les légumes, le thon émietté, les olives et les œufs en quartiers.
+Arrose d'une vinaigrette (huile d'olive, vinaigre, sel, poivre).
+
+# Q19 | 20 | facile | ~Au frais 1 h (conseillé)
+Verse la semoule dans un saladier, arrose-la du jus de citron, d'huile d'olive et d'un peu d'eau, et laisse gonfler 10 min.
+Coupe les tomates et le concombre en petits dés, hache l'oignon rouge, cisèle la menthe et le persil.
+Égraine la semoule à la fourchette et mélange avec le reste.
+Sale, poivre, et laisse reposer 1 h au frais : la semoule finit de gonfler dans le jus.
+
+# Q20 | 45 | facile
+Préchauffe le four à 200 °C et étale la pâte dans un moule.
+Badigeonne le fond de moutarde et parsème de fromage râpé.
+Couvre de rondelles de tomates bien serrées, sale, poivre, ajoute les herbes et un filet d'huile.
+Fais cuire 30 min.
+
+# Q21 | 20 | facile
+Coupe le poulet en lanières et fais-le dorer avec les épices tex-mex.
+Coupe les tomates en dés et émince la salade.
+Réchauffe les tortillas quelques secondes à la poêle.
+Tartine-les de fromage frais, garnis de poulet, de salade et de tomates, puis roule-les bien serré.
+
+# Q22 | 25 | facile
+Dans une poêle, fais dorer la viande hachée avec les épices tex-mex ; sale.
+Coupe les tomates en dés et émince la salade.
+Réchauffe les tortillas à la poêle.
+Garnis-les de viande, de tomates, de salade, de fromage râpé et d'une cuillère de crème.
+
+# Q23 | 35 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Coupe les tomates et l'oignon en rondelles.
+& Fais cuire les steaks à la poêle 2 à 3 min de chaque côté ; pose le cheddar dessus à la fin pour qu'il fonde.
+Toaste les pains, garnis-les de ketchup, de salade, de tomate, d'oignon et du steak.
+Sers avec les frites.
+
+# Q24 | 30 | facile
+Préchauffe le four à 240 °C.
+Étale la pâte sur la plaque et couvre-la de sauce tomate.
+Ajoute le jambon, les champignons émincés et la mozzarella en morceaux, l'origan et un filet d'huile d'olive.
+Fais cuire 12 à 15 min, jusqu'à ce que le bord soit doré.
+
+# Q25 | 115 | facile
+Préchauffe le four à 150 °C ; frotte un plat avec une gousse d'ail coupée, puis beurre-le.
+Coupe les pommes de terre en fines rondelles, sans les rincer.
+Dans une casserole, mélange le lait et la crème avec l'ail écrasé, la muscade, du sel et du poivre.
+Range les pommes de terre dans le plat et couvre-les du mélange, sans fromage.
+Fais cuire 1 h 30, jusqu'à ce que les pommes de terre soient fondantes et le dessus doré.
+
+# Q26 | 60 | facile
+Fais cuire les endives 15 min au cuit-vapeur ou dans une casserole d'eau, puis presse-les pour enlever l'eau.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait petit à petit en fouettant ; ajoute la muscade, sale, poivre.
+Préchauffe le four à 200 °C.
+Roule chaque endive dans une tranche de jambon, range-les dans un plat, nappe de béchamel et parsème de fromage râpé.
+Fais gratiner 25 min.
+
+# Q27 | 60 | facile
+Rince les lentilles sèches sous l'eau froide.
+Dans une cocotte, fais revenir l'oignon haché et les lardons, ajoute les carottes en rondelles.
+Ajoute les lentilles, le bouquet garni et le bouillon, couvre largement d'eau.
+Pique les saucisses et ajoute-les ; laisse cuire 40 min à feu doux.
+
+# Q28 | 60 | facile
+Préchauffe le four à 180 °C et huile un moule à cake.
+Dans un saladier, mélange la farine et la levure, puis ajoute les œufs, le lait et l'huile, et mélange juste assez pour que la pâte soit lisse.
+Ajoute le jambon en dés, les olives et le fromage râpé ; poivre.
+Verse dans le moule et fais cuire 45 min (une lame doit ressortir sèche).
+
+# Q29 | 30 | moyen | Repos de la pâte 1 à 2 h
+Dans un saladier, mélange la farine de sarrasin avec une pincée de gros sel, un œuf et de l'eau froide petit à petit, pour une pâte fluide.
+Laisse reposer la pâte 1 à 2 h (ou une nuit au frais).
+Fais chauffer une poêle beurrée et verse une louche de pâte en l'étalant bien.
+Quand le dessous est cuit, ajoute du fromage râpé, une tranche de jambon et casse un œuf au centre.
+Replie les bords quand le blanc est pris, et sers aussitôt.
+
+# W01 | 120 | moyen
+Fais dorer les morceaux de poulet dans un faitout avec l'oignon émincé et le ras el hanout.
+Ajoute les tomates concassées, le bouillon et de l'eau, puis les carottes et les navets en tronçons ; laisse cuire 40 min.
+Ajoute les courgettes et les pois chiches et poursuis 20 min.
+& Fais griller les merguez.
+& Prépare la semoule : verse dessus le même volume d'eau bouillante salée avec un filet d'huile, couvre 5 min, puis égraine.
+Sers la semoule avec les légumes, le bouillon, le poulet et les merguez.
+
+# W02 | 75 | facile
+Dans un tajine ou une cocotte, fais dorer les morceaux de poulet dans un peu d'huile avec les oignons émincés.
+Ajoute le gingembre et le curcuma, un verre d'eau, sale peu et poivre.
+Couvre et laisse mijoter 40 min.
+Ajoute le citron confit en lamelles et les olives, et poursuis 10 min.
+& Prépare la semoule selon le paquet et égraine-la à la fourchette.
+Sers avec la semoule.
+
+# W03 | 180 | moyen
+Mets la viande dans une cocotte, couvre d'eau froide, porte à ébullition 5 min et écume.
+Ajoute les carottes, l'oignon, le bouquet garni et le fond de veau, et laisse mijoter 1 h 30 à 2 h à feu doux.
+& Vers la fin, fais cuire les champignons avec un peu de beurre et mets le riz à cuire.
+Prépare un roux : beurre fondu et farine, puis du bouillon filtré en fouettant, jusqu'à ce que la sauce nappe.
+Hors du feu, lie avec la crème, le jaune d'œuf et un filet de citron, ajoute la viande et les légumes, et réchauffe sans faire bouillir.
+
+# W04 | 210 | moyen | ~Marinade 10 h (facultatif)
+Si tu as le temps, fais mariner la viande la veille dans un saladier avec le vin rouge, les carottes, l'oignon et le bouquet garni.
+Dans une cocotte, fais dorer les lardons, puis la viande égouttée ; saupoudre de farine et remue 1 min.
+Mouille avec le vin et le bouillon, ajoute l'ail, les carottes et le bouquet garni, et laisse réduire un peu.
+Couvre et laisse mijoter 2 h 30 à feu très doux.
+& Vers la fin, fais cuire les pommes de terre dans une casserole d'eau salée.
+Ajoute les champignons et les oignons en fin de cuisson, et sers avec les pommes de terre.
+
+# W05 | 240 | facile
+Mets le plat de côtes dans une grande marmite, couvre d'eau froide, porte à ébullition et écume.
+Ajoute l'oignon, le bouquet garni et le gros sel, et laisse frémir 2 h à 2 h 30.
+Ajoute les carottes, les navets et les poireaux ficelés, et poursuis 30 min.
+Ajoute les pommes de terre et les os à moelle (bouts salés) pour les 20 dernières minutes.
+Sers la viande et les légumes avec un peu de bouillon, du gros sel, de la moutarde et des cornichons.
+
+# W06 | 180 | facile
+Fais dorer la viande en morceaux dans une cocotte, puis l'oignon émincé.
+Verse le vin blanc et le bouillon, ajoute le thym et le laurier.
+Couvre et laisse mijoter 1 h 30 à feu doux.
+Ajoute les carottes en rondelles et poursuis 1 h à 1 h 30, jusqu'à ce que la viande soit fondante.
+
+# W07 | 60 | facile
+Fais cuire les pommes de terre environ 15 min au cuit-vapeur, épluche-les et coupe-les en rondelles.
+& Préchauffe le four à 200 °C.
+& Dans une poêle, fais revenir les oignons émincés et les lardons, puis déglace avec un peu de vin blanc.
+Dans un plat, alterne pommes de terre et lardons-oignons.
+Coupe le reblochon en deux dans l'épaisseur, pose-le croûte vers le haut, et fais cuire environ 20 min.
+
+# W08 | 30 | facile
+Fais cuire les pommes de terre en robe des champs 25 min dans une casserole d'eau salée, et garde-les au chaud.
+Dispose la charcuterie, les cornichons et la salade sur la table.
+Coupe le fromage en tranches et laisse chacun le faire fondre dans son poêlon de l'appareil à raclette.
+
+# W09 | 30 | moyen
+Coupe la baguette en cubes avec un peu de croûte sur chacun.
+Frotte le caquelon avec l'ail, verse le vin blanc et fais-le chauffer sans bouillir.
+Ajoute le fromage râpé petit à petit en remuant en huit, jusqu'à ce qu'il soit fondu et lisse.
+Délaye la fécule dans le kirsch, ajoute-la et remue jusqu'à ce que la fondue soit crémeuse.
+Pose le caquelon sur le réchaud et trempe le pain avec les piques.
+
+# W10 | 120 | facile
+Rince la choucroute et égoutte-la.
+Mets-la dans une cocotte avec le lard, les baies de genièvre et le vin blanc ; couvre et laisse cuire 1 h à feu doux.
+Ajoute les pommes de terre épluchées et les saucisses de Montbéliard ; poursuis 30 min.
+Ajoute les saucisses de Strasbourg pour les 10 dernières minutes, et sers bien chaud avec de la moutarde.
+
+# W11 | 30 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Gratte et rince les moules, jette celles qui restent ouvertes.
+Fais fondre le beurre dans une grande casserole avec les échalotes hachées.
+Ajoute les moules et le vin blanc, couvre et fais cuire à feu vif 5 à 7 min en secouant, jusqu'à ce qu'elles s'ouvrent ; jette celles qui restent fermées.
+Parsème de persil et sers avec les frites.
+
+# W12 | 70 | moyen
+Fais dorer le poulet dans une grande poêle à l'huile d'olive, puis le chorizo, l'oignon, le poivron et les encornets.
+Ajoute les tomates râpées, le riz, et remue 2 min.
+Verse le bouillon chaud avec le safran, et laisse cuire 15 min sans remuer.
+Dispose les crevettes, les moules et les petits pois, couvre et poursuis 10 min.
+Laisse reposer 5 min hors du feu avant de servir.
+
+# W13 | 240 | moyen | Trempage 1 nuit
+Fais tremper les haricots une nuit dans un grand saladier d'eau froide.
+Fais-les précuire 1 h à 1 h 30 dans une marmite d'eau avec le bouquet garni, sans sel, et garde leur jus.
+Dans une poêle, fais dorer la poitrine, les saucisses, le confit et l'oignon ; ajoute l'ail et les tomates.
+Dans une cassole ou une cocotte, alterne haricots et viandes, et mouille avec le jus des haricots.
+Fais cuire environ 2 h au four à 150 °C, en enfonçant plusieurs fois la croûte qui se forme.
+
+# D01 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
+Dans un saladier, mélange la farine, le sucre et le sucre vanillé, puis ajoute les œufs.
+Verse le lait petit à petit en fouettant pour éviter les grumeaux, puis le beurre fondu, la fleur d'oranger et le rhum.
+Laisse reposer la pâte 1 h si tu peux.
+Fais cuire les crêpes dans une poêle chaude huilée, 1 min de chaque côté.
+
+# D02 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
+Dans un saladier, mélange la farine, la levure, le sucre et le sucre vanillé.
+Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille ; laisse reposer 1 h si tu peux.
+Fais chauffer le gaufrier et huile-le.
+Verse une louche de pâte et fais cuire 3 à 4 min, jusqu'à ce que la gaufre soit dorée.
+
+# D03 | 40 | facile
+Préchauffe le four à 180 °C et beurre un moule.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute le chocolat fondu, puis la farine.
+Verse dans le moule et fais cuire 20 à 25 min : le cœur doit rester un peu fondant.
+`;var Qr=`
+
+# D04 | 50 | facile
+Préchauffe le four à 180 °C et huile un moule.
+Verse le yaourt dans un saladier et garde le pot : il sert de mesure.
+Ajoute les œufs, le sucre, le sucre vanillé et la vanille, puis la farine et la levure, et enfin l'huile.
+Verse dans le moule et fais cuire 35 min.
+
+# D05 | 30 | facile
+Préchauffe le four à 180 °C.
+Dans un saladier, mélange le beurre mou avec la cassonade, puis l'œuf et la vanille.
+Ajoute la farine et la levure, puis les pépites de chocolat.
+Forme des boules, espace-les bien sur une plaque et aplatis-les un peu.
+Fais cuire 10 à 12 min : ils durcissent en refroidissant.
+
+# D06 | 45 | facile
+Préchauffe le four à 180 °C.
+Épluche les pommes, coupe-les en dés et mets-les dans un plat avec la cannelle et le sucre vanillé.
+Dans un saladier, sable la farine, la cassonade et le beurre froid du bout des doigts.
+Répartis sur les pommes et fais cuire 30 min.
+
+# D07 | 50 | facile
+Préchauffe le four à 200 °C et étale la pâte dans un moule.
+Épluche les pommes et coupe-les en fines lamelles.
+Dispose-les en rosace sur la pâte, saupoudre de sucre, de sucre vanillé et de cannelle, et parsème de petits morceaux de beurre.
+Fais cuire 35 min.
+
+# D08 | 30 | facile | Au frais 4 h
+Prépare un café fort, laisse-le refroidir et ajoute l'amaretto.
+Sépare les blancs des jaunes ; dans un saladier, fouette les jaunes avec le sucre et le sucre vanillé jusqu'à ce qu'ils blanchissent, puis ajoute le mascarpone.
+Dans un autre saladier, monte les blancs en neige au fouet électrique et incorpore-les délicatement.
+Trempe rapidement les biscuits dans le café et alterne, dans un plat, couches de biscuits et de crème.
+Mets au frais au moins 4 h et saupoudre de cacao au moment de servir.
+
+# D09 | 20 | facile | Au frais 3 à 6 h
+Fais fondre le chocolat au bain-marie et laisse-le tiédir.
+Sépare les blancs des jaunes, et incorpore les jaunes au chocolat.
+Dans un saladier, monte les blancs en neige au fouet électrique avec une pincée de sel, en ajoutant le sucre à la fin.
+Incorpore les blancs au chocolat délicatement, en soulevant la masse.
+Répartis dans des ramequins et mets au frais 3 à 6 h.
+
+# D10 | 50 | facile
+Fais blanchir le riz 2 min dans une casserole d'eau bouillante, sans le rincer ; égoutte.
+Dans une casserole à fond épais, fais chauffer le lait avec la vanille fendue et la cannelle.
+Ajoute le riz et laisse cuire 35 min à feu très doux en remuant souvent.
+Ajoute le sucre à la fin, et sers tiède ou froid.
+
+# D11 | 30 | facile
+Dans un saladier, mélange la farine, la levure et le sucre.
+Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille : la pâte doit être épaisse.
+Fais cuire de petites louches de pâte dans une poêle chaude beurrée ; retourne quand des bulles apparaissent.
+Sers en pile avec le sirop d'érable.
+
+# D12 | 60 | moyen | ~Au frais 45 min (facultatif)
+Dans un saladier, mélange le beurre mou avec le sucre, les œufs (garde-en un pour dorer), la poudre d'amande, l'extrait d'amande amère et le rhum.
+Étale un disque de pâte feuilletée sur une plaque couverte de papier cuisson, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
+Couvre du second disque et soude bien les bords en appuyant.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau et fais une petite cheminée ; si tu peux, laisse 45 min au frais.
+Fais cuire 30 à 35 min au four à 200 °C.
+
+# D13 | 50 | facile
+Préchauffe le four à 180 °C et beurre un plat ; dispose les cerises au fond.
+Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute la farine, puis le lait et le kirsch.
+Verse sur les cerises et fais cuire 35 min.
+Sers tiède.
+
+# F01 | 210 | moyen
+Préchauffe le four à 180 °C.
+Dans un saladier, mélange la chair à saucisse avec les échalotes hachées et quelques marrons écrasés ; farcis le chapon et ferme-le.
+Frotte-le de beurre, sale, poivre, et mets-le au four avec un peu de bouillon au fond du plat.
+Fais-le rôtir environ 3 h (selon son poids) en l'arrosant souvent.
+Ajoute le reste des marrons dans le plat pour les 30 dernières minutes.
+
+# F02 | 90 | moyen | Au frais 2 h
+Préchauffe le four à 200 °C.
+Biscuit : fouette les œufs avec le sucre jusqu'à ce qu'ils blanchissent, ajoute la farine et le cacao ; étale sur une plaque et fais cuire 8 min.
+Roule le biscuit encore chaud dans un torchon humide et laisse refroidir.
+Ganache : fais chauffer la moitié de la crème, verse-la sur le chocolat et la vanille, mélange ; monte le reste de crème en chantilly et incorpore.
+Déroule le biscuit, étale de la ganache, roule-le, couvre du reste et strie à la fourchette. Au frais 2 h.
+
+# F03 | 90 | moyen
+Préchauffe le four à 200 °C.
+Pique le gigot de gousses d'ail, frotte-le de beurre, de thym, de romarin, de sel et de poivre, et pose-le dans un plat à rôtir.
+Fais-le rôtir environ 15 min par livre, en l'arrosant de son jus.
+Dans une casserole, fais réchauffer les flageolets avec un peu de beurre et d'ail.
+Laisse reposer le gigot 15 min sous un papier aluminium avant de le découper.
+
+# F04 | 30 | facile
+Presse les oranges ou verse le jus, et lave les fruits rouges.
+Fais griller le pain et réchauffe les croissants 5 min au four.
+Fais dorer le bacon à la poêle, puis cuis les œufs brouillés ou au plat.
+Dans une assiette creuse, écrase l'avocat à la fourchette avec un peu de sel et de citron pour les tartines.
+Dresse le tout sur la table avec le beurre.
+
+# F05 | 40 | facile
+Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous ; pour les moins de 5 ans, coupe les tomates cerises en quatre dans la longueur.
+Coupe le saucisson et le comté en lamelles ou en dés.
+Roule la pâte feuilletée avec un peu de comté, coupe-la en tranches et fais-les cuire 15 min à 200 °C.
+Coupe la baguette et dispose les chips dans des bols.
+
+# F06 | 60 | facile
+Prépare un gâteau au chocolat : fais fondre le chocolat et le beurre, laisse tiédir, ajoute les œufs battus et fais cuire 25 min à 180 °C.
+Laisse-le refroidir et plante les bougies.
+Dispose les bonbons, les chips, le raisin et les jus de fruits dans des bols et des verres.
+Pour les moins de 5 ans, coupe les grains de raisin en quatre dans la longueur et évite les bonbons durs et ronds.
+
+# E01 | 10 | facile
+Sors le foie gras du réfrigérateur 10 min avant.
+Fais griller légèrement les tranches de pain d'épices.
+Coupe le foie gras en tranches avec un couteau trempé dans l'eau chaude.
+Sers avec le confit d'oignons et un peu de fleur de sel.
+
+# E02 | 20 | moyen
+Ouvre les huîtres avec un couteau à huîtres et un gant, en glissant la lame près de la charnière.
+Jette la première eau, elles en referont.
+Prépare un vinaigre à l'échalote : échalotes très finement hachées dans le vinaigre.
+Sers sur de la glace pilée avec les citrons, le vinaigre et le pain de seigle beurré.
+
+# E03 | 15 | facile
+Fais tiédir les blinis quelques minutes au four.
+Dans un bol, mélange la crème fraîche avec un peu de jus de citron et d'aneth ciselé.
+Garnis chaque blini d'une cuillère de crème et d'un morceau de saumon fumé.
+Décore d'aneth et sers.
+
+# E04 | 20 | facile
+Dans un bol, écrase l'avocat à la fourchette avec le jus du citron vert, du sel et du poivre.
+Coupe les tomates cerises en quatre et décortique les crevettes.
+Dans des verrines, mets l'avocat, puis les tomates, un peu de crème et les crevettes.
+Parsème de ciboulette et garde au frais jusqu'au service.
+
+# E05 | 25 | facile
+Coupe le pain de mie en carrés ou en ronds et fais-les légèrement griller.
+Tartine-en la moitié de fromage frais et ajoute du saumon fumé, des rondelles de concombre et de la ciboulette.
+Tartine les autres de tarama.
+Garde au frais jusqu'au service.
+
+# E06 | 50 | moyen
+Préchauffe le four à 200 °C.
+Dans une casserole, fais chauffer le lait, un peu d'eau, le beurre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
+Hors du feu, ajoute les œufs un à un, puis le comté râpé (garde-en un peu pour le dessus) et la muscade.
+Forme de petites boules sur une plaque, parsème de comté.
+Fais cuire 25 min sans ouvrir le four.
+
+# E07 | 30 | facile
+Préchauffe le four à 200 °C.
+Coupe la pâte en bandes, badigeonne-les d'un peu de moutarde.
+Enroule chaque saucisse coupée en tronçons dans une bande de pâte.
+Pose-les sur une plaque, dore au jaune d'œuf et fais cuire 15 à 20 min au four.
+
+# E08 | 25 | facile
+Fais cuire les œufs 10 min dans une casserole d'eau bouillante, refroidis-les et écale-les.
+Coupe-les en deux, retire les jaunes.
+Dans un bol, écrase la moitié des jaunes avec la mayonnaise, sale, poivre, et garnis les blancs.
+Émiette le reste des jaunes par-dessus, parsème de persil et sers sur la salade.
+
+# E09 | 35 | facile
+Dans une casserole, fais revenir l'oignon émincé dans le beurre.
+Ajoute les marrons et le bouillon, couvre d'eau et laisse cuire 20 min.
+Mixe au mixeur plongeant avec la crème liquide, sale et poivre.
+
+# E10 | 20 | facile
+Préchauffe le four en position gril.
+Coupe la baguette en tranches, pose une rondelle de chèvre sur chacune et un filet de miel.
+Fais gratiner 5 min.
+Sers sur la salade assaisonnée (huile d'olive, vinaigre) avec les noix.
+
+# E11 | 40 | facile
+Préchauffe le four à 200 °C.
+Retire les pieds des champignons et hache-les avec l'échalote, l'ail et le persil.
+Dans un saladier, mélange-les avec la chair à saucisse, sale et poivre.
+Garnis les têtes de champignons, range-les dans un plat, parsème de chapelure et de fromage, arrose d'un filet d'huile.
+Fais cuire 25 min au four.
+
+# Q30 | 45 | facile
+Préchauffe le four à 180 °C.
+Coupe les courgettes en rondelles et fais-les revenir 10 min à la poêle avec l'ail ; égoutte-les bien.
+Dans un saladier, fouette les œufs avec la crème, la moitié du fromage, du sel et du poivre.
+Mets les courgettes dans un plat, verse le mélange et couvre du reste du fromage.
+Fais cuire 25 min.
+
+# Q31 | 20 | facile
+Fais dorer les lardons et l'oignon émincé dans une poêle.
+Ajoute les gnocchis et fais-les dorer 5 min.
+Verse la crème, mélange et laisse chauffer 2 min.
+Parsème de fromage râpé et sers.
+
+# Q32 | 30 | facile
+Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre hachés avec le curry.
+Ajoute les lentilles rincées, les tomates concassées, le lait de coco et un peu d'eau.
+Laisse cuire 15 à 20 min en remuant, jusqu'à ce que les lentilles soient fondantes ; sale.
+& Fais cuire le riz dans une casserole d'eau salée.
+Sers avec le riz.
+
+# Q33 | 40 | facile
+Coupe les pommes de terre en frites et fais-les cuire au four (ou utilise des frites).
+Coupe le poulet en morceaux, sale-les.
+Passe-les dans la farine, puis l'œuf battu, puis la chapelure.
+Fais-les dorer dans un fond d'huile 3 min de chaque côté, ou 15 min au four à 200 °C avec un filet d'huile.
+
+# Q34 | 25 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Coupe le saumon en dés et fais-le cuire 3 min à la poêle.
+& Ajoute la crème, le zeste et un peu de jus de citron, l'aneth, du sel et du poivre.
+Mélange la sauce avec les pâtes égouttées, directement dans la poêle.
+
+# Q35 | 70 | facile
+Coupe les courgettes, les aubergines, les poivrons et les tomates en dés ; émince l'oignon et l'ail.
+Dans une cocotte, fais revenir l'oignon dans l'huile d'olive, puis les poivrons et les aubergines 10 min.
+Ajoute les courgettes, les tomates, l'ail et les herbes ; sale et poivre.
+Couvre et laisse mijoter 40 min à feu doux.
+
+# Q36 | 25 | facile
+Fais cuire les pâtes dans une casserole d'eau bouillante salée, rince-les à l'eau froide et égoutte-les.
+& Coupe les tomates cerises en deux, la mozzarella et le jambon en dés.
+Dans un saladier, mélange le tout avec le maïs, le basilic, l'huile d'olive et le vinaigre ; sale et poivre.
+Garde au frais jusqu'au repas.
+
+# Q37 | 15 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Coupe les tomates cerises en deux.
+Dans un saladier, mélange les pâtes égouttées avec le pesto et un peu d'eau de cuisson.
+Ajoute les tomates et le parmesan.
+
+# Q38 | 30 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une poêle, fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
+Dans la même poêle, fais revenir l'oignon et les champignons émincés.
+Ajoute la crème, remets les escalopes et laisse mijoter 5 min.
+
+# Q39 | 50 | facile
+Fais cuire le chou-fleur en bouquets 10 min dans une casserole d'eau salée ; égoutte bien.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; ajoute la muscade, sale, poivre.
+Préchauffe le four à 200 °C.
+Mets le chou-fleur dans un plat, nappe de béchamel, couvre de fromage râpé.
+Fais gratiner 25 min.
+
+# Q40 | 55 | facile
+Préchauffe le four à 180 °C et étale la pâte dans un moule.
+Émince les poireaux et fais-les fondre 15 min dans une poêle avec le beurre.
+Dans un saladier, fouette les œufs avec la crème, le fromage, du sel et du poivre ; ajoute les poireaux.
+Verse sur la pâte et fais cuire 35 min.
+
+# Q41 | 25 | facile
+Préchauffe le four à 200 °C.
+Coupe la pâte en fines bandes et enroule-les autour des saucisses comme des bandelettes, en laissant un espace pour le visage.
+Pose-les sur une plaque et fais cuire 15 min au four.
+Dessine les yeux avec un peu de moutarde ou de ketchup.
+
+# Q42 | 75 | facile
+Préchauffe le four à 180 °C.
+Coupe un chapeau à chaque tomate et vide-les ; sale l'intérieur et retourne-les pour qu'elles s'égouttent.
+Dans un saladier, mélange la chair à saucisse, la viande hachée, l'oignon, l'ail, le persil, l'œuf et la chapelure ; ajoute les herbes.
+Farcis les tomates, pose le chapeau, et mets le riz cru au fond d'un plat avec un peu d'eau et la pulpe des tomates.
+Arrose d'huile d'olive et fais cuire 50 min.
+
+# Q43 | 60 | facile
+Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
+& Dans une poêle, fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika.
+& Coupe le haut des poivrons et épépine-les.
+Dans un saladier, mélange la viande avec le riz et la moitié du coulis, et farcis les poivrons.
+Mets-les dans un plat avec le reste du coulis, parsème de fromage et fais cuire 35 min.
+
+# Q44 | 60 | facile
+Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
+& Coupe les courgettes en deux et creuse-les ; hache la chair.
+Dans un saladier, mélange la chair à saucisse, la chair des courgettes, l'oignon, l'ail, le riz, l'œuf et le thym.
+Garnis les courgettes, range-les dans un plat, parsème de chapelure et de fromage, arrose d'huile.
+Fais cuire 35 min au four.
+
+# Q45 | 75 | facile
+Fais cuire les pommes de terre 40 min au four à 200 °C (ou 20 min dans une casserole d'eau).
+& Dans une poêle, fais revenir l'oignon et la viande hachée ; sale et poivre.
+Coupe un chapeau à chaque pomme de terre et creuse-les ; dans un saladier, écrase la chair à la fourchette avec le beurre, la crème et la viande.
+Remplis les pommes de terre, pose-les dans un plat, couvre de fromage et fais gratiner 15 min ; parsème de persil.
+
+# Q46 | 70 | facile
+Préchauffe le four à 200 °C.
+Coupe les aubergines en deux, quadrille la chair, pose-les sur une plaque, arrose d'huile et fais-les cuire 25 min au four.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Dans une poêle, fais revenir l'oignon, l'ail, la viande et le cumin ; ajoute les tomates en dés et le riz cuit.
+Creuse un peu les aubergines, mélange leur chair à la farce et garnis-les.
+Parsème de fromage et fais gratiner 20 min.
+
+# Q47 | 80 | moyen
+Dans une sauteuse, fais revenir l'oignon et l'ail, ajoute la viande hachée puis les tomates ; laisse mijoter 15 min.
+Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; muscade, sel, poivre.
+Préchauffe le four à 180 °C.
+Garnis les cannellonis de farce et range-les dans un plat nappé d'un peu de béchamel.
+Couvre du reste de béchamel et du fromage, et fais cuire 35 min.
+`;var Jr=`
+
+# W14 | 70 | facile
+Fais dorer les cuisses de poulet dans une cocotte avec un filet d'huile ; réserve.
+Fais revenir les oignons, les poivrons en lanières, l'ail et le chorizo en rondelles.
+Ajoute les tomates en morceaux et le piment, remets le poulet, sale et poivre.
+Couvre et laisse mijoter 45 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# W15 | 60 | facile
+Pique les saucisses et fais-les blanchir 10 min dans une casserole d'eau bouillante ; coupe-les en rondelles.
+Fais-les dorer dans une cocotte, puis ajoute les oignons émincés, l'ail et le gingembre râpés.
+Ajoute les tomates en dés et le piment, et laisse mijoter 30 min à couvert.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# W16 | 60 | facile
+Fais dorer les cuisses de poulet dans une cocotte ; réserve.
+Fais revenir les échalotes et les champignons émincés.
+Déglace au vin blanc, remets le poulet, couvre et laisse cuire 35 min à feu doux.
+& Vers la fin, fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+Ajoute la crème, sale, poivre et laisse épaissir 5 min.
+Sers avec les pâtes.
+
+# W17 | 60 | facile
+Épluche les pommes de terre, coupe-les en morceaux et fais-les cuire 20 min dans une casserole d'eau salée.
+& Préchauffe le four à 200 °C ; fais réchauffer le confit dans une poêle, retire la peau et les os, effiloche la viande.
+& Dans la même poêle, fais revenir 3 à 5 min les échalotes hachées dans un peu de graisse de canard, et mélange-les à la viande.
+Égoutte les pommes de terre et écrase-les au presse-purée avec le lait chaud et le beurre.
+Mets le canard dans un plat, couvre de purée, parsème de chapelure et fais gratiner 20 min.
+
+# W18 | 75 | facile
+Émince finement les oignons et fais-les fondre 30 min dans une cocotte avec le beurre, à feu doux, jusqu'à ce qu'ils soient bien dorés.
+Saupoudre de farine, mélange, puis verse le vin blanc et le bouillon.
+Laisse cuire 20 min, sale et poivre.
+Verse dans des bols allant au four, pose une tranche de pain grillé et couvre de fromage râpé.
+Fais gratiner sous le gril 5 min.
+
+# W19 | 60 | facile
+Sors le rôti du réfrigérateur 30 min avant et préchauffe le four à 220 °C.
+Lave les pommes de terre et mets-les dans le plat avec l'ail en chemise, le thym et un peu de beurre.
+Pose le rôti au milieu, frotte-le de beurre, sale et poivre.
+Fais cuire 30 à 40 min selon la cuisson voulue, en remuant les pommes de terre à mi-cuisson.
+Laisse reposer le rôti 10 min sous un papier aluminium avant de le trancher.
+
+# W20 | 80 | moyen
+Préchauffe le four à 180 °C.
+Évide les tomates, coupe les courgettes en deux et creuse-les, coupe les poivrons en deux ; garde la chair des légumes.
+Hache la chair avec l'oignon et l'ail, et fais-la revenir 10 min dans une poêle.
+Dans un saladier, mélange-la avec la chair à saucisse, le jambon haché, le parmesan, l'œuf, le persil et le thym.
+Garnis les légumes, range-les dans un plat, parsème de chapelure, arrose d'huile d'olive et fais cuire 50 min au four.
+
+# W21 | 120 | moyen
+Fais blanchir les feuilles du chou 5 min dans une grande casserole d'eau bouillante salée et égoutte-les.
+Dans un bol, trempe le pain de mie dans le lait et essore-le.
+Dans un saladier, mélange la chair à saucisse, la viande hachée, le pain, l'œuf, l'oignon, l'ail et le persil ; sale et poivre.
+Tapisse un grand bol de feuilles, alterne farce et feuilles, et referme avec de grandes feuilles ; ficelle.
+Mets dans une cocotte avec les lardons, les carottes, le thym, le laurier et le bouillon, et laisse cuire 1 h 30 à couvert.
+
+# F07 | 240 | moyen
+Préchauffe le four à 180 °C.
+Trempe le pain de mie dans le lait et essore-le ; mélange-le avec la chair à saucisse, les échalotes, l'œuf, le persil et quelques marrons écrasés.
+Farcis la dinde et ferme-la, frotte-la de beurre, sale et poivre.
+Mets-la au four avec un peu de bouillon et fais-la rôtir environ 3 h (selon son poids) en l'arrosant souvent.
+Ajoute les pommes de terre et le reste des marrons autour pour la dernière heure.
+
+# F08 | 60 | moyen
+Préchauffe le four à 200 °C.
+Fais tomber les épinards à la poêle, égoutte-les bien et mélange-les avec un peu de crème, l'aneth et le zeste de citron.
+Étale une pâte feuilletée, pose le saumon, couvre d'épinards.
+Recouvre de la seconde pâte, soude les bords, dore au jaune d'œuf et perce une petite cheminée.
+Fais cuire 35 min et sers avec des quartiers de citron.
+
+# F09 | 60 | moyen
+Préchauffe le four à 200 °C.
+Dans une poêle, fais dorer le filet mignon sur toutes les faces et laisse-le tiédir ; badigeonne-le de moutarde.
+Hache les champignons et fais-les revenir dans la même poêle jusqu'à ce qu'ils n'aient plus d'eau.
+Étale la pâte, couvre-la de jambon cru et de champignons, pose le filet, enroule et pose le tout sur une plaque.
+Dore au jaune d'œuf et fais cuire 30 min au four ; laisse reposer 5 min avant de trancher.
+
+# F10 | 40 | facile
+Coupe les pommes de terre en dés et fais-les sauter 25 min avec l'ail et le persil.
+Quadrille la peau des magrets sans couper la chair.
+Fais-les cuire côté peau 8 min à feu moyen en retirant la graisse, puis 3 min côté chair.
+Ajoute le miel, arrose les magrets 1 min, puis laisse-les reposer 5 min avant de les trancher.
+
+# F11 | 30 | moyen
+Émince les poireaux et les échalotes et fais-les fondre 15 min dans le beurre.
+Déglace au vin blanc, ajoute la crème, sale et poivre.
+Saisis les noix de Saint-Jacques 1 min de chaque côté dans une poêle très chaude beurrée.
+Dispose la fondue de poireaux dans les coquilles, pose les noix dessus et nappe de sauce.
+
+# F12 | 300 | facile
+Préchauffe le four à 150 °C.
+Frotte l'épaule d'agneau d'ail, de romarin, de thym, de sel et de poivre.
+Mets-la dans une cocotte avec les carottes et les oignons coupés et le vin blanc.
+Couvre et fais cuire 4 à 5 h en l'arrosant de temps en temps : la viande doit se détacher à la cuillère.
+
+# F13 | 30 | facile
+Coupe le bœuf en cubes et garde-le au frais jusqu'au repas.
+Fais cuire les pommes de terre dans une casserole d'eau salée et prépare la salade.
+Dispose la mayonnaise, les cornichons et des sauces dans des bols.
+Fais chauffer l'huile dans le caquelon sur le feu, puis pose-le sur le réchaud, bien stable : chacun fait cuire sa viande à sa pique, et la mange avec une autre fourchette.
+
+# F14 | 240 | moyen
+Préchauffe le four à 180 °C.
+Trempe le pain de mie dans le lait et essore-le ; mélange-le avec la chair à saucisse, les échalotes, l'œuf, le persil et le thym.
+Ajoute une pomme en dés, farcis la dinde et ferme-la.
+Frotte-la de beurre, sale, poivre et fais-la rôtir environ 3 h avec le cidre au fond du plat, en l'arrosant souvent.
+Ajoute les pommes restantes en quartiers pour les 45 dernières minutes.
+
+# D14 | 30 | facile | Au frais 4 h
+Dans un saladier, fouette le mascarpone avec la crème de marrons.
+Dans une petite casserole, fais fondre le chocolat avec un peu de lait.
+Trempe rapidement les biscuits dans le lait versé dans une assiette creuse, et range-les en ligne dans un moule à cake tapissé de film.
+Alterne crème et biscuits, termine par des biscuits et mets au frais au moins 4 h.
+Démoule et nappe de chocolat fondu.
+
+# D15 | 30 | facile | Au frais 2 h
+Fais chauffer la crème dans une casserole et verse-la sur le chocolat en morceaux, dans un saladier ; mélange jusqu'à ce que ce soit lisse.
+Ajoute le beurre et mets au frais 2 h.
+Forme des petites boules entre tes mains.
+Roule-les dans le cacao et garde-les au frais.
+
+# D16 | 75 | facile | ~Repos 24 h (facultatif)
+Préchauffe le four à 160 °C et beurre un moule à cake.
+Dans une casserole, fais tiédir le lait avec le miel et la cassonade jusqu'à ce qu'ils fondent.
+Dans un saladier, mélange la farine, la levure, le quatre-épices et la cannelle, puis ajoute le lait au miel et les œufs.
+Verse dans le moule et fais cuire environ 1 h.
+Il est encore meilleur le lendemain : emballe-le et attends 24 h si tu peux.
+
+# D17 | 40 | facile
+Dans un saladier, mélange le beurre mou avec le sucre, le sucre vanillé et la cannelle, puis l'œuf.
+Ajoute la farine, forme une boule et mets-la au frais 30 min.
+Préchauffe le four à 180 °C.
+Étale la pâte au rouleau, découpe des formes à l'emporte-pièce et pose-les sur une plaque couverte de papier cuisson.
+Fais cuire 10 à 12 min au four, jusqu'à ce que les bords soient dorés.
+
+# D18 | 10 | facile
+Dans une casserole, fais chauffer le lait avec la cannelle sans le faire bouillir.
+Ajoute le chocolat en morceaux et fouette jusqu'à ce qu'il fonde.
+Verse dans les tasses et ajoute la chantilly.
+
+# D19 | 75 | moyen | Pousses 2 h 15
+Dans un bol, délaye la levure dans le lait tiède.
+Dans un grand saladier, mélange la farine, le sucre, les œufs (garde-en un pour dorer), la fleur d'oranger et la levure, puis pétris en ajoutant le beurre mou petit à petit.
+Laisse lever 1 h 30, jusqu'à ce que la pâte double de volume.
+Forme une couronne sur une plaque couverte de papier cuisson, cache la fève, et laisse encore lever 45 min.
+Dore à l'œuf, parsème de sucre perlé et de fruits confits, et fais cuire 25 min au four à 180 °C.
+
+# D20 | 60 | moyen
+Dans un saladier, mélange le beurre mou avec le sucre, la poudre d'amande et un œuf.
+Étale un disque de pâte sur une plaque couverte de papier cuisson, garnis-le de crème, de poires en lamelles et de chocolat en morceaux, et cache la fève.
+Couvre du second disque et soude bien les bords.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau.
+Fais cuire 35 min au four à 200 °C.
+
+# D28 | 60 | moyen
+Dans un saladier, mélange le beurre mou avec le sucre, la poudre d'amande, la cannelle et un œuf.
+Étale un disque de pâte sur une plaque couverte de papier cuisson, garnis-le de crème et de pommes en fines lamelles, et cache la fève.
+Couvre du second disque et soude bien les bords.
+Dore au jaune d'œuf, dessine des motifs à la pointe du couteau.
+Fais cuire 35 min au four à 200 °C.
+
+# D21 | 20 | facile
+Épluche l'ananas, la mangue et les kiwis et coupe-les en dés.
+Épluche les clémentines et sépare les quartiers.
+Dans un saladier, mélange les fruits avec la pulpe des fruits de la passion et le sucre vanillé.
+Garde au frais jusqu'au service.
+
+# D22 | 60 | moyen
+Préchauffe le four à 200 °C.
+Dans une casserole, fais bouillir de l'eau avec le beurre, le sucre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
+Hors du feu, ajoute les œufs un à un, jusqu'à ce que la pâte soit souple et garde sa forme, puis forme des petites boules sur une plaque.
+Fais cuire 25 min sans ouvrir le four et laisse refroidir.
+Dans une petite casserole, fais fondre le chocolat dans la crème chaude ; coupe les choux, garnis-les de glace et nappe de sauce.
+
+# D23 | 50 | moyen | Repos de la pâte 1 h
+Dans un saladier, mélange la farine, le sucre et la levure, puis les œufs, le beurre fondu et la fleur d'oranger.
+Laisse reposer la pâte 1 h au frais.
+Étale-la finement au rouleau et découpe des losanges, fends-les au centre.
+Fais-les frire quelques secondes de chaque côté dans une grande casserole d'huile chaude et égoutte-les sur du papier absorbant.
+Saupoudre de sucre glace.
+
+# D24 | 25 | facile
+Préchauffe le four à 200 °C et beurre des ramequins.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat, puis la farine.
+Verse dans les ramequins et fais cuire 8 à 10 min : le cœur doit rester coulant.
+Démoule et sers tout de suite.
+
+# D25 | 40 | facile | Au frais 6 h
+Lave et équeute les fraises ; coupe-en la moitié en morceaux.
+Dans un saladier, fouette le mascarpone avec la crème, le sucre et le sucre vanillé jusqu'à ce que ce soit ferme.
+Trempe rapidement les biscuits dans un sirop refroidi (eau et sucre) versé dans une assiette creuse, et tapisse-en un moule à charlotte.
+Alterne crème et fraises, termine par des biscuits.
+Mets au frais au moins 6 h, démoule et décore avec les fraises entières.
+
+# D26 | 45 | facile
+Préchauffe le four à 180 °C et beurre un moule en couronne.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat puis la farine.
+Verse dans le moule et fais cuire 25 min.
+Laisse refroidir et dépose les œufs en chocolat au centre, comme dans un nid.
+
+# D27 | 35 | facile
+Préchauffe le four à 180 °C.
+Dans un saladier, mélange la farine, le sucre, le cacao et la levure.
+Ajoute les œufs, le lait et le beurre fondu, puis les pépites de chocolat.
+Remplis des caissettes aux deux tiers et fais cuire 20 min.
+
+# MA1 | 120 | moyen | ~Trempage 1 nuit (pois chiches secs)
+Dans une grande marmite, fais revenir l'agneau en petits morceaux avec l'oignon, le céleri, la coriandre, le persil, le gingembre, le curcuma et la cannelle.
+Ajoute les tomates, les lentilles et environ 2 l d'eau, et laisse mijoter 1 h.
+Ajoute les pois chiches (en fin de cuisson s'ils sont en conserve), puis les vermicelles 10 min.
+Dans un bol, délaye la farine dans un peu d'eau froide (la tadouira) et verse-la en remuant pour épaissir la soupe.
+Sers avec un filet de citron.
+
+# MA2 | 120 | moyen
+Dans une cocotte, fais mijoter les cuisses de poulet 30 à 45 min avec les oignons, le safran, le gingembre, la cannelle et un peu d'eau, puis effiloche la viande.
+Fais réduire la sauce dans la cocotte, ajoute les œufs battus et remue jusqu'à ce qu'ils prennent ; ajoute le persil et la coriandre.
+Fais griller les amandes à sec dans une poêle et mixe-les grossièrement au mixeur avec un peu de sucre glace et de cannelle.
+Préchauffe le four à 180 °C ; superpose des feuilles de brick beurrées dans un moule, garnis de poulet, d'œufs et d'amandes, et referme.
+Fais cuire 25 à 35 min, puis saupoudre de sucre glace et de cannelle.
+
+# MA3 | 40 | facile
+Dans un saladier, mélange la viande avec la moitié de l'oignon, la coriandre, le cumin et le paprika ; forme de petites boulettes.
+Fais revenir le reste de l'oignon dans un tajine ou une poêle, ajoute les tomates et les épices.
+Ajoute les boulettes et laisse mijoter 20 min à couvert.
+Casse les œufs dessus et laisse cuire 5 min, jusqu'à ce que les blancs soient pris.
+Sers avec la baguette.
+
+# DZ1 | 80 | facile
+Coupe l'agneau en petits morceaux et fais-le revenir avec l'oignon, le paprika et la cannelle.
+Ajoute les tomates, les pois chiches et 1,5 l d'eau, et laisse cuire 45 min.
+Ajoute le frik et laisse cuire 20 min en remuant de temps en temps.
+Parsème de coriandre et de menthe ciselées.
+
+# DZ2 | 40 | facile | ~Trempage 1 nuit (haricots secs)
+Avec des haricots en conserve, égoutte-les ; avec des secs, fais-les tremper une nuit dans un saladier d'eau puis cuire 1 h à 1 h 30 avant.
+Dans une cocotte, fais revenir l'oignon et l'ail dans l'huile d'olive avec le cumin et le paprika.
+Ajoute les tomates et les haricots, avec un verre d'eau.
+Laisse mijoter 25 min, sale et poivre.
+Sers avec la baguette.
+
+# DZ3 | 40 | facile
+Dans une poêle, fais revenir l'oignon et la viande hachée ; sale, poivre et laisse tiédir.
+Verse dans un saladier et ajoute le persil, le fromage et un œuf battu.
+Roule un peu de farce dans chaque feuille de brick en cigare, en rabattant les côtés.
+Fais-les dorer dans une poêle d'huile chaude et égoutte-les sur du papier absorbant.
+
+# DZ4 | 70 | moyen
+Fais cuire le riz 10 min dans une casserole d'eau salée.
+& Coupe les courgettes en tronçons et creuse-les.
+Dans un saladier, mélange la viande avec le riz, l'oignon, l'ail, le persil, la cannelle et un œuf ; farcis les courgettes.
+Mets-les dans une cocotte avec les pois chiches, un filet d'huile d'olive et un peu d'eau.
+Laisse mijoter 40 min à couvert.
+
+# TN1 | 20 | facile
+Dans un bol, émiette le thon et mélange-le avec les câpres et le persil.
+Pose une feuille de brick, mets un peu de thon au centre et casse un œuf dessus.
+Replie la feuille en deux et fais-la dorer 1 min de chaque côté dans une poêle d'huile chaude : le jaune reste coulant (fais-la cuire plus longtemps pour les petits et pendant la grossesse).
+Égoutte et sers avec des quartiers de citron.
+
+# TN2 | 30 | facile
+Dans une grande poêle, fais dorer les merguez en rondelles et réserve.
+Dans la même poêle, fais revenir les poivrons en lanières et l'ail, ajoute les tomates, l'harissa et le cumin, et laisse mijoter 10 min.
+Remets les merguez, casse les œufs dessus.
+Couvre et laisse cuire 5 min, jusqu'à ce que les blancs soient pris.
+Sers avec la baguette.
+
+# TN3 | 30 | facile
+Dans une grande poêle, fais revenir l'oignon et les poivrons en lanières dans l'huile pendant 10 min.
+Ajoute l'ail, les tomates en dés, le cumin et l'harissa ; laisse mijoter 15 min.
+Creuse des petits puits et casse un œuf dans chacun.
+Couvre et laisse cuire 5 min.
+
+# FR1 | 150 | moyen | ~Marinade 12 h (facultatif)
+Si tu as le temps, fais mariner le poulet la veille dans un saladier avec le vin rouge, les carottes, les oignons et le bouquet garni.
+Dans une cocotte en fonte, fais dorer les lardons, puis le poulet égoutté dans le beurre ; saupoudre de farine.
+Mouille avec le vin rouge, ajoute les légumes et le bouquet garni.
+Couvre et fais cuire environ 1 h 30 au four à 160 °C.
+Ajoute les champignons et poursuis 30 min.
+
+# FR2 | 100 | facile
+Coupe l'agneau en morceaux et fais-les dorer dans une cocotte ; saupoudre de farine.
+Ajoute les oignons, couvre d'eau, ajoute le bouquet garni et laisse cuire 45 min.
+Ajoute les carottes, les navets et les pommes de terre en morceaux, et laisse cuire 30 min.
+Ajoute les petits pois 10 min avant la fin.
+
+# FR3 | 25 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Sors les steaks un peu avant, sale-les juste avant la cuisson.
+Saisis-les dans une poêle très chaude 2 à 3 min de chaque côté selon la cuisson voulue.
+Laisse-les reposer 2 min et sers avec les frites, la salade et la moutarde.
+
+# BE1 | 210 | facile
+Émince beaucoup d'oignons et fais-les suer doucement ; réserve.
+Fais dorer le bœuf en morceaux dans la cocotte.
+Remets les oignons, mouille avec la bière brune, ajoute la cassonade, le thym et le laurier.
+Tartine le pain d'épices de moutarde et pose-le sur le dessus : il fond et épaissit la sauce.
+Laisse mijoter au moins 3 h à feu très doux (ou au four à 150 °C), et sers avec les frites.
+`;var Yr=`
+
+# BE2 | 60 | facile
+Coupe les poireaux, les carottes et le céleri en fines lanières et les pommes de terre en dés.
+Dans une cocotte, fais-les revenir quelques minutes, puis couvre de bouillon et laisse cuire 15 min.
+Ajoute le poulet en morceaux et laisse pocher 15 min.
+Dans un bol, fouette la crème avec un jaune d'œuf, verse-la hors du feu en remuant et réchauffe sans faire bouillir ; sale et poivre.
+
+# BE3 | 60 | facile
+Dans un saladier, mélange la viande avec l'œuf, la chapelure, sale et poivre ; forme de grosses boulettes.
+Fais-les dorer dans une cocotte ; réserve.
+Dans la même cocotte, fais fondre les oignons émincés, ajoute le sirop de Liège, la cassonade, un trait de vinaigre, le bouillon, les baies de genièvre et les clous de girofle.
+Remets les boulets et laisse mijoter 30 min dans cette sauce « lapin ».
+Sers avec les frites.
+
+# DE1 | 25 | facile
+Fais cuire les frites au four ou à la friteuse.
+& Fais dorer les saucisses à la poêle et coupe-les en tronçons.
+& Fais chauffer le ketchup avec le curry et un peu d'eau.
+Nappe les saucisses de sauce et saupoudre d'un peu de curry.
+
+# DE2 | 45 | facile
+Fais cuire les pommes de terre 20 min dans une casserole d'eau salée.
+& Aplatis les escalopes, sale-les et passe-les dans la farine, l'œuf battu puis la chapelure.
+Épluche les pommes de terre, coupe-les en rondelles dans un saladier et arrose-les tièdes de bouillon chaud et de vinaigre ; ajoute l'oignon haché, un peu de moutarde, d'huile et les cornichons, sans mayonnaise.
+Dans une grande poêle, fais dorer les escalopes dans un bon fond d'huile 3 min de chaque côté.
+Sers avec des quartiers de citron et la salade de pommes de terre.
+
+# CI1 | 30 | facile
+Coupe le thon en tranches, sale et fais-le frire dans une poêle d'huile chaude ; égoutte.
+Réchauffe l'attiéké au cuit-vapeur, ou au micro-ondes dans un bol couvert avec un peu d'eau.
+Coupe les tomates, les oignons et le piment finement.
+Sers l'attiéké arrosé d'un peu d'huile de friture, avec le thon et la garniture.
+
+# CI2 | 75 | facile
+Frotte les cuisses de poulet d'ail, de gingembre et de sel.
+Mets-les à froid au fond d'une cocotte, avec par-dessus les tomates, les oignons, les aubergines, le piment et le laurier.
+N'ajoute ni eau ni matière grasse, et ferme bien la cocotte.
+Laisse cuire 45 min à 1 h 15 à feu très doux, en secouant la cocotte fermée de temps en temps au lieu de remuer.
+Sers avec l'attiéké.
+
+# CI3 | 60 | facile
+Dans un saladier, mélange la moutarde avec l'oignon haché, le piment, du sel et un filet d'huile ; badigeonne le poulet et laisse mariner 30 min si tu as le temps.
+Pose-le sur une plaque et fais-le griller au four à 220 °C 35 min, en le retournant à mi-cuisson.
+Épluche les bananes plantains bien mûres, coupe-les en rondelles et fais-les frire dans une poêle d'huile chaude jusqu'à ce qu'elles soient dorées.
+Sers avec une salade de tomates et d'oignons.
+
+# CD1 | 75 | facile
+Fais dorer les cuisses de poulet avec l'oignon dans une cocotte.
+Ajoute l'ail, les tomates et le piment.
+Délaye la pâte de noix de palme dans de l'eau et verse-la sur le poulet.
+Laisse mijoter 40 à 45 min à couvert, en remuant de temps en temps.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# CD2 | 120 | moyen
+Pile les feuilles de manioc et fais-les bouillir au moins 10 à 15 min dans un grand volume d'eau avant de poursuivre la cuisson.
+Laisse-les cuire encore 45 min à 1 h, jusqu'à ce qu'elles soient tendres.
+Ajoute l'oignon, l'ail et les aubergines en morceaux.
+Ajoute l'huile de palme et le poisson fumé émietté, et laisse mijoter 30 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# SN1 | 90 | facile | Marinade 2 h à 1 nuit
+Émince beaucoup d'oignons et, dans un saladier, mélange-les avec le jus des citrons, l'ail, la moutarde et le piment ; fais mariner le poulet au moins 2 h, idéalement une nuit.
+Égoutte le poulet et fais-le dorer à la poêle, au gril ou au four.
+Dans une cocotte, fais confire longuement les oignons de la marinade à feu doux.
+Remets le poulet avec un peu d'eau et laisse mijoter 30 min, jusqu'à ce que la sauce soit fondante.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# SN2 | 120 | moyen
+Pile le persil, l'ail, le piment et un peu d'oignon (le rof), et glisse-le dans des entailles du poisson.
+Dans une grande marmite, fais dorer le poisson, puis fais revenir l'oignon et le concentré de tomate avec de l'eau pour faire la sauce.
+Fais cuire les légumes dans ce bouillon, des plus fermes aux plus tendres, avec le poisson ; retire-les au fur et à mesure et garde-les au chaud.
+Verse le riz brisé rincé dans le bouillon réduit et laisse-le cuire à couvert à feu doux, environ 25 min.
+Sers le riz avec le poisson et les légumes par-dessus.
+
+# SN3 | 135 | facile
+Dans une cocotte, fais dorer la viande en morceaux.
+Ajoute les oignons, l'ail, le concentré de tomate et les tomates, et laisse cuire 30 min.
+Dans un bol, délaye la pâte d'arachide dans un peu d'eau chaude, ajoute-la avec le piment et laisse mijoter 40 min en remuant souvent : elle accroche.
+Ajoute les carottes et la patate douce en morceaux pour les 30 dernières minutes.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+C'est prêt quand l'huile de l'arachide remonte en surface ; sers avec le riz.
+
+# US1 | 30 | facile
+Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+& Dans une autre casserole, fais fondre le beurre, ajoute la farine, puis le lait en fouettant jusqu'à ce que ça épaississe.
+& Ajoute le cheddar et le fromage râpé, et remue jusqu'à ce qu'ils fondent.
+Mélange avec les pâtes ; si tu veux, verse dans un plat et fais gratiner 10 min au four.
+
+# US2 | 40 | facile
+Préchauffe le four à 180 °C et beurre un moule carré.
+Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
+Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat, puis la farine et les noix concassées.
+Verse dans le moule et fais cuire 20 à 25 min : le centre doit rester fondant.
+Laisse refroidir avant de couper en carrés.
+
+# US3 | 150 | facile
+Préchauffe le four à 150 °C.
+Sale les travers, enveloppe-les dans du papier aluminium, pose-les sur une plaque et fais-les cuire 2 h.
+& Vers la fin, fais cuire les épis de maïs et les pommes de terre dans une grande casserole d'eau salée.
+Ouvre le papier, badigeonne de sauce barbecue et fais caraméliser 15 min à 220 °C.
+
+# UK1 | 35 | moyen
+Fais cuire les frites (au four ou à la friteuse) et les petits pois dans une casserole d'eau salée.
+& Dans un saladier, mélange la farine avec la bière froide et une pincée de sel : la pâte doit être lisse et épaisse.
+& Coupe le poisson en morceaux, sèche-les et passe-les dans un peu de farine, puis dans la pâte.
+Fais-les frire 5 min dans une grande casserole d'huile bien chaude et égoutte-les.
+Sers avec les citrons.
+
+# AR1 | 60 | moyen
+Dans une poêle, fais revenir l'oignon et le poivron, ajoute la viande, le cumin et le paprika ; laisse cuire 10 min.
+Ajoute les olives hachées et un œuf dur en petits dés, et laisse refroidir.
+Préchauffe le four à 200 °C ; découpe des disques de pâte à empanadas (ou de pâte brisée).
+Garnis-les, replie en chausson et ferme les bords en torsade ; pose-les sur une plaque.
+Dore au jaune d'œuf et fais cuire 20 min au four.
+
+# BR1 | 180 | moyen | Trempage 1 nuit
+Fais tremper les haricots une nuit dans un saladier d'eau (et dessale les viandes salées si tu en utilises).
+Dans une grande cocotte, fais dorer les lardons et le porc en morceaux, puis l'oignon et l'ail.
+Ajoute les haricots égouttés, le laurier et de l'eau à hauteur.
+Laisse mijoter 2 h 30 à feu doux, et ajoute les saucisses en rondelles en fin de cuisson.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz et des quartiers d'orange.
+
+# MX1 | 30 | facile
+Coupe le poulet, les poivrons et les oignons en lanières.
+Dans une grande poêle, fais sauter le poulet avec les épices tex-mex, puis ajoute les légumes et laisse cuire 8 min.
+Dans un bol, écrase l'avocat à la fourchette avec un peu de sel.
+Réchauffe les tortillas à la poêle et garnis-les de poulet, d'avocat et de crème.
+
+# VN1 | 80 | moyen
+Fais tremper les vermicelles 5 min dans un bol d'eau chaude et coupe-les.
+Dans un saladier, mélange la chair à saucisse, les vermicelles, les carottes râpées, l'œuf et un peu de nuoc-mâm.
+Trempe chaque galette dans une assiette d'eau tiède, garnis-la d'un peu de farce et roule en serrant, en rabattant les côtés.
+Fais frire les nems 8 min dans une grande casserole d'huile chaude jusqu'à ce qu'ils soient dorés.
+Sers avec la salade, la menthe et du nuoc-mâm.
+
+# VN2 | 30 | facile | Marinade 30 min
+Coupe le bœuf en fines lamelles et fais-le mariner 30 min dans un bol avec un peu de nuoc-mâm.
+Fais cuire les vermicelles dans une casserole d'eau bouillante et rince-les à l'eau froide.
+Prépare la sauce dans un bol : nuoc-mâm, jus de citron vert, un peu de sucre et d'eau.
+Dans un wok ou une poêle, fais sauter le bœuf 2 min à feu vif.
+Dans des bols, mets la salade, les vermicelles, les carottes et le concombre râpés, puis le bœuf ; parsème de cacahuètes concassées (pas pour les moins de 5 ans), de menthe et de coriandre, et arrose de sauce.
+
+# IN1 | 45 | facile | Marinade 1 h à 1 nuit
+Dans un saladier, fais mariner le poulet en morceaux avec le yaourt, la moitié du garam masala et l'ail, au moins 1 h (une nuit, c'est encore mieux).
+Dans une cocotte, fais dorer le poulet ; réserve.
+Dans la même cocotte, fais revenir l'oignon et le gingembre, ajoute le reste des épices et les tomates ; laisse cuire 10 min.
+& Fais cuire le riz dans une casserole d'eau salée.
+Ajoute la crème et le poulet, et laisse mijoter 10 min.
+Sers avec le riz.
+
+# TH1 | 30 | facile
+Fais tremper les nouilles dans un saladier d'eau chaude 10 min et égoutte-les.
+Dans un bol, mélange la pâte de tamarin, le nuoc-mâm et un peu de sucre (de palme, ou de la cassonade) pour la sauce.
+Dans un wok, fais sauter les crevettes 2 min, pousse-les sur le côté et brouille les œufs.
+Ajoute les nouilles et la sauce, et mélange 2 min.
+Ajoute les pousses de soja, puis sers avec les cacahuètes concassées (pas pour les moins de 5 ans), la coriandre et le citron vert.
+
+# ES1 | 45 | facile
+Épluche les pommes de terre et coupe-les en fines lamelles ; émince l'oignon.
+Fais-les cuire 20 min à feu doux dans une poêle avec beaucoup d'huile d'olive, sans les faire dorer ; égoutte.
+Dans un saladier, bats les œufs, sale, ajoute les pommes de terre et laisse reposer 5 min.
+Fais cuire dans une poêle huilée 5 min, retourne à l'aide d'une assiette et fais cuire encore 3 min.
+
+# VG01 | 35 | facile
+Préchauffe le four à 200 °C.
+Mets la feta au centre d'un plat et les tomates cerises et l'ail autour ; arrose d'huile d'olive.
+Fais cuire 25 min.
+& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+Écrase la feta et les tomates dans le plat, mélange avec les pâtes et un peu d'eau de cuisson, et ajoute le basilic.
+
+# VG02 | 10 | facile
+Coupe le concombre en morceaux en l'écrasant un peu avec le plat d'un couteau.
+Dans un bol, mélange le tamari, le vinaigre de riz, l'huile de sésame, l'ail râpé et le piment.
+Mets le concombre dans un saladier, verse la sauce dessus et parsème de sésame.
+
+# VG03 | 40 | facile
+Préchauffe le four à 200 °C.
+Coupe la patate douce en dés, mélange avec les pois chiches égouttés, le paprika et l'huile, étale sur une plaque et fais rôtir 25 min.
+& Fais cuire le quinoa dans une casserole d'eau salée.
+& Dans un bol, mélange le tahini avec le jus de citron et un peu d'eau.
+Dans des bols, mets le quinoa, les légumes rôtis, le chou rouge émincé, l'avocat et la sauce.
+
+# VG04 | 30 | facile
+Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre dans l'huile avec le garam masala.
+Ajoute les pois chiches, les tomates et le lait de coco, et laisse mijoter 15 min.
+& Fais cuire le riz dans une casserole d'eau salée.
+Ajoute les épinards et laisse-les tomber 2 min ; sale.
+
+# VG05 | 50 | moyen | Trempage 12 à 24 h
+Fais tremper les pois chiches secs 12 à 24 h dans un grand saladier d'eau, puis égoutte-les bien, sans les cuire.
+Mixe-les au robot avec l'oignon, le persil, la coriandre, le cumin et un peu de farine de pois chiche.
+Forme de petites boulettes et aplatis-les un peu.
+Fais-les dorer 3 à 4 min dans une poêle d'huile chaude et égoutte-les.
+Garnis les pitas de houmous, de falafels, de tomates et de concombre.
+
+# VG06 | 25 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Coupe le tofu en dés et fais-le dorer dans un wok avec l'huile de sésame ; réserve.
+Dans le même wok, fais sauter le brocoli en petits bouquets avec l'ail et le gingembre 5 min.
+Remets le tofu, ajoute le tamari et mélange.
+Parsème de sésame et sers avec le riz.
+
+# VG07 | 70 | facile
+Préchauffe le four à 180 °C.
+Fais tomber les épinards avec l'ail, égoutte-les bien et mélange-les avec la ricotta et la muscade.
+Dans un plat, alterne coulis, lasagnes et mélange épinards-ricotta.
+Termine par du coulis, la mozzarella et le parmesan.
+Fais cuire 40 min.
+
+# VG08 | 40 | facile
+Dans une cocotte, fais revenir l'oignon et les poivrons dans l'huile avec le cumin, le paprika et le piment.
+Ajoute les tomates, les haricots et le maïs égouttés.
+Laisse mijoter 20 min ; sale.
+& Fais cuire le riz dans une casserole d'eau salée.
+Sers avec le riz.
+
+# VG09 | 25 | facile
+Préchauffe le four à 200 °C et fais rôtir 15 min sur une plaque les poivrons et les tomates cerises, avec l'ail et l'huile d'olive.
+& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
+Mixe au blender les légumes rôtis avec le cottage cheese et le parmesan jusqu'à obtenir une sauce lisse.
+Remets les pâtes égouttées dans la casserole et mélange-les avec la sauce et un peu d'eau de cuisson.
+
+# VG10 | 45 | facile
+Dans une cocotte, fais revenir l'oignon, ajoute les tomates, le piment et la pâte d'arachide délayée dans un peu d'eau.
+Ajoute la patate douce, les carottes et le chou en morceaux, et couvre d'eau.
+Laisse mijoter 25 min, puis ajoute les pois chiches 5 min.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# VG11 | 40 | moyen
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une poêle, fais sauter séparément les carottes et les courgettes en bâtonnets, les champignons, et fais tomber les épinards.
+& Fais blanchir les pousses de soja 1 min dans une casserole d'eau bouillante.
+Fais cuire les œufs au plat dans la poêle.
+Dans des bols, mets le riz, les légumes en petits tas et l'œuf ; sers avec le gochujang, l'huile et les graines de sésame.
+
+# VG12 | 15 | facile
+Dans une casserole, fais chauffer 1 l d'eau sans la faire bouillir.
+Ajoute les champignons émincés et laisse cuire 3 min.
+Délaye la pâte miso dans un peu de bouillon et verse-la dans la casserole.
+Ajoute le tofu en dés, les oignons nouveaux et la nori en lanières.
+
+# VG13 | 5 | facile | Au frais 1 nuit
+Mélange les flocons d'avoine, les graines de chia et le lait d'avoine dans des bocaux.
+Ajoute la banane écrasée et mélange.
+Ferme et mets au frais toute la nuit.
+Le matin, ajoute les fruits rouges.
+
+# VG14 | 15 | facile
+Dans un saladier, écrase les bananes à la fourchette, ajoute les œufs, les flocons d'avoine et la cannelle.
+Fais chauffer un peu d'huile dans une poêle.
+Fais cuire de petites louches de pâte 2 min de chaque côté.
+
+# VG15 | 10 | facile | Au frais 2 h
+Dans un bocal ou un bol, mélange les graines de chia avec le lait de coco.
+Remue après 10 min pour éviter les grumeaux, puis mets au frais au moins 2 h.
+Mixe la mangue au blender ou coupe-la en dés, et dispose-la sur le pudding.
+
+# VG16 | 15 | facile
+Dénoyaute les dattes.
+Mixe-les au robot avec la poudre d'amande et le cacao jusqu'à obtenir une pâte.
+Forme des petites boules et roule-les dans la noix de coco.
+Garde-les au frais ; pour les moins de 5 ans, coupe-les en petits morceaux.
+
+# VG17 | 45 | facile
+Préchauffe le four à 180 °C et huile un moule.
+Dans un saladier, mélange la farine, le sucre, le cacao, la levure et le sucre vanillé.
+Ajoute l'eau et l'huile, puis le vinaigre en dernier ; mélange juste ce qu'il faut et enfourne aussitôt.
+Verse dans le moule et fais cuire 30 min.
+
+# VG18 | 40 | facile
+Épluche la butternut et coupe-la en cubes.
+Dans une marmite, fais revenir l'oignon dans l'huile d'olive avec le curry.
+Ajoute la butternut, couvre d'eau et laisse cuire 25 min.
+Mixe au mixeur plongeant avec le lait de coco ; sale et poivre.
+
+# VG19 | 50 | facile
+Fais cuire les lentilles 20 min dans une casserole d'eau.
+Émince les oignons et fais-les dorer longuement dans une cocotte avec l'huile d'olive, jusqu'à ce qu'ils soient bien bruns.
+Ajoute le riz rincé, le cumin, les lentilles égouttées et deux fois le volume du riz en eau.
+Laisse cuire 15 min à couvert ; sers avec les oignons frits par-dessus.
+
+# VG20 | 20 | facile | Repos de la pâte 1 à 2 h
+Dans un saladier, fouette la farine de pois chiche avec l'eau, un peu d'huile d'olive et une pincée de sel, et laisse reposer 1 à 2 h.
+Préchauffe le four le plus chaud possible, avec une plaque huilée dedans.
+Verse une fine couche de pâte à la louche et fais cuire 5 à 8 min, jusqu'à ce que ce soit doré et grillé par endroits.
+Coupe en morceaux et poivre généreusement.
+
+# VG21 | 15 | facile
+Coupe les tomates, le concombre et les poivrons en morceaux ; émince l'oignon rouge.
+Ajoute les olives et la feta en gros morceaux.
+Arrose d'huile d'olive et parsème d'origan.
+`;var Kr=`
+
+# SG01 | 30 | facile
+Prends un saumon vendu « à consommer cru », ou congèle-le d'abord 7 jours à −18 °C, puis décongèle-le au réfrigérateur.
+Fais cuire le riz dans une casserole d'eau et assaisonne-le tiède avec un peu de vinaigre de riz.
+& Coupe le saumon en dés et mélange-le dans un bol avec un peu de tamari ; coupe l'avocat et le concombre, et fais cuire les edamame 3 min dans une casserole d'eau bouillante.
+Dans des bols, mets le riz, puis le saumon et les légumes en petits tas.
+Arrose de tamari et parsème de sésame.
+
+# SG02 | 20 | facile
+Prends un poisson vendu « à consommer cru », ou congèle-le d'abord 7 jours à −18 °C, puis décongèle-le au réfrigérateur.
+Coupe-le en petits dés.
+Couvre-le de jus de citron vert et mets au frais 15 min : il devient blanc et nacré.
+Ajoute l'oignon rouge émincé, le piment et la coriandre ; sale.
+Sers tout de suite, bien frais.
+
+# SG03 | 25 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Hache le poulet au couteau ou coupe-le en petits morceaux.
+Dans un wok, fais revenir l'ail et le piment dans l'huile, ajoute le poulet et fais sauter 5 min.
+Ajoute le tamari et le nuoc-mâm, puis le basilic hors du feu.
+Sers avec le riz et un œuf au plat bien croustillant.
+
+# SG04 | 30 | facile
+Fais cuire le riz dans une casserole d'eau salée.
+& Dans une sauteuse, fais chauffer la pâte de curry avec un peu de lait de coco jusqu'à ce qu'elle sente bon.
+Ajoute le poulet en lamelles et fais-le cuire 5 min.
+Verse le reste du lait de coco, ajoute les courgettes et les poivrons, et laisse mijoter 10 min.
+Ajoute le nuoc-mâm et le basilic, et sers avec le riz.
+
+# SG05 | 75 | moyen
+Frotte le poulet d'ail et de gingembre, sale et fais-le dorer dans une cocotte avec l'huile ; réserve.
+Dans une poêle d'huile chaude, fais frire les bananes plantains en rondelles ; réserve.
+Dans la cocotte, fais revenir l'oignon, ajoute les tomates, les carottes, les haricots verts et les poivrons.
+Remets le poulet avec un peu d'eau et laisse mijoter 30 min.
+Ajoute les plantains 5 min avant la fin.
+
+# SG06 | 70 | facile
+Dans un saladier, fais mariner le poulet avec le colombo, l'ail, le jus du citron vert et un peu d'huile, 30 min au réfrigérateur si tu as le temps.
+Fais-le dorer dans une cocotte avec l'oignon.
+Ajoute les pommes de terre en morceaux, couvre d'eau et laisse mijoter 30 min.
+Ajoute les courgettes et laisse cuire 15 min de plus.
+& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
+Sers avec le riz.
+
+# SG07 | 40 | facile | Marinade 1 h
+Coupe le poulet en cubes et fais-le mariner au moins 1 h dans un saladier avec l'huile d'olive, le jus de citron, l'ail et l'origan.
+Tzatziki : râpe le concombre, presse-le, et mélange-le dans un bol avec le yaourt grec, un peu d'ail et du sel.
+Enfile le poulet sur des brochettes et fais-les griller 10 min à la poêle-gril ou au barbecue, en les retournant.
+Garnis les pitas de poulet, de tzatziki, de tomates et d'oignon rouge.
+
+# SG08 | 35 | facile
+Dans une marmite, fais revenir l'oignon et les carottes dans l'huile d'olive avec le cumin et le paprika.
+Ajoute les lentilles rincées et 1 l d'eau.
+Laisse cuire 20 min, jusqu'à ce que les lentilles se défassent.
+Mixe au mixeur plongeant et sers avec un filet de citron.
+
+# KT01 | 20 | facile
+Râpe le chou-fleur ou mixe-le au robot en petits grains.
+Dans un wok, fais sauter les crevettes avec l'ail dans l'huile de sésame ; réserve.
+Dans le même wok, fais sauter le chou-fleur 5 min, pousse-le sur le côté et brouille les œufs.
+Remets les crevettes, ajoute le tamari et les oignons nouveaux.
+
+# KT02 | 25 | facile
+Préchauffe le four à 200 °C.
+Mets le saumon et le brocoli en bouquets sur une plaque, sale et poivre.
+Fais cuire 15 min.
+Fais fondre le beurre avec l'ail et le jus de citron, et verse-le sur le saumon.
+
+# KT03 | 30 | facile
+Dans une sauteuse, fais dorer le poulet dans l'huile d'olive 5 min de chaque côté ; réserve.
+Dans la même sauteuse, fais revenir l'ail et les tomates séchées en morceaux.
+Ajoute la crème et le parmesan, et laisse épaissir 3 min.
+Ajoute les épinards, remets le poulet et laisse mijoter 5 min.
+
+# KT04 | 30 | facile
+Préchauffe le four à 180 °C et huile un moule à muffins.
+Coupe les poivrons en petits dés et hache les épinards et la ciboulette.
+Dans un saladier, bats les œufs, sale, poivre et ajoute les légumes et le fromage.
+Remplis les moules et fais cuire 20 min.
+
+# KT05 | 30 | facile
+Dans une sauteuse, fais revenir l'oignon et l'ail dans l'huile d'olive, puis la viande.
+Ajoute les tomates et les herbes, et laisse mijoter 15 min.
+Taille les courgettes en spaghettis et fais-les sauter 2 min seulement dans une poêle.
+Sers la sauce sur les courgettes avec le parmesan.
+
+# KT06 | 20 | facile
+Coupe le bœuf en fines lamelles, les poivrons et l'oignon en lanières.
+Dans un wok, saisis le bœuf 2 min à feu vif dans l'huile de sésame ; réserve.
+Dans le même wok, fais sauter les légumes avec l'ail et le gingembre 5 min.
+Remets le bœuf, ajoute le tamari et mélange 1 min.
+
+# KT07 | 10 | facile
+Coupe les avocats en deux et retire le noyau.
+Dans un bol, mélange le thon avec la mayonnaise, le jus de citron et la ciboulette.
+Garnis les avocats.
+
+# KT08 | 20 | facile
+Dans une poêle, fais cuire la viande en steaks ou émiettée, avec un peu d'oignon.
+Dans un bol, mélange la mayonnaise avec un peu de moutarde et d'eau pour la sauce.
+Dans des bols, mets la salade, les tomates, les cornichons, l'oignon et le cheddar.
+Ajoute la viande et nappe de sauce.
+
+# EQ01 | 40 | facile
+Préchauffe le four à 200 °C.
+Coupe les courgettes, les poivrons et l'oignon en morceaux, mélange-les avec l'huile et les herbes sur une plaque, et fais rôtir 25 min.
+& Fais cuire le quinoa dans une casserole d'eau salée.
+& Dans une poêle-gril, fais griller le poulet 5 min de chaque côté et coupe-le en tranches.
+
+# EQ02 | 40 | facile
+Fais cuire le riz complet dans une casserole d'eau salée.
+& Préchauffe le four à 200 °C et prépare les papillotes sur des feuilles de papier cuisson : les carottes et les courgettes en fines lanières, le poisson, une rondelle de citron, de l'aneth et un filet d'huile.
+Ferme bien les papillotes, pose-les sur une plaque et fais cuire 15 min.
+
+# EQ03 | 30 | facile
+Fais cuire les lentilles 20 min dans une casserole d'eau avec les carottes en petits dés.
+Dans un saladier, prépare la vinaigrette : moutarde, vinaigre, huile, sel et poivre.
+Verse les lentilles tièdes égouttées dans le saladier et mélange avec les échalotes et le persil hachés.
+
+# EQ04 | 5 | facile
+Mets le skyr dans un bol.
+Ajoute les fruits rouges, les graines de chia et les amandes concassées.
+
+# EQ05 | 20 | facile
+Fais cuire les nouilles soba dans une casserole d'eau bouillante et rince-les à l'eau froide.
+& Dans un wok, fais sauter les champignons, les carottes en lanières et le gingembre dans l'huile de sésame.
+Ajoute le pak choï et les edamame et fais sauter 3 min.
+Ajoute les nouilles et le tamari et mélange.
+
+# EQ06 | 50 | facile | Marinade 30 min
+Chermoula : mixe au blender la coriandre, le persil, l'ail, le cumin, le paprika, le jus de citron et l'huile d'olive.
+Pose le poisson dans une assiette et badigeonne-le avec la moitié de la chermoula et laisse mariner 30 min au frais.
+Préchauffe le four à 200 °C ; mets les pommes de terre en rondelles, les poivrons et les tomates dans un plat avec le reste de chermoula.
+Fais cuire 25 min, puis pose le poisson dessus et fais cuire encore 15 min, jusqu'à ce qu'il soit cuit à cœur.
+
+# EQ07 | 50 | moyen
+Version express : fais griller à sec l'oignon et le gingembre coupés en deux, jusqu'à ce qu'ils noircissent un peu.
+Mets-les dans 1,5 l d'eau avec l'anis étoilé et la cannelle, et laisse frémir 30 min (plusieurs heures pour un bouillon traditionnel).
+Ajoute le poulet et laisse-le pocher 12 min, jusqu'à ce qu'il soit bien cuit à cœur, puis coupe-le en lamelles ; ajoute le nuoc-mâm au bouillon.
+Fais tremper les nouilles et répartis-les dans les bols avec le poulet.
+Verse le bouillon bien chaud et ajoute les pousses de soja, la coriandre, la menthe et le citron vert.
+
+# BB01 | 20 | facile
+Fais cuire les pâtes alphabet bien tendres dans une casserole d'eau, sans sel.
+& Fais cuire le saumon et les petits pois environ 10 min au cuit-vapeur : le saumon doit être opaque à cœur.
+Émiette le saumon en retirant toutes les arêtes, et écrase les petits pois à la fourchette.
+Dans un bol, mélange avec les pâtes, puis ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# BB02 | 40 | facile
+Fais cuire la patate douce et les carottes en morceaux 20 min au cuit-vapeur ou dans une casserole d'eau, sans sel.
+& Dans une poêle, fais cuire la viande en l'émiettant finement, sans sel, jusqu'à ce qu'il n'y ait plus de rose à cœur.
+Écrase les légumes au presse-purée avec le lait (entier ou de croissance) et une noisette de beurre.
+Mets la viande au fond d'un petit plat, couvre de purée et fais dorer 10 min au four.
+
+# BB03 | 30 | facile
+Fais cuire le riz bien tendre dans une casserole d'eau, sans sel.
+& Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min au cuit-vapeur : le poulet doit être bien cuit à cœur.
+Effiloche finement le poulet et écrase un peu les légumes fondants.
+Dans un bol, mélange le tout et ajoute une cuillère à café d'huile de colza crue par portion, hors du feu, au moment de servir.
+
+# BB04 | 30 | facile
+Râpe finement les courgettes et les carottes, et presse-les pour retirer l'eau.
+Dans un saladier, mélange-les avec l'œuf, la farine et le fromage râpé (pasteurisé, pas au lait cru), sans sel.
+Dans une poêle, fais cuire de petites galettes dans un peu d'huile, 4 min de chaque côté : l'œuf doit être bien cuit au centre.
+Laisse tiédir et coupe-les en bâtonnets moelleux, faciles à attraper.
+
+# BB05 | 30 | facile
+Rince les lentilles ; épluche les carottes et la pomme de terre et coupe-les en dés.
+Fais-les cuire ensemble environ 20 min dans une casserole d'eau, sans sel.
+Mixe bien lisse au mixeur plongeant, ou écrase plus grossièrement à la fourchette selon l'âge de bébé.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# BB06 | 25 | facile
+Fais cuire la pomme de terre et le brocoli 15 min au cuit-vapeur, sans sel.
+& Fais cuire le poisson 8 à 10 min au cuit-vapeur, jusqu'à ce qu'il soit bien cuit à cœur, et retire toutes les arêtes.
+Écrase les légumes au presse-purée avec le lait (entier ou de croissance) et une noisette de beurre.
+Émiette le poisson à côté ou mélange-le à la purée.
+
+# BB07 | 15 | facile
+Dans un bol, écrase la banane bien mûre à la fourchette et mélange-la avec l'œuf et les flocons d'avoine mixés, sans sucre.
+Dans une poêle, fais cuire de petits pancakes dans un peu d'huile, 2 min de chaque côté : l'intérieur ne doit plus être coulant.
+Laisse tiédir et coupe-les en lanières.
+
+# DV01 | 25 | facile
+Épluche les carottes et coupe-les en rondelles.
+Fais-les cuire environ 20 min au cuit-vapeur, sans sel, jusqu'à ce qu'elles soient bien tendres.
+Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV02 | 25 | facile
+Épluche la pomme de terre et les courgettes et coupe-les en dés.
+Fais-les cuire 15 à 20 min au cuit-vapeur, sans sel.
+Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV03 | 25 | facile
+Épluche la patate douce et coupe-la en dés.
+Fais-la cuire 15 à 20 min au cuit-vapeur, sans sel.
+Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV04 | 20 | facile
+Épluche les pommes et les poires, retire le cœur et les pépins, et coupe-les en morceaux.
+Fais-les cuire 10 à 15 min dans une casserole couverte, avec 2 cuillères à soupe d'eau.
+Mixe finement au mixeur plongeant, sans ajouter de sucre.
+
+# DV05 | 25 | facile
+Épluche la pomme de terre et coupe-la en dés.
+Fais-la cuire 20 min au cuit-vapeur avec le brocoli en petits bouquets et les petits pois, sans sel.
+Mixe très finement au mixeur plongeant, ou passe au moulin à légumes pour retirer les peaux des petits pois.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV06 | 30 | facile
+Épluche la butternut et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min au cuit-vapeur, sans sel.
+& Fais cuire le poulet au cuit-vapeur, jusqu'à ce qu'il soit bien cuit à cœur.
+Mixe le poulet à part au mixeur, puis mélange-le à la purée de légumes mixée bien lisse.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV07 | 30 | facile
+Épluche les carottes et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min au cuit-vapeur, sans sel.
+Ajoute le poisson les 8 à 10 dernières minutes : il doit être bien cuit à cœur.
+Retire toutes les arêtes, puis mixe le tout bien lisse au mixeur plongeant.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV08 | 25 | facile
+Fais cuire l'œuf au moins 10 min dans une casserole d'eau bouillante : le jaune doit être bien pris.
+& Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min au cuit-vapeur, sans sel.
+Mixe les légumes au mixeur plongeant, puis ajoute la part d'œuf dur adaptée à son âge, hachée ou écrasée.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV09 | 30 | facile
+Rince les lentilles ; épluche la patate douce et les carottes et coupe-les en dés.
+Fais-les cuire environ 20 min dans une casserole d'eau, sans sel.
+Mixe bien lisse au mixeur plongeant.
+Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV10 | 30 | facile
+Fais cuire les carottes et les courgettes en dés et le poulet 20 min au cuit-vapeur, sans sel : le poulet doit être bien cuit à cœur.
+& Dans un bol, fais gonfler la semoule fine dans de l'eau chaude non salée.
+Hache finement le poulet et écrase les légumes à la fourchette.
+Mélange le tout dans le bol de semoule et ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
+
+# DV11 | 5 | facile
+Épluche la banane et la mangue bien mûres.
+Dans un bol, écrase-les à la fourchette ou mixe-les, sans sucre.
+Sers tout de suite pour que la banane ne noircisse pas.
+
+# DV12 | 10 | facile
+Épluche la pomme et râpe-la finement, ou coupe-la en petits dés et fais-la cuire 5 min dans une petite casserole avec un fond d'eau.
+Dans une petite casserole, fais cuire les flocons d'avoine fins dans un peu d'eau environ 5 min en remuant, laisse tiédir, puis ajoute le lait infantile préparé selon son emballage.
+Mélange avec la pomme et mixe au mixeur plongeant selon l'âge de bébé, sans sucre.
+
+# L05 | 10 | facile
+Épluche les bananes et coupe-les en morceaux.
+Mixe-les avec les fruits rouges, les yaourts et les flocons d'avoine ; ajoute un peu d'eau si c'est trop épais.
+Verse dans des verres et sers aussitôt, avec un peu de miel si tu veux (jamais avant 1 an).
+`;var Wr=`
+
+# TK01 | 10 | facile
+Sors la mozzarella du réfrigérateur 10 min avant, pour qu'elle ait plus de goût.
+Coupe les tomates et la mozzarella en tranches.
+Range-les dans un plat en les alternant, avec les feuilles de basilic.
+Sale, poivre et arrose d'huile d'olive et d'un trait de vinaigre balsamique au dernier moment.
+
+# TK02 | 35 | facile
+Préchauffe le four à 200 °C.
+Mets les gnocchis crus dans un plat avec les tomates cerises, l'ail écrasé, le coulis, l'origan et un filet d'huile d'olive ; sale, poivre et mélange.
+Fais cuire 20 min au four.
+Ajoute la mozzarella en morceaux et remets 5 min au four, le temps qu'elle fonde.
+Parsème de basilic et sers aussitôt.
+
+# TK03 | 20 | facile
+Émince l'oignon et l'ail, et coupe les tomates cerises en deux.
+Mets les spaghetti crus dans une grande sauteuse avec les tomates, l'oignon, l'ail et un filet d'huile d'olive.
+Couvre de bouillon chaud (environ 25 cl par personne) et porte à ébullition.
+Laisse cuire 10 min à feu moyen en remuant souvent, jusqu'à ce qu'il ne reste qu'un fond de sauce.
+Hors du feu, ajoute le parmesan et le basilic, et mélange.
+
+# TK04 | 35 | facile
+Préchauffe le four à 200 °C.
+Mets le fromage au centre d'un plat et les tomates cerises autour ; arrose d'huile d'olive, sale et poivre.
+Fais cuire 25 min au four.
+& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée ; garde un verre d'eau de cuisson.
+Écrase le fromage et les tomates dans le plat, ajoute les épinards et les pâtes bien chaudes, et mélange avec un peu d'eau de cuisson.
+
+# TK05 | 25 | facile
+Émince l'oignon et l'ail, et fais-les fondre 5 min dans une sauteuse avec l'huile d'olive.
+Ajoute le concentré de tomate et laisse-le foncer 2 min en remuant.
+& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée ; garde un verre d'eau de cuisson.
+Verse la crème dans la sauteuse, avec une pincée de piment pour ceux qui aiment, et laisse chauffer à feu doux.
+Hors du feu, ajoute les pâtes, un peu de leur eau, le beurre et le parmesan, et mélange jusqu'à ce que la sauce brille.
+
+# TK06 | 20 | facile
+Émince la salade, l'oignon et les cornichons.
+Étale la viande crue en couche fine sur toute une face de chaque tortilla ; sale et poivre.
+Dans une grande poêle bien chaude, pose les tortillas côté viande, appuie et laisse cuire 4 min à feu vif, jusqu'à ce que la viande soit dorée et cuite.
+Retourne, couvre de cheddar et laisse fondre 1 min.
+Ajoute la salade, l'oignon, les cornichons et la sauce, puis plie en deux.
+
+# TK07 | 30 | facile
+Préchauffe le four à 200 °C.
+Rince le riz et fais-le cuire dans une casserole d'eau, le temps indiqué sur le paquet.
+& Fais cuire le saumon 12 min au four, jusqu'à ce qu'il s'effeuille.
+Émiette-le à la fourchette sur le riz chaud, en retirant les arêtes et la peau.
+Arrose de sauce soja et de mayonnaise, avec un peu de sriracha pour les grands, et ajoute l'avocat en lamelles.
+Attrape chaque bouchée avec un morceau de feuille de nori.
+
+# TK08 | 10 | facile
+Coupe les tomates en rondelles.
+Pose la tortilla à plat et fends-la du centre jusqu'au bord, d'un seul coup de couteau.
+Garnis chaque quart à part : le jambon, le fromage frais avec la salade, la tomate, le fromage râpé.
+Replie quart sur quart, jusqu'à obtenir un triangle épais.
+Fais dorer 3 min de chaque côté dans une poêle, en appuyant un peu.
+
+# TK09 | 60 | facile
+Fais cuire les pommes de terre entières, avec leur peau, 20 min dans une casserole d'eau salée ; égoutte-les.
+& Préchauffe le four à 220 °C.
+Pose-les sur une plaque huilée et écrase-les avec le fond d'un verre ; arrose d'huile d'olive, sale et saupoudre de paprika.
+Fais cuire 25 min au four, jusqu'à ce que les bords croustillent.
+& Fais dorer les lardons dans une poêle.
+Couvre de cheddar râpé et de lardons, et remets 5 min au four.
+Sers avec la crème et la ciboulette ciselée.
+
+# TK10 | 10 | facile
+Étale le pesto dans une poêle antiadhésive et laisse-le chauffer 1 min à feu moyen.
+Casse les œufs dessus, couvre et laisse cuire 4 min, jusqu'à ce que le blanc soit bien pris.
+& Fais griller le pain.
+Pose les œufs sur le pain, avec les tomates cerises coupées en deux.
+
+# TK11 | 50 | facile
+Rince le riz et fais-le cuire dans une casserole d'eau, le temps indiqué sur le paquet ; mélange-le encore chaud avec le vinaigre de riz.
+& Préchauffe le four à 200 °C.
+Coupe le saumon en petits dés, sans la peau ni les arêtes, et mélange-le dans un bol avec la mayonnaise, le fromage frais et un trait de sauce soja.
+Tasse le riz dans un plat, étale le saumon dessus et parsème de sésame.
+Fais cuire 15 min au four, jusqu'à ce que le dessus soit doré.
+Sers à la cuillère dans des morceaux de nori, avec l'avocat en lamelles.
+
+# TK12 | 35 | facile
+Préchauffe le four à 200 °C.
+Dans un plat, mélange le lait de coco, un peu de pâte de curry, un trait de sauce soja et le gingembre râpé.
+Ajoute les épinards et les gyozas encore surgelés, et retourne-les dans la sauce.
+Couvre et fais cuire 20 min au four, puis découvre et laisse dorer 5 min.
+Parsème de coriandre et sers bien chaud.
+
+# TK13 | 25 | facile
+Coupe le poulet, le poivron et l'oignon en petits morceaux.
+Fais-les revenir 10 min dans une poêle huilée avec le paprika et le cumin, jusqu'à ce que le poulet soit cuit à cœur ; ajoute le maïs égoutté.
+Garnis la moitié de chaque tortilla de poulet et de cheddar râpé, puis replie.
+Fais dorer 3 min de chaque côté dans une poêle, jusqu'à ce que le fromage fonde.
+Coupe en triangles et sers.
+
+# TK14 | 15 | moyen
+Dans un bol, mélange le yaourt avec l'ail râpé et une pincée de sel, et étale-le dans les assiettes.
+Fais frémir une casserole d'eau avec un trait de vinaigre, casse les œufs un par un et laisse-les pocher 3 min.
+& Fais fondre le beurre à feu doux dans une petite casserole avec le paprika.
+Pose les œufs égouttés sur le yaourt, arrose de beurre et ajoute l'aneth.
+Sers avec le pain grillé.
+
+# TK15 | 45 | facile
+Coupe le poulet en morceaux et mélange-le dans un saladier avec le yaourt, la moitié du garam masala et une pincée de sel.
+Fais fondre le beurre dans une sauteuse et fais revenir l'oignon émincé, l'ail et le gingembre 5 min.
+Ajoute le poulet et fais-le dorer 5 min.
+Verse le coulis de tomate et le reste du garam masala, et laisse mijoter 15 min à feu doux.
+& Fais cuire le riz dans une casserole d'eau salée.
+Ajoute la crème, laisse chauffer 2 min et sers avec le riz.
+
+# TK16 | 25 | facile
+Fais dorer le poulet 6 min de chaque côté dans une poêle huilée, jusqu'à ce qu'il soit cuit à cœur ; laisse-le tiédir et coupe-le en tranches.
+& Dans un bol, mélange le yaourt, une cuillère de moutarde, le jus de citron, l'ail râpé, un filet d'huile d'olive et la moitié du parmesan.
+Lave la salade, coupe-la dans un saladier, verse la sauce et mélange.
+Ajoute le poulet, les croûtons et le reste du parmesan en copeaux.
+
+# TK17 | 10 | facile | Au frais 8h à 1 nuit
+Verse le yaourt dans un petit plat ou dans un grand bocal.
+Plante les spéculoos debout dans le yaourt, bien serrés, jusqu'à ce qu'ils disparaissent presque.
+Couvre et mets au frais 8h : les biscuits fondent et le yaourt devient ferme comme un cheesecake.
+Sers à la cuillère avec les fruits rouges.
+
+# TK18 | 65 | facile
+Préchauffe le four à 180 °C et beurre un moule à cake.
+Dans un saladier, écrase les bananes bien mûres à la fourchette.
+Ajoute le beurre fondu, la cassonade et les œufs, et mélange.
+Ajoute la farine, la levure, la cannelle et une pincée de sel, puis les pépites de chocolat, sans trop travailler la pâte.
+Verse dans le moule et fais cuire 50 min au four : la lame d'un couteau doit ressortir sèche.
+
+# TK19 | 10 | facile
+Dans une grande tasse, fais fondre le chocolat et le beurre 40 secondes au micro-ondes, et mélange.
+Ajoute le sucre et l'œuf, et mélange bien à la fourchette.
+Ajoute la farine et une pincée de levure, et mélange jusqu'à ce que la pâte soit lisse.
+Fais cuire 1 min au micro-ondes à 800 W : le dessus doit être pris.
+Laisse tiédir 2 min avant de le donner : la tasse et le cœur sont brûlants.
+
+# TK20 | 35 | facile
+Préchauffe le four à 170 °C.
+Dans un saladier, mélange le beurre mou et la cassonade, puis l'œuf.
+Ajoute la farine, une pincée de levure et de sel, puis les pépites de chocolat.
+Ouvre les croissants en deux, garnis-les d'une grosse cuillère de pâte, referme et poses-en un peu dessus.
+Fais cuire 15 min au four, jusqu'à ce que la pâte à cookie soit dorée et prise.
+
+# TK21 | 25 | facile
+Dans un saladier, mélange la farine, le sucre et la levure, puis l'œuf et le lait, jusqu'à ce que la pâte soit lisse.
+Verse-la dans un sac de congélation et coupe un tout petit coin.
+Fais fondre un peu de beurre dans une poêle et dépose des gouttes de pâte de la taille d'une pièce de 2 euros.
+Retourne-les dès que des bulles se forment, puis laisse dorer 1 min.
+Sers dans un bol, avec les fruits rouges et le sirop d'érable.
+
+# TK22 | 30 | moyen | Au frais 2h
+Fais fondre la moitié du chocolat au bain-marie et étale-le dans un moule à cake tapissé de papier cuisson ; mets 15 min au frais.
+Casse les cheveux d'ange et fais-les dorer 5 min dans une poêle avec le beurre, en remuant.
+Dans un bol, mélange-les avec la crème de pistache, puis étale sur le chocolat durci.
+Fais fondre le reste du chocolat et verse-le dessus.
+Mets au frais 2h, puis casse en gros carrés.
+
+# TK23 | 45 | facile
+Émince les oignons et fais-les fondre 20 min à feu doux dans une sauteuse avec le beurre, jusqu'à ce qu'ils soient bien dorés.
+Ajoute les pâtes crues et le thym, et couvre de bouillon chaud (environ 25 cl par personne).
+Laisse cuire 12 min à feu moyen en remuant souvent.
+Hors du feu, ajoute la crème et la moitié du comté râpé, et mélange.
+Couvre du reste de comté et laisse fondre 2 min avec un couvercle.
+`;var wn=[["tres-doux",/feu très doux/g,!0],["doux",/feu doux|feu tout doux/g,!0],["moyen",/feu moyen/g,!0],["vif",/feu vif|feu fort|à vif\b/g,!0],["vif",/très chaude|saisis|ébullition|fais bouillir|gros bouillons|fais sauter/g,!1],["moyen",/fais(?:-[a-z]+)? (?:revenir|dorer|rissoler)|fais (?:fondre|suer) [^.;]*(?:poêle|cocotte)/g,!1],["doux",/mijot|frémi|petits bouillons|bain-marie|fais(?:-[a-z]+)? (?:fondre|suer|confire)|confire/g,!1]];function Ln(e){let a=e.toLowerCase(),s=/four|°c|gril\b|sous le gril|plaque/.test(a),t=[];for(let[l,n,u]of wn)if(!(s&&!u))for(let c of a.matchAll(n))t.push({feu:l,i:c.index??0,dit:u});let r=t.filter(l=>l.dit),o=t.filter(l=>l.dit||!r.some(n=>Math.abs(n.i-l.i)<60)).sort((l,n)=>l.i-n.i).map(l=>l.feu);return o.filter((l,n)=>l!==o[n-1]).slice(0,2)}var Bn=/(\d+(?:h(?:\d{2})?|\smin)\sà\s\d+h(?:\d{2})?|\d+(?:\sà\s\d+)?(?:h(?:\d{2})?|\smin)\b)/,Nn=/(laisse (?:encore )?(?:mijoter|cuire|frémir|lever|reposer|gonfler|réduire)|mets(?:-la|-le|-les)? au frais|au frais|poursuis|fais (?:cuire|gratiner|rôtir|précuire|mijoter)|fais-(?:le|la|les) (?:cuire|rôtir|précuire))/i,On=e=>{let a=/^(\d+)(h(\d{2})?|\smin)?/.exec(e);return a[2]?.startsWith("h")?Number(a[1])*60+Number(a[3]??0):a[2]?Number(a[1]):/h(?:\d{2})?$/.test(e)?Number(a[1])*60:Number(a[1])};function _n(e,a=!1){let s=Nn.exec(e);if(!s)return null;let t=e.slice(s.index),r=Bn.exec(t);if(!r||/par livre|louche/.test(t.slice(0,r.index+r[0].length+12)))return null;let i=On(r[1]);if(i<5)return null;let o=(t.slice(0,r.index+r[0].length)+t.slice(r.index+r[0].length).split(/[;:.,(]/)[0]).toLowerCase(),l=/au frais|réfrigérateur/.test(o)?"frais":/laisse (?:encore )?lever/.test(o)?"leve":/reposer|gonfler/.test(o)?"repos":/four|gratiner|rôtir|à blanc|°c/.test(o)||a&&/^fais(?:-[a-z]+)? cuire/.test(o)&&!/riz|pâtes|pommes de terre|œufs|eau|vapeur|poêle|cocotte|casserole|faitout|couvert|feu/.test(o)?"four":/mijot|frémir|réduire|couvert|feu (?:très )?doux|poursuis|cocotte/.test(o)?"mijote":"cuit",n=e.replace(new RegExp(`\\s(?:environ |au moins |encore )?${r[1].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}`),"").replace(/\s+([,.])/g,"$1").replace(/\s+([;:])/g," $1");return{minutes:i,libelle:r[1],sans:n,genre:l}}var Zr=e=>e.replace(/ ([:;!?»])/g," $1").replace(/« /g,"« ").replace(/(\d) h (\d{2})\b/g,"$1h$2").replace(/(\d) h\b/g,"$1h").replace(/(\d) (min|°C|cl|l|g|ml)\b/g,"$1 $2"),Xr=new Map;for(let e of[Hr,Qr,Jr,Yr,Kr,Wr].join(`
+`).split(/^# /m).slice(1)){let[a,...s]=e.trim().split(`
+`),[t,r,i,o=""]=a.split("|").map(n=>n.trim());Xr.set(t,{minutes:Number(r),difficulte:i==="moyen"?"moyen":"facile",repos:o?Zr(o.replace(/^~/,"")):null,reposFacultatif:o.startsWith("~"),etapes:s.map(n=>Zr(n.trim().replace(/^& /,""))).filter(Boolean),ensemble:s.map(n=>n.trim()).filter(Boolean).map(n=>n.startsWith("& ")),attentes:[],feux:[]});let l=Xr.get(t);l.attentes=l.etapes.map((n,u)=>_n(n,l.etapes.slice(0,u+1).some(c=>/four|°C/.test(c)))),l.feux=l.etapes.map((n,u)=>l.attentes[u]?.genre==="four"||l.attentes[u]?.genre==="frais"?[]:Ln(n))}var te="pas pour les tout-petits ni pendant la grossesse",aa="Pour les tout-petits et pendant la grossesse : fais bien cuire les œufs, jaune compris.",sa=e=>`${e} : pas entières ni en gros morceaux avant 5 ans, concasse-les finement pour les petits.`,oe="Le vin ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, remplace-le par du bouillon.",Mc={D08:`Œufs crus et amaretto : ${te}.`,D09:`Œufs crus : ${te}.`,SG01:`Poisson cru : ${te}.`,SG02:`Poisson cru : ${te}.`,E02:`Huîtres crues : ${te}.`,E01:`Foie gras : ${te}.`,D24:`Cœur coulant (œuf peu cuit) : ${te}.`,Q02:`Œufs à peine cuits : ${te}.`,Q07:aa,Q29:aa,MA3:aa,TN1:aa,TN2:aa,TN3:aa,Q23:"Pour les enfants, fais cuire les steaks hachés à cœur, sans les laisser rosés.",E03:`Saumon fumé : ${te}.`,E05:`Saumon fumé et tarama : ${te}.`,VN2:sa("Cacahuètes"),TH1:sa("Cacahuètes"),MA2:sa("Amandes"),EQ04:sa("Amandes"),E10:sa("Noix"),US2:sa("Noix"),F05:"Pour les petits, coupe les tomates cerises en quatre.",F06:"Pour les petits, coupe les grains de raisin en quatre et évite les bonbons durs.",D13:"Les cerises gardent leur noyau : préviens les enfants, ou dénoyaute-les pour les plus petits. Le kirsch est facultatif.",CD2:"Feuilles de manioc : jamais crues. Prends-les vendues pour la cuisine et respecte bien la cuisson.",F13:`Huile très chaude : les enfants restent loin du caquelon. Mayonnaise maison (œufs crus) : ${te}.`,W04:oe,W06:oe,W07:oe,W10:oe,W11:oe,W16:oe,W18:oe,FR1:oe,Q12:oe,F11:oe,F12:oe,W09:"Le vin et le kirsch restent alcoolisés : pour les enfants, prépare la fondue avec du bouillon, sans kirsch.",BE1:"La bière ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends une bière sans alcool.",UK1:"Pour une pâte sans alcool, remplace la bière par de l’eau pétillante bien froide.",F14:"Le cidre ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends du jus de pomme.",D01:"Le rhum est facultatif : laisse-le de côté pour les enfants.",D12:"Le rhum est facultatif : laisse-le de côté pour les enfants. Pour les tout-petits, retire la fève de leur part."},zc=`Mayonnaise maison (œufs crus) : ${te} ; celle du commerce convient.`;var In=[{key:"vegetarien",label:"Végétarien",emoji:"🥕"},{key:"vegan",label:"Vegan",emoji:"🌱"},{key:"pescetarien",label:"Pescétarien",emoji:"🐟"},{key:"sansporc",label:"Sans porc",emoji:"🚫"},{key:"bebe",label:"Bébé",emoji:"🧸"},{key:"reequilibrage",label:"Rééquilibrage",emoji:"⚖️"},{key:"diversification",label:"Diversification",emoji:"🥄"},{key:"sansgluten",label:"Sans gluten",emoji:"🌾"},{key:"lowcarb",label:"Low carb",emoji:"🥩"},{key:"sanslactose",label:"Sans lactose",emoji:"🥛"},{key:"keto",label:"Cétogène",emoji:"🥑"},{key:"grossesse",label:"Grossesse",emoji:"🤰"},{key:"brunch",label:"Brunch",emoji:"🥞"}],Vn=[{key:"leger",label:"Léger",emoji:"🪶"},{key:"proteines",label:"Riche en protéines",emoji:"💪"},{key:"fibres",label:"Riche en fibres",emoji:"🫘"},{key:"equilibre",label:"Équilibré",emoji:"🍽️"},{key:"sanssucre",label:"Sans sucres ajoutés",emoji:"🍎"},{key:"antiinflammatoire",label:"Anti-inflammatoire",emoji:"🫚"}],x=e=>new RegExp(`(?:^| )(?:${e})(?: |$)`),et=x("viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde|gyoza"),Un=x("poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump"),Fs=x("porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille|gyoza"),$s=x("jambon de dinde|jambon de poulet|saucisse de volaille|merguez"),Ts=x("lait|creme fraiche|creme liquide|creme chantilly|beurre|fromage|fromage frai|fromage rape|parmesan|mozzarella|comte|emmental|gruyere|chevre|feta|mascarpone|ricotta|reblochon|cheddar|raclette|fondue|yaourt|yaourt nature|yaourt grec|skyr|cottage cheese|petit suisse|ghee|glace a la vanille|pate feuilletee|pate brisee|brioche|croissant|pain de mie|blini|gnocchi|chocolat au lait|lait concentre|creme de marron|biscuit cuillere|lait infantile|lait de croissance"),ws=x("lait de coco|lait d amande|lait d avoine|lait de soja|lait de riz|lait sans lactose|creme de coco|creme de soja|creme d avoine|yaourt au soja|yaourt sans lactose|beurre de cacahuete"),Gn=x("oeuf|mayonnaise"),Hn=x("miel"),Ls=x("saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan|crouton|speculoo|speculoos|petit beurre|cheveu d ange|cheveux d ange|kadaif|gyoza"),Bs=x("pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner"),rt=x("sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote|speculoo|speculoos|petit beurre|creme de pistache"),tt=x("compote sans sucre|compote bebe"),Qn=[[x("saumon|maquereau|sardine|hareng|truite|thon frai|anchoi"),2],[x("lentille|lentille corail|lentille verte|poi chiche|haricot rouge|haricot blanc|haricot noir|flageolet|edamame|feve"),1],[x("quinoa|riz complet|sarrasin|farine de sarrasin|flocon d avoine|boulgour|riz brun|frik"),1],[x("epinard|epinard frai|brocoli|chou|chou vert|chou rouge|chou fleur|chou kale|pak choi|tomate|tomate cerise|tomate concassee|courgette|poivron|aubergine|patate douce|butternut|potiron|carotte|betterave|avocat|concombre|salade|poireau|fenouil|artichaut|champignon|haricot vert|petit poi|pousse de soja|oignon rouge|algue nori"),1],[x("fruit rouge|myrtille|framboise|fraise|cerise|grenade|kiwi|orange|citron|citron vert|mangue|pomme|poire"),1],[x("ail|persil|coriandre|menthe|basilic|origan|thym|romarin|aneth|ciboulette|herbe de provence"),1],[x("yaourt|yaourt nature|yaourt grec|skyr|kefir|pate miso"),1],[x("noix|amande|poudre d amande|noisette|graine de chia|graine de lin|graine de sesame|graine de courge|tahini"),1],[x("huile d olive|huile de colza|huile de noix"),1],[x("curcuma|gingembre|curry|garam masala"),1]],Jn=x("lardon|bacon|lard|jambon|jambon cru|saucisse|saucisses de [a-z ]+|saucisson|rosette|chorizo|merguez|chair a saucisse|poitrine|chipolata|boeuf|veau|agneau|epaule d agneau|gigot|steak|steak hache|viande hachee|rumsteck|roti de boeuf|plat de cote|o a moelle|bourguignon|bœuf a fondue|foie gra|confit de canard|magret|frite|chip|pate feuilletee|pate brisee|pain de mie|pain burger|ketchup|mayonnaise|sauce barbecue|creme fraiche|creme liquide|creme chantilly|fromage rape|cheddar|raclette|reblochon|mascarpone|beurre|huile de tournesol|huile de palme|pate de noix de palme|cube de bouillon|biscuit|glace a la vanille"),Yn=e=>W(e,Jn)||W(e,rt,tt)?!1:Qn.reduce((s,[t,r])=>s+(W(e,t)?r:0),0)>=3,W=(e,a,s)=>e.some(t=>a.test(t)&&!(s&&s.test(t)));function it(e){let a=e.map(o=>P(o.nom)),s=[],t=!W(a,et)&&!W(a,Un),r=W(a,Ts,ws);t&&s.push("vegetarien"),t&&!r&&!W(a,Gn)&&!W(a,Hn)&&s.push("vegan"),W(a,et)||s.push("pescetarien"),W(a,Fs,$s)||s.push("sansporc"),W(a,Ls,Bs)||s.push("sansgluten"),r||s.push("sanslactose");let i=W(a,rt,tt)?[]:["sanssucre"];return Yn(a)&&i.push("antiinflammatoire"),{regimes:s,objectifs:i}}function nt(e){let a=e.split(/[\s,]+/).filter(Boolean),s=a.find(t=>t.startsWith("age:"));return{regimes:a.filter(t=>In.some(r=>r.key===t)),objectifs:a.filter(t=>Vn.some(r=>r.key===t)),age:s?Number(s.slice(4)):null}}var Kn=[[x("reblochon|fromage a raclette|chevre|camembert|brie|roquefort|bleu|munster|maroille|morbier|mont d or|lait cru"),"fromage au lait cru ou à pâte molle"],[x("jambon cru|rosette|saucisson|rillette|pate de campagne"),"charcuterie crue"],[x("foie gra"),"foie gras"],[x("saumon fume|truite fumee|tarama"),"poisson fumé ou cru"],[x("huitre"),"huîtres crues"],[x("pousse de soja"),"graines germées crues"]],at={Q02:"œufs à peine cuits",D08:"œufs crus",D09:"œufs crus",D24:"œufs peu cuits",SG01:"poisson cru",SG02:"poisson cru",E04:"crevettes cuites servies froides",F13:"viande peu cuite",W04:"vin",FR1:"vin",BE1:"bière",W09:"vin et kirsch"},he="fais bien cuire les œufs, jaune compris",Ca="fais cuire la viande à cœur, sans la laisser rosée",st={MA3:he,TN1:he,TN2:he,TN3:he,Q29:he,SG03:he,Q07:he,F04:he,FR3:Ca,F03:Ca,W19:Ca,F10:Ca,F09:"fais cuire le filet à cœur, sans le laisser rosé",TK01:"choisis une mozzarella au lait pasteurisé",TK06:Ca,TK10:he,TK14:he,TK19:"laisse cuire 20 secondes de plus, pour que l’œuf soit cuit à cœur",Q22:"râpe toi-même un comté ou un emmental plutôt qu’un fromage râpé en sachet"},Wn=[[x("vin blanc|vin rouge|vin"),"remplace le vin par du bouillon"],[x("biere|biere brune"),"remplace la bière par de l’eau pétillante bien froide"],[x("rhum"),"sans le rhum"],[x("kirsch"),"sans le kirsch"],[x("amaretto"),"sans l’amaretto"],[x("cidre"),"remplace le cidre par du jus de pomme"]];function ot(e){if(e.cat==="bebe"||e.cat==="liste")return{ok:!1,note:null};let a=e.ingredients.map(r=>P(r.nom)),s=Kn.find(([r],i)=>W(a,r)&&!(e.id==="F09"&&i===1));if(s)return{ok:!1,note:`Pas pendant la grossesse : ${s[1]}.`};if(at[e.id])return{ok:!1,note:`Pas pendant la grossesse : ${at[e.id]}.`};let t=[...Wn.filter(([r])=>W(a,r)).map(([,r])=>r),...st[e.id]?[st[e.id]]:[]];return{ok:!0,note:t.length?`Enceinte : ${t.join(" ; ")}.`:null}}var lt=new Set(["F04","D01","D02","D04","D11","D18","D19","D21","D27","VG13","VG14","VG15","EQ04","BB07","TK10","TK14","TK18","TK20","TK21","Q05","Q40","Q06","Q07","Q28","Q29","Q20","E03","E08","ES1","TN3","KT04","KT07"]);var Zn=e=>/^(?:[aeiouàâäéèêëîïôöûüœæ]|h[eéèêiîoôuy]|y[^aeiouéè])/i.test(e.trim()),ra=e=>/^un proche$/i.test(e.trim())?"d’un proche":Zn(e)?`d’${e}`:`de ${e}`;var eo=x("noix de coco|noix de coco rapee|noix de saint jacque|noix de muscade|pate de noix de palme|noix de veau|lait de coco|huile de coco"),ut="poisson|poisson fume|saumon|saumon fume|thon|thon frai|cabillaud|colin|lieu|merlu|merlan|sardine|maquereau|truite|anchoi|surimi|haddock|eglefin|dorade|daurade|bar|sole|tilapia|tarama|hareng|morue|rouget|lotte|raie|nuoc mam|sauce poisson|sauce worcestershire",ct="crevette|gamba|langoustine|homard|crabe|ecrevisse|langouste|tourteau|pate de curry",pt="moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|calmar|poulpe|seiche|bulot|palourde|escargot|sauce huitre",Os=[{key:"lait",label:"Lait",mots:new RegExp(`${Ts.source}|${x("pesto|pate feuilletee|pate brisee|croissant|brioche|biscuit|blini|glace|glace a la vanille|chocolat|chocolat patissier|chocolat au lait|pepite de chocolat|oeuf en chocolat|pain de mie|gnocchi|tarama").source}`),sauf:new RegExp(`${ws.source}|${x("boeuf a fondue|creme de marron|sucre glace").source}`)},{key:"oeufs",label:"Œufs",mots:x("oeuf|mayonnaise|lasagne|cannelloni|biscuit|biscuit cuillere|blini|brioche|croissant|pain burger|gnocchi|glace|glace a la vanille|surimi|meringue|macaron|pate fraiche|pain d epice|tarama"),sauf:x("oeuf en chocolat|sucre glace")},{key:"gluten",label:"Gluten",mots:new RegExp(`${Ls.source}|${x("sauce soja|biere|blini|croissant|pate feuilletee|pate brisee|pate a pizza|gnocchi|tortilla|feuille de brick|nouille soba|pain|pain de mie|pain burger|pain pita|pain d epice|cereale|chapelure|lasagne|cannelloni|bouillon de boeuf|bouillon de volaille|bouillon de legume|fond de veau").source}`),sauf:new RegExp(`${Bs.source}|${x("farine de poi chiche|pate de tamarin").source}`)},{key:"arachides",label:"Arachides",mots:x("cacahuete|arachide|pate d arachide|beurre de cacahuete|huile d arachide|sate|satay")},{key:"coque",label:"Fruits à coque",mots:x("amande|poudre d amande|pate d amande|noix|noisette|pistache|cajou|noix de cajou|pecan|noix de pecan|macadamia|noix du bresil|praline|pralin|pate a tartiner|pesto|massepain|frangipane|nougat|amaretto|extrait d amande amere"),sauf:eo},{key:"soja",label:"Soja",mots:x("soja|sauce soja|tamari|tofu|edamame|pousse de soja|miso|pate miso|tempeh|lait de soja|creme de soja|yaourt au soja|gochujang|proteine de soja|gyoza")},{key:"sesame",label:"Sésame",mots:x("sesame|graine de sesame|huile de sesame|tahini|tahin|houmou|pain burger|gomasio|halva|gyoza")},{key:"crustaces",label:"Crustacés",mots:x(ct)},{key:"poisson",label:"Poisson",mots:x(ut)},{key:"mollusques",label:"Mollusques",mots:x(pt)},{key:"moutarde",label:"Moutarde",mots:x("moutarde|mayonnaise|vinaigrette|sauce barbecue|curry|colombo")},{key:"celeri",label:"Céleri",mots:x("celeri|celeri rave|bouillon|bouillon de legume|bouillon de boeuf|bouillon de volaille|fond de veau")},{key:"lupin",label:"Lupin",mots:x("lupin|farine de lupin|graine de lupin")},{key:"sulfites",label:"Sulfites",mots:x("sulfite|vin|vin blanc|vin rouge|porto|madere|marsala|champagne|cidre|biere|vinaigre|vinaigrette|cornichon|moutarde|abricot sec|raisin sec|figue seche|pruneau|cranberry|fruit confit|crevette|gamba|langoustine|choucroute")}],Wc=[{key:"porc",label:"Porc",mots:Fs,sauf:$s},{key:"boeuf",label:"Bœuf",mots:x("boeuf|steak|steak hache|viande hachee|rumsteck|roti de boeuf|plat de cote|o a moelle|bavette|entrecote|boeuf bourguignon|boeuf a fondue")},{key:"agneau",label:"Agneau",mots:x("agneau|gigot d agneau|epaule d agneau|mouton|merguez")},{key:"poisson",label:"Poisson",mots:x(ut)},{key:"fruitsdemer",label:"Fruits de mer",mots:x(`${ct}|${pt}`),sauf:x("pate de curry")},{key:"champignons",label:"Champignons",mots:x("champignon|champignon de pari|cepe|girolle|shiitake|pleurote|morille")},{key:"olives",label:"Olives",mots:x("olive"),sauf:x("huile d olive")},{key:"epice",label:"Plats épicés",mots:x("piment|harissa|gochujang|pate de curry|tabasco|sriracha|piment d espelette|wasabi|epice tex mex")},{key:"tofu",label:"Tofu",mots:x("tofu")},{key:"aubergine",label:"Aubergine",mots:x("aubergine")},{key:"courgette",label:"Courgette",mots:x("courgette")},{key:"choux",label:"Choux et brocoli",mots:x("chou|chou vert|chou rouge|chou fleur|brocoli|choucroute|chou de bruxelle|pak choi")},{key:"epinards",label:"Épinards",mots:x("epinard|epinard frai")},{key:"avocat",label:"Avocat",mots:x("avocat")},{key:"coco",label:"Noix de coco",mots:x("lait de coco|noix de coco|noix de coco rapee|creme de coco|huile de coco")},{key:"coriandre",label:"Coriandre",mots:x("coriandre")},{key:"chevre",label:"Chèvre et feta",mots:x("chevre|feta|fromage de chevre|buche de chevre")},{key:"alcool",label:"Alcool",mots:x("vin blanc|vin rouge|biere|cidre|rhum|kirsch|amaretto|cognac|porto")}],_s="libre:",Is=e=>e.startsWith(_s);var ao=e=>e.ingredients.map(a=>P(a.nom)),mt=(e,a)=>{let s=P(a.slice(_s.length));return!!s&&e.some(t=>` ${t} `.includes(` ${s} `))},dt=e=>Is(e)?e.slice(_s.length):Os.find(a=>a.key===e)?.label??e,so=(e,a)=>a.filter(s=>{if(Is(s))return mt(e,s);let t=Os.find(r=>r.key===s);return!!t&&W(e,t.mots,t.sauf)});function gt(e,a,s){if(e)return so(ao(e),s);let t=P(a);return s.filter(r=>{if(Is(r))return mt([t],r);let i=Os.find(l=>l.key===r),o=i?.sauf?[1,2].reduce(l=>l.replace(new RegExp(i.sauf.source,"g")," "),t):t;return!!i&&i.mots.test(o)})}var xe="n[iy]dd?(?:oo?s?|ou[xtsp]?|ôt?)|nil(?:oo|oux?)|need(?:oo?|ô)|ni doux?",Ea="(?=$|[\\s,.;:!?])",es="s’il (?:te|vous) pla[iî]t|stp|svp|please",xt=new RegExp(`^(?:(?:(?:dis|ok|okay|hey|h[ée]|eh|salut|bonjour|bonsoir|coucou)[\\s,]+)?(?:siri|${xe}|panda|mochi)${Ea}|(?:${es}|alors|euh+|heu+|hum+|bah|donc|du coup|en fait|ah|oui|voil[àa]|ok|okay|d’accord|bonjour|bonsoir|salut|coucou|et aussi|et puis|puis|ensuite|aussi)${Ea}|et(?!\\s+si\\b)(?=\\s)|bon(?=,)|non(?=[\\s,]+(?:d[eu]|des|une?)\\s)|que(?=\\s)|qu’)[\\s,:!.]*`,"i"),ro=new RegExp(`[\\s,]+(?:${es}|merci(?: beaucoup| bien| d’avance)?|siri|panda|d’accord|ok|okay|hein|voil[àa]|quoi|aussi|[ée]galement|en plus|encore|euh+|heu+|si (?:c’est possible|tu peux|tu veux bien|possible))$`,"i"),yt=new RegExp(`^(?:est[- ]ce qu(?:e\\s+|’))?(?:(?:je|j’)\\s*(?:peux|pourrais)(?=\\s)|(?:tu|vous|on)\\s+(?:peux|pourrais|peut|pourrait|pouvez|pourriez|pourrez|pourras|sais|saurais|veux bien|voudrais bien|voudrais|accepterais de)|(?:peux|pourrais|pourras|sais|veux|voudrais)[- ]tu|(?:pouvez|pourriez|voulez)[- ]vous|(?:peut|pourrait)[- ]on|puis[- ]je|(?:c’est|c’était|ce serait|[çc]a serait|serait[- ]il|est[- ]il|il est|il serait|il te serait) possible (?:de\\s|d’|que tu\\s)|(?:j’aimerais|je voudrais|je veux|je souhaite|je souhaiterais|il faudrait|il faut|faudrait|faut|j’ai besoin|j’aurais besoin)(?: bien)? que tu\\s)\\s*(?:bien\\s+|aussi\\s+|juste\\s+|encore\\s+|(?:${es})\\s+)*`,"i"),ft=/^(?:j’aimerais|j’aurais aim[ée]|je voudrais|je veux|je souhaite|je souhaiterais|j’ai envie d[e’]|j’ai besoin d[e’]|il faudrait|il faut|faudrait|faut|on doit|je dois|on va|je vais|on pourrait|n’oublie pas d[e’]|pense [àa]|merci d[e’])(?: bien| juste| aussi)?\s*/i,Gs="(?:(?:me|nous|moi|y|lui)\\s+|m’|l’)?",to="r?ajoute[rsz]?|r?ajoutiez|r?ajouterais",Vs="mets|met|mettre|mettes|mettez|remets|remettre|notes?|noter|notez|cr[ée]e[rsz]?|enregistre[rsz]?|programme[rsz]?|planifie[rsz]?|pr[ée]vo(?:is|ir|ies|yez)|marque[rsz]?|cale[rsz]?|bloque[rsz]?|ins[èeé]re[rsz]?|retiens|retenir|retiennes",Xa="rentre[rsz]?|pose[rsz]?|place[rsz]?|garde[rsz]?|inscri(?:s|re|ves|vez)|[ée]cri(?:s|re|ves|vez)",Pt=`(?:[- ](?:moi|nous|le|la|les|lui|y)(?=\\s))?(?:\\s+(?:aussi|encore|juste|bien|vite|vite fait|[ée]galement|en plus|${es}))*(?:\\s*:\\s*|\\s+|$)(?:que\\s+|qu’)?`,ka=new RegExp(`^(?:tu\\s+)?${Gs}(?:${to})${Pt}`,"i"),Za=new RegExp(`^(?:tu\\s+)?${Gs}(?:${Vs}|${Xa})${Pt}`,"i"),io=new RegExp(`^(?:tu\\s+)?${Gs}(?:${Xa})(?=[\\s-]|$)`,"i"),no=new RegExp(`^(?:tu\\s+)?(?:(?:(?:me|nous)\\s+|m’)(?:${Vs}|${Xa})|(?:${Vs}|${Xa})[- ](?:moi|nous))${Ea}`,"i"),oo=/^(?:note|notes|enregistre|mets|met|cr[ée]e|planifie|programme|cale|bloque|pr[ée]vois)\s+(?!(?:la table|le couvert|la nappe|le lave|la machine|le chauffage|la musique|de c[ôo]t[ée]|en )(?:\s|$|-))/i,lo=/^(?:mettre|mets|met)\s+(?:la table|le couvert|la nappe|le lave|la machine|le chauffage|la musique|le r[ée]veil|une alarme|(?:le |du )?linge|les draps|la couette|(?:les?|la) poubelles?|de l’ordre|de c[ôo]t[ée]|en )/i,ht=/^(?:une?|le|la|les|des|mon|ma|mes|notre|nos|l’)?\s*(?:nouve(?:l|au|lle)\s+|petite?\s+)*(?:rendez-vous|rdv|[ée]v[ée]nement|[ée]v[èe]nement|anniversaire|r[ée]union|t[âa]che|course|article|envie|id[ée]e (?:de )?cadeau|resto|restaurant|sortie|repas|plat)s?(?=$|[\s,:])/i,ta="ce|cette|demain|apr[èe]s-demain|aujourd’hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|la semaine prochaine|le \\d",uo="(?:\\s+(?:de (?:la |notre )?(?:famille|maison)|familiale?|commune?|partag[ée]e?|(?:de |dans |sur )?(?:l’appli(?:cation)?\\s+)?(?:"+xe+")))*",bt="(?:dans|sur|parmi)\\s+",Us="(?:(?:le|la|les|mon|ma|mes|notre|nos|votre|vos)\\s+|l’)",co=`(?:(?:[àa]|pour)\\s+${Us}|aux?\\s+)`,jt=(e,a)=>new RegExp(`(?:^|[\\s,]+)(?:${a})(?:${e})${uo}${Ea}[\\s,:]*`,"i"),Sa="(?:listes? (?:de |des |d’)?)",Ct=[["course",`${Sa}?(?:courses|achats)`],["envie",`wish ?lists?|${Sa}(?:cadeaux?|no[ëe]l|envies|souhaits|anniversaire)|envies(?: de cadeaux?)?|cadeaux`],["tache",`${Sa}?(?:t[âa]ches|choses [àa] faire|to[- ]?do(?:[- ]?list)?|corv[ée]es)`],["evenement",`(?:agenda|calendrier(?! de l’avent)|planning(?! des repas))(?: d[eu](?=\\s+(?:${ta})))?`],["repas",`(?:${Sa}(?:repas|plats|menus?)|menus?|planning des repas|repas de la semaine|repas(?=\\s+(?:de |du )?(?:${ta}))|repas(?=$))(?: de la semaine| du (?:soir|midi|jour))?(?: d[eu](?=\\s+(?:${ta})))?`],["lieu",`${Sa}(?:restos?|restaurants?|sorties|adresses)|(?:restos|restaurants|sorties|adresses)(?: [àa] (?:tester|essayer|faire))?`]],vt=Ct.map(([e,a])=>[e,jt(a,e==="repas"?`${bt}${Us}|au\\s+`:`${bt}${Us}`)]),po=Ct.map(([e,a])=>[e,jt(a,co)]),mo=new RegExp(`[\\s,]+(?:dans|sur|avec|via|de)\\s+(?:l’appli(?:cation)?(?:\\s+(?:${xe}))?|${xe})${Ea}[\\s,:]*`,"i"),go=/[\s,]+(?:nidoo|nidoux?|niloo)$/i,qt=new RegExp("[\\s,]+(?:dans|sur|[àa])\\s+(?:la|ma|notre)\\s+liste$","i"),$e=e=>e.replace(/[ʼ']/g,"’").replace(/rendez vous(?=\s|$)/gi,"rendez-vous").replace(/\s+/g," ").trim().replace(/[\s.,;:!?]+$/,"").replace(/^[\s.,;:!?]+/,"");function ie(e){let a=$e(e);for(let s=0;s<4;s++){let t=a;if(a=$e(a.replace(xt,"").replace(yt,"")),a===t)break}return a}function be(e,a=!1){let s=$e(e),t=null,r=ie(s),i=u=>ka.test(u)||Za.test(u),o=i(r)||i(r.replace(ft,""));for(let[u,c]of o?[...vt,...po]:vt){let d=c.exec(s);if(d){t=u,s=$e(`${s.slice(0,d.index)} ${s.slice(d.index+d[0].length)}`);break}}let l=o&&qt.test(s),n=!1;for(let u=0;u<8;u++){let c=s;s=$e(s.replace(xt,"").replace(ro,"").replace(mo," ").replace(go,"").replace(qt,""));let d=yt.exec(s);d&&d[0].length<s.length+1&&(n=!0,s=$e(s.slice(d[0].length).replace(/^(?:(?:me|nous)\s+|m’)(?=r?achet|r?ach[èe]t|pren|fixer|trouver|commander|r[ée]server|appeler)/i,"")));let h=ft.exec(s);if(h&&(ka.test(s.slice(h[0].length))||Za.test(s.slice(h[0].length)))){let b=s.slice(h[0].length),v=ka.exec(b)??Za.exec(b);(ka.test(b)||a||t||ht.test(b.slice(v[0].length))||/^(?:j’aimerais|je voudrais|je veux|je souhait)/i.test(h[0]))&&(n=!0,s=b)}let f=ka.exec(s);if(f)s=$e(s.slice(f[0].length));else{let b=Za.exec(s),v=!!t||l||no.test(s)||!!b&&ht.test(s.slice(b[0].length));b&&!lo.test(s)&&(v||!io.test(s)&&(a||n&&!/^pr[ée]vo/i.test(b[0])||oo.test(s)))&&(s=$e(s.slice(b[0].length)))}if(s===c)break}return{texte:s,ou:t}}var fo=["#FFE6D5","#F8D3B8","#EDBB95","#D69D74","#B47852","#8C5A3B","#5F3C27"],ho=[{key:"noir",label:"Noir",hex:"#2A2224"},{key:"brun",label:"Brun",hex:"#4B3022"},{key:"chatain",label:"Châtain",hex:"#7B4E2F"},{key:"blond",label:"Blond",hex:"#D9AE55"},{key:"platine",label:"Blond clair",hex:"#EED9A0"},{key:"roux",label:"Roux",hex:"#C2542A"},{key:"gris",label:"Gris",hex:"#A9A4AF"},{key:"blanc",label:"Blanc",hex:"#EEEAF0"},{key:"rose",label:"Rose",hex:"#EE9BB8"},{key:"bleu",label:"Bleu nuit",hex:"#3E4C8A"}],bo=["#5A3A22","#8A6236","#4C8A5B","#3E7CC9","#7B8794","#2A2230"],vo=["#8E6FF0","#F58B5C","#5FB277","#5AA3E0","#E77BA0","#F2B33D","#3B3355","#F4F1F9"],qo=[{key:"court",label:"Court"},{key:"raie",label:"Raie sur le côté"},{key:"boucles",label:"Bouclés courts"},{key:"longs",label:"Longs"},{key:"bouclesLongs",label:"Bouclés longs"},{key:"carre",label:"Carré"},{key:"chignon",label:"Chignon"},{key:"queue",label:"Queue de cheval"},{key:"tresses",label:"Tresses"},{key:"afro",label:"Afro"},{key:"rase",label:"Rasés"},{key:"chauve",label:"Sans cheveux"},{key:"meche",label:"Petite mèche"}],xo=["Adulte","Ado","Enfant","Bébé"];var yo=["Sans","Rondes","Carrées","Soleil"],Po=["Sans","Courte","Moustache","Longue"],jo=["Sans","Joue gauche","Joue droite","Au-dessus de la lèvre"],le=["","bonnet","casquette","paille","fleurs","echarpe","lunettes","couronne","noeud","boucles","manteau","bottes","baskets","fourrure","trench","blazer","robe","jupe","short","colroule","chemise","mariniere","torsade","sweat","gilet","montre","jean","losanges","polo","demizip","blouse","capuche","noel","bomber","chevrons","doudoune","perfecto","robemaille","velours","salopette","tonneau","cotele","satin","tailleur","minijupe","mocassins","babies","bottines","retro","sabots","cavalieres"],Co={T:["bonnet","casquette","paille","fleurs","couronne","noeud"],Y:["lunettes"],O:["boucles"],C:["echarpe"],P:["montre"],H:["colroule","chemise","mariniere","torsade","sweat","gilet","losanges","polo","demizip","blouse","capuche","noel"],R:["robe","robemaille","velours","salopette"],V:["manteau","fourrure","trench","blazer","bomber","chevrons","doudoune","perfecto"],B:["jupe","short","jean","tonneau","cotele","satin","tailleur","minijupe"],S:["bottes","baskets","mocassins","babies","bottines","retro","sabots","cavalieres"]},sp=Object.keys(Co);var ko=["s","h","c","e","g","b","m","f","o","l","t","a","p","v","k","q","x","y","n","u","j","w","z","d","T","Y","O","C","P","H","R","V","B","S","G","L"],So=["s","h","c","e","g","b","m","o","t","p"],rp={s:fo.length,h:qo.length,c:ho.length,e:bo.length,g:yo.length,b:Po.length,m:jo.length,f:2,o:2,l:6,t:vo.length,a:xo.length,p:2,v:le.length,k:256,q:9,x:12,y:7,n:4,u:5,j:4,w:6,z:3,d:2,T:le.length,Y:le.length,O:le.length,C:le.length,P:le.length,H:le.length,R:le.length,V:le.length,B:le.length,S:le.length,G:10,L:10},ia=e=>`perso:${ko.filter(a=>!(e.k&&So.includes(a))&&(a.match(/[qxynujwzdA-Z]/)?e[a]:!0)).map(a=>`${a}${e[a]??0}`).join(".")}`;var tp={"Mamie Jo":ia({s:1,h:6,c:6,e:3,g:1,b:0,m:3,f:0,o:1,l:1,t:4,a:0,p:0,k:20}),Papa:ia({s:2,h:1,c:1,e:0,g:0,b:1,m:0,f:0,o:0,l:0,t:3,a:0,p:0,k:26}),Léa:ia({s:0,h:4,c:5,e:2,g:0,b:0,m:0,f:1,o:1,l:0,t:2,a:1,p:0,k:50}),"Cousin Hugo":ia({s:5,h:9,c:0,e:0,g:2,b:0,m:0,f:0,o:0,l:0,t:1,a:0,p:0,k:28}),Noé:ia({s:2,h:2,c:2,e:1,g:0,b:0,m:0,f:1,o:0,l:0,t:5,a:2,p:0,k:62}),"Bébé Lou":ia({s:1,h:12,c:3,e:3,g:0,b:0,m:0,f:0,o:0,l:0,t:4,a:3,p:1,k:73})};var Eo=[{key:"noel",label:"Noël",art:"avent-sapin-mini",color:"#E8F1E7",ink:"#325D49"},{key:"anniversaire",label:"Anniversaire",art:"picto-gateau",color:"#F0E6FA",ink:"#65449A"},{key:"quotidien",label:"Toute l’année",art:"picto-cadeau",color:"#FCEFD9",ink:"#855B29"}];var mp=Eo.filter(e=>e.key!=="quotidien");function Do(e=new Date){let a=new Date(e.getFullYear(),11,25);return new Date(e.getFullYear(),e.getMonth(),e.getDate())>a&&a.setFullYear(a.getFullYear()+1),a}var kt=(e=new Date)=>Do(e).getTime()-e.getTime()<45*864e5?"noel":"anniversaire";function St(e){let a=e.trim().replace(/[\s€]/g,"").replace(",",".");return a?!/^\d+(?:\.\d{1,2})?$/.test(a)||!Number.isFinite(Number(a))?null:new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Number(a)):""}var Et={Africa:"Abidjan 5.3 -4|Accra 5.5 -0.2|Addis_Ababa 9 38.7|Algiers 36.8 3|Asmara 15.3 38.9|Asmera 15.3 38.9|Bamako 12.7 -8|Bangui 4.4 18.6|Banjul 13.5 -16.6|Bissau 11.8 -15.6|Blantyre -15.8 35|Brazzaville -4.3 15.3|Bujumbura -3.4 29.4|Cairo 30.1 31.2|Casablanca 33.6 -7.6|Ceuta 35.9 -5.3|Conakry 9.5 -13.7|Dakar 14.7 -17.4|Dar_es_Salaam -6.8 39.3|Djibouti 11.6 43.1|Douala 4 9.7|El_Aaiun 27.1 -13.2|Freetown 8.5 -13.2|Gaborone -24.6 25.9|Harare -17.8 31.1|Johannesburg -26.2 28|Juba 4.8 31.6|Kampala 0.3 32.4|Khartoum 15.6 32.5|Kigali -1.9 30.1|Kinshasa -4.3 15.3|Lagos 6.5 3.4|Libreville 0.4 9.4|Lome 6.1 1.2|Luanda -8.8 13.2|Lubumbashi -11.7 27.5|Lusaka -15.4 28.3|Malabo 3.8 8.8|Maputo -26 32.6|Maseru -29.5 27.5|Mbabane -26.3 31.1|Mogadishu 2.1 45.4|Monrovia 6.3 -10.8|Nairobi -1.3 36.8|Ndjamena 12.1 15.1|Niamey 13.5 2.1|Nouakchott 18.1 -15.9|Ouagadougou 12.4 -1.5|Porto-Novo 6.5 2.6|Sao_Tome 0.3 6.7|Timbuktu 12.7 -8|Tripoli 32.9 13.2|Tunis 36.8 10.2|Windhoek -22.6 17.1",America:"Adak 51.9 -176.7|Anchorage 61.2 -149.9|Anguilla 18.2 -63.1|Antigua 17.1 -61.8|Araguaina -7.2 -48.2|Argentina/Buenos_Aires -34.6 -58.5|Argentina/Catamarca -28.5 -65.8|Argentina/ComodRivadavia -28.5 -65.8|Argentina/Cordoba -31.4 -64.2|Argentina/Jujuy -24.2 -65.3|Argentina/La_Rioja -29.4 -66.8|Argentina/Mendoza -32.9 -68.8|Argentina/Rio_Gallegos -51.6 -69.2|Argentina/Salta -24.8 -65.4|Argentina/San_Juan -31.5 -68.5|Argentina/San_Luis -33.3 -66.3|Argentina/Tucuman -26.8 -65.2|Argentina/Ushuaia -54.8 -68.3|Aruba 12.5 -70|Asuncion -25.3 -57.7|Atikokan 48.8 -91.6|Atka 51.9 -176.7|Bahia -13 -38.5|Bahia_Banderas 20.8 -105.2|Barbados 13.1 -59.6|Belem -1.4 -48.5|Belize 17.5 -88.2|Blanc-Sablon 51.4 -57.1|Boa_Vista 2.8 -60.7|Bogota 4.6 -74.1|Boise 43.6 -116.2|Buenos_Aires -34.6 -58.5|Cambridge_Bay 69.1 -105.1|Campo_Grande -20.4 -54.6|Cancun 21.1 -86.8|Caracas 10.5 -66.9|Catamarca -28.5 -65.8|Cayenne 4.9 -52.3|Cayman 19.3 -81.4|Chicago 41.9 -87.7|Chihuahua 28.6 -106.1|Ciudad_Juarez 31.7 -106.5|Coral_Harbour 48.8 -91.6|Cordoba -31.4 -64.2|Costa_Rica 9.9 -84.1|Coyhaique -45.6 -72.1|Creston 49.1 -116.5|Cuiaba -15.6 -56.1|Curacao 12.2 -69|Danmarkshavn 76.8 -18.7|Dawson 64.1 -139.4|Dawson_Creek 55.8 -120.2|Denver 39.7 -105|Detroit 42.3 -83|Dominica 15.3 -61.4|Edmonton 53.5 -113.5|Eirunepe -6.7 -69.9|El_Salvador 13.7 -89.2|Ensenada 32.5 -117|Fort_Nelson 58.8 -122.7|Fort_Wayne 39.8 -86.2|Fortaleza -3.7 -38.5|Glace_Bay 46.2 -60|Godthab 64.2 -51.7|Goose_Bay 53.3 -60.4|Grand_Turk 21.5 -71.1|Grenada 12.1 -61.8|Guadeloupe 16.2 -61.5|Guatemala 14.6 -90.5|Guayaquil -2.2 -79.8|Guyana 6.8 -58.2|Halifax 44.6 -63.6|Havana 23.1 -82.4|Hermosillo 29.1 -111|Indiana/Indianapolis 39.8 -86.2|Indiana/Knox 41.3 -86.6|Indiana/Marengo 38.4 -86.3|Indiana/Petersburg 38.5 -87.3|Indiana/Tell_City 38 -86.8|Indiana/Vevay 38.7 -85.1|Indiana/Vincennes 38.7 -87.5|Indiana/Winamac 41.1 -86.6|Indianapolis 39.8 -86.2|Inuvik 68.3 -133.7|Iqaluit 63.7 -68.5|Jamaica 18 -76.8|Jujuy -24.2 -65.3|Juneau 58.3 -134.4|Kentucky/Louisville 38.3 -85.8|Kentucky/Monticello 36.8 -84.8|Knox_IN 41.3 -86.6|Kralendijk 12.2 -68.3|La_Paz -16.5 -68.2|Lima -12.1 -77|Los_Angeles 34.1 -118.2|Louisville 38.3 -85.8|Lower_Princes 18.1 -63|Maceio -9.7 -35.7|Managua 12.2 -86.3|Manaus -3.1 -60|Marigot 18.1 -63.1|Martinique 14.6 -61.1|Matamoros 25.8 -97.5|Mazatlan 23.2 -106.4|Mendoza -32.9 -68.8|Menominee 45.1 -87.6|Merida 21 -89.6|Metlakatla 55.1 -131.6|Mexico_City 19.4 -99.2|Miquelon 47 -56.3|Moncton 46.1 -64.8|Monterrey 25.7 -100.3|Montevideo -34.9 -56.2|Montreal 43.6 -79.4|Montserrat 16.7 -62.2|Nassau 25.1 -77.3|New_York 40.7 -74|Nipigon 43.6 -79.4|Nome 64.5 -165.4|Noronha -3.9 -32.4|North_Dakota/Beulah 47.3 -101.8|North_Dakota/Center 47.1 -101.3|North_Dakota/New_Salem 46.8 -101.4|Nuuk 64.2 -51.7|Ojinaga 29.6 -104.4|Panama 9 -79.5|Pangnirtung 63.7 -68.5|Paramaribo 5.8 -55.2|Phoenix 33.4 -112.1|Port-au-Prince 18.5 -72.3|Port_of_Spain 10.7 -61.5|Porto_Acre -10 -67.8|Porto_Velho -8.8 -63.9|Puerto_Rico 18.5 -66.1|Punta_Arenas -53.1 -70.9|Rainy_River 49.9 -97.2|Rankin_Inlet 62.8 -92.1|Recife -8.1 -34.9|Regina 50.4 -104.7|Resolute 74.7 -94.8|Rio_Branco -10 -67.8|Rosario -31.4 -64.2|Santa_Isabel 32.5 -117|Santarem -2.4 -54.9|Santiago -33.5 -70.7|Santo_Domingo 18.5 -69.9|Sao_Paulo -23.5 -46.6|Scoresbysund 70.5 -22|Shiprock 39.7 -105|Sitka 57.2 -135.3|St_Barthelemy 17.9 -62.9|St_Johns 47.6 -52.7|St_Kitts 17.3 -62.7|St_Lucia 14 -61|St_Thomas 18.4 -64.9|St_Vincent 13.2 -61.2|Swift_Current 50.3 -107.8|Tegucigalpa 14.1 -87.2|Thule 76.6 -68.8|Thunder_Bay 43.6 -79.4|Tijuana 32.5 -117|Toronto 43.6 -79.4|Tortola 18.4 -64.6|Vancouver 49.3 -123.1|Virgin 18.4 -64.9|Whitehorse 60.7 -135.1|Winnipeg 49.9 -97.2|Yakutat 59.5 -139.7|Yellowknife 53.5 -113.5",Antarctica:"Casey -66.3 110.5|Davis -68.6 78|DumontDUrville -66.7 140|Macquarie -54.5 158.9|Mawson -67.6 62.9|McMurdo -77.8 166.6|Palmer -64.8 -64.1|Rothera -67.6 -68.1|South_Pole -77.8 166.6|Syowa -69 39.6|Troll -72 2.5|Vostok -78.4 106.9",Arctic:"Longyearbyen 78 16",Asia:"Aden 12.8 45.2|Almaty 43.2 77|Amman 31.9 35.9|Anadyr 64.8 177.5|Aqtau 44.5 50.3|Aqtobe 50.3 57.2|Ashgabat 38 58.4|Ashkhabad 38 58.4|Atyrau 47.1 51.9|Baghdad 33.4 44.4|Bahrain 26.4 50.6|Baku 40.4 49.9|Bangkok 13.8 100.5|Barnaul 53.4 83.8|Beirut 33.9 35.5|Bishkek 42.9 74.6|Brunei 4.9 114.9|Calcutta 22.5 88.4|Chita 52 113.5|Choibalsan 47.9 106.9|Chongqing 31.2 121.5|Chungking 31.2 121.5|Colombo 6.9 79.8|Dacca 23.7 90.4|Damascus 33.5 36.3|Dhaka 23.7 90.4|Dili -8.6 125.6|Dubai 25.3 55.3|Dushanbe 38.6 68.8|Famagusta 35.1 34|Gaza 31.5 34.5|Harbin 31.2 121.5|Hebron 31.5 35.1|Ho_Chi_Minh 10.8 106.7|Hong_Kong 22.3 114.2|Hovd 48 91.7|Irkutsk 52.3 104.3|Istanbul 41 29|Jakarta -6.2 106.8|Jayapura -2.5 140.7|Jerusalem 31.8 35.2|Kabul 34.5 69.2|Kamchatka 53 158.7|Karachi 24.9 67|Kashgar 43.8 87.6|Kathmandu 27.7 85.3|Katmandu 27.7 85.3|Khandyga 62.7 135.6|Kolkata 22.5 88.4|Krasnoyarsk 56 92.8|Kuala_Lumpur 3.2 101.7|Kuching 1.6 110.3|Kuwait 29.3 48|Macao 22.2 113.5|Macau 22.2 113.5|Magadan 59.6 150.8|Makassar -5.1 119.4|Manila 14.6 121|Muscat 23.6 58.6|Nicosia 35.2 33.4|Novokuznetsk 53.8 87.1|Novosibirsk 55 82.9|Omsk 55 73.4|Oral 51.2 51.4|Phnom_Penh 11.6 104.9|Pontianak -0 109.3|Pyongyang 39 125.8|Qatar 25.3 51.5|Qostanay 53.2 63.6|Qyzylorda 44.8 65.5|Rangoon 16.8 96.2|Riyadh 24.6 46.7|Saigon 10.8 106.7|Sakhalin 47 142.7|Samarkand 39.7 66.8|Seoul 37.5 127|Shanghai 31.2 121.5|Singapore 1.3 103.8|Srednekolymsk 67.5 153.7|Taipei 25.1 121.5|Tashkent 41.3 69.3|Tbilisi 41.7 44.8|Tehran 35.7 51.4|Tel_Aviv 31.8 35.2|Thimbu 27.5 89.7|Thimphu 27.5 89.7|Tokyo 35.7 139.7|Tomsk 56.5 85|Ujung_Pandang -5.1 119.4|Ulaanbaatar 47.9 106.9|Ulan_Bator 47.9 106.9|Urumqi 43.8 87.6|Ust-Nera 64.6 143.2|Vientiane 18 102.6|Vladivostok 43.2 131.9|Yakutsk 62 129.7|Yangon 16.8 96.2|Yekaterinburg 56.9 60.6|Yerevan 40.2 44.5",Atlantic:"Azores 37.7 -25.7|Bermuda 32.3 -64.8|Canary 28.1 -15.4|Cape_Verde 14.9 -23.5|Faeroe 62 -6.8|Faroe 62 -6.8|Jan_Mayen 59.9 10.8|Madeira 32.6 -16.9|Reykjavik 64.2 -21.9|South_Georgia -54.3 -36.5|St_Helena -15.9 -5.7|Stanley -51.7 -57.9",Australia:"ACT -33.9 151.2|Adelaide -34.9 138.6|Brisbane -27.5 153|Broken_Hill -31.9 141.4|Canberra -33.9 151.2|Currie -42.9 147.3|Darwin -12.5 130.8|Eucla -31.7 128.9|Hobart -42.9 147.3|LHI -31.6 159.1|Lindeman -20.3 149|Lord_Howe -31.6 159.1|Melbourne -37.8 145|NSW -33.9 151.2|North -12.5 130.8|Perth -31.9 115.8|Queensland -27.5 153|South -34.9 138.6|Sydney -33.9 151.2|Tasmania -42.9 147.3|Victoria -37.8 145|West -31.9 115.8|Yancowinna -31.9 141.4",Brazil:"Acre -10 -67.8|DeNoronha -3.9 -32.4|East -23.5 -46.6|West -3.1 -60",Canada:"Atlantic 44.6 -63.6|Central 49.9 -97.2|Eastern 43.6 -79.4|Mountain 53.5 -113.5|Newfoundland 47.6 -52.7|Pacific 49.3 -123.1|Saskatchewan 50.4 -104.7|Yukon 60.7 -135.1",Chile:"Continental -33.5 -70.7|EasterIsland -27.1 -109.4",Europe:"Amsterdam 52.4 4.9|Andorra 42.5 1.5|Astrakhan 46.4 48|Athens 38 23.7|Belfast 51.5 -0.1|Belgrade 44.8 20.5|Berlin 52.5 13.4|Bratislava 48.1 17.1|Brussels 50.8 4.3|Bucharest 44.4 26.1|Budapest 47.5 19.1|Busingen 47.7 8.7|Chisinau 47 28.8|Copenhagen 55.7 12.6|Dublin 53.3 -6.2|Gibraltar 36.1 -5.3|Guernsey 49.5 -2.5|Helsinki 60.2 25|Isle_of_Man 54.1 -4.5|Istanbul 41 29|Jersey 49.2 -2.1|Kaliningrad 54.7 20.5|Kiev 50.4 30.5|Kirov 58.6 49.6|Kyiv 50.4 30.5|Lisbon 38.7 -9.1|Ljubljana 46 14.5|London 51.5 -0.1|Luxembourg 49.6 6.2|Madrid 40.4 -3.7|Malta 35.9 14.5|Mariehamn 60.1 19.9|Minsk 53.9 27.6|Monaco 43.7 7.4|Moscow 55.8 37.6|Nicosia 35.2 33.4|Oslo 59.9 10.8|Paris 48.9 2.3|Podgorica 42.4 19.3|Prague 50.1 14.4|Riga 57 24.1|Rome 41.9 12.5|Samara 53.2 50.1|San_Marino 43.9 12.5|Sarajevo 43.9 18.4|Saratov 51.6 46|Simferopol 45 34.1|Skopje 42 21.4|Sofia 42.7 23.3|Stockholm 59.3 18.1|Tallinn 59.4 24.8|Tirane 41.3 19.8|Tiraspol 47 28.8|Ulyanovsk 54.3 48.4|Uzhgorod 50.4 30.5|Vaduz 47.1 9.5|Vatican 41.9 12.5|Vienna 48.2 16.3|Vilnius 54.7 25.3|Volgograd 48.7 44.4|Warsaw 52.2 21|Zagreb 45.8 16|Zaporozhye 50.4 30.5|Zurich 47.4 8.5",Indian:"Antananarivo -18.9 47.5|Chagos -7.3 72.4|Christmas -10.4 105.7|Cocos -12.2 96.9|Comoro -11.7 43.3|Kerguelen -49.4 70.2|Mahe -4.7 55.5|Maldives 4.2 73.5|Mauritius -20.2 57.5|Mayotte -12.8 45.2|Reunion -20.9 55.5",Mexico:"BajaNorte 32.5 -117|BajaSur 23.2 -106.4|General 19.4 -99.2",Pacific:"Apia -13.8 -171.7|Auckland -36.9 174.8|Bougainville -6.2 155.6|Chatham -44 -176.6|Chuuk 7.4 151.8|Easter -27.1 -109.4|Efate -17.7 168.4|Enderbury -2.8 -171.7|Fakaofo -9.4 -171.2|Fiji -18.1 178.4|Funafuti -8.5 179.2|Galapagos -0.9 -89.6|Gambier -23.1 -134.9|Guadalcanal -9.5 160.2|Guam 13.5 144.8|Honolulu 21.3 -157.9|Johnston 21.3 -157.9|Kanton -2.8 -171.7|Kiritimati 1.9 -157.3|Kosrae 5.3 163|Kwajalein 9.1 167.3|Majuro 7.2 171.2|Marquesas -9 -139.5|Midway 28.2 -177.4|Nauru -0.5 166.9|Niue -19 -169.9|Norfolk -29.1 168|Noumea -22.3 166.4|Pago_Pago -14.3 -170.7|Palau 7.3 134.5|Pitcairn -25.1 -130.1|Pohnpei 7 158.2|Ponape 7 158.2|Port_Moresby -9.5 147.2|Rarotonga -21.2 -159.8|Saipan 15.2 145.8|Samoa -14.3 -170.7|Tahiti -17.5 -149.6|Tarawa 1.4 173|Tongatapu -21.1 -175.2|Truk 7.4 151.8|Wake 19.3 166.6|Wallis -13.3 -176.2|Yap 7.4 151.8",US:"Alaska 61.2 -149.9|Aleutian 51.9 -176.7|Arizona 33.4 -112.1|Central 41.9 -87.7|East-Indiana 39.8 -86.2|Eastern 40.7 -74|Hawaii 21.3 -157.9|Indiana-Starke 41.3 -86.6|Michigan 42.3 -83|Mountain 39.7 -105|Pacific 34.1 -118.2|Samoa -14.3 -170.7"};var Dt=30;var bp=Array.from({length:10},(e,a)=>19*60+a*Dt),vp=Array.from({length:9},(e,a)=>5*60+a*Dt);var ye=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch{return null}};var Ro="nidoo.fuseau.maison";var as={};function Mo(e){if(as[e]===void 0)try{as[e]=localStorage.getItem(e)}catch{as[e]=null}return as[e]??null}var At=new Map,Rt=(e,a)=>{let s=At.get(e);return s||At.set(e,s=new Intl.DateTimeFormat("en-GB",{timeZone:e,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"})),Object.fromEntries(s.formatToParts(a).map(t=>[t.type,Number(t.value)]))};function G(e,a){try{let s=Rt(e,a);return Math.round((Date.UTC(s.year,s.month-1,s.day,s.hour,s.minute)-Math.floor(a.getTime()/6e4)*6e4)/6e4)}catch{return null}}function ue(e,a){if(!a||Number.isNaN(e.getTime()))return e;try{let s=Rt(a,e);return new Date(s.year,s.month-1,s.day,s.hour,s.minute)}catch{return e}}var zo=()=>Mo(Ro);function Da(e=new Date,a=ye(),s=zo()){if(!s||!a||s===a)return null;let t=G(a,e),r=G(s,e);return t===null||r===null||t===r?null:{ici:a,maison:s}}var Fo={Algiers:"Alger",Athens:"Athènes",Brussels:"Bruxelles",Cairo:"Le Caire",Cayenne:"Cayenne",Copenhagen:"Copenhague",Havana:"La Havane",Ho_Chi_Minh:"Hô Chi Minh-Ville",Saigon:"Hô Chi Minh-Ville",Jakarta:"Jakarta",Jerusalem:"Jérusalem",Kolkata:"Delhi",Calcutta:"Delhi",Lisbon:"Lisbonne",London:"Londres",Mexico_City:"Mexico",Montreal:"Montréal",Moscow:"Moscou",Noumea:"Nouméa",Seoul:"Séoul",Singapore:"Singapour",Tehran:"Téhéran",Warsaw:"Varsovie",Vienna:"Vienne",Rome:"Rome",Dubai:"Dubaï",Beirut:"Beyrouth",Sao_Paulo:"São Paulo",Addis_Ababa:"Addis-Abeba",Kathmandu:"Katmandou",Katmandu:"Katmandou",Shanghai:"Shanghai",Maldives:"Maldives",Reykjavik:"Reykjavik"},Mt={Martinique:["Martinique","en Martinique"],Guadeloupe:["Guadeloupe","en Guadeloupe"],Reunion:["La Réunion","à La Réunion"],Mauritius:["Maurice","à Maurice"],Tahiti:["Tahiti","à Tahiti"],Maldives:["Maldives","aux Maldives"],Cairo:["Le Caire","au Caire"],Havana:["La Havane","à La Havane"],Canary:["Canaries","aux Canaries"],Azores:["Açores","aux Açores"],Madeira:["Madère","à Madère"],Mayotte:["Mayotte","à Mayotte"],Makassar:["Bali","à Bali"]},rs=e=>e.split("/").pop()??e,Hs=e=>Mt[rs(e)]?.[0]??Fo[rs(e)]??rs(e).replace(/_/g," "),Qs=e=>Mt[rs(e)]?.[1]??`à ${Hs(e)}`;function na(e,a,s){let t=Date.parse(`${e}T${a}:00Z`);if(Number.isNaN(t))return new Date(NaN);let r=t-(G(s,new Date(t))??0)*6e4;return new Date(t-(G(s,new Date(r))??0)*6e4)}var ss=e=>String(e).padStart(2,"0"),Js=(e,a)=>na(`${e.getFullYear()}-${ss(e.getMonth()+1)}-${ss(e.getDate())}`,`${ss(e.getHours())}:${ss(e.getMinutes())}`,a);function zt(e,a=Da(),s=ye()){let t=e&&G(e,new Date)!==null?e:a?.maison;return t&&t!==s?t:null}function ts(e){let a=new Date(e);if(a.getMinutes()===0&&(a.getHours()===9||a.getHours()===0))return{a:a.getFullYear(),m:a.getMonth(),j:a.getDate()};let s=new Date(a.getTime()+(a.getUTCHours()>=20?864e5:0));return{a:s.getUTCFullYear(),m:s.getUTCMonth(),j:s.getUTCDate()}}var $o={"Europe/Paris":"france|francais|francaise|metropole|hexagone|lyon|marseille|toulouse|bordeaux|lille|nice|nantes|strasbourg|montpellier|rennes|corse","Europe/London":"angleterre|anglaise|royaume uni|grande bretagne|britannique|ecosse|edimbourg|manchester|liverpool","Europe/Dublin":"irlande|irlandaise","Europe/Lisbon":"portugal|portugaise|porto","Europe/Madrid":"espagne|espagnole|barcelone|seville|malaga|ibiza|majorque|baleares","Atlantic/Canary":"tenerife|gran canaria|lanzarote|fuerteventura","Europe/Rome":"italie|italienne|milan|venise|naples|sicile|sardaigne|turin","Europe/Athens":"grece|grecque|crete|santorin|mykonos","Europe/Istanbul":"turquie|turque|antalya","Asia/Nicosia":"chypre","Europe/Brussels":"belgique|belge","Europe/Zurich":"suisse|geneve|lausanne","Europe/Berlin":"allemagne|allemande|munich|francfort|hambourg","Europe/Amsterdam":"pays bas|hollande|neerlandaise","Europe/Vienna":"autriche|autrichienne","Europe/Warsaw":"pologne|polonaise|cracovie","Europe/Copenhagen":"danemark|danoise","Europe/Stockholm":"suede|suedoise","Europe/Oslo":"norvege|norvegienne","Europe/Helsinki":"finlande|finlandaise","Atlantic/Reykjavik":"islande|islandaise","Europe/Prague":"republique tcheque|tcheque","Europe/Budapest":"hongrie|hongroise","Europe/Bucharest":"roumanie|roumaine|bucarest","Europe/Zagreb":"croatie|croate|dubrovnik","Europe/Sofia":"bulgarie|bulgare","Europe/Malta":"malte|maltaise","Europe/Belgrade":"serbie|serbe","Europe/Kyiv":"ukraine|ukrainienne","Africa/Casablanca":"maroc|marocaine|marrakech|rabat|agadir|tanger|fes|essaouira","Africa/Algiers":"algerie|algerienne|oran|constantine|kabylie","Africa/Tunis":"tunisie|tunisienne|djerba|hammamet|sousse","Africa/Cairo":"egypte|egyptienne|caire|louxor|hurghada","Africa/Dakar":"senegal|senegalaise","Africa/Abidjan":"cote d ivoire|ivoirienne","Africa/Douala":"cameroun|camerounaise|yaounde","Africa/Bamako":"mali|malienne","Africa/Lome":"togo|togolaise","Africa/Porto-Novo":"benin|beninoise|cotonou","Africa/Ouagadougou":"burkina|burkina faso|burkinabe","Africa/Conakry":"guinee|guineenne","Africa/Libreville":"gabon|gabonaise","Africa/Johannesburg":"afrique du sud|cap","Africa/Nairobi":"kenya|kenyane","Africa/Dar_es_Salaam":"tanzanie|zanzibar","Atlantic/Cape_Verde":"cap vert","Africa/Addis_Ababa":"ethiopie","Indian/Antananarivo":"madagascar|malgache|tananarive","Indian/Mauritius":"ile maurice|mauricienne","Indian/Reunion":"ile de la reunion|reunionnaise|saint denis de la reunion","Indian/Mahe":"seychelles","Indian/Comoro":"comores","America/Martinique":"fort de france|martiniquaise|antilles|antillaise","America/Guadeloupe":"pointe a pitre|guadeloupeenne","America/Cayenne":"guyane|guyanaise","America/Miquelon":"saint pierre et miquelon","America/Marigot":"saint martin","America/St_Barthelemy":"saint barth|saint barthelemy","Pacific/Noumea":"nouvelle caledonie|caledonie|caledonienne","Pacific/Tahiti":"polynesie|polynesienne|papeete|bora bora|moorea","Pacific/Wallis":"wallis et futuna","America/New_York":"boston|miami|washington|orlando|philadelphie|atlanta|floride","America/Chicago":"dallas|houston|texas|nouvelle orleans","America/Los_Angeles":"san francisco|las vegas|californie|californienne|seattle|san diego","Pacific/Honolulu":"hawai|hawaii","America/Montreal":"quebec|quebecoise|ottawa","America/Mexico_City":"mexique|mexicaine","America/Havana":"cuba|cubaine|havane","America/Santo_Domingo":"republique dominicaine|punta cana|saint domingue","America/Port-au-Prince":"haiti|haitienne","America/Jamaica":"jamaique","America/Sao_Paulo":"bresil|bresilienne|rio|rio de janeiro","America/Buenos_Aires":"argentine","America/Santiago":"chili|chilienne","America/Lima":"perou|peruvienne","America/Bogota":"colombie|colombienne","America/Guayaquil":"equateur","Asia/Bangkok":"thailande|thailandaise|thai|phuket|chiang mai|koh samui|ko samui|krabi|pattaya","Asia/Ho_Chi_Minh":"vietnam|vietnamienne|viet nam|hanoi|ho chi minh","Asia/Phnom_Penh":"cambodge|cambodgienne|siem reap|angkor","Asia/Vientiane":"laos|laotienne","Asia/Kuala_Lumpur":"malaisie|malaisienne","Asia/Makassar":"denpasar|ubud|lombok","Asia/Manila":"philippines|manille","Asia/Yangon":"birmanie|myanmar","Asia/Tokyo":"japon|japonaise|osaka|kyoto|okinawa","Asia/Seoul":"coree|coree du sud|coreenne","Asia/Shanghai":"chine|chinoise|pekin|canton","Asia/Taipei":"taiwan|taiwanaise","Asia/Hong_Kong":"hongkong","Asia/Kolkata":"inde|indienne|new delhi|bombay|mumbai|goa|calcutta","Asia/Colombo":"sri lanka","Asia/Kathmandu":"nepal|nepalaise","Asia/Karachi":"pakistan|pakistanaise|islamabad|lahore","Asia/Dhaka":"bangladesh","Asia/Dubai":"emirats|emirats arabes unis|abu dhabi|abou dabi|abou dhabi","Asia/Riyadh":"arabie saoudite|arabie|saoudienne|mecque|medine|riyad|djeddah","Asia/Qatar":"doha","Asia/Beirut":"liban|libanaise","Asia/Jerusalem":"israel|israelienne","Asia/Amman":"jordanie","Asia/Tbilisi":"georgie|tbilissi","Asia/Yerevan":"armenie|armenienne|erevan","Asia/Baku":"bakou|azerbaidjan","Asia/Tehran":"iran|iranienne","Asia/Baghdad":"bagdad|irak","Australia/Sydney":"canberra","Pacific/Auckland":"nouvelle zelande|neo zelandaise","Pacific/Fiji":"fidji"},To=new Set("oral|nome|center|central|east|west|north|south|general|act|nsw|lhi|wake|truk|currie|creston|resolute|virgin|christmas|easter|victoria|regina|sofia|samara|rosario|kirov|gambier|stanley|palau|niue|midway|samoa|jersey".split("|")),wo=["Europe","Africa","America","Asia","Atlantic","Australia","Indian","Pacific"],oa=null;function Lo(){if(oa)return oa;oa=new Map;let e=(a,s)=>{let t=j(a);t.length<3||To.has(t)||oa.has(t)||(oa.set(t,s),e(t.replace(/^(?:la|le|les) /,""),s))};for(let[a,s]of Object.entries($o))for(let t of s.split("|"))e(t,a);for(let a of wo)for(let s of Et[a].split("|")){let t=s.split(" ")[0],r=`${a}/${t}`;e(Hs(r),r),e((t.split("/").pop()??t).replace(/_/g," "),r)}return oa}var Ft=e=>G(e,new Date(0))!==null;function $t(e,a=[]){let s=j(e),t=Lo().get(s);return t&&!a.some(r=>j(r)===s)&&Ft(t)?t:null}var Bo=/^(?:ici|locale?|sur place|la ou (?:je suis|on est|nous sommes))$/,No=/^(?:(?:la |notre |ma )?maison|chez (?:nous|moi)|a la maison|domicile)$/,is=/(^|[\s,(]+)((?:à|en|sur|selon)\s+l’|(?:à|en)\s+|l’)?(?:heure|fuseau(?:\s+horaire)?)\s+(?:(?:de\s+la|de\s+l’|de|du|des|à\s+la|en|à|au|aux)\s+|(?:de\s+l|d)’)?/gi,Oo=/(?:^|[\s’])(?:une?|demie?|quart d|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d{1,2})$/i,_o=/(?:^|[\s\d])h(?:eures?)?\s+(?:\d{1,2}|[a-zé-]+)$/i;function Tt(e,{ici:a,maison:s,prenoms:t=[]}){let r=e.replace(/[ʼ']/g,"’");is.lastIndex=0;for(let i=is.exec(r);i;i=is.exec(r)){let o=r.slice(0,i.index),l=i.index+i[0].length;if(is.lastIndex=i.index+i[1].length+1,!i[2]&&Oo.test(o)&&!_o.test(o))continue;let n=/^([A-Z][A-Za-z_]+\/[A-Za-z_/+-]+\d*)(?=$|[\s,)])/.exec(r.slice(l)),u=[...r.slice(l).matchAll(/[^\s,.;:!?()]+/g)].slice(0,6);for(let c=n?1:u.length;c>0;c--){let d=n?n[0].length:u[c-1].index+u[c-1][0].length,h=r.slice(l,l+d);if(/[,.;:!?()]/.test(h)&&!n)continue;let f=j(h),b=n?Ft(h)?h:null:Bo.test(f)?a:No.test(f)&&!/^\s+(?:de|des|du)\s/i.test(r.slice(l+d))?s??null:$t(h,t);if(!b)continue;let v=r.slice(l+d).replace(/^\)/,"");return{texte:`${o}${/^[\s,]/.test(v)||!v?"":" "}${v}`.replace(/\s+/g," ").replace(/^[\s,]+|[\s,]+$/g,""),zone:b}}}return null}function wt(e,a,s,t=[]){let r=G(a,s);return[...e.matchAll(/(?:^|\s)(?:à|en|au|aux)\s+([^\s,.;:!?()]+(?:\s+[^\s,.;:!?()]+){0,2})/gi)].some(([,i])=>{let o=i.split(/\s+/);return o.some((l,n)=>{let u=$t(o.slice(0,n+1).join(" "),t);return!!u&&G(u,s)===r})})}var Lt=`
 
 # Q01 | Pâtes bolognaise | quotidien | pers | 1-12 | 🍝 | bolognaise, bolo, spaghetti bolognaise, spaghettis bolognaise |  | italie
 Spaghetti 100 g
@@ -3699,7 +5312,7 @@ Petits pots
 Compote bébé
 Sérum physiologique
 Cotons
-`,ot=`
+`,Bt=`
 spaghetti|500 g|paquet de 500 g|sec
 pâtes|500 g|paquet de 500 g|sec
 lasagnes|500 g|paquet de 500 g|sec
@@ -3799,7 +5412,7 @@ pâte de noix de palme|400 g|boîte de 400 g|sec
 feuilles de manioc|500 g|sachet de 500 g|sec
 frik|500 g|sachet de 500 g|sec
 concentré de tomate|140 g|petite boîte|sec
-`,lt=`
+`,Nt=`
 pomme de terre|150
 carotte|125
 oignon|100
@@ -3816,7 +5429,7 @@ filet mignon|500
 clémentine|80
 navet|150
 bananes plantains|250
-`;var ut=`
+`,Aa={adulte:1,ado:.9,enfant:.6,bebe:.3};function ns(e){let a=e%19,s=Math.floor(e/100),t=e%100,r=Math.floor(s/4),i=s%4,o=Math.floor((s+8)/25),l=Math.floor((s-o+1)/3),n=(19*a+s-r-l+15)%30,u=Math.floor(t/4),c=t%4,d=(32+2*i+2*u-n-c)%7,h=Math.floor((a+11*n+22*d)/451),f=Math.floor((n+d-7*h+114)/31),b=(n+d-7*h+114)%31+1;return new Date(e,f-1,b,12)}var J=(e,a,s)=>new Date(e,a,s,12),Te=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a,12);function Ra(e,a,s){if(s<0){let r=J(e,a+1,0);return Te(r,-r.getDay())}let t=J(e,a,1);return Te(t,(7-t.getDay())%7+7*(s-1))}function Ys(e){let a=ns(e),s=Te(a,49),t=Ra(e,4,-1),r=t.getTime()===s.getTime()?Ra(e,5,1):t;return[{nom:"Jour de l’an",date:J(e,0,1),ferie:!0},{nom:"Épiphanie",date:Te(J(e,0,1),7-J(e,0,1).getDay()||7),titre:"Galette des rois"},{nom:"Chandeleur",date:J(e,1,2),titre:"Soirée crêpes"},{nom:"Saint-Valentin",date:J(e,1,14)},{nom:"Fête des grands-mères",date:Ra(e,2,1)},{nom:"Mardi gras",date:Te(a,-47)},{nom:"Pâques",date:a,titre:"Repas de Pâques"},{nom:"Lundi de Pâques",date:Te(a,1),ferie:!0},{nom:"Fête du Travail",date:J(e,4,1),ferie:!0},{nom:"8 Mai",date:J(e,4,8),ferie:!0},{nom:"Ascension",date:Te(a,39),ferie:!0},{nom:"Pentecôte",date:s},{nom:"Lundi de Pentecôte",date:Te(a,50),ferie:!0},{nom:"Fête des mères",date:r},{nom:"Fête des pères",date:Ra(e,5,3)},{nom:"Fête de la musique",date:J(e,5,21)},{nom:"14 Juillet",date:J(e,6,14),ferie:!0},{nom:"Assomption",date:J(e,7,15),ferie:!0},{nom:"Fête des grands-pères",date:Ra(e,9,1)},{nom:"Halloween",date:J(e,9,31)},{nom:"Toussaint",date:J(e,10,1),ferie:!0},{nom:"11 Novembre",date:J(e,10,11),ferie:!0},{nom:"Réveillon de Noël",date:J(e,11,24)},{nom:"Noël",date:J(e,11,25),ferie:!0,titre:"Noël en famille"},{nom:"Saint-Sylvestre",date:J(e,11,31),titre:"Réveillon du Nouvel An"}]}var Ot=`
 
 # VG01 | Pâtes à la feta au four | quotidien | pers | 1-12 | 🍝 | feta pasta, baked feta pasta, pates feta tiktok, pates a la feta |  |  |
 Pâtes 100 g
@@ -4335,7 +5948,7 @@ Mangue 1 pce
 Flocons d’avoine 60 g
 Lait infantile 60 cl
 Pommes 1 pce
-`,ct={Q07:"keto lowcarb proteines leger",Q09:"proteines equilibre",Q10:"proteines fibres equilibre",Q14:"proteines equilibre reequilibrage",Q15:"proteines",Q16:"leger fibres reequilibrage",Q17:"leger",Q18:"lowcarb proteines leger reequilibrage",Q19:"leger",Q21:"proteines equilibre",Q26:"lowcarb",Q30:"keto lowcarb",Q32:"fibres equilibre reequilibrage",Q35:"leger lowcarb fibres reequilibrage",Q38:"proteines",Q39:"lowcarb",Q42:"equilibre",Q43:"equilibre",Q46:"equilibre",W01:"fibres equilibre",W02:"proteines equilibre reequilibrage",W05:"proteines equilibre",W06:"proteines lowcarb",W11:"proteines",W14:"proteines equilibre",W16:"proteines",W19:"proteines",F03:"proteines fibres",F12:"proteines",F13:"proteines",E04:"keto lowcarb leger",E08:"keto lowcarb",E11:"lowcarb",MA1:"fibres proteines equilibre",MA3:"proteines",DZ1:"fibres",DZ2:"fibres",DZ4:"equilibre",TN3:"lowcarb leger",SN1:"proteines equilibre",SN2:"equilibre",CI1:"proteines",CI2:"proteines equilibre",CD1:"proteines",VN2:"proteines equilibre",IN1:"proteines",TH1:"proteines",MX1:"proteines equilibre",FR3:"proteines",BE2:"proteines",D21:"leger fibres"};var pt=`
+`,_t={Q07:"keto lowcarb proteines leger",Q09:"proteines equilibre",Q10:"proteines fibres equilibre",Q14:"proteines equilibre reequilibrage",Q15:"proteines",Q16:"leger fibres reequilibrage",Q17:"leger",Q18:"lowcarb proteines leger reequilibrage",Q19:"leger",Q21:"proteines equilibre",Q26:"lowcarb",Q30:"keto lowcarb",Q32:"fibres equilibre reequilibrage",Q35:"leger lowcarb fibres reequilibrage",Q38:"proteines",Q39:"lowcarb",Q42:"equilibre",Q43:"equilibre",Q46:"equilibre",W01:"fibres equilibre",W02:"proteines equilibre reequilibrage",W05:"proteines equilibre",W06:"proteines lowcarb",W11:"proteines",W14:"proteines equilibre",W16:"proteines",W19:"proteines",F03:"proteines fibres",F12:"proteines",F13:"proteines",E04:"keto lowcarb leger",E08:"keto lowcarb",E11:"lowcarb",MA1:"fibres proteines equilibre",MA3:"proteines",DZ1:"fibres",DZ2:"fibres",DZ4:"equilibre",TN3:"lowcarb leger",SN1:"proteines equilibre",SN2:"equilibre",CI1:"proteines",CI2:"proteines equilibre",CD1:"proteines",VN2:"proteines equilibre",IN1:"proteines",TH1:"proteines",MX1:"proteines equilibre",FR3:"proteines",BE2:"proteines",D21:"leger fibres"};var It=`
 
 # TK01 | Tomates-mozza | entree | pers | 6-9 | 🍅 | tomate mozza, tomates mozzarella, tomate mozzarella, salade caprese, caprese |  | italie | leger lowcarb
 Tomates 1.5 pce
@@ -4543,1624 +6156,284 @@ Crème fraîche 3 cl
 Beurre 10 g
 Bouillon de bœuf P
 Thym P
-`;var Zn=[{key:"vegetarien",label:"Végétarien",emoji:"🥕"},{key:"vegan",label:"Vegan",emoji:"🌱"},{key:"pescetarien",label:"Pescétarien",emoji:"🐟"},{key:"sansporc",label:"Sans porc",emoji:"🚫"},{key:"bebe",label:"Bébé",emoji:"🧸"},{key:"reequilibrage",label:"Rééquilibrage",emoji:"⚖️"},{key:"diversification",label:"Diversification",emoji:"🥄"},{key:"sansgluten",label:"Sans gluten",emoji:"🌾"},{key:"lowcarb",label:"Low carb",emoji:"🥩"},{key:"sanslactose",label:"Sans lactose",emoji:"🥛"},{key:"keto",label:"Cétogène",emoji:"🥑"},{key:"grossesse",label:"Grossesse",emoji:"🤰"},{key:"brunch",label:"Brunch",emoji:"🥞"}],Xn=[{key:"leger",label:"Léger",emoji:"🪶"},{key:"proteines",label:"Riche en protéines",emoji:"💪"},{key:"fibres",label:"Riche en fibres",emoji:"🫘"},{key:"equilibre",label:"Équilibré",emoji:"🍽️"},{key:"sanssucre",label:"Sans sucres ajoutés",emoji:"🍎"},{key:"antiinflammatoire",label:"Anti-inflammatoire",emoji:"🫚"}],D=e=>new RegExp(`(?:^| )(?:${e})(?: |$)`),dt=D("viande|boeuf|veau|porc|agneau|mouton|poulet|dinde|canard|lapin|jambon|lardon|bacon|lard|saucisse|saucisses de [a-z ]+|merguez|chorizo|saucisson|rosette|steak|rumsteck|roti|filet mignon|gigot|epaule d agneau|plat de cote|o a moelle|travers|escalope|cuisse|magret|foie gra|chapon|chair a saucisse|confit de canard|poitrine|chipolata|fond de veau|bouillon de volaille|bouillon de boeuf|gelatine|bourguignon|blanquette|kefta|haut de cuisse|blanc de poulet|blanc de dinde|gyoza"),eo=D("poisson|saumon|thon|cabillaud|colin|lieu|merlu|sardine|maquereau|truite|crevette|moule|huitre|saint jacque|noix de saint jacque|encornet|calamar|poulpe|anchoi|surimi|crabe|homard|langoustine|haddock|dorade|daurade|bar|sole|tilapia|tarama|nuoc mam|sauce poisson|oeuf de lump"),ao=D("porc|jambon|jambon cru|lardon|bacon|lard|saucisson|rosette|chorizo|chipolata|saucisse|chair a saucisse|travers|filet mignon|poitrine|rillette|knacki|gelatine|plat de cote de porc|roti de porc|cervela|boudin|andouille|gyoza"),so=D("jambon de dinde|jambon de poulet|saucisse de volaille|merguez"),ro=D("lait|creme fraiche|creme liquide|creme chantilly|beurre|fromage|fromage frai|fromage rape|parmesan|mozzarella|comte|emmental|gruyere|chevre|feta|mascarpone|ricotta|reblochon|cheddar|raclette|fondue|yaourt|yaourt nature|yaourt grec|skyr|cottage cheese|petit suisse|ghee|glace a la vanille|pate feuilletee|pate brisee|brioche|croissant|pain de mie|blini|gnocchi|chocolat au lait|lait concentre|creme de marron|biscuit cuillere|lait infantile|lait de croissance"),to=D("lait de coco|lait d amande|lait d avoine|lait de soja|lait de riz|lait sans lactose|creme de coco|creme de soja|creme d avoine|yaourt au soja|yaourt sans lactose|beurre de cacahuete"),io=D("oeuf|mayonnaise"),no=D("miel"),oo=D("saucisse|merguez|chipolata|chair a saucisse|pate|spaghetti|lasagne|cannelloni|coquillette|pate alphabet|vermicelle|farine|pain|baguette|chapelure|semoule|couscou|boulgour|frik|ble|seigle|orge|epeautre|avoine|flocon d avoine|biscuit|biscuit cuillere|brioche|croissant|blini|gnocchi|tortilla|pate a pizza|pate brisee|pate feuilletee|feuille de brick|sauce soja|sauce teriyaki|biere|bouillon|bouillon de legume|bouillon de volaille|bouillon de boeuf|fond de veau|gochujang|pate miso|nouille soba|nouille udon|pain d epice|cereale|cereale infantile|seitan|crouton|speculoo|speculoos|petit beurre|cheveu d ange|cheveux d ange|kadaif|gyoza"),lo=D("pate de curry|pate d arachide|pate de noix de palme|pate de datte|nouille de riz|vermicelle de riz|galette de riz|farine de sarrasin|farine de pois chiche|farine de riz|farine de mai|pate sans gluten|pain sans gluten|pate a tartiner"),ft=D("sucre|sucre vanille|sucre glace|sucre perle|cassonade|miel|sirop|sirop d erable|sirop de liege|confiture|chocolat|chocolat patissier|pepite de chocolat|oeuf en chocolat|ketchup|sauce barbecue|biscuit|bonbon|creme de marron|lait concentre|glace a la vanille|pain d epice|fruit confit|datte|creme chantilly|cereale|pain de mie|pain burger|brioche|confit d oignon|sauce teriyaki|amaretto|rhum|kirsch|compote|speculoo|speculoos|petit beurre|creme de pistache"),ht=D("compote sans sucre|compote bebe"),uo=[[D("saumon|maquereau|sardine|hareng|truite|thon frai|anchoi"),2],[D("lentille|lentille corail|lentille verte|poi chiche|haricot rouge|haricot blanc|haricot noir|flageolet|edamame|feve"),1],[D("quinoa|riz complet|sarrasin|farine de sarrasin|flocon d avoine|boulgour|riz brun|frik"),1],[D("epinard|epinard frai|brocoli|chou|chou vert|chou rouge|chou fleur|chou kale|pak choi|tomate|tomate cerise|tomate concassee|courgette|poivron|aubergine|patate douce|butternut|potiron|carotte|betterave|avocat|concombre|salade|poireau|fenouil|artichaut|champignon|haricot vert|petit poi|pousse de soja|oignon rouge|algue nori"),1],[D("fruit rouge|myrtille|framboise|fraise|cerise|grenade|kiwi|orange|citron|citron vert|mangue|pomme|poire"),1],[D("ail|persil|coriandre|menthe|basilic|origan|thym|romarin|aneth|ciboulette|herbe de provence"),1],[D("yaourt|yaourt nature|yaourt grec|skyr|kefir|pate miso"),1],[D("noix|amande|poudre d amande|noisette|graine de chia|graine de lin|graine de sesame|graine de courge|tahini"),1],[D("huile d olive|huile de colza|huile de noix"),1],[D("curcuma|gingembre|curry|garam masala"),1]],co=D("lardon|bacon|lard|jambon|jambon cru|saucisse|saucisses de [a-z ]+|saucisson|rosette|chorizo|merguez|chair a saucisse|poitrine|chipolata|boeuf|veau|agneau|epaule d agneau|gigot|steak|steak hache|viande hachee|rumsteck|roti de boeuf|plat de cote|o a moelle|bourguignon|bœuf a fondue|foie gra|confit de canard|magret|frite|chip|pate feuilletee|pate brisee|pain de mie|pain burger|ketchup|mayonnaise|sauce barbecue|creme fraiche|creme liquide|creme chantilly|fromage rape|cheddar|raclette|reblochon|mascarpone|beurre|huile de tournesol|huile de palme|pate de noix de palme|cube de bouillon|biscuit|glace a la vanille"),po=e=>Z(e,co)||Z(e,ft,ht)?!1:uo.reduce((s,[r,t])=>s+(Z(e,r)?t:0),0)>=3,Z=(e,a,s)=>e.some(r=>a.test(r)&&!(s&&s.test(r)));function bt(e){let a=e.map(o=>y(o.nom)),s=[],r=!Z(a,dt)&&!Z(a,eo),t=Z(a,ro,to);r&&s.push("vegetarien"),r&&!t&&!Z(a,io)&&!Z(a,no)&&s.push("vegan"),Z(a,dt)||s.push("pescetarien"),Z(a,ao,so)||s.push("sansporc"),Z(a,oo,lo)||s.push("sansgluten"),t||s.push("sanslactose");let i=Z(a,ft,ht)?[]:["sanssucre"];return po(a)&&i.push("antiinflammatoire"),{regimes:s,objectifs:i}}function vt(e){let a=e.split(/[\s,]+/).filter(Boolean),s=a.find(r=>r.startsWith("age:"));return{regimes:a.filter(r=>Zn.some(t=>t.key===r)),objectifs:a.filter(r=>Xn.some(t=>t.key===r)),age:s?Number(s.slice(4)):null}}var mo=[[D("reblochon|fromage a raclette|chevre|camembert|brie|roquefort|bleu|munster|maroille|morbier|mont d or|lait cru"),"fromage au lait cru ou à pâte molle"],[D("jambon cru|rosette|saucisson|rillette|pate de campagne"),"charcuterie crue"],[D("foie gra"),"foie gras"],[D("saumon fume|truite fumee|tarama"),"poisson fumé ou cru"],[D("huitre"),"huîtres crues"],[D("pousse de soja"),"graines germées crues"]],mt={Q02:"œufs à peine cuits",D08:"œufs crus",D09:"œufs crus",D24:"œufs peu cuits",SG01:"poisson cru",SG02:"poisson cru",E04:"crevettes cuites servies froides",F13:"viande peu cuite",W04:"vin",FR1:"vin",BE1:"bière",W09:"vin et kirsch"},fe="fais bien cuire les œufs, jaune compris",Da="fais cuire la viande à cœur, sans la laisser rosée",gt={MA3:fe,TN1:fe,TN2:fe,TN3:fe,Q29:fe,SG03:fe,Q07:fe,F04:fe,FR3:Da,F03:Da,W19:Da,F10:Da,F09:"fais cuire le filet à cœur, sans le laisser rosé",TK01:"choisis une mozzarella au lait pasteurisé",TK06:Da,TK10:fe,TK14:fe,TK19:"laisse cuire 20 secondes de plus, pour que l’œuf soit cuit à cœur",Q22:"râpe toi-même un comté ou un emmental plutôt qu’un fromage râpé en sachet"},go=[[D("vin blanc|vin rouge|vin"),"remplace le vin par du bouillon"],[D("biere|biere brune"),"remplace la bière par de l’eau pétillante bien froide"],[D("rhum"),"sans le rhum"],[D("kirsch"),"sans le kirsch"],[D("amaretto"),"sans l’amaretto"],[D("cidre"),"remplace le cidre par du jus de pomme"]];function qt(e){if(e.cat==="bebe"||e.cat==="liste")return{ok:!1,note:null};let a=e.ingredients.map(t=>y(t.nom)),s=mo.find(([t],i)=>Z(a,t)&&!(e.id==="F09"&&i===1));if(s)return{ok:!1,note:`Pas pendant la grossesse : ${s[1]}.`};if(mt[e.id])return{ok:!1,note:`Pas pendant la grossesse : ${mt[e.id]}.`};let r=[...go.filter(([t])=>Z(a,t)).map(([,t])=>t),...gt[e.id]?[gt[e.id]]:[]];return{ok:!0,note:r.length?`Enceinte : ${r.join(" ; ")}.`:null}}var xt=new Set(["F04","D01","D02","D04","D11","D18","D19","D21","D27","VG13","VG14","VG15","EQ04","BB07","TK10","TK14","TK18","TK20","TK21","Q05","Q40","Q06","Q07","Q28","Q29","Q20","E03","E08","ES1","TN3","KT04","KT07"]);var jt=`
-
-# Q01 | 45 | facile
-Pèle et hache finement l'oignon, l'ail et les carottes.
-Fais-les revenir 5 min dans l'huile d'olive, puis ajoute la viande hachée et laisse-la dorer en l'émiettant.
-Verse les tomates concassées et les herbes de Provence, sale, poivre, et laisse mijoter 20 min à feu doux (1 h 30 si tu as le temps, c'est encore meilleur).
-& Fais cuire les spaghetti dans une grande casserole d'eau bouillante salée, le temps indiqué sur le paquet.
-Égoutte-les, nappe de sauce et sers avec le parmesan râpé.
-
-# Q02 | 20 | facile
-Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-& Fais dorer les lardons à sec dans une poêle.
-& Dans un bol, bats les jaunes d'œufs (et un œuf entier) avec la moitié du parmesan et beaucoup de poivre.
-Égoutte les pâtes en gardant de l'eau de cuisson ; hors du feu, mélange-les avec les lardons et leur gras, puis avec les œufs, en ajoutant un peu d'eau de cuisson jusqu'à ce que la sauce soit crémeuse.
-Sers aussitôt avec le reste de parmesan.
-
-# Q03 | 40 | facile
-Préchauffe le four à 200 °C et fais cuire les pâtes dans une casserole d'eau bouillante salée, 2 min de moins qu'indiqué.
-& Coupe le jambon en dés.
-Dans un saladier, mélange les pâtes égouttées avec le jambon, la crème fraîche, un peu de lait, la muscade, du sel et du poivre.
-Verse dans un plat beurré, couvre de fromage râpé et fais gratiner 20 min.
-
-# Q04 | 60 | facile
-Fais cuire les pommes de terre épluchées 20 min dans une casserole d'eau salée.
-& Dans une poêle, fais revenir l'oignon haché, ajoute la viande hachée et laisse cuire 10 min ; sale et poivre.
-& Préchauffe le four à 200 °C.
-Égoutte les pommes de terre et écrase-les au presse-purée avec le beurre, le lait chaud et une pointe de muscade.
-Étale la viande dans un plat, couvre de purée, parsème de fromage râpé.
-Fais gratiner 20 min.
-
-# Q05 | 55 | facile
-Préchauffe le four à 180 °C, étale la pâte dans un moule et pique-la à la fourchette.
-Fais-la cuire à blanc 15 min.
-Fais rissoler les lardons à sec dans une poêle et répartis-les sur la pâte.
-Dans un saladier, fouette les œufs avec la crème, le lait, la muscade et un peu de poivre.
-Verse sur les lardons et fais cuire 25 à 30 min à 180 °C, jusqu'à ce que la quiche soit prise et dorée.
-
-# Q06 | 20 | facile
-Préchauffe le four à 220 °C (ou le gril).
-Beurre légèrement les tranches de pain de mie.
-Pose une tranche de jambon et du fromage râpé entre deux tranches, puis un peu de fromage sur le dessus.
-Pose-les sur une plaque et fais dorer 10 min au four ; sers avec la salade.
-
-# Q07 | 15 | facile
-Nettoie et émince les champignons, fais-les sauter 5 min au beurre dans une poêle ; sale et poivre.
-Dans un bol, bats les œufs avec la ciboulette ciselée.
-Verse-les dans la poêle chaude sur les champignons et laisse prendre à feu moyen en ramenant les bords vers le centre.
-Plie l'omelette en deux quand le dessus est encore baveux et sers avec la salade.
-
-# Q08 | 90 | facile
-Préchauffe le four à 210 °C.
-Frotte le poulet avec le beurre mou, le thym, du sel et du poivre, et glisse quelques gousses d'ail à l'intérieur.
-Coupe les pommes de terre en quartiers, mélange-les à l'huile et aux gousses d'ail restantes, et dispose-les autour du poulet.
-Fais rôtir environ 1 h 15 en arrosant le poulet de son jus toutes les 20 min.
-Laisse reposer 10 min avant de découper.
-
-# Q09 | 30 | facile
-Coupe le poulet en morceaux et l'oignon en lamelles.
-Dans une sauteuse, fais dorer l'oignon dans l'huile, ajoute le poulet et laisse-le colorer 5 min.
-Saupoudre de curry, verse le lait de coco, sale et laisse mijoter 15 min.
-& Fais cuire le riz dans une casserole d'eau salée.
-Sers le poulet avec le riz.
-
-# Q10 | 50 | facile
-Dans une cocotte, fais revenir l'oignon et le poivron émincés dans un peu d'huile.
-Ajoute la viande hachée, laisse-la dorer, puis le cumin et le piment.
-Verse les tomates concassées, sale, et laisse mijoter 20 min.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Ajoute les haricots rouges et le maïs égouttés, et laisse chauffer 10 min à feu doux.
-Sers avec le riz.
-
-# Q11 | 90 | moyen
-Dans une sauteuse, prépare une bolognaise : oignon et carottes hachés revenus, viande hachée dorée, tomates concassées, 20 min de mijotage.
-Prépare la béchamel : dans une casserole, fais fondre le beurre, ajoute la farine, puis le lait petit à petit en fouettant jusqu'à ce qu'elle épaississe ; sale, poivre, ajoute la muscade.
-Préchauffe le four à 180 °C.
-Dans un plat, alterne béchamel, feuilles de lasagne et bolognaise, en finissant par la béchamel.
-Couvre de fromage râpé et fais cuire 40 min.
-
-# Q12 | 40 | moyen
-Fais chauffer le bouillon dans une casserole et garde-le frémissant.
-& Dans une poêle, fais sauter les champignons émincés dans un peu de beurre ; réserve.
-Dans une sauteuse, fais revenir les échalotes hachées dans la moitié du beurre, ajoute le riz et remue jusqu'à ce qu'il devienne nacré.
-Verse le vin blanc et laisse-le s'évaporer.
-Ajoute le bouillon louche par louche, en remuant, en attendant qu'il soit absorbé avant la suivante (18 min environ).
-Ajoute les champignons à la fin avec le reste du beurre et le parmesan.
-
-# Q13 | 25 | facile
-Fais cuire le riz la veille dans une casserole d'eau salée, ou laisse-le bien refroidir.
-Dans un wok, fais une omelette fine avec les œufs battus et coupe-la en lanières.
-Dans le même wok, fais revenir l'oignon haché dans l'huile, ajoute les petits pois et le jambon en dés.
-Ajoute le riz, mélange à feu vif 5 min, puis la sauce soja et l'omelette.
-
-# Q14 | 30 | facile
-Préchauffe le four à 200 °C.
-Coupe les courgettes en fines rondelles.
-Pour chaque papillote, pose sur du papier cuisson des courgettes, un pavé de saumon, une rondelle de citron, de l'aneth, un filet d'huile, du sel et du poivre.
-Ferme bien et fais cuire 15 min.
-& Fais cuire le riz.
-Sers avec le reste du citron.
-
-# Q15 | 40 | facile
-Fais cuire les pommes de terre 20 min dans une casserole d'eau salée.
-& Coupe le poisson en bâtonnets, sale-les, et passe-les dans la farine, puis dans l'œuf battu, puis dans la chapelure.
-Égoutte les pommes de terre et écrase-les au presse-purée avec le beurre et le lait chaud.
-Dans une poêle, fais dorer le poisson 3 min de chaque côté dans un peu de beurre ou d'huile.
-Sers avec la purée et des quartiers de citron.
-
-# Q16 | 40 | facile
-Lave et coupe en morceaux les poireaux, les carottes, les pommes de terre et l'oignon.
-Mets-les dans une marmite, couvre d'eau, ajoute le bouillon.
-Laisse cuire 25 min à petits bouillons.
-Mixe au mixeur plongeant, ajoute la crème fraîche, sale et poivre.
-
-# Q17 | 40 | facile
-Épluche le potiron et les pommes de terre et coupe-les en cubes ; émince l'oignon.
-Dans une marmite, fais revenir l'oignon, ajoute les légumes, couvre d'eau et ajoute le bouillon.
-Laisse cuire 25 min.
-Mixe au mixeur plongeant avec la crème, ajoute la muscade, sale et poivre.
-
-# Q18 | 30 | facile
-Fais cuire les œufs 10 min (durs) dans une casserole d'eau bouillante, et les haricots verts 8 min dans une autre, d'eau salée ; refroidis-les.
-Coupe les tomates en quartiers et le poivron en lamelles.
-Dans un grand plat, dispose la salade, les légumes, le thon émietté, les olives et les œufs en quartiers.
-Arrose d'une vinaigrette (huile d'olive, vinaigre, sel, poivre).
-
-# Q19 | 20 | facile | ~Au frais 1 h (conseillé)
-Verse la semoule dans un saladier, arrose-la du jus de citron, d'huile d'olive et d'un peu d'eau, et laisse gonfler 10 min.
-Coupe les tomates et le concombre en petits dés, hache l'oignon rouge, cisèle la menthe et le persil.
-Égraine la semoule à la fourchette et mélange avec le reste.
-Sale, poivre, et laisse reposer 1 h au frais : la semoule finit de gonfler dans le jus.
-
-# Q20 | 45 | facile
-Préchauffe le four à 200 °C et étale la pâte dans un moule.
-Badigeonne le fond de moutarde et parsème de fromage râpé.
-Couvre de rondelles de tomates bien serrées, sale, poivre, ajoute les herbes et un filet d'huile.
-Fais cuire 30 min.
-
-# Q21 | 20 | facile
-Coupe le poulet en lanières et fais-le dorer avec les épices tex-mex.
-Coupe les tomates en dés et émince la salade.
-Réchauffe les tortillas quelques secondes à la poêle.
-Tartine-les de fromage frais, garnis de poulet, de salade et de tomates, puis roule-les bien serré.
-
-# Q22 | 25 | facile
-Dans une poêle, fais dorer la viande hachée avec les épices tex-mex ; sale.
-Coupe les tomates en dés et émince la salade.
-Réchauffe les tortillas à la poêle.
-Garnis-les de viande, de tomates, de salade, de fromage râpé et d'une cuillère de crème.
-
-# Q23 | 35 | facile
-Fais cuire les frites au four ou à la friteuse.
-& Coupe les tomates et l'oignon en rondelles.
-& Fais cuire les steaks à la poêle 2 à 3 min de chaque côté ; pose le cheddar dessus à la fin pour qu'il fonde.
-Toaste les pains, garnis-les de ketchup, de salade, de tomate, d'oignon et du steak.
-Sers avec les frites.
-
-# Q24 | 30 | facile
-Préchauffe le four à 240 °C.
-Étale la pâte sur la plaque et couvre-la de sauce tomate.
-Ajoute le jambon, les champignons émincés et la mozzarella en morceaux, l'origan et un filet d'huile d'olive.
-Fais cuire 12 à 15 min, jusqu'à ce que le bord soit doré.
-
-# Q25 | 115 | facile
-Préchauffe le four à 150 °C ; frotte un plat avec une gousse d'ail coupée, puis beurre-le.
-Coupe les pommes de terre en fines rondelles, sans les rincer.
-Dans une casserole, mélange le lait et la crème avec l'ail écrasé, la muscade, du sel et du poivre.
-Range les pommes de terre dans le plat et couvre-les du mélange, sans fromage.
-Fais cuire 1 h 30, jusqu'à ce que les pommes de terre soient fondantes et le dessus doré.
-
-# Q26 | 60 | facile
-Fais cuire les endives 15 min au cuit-vapeur ou dans une casserole d'eau, puis presse-les pour enlever l'eau.
-Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait petit à petit en fouettant ; ajoute la muscade, sale, poivre.
-Préchauffe le four à 200 °C.
-Roule chaque endive dans une tranche de jambon, range-les dans un plat, nappe de béchamel et parsème de fromage râpé.
-Fais gratiner 25 min.
-
-# Q27 | 60 | facile
-Rince les lentilles sèches sous l'eau froide.
-Dans une cocotte, fais revenir l'oignon haché et les lardons, ajoute les carottes en rondelles.
-Ajoute les lentilles, le bouquet garni et le bouillon, couvre largement d'eau.
-Pique les saucisses et ajoute-les ; laisse cuire 40 min à feu doux.
-
-# Q28 | 60 | facile
-Préchauffe le four à 180 °C et huile un moule à cake.
-Dans un saladier, mélange la farine et la levure, puis ajoute les œufs, le lait et l'huile, et mélange juste assez pour que la pâte soit lisse.
-Ajoute le jambon en dés, les olives et le fromage râpé ; poivre.
-Verse dans le moule et fais cuire 45 min (une lame doit ressortir sèche).
-
-# Q29 | 30 | moyen | Repos de la pâte 1 à 2 h
-Dans un saladier, mélange la farine de sarrasin avec une pincée de gros sel, un œuf et de l'eau froide petit à petit, pour une pâte fluide.
-Laisse reposer la pâte 1 à 2 h (ou une nuit au frais).
-Fais chauffer une poêle beurrée et verse une louche de pâte en l'étalant bien.
-Quand le dessous est cuit, ajoute du fromage râpé, une tranche de jambon et casse un œuf au centre.
-Replie les bords quand le blanc est pris, et sers aussitôt.
-
-# W01 | 120 | moyen
-Fais dorer les morceaux de poulet dans un faitout avec l'oignon émincé et le ras el hanout.
-Ajoute les tomates concassées, le bouillon et de l'eau, puis les carottes et les navets en tronçons ; laisse cuire 40 min.
-Ajoute les courgettes et les pois chiches et poursuis 20 min.
-& Fais griller les merguez.
-& Prépare la semoule : verse dessus le même volume d'eau bouillante salée avec un filet d'huile, couvre 5 min, puis égraine.
-Sers la semoule avec les légumes, le bouillon, le poulet et les merguez.
-
-# W02 | 75 | facile
-Dans un tajine ou une cocotte, fais dorer les morceaux de poulet dans un peu d'huile avec les oignons émincés.
-Ajoute le gingembre et le curcuma, un verre d'eau, sale peu et poivre.
-Couvre et laisse mijoter 40 min.
-Ajoute le citron confit en lamelles et les olives, et poursuis 10 min.
-& Prépare la semoule selon le paquet et égraine-la à la fourchette.
-Sers avec la semoule.
-
-# W03 | 180 | moyen
-Mets la viande dans une cocotte, couvre d'eau froide, porte à ébullition 5 min et écume.
-Ajoute les carottes, l'oignon, le bouquet garni et le fond de veau, et laisse mijoter 1 h 30 à 2 h à feu doux.
-& Vers la fin, fais cuire les champignons avec un peu de beurre et mets le riz à cuire.
-Prépare un roux : beurre fondu et farine, puis du bouillon filtré en fouettant, jusqu'à ce que la sauce nappe.
-Hors du feu, lie avec la crème, le jaune d'œuf et un filet de citron, ajoute la viande et les légumes, et réchauffe sans faire bouillir.
-
-# W04 | 210 | moyen | ~Marinade 10 h (facultatif)
-Si tu as le temps, fais mariner la viande la veille dans un saladier avec le vin rouge, les carottes, l'oignon et le bouquet garni.
-Dans une cocotte, fais dorer les lardons, puis la viande égouttée ; saupoudre de farine et remue 1 min.
-Mouille avec le vin et le bouillon, ajoute l'ail, les carottes et le bouquet garni, et laisse réduire un peu.
-Couvre et laisse mijoter 2 h 30 à feu très doux.
-& Vers la fin, fais cuire les pommes de terre dans une casserole d'eau salée.
-Ajoute les champignons et les oignons en fin de cuisson, et sers avec les pommes de terre.
-
-# W05 | 240 | facile
-Mets le plat de côtes dans une grande marmite, couvre d'eau froide, porte à ébullition et écume.
-Ajoute l'oignon, le bouquet garni et le gros sel, et laisse frémir 2 h à 2 h 30.
-Ajoute les carottes, les navets et les poireaux ficelés, et poursuis 30 min.
-Ajoute les pommes de terre et les os à moelle (bouts salés) pour les 20 dernières minutes.
-Sers la viande et les légumes avec un peu de bouillon, du gros sel, de la moutarde et des cornichons.
-
-# W06 | 180 | facile
-Fais dorer la viande en morceaux dans une cocotte, puis l'oignon émincé.
-Verse le vin blanc et le bouillon, ajoute le thym et le laurier.
-Couvre et laisse mijoter 1 h 30 à feu doux.
-Ajoute les carottes en rondelles et poursuis 1 h à 1 h 30, jusqu'à ce que la viande soit fondante.
-
-# W07 | 60 | facile
-Fais cuire les pommes de terre environ 15 min au cuit-vapeur, épluche-les et coupe-les en rondelles.
-& Préchauffe le four à 200 °C.
-& Dans une poêle, fais revenir les oignons émincés et les lardons, puis déglace avec un peu de vin blanc.
-Dans un plat, alterne pommes de terre et lardons-oignons.
-Coupe le reblochon en deux dans l'épaisseur, pose-le croûte vers le haut, et fais cuire environ 20 min.
-
-# W08 | 30 | facile
-Fais cuire les pommes de terre en robe des champs 25 min dans une casserole d'eau salée, et garde-les au chaud.
-Dispose la charcuterie, les cornichons et la salade sur la table.
-Coupe le fromage en tranches et laisse chacun le faire fondre dans son poêlon de l'appareil à raclette.
-
-# W09 | 30 | moyen
-Coupe la baguette en cubes avec un peu de croûte sur chacun.
-Frotte le caquelon avec l'ail, verse le vin blanc et fais-le chauffer sans bouillir.
-Ajoute le fromage râpé petit à petit en remuant en huit, jusqu'à ce qu'il soit fondu et lisse.
-Délaye la fécule dans le kirsch, ajoute-la et remue jusqu'à ce que la fondue soit crémeuse.
-Pose le caquelon sur le réchaud et trempe le pain avec les piques.
-
-# W10 | 120 | facile
-Rince la choucroute et égoutte-la.
-Mets-la dans une cocotte avec le lard, les baies de genièvre et le vin blanc ; couvre et laisse cuire 1 h à feu doux.
-Ajoute les pommes de terre épluchées et les saucisses de Montbéliard ; poursuis 30 min.
-Ajoute les saucisses de Strasbourg pour les 10 dernières minutes, et sers bien chaud avec de la moutarde.
-
-# W11 | 30 | facile
-Fais cuire les frites au four ou à la friteuse.
-& Gratte et rince les moules, jette celles qui restent ouvertes.
-Fais fondre le beurre dans une grande casserole avec les échalotes hachées.
-Ajoute les moules et le vin blanc, couvre et fais cuire à feu vif 5 à 7 min en secouant, jusqu'à ce qu'elles s'ouvrent ; jette celles qui restent fermées.
-Parsème de persil et sers avec les frites.
-
-# W12 | 70 | moyen
-Fais dorer le poulet dans une grande poêle à l'huile d'olive, puis le chorizo, l'oignon, le poivron et les encornets.
-Ajoute les tomates râpées, le riz, et remue 2 min.
-Verse le bouillon chaud avec le safran, et laisse cuire 15 min sans remuer.
-Dispose les crevettes, les moules et les petits pois, couvre et poursuis 10 min.
-Laisse reposer 5 min hors du feu avant de servir.
-
-# W13 | 240 | moyen | Trempage 1 nuit
-Fais tremper les haricots une nuit dans un grand saladier d'eau froide.
-Fais-les précuire 1 h à 1 h 30 dans une marmite d'eau avec le bouquet garni, sans sel, et garde leur jus.
-Dans une poêle, fais dorer la poitrine, les saucisses, le confit et l'oignon ; ajoute l'ail et les tomates.
-Dans une cassole ou une cocotte, alterne haricots et viandes, et mouille avec le jus des haricots.
-Fais cuire environ 2 h au four à 150 °C, en enfonçant plusieurs fois la croûte qui se forme.
-
-# D01 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
-Dans un saladier, mélange la farine, le sucre et le sucre vanillé, puis ajoute les œufs.
-Verse le lait petit à petit en fouettant pour éviter les grumeaux, puis le beurre fondu, la fleur d'oranger et le rhum.
-Laisse reposer la pâte 1 h si tu peux.
-Fais cuire les crêpes dans une poêle chaude huilée, 1 min de chaque côté.
-
-# D02 | 30 | facile | ~Repos de la pâte 1 h (conseillé)
-Dans un saladier, mélange la farine, la levure, le sucre et le sucre vanillé.
-Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille ; laisse reposer 1 h si tu peux.
-Fais chauffer le gaufrier et huile-le.
-Verse une louche de pâte et fais cuire 3 à 4 min, jusqu'à ce que la gaufre soit dorée.
-
-# D03 | 40 | facile
-Préchauffe le four à 180 °C et beurre un moule.
-Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
-Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute le chocolat fondu, puis la farine.
-Verse dans le moule et fais cuire 20 à 25 min : le cœur doit rester un peu fondant.
-`;var Pt=`
-
-# D04 | 50 | facile
-Préchauffe le four à 180 °C et huile un moule.
-Verse le yaourt dans un saladier et garde le pot : il sert de mesure.
-Ajoute les œufs, le sucre, le sucre vanillé et la vanille, puis la farine et la levure, et enfin l'huile.
-Verse dans le moule et fais cuire 35 min.
-
-# D05 | 30 | facile
-Préchauffe le four à 180 °C.
-Dans un saladier, mélange le beurre mou avec la cassonade, puis l'œuf et la vanille.
-Ajoute la farine et la levure, puis les pépites de chocolat.
-Forme des boules, espace-les bien sur une plaque et aplatis-les un peu.
-Fais cuire 10 à 12 min : ils durcissent en refroidissant.
-
-# D06 | 45 | facile
-Préchauffe le four à 180 °C.
-Épluche les pommes, coupe-les en dés et mets-les dans un plat avec la cannelle et le sucre vanillé.
-Dans un saladier, sable la farine, la cassonade et le beurre froid du bout des doigts.
-Répartis sur les pommes et fais cuire 30 min.
-
-# D07 | 50 | facile
-Préchauffe le four à 200 °C et étale la pâte dans un moule.
-Épluche les pommes et coupe-les en fines lamelles.
-Dispose-les en rosace sur la pâte, saupoudre de sucre, de sucre vanillé et de cannelle, et parsème de petits morceaux de beurre.
-Fais cuire 35 min.
-
-# D08 | 30 | facile | Au frais 4 h
-Prépare un café fort, laisse-le refroidir et ajoute l'amaretto.
-Sépare les blancs des jaunes ; dans un saladier, fouette les jaunes avec le sucre et le sucre vanillé jusqu'à ce qu'ils blanchissent, puis ajoute le mascarpone.
-Dans un autre saladier, monte les blancs en neige au fouet électrique et incorpore-les délicatement.
-Trempe rapidement les biscuits dans le café et alterne, dans un plat, couches de biscuits et de crème.
-Mets au frais au moins 4 h et saupoudre de cacao au moment de servir.
-
-# D09 | 20 | facile | Au frais 3 à 6 h
-Fais fondre le chocolat au bain-marie et laisse-le tiédir.
-Sépare les blancs des jaunes, et incorpore les jaunes au chocolat.
-Dans un saladier, monte les blancs en neige au fouet électrique avec une pincée de sel, en ajoutant le sucre à la fin.
-Incorpore les blancs au chocolat délicatement, en soulevant la masse.
-Répartis dans des ramequins et mets au frais 3 à 6 h.
-
-# D10 | 50 | facile
-Fais blanchir le riz 2 min dans une casserole d'eau bouillante, sans le rincer ; égoutte.
-Dans une casserole à fond épais, fais chauffer le lait avec la vanille fendue et la cannelle.
-Ajoute le riz et laisse cuire 35 min à feu très doux en remuant souvent.
-Ajoute le sucre à la fin, et sers tiède ou froid.
-
-# D11 | 30 | facile
-Dans un saladier, mélange la farine, la levure et le sucre.
-Ajoute les œufs, puis le lait petit à petit, le beurre fondu et la vanille : la pâte doit être épaisse.
-Fais cuire de petites louches de pâte dans une poêle chaude beurrée ; retourne quand des bulles apparaissent.
-Sers en pile avec le sirop d'érable.
-
-# D12 | 60 | moyen | ~Au frais 45 min (facultatif)
-Dans un saladier, mélange le beurre mou avec le sucre, les œufs (garde-en un pour dorer), la poudre d'amande, l'extrait d'amande amère et le rhum.
-Étale un disque de pâte feuilletée sur une plaque couverte de papier cuisson, garnis-le de crème en laissant 2 cm de bord, et cache la fève.
-Couvre du second disque et soude bien les bords en appuyant.
-Dore au jaune d'œuf, dessine des motifs à la pointe du couteau et fais une petite cheminée ; si tu peux, laisse 45 min au frais.
-Fais cuire 30 à 35 min au four à 200 °C.
-
-# D13 | 50 | facile
-Préchauffe le four à 180 °C et beurre un plat ; dispose les cerises au fond.
-Dans un saladier, fouette les œufs avec le sucre et le sucre vanillé, ajoute la farine, puis le lait et le kirsch.
-Verse sur les cerises et fais cuire 35 min.
-Sers tiède.
-
-# F01 | 210 | moyen
-Préchauffe le four à 180 °C.
-Dans un saladier, mélange la chair à saucisse avec les échalotes hachées et quelques marrons écrasés ; farcis le chapon et ferme-le.
-Frotte-le de beurre, sale, poivre, et mets-le au four avec un peu de bouillon au fond du plat.
-Fais-le rôtir environ 3 h (selon son poids) en l'arrosant souvent.
-Ajoute le reste des marrons dans le plat pour les 30 dernières minutes.
-
-# F02 | 90 | moyen | Au frais 2 h
-Préchauffe le four à 200 °C.
-Biscuit : fouette les œufs avec le sucre jusqu'à ce qu'ils blanchissent, ajoute la farine et le cacao ; étale sur une plaque et fais cuire 8 min.
-Roule le biscuit encore chaud dans un torchon humide et laisse refroidir.
-Ganache : fais chauffer la moitié de la crème, verse-la sur le chocolat et la vanille, mélange ; monte le reste de crème en chantilly et incorpore.
-Déroule le biscuit, étale de la ganache, roule-le, couvre du reste et strie à la fourchette. Au frais 2 h.
-
-# F03 | 90 | moyen
-Préchauffe le four à 200 °C.
-Pique le gigot de gousses d'ail, frotte-le de beurre, de thym, de romarin, de sel et de poivre, et pose-le dans un plat à rôtir.
-Fais-le rôtir environ 15 min par livre, en l'arrosant de son jus.
-Dans une casserole, fais réchauffer les flageolets avec un peu de beurre et d'ail.
-Laisse reposer le gigot 15 min sous un papier aluminium avant de le découper.
-
-# F04 | 30 | facile
-Presse les oranges ou verse le jus, et lave les fruits rouges.
-Fais griller le pain et réchauffe les croissants 5 min au four.
-Fais dorer le bacon à la poêle, puis cuis les œufs brouillés ou au plat.
-Dans une assiette creuse, écrase l'avocat à la fourchette avec un peu de sel et de citron pour les tartines.
-Dresse le tout sur la table avec le beurre.
-
-# F05 | 40 | facile
-Coupe les carottes et le concombre en bâtonnets et dispose-les avec les tomates cerises autour du houmous ; pour les moins de 5 ans, coupe les tomates cerises en quatre dans la longueur.
-Coupe le saucisson et le comté en lamelles ou en dés.
-Roule la pâte feuilletée avec un peu de comté, coupe-la en tranches et fais-les cuire 15 min à 200 °C.
-Coupe la baguette et dispose les chips dans des bols.
-
-# F06 | 60 | facile
-Prépare un gâteau au chocolat : fais fondre le chocolat et le beurre, laisse tiédir, ajoute les œufs battus et fais cuire 25 min à 180 °C.
-Laisse-le refroidir et plante les bougies.
-Dispose les bonbons, les chips, le raisin et les jus de fruits dans des bols et des verres.
-Pour les moins de 5 ans, coupe les grains de raisin en quatre dans la longueur et évite les bonbons durs et ronds.
-
-# E01 | 10 | facile
-Sors le foie gras du réfrigérateur 10 min avant.
-Fais griller légèrement les tranches de pain d'épices.
-Coupe le foie gras en tranches avec un couteau trempé dans l'eau chaude.
-Sers avec le confit d'oignons et un peu de fleur de sel.
-
-# E02 | 20 | moyen
-Ouvre les huîtres avec un couteau à huîtres et un gant, en glissant la lame près de la charnière.
-Jette la première eau, elles en referont.
-Prépare un vinaigre à l'échalote : échalotes très finement hachées dans le vinaigre.
-Sers sur de la glace pilée avec les citrons, le vinaigre et le pain de seigle beurré.
-
-# E03 | 15 | facile
-Fais tiédir les blinis quelques minutes au four.
-Dans un bol, mélange la crème fraîche avec un peu de jus de citron et d'aneth ciselé.
-Garnis chaque blini d'une cuillère de crème et d'un morceau de saumon fumé.
-Décore d'aneth et sers.
-
-# E04 | 20 | facile
-Dans un bol, écrase l'avocat à la fourchette avec le jus du citron vert, du sel et du poivre.
-Coupe les tomates cerises en quatre et décortique les crevettes.
-Dans des verrines, mets l'avocat, puis les tomates, un peu de crème et les crevettes.
-Parsème de ciboulette et garde au frais jusqu'au service.
-
-# E05 | 25 | facile
-Coupe le pain de mie en carrés ou en ronds et fais-les légèrement griller.
-Tartine-en la moitié de fromage frais et ajoute du saumon fumé, des rondelles de concombre et de la ciboulette.
-Tartine les autres de tarama.
-Garde au frais jusqu'au service.
-
-# E06 | 50 | moyen
-Préchauffe le four à 200 °C.
-Dans une casserole, fais chauffer le lait, un peu d'eau, le beurre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
-Hors du feu, ajoute les œufs un à un, puis le comté râpé (garde-en un peu pour le dessus) et la muscade.
-Forme de petites boules sur une plaque, parsème de comté.
-Fais cuire 25 min sans ouvrir le four.
-
-# E07 | 30 | facile
-Préchauffe le four à 200 °C.
-Coupe la pâte en bandes, badigeonne-les d'un peu de moutarde.
-Enroule chaque saucisse coupée en tronçons dans une bande de pâte.
-Pose-les sur une plaque, dore au jaune d'œuf et fais cuire 15 à 20 min au four.
-
-# E08 | 25 | facile
-Fais cuire les œufs 10 min dans une casserole d'eau bouillante, refroidis-les et écale-les.
-Coupe-les en deux, retire les jaunes.
-Dans un bol, écrase la moitié des jaunes avec la mayonnaise, sale, poivre, et garnis les blancs.
-Émiette le reste des jaunes par-dessus, parsème de persil et sers sur la salade.
-
-# E09 | 35 | facile
-Dans une casserole, fais revenir l'oignon émincé dans le beurre.
-Ajoute les marrons et le bouillon, couvre d'eau et laisse cuire 20 min.
-Mixe au mixeur plongeant avec la crème liquide, sale et poivre.
-
-# E10 | 20 | facile
-Préchauffe le four en position gril.
-Coupe la baguette en tranches, pose une rondelle de chèvre sur chacune et un filet de miel.
-Fais gratiner 5 min.
-Sers sur la salade assaisonnée (huile d'olive, vinaigre) avec les noix.
-
-# E11 | 40 | facile
-Préchauffe le four à 200 °C.
-Retire les pieds des champignons et hache-les avec l'échalote, l'ail et le persil.
-Dans un saladier, mélange-les avec la chair à saucisse, sale et poivre.
-Garnis les têtes de champignons, range-les dans un plat, parsème de chapelure et de fromage, arrose d'un filet d'huile.
-Fais cuire 25 min au four.
-
-# Q30 | 45 | facile
-Préchauffe le four à 180 °C.
-Coupe les courgettes en rondelles et fais-les revenir 10 min à la poêle avec l'ail ; égoutte-les bien.
-Dans un saladier, fouette les œufs avec la crème, la moitié du fromage, du sel et du poivre.
-Mets les courgettes dans un plat, verse le mélange et couvre du reste du fromage.
-Fais cuire 25 min.
-
-# Q31 | 20 | facile
-Fais dorer les lardons et l'oignon émincé dans une poêle.
-Ajoute les gnocchis et fais-les dorer 5 min.
-Verse la crème, mélange et laisse chauffer 2 min.
-Parsème de fromage râpé et sers.
-
-# Q32 | 30 | facile
-Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre hachés avec le curry.
-Ajoute les lentilles rincées, les tomates concassées, le lait de coco et un peu d'eau.
-Laisse cuire 15 à 20 min en remuant, jusqu'à ce que les lentilles soient fondantes ; sale.
-& Fais cuire le riz dans une casserole d'eau salée.
-Sers avec le riz.
-
-# Q33 | 40 | facile
-Coupe les pommes de terre en frites et fais-les cuire au four (ou utilise des frites).
-Coupe le poulet en morceaux, sale-les.
-Passe-les dans la farine, puis l'œuf battu, puis la chapelure.
-Fais-les dorer dans un fond d'huile 3 min de chaque côté, ou 15 min au four à 200 °C avec un filet d'huile.
-
-# Q34 | 25 | facile
-Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-& Coupe le saumon en dés et fais-le cuire 3 min à la poêle.
-& Ajoute la crème, le zeste et un peu de jus de citron, l'aneth, du sel et du poivre.
-Mélange la sauce avec les pâtes égouttées, directement dans la poêle.
-
-# Q35 | 70 | facile
-Coupe les courgettes, les aubergines, les poivrons et les tomates en dés ; émince l'oignon et l'ail.
-Dans une cocotte, fais revenir l'oignon dans l'huile d'olive, puis les poivrons et les aubergines 10 min.
-Ajoute les courgettes, les tomates, l'ail et les herbes ; sale et poivre.
-Couvre et laisse mijoter 40 min à feu doux.
-
-# Q36 | 25 | facile
-Fais cuire les pâtes dans une casserole d'eau bouillante salée, rince-les à l'eau froide et égoutte-les.
-& Coupe les tomates cerises en deux, la mozzarella et le jambon en dés.
-Dans un saladier, mélange le tout avec le maïs, le basilic, l'huile d'olive et le vinaigre ; sale et poivre.
-Garde au frais jusqu'au repas.
-
-# Q37 | 15 | facile
-Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-& Coupe les tomates cerises en deux.
-Dans un saladier, mélange les pâtes égouttées avec le pesto et un peu d'eau de cuisson.
-Ajoute les tomates et le parmesan.
-
-# Q38 | 30 | facile
-Fais cuire le riz dans une casserole d'eau salée.
-& Dans une poêle, fais dorer les escalopes 3 min de chaque côté ; sale, poivre et réserve.
-Dans la même poêle, fais revenir l'oignon et les champignons émincés.
-Ajoute la crème, remets les escalopes et laisse mijoter 5 min.
-
-# Q39 | 50 | facile
-Fais cuire le chou-fleur en bouquets 10 min dans une casserole d'eau salée ; égoutte bien.
-Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; ajoute la muscade, sale, poivre.
-Préchauffe le four à 200 °C.
-Mets le chou-fleur dans un plat, nappe de béchamel, couvre de fromage râpé.
-Fais gratiner 25 min.
-
-# Q40 | 55 | facile
-Préchauffe le four à 180 °C et étale la pâte dans un moule.
-Émince les poireaux et fais-les fondre 15 min dans une poêle avec le beurre.
-Dans un saladier, fouette les œufs avec la crème, le fromage, du sel et du poivre ; ajoute les poireaux.
-Verse sur la pâte et fais cuire 35 min.
-
-# Q41 | 25 | facile
-Préchauffe le four à 200 °C.
-Coupe la pâte en fines bandes et enroule-les autour des saucisses comme des bandelettes, en laissant un espace pour le visage.
-Pose-les sur une plaque et fais cuire 15 min au four.
-Dessine les yeux avec un peu de moutarde ou de ketchup.
-
-# Q42 | 75 | facile
-Préchauffe le four à 180 °C.
-Coupe un chapeau à chaque tomate et vide-les ; sale l'intérieur et retourne-les pour qu'elles s'égouttent.
-Dans un saladier, mélange la chair à saucisse, la viande hachée, l'oignon, l'ail, le persil, l'œuf et la chapelure ; ajoute les herbes.
-Farcis les tomates, pose le chapeau, et mets le riz cru au fond d'un plat avec un peu d'eau et la pulpe des tomates.
-Arrose d'huile d'olive et fais cuire 50 min.
-
-# Q43 | 60 | facile
-Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
-& Dans une poêle, fais revenir l'oignon et l'ail, puis la viande hachée avec le paprika.
-& Coupe le haut des poivrons et épépine-les.
-Dans un saladier, mélange la viande avec le riz et la moitié du coulis, et farcis les poivrons.
-Mets-les dans un plat avec le reste du coulis, parsème de fromage et fais cuire 35 min.
-
-# Q44 | 60 | facile
-Préchauffe le four à 180 °C et fais cuire le riz 10 min dans une casserole d'eau salée.
-& Coupe les courgettes en deux et creuse-les ; hache la chair.
-Dans un saladier, mélange la chair à saucisse, la chair des courgettes, l'oignon, l'ail, le riz, l'œuf et le thym.
-Garnis les courgettes, range-les dans un plat, parsème de chapelure et de fromage, arrose d'huile.
-Fais cuire 35 min au four.
-
-# Q45 | 75 | facile
-Fais cuire les pommes de terre 40 min au four à 200 °C (ou 20 min dans une casserole d'eau).
-& Dans une poêle, fais revenir l'oignon et la viande hachée ; sale et poivre.
-Coupe un chapeau à chaque pomme de terre et creuse-les ; dans un saladier, écrase la chair à la fourchette avec le beurre, la crème et la viande.
-Remplis les pommes de terre, pose-les dans un plat, couvre de fromage et fais gratiner 15 min ; parsème de persil.
-
-# Q46 | 70 | facile
-Préchauffe le four à 200 °C.
-Coupe les aubergines en deux, quadrille la chair, pose-les sur une plaque, arrose d'huile et fais-les cuire 25 min au four.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Dans une poêle, fais revenir l'oignon, l'ail, la viande et le cumin ; ajoute les tomates en dés et le riz cuit.
-Creuse un peu les aubergines, mélange leur chair à la farce et garnis-les.
-Parsème de fromage et fais gratiner 20 min.
-
-# Q47 | 80 | moyen
-Dans une sauteuse, fais revenir l'oignon et l'ail, ajoute la viande hachée puis les tomates ; laisse mijoter 15 min.
-Prépare une béchamel dans une casserole : beurre fondu, farine, puis le lait en fouettant ; muscade, sel, poivre.
-Préchauffe le four à 180 °C.
-Garnis les cannellonis de farce et range-les dans un plat nappé d'un peu de béchamel.
-Couvre du reste de béchamel et du fromage, et fais cuire 35 min.
-`;var yt=`
-
-# W14 | 70 | facile
-Fais dorer les cuisses de poulet dans une cocotte avec un filet d'huile ; réserve.
-Fais revenir les oignons, les poivrons en lanières, l'ail et le chorizo en rondelles.
-Ajoute les tomates en morceaux et le piment, remets le poulet, sale et poivre.
-Couvre et laisse mijoter 45 min.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# W15 | 60 | facile
-Pique les saucisses et fais-les blanchir 10 min dans une casserole d'eau bouillante ; coupe-les en rondelles.
-Fais-les dorer dans une cocotte, puis ajoute les oignons émincés, l'ail et le gingembre râpés.
-Ajoute les tomates en dés et le piment, et laisse mijoter 30 min à couvert.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# W16 | 60 | facile
-Fais dorer les cuisses de poulet dans une cocotte ; réserve.
-Fais revenir les échalotes et les champignons émincés.
-Déglace au vin blanc, remets le poulet, couvre et laisse cuire 35 min à feu doux.
-& Vers la fin, fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-Ajoute la crème, sale, poivre et laisse épaissir 5 min.
-Sers avec les pâtes.
-
-# W17 | 60 | facile
-Épluche les pommes de terre, coupe-les en morceaux et fais-les cuire 20 min dans une casserole d'eau salée.
-& Préchauffe le four à 200 °C ; fais réchauffer le confit dans une poêle, retire la peau et les os, effiloche la viande.
-& Dans la même poêle, fais revenir 3 à 5 min les échalotes hachées dans un peu de graisse de canard, et mélange-les à la viande.
-Égoutte les pommes de terre et écrase-les au presse-purée avec le lait chaud et le beurre.
-Mets le canard dans un plat, couvre de purée, parsème de chapelure et fais gratiner 20 min.
-
-# W18 | 75 | facile
-Émince finement les oignons et fais-les fondre 30 min dans une cocotte avec le beurre, à feu doux, jusqu'à ce qu'ils soient bien dorés.
-Saupoudre de farine, mélange, puis verse le vin blanc et le bouillon.
-Laisse cuire 20 min, sale et poivre.
-Verse dans des bols allant au four, pose une tranche de pain grillé et couvre de fromage râpé.
-Fais gratiner sous le gril 5 min.
-
-# W19 | 60 | facile
-Sors le rôti du réfrigérateur 30 min avant et préchauffe le four à 220 °C.
-Lave les pommes de terre et mets-les dans le plat avec l'ail en chemise, le thym et un peu de beurre.
-Pose le rôti au milieu, frotte-le de beurre, sale et poivre.
-Fais cuire 30 à 40 min selon la cuisson voulue, en remuant les pommes de terre à mi-cuisson.
-Laisse reposer le rôti 10 min sous un papier aluminium avant de le trancher.
-
-# W20 | 80 | moyen
-Préchauffe le four à 180 °C.
-Évide les tomates, coupe les courgettes en deux et creuse-les, coupe les poivrons en deux ; garde la chair des légumes.
-Hache la chair avec l'oignon et l'ail, et fais-la revenir 10 min dans une poêle.
-Dans un saladier, mélange-la avec la chair à saucisse, le jambon haché, le parmesan, l'œuf, le persil et le thym.
-Garnis les légumes, range-les dans un plat, parsème de chapelure, arrose d'huile d'olive et fais cuire 50 min au four.
-
-# W21 | 120 | moyen
-Fais blanchir les feuilles du chou 5 min dans une grande casserole d'eau bouillante salée et égoutte-les.
-Dans un bol, trempe le pain de mie dans le lait et essore-le.
-Dans un saladier, mélange la chair à saucisse, la viande hachée, le pain, l'œuf, l'oignon, l'ail et le persil ; sale et poivre.
-Tapisse un grand bol de feuilles, alterne farce et feuilles, et referme avec de grandes feuilles ; ficelle.
-Mets dans une cocotte avec les lardons, les carottes, le thym, le laurier et le bouillon, et laisse cuire 1 h 30 à couvert.
-
-# F07 | 240 | moyen
-Préchauffe le four à 180 °C.
-Trempe le pain de mie dans le lait et essore-le ; mélange-le avec la chair à saucisse, les échalotes, l'œuf, le persil et quelques marrons écrasés.
-Farcis la dinde et ferme-la, frotte-la de beurre, sale et poivre.
-Mets-la au four avec un peu de bouillon et fais-la rôtir environ 3 h (selon son poids) en l'arrosant souvent.
-Ajoute les pommes de terre et le reste des marrons autour pour la dernière heure.
-
-# F08 | 60 | moyen
-Préchauffe le four à 200 °C.
-Fais tomber les épinards à la poêle, égoutte-les bien et mélange-les avec un peu de crème, l'aneth et le zeste de citron.
-Étale une pâte feuilletée, pose le saumon, couvre d'épinards.
-Recouvre de la seconde pâte, soude les bords, dore au jaune d'œuf et perce une petite cheminée.
-Fais cuire 35 min et sers avec des quartiers de citron.
-
-# F09 | 60 | moyen
-Préchauffe le four à 200 °C.
-Dans une poêle, fais dorer le filet mignon sur toutes les faces et laisse-le tiédir ; badigeonne-le de moutarde.
-Hache les champignons et fais-les revenir dans la même poêle jusqu'à ce qu'ils n'aient plus d'eau.
-Étale la pâte, couvre-la de jambon cru et de champignons, pose le filet, enroule et pose le tout sur une plaque.
-Dore au jaune d'œuf et fais cuire 30 min au four ; laisse reposer 5 min avant de trancher.
-
-# F10 | 40 | facile
-Coupe les pommes de terre en dés et fais-les sauter 25 min avec l'ail et le persil.
-Quadrille la peau des magrets sans couper la chair.
-Fais-les cuire côté peau 8 min à feu moyen en retirant la graisse, puis 3 min côté chair.
-Ajoute le miel, arrose les magrets 1 min, puis laisse-les reposer 5 min avant de les trancher.
-
-# F11 | 30 | moyen
-Émince les poireaux et les échalotes et fais-les fondre 15 min dans le beurre.
-Déglace au vin blanc, ajoute la crème, sale et poivre.
-Saisis les noix de Saint-Jacques 1 min de chaque côté dans une poêle très chaude beurrée.
-Dispose la fondue de poireaux dans les coquilles, pose les noix dessus et nappe de sauce.
-
-# F12 | 300 | facile
-Préchauffe le four à 150 °C.
-Frotte l'épaule d'agneau d'ail, de romarin, de thym, de sel et de poivre.
-Mets-la dans une cocotte avec les carottes et les oignons coupés et le vin blanc.
-Couvre et fais cuire 4 à 5 h en l'arrosant de temps en temps : la viande doit se détacher à la cuillère.
-
-# F13 | 30 | facile
-Coupe le bœuf en cubes et garde-le au frais jusqu'au repas.
-Fais cuire les pommes de terre dans une casserole d'eau salée et prépare la salade.
-Dispose la mayonnaise, les cornichons et des sauces dans des bols.
-Fais chauffer l'huile dans le caquelon sur le feu, puis pose-le sur le réchaud, bien stable : chacun fait cuire sa viande à sa pique, et la mange avec une autre fourchette.
-
-# F14 | 240 | moyen
-Préchauffe le four à 180 °C.
-Trempe le pain de mie dans le lait et essore-le ; mélange-le avec la chair à saucisse, les échalotes, l'œuf, le persil et le thym.
-Ajoute une pomme en dés, farcis la dinde et ferme-la.
-Frotte-la de beurre, sale, poivre et fais-la rôtir environ 3 h avec le cidre au fond du plat, en l'arrosant souvent.
-Ajoute les pommes restantes en quartiers pour les 45 dernières minutes.
-
-# D14 | 30 | facile | Au frais 4 h
-Dans un saladier, fouette le mascarpone avec la crème de marrons.
-Dans une petite casserole, fais fondre le chocolat avec un peu de lait.
-Trempe rapidement les biscuits dans le lait versé dans une assiette creuse, et range-les en ligne dans un moule à cake tapissé de film.
-Alterne crème et biscuits, termine par des biscuits et mets au frais au moins 4 h.
-Démoule et nappe de chocolat fondu.
-
-# D15 | 30 | facile | Au frais 2 h
-Fais chauffer la crème dans une casserole et verse-la sur le chocolat en morceaux, dans un saladier ; mélange jusqu'à ce que ce soit lisse.
-Ajoute le beurre et mets au frais 2 h.
-Forme des petites boules entre tes mains.
-Roule-les dans le cacao et garde-les au frais.
-
-# D16 | 75 | facile | ~Repos 24 h (facultatif)
-Préchauffe le four à 160 °C et beurre un moule à cake.
-Dans une casserole, fais tiédir le lait avec le miel et la cassonade jusqu'à ce qu'ils fondent.
-Dans un saladier, mélange la farine, la levure, le quatre-épices et la cannelle, puis ajoute le lait au miel et les œufs.
-Verse dans le moule et fais cuire environ 1 h.
-Il est encore meilleur le lendemain : emballe-le et attends 24 h si tu peux.
-
-# D17 | 40 | facile
-Dans un saladier, mélange le beurre mou avec le sucre, le sucre vanillé et la cannelle, puis l'œuf.
-Ajoute la farine, forme une boule et mets-la au frais 30 min.
-Préchauffe le four à 180 °C.
-Étale la pâte au rouleau, découpe des formes à l'emporte-pièce et pose-les sur une plaque couverte de papier cuisson.
-Fais cuire 10 à 12 min au four, jusqu'à ce que les bords soient dorés.
-
-# D18 | 10 | facile
-Dans une casserole, fais chauffer le lait avec la cannelle sans le faire bouillir.
-Ajoute le chocolat en morceaux et fouette jusqu'à ce qu'il fonde.
-Verse dans les tasses et ajoute la chantilly.
-
-# D19 | 75 | moyen | Pousses 2 h 15
-Dans un bol, délaye la levure dans le lait tiède.
-Dans un grand saladier, mélange la farine, le sucre, les œufs (garde-en un pour dorer), la fleur d'oranger et la levure, puis pétris en ajoutant le beurre mou petit à petit.
-Laisse lever 1 h 30, jusqu'à ce que la pâte double de volume.
-Forme une couronne sur une plaque couverte de papier cuisson, cache la fève, et laisse encore lever 45 min.
-Dore à l'œuf, parsème de sucre perlé et de fruits confits, et fais cuire 25 min au four à 180 °C.
-
-# D20 | 60 | moyen
-Dans un saladier, mélange le beurre mou avec le sucre, la poudre d'amande et un œuf.
-Étale un disque de pâte sur une plaque couverte de papier cuisson, garnis-le de crème, de poires en lamelles et de chocolat en morceaux, et cache la fève.
-Couvre du second disque et soude bien les bords.
-Dore au jaune d'œuf, dessine des motifs à la pointe du couteau.
-Fais cuire 35 min au four à 200 °C.
-
-# D28 | 60 | moyen
-Dans un saladier, mélange le beurre mou avec le sucre, la poudre d'amande, la cannelle et un œuf.
-Étale un disque de pâte sur une plaque couverte de papier cuisson, garnis-le de crème et de pommes en fines lamelles, et cache la fève.
-Couvre du second disque et soude bien les bords.
-Dore au jaune d'œuf, dessine des motifs à la pointe du couteau.
-Fais cuire 35 min au four à 200 °C.
-
-# D21 | 20 | facile
-Épluche l'ananas, la mangue et les kiwis et coupe-les en dés.
-Épluche les clémentines et sépare les quartiers.
-Dans un saladier, mélange les fruits avec la pulpe des fruits de la passion et le sucre vanillé.
-Garde au frais jusqu'au service.
-
-# D22 | 60 | moyen
-Préchauffe le four à 200 °C.
-Dans une casserole, fais bouillir de l'eau avec le beurre, le sucre et une pincée de sel ; ajoute la farine d'un coup et remue jusqu'à ce que la pâte se détache.
-Hors du feu, ajoute les œufs un à un, jusqu'à ce que la pâte soit souple et garde sa forme, puis forme des petites boules sur une plaque.
-Fais cuire 25 min sans ouvrir le four et laisse refroidir.
-Dans une petite casserole, fais fondre le chocolat dans la crème chaude ; coupe les choux, garnis-les de glace et nappe de sauce.
-
-# D23 | 50 | moyen | Repos de la pâte 1 h
-Dans un saladier, mélange la farine, le sucre et la levure, puis les œufs, le beurre fondu et la fleur d'oranger.
-Laisse reposer la pâte 1 h au frais.
-Étale-la finement au rouleau et découpe des losanges, fends-les au centre.
-Fais-les frire quelques secondes de chaque côté dans une grande casserole d'huile chaude et égoutte-les sur du papier absorbant.
-Saupoudre de sucre glace.
-
-# D24 | 25 | facile
-Préchauffe le four à 200 °C et beurre des ramequins.
-Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
-Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat, puis la farine.
-Verse dans les ramequins et fais cuire 8 à 10 min : le cœur doit rester coulant.
-Démoule et sers tout de suite.
-
-# D25 | 40 | facile | Au frais 6 h
-Lave et équeute les fraises ; coupe-en la moitié en morceaux.
-Dans un saladier, fouette le mascarpone avec la crème, le sucre et le sucre vanillé jusqu'à ce que ce soit ferme.
-Trempe rapidement les biscuits dans un sirop refroidi (eau et sucre) versé dans une assiette creuse, et tapisse-en un moule à charlotte.
-Alterne crème et fraises, termine par des biscuits.
-Mets au frais au moins 6 h, démoule et décore avec les fraises entières.
-
-# D26 | 45 | facile
-Préchauffe le four à 180 °C et beurre un moule en couronne.
-Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
-Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat puis la farine.
-Verse dans le moule et fais cuire 25 min.
-Laisse refroidir et dépose les œufs en chocolat au centre, comme dans un nid.
-
-# D27 | 35 | facile
-Préchauffe le four à 180 °C.
-Dans un saladier, mélange la farine, le sucre, le cacao et la levure.
-Ajoute les œufs, le lait et le beurre fondu, puis les pépites de chocolat.
-Remplis des caissettes aux deux tiers et fais cuire 20 min.
-
-# MA1 | 120 | moyen | ~Trempage 1 nuit (pois chiches secs)
-Dans une grande marmite, fais revenir l'agneau en petits morceaux avec l'oignon, le céleri, la coriandre, le persil, le gingembre, le curcuma et la cannelle.
-Ajoute les tomates, les lentilles et environ 2 l d'eau, et laisse mijoter 1 h.
-Ajoute les pois chiches (en fin de cuisson s'ils sont en conserve), puis les vermicelles 10 min.
-Dans un bol, délaye la farine dans un peu d'eau froide (la tadouira) et verse-la en remuant pour épaissir la soupe.
-Sers avec un filet de citron.
-
-# MA2 | 120 | moyen
-Dans une cocotte, fais mijoter les cuisses de poulet 30 à 45 min avec les oignons, le safran, le gingembre, la cannelle et un peu d'eau, puis effiloche la viande.
-Fais réduire la sauce dans la cocotte, ajoute les œufs battus et remue jusqu'à ce qu'ils prennent ; ajoute le persil et la coriandre.
-Fais griller les amandes à sec dans une poêle et mixe-les grossièrement au mixeur avec un peu de sucre glace et de cannelle.
-Préchauffe le four à 180 °C ; superpose des feuilles de brick beurrées dans un moule, garnis de poulet, d'œufs et d'amandes, et referme.
-Fais cuire 25 à 35 min, puis saupoudre de sucre glace et de cannelle.
-
-# MA3 | 40 | facile
-Dans un saladier, mélange la viande avec la moitié de l'oignon, la coriandre, le cumin et le paprika ; forme de petites boulettes.
-Fais revenir le reste de l'oignon dans un tajine ou une poêle, ajoute les tomates et les épices.
-Ajoute les boulettes et laisse mijoter 20 min à couvert.
-Casse les œufs dessus et laisse cuire 5 min, jusqu'à ce que les blancs soient pris.
-Sers avec la baguette.
-
-# DZ1 | 80 | facile
-Coupe l'agneau en petits morceaux et fais-le revenir avec l'oignon, le paprika et la cannelle.
-Ajoute les tomates, les pois chiches et 1,5 l d'eau, et laisse cuire 45 min.
-Ajoute le frik et laisse cuire 20 min en remuant de temps en temps.
-Parsème de coriandre et de menthe ciselées.
-
-# DZ2 | 40 | facile | ~Trempage 1 nuit (haricots secs)
-Avec des haricots en conserve, égoutte-les ; avec des secs, fais-les tremper une nuit dans un saladier d'eau puis cuire 1 h à 1 h 30 avant.
-Dans une cocotte, fais revenir l'oignon et l'ail dans l'huile d'olive avec le cumin et le paprika.
-Ajoute les tomates et les haricots, avec un verre d'eau.
-Laisse mijoter 25 min, sale et poivre.
-Sers avec la baguette.
-
-# DZ3 | 40 | facile
-Dans une poêle, fais revenir l'oignon et la viande hachée ; sale, poivre et laisse tiédir.
-Verse dans un saladier et ajoute le persil, le fromage et un œuf battu.
-Roule un peu de farce dans chaque feuille de brick en cigare, en rabattant les côtés.
-Fais-les dorer dans une poêle d'huile chaude et égoutte-les sur du papier absorbant.
-
-# DZ4 | 70 | moyen
-Fais cuire le riz 10 min dans une casserole d'eau salée.
-& Coupe les courgettes en tronçons et creuse-les.
-Dans un saladier, mélange la viande avec le riz, l'oignon, l'ail, le persil, la cannelle et un œuf ; farcis les courgettes.
-Mets-les dans une cocotte avec les pois chiches, un filet d'huile d'olive et un peu d'eau.
-Laisse mijoter 40 min à couvert.
-
-# TN1 | 20 | facile
-Dans un bol, émiette le thon et mélange-le avec les câpres et le persil.
-Pose une feuille de brick, mets un peu de thon au centre et casse un œuf dessus.
-Replie la feuille en deux et fais-la dorer 1 min de chaque côté dans une poêle d'huile chaude : le jaune reste coulant (fais-la cuire plus longtemps pour les petits et pendant la grossesse).
-Égoutte et sers avec des quartiers de citron.
-
-# TN2 | 30 | facile
-Dans une grande poêle, fais dorer les merguez en rondelles et réserve.
-Dans la même poêle, fais revenir les poivrons en lanières et l'ail, ajoute les tomates, l'harissa et le cumin, et laisse mijoter 10 min.
-Remets les merguez, casse les œufs dessus.
-Couvre et laisse cuire 5 min, jusqu'à ce que les blancs soient pris.
-Sers avec la baguette.
-
-# TN3 | 30 | facile
-Dans une grande poêle, fais revenir l'oignon et les poivrons en lanières dans l'huile pendant 10 min.
-Ajoute l'ail, les tomates en dés, le cumin et l'harissa ; laisse mijoter 15 min.
-Creuse des petits puits et casse un œuf dans chacun.
-Couvre et laisse cuire 5 min.
-
-# FR1 | 150 | moyen | ~Marinade 12 h (facultatif)
-Si tu as le temps, fais mariner le poulet la veille dans un saladier avec le vin rouge, les carottes, les oignons et le bouquet garni.
-Dans une cocotte en fonte, fais dorer les lardons, puis le poulet égoutté dans le beurre ; saupoudre de farine.
-Mouille avec le vin rouge, ajoute les légumes et le bouquet garni.
-Couvre et fais cuire environ 1 h 30 au four à 160 °C.
-Ajoute les champignons et poursuis 30 min.
-
-# FR2 | 100 | facile
-Coupe l'agneau en morceaux et fais-les dorer dans une cocotte ; saupoudre de farine.
-Ajoute les oignons, couvre d'eau, ajoute le bouquet garni et laisse cuire 45 min.
-Ajoute les carottes, les navets et les pommes de terre en morceaux, et laisse cuire 30 min.
-Ajoute les petits pois 10 min avant la fin.
-
-# FR3 | 25 | facile
-Fais cuire les frites au four ou à la friteuse.
-& Sors les steaks un peu avant, sale-les juste avant la cuisson.
-Saisis-les dans une poêle très chaude 2 à 3 min de chaque côté selon la cuisson voulue.
-Laisse-les reposer 2 min et sers avec les frites, la salade et la moutarde.
-
-# BE1 | 210 | facile
-Émince beaucoup d'oignons et fais-les suer doucement ; réserve.
-Fais dorer le bœuf en morceaux dans la cocotte.
-Remets les oignons, mouille avec la bière brune, ajoute la cassonade, le thym et le laurier.
-Tartine le pain d'épices de moutarde et pose-le sur le dessus : il fond et épaissit la sauce.
-Laisse mijoter au moins 3 h à feu très doux (ou au four à 150 °C), et sers avec les frites.
-`;var Ct=`
-
-# BE2 | 60 | facile
-Coupe les poireaux, les carottes et le céleri en fines lanières et les pommes de terre en dés.
-Dans une cocotte, fais-les revenir quelques minutes, puis couvre de bouillon et laisse cuire 15 min.
-Ajoute le poulet en morceaux et laisse pocher 15 min.
-Dans un bol, fouette la crème avec un jaune d'œuf, verse-la hors du feu en remuant et réchauffe sans faire bouillir ; sale et poivre.
-
-# BE3 | 60 | facile
-Dans un saladier, mélange la viande avec l'œuf, la chapelure, sale et poivre ; forme de grosses boulettes.
-Fais-les dorer dans une cocotte ; réserve.
-Dans la même cocotte, fais fondre les oignons émincés, ajoute le sirop de Liège, la cassonade, un trait de vinaigre, le bouillon, les baies de genièvre et les clous de girofle.
-Remets les boulets et laisse mijoter 30 min dans cette sauce « lapin ».
-Sers avec les frites.
-
-# DE1 | 25 | facile
-Fais cuire les frites au four ou à la friteuse.
-& Fais dorer les saucisses à la poêle et coupe-les en tronçons.
-& Fais chauffer le ketchup avec le curry et un peu d'eau.
-Nappe les saucisses de sauce et saupoudre d'un peu de curry.
-
-# DE2 | 45 | facile
-Fais cuire les pommes de terre 20 min dans une casserole d'eau salée.
-& Aplatis les escalopes, sale-les et passe-les dans la farine, l'œuf battu puis la chapelure.
-Épluche les pommes de terre, coupe-les en rondelles dans un saladier et arrose-les tièdes de bouillon chaud et de vinaigre ; ajoute l'oignon haché, un peu de moutarde, d'huile et les cornichons, sans mayonnaise.
-Dans une grande poêle, fais dorer les escalopes dans un bon fond d'huile 3 min de chaque côté.
-Sers avec des quartiers de citron et la salade de pommes de terre.
-
-# CI1 | 30 | facile
-Coupe le thon en tranches, sale et fais-le frire dans une poêle d'huile chaude ; égoutte.
-Réchauffe l'attiéké au cuit-vapeur, ou au micro-ondes dans un bol couvert avec un peu d'eau.
-Coupe les tomates, les oignons et le piment finement.
-Sers l'attiéké arrosé d'un peu d'huile de friture, avec le thon et la garniture.
-
-# CI2 | 75 | facile
-Frotte les cuisses de poulet d'ail, de gingembre et de sel.
-Mets-les à froid au fond d'une cocotte, avec par-dessus les tomates, les oignons, les aubergines, le piment et le laurier.
-N'ajoute ni eau ni matière grasse, et ferme bien la cocotte.
-Laisse cuire 45 min à 1 h 15 à feu très doux, en secouant la cocotte fermée de temps en temps au lieu de remuer.
-Sers avec l'attiéké.
-
-# CI3 | 60 | facile
-Dans un saladier, mélange la moutarde avec l'oignon haché, le piment, du sel et un filet d'huile ; badigeonne le poulet et laisse mariner 30 min si tu as le temps.
-Pose-le sur une plaque et fais-le griller au four à 220 °C 35 min, en le retournant à mi-cuisson.
-Épluche les bananes plantains bien mûres, coupe-les en rondelles et fais-les frire dans une poêle d'huile chaude jusqu'à ce qu'elles soient dorées.
-Sers avec une salade de tomates et d'oignons.
-
-# CD1 | 75 | facile
-Fais dorer les cuisses de poulet avec l'oignon dans une cocotte.
-Ajoute l'ail, les tomates et le piment.
-Délaye la pâte de noix de palme dans de l'eau et verse-la sur le poulet.
-Laisse mijoter 40 à 45 min à couvert, en remuant de temps en temps.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# CD2 | 120 | moyen
-Pile les feuilles de manioc et fais-les bouillir au moins 10 à 15 min dans un grand volume d'eau avant de poursuivre la cuisson.
-Laisse-les cuire encore 45 min à 1 h, jusqu'à ce qu'elles soient tendres.
-Ajoute l'oignon, l'ail et les aubergines en morceaux.
-Ajoute l'huile de palme et le poisson fumé émietté, et laisse mijoter 30 min.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# SN1 | 90 | facile | Marinade 2 h à 1 nuit
-Émince beaucoup d'oignons et, dans un saladier, mélange-les avec le jus des citrons, l'ail, la moutarde et le piment ; fais mariner le poulet au moins 2 h, idéalement une nuit.
-Égoutte le poulet et fais-le dorer à la poêle, au gril ou au four.
-Dans une cocotte, fais confire longuement les oignons de la marinade à feu doux.
-Remets le poulet avec un peu d'eau et laisse mijoter 30 min, jusqu'à ce que la sauce soit fondante.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# SN2 | 120 | moyen
-Pile le persil, l'ail, le piment et un peu d'oignon (le rof), et glisse-le dans des entailles du poisson.
-Dans une grande marmite, fais dorer le poisson, puis fais revenir l'oignon et le concentré de tomate avec de l'eau pour faire la sauce.
-Fais cuire les légumes dans ce bouillon, des plus fermes aux plus tendres, avec le poisson ; retire-les au fur et à mesure et garde-les au chaud.
-Verse le riz brisé rincé dans le bouillon réduit et laisse-le cuire à couvert à feu doux, environ 25 min.
-Sers le riz avec le poisson et les légumes par-dessus.
-
-# SN3 | 135 | facile
-Dans une cocotte, fais dorer la viande en morceaux.
-Ajoute les oignons, l'ail, le concentré de tomate et les tomates, et laisse cuire 30 min.
-Dans un bol, délaye la pâte d'arachide dans un peu d'eau chaude, ajoute-la avec le piment et laisse mijoter 40 min en remuant souvent : elle accroche.
-Ajoute les carottes et la patate douce en morceaux pour les 30 dernières minutes.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-C'est prêt quand l'huile de l'arachide remonte en surface ; sers avec le riz.
-
-# US1 | 30 | facile
-Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-& Dans une autre casserole, fais fondre le beurre, ajoute la farine, puis le lait en fouettant jusqu'à ce que ça épaississe.
-& Ajoute le cheddar et le fromage râpé, et remue jusqu'à ce qu'ils fondent.
-Mélange avec les pâtes ; si tu veux, verse dans un plat et fais gratiner 10 min au four.
-
-# US2 | 40 | facile
-Préchauffe le four à 180 °C et beurre un moule carré.
-Fais fondre le chocolat avec le beurre au bain-marie (ou au micro-ondes).
-Dans un saladier, fouette les œufs avec le sucre, ajoute le chocolat, puis la farine et les noix concassées.
-Verse dans le moule et fais cuire 20 à 25 min : le centre doit rester fondant.
-Laisse refroidir avant de couper en carrés.
-
-# US3 | 150 | facile
-Préchauffe le four à 150 °C.
-Sale les travers, enveloppe-les dans du papier aluminium, pose-les sur une plaque et fais-les cuire 2 h.
-& Vers la fin, fais cuire les épis de maïs et les pommes de terre dans une grande casserole d'eau salée.
-Ouvre le papier, badigeonne de sauce barbecue et fais caraméliser 15 min à 220 °C.
-
-# UK1 | 35 | moyen
-Fais cuire les frites (au four ou à la friteuse) et les petits pois dans une casserole d'eau salée.
-& Dans un saladier, mélange la farine avec la bière froide et une pincée de sel : la pâte doit être lisse et épaisse.
-& Coupe le poisson en morceaux, sèche-les et passe-les dans un peu de farine, puis dans la pâte.
-Fais-les frire 5 min dans une grande casserole d'huile bien chaude et égoutte-les.
-Sers avec les citrons.
-
-# AR1 | 60 | moyen
-Dans une poêle, fais revenir l'oignon et le poivron, ajoute la viande, le cumin et le paprika ; laisse cuire 10 min.
-Ajoute les olives hachées et un œuf dur en petits dés, et laisse refroidir.
-Préchauffe le four à 200 °C ; découpe des disques de pâte à empanadas (ou de pâte brisée).
-Garnis-les, replie en chausson et ferme les bords en torsade ; pose-les sur une plaque.
-Dore au jaune d'œuf et fais cuire 20 min au four.
-
-# BR1 | 180 | moyen | Trempage 1 nuit
-Fais tremper les haricots une nuit dans un saladier d'eau (et dessale les viandes salées si tu en utilises).
-Dans une grande cocotte, fais dorer les lardons et le porc en morceaux, puis l'oignon et l'ail.
-Ajoute les haricots égouttés, le laurier et de l'eau à hauteur.
-Laisse mijoter 2 h 30 à feu doux, et ajoute les saucisses en rondelles en fin de cuisson.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz et des quartiers d'orange.
-
-# MX1 | 30 | facile
-Coupe le poulet, les poivrons et les oignons en lanières.
-Dans une grande poêle, fais sauter le poulet avec les épices tex-mex, puis ajoute les légumes et laisse cuire 8 min.
-Dans un bol, écrase l'avocat à la fourchette avec un peu de sel.
-Réchauffe les tortillas à la poêle et garnis-les de poulet, d'avocat et de crème.
-
-# VN1 | 80 | moyen
-Fais tremper les vermicelles 5 min dans un bol d'eau chaude et coupe-les.
-Dans un saladier, mélange la chair à saucisse, les vermicelles, les carottes râpées, l'œuf et un peu de nuoc-mâm.
-Trempe chaque galette dans une assiette d'eau tiède, garnis-la d'un peu de farce et roule en serrant, en rabattant les côtés.
-Fais frire les nems 8 min dans une grande casserole d'huile chaude jusqu'à ce qu'ils soient dorés.
-Sers avec la salade, la menthe et du nuoc-mâm.
-
-# VN2 | 30 | facile | Marinade 30 min
-Coupe le bœuf en fines lamelles et fais-le mariner 30 min dans un bol avec un peu de nuoc-mâm.
-Fais cuire les vermicelles dans une casserole d'eau bouillante et rince-les à l'eau froide.
-Prépare la sauce dans un bol : nuoc-mâm, jus de citron vert, un peu de sucre et d'eau.
-Dans un wok ou une poêle, fais sauter le bœuf 2 min à feu vif.
-Dans des bols, mets la salade, les vermicelles, les carottes et le concombre râpés, puis le bœuf ; parsème de cacahuètes concassées (pas pour les moins de 5 ans), de menthe et de coriandre, et arrose de sauce.
-
-# IN1 | 45 | facile | Marinade 1 h à 1 nuit
-Dans un saladier, fais mariner le poulet en morceaux avec le yaourt, la moitié du garam masala et l'ail, au moins 1 h (une nuit, c'est encore mieux).
-Dans une cocotte, fais dorer le poulet ; réserve.
-Dans la même cocotte, fais revenir l'oignon et le gingembre, ajoute le reste des épices et les tomates ; laisse cuire 10 min.
-& Fais cuire le riz dans une casserole d'eau salée.
-Ajoute la crème et le poulet, et laisse mijoter 10 min.
-Sers avec le riz.
-
-# TH1 | 30 | facile
-Fais tremper les nouilles dans un saladier d'eau chaude 10 min et égoutte-les.
-Dans un bol, mélange la pâte de tamarin, le nuoc-mâm et un peu de sucre (de palme, ou de la cassonade) pour la sauce.
-Dans un wok, fais sauter les crevettes 2 min, pousse-les sur le côté et brouille les œufs.
-Ajoute les nouilles et la sauce, et mélange 2 min.
-Ajoute les pousses de soja, puis sers avec les cacahuètes concassées (pas pour les moins de 5 ans), la coriandre et le citron vert.
-
-# ES1 | 45 | facile
-Épluche les pommes de terre et coupe-les en fines lamelles ; émince l'oignon.
-Fais-les cuire 20 min à feu doux dans une poêle avec beaucoup d'huile d'olive, sans les faire dorer ; égoutte.
-Dans un saladier, bats les œufs, sale, ajoute les pommes de terre et laisse reposer 5 min.
-Fais cuire dans une poêle huilée 5 min, retourne à l'aide d'une assiette et fais cuire encore 3 min.
-
-# VG01 | 35 | facile
-Préchauffe le four à 200 °C.
-Mets la feta au centre d'un plat et les tomates cerises et l'ail autour ; arrose d'huile d'olive.
-Fais cuire 25 min.
-& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-Écrase la feta et les tomates dans le plat, mélange avec les pâtes et un peu d'eau de cuisson, et ajoute le basilic.
-
-# VG02 | 10 | facile
-Coupe le concombre en morceaux en l'écrasant un peu avec le plat d'un couteau.
-Dans un bol, mélange le tamari, le vinaigre de riz, l'huile de sésame, l'ail râpé et le piment.
-Mets le concombre dans un saladier, verse la sauce dessus et parsème de sésame.
-
-# VG03 | 40 | facile
-Préchauffe le four à 200 °C.
-Coupe la patate douce en dés, mélange avec les pois chiches égouttés, le paprika et l'huile, étale sur une plaque et fais rôtir 25 min.
-& Fais cuire le quinoa dans une casserole d'eau salée.
-& Dans un bol, mélange le tahini avec le jus de citron et un peu d'eau.
-Dans des bols, mets le quinoa, les légumes rôtis, le chou rouge émincé, l'avocat et la sauce.
-
-# VG04 | 30 | facile
-Dans une cocotte, fais revenir l'oignon, l'ail et le gingembre dans l'huile avec le garam masala.
-Ajoute les pois chiches, les tomates et le lait de coco, et laisse mijoter 15 min.
-& Fais cuire le riz dans une casserole d'eau salée.
-Ajoute les épinards et laisse-les tomber 2 min ; sale.
-
-# VG05 | 50 | moyen | Trempage 12 à 24 h
-Fais tremper les pois chiches secs 12 à 24 h dans un grand saladier d'eau, puis égoutte-les bien, sans les cuire.
-Mixe-les au robot avec l'oignon, le persil, la coriandre, le cumin et un peu de farine de pois chiche.
-Forme de petites boulettes et aplatis-les un peu.
-Fais-les dorer 3 à 4 min dans une poêle d'huile chaude et égoutte-les.
-Garnis les pitas de houmous, de falafels, de tomates et de concombre.
-
-# VG06 | 25 | facile
-Fais cuire le riz dans une casserole d'eau salée.
-& Coupe le tofu en dés et fais-le dorer dans un wok avec l'huile de sésame ; réserve.
-Dans le même wok, fais sauter le brocoli en petits bouquets avec l'ail et le gingembre 5 min.
-Remets le tofu, ajoute le tamari et mélange.
-Parsème de sésame et sers avec le riz.
-
-# VG07 | 70 | facile
-Préchauffe le four à 180 °C.
-Fais tomber les épinards avec l'ail, égoutte-les bien et mélange-les avec la ricotta et la muscade.
-Dans un plat, alterne coulis, lasagnes et mélange épinards-ricotta.
-Termine par du coulis, la mozzarella et le parmesan.
-Fais cuire 40 min.
-
-# VG08 | 40 | facile
-Dans une cocotte, fais revenir l'oignon et les poivrons dans l'huile avec le cumin, le paprika et le piment.
-Ajoute les tomates, les haricots et le maïs égouttés.
-Laisse mijoter 20 min ; sale.
-& Fais cuire le riz dans une casserole d'eau salée.
-Sers avec le riz.
-
-# VG09 | 25 | facile
-Préchauffe le four à 200 °C et fais rôtir 15 min sur une plaque les poivrons et les tomates cerises, avec l'ail et l'huile d'olive.
-& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée.
-Mixe au blender les légumes rôtis avec le cottage cheese et le parmesan jusqu'à obtenir une sauce lisse.
-Remets les pâtes égouttées dans la casserole et mélange-les avec la sauce et un peu d'eau de cuisson.
-
-# VG10 | 45 | facile
-Dans une cocotte, fais revenir l'oignon, ajoute les tomates, le piment et la pâte d'arachide délayée dans un peu d'eau.
-Ajoute la patate douce, les carottes et le chou en morceaux, et couvre d'eau.
-Laisse mijoter 25 min, puis ajoute les pois chiches 5 min.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# VG11 | 40 | moyen
-Fais cuire le riz dans une casserole d'eau salée.
-& Dans une poêle, fais sauter séparément les carottes et les courgettes en bâtonnets, les champignons, et fais tomber les épinards.
-& Fais blanchir les pousses de soja 1 min dans une casserole d'eau bouillante.
-Fais cuire les œufs au plat dans la poêle.
-Dans des bols, mets le riz, les légumes en petits tas et l'œuf ; sers avec le gochujang, l'huile et les graines de sésame.
-
-# VG12 | 15 | facile
-Dans une casserole, fais chauffer 1 l d'eau sans la faire bouillir.
-Ajoute les champignons émincés et laisse cuire 3 min.
-Délaye la pâte miso dans un peu de bouillon et verse-la dans la casserole.
-Ajoute le tofu en dés, les oignons nouveaux et la nori en lanières.
-
-# VG13 | 5 | facile | Au frais 1 nuit
-Mélange les flocons d'avoine, les graines de chia et le lait d'avoine dans des bocaux.
-Ajoute la banane écrasée et mélange.
-Ferme et mets au frais toute la nuit.
-Le matin, ajoute les fruits rouges.
-
-# VG14 | 15 | facile
-Dans un saladier, écrase les bananes à la fourchette, ajoute les œufs, les flocons d'avoine et la cannelle.
-Fais chauffer un peu d'huile dans une poêle.
-Fais cuire de petites louches de pâte 2 min de chaque côté.
-
-# VG15 | 10 | facile | Au frais 2 h
-Dans un bocal ou un bol, mélange les graines de chia avec le lait de coco.
-Remue après 10 min pour éviter les grumeaux, puis mets au frais au moins 2 h.
-Mixe la mangue au blender ou coupe-la en dés, et dispose-la sur le pudding.
-
-# VG16 | 15 | facile
-Dénoyaute les dattes.
-Mixe-les au robot avec la poudre d'amande et le cacao jusqu'à obtenir une pâte.
-Forme des petites boules et roule-les dans la noix de coco.
-Garde-les au frais ; pour les moins de 5 ans, coupe-les en petits morceaux.
-
-# VG17 | 45 | facile
-Préchauffe le four à 180 °C et huile un moule.
-Dans un saladier, mélange la farine, le sucre, le cacao, la levure et le sucre vanillé.
-Ajoute l'eau et l'huile, puis le vinaigre en dernier ; mélange juste ce qu'il faut et enfourne aussitôt.
-Verse dans le moule et fais cuire 30 min.
-
-# VG18 | 40 | facile
-Épluche la butternut et coupe-la en cubes.
-Dans une marmite, fais revenir l'oignon dans l'huile d'olive avec le curry.
-Ajoute la butternut, couvre d'eau et laisse cuire 25 min.
-Mixe au mixeur plongeant avec le lait de coco ; sale et poivre.
-
-# VG19 | 50 | facile
-Fais cuire les lentilles 20 min dans une casserole d'eau.
-Émince les oignons et fais-les dorer longuement dans une cocotte avec l'huile d'olive, jusqu'à ce qu'ils soient bien bruns.
-Ajoute le riz rincé, le cumin, les lentilles égouttées et deux fois le volume du riz en eau.
-Laisse cuire 15 min à couvert ; sers avec les oignons frits par-dessus.
-
-# VG20 | 20 | facile | Repos de la pâte 1 à 2 h
-Dans un saladier, fouette la farine de pois chiche avec l'eau, un peu d'huile d'olive et une pincée de sel, et laisse reposer 1 à 2 h.
-Préchauffe le four le plus chaud possible, avec une plaque huilée dedans.
-Verse une fine couche de pâte à la louche et fais cuire 5 à 8 min, jusqu'à ce que ce soit doré et grillé par endroits.
-Coupe en morceaux et poivre généreusement.
-
-# VG21 | 15 | facile
-Coupe les tomates, le concombre et les poivrons en morceaux ; émince l'oignon rouge.
-Ajoute les olives et la feta en gros morceaux.
-Arrose d'huile d'olive et parsème d'origan.
-`;var kt=`
-
-# SG01 | 30 | facile
-Prends un saumon vendu « à consommer cru », ou congèle-le d'abord 7 jours à −18 °C, puis décongèle-le au réfrigérateur.
-Fais cuire le riz dans une casserole d'eau et assaisonne-le tiède avec un peu de vinaigre de riz.
-& Coupe le saumon en dés et mélange-le dans un bol avec un peu de tamari ; coupe l'avocat et le concombre, et fais cuire les edamame 3 min dans une casserole d'eau bouillante.
-Dans des bols, mets le riz, puis le saumon et les légumes en petits tas.
-Arrose de tamari et parsème de sésame.
-
-# SG02 | 20 | facile
-Prends un poisson vendu « à consommer cru », ou congèle-le d'abord 7 jours à −18 °C, puis décongèle-le au réfrigérateur.
-Coupe-le en petits dés.
-Couvre-le de jus de citron vert et mets au frais 15 min : il devient blanc et nacré.
-Ajoute l'oignon rouge émincé, le piment et la coriandre ; sale.
-Sers tout de suite, bien frais.
-
-# SG03 | 25 | facile
-Fais cuire le riz dans une casserole d'eau salée.
-& Hache le poulet au couteau ou coupe-le en petits morceaux.
-Dans un wok, fais revenir l'ail et le piment dans l'huile, ajoute le poulet et fais sauter 5 min.
-Ajoute le tamari et le nuoc-mâm, puis le basilic hors du feu.
-Sers avec le riz et un œuf au plat bien croustillant.
-
-# SG04 | 30 | facile
-Fais cuire le riz dans une casserole d'eau salée.
-& Dans une sauteuse, fais chauffer la pâte de curry avec un peu de lait de coco jusqu'à ce qu'elle sente bon.
-Ajoute le poulet en lamelles et fais-le cuire 5 min.
-Verse le reste du lait de coco, ajoute les courgettes et les poivrons, et laisse mijoter 10 min.
-Ajoute le nuoc-mâm et le basilic, et sers avec le riz.
-
-# SG05 | 75 | moyen
-Frotte le poulet d'ail et de gingembre, sale et fais-le dorer dans une cocotte avec l'huile ; réserve.
-Dans une poêle d'huile chaude, fais frire les bananes plantains en rondelles ; réserve.
-Dans la cocotte, fais revenir l'oignon, ajoute les tomates, les carottes, les haricots verts et les poivrons.
-Remets le poulet avec un peu d'eau et laisse mijoter 30 min.
-Ajoute les plantains 5 min avant la fin.
-
-# SG06 | 70 | facile
-Dans un saladier, fais mariner le poulet avec le colombo, l'ail, le jus du citron vert et un peu d'huile, 30 min au réfrigérateur si tu as le temps.
-Fais-le dorer dans une cocotte avec l'oignon.
-Ajoute les pommes de terre en morceaux, couvre d'eau et laisse mijoter 30 min.
-Ajoute les courgettes et laisse cuire 15 min de plus.
-& Fais cuire le riz dans une casserole d'eau salée, le temps indiqué sur le paquet.
-Sers avec le riz.
-
-# SG07 | 40 | facile | Marinade 1 h
-Coupe le poulet en cubes et fais-le mariner au moins 1 h dans un saladier avec l'huile d'olive, le jus de citron, l'ail et l'origan.
-Tzatziki : râpe le concombre, presse-le, et mélange-le dans un bol avec le yaourt grec, un peu d'ail et du sel.
-Enfile le poulet sur des brochettes et fais-les griller 10 min à la poêle-gril ou au barbecue, en les retournant.
-Garnis les pitas de poulet, de tzatziki, de tomates et d'oignon rouge.
-
-# SG08 | 35 | facile
-Dans une marmite, fais revenir l'oignon et les carottes dans l'huile d'olive avec le cumin et le paprika.
-Ajoute les lentilles rincées et 1 l d'eau.
-Laisse cuire 20 min, jusqu'à ce que les lentilles se défassent.
-Mixe au mixeur plongeant et sers avec un filet de citron.
-
-# KT01 | 20 | facile
-Râpe le chou-fleur ou mixe-le au robot en petits grains.
-Dans un wok, fais sauter les crevettes avec l'ail dans l'huile de sésame ; réserve.
-Dans le même wok, fais sauter le chou-fleur 5 min, pousse-le sur le côté et brouille les œufs.
-Remets les crevettes, ajoute le tamari et les oignons nouveaux.
-
-# KT02 | 25 | facile
-Préchauffe le four à 200 °C.
-Mets le saumon et le brocoli en bouquets sur une plaque, sale et poivre.
-Fais cuire 15 min.
-Fais fondre le beurre avec l'ail et le jus de citron, et verse-le sur le saumon.
-
-# KT03 | 30 | facile
-Dans une sauteuse, fais dorer le poulet dans l'huile d'olive 5 min de chaque côté ; réserve.
-Dans la même sauteuse, fais revenir l'ail et les tomates séchées en morceaux.
-Ajoute la crème et le parmesan, et laisse épaissir 3 min.
-Ajoute les épinards, remets le poulet et laisse mijoter 5 min.
-
-# KT04 | 30 | facile
-Préchauffe le four à 180 °C et huile un moule à muffins.
-Coupe les poivrons en petits dés et hache les épinards et la ciboulette.
-Dans un saladier, bats les œufs, sale, poivre et ajoute les légumes et le fromage.
-Remplis les moules et fais cuire 20 min.
-
-# KT05 | 30 | facile
-Dans une sauteuse, fais revenir l'oignon et l'ail dans l'huile d'olive, puis la viande.
-Ajoute les tomates et les herbes, et laisse mijoter 15 min.
-Taille les courgettes en spaghettis et fais-les sauter 2 min seulement dans une poêle.
-Sers la sauce sur les courgettes avec le parmesan.
-
-# KT06 | 20 | facile
-Coupe le bœuf en fines lamelles, les poivrons et l'oignon en lanières.
-Dans un wok, saisis le bœuf 2 min à feu vif dans l'huile de sésame ; réserve.
-Dans le même wok, fais sauter les légumes avec l'ail et le gingembre 5 min.
-Remets le bœuf, ajoute le tamari et mélange 1 min.
-
-# KT07 | 10 | facile
-Coupe les avocats en deux et retire le noyau.
-Dans un bol, mélange le thon avec la mayonnaise, le jus de citron et la ciboulette.
-Garnis les avocats.
-
-# KT08 | 20 | facile
-Dans une poêle, fais cuire la viande en steaks ou émiettée, avec un peu d'oignon.
-Dans un bol, mélange la mayonnaise avec un peu de moutarde et d'eau pour la sauce.
-Dans des bols, mets la salade, les tomates, les cornichons, l'oignon et le cheddar.
-Ajoute la viande et nappe de sauce.
-
-# EQ01 | 40 | facile
-Préchauffe le four à 200 °C.
-Coupe les courgettes, les poivrons et l'oignon en morceaux, mélange-les avec l'huile et les herbes sur une plaque, et fais rôtir 25 min.
-& Fais cuire le quinoa dans une casserole d'eau salée.
-& Dans une poêle-gril, fais griller le poulet 5 min de chaque côté et coupe-le en tranches.
-
-# EQ02 | 40 | facile
-Fais cuire le riz complet dans une casserole d'eau salée.
-& Préchauffe le four à 200 °C et prépare les papillotes sur des feuilles de papier cuisson : les carottes et les courgettes en fines lanières, le poisson, une rondelle de citron, de l'aneth et un filet d'huile.
-Ferme bien les papillotes, pose-les sur une plaque et fais cuire 15 min.
-
-# EQ03 | 30 | facile
-Fais cuire les lentilles 20 min dans une casserole d'eau avec les carottes en petits dés.
-Dans un saladier, prépare la vinaigrette : moutarde, vinaigre, huile, sel et poivre.
-Verse les lentilles tièdes égouttées dans le saladier et mélange avec les échalotes et le persil hachés.
-
-# EQ04 | 5 | facile
-Mets le skyr dans un bol.
-Ajoute les fruits rouges, les graines de chia et les amandes concassées.
-
-# EQ05 | 20 | facile
-Fais cuire les nouilles soba dans une casserole d'eau bouillante et rince-les à l'eau froide.
-& Dans un wok, fais sauter les champignons, les carottes en lanières et le gingembre dans l'huile de sésame.
-Ajoute le pak choï et les edamame et fais sauter 3 min.
-Ajoute les nouilles et le tamari et mélange.
-
-# EQ06 | 50 | facile | Marinade 30 min
-Chermoula : mixe au blender la coriandre, le persil, l'ail, le cumin, le paprika, le jus de citron et l'huile d'olive.
-Pose le poisson dans une assiette et badigeonne-le avec la moitié de la chermoula et laisse mariner 30 min au frais.
-Préchauffe le four à 200 °C ; mets les pommes de terre en rondelles, les poivrons et les tomates dans un plat avec le reste de chermoula.
-Fais cuire 25 min, puis pose le poisson dessus et fais cuire encore 15 min, jusqu'à ce qu'il soit cuit à cœur.
-
-# EQ07 | 50 | moyen
-Version express : fais griller à sec l'oignon et le gingembre coupés en deux, jusqu'à ce qu'ils noircissent un peu.
-Mets-les dans 1,5 l d'eau avec l'anis étoilé et la cannelle, et laisse frémir 30 min (plusieurs heures pour un bouillon traditionnel).
-Ajoute le poulet et laisse-le pocher 12 min, jusqu'à ce qu'il soit bien cuit à cœur, puis coupe-le en lamelles ; ajoute le nuoc-mâm au bouillon.
-Fais tremper les nouilles et répartis-les dans les bols avec le poulet.
-Verse le bouillon bien chaud et ajoute les pousses de soja, la coriandre, la menthe et le citron vert.
-
-# BB01 | 20 | facile
-Fais cuire les pâtes alphabet bien tendres dans une casserole d'eau, sans sel.
-& Fais cuire le saumon et les petits pois environ 10 min au cuit-vapeur : le saumon doit être opaque à cœur.
-Émiette le saumon en retirant toutes les arêtes, et écrase les petits pois à la fourchette.
-Dans un bol, mélange avec les pâtes, puis ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# BB02 | 40 | facile
-Fais cuire la patate douce et les carottes en morceaux 20 min au cuit-vapeur ou dans une casserole d'eau, sans sel.
-& Dans une poêle, fais cuire la viande en l'émiettant finement, sans sel, jusqu'à ce qu'il n'y ait plus de rose à cœur.
-Écrase les légumes au presse-purée avec le lait (entier ou de croissance) et une noisette de beurre.
-Mets la viande au fond d'un petit plat, couvre de purée et fais dorer 10 min au four.
-
-# BB03 | 30 | facile
-Fais cuire le riz bien tendre dans une casserole d'eau, sans sel.
-& Fais cuire le poulet, les courgettes et les carottes en petits dés 15 min au cuit-vapeur : le poulet doit être bien cuit à cœur.
-Effiloche finement le poulet et écrase un peu les légumes fondants.
-Dans un bol, mélange le tout et ajoute une cuillère à café d'huile de colza crue par portion, hors du feu, au moment de servir.
-
-# BB04 | 30 | facile
-Râpe finement les courgettes et les carottes, et presse-les pour retirer l'eau.
-Dans un saladier, mélange-les avec l'œuf, la farine et le fromage râpé (pasteurisé, pas au lait cru), sans sel.
-Dans une poêle, fais cuire de petites galettes dans un peu d'huile, 4 min de chaque côté : l'œuf doit être bien cuit au centre.
-Laisse tiédir et coupe-les en bâtonnets moelleux, faciles à attraper.
-
-# BB05 | 30 | facile
-Rince les lentilles ; épluche les carottes et la pomme de terre et coupe-les en dés.
-Fais-les cuire ensemble environ 20 min dans une casserole d'eau, sans sel.
-Mixe bien lisse au mixeur plongeant, ou écrase plus grossièrement à la fourchette selon l'âge de bébé.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# BB06 | 25 | facile
-Fais cuire la pomme de terre et le brocoli 15 min au cuit-vapeur, sans sel.
-& Fais cuire le poisson 8 à 10 min au cuit-vapeur, jusqu'à ce qu'il soit bien cuit à cœur, et retire toutes les arêtes.
-Écrase les légumes au presse-purée avec le lait (entier ou de croissance) et une noisette de beurre.
-Émiette le poisson à côté ou mélange-le à la purée.
-
-# BB07 | 15 | facile
-Dans un bol, écrase la banane bien mûre à la fourchette et mélange-la avec l'œuf et les flocons d'avoine mixés, sans sucre.
-Dans une poêle, fais cuire de petits pancakes dans un peu d'huile, 2 min de chaque côté : l'intérieur ne doit plus être coulant.
-Laisse tiédir et coupe-les en lanières.
-
-# DV01 | 25 | facile
-Épluche les carottes et coupe-les en rondelles.
-Fais-les cuire environ 20 min au cuit-vapeur, sans sel, jusqu'à ce qu'elles soient bien tendres.
-Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV02 | 25 | facile
-Épluche la pomme de terre et les courgettes et coupe-les en dés.
-Fais-les cuire 15 à 20 min au cuit-vapeur, sans sel.
-Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV03 | 25 | facile
-Épluche la patate douce et coupe-la en dés.
-Fais-la cuire 15 à 20 min au cuit-vapeur, sans sel.
-Mixe bien lisse au mixeur plongeant avec un peu d'eau de cuisson.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV04 | 20 | facile
-Épluche les pommes et les poires, retire le cœur et les pépins, et coupe-les en morceaux.
-Fais-les cuire 10 à 15 min dans une casserole couverte, avec 2 cuillères à soupe d'eau.
-Mixe finement au mixeur plongeant, sans ajouter de sucre.
-
-# DV05 | 25 | facile
-Épluche la pomme de terre et coupe-la en dés.
-Fais-la cuire 20 min au cuit-vapeur avec le brocoli en petits bouquets et les petits pois, sans sel.
-Mixe très finement au mixeur plongeant, ou passe au moulin à légumes pour retirer les peaux des petits pois.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV06 | 30 | facile
-Épluche la butternut et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min au cuit-vapeur, sans sel.
-& Fais cuire le poulet au cuit-vapeur, jusqu'à ce qu'il soit bien cuit à cœur.
-Mixe le poulet à part au mixeur, puis mélange-le à la purée de légumes mixée bien lisse.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV07 | 30 | facile
-Épluche les carottes et la pomme de terre et coupe-les en dés ; fais-les cuire 20 min au cuit-vapeur, sans sel.
-Ajoute le poisson les 8 à 10 dernières minutes : il doit être bien cuit à cœur.
-Retire toutes les arêtes, puis mixe le tout bien lisse au mixeur plongeant.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV08 | 25 | facile
-Fais cuire l'œuf au moins 10 min dans une casserole d'eau bouillante : le jaune doit être bien pris.
-& Fais cuire les courgettes et la pomme de terre en dés 15 à 20 min au cuit-vapeur, sans sel.
-Mixe les légumes au mixeur plongeant, puis ajoute la part d'œuf dur adaptée à son âge, hachée ou écrasée.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV09 | 30 | facile
-Rince les lentilles ; épluche la patate douce et les carottes et coupe-les en dés.
-Fais-les cuire environ 20 min dans une casserole d'eau, sans sel.
-Mixe bien lisse au mixeur plongeant.
-Ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV10 | 30 | facile
-Fais cuire les carottes et les courgettes en dés et le poulet 20 min au cuit-vapeur, sans sel : le poulet doit être bien cuit à cœur.
-& Dans un bol, fais gonfler la semoule fine dans de l'eau chaude non salée.
-Hache finement le poulet et écrase les légumes à la fourchette.
-Mélange le tout dans le bol de semoule et ajoute une cuillère à café d'huile de colza crue par portion, hors du feu.
-
-# DV11 | 5 | facile
-Épluche la banane et la mangue bien mûres.
-Dans un bol, écrase-les à la fourchette ou mixe-les, sans sucre.
-Sers tout de suite pour que la banane ne noircisse pas.
-
-# DV12 | 10 | facile
-Épluche la pomme et râpe-la finement, ou coupe-la en petits dés et fais-la cuire 5 min dans une petite casserole avec un fond d'eau.
-Dans une petite casserole, fais cuire les flocons d'avoine fins dans un peu d'eau environ 5 min en remuant, laisse tiédir, puis ajoute le lait infantile préparé selon son emballage.
-Mélange avec la pomme et mixe au mixeur plongeant selon l'âge de bébé, sans sucre.
-
-# L05 | 10 | facile
-Épluche les bananes et coupe-les en morceaux.
-Mixe-les avec les fruits rouges, les yaourts et les flocons d'avoine ; ajoute un peu d'eau si c'est trop épais.
-Verse dans des verres et sers aussitôt, avec un peu de miel si tu veux (jamais avant 1 an).
-`;var Et=`
-
-# TK01 | 10 | facile
-Sors la mozzarella du réfrigérateur 10 min avant, pour qu'elle ait plus de goût.
-Coupe les tomates et la mozzarella en tranches.
-Range-les dans un plat en les alternant, avec les feuilles de basilic.
-Sale, poivre et arrose d'huile d'olive et d'un trait de vinaigre balsamique au dernier moment.
-
-# TK02 | 35 | facile
-Préchauffe le four à 200 °C.
-Mets les gnocchis crus dans un plat avec les tomates cerises, l'ail écrasé, le coulis, l'origan et un filet d'huile d'olive ; sale, poivre et mélange.
-Fais cuire 20 min au four.
-Ajoute la mozzarella en morceaux et remets 5 min au four, le temps qu'elle fonde.
-Parsème de basilic et sers aussitôt.
-
-# TK03 | 20 | facile
-Émince l'oignon et l'ail, et coupe les tomates cerises en deux.
-Mets les spaghetti crus dans une grande sauteuse avec les tomates, l'oignon, l'ail et un filet d'huile d'olive.
-Couvre de bouillon chaud (environ 25 cl par personne) et porte à ébullition.
-Laisse cuire 10 min à feu moyen en remuant souvent, jusqu'à ce qu'il ne reste qu'un fond de sauce.
-Hors du feu, ajoute le parmesan et le basilic, et mélange.
-
-# TK04 | 35 | facile
-Préchauffe le four à 200 °C.
-Mets le fromage au centre d'un plat et les tomates cerises autour ; arrose d'huile d'olive, sale et poivre.
-Fais cuire 25 min au four.
-& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée ; garde un verre d'eau de cuisson.
-Écrase le fromage et les tomates dans le plat, ajoute les épinards et les pâtes bien chaudes, et mélange avec un peu d'eau de cuisson.
-
-# TK05 | 25 | facile
-Émince l'oignon et l'ail, et fais-les fondre 5 min dans une sauteuse avec l'huile d'olive.
-Ajoute le concentré de tomate et laisse-le foncer 2 min en remuant.
-& Fais cuire les pâtes dans une grande casserole d'eau bouillante salée ; garde un verre d'eau de cuisson.
-Verse la crème dans la sauteuse, avec une pincée de piment pour ceux qui aiment, et laisse chauffer à feu doux.
-Hors du feu, ajoute les pâtes, un peu de leur eau, le beurre et le parmesan, et mélange jusqu'à ce que la sauce brille.
-
-# TK06 | 20 | facile
-Émince la salade, l'oignon et les cornichons.
-Étale la viande crue en couche fine sur toute une face de chaque tortilla ; sale et poivre.
-Dans une grande poêle bien chaude, pose les tortillas côté viande, appuie et laisse cuire 4 min à feu vif, jusqu'à ce que la viande soit dorée et cuite.
-Retourne, couvre de cheddar et laisse fondre 1 min.
-Ajoute la salade, l'oignon, les cornichons et la sauce, puis plie en deux.
-
-# TK07 | 30 | facile
-Préchauffe le four à 200 °C.
-Rince le riz et fais-le cuire dans une casserole d'eau, le temps indiqué sur le paquet.
-& Fais cuire le saumon 12 min au four, jusqu'à ce qu'il s'effeuille.
-Émiette-le à la fourchette sur le riz chaud, en retirant les arêtes et la peau.
-Arrose de sauce soja et de mayonnaise, avec un peu de sriracha pour les grands, et ajoute l'avocat en lamelles.
-Attrape chaque bouchée avec un morceau de feuille de nori.
-
-# TK08 | 10 | facile
-Coupe les tomates en rondelles.
-Pose la tortilla à plat et fends-la du centre jusqu'au bord, d'un seul coup de couteau.
-Garnis chaque quart à part : le jambon, le fromage frais avec la salade, la tomate, le fromage râpé.
-Replie quart sur quart, jusqu'à obtenir un triangle épais.
-Fais dorer 3 min de chaque côté dans une poêle, en appuyant un peu.
-
-# TK09 | 60 | facile
-Fais cuire les pommes de terre entières, avec leur peau, 20 min dans une casserole d'eau salée ; égoutte-les.
-& Préchauffe le four à 220 °C.
-Pose-les sur une plaque huilée et écrase-les avec le fond d'un verre ; arrose d'huile d'olive, sale et saupoudre de paprika.
-Fais cuire 25 min au four, jusqu'à ce que les bords croustillent.
-& Fais dorer les lardons dans une poêle.
-Couvre de cheddar râpé et de lardons, et remets 5 min au four.
-Sers avec la crème et la ciboulette ciselée.
-
-# TK10 | 10 | facile
-Étale le pesto dans une poêle antiadhésive et laisse-le chauffer 1 min à feu moyen.
-Casse les œufs dessus, couvre et laisse cuire 4 min, jusqu'à ce que le blanc soit bien pris.
-& Fais griller le pain.
-Pose les œufs sur le pain, avec les tomates cerises coupées en deux.
-
-# TK11 | 50 | facile
-Rince le riz et fais-le cuire dans une casserole d'eau, le temps indiqué sur le paquet ; mélange-le encore chaud avec le vinaigre de riz.
-& Préchauffe le four à 200 °C.
-Coupe le saumon en petits dés, sans la peau ni les arêtes, et mélange-le dans un bol avec la mayonnaise, le fromage frais et un trait de sauce soja.
-Tasse le riz dans un plat, étale le saumon dessus et parsème de sésame.
-Fais cuire 15 min au four, jusqu'à ce que le dessus soit doré.
-Sers à la cuillère dans des morceaux de nori, avec l'avocat en lamelles.
-
-# TK12 | 35 | facile
-Préchauffe le four à 200 °C.
-Dans un plat, mélange le lait de coco, un peu de pâte de curry, un trait de sauce soja et le gingembre râpé.
-Ajoute les épinards et les gyozas encore surgelés, et retourne-les dans la sauce.
-Couvre et fais cuire 20 min au four, puis découvre et laisse dorer 5 min.
-Parsème de coriandre et sers bien chaud.
-
-# TK13 | 25 | facile
-Coupe le poulet, le poivron et l'oignon en petits morceaux.
-Fais-les revenir 10 min dans une poêle huilée avec le paprika et le cumin, jusqu'à ce que le poulet soit cuit à cœur ; ajoute le maïs égoutté.
-Garnis la moitié de chaque tortilla de poulet et de cheddar râpé, puis replie.
-Fais dorer 3 min de chaque côté dans une poêle, jusqu'à ce que le fromage fonde.
-Coupe en triangles et sers.
-
-# TK14 | 15 | moyen
-Dans un bol, mélange le yaourt avec l'ail râpé et une pincée de sel, et étale-le dans les assiettes.
-Fais frémir une casserole d'eau avec un trait de vinaigre, casse les œufs un par un et laisse-les pocher 3 min.
-& Fais fondre le beurre à feu doux dans une petite casserole avec le paprika.
-Pose les œufs égouttés sur le yaourt, arrose de beurre et ajoute l'aneth.
-Sers avec le pain grillé.
-
-# TK15 | 45 | facile
-Coupe le poulet en morceaux et mélange-le dans un saladier avec le yaourt, la moitié du garam masala et une pincée de sel.
-Fais fondre le beurre dans une sauteuse et fais revenir l'oignon émincé, l'ail et le gingembre 5 min.
-Ajoute le poulet et fais-le dorer 5 min.
-Verse le coulis de tomate et le reste du garam masala, et laisse mijoter 15 min à feu doux.
-& Fais cuire le riz dans une casserole d'eau salée.
-Ajoute la crème, laisse chauffer 2 min et sers avec le riz.
-
-# TK16 | 25 | facile
-Fais dorer le poulet 6 min de chaque côté dans une poêle huilée, jusqu'à ce qu'il soit cuit à cœur ; laisse-le tiédir et coupe-le en tranches.
-& Dans un bol, mélange le yaourt, une cuillère de moutarde, le jus de citron, l'ail râpé, un filet d'huile d'olive et la moitié du parmesan.
-Lave la salade, coupe-la dans un saladier, verse la sauce et mélange.
-Ajoute le poulet, les croûtons et le reste du parmesan en copeaux.
-
-# TK17 | 10 | facile | Au frais 8h à 1 nuit
-Verse le yaourt dans un petit plat ou dans un grand bocal.
-Plante les spéculoos debout dans le yaourt, bien serrés, jusqu'à ce qu'ils disparaissent presque.
-Couvre et mets au frais 8h : les biscuits fondent et le yaourt devient ferme comme un cheesecake.
-Sers à la cuillère avec les fruits rouges.
-
-# TK18 | 65 | facile
-Préchauffe le four à 180 °C et beurre un moule à cake.
-Dans un saladier, écrase les bananes bien mûres à la fourchette.
-Ajoute le beurre fondu, la cassonade et les œufs, et mélange.
-Ajoute la farine, la levure, la cannelle et une pincée de sel, puis les pépites de chocolat, sans trop travailler la pâte.
-Verse dans le moule et fais cuire 50 min au four : la lame d'un couteau doit ressortir sèche.
-
-# TK19 | 10 | facile
-Dans une grande tasse, fais fondre le chocolat et le beurre 40 secondes au micro-ondes, et mélange.
-Ajoute le sucre et l'œuf, et mélange bien à la fourchette.
-Ajoute la farine et une pincée de levure, et mélange jusqu'à ce que la pâte soit lisse.
-Fais cuire 1 min au micro-ondes à 800 W : le dessus doit être pris.
-Laisse tiédir 2 min avant de le donner : la tasse et le cœur sont brûlants.
-
-# TK20 | 35 | facile
-Préchauffe le four à 170 °C.
-Dans un saladier, mélange le beurre mou et la cassonade, puis l'œuf.
-Ajoute la farine, une pincée de levure et de sel, puis les pépites de chocolat.
-Ouvre les croissants en deux, garnis-les d'une grosse cuillère de pâte, referme et poses-en un peu dessus.
-Fais cuire 15 min au four, jusqu'à ce que la pâte à cookie soit dorée et prise.
-
-# TK21 | 25 | facile
-Dans un saladier, mélange la farine, le sucre et la levure, puis l'œuf et le lait, jusqu'à ce que la pâte soit lisse.
-Verse-la dans un sac de congélation et coupe un tout petit coin.
-Fais fondre un peu de beurre dans une poêle et dépose des gouttes de pâte de la taille d'une pièce de 2 euros.
-Retourne-les dès que des bulles se forment, puis laisse dorer 1 min.
-Sers dans un bol, avec les fruits rouges et le sirop d'érable.
-
-# TK22 | 30 | moyen | Au frais 2h
-Fais fondre la moitié du chocolat au bain-marie et étale-le dans un moule à cake tapissé de papier cuisson ; mets 15 min au frais.
-Casse les cheveux d'ange et fais-les dorer 5 min dans une poêle avec le beurre, en remuant.
-Dans un bol, mélange-les avec la crème de pistache, puis étale sur le chocolat durci.
-Fais fondre le reste du chocolat et verse-le dessus.
-Mets au frais 2h, puis casse en gros carrés.
-
-# TK23 | 45 | facile
-Émince les oignons et fais-les fondre 20 min à feu doux dans une sauteuse avec le beurre, jusqu'à ce qu'ils soient bien dorés.
-Ajoute les pâtes crues et le thym, et couvre de bouillon chaud (environ 25 cl par personne).
-Laisse cuire 12 min à feu moyen en remuant souvent.
-Hors du feu, ajoute la crème et la moitié du comté râpé, et mélange.
-Couvre du reste de comté et laisse fondre 2 min avec un couvercle.
-`;var fo=[["tres-doux",/feu très doux/g,!0],["doux",/feu doux|feu tout doux/g,!0],["moyen",/feu moyen/g,!0],["vif",/feu vif|feu fort|à vif\b/g,!0],["vif",/très chaude|saisis|ébullition|fais bouillir|gros bouillons|fais sauter/g,!1],["moyen",/fais(?:-[a-z]+)? (?:revenir|dorer|rissoler)|fais (?:fondre|suer) [^.;]*(?:poêle|cocotte)/g,!1],["doux",/mijot|frémi|petits bouillons|bain-marie|fais(?:-[a-z]+)? (?:fondre|suer|confire)|confire/g,!1]];function ho(e){let a=e.toLowerCase(),s=/four|°c|gril\b|sous le gril|plaque/.test(a),r=[];for(let[l,n,u]of fo)if(!(s&&!u))for(let p of a.matchAll(n))r.push({feu:l,i:p.index??0,dit:u});let t=r.filter(l=>l.dit),o=r.filter(l=>l.dit||!t.some(n=>Math.abs(n.i-l.i)<60)).sort((l,n)=>l.i-n.i).map(l=>l.feu);return o.filter((l,n)=>l!==o[n-1]).slice(0,2)}var bo=/(\d+(?:h(?:\d{2})?|\smin)\sà\s\d+h(?:\d{2})?|\d+(?:\sà\s\d+)?(?:h(?:\d{2})?|\smin)\b)/,vo=/(laisse (?:encore )?(?:mijoter|cuire|frémir|lever|reposer|gonfler|réduire)|mets(?:-la|-le|-les)? au frais|au frais|poursuis|fais (?:cuire|gratiner|rôtir|précuire|mijoter)|fais-(?:le|la|les) (?:cuire|rôtir|précuire))/i,qo=e=>{let a=/^(\d+)(h(\d{2})?|\smin)?/.exec(e);return a[2]?.startsWith("h")?Number(a[1])*60+Number(a[3]??0):a[2]?Number(a[1]):/h(?:\d{2})?$/.test(e)?Number(a[1])*60:Number(a[1])};function xo(e,a=!1){let s=vo.exec(e);if(!s)return null;let r=e.slice(s.index),t=bo.exec(r);if(!t||/par livre|louche/.test(r.slice(0,t.index+t[0].length+12)))return null;let i=qo(t[1]);if(i<5)return null;let o=(r.slice(0,t.index+t[0].length)+r.slice(t.index+t[0].length).split(/[;:.,(]/)[0]).toLowerCase(),l=/au frais|réfrigérateur/.test(o)?"frais":/laisse (?:encore )?lever/.test(o)?"leve":/reposer|gonfler/.test(o)?"repos":/four|gratiner|rôtir|à blanc|°c/.test(o)||a&&/^fais(?:-[a-z]+)? cuire/.test(o)&&!/riz|pâtes|pommes de terre|œufs|eau|vapeur|poêle|cocotte|casserole|faitout|couvert|feu/.test(o)?"four":/mijot|frémir|réduire|couvert|feu (?:très )?doux|poursuis|cocotte/.test(o)?"mijote":"cuit",n=e.replace(new RegExp(`\\s(?:environ |au moins |encore )?${t[1].replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}`),"").replace(/\s+([,.])/g,"$1").replace(/\s+([;:])/g," $1");return{minutes:i,libelle:t[1],sans:n,genre:l}}var St=e=>e.replace(/ ([:;!?»])/g," $1").replace(/« /g,"« ").replace(/(\d) h (\d{2})\b/g,"$1h$2").replace(/(\d) h\b/g,"$1h").replace(/(\d) (min|°C|cl|l|g|ml)\b/g,"$1 $2"),Dt=new Map;for(let e of[jt,Pt,yt,Ct,kt,Et].join(`
-`).split(/^# /m).slice(1)){let[a,...s]=e.trim().split(`
-`),[r,t,i,o=""]=a.split("|").map(n=>n.trim());Dt.set(r,{minutes:Number(t),difficulte:i==="moyen"?"moyen":"facile",repos:o?St(o.replace(/^~/,"")):null,reposFacultatif:o.startsWith("~"),etapes:s.map(n=>St(n.trim().replace(/^& /,""))).filter(Boolean),ensemble:s.map(n=>n.trim()).filter(Boolean).map(n=>n.startsWith("& ")),attentes:[],feux:[]});let l=Dt.get(r);l.attentes=l.etapes.map((n,u)=>xo(n,l.etapes.slice(0,u+1).some(p=>/four|°C/.test(p)))),l.feux=l.etapes.map((n,u)=>l.attentes[u]?.genre==="four"||l.attentes[u]?.genre==="frais"?[]:ho(n))}var ne="pas pour les tout-petits ni pendant la grossesse",sa="Pour les tout-petits et pendant la grossesse : fais bien cuire les œufs, jaune compris.",ra=e=>`${e} : pas entières ni en gros morceaux avant 5 ans, concasse-les finement pour les petits.`,ue="Le vin ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, remplace-le par du bouillon.",Dc={D08:`Œufs crus et amaretto : ${ne}.`,D09:`Œufs crus : ${ne}.`,SG01:`Poisson cru : ${ne}.`,SG02:`Poisson cru : ${ne}.`,E02:`Huîtres crues : ${ne}.`,E01:`Foie gras : ${ne}.`,D24:`Cœur coulant (œuf peu cuit) : ${ne}.`,Q02:`Œufs à peine cuits : ${ne}.`,Q07:sa,Q29:sa,MA3:sa,TN1:sa,TN2:sa,TN3:sa,Q23:"Pour les enfants, fais cuire les steaks hachés à cœur, sans les laisser rosés.",E03:`Saumon fumé : ${ne}.`,E05:`Saumon fumé et tarama : ${ne}.`,VN2:ra("Cacahuètes"),TH1:ra("Cacahuètes"),MA2:ra("Amandes"),EQ04:ra("Amandes"),E10:ra("Noix"),US2:ra("Noix"),F05:"Pour les petits, coupe les tomates cerises en quatre.",F06:"Pour les petits, coupe les grains de raisin en quatre et évite les bonbons durs.",D13:"Les cerises gardent leur noyau : préviens les enfants, ou dénoyaute-les pour les plus petits. Le kirsch est facultatif.",CD2:"Feuilles de manioc : jamais crues. Prends-les vendues pour la cuisine et respecte bien la cuisson.",F13:`Huile très chaude : les enfants restent loin du caquelon. Mayonnaise maison (œufs crus) : ${ne}.`,W04:ue,W06:ue,W07:ue,W10:ue,W11:ue,W16:ue,W18:ue,FR1:ue,Q12:ue,F11:ue,F12:ue,W09:"Le vin et le kirsch restent alcoolisés : pour les enfants, prépare la fondue avec du bouillon, sans kirsch.",BE1:"La bière ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends une bière sans alcool.",UK1:"Pour une pâte sans alcool, remplace la bière par de l’eau pétillante bien froide.",F14:"Le cidre ne s’évapore pas tout à fait à la cuisson : pour une version sans alcool, prends du jus de pomme.",D01:"Le rhum est facultatif : laisse-le de côté pour les enfants.",D12:"Le rhum est facultatif : laisse-le de côté pour les enfants. Pour les tout-petits, retire la fève de leur part."},Ac=`Mayonnaise maison (œufs crus) : ${ne} ; celle du commerce convient.`;var jo=/^(.+?)(?:\s+(\d+(?:\.\d+)?)\s*(g|kg|cl|ml|l|pce|tranche|gousse|botte|rouleau|boule|pot|cas|cac))?((?:\s+[PBH])*)$/;function Po(e){let a=new Set;for(let s of e.split(",")){let[r,t]=s.trim().split("-").map(Number);if(!t)a.add(r);else for(let i=r;a.add(i),i!==t;i=i%12+1);}return[...a]}var yo=new Set(["W08","W09","F02","F04","F05","F06","E02"]);function Co(e){if(e.cat==="liste"||e.cat==="bebe"||yo.has(e.id))return e;let a=t=>e.ingredients.some(i=>y(i.nom)===y(t)),s=e.ingredients.some(t=>/^(farine|pate)/.test(y(t.nom))),r=[];return!a("Sel")&&(e.cat!=="dessert"||s)&&r.push({nom:"Sel",placard:!0,base:!1,parTete:!1}),!a("Poivre")&&e.cat!=="dessert"&&r.push({nom:"Poivre",placard:!0,base:!1,parTete:!1}),r.length?{...e,ingredients:[...e.ingredients,...r]}:e}var ws=`${nt.trim()}
-
-${ut.trim()}
-
-${pt.trim()}`.split(/\n(?=# )/).map(e=>{let[a,...s]=e.trim().split(`
-`),[r,t,i,o,l,n,u,p,g,v]=a.replace(/^#\s*/,"").split("|").map(f=>f.trim());return{id:r,nom:t,cat:i,parts:o.startsWith("plat:")?Number(o.slice(5)):null,mois:Po(l),emoji:n,mots:(u??"").split(",").map(f=>f.trim()).filter(Boolean),occasions:(p??"").split(",").map(f=>f.trim()).filter(Boolean),pays:(g??"").split(",").map(f=>f.trim()).filter(Boolean),ingredients:s.map(f=>f.trim()).filter(Boolean).map(f=>{let b=jo.exec(f),h=b[4]??"";return{nom:b[1],qty:b[2]?Number(b[2]):void 0,unit:b[3],placard:h.includes("P"),base:h.includes("B"),parTete:h.includes("H")}}),regimes:[],objectifs:[],age:null,tags:v||ct[r]||""}}).map(({tags:e,...a})=>{let s=bt(a.ingredients),r=vt(e),t=["vegetarien","vegan","pescetarien","sansporc","sansgluten","sanslactose"],i=[...s.regimes,...r.regimes.filter(l=>!t.includes(l))];i.includes("keto")&&!i.includes("lowcarb")&&i.push("lowcarb"),qt(a).ok&&i.push("grossesse"),xt.has(a.id)&&i.push("brunch");let o=[...s.objectifs.filter(l=>l!=="antiinflammatoire"||a.cat!=="bebe"),...r.objectifs.filter(l=>l!=="sanssucre"&&l!=="antiinflammatoire")];return a.cat==="liste"?{...a,regimes:[],objectifs:[],age:null}:{...a,regimes:i,objectifs:o,age:r.age}}).map(Co),Vc=new Map(ot.trim().split(`
-`).map(e=>{let[a,s,r,t]=e.split("|"),[i,o]=s.split(" ");return[y(a),{n:Number(i),dim:o,label:r,regle:t}]})),Uc=new Map(lt.trim().split(`
-`).map(e=>[y(e.split("|")[0]),Number(e.split("|")[1])]));var Ls=e=>e.replace(/^(?:soiree|repas|diner|dejeuner|menu|recette|pack|idee|pour une|pour un|pour de|pour le|pour la|pour|des|de la|du|une|un|le|la|les)\s+/,""),ko=/^(?:(?:bon|bonne|petit|petite|grand|grande|gros|grosse) )?(?:(?:plat|assiette|casserole|cocotte|marmite|portion|part) (?:de la|de l|de|d|du) )?(?=.)/,Eo=new Set(["a","au","aux","d","de","du","l","la","le","en","facon"]),So=new Set(["spaghetti","tagliatelle","penne","linguine","farfalle","coquillette","macaroni","fettuccine","rigatoni","fusilli","torsade"]),At=e=>[...new Set(e.split(" ").filter(a=>a&&!Eo.has(a)).map(a=>So.has(a)?"pate":a))].sort().join(" "),Aa=null;function Do(e){if(!Aa){Aa=new Map;for(let s of ws)for(let r of[s.nom,...s.mots]){let t=At(y(r)),i=Aa.get(t);Aa.set(t,i===void 0||i===s?s:null)}}let a=At(e);return a.includes(" ")?Aa.get(a)??null:null}function rs(e){let a=Ls(Ls(y(e))),s=o=>ws.find(l=>y(l.nom)===o||l.mots.some(n=>y(n)===o)),r=s(y(e));if(r)return r;let t=s(a)?a:Ls(a.replace(ko,""));if(t.length<3)return null;let i=s(t)??Do(t);return i||(t.length<5?null:Ye(t,ws.flatMap(o=>[o.nom,...o.mots].map(l=>[o,y(l)])),([,o])=>o,(o,l)=>o[0]===l[0])?.[0]??null)}var zt=" ",P=e=>e&&e[0].toLocaleUpperCase("fr-FR")+e.slice(1),L=e=>/^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(e)||/^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(e)?e[0].toLocaleLowerCase("fr-FR")+e.slice(1):e,R=e=>e.length<2?e[0]??"":`${e.slice(0,-1).join(", ")} et ${e[e.length-1]}`,ts=e=>String(e).padStart(2,"0"),C=e=>`${e.getFullYear()}-${ts(e.getMonth()+1)}-${ts(e.getDate())}`,S=e=>{let[a,s,r]=e.split("-").map(Number);return new Date(a,s-1,r)},ke=e=>`${ts(e.getHours())}:${ts(e.getMinutes())}`,Me=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],ta=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],za=(e,a)=>Math.round((S(e).getTime()-S(C(a)).getTime())/864e5);function w(e,a){let s=S(e),r=za(e,a);if(r===0)return"aujourd’hui";if(r===1)return"demain";if(r===2)return"après-demain";let t=`${Me[s.getDay()]} ${s.getDate()===1?"1er":s.getDate()} ${ta[s.getMonth()]}`;return r>330||r<-330?`${t} ${s.getFullYear()}`:t}var Ce=e=>`${Number(e.slice(0,2))}${zt}h${e.slice(3)==="00"?"":`${zt}${e.slice(3)}`}`;function Fa(e,a,s,r,t){let i=`à ${Ce(e)}`;if(!r)return i;let o=s&&U(s,a)!==U(r,a)?r:t&&U(t,a)!==U(r,a)?t:null;if(!o)return i;let l=le(a,o),n=le(a,s??r),u=Date.UTC(l.getFullYear(),l.getMonth(),l.getDate())-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());return`${i} ${o===r?As(s):"ici"}, ${Ce(ke(l))}${u<0?" la veille":u>0?" le lendemain":""} ${o===r?"ici":As(o)}`}var Ft=6e4,pp=45*Ft,dp=60*Ft;var Rt=e=>e.repete??(e.yearly?"annee":e.weekly?"semaine":null);var se=e=>new Date(e.getFullYear(),e.getMonth(),e.getDate()),Oe=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a,e.getHours(),e.getMinutes());function Os(e){if(!e.ends_on)return 0;let[a,s,r]=e.ends_on.split("-").map(Number);return Math.max(0,Math.round((new Date(a,s-1,r).getTime()-se(new Date(e.starts_at)).getTime())/864e5))}function Is(e,a=!1,s=new Date){let r=typeof e=="string"?{starts_at:e,yearly:a}:e,t=r.all_day||!Rt(r)||typeof e=="string"?null:Ur(r.fuseau);if(!t)return Ns(r,s);let i={...r,starts_at:le(new Date(r.starts_at),t).toISOString()},o=se(s),l=Os(i),n=Ns(i,Oe(le(o,t),-1));for(let u=0;u<4;u++){let p=zs(n,t);if(Oe(se(p),l)>=o)return p;n=Ns(i,Oe(se(n),l+1))}return zs(n,t)}function Ns(e,a){let s=new Date(e.starts_at),r=Os(e),t=se(a),i=Rt(e),o=p=>Oe(se(p),r)>=t;if(i==="annee"){let p=f=>new Date(f,s.getMonth(),Math.min(s.getDate(),new Date(f,s.getMonth()+1,0).getDate()),s.getHours(),s.getMinutes()),g=p(t.getFullYear()-1);if(r&&g>=se(s)&&o(g))return g;let v=p(t.getFullYear());return o(v)?v:p(t.getFullYear()+1)}if(se(s)>=t||!i)return s;if(i==="mois"){let p=(v,f)=>new Date(v,f,Math.min(s.getDate(),new Date(v,f+1,0).getDate()),s.getHours(),s.getMinutes()),g=p(t.getFullYear(),t.getMonth());if(se(g)>t){let v=p(t.getFullYear(),t.getMonth()-1);return o(v)?v:g}return o(g)?g:p(t.getFullYear(),t.getMonth()+1)}let l=i==="jour"?1:i==="2semaines"?14:7,n=Math.round((t.getTime()-se(s).getTime())/864e5),u=Oe(s,n-n%l);return o(u)||(u=Oe(u,l)),u}function Ao(e,a){return Oe(se(a),Os(e))}function $t(e,a){let s=Is(e,!1,a),r=se(s),t=se(a);return t<r||t>Ao(e,s)?null:new Date(t.getFullYear(),t.getMonth(),t.getDate(),s.getHours(),s.getMinutes())}var os=e=>ye(e).replace(/['-]/g," ").replace(/[?!.,;]+(?=\s|$)/g," ").replace(/\s+/g," ").trim(),Be=e=>e.replace(/\baujourd hui\b/g,"aujourd'hui").replace(/\bweek end\b/g,"weekend").replace(/\bquart d heure\b/g,"quart d'heure").replace(/\bquarts d heure\b/g,"quarts d'heure"),Nt=new RegExp(`\\s+(?:(?:dans|sur|avec|a|de)\\s+)?(?:l appli(?:cation)?(?:\\s+(?:${ve}))?|${ve})$`,"i"),Vs=e=>os(te(e)).replace(Nt,"").replace(/^(?:alors|bon|euh+|et|ok|dis donc|dis siri)\s+/,"").replace(/\s+(?:s il te plait|stp|merci)$/,"");function _e(e,a){let s=new RegExp(e.split(" ").map(r=>r.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("[\\s'-]+")).exec(ye(a));return s?a.slice(s.index,s.index+s[0].length):e}var na="(?:(?:(?:me |nous )?(?:dire|dis|lire|lis|montrer|montre|afficher|affiche|donner|donne|rappeler|rappelle|savoir)(?: moi| nous)?|je (?:veux|voudrais|peux|peux tu) savoir|tu sais|sais tu) )?",zo=["est ce qu","qu est ce qu","qu est ce que","qu y a t il","qu a t on","qu ai je","qu avons nous","c est quoi","c est quand","c est a quelle heure","c est quel jour","c est ou","c est qui","quand (?:est|c est|a lieu|sont|commence|on a|y a|doit|part|va|aura|tombe)","a quelle heure","quelle heure","quels? ","quelles? ","quoi de (?:prevu|neuf|beau)","qui (?:va|garde|est|a|doit|s occupe|emmene|recupere|cherche|ramene|fait|prend|depose|vient|sera|accompagne)(?= )","ou (?:est|c est|a lieu|se trouve|on va)(?= |$)","combien ","dans combien","comment ","pourquoi ","(?:on|j|je|tu|il|elle) ?(?:mange|fait|a|ai|fais|reste|y a|doit faire|dois faire) quoi","(?:il )?(?:y a|reste) quoi","a t on ","ai je ","avons nous ","y a t il ","reste t il ","on a (?:quelque chose|un truc|des trucs|rien)","j ai (?:quelque chose|un truc|des trucs)","ce qu(?:e)? (?:on|il|elle|j|je|nous)","ce qui (?:est|reste)","si (?:on|j|je|il)(?= )"].join("|"),Ot="(?:mon|ma|mes|notre|nos|le|la|les|l)",Fo="programme|planning|agenda|calendrier|journee|semaine|emploi du temps|menus?|liste(?: de| des)? courses|courses|liste|taches|choses a faire|rendez vous|rdv",Mt=new RegExp(`^${na}(?:${zo})`),Ro=new RegExp(`^(?:(?:me |nous )?(?:lire|lis|montrer|montre|afficher|affiche|donner|donne|voir|consulter|ouvre|ouvrir)(?: moi| nous)? )${Ot} ?(?:${Fo})(?= |$)`),$o=new RegExp(`^${Ot} ?(?:programme|planning|agenda|calendrier|journee|emploi du temps|menus?)(?: (?:de |du |d |des |pour )?(?:la |le |l |ce |cette )?(?:journee|semaine|jour|soir|midi|week end|aujourd hui|demain.*|apres demain|${Me.join("|")}).*)?$`),It=/^(?:mon |le |notre )?prochain (?:rendez vous|rdv|evenement)$/,Mo=/^(?:est[- ]ce qu(?:e\s+|’))?(?:tu|vous|on)\s+(?:peux|pourrais|pouvez|pourriez)|^(?:peux|pourrais)[- ]tu|^(?:j’aimerais|je voudrais|je veux)/i,Tt="(?:ca|cela|tout ca|la derniere(?: chose)?|le dernier(?: truc)?|ce que (?:je viens|j ai|tu viens) .*|les derniers?.*)",Bt=/^(?:supprimer?|efface[r]?|enleve|retire|annule|vire|raye|decommande)(?: moi)?(?= |$)/,To=/^(?:enlever|retirer|annuler|virer|rayer|decommander)(?= )/,Lt=/^(?:deplacer?|decaler?|reporter?|repousser?|recule|avance)(?: moi)?(?= )/,Bo=/^(?:reculer|avancer)(?= )/,Lo=/^(?:change[r]?|modifie[r]?|corrige[r]?) (?:l heure|la date|le jour|l horaire) (?:du |de la |de l |des |de |d |pour (?:le |la |l )?)/,wo=/^(?:cocher?|valide|barre|marque[rz]?(?= .* (?:comme |en )?(?:faite?s?|terminee?s?|finie?s?|achetee?s?)$))(?: moi)?(?= )/,No=new RegExp(`^mets (?=(?:le |la |l |mon |ma |les )?.+ (?:a|au|plutot) (?:${Me.join("|")}|demain|apres demain|\\d))`),Oo=/^vide[rz]? (?:la |ma |notre |les |le |mon )?(?:liste|courses|panier|agenda|menu|taches)/,Io=/^(?:c est (?:bon|fait|ok|regle|fini|termine) pour|j ai (?:deja )?(?:fait|fini|termine)|on a (?:deja )?(?:fait|fini|termine)|c est fait) (?:de |d )?/,_o=/^(.+?) (?:c est|est|sont|ont ete|a ete) (?:deja )?(?:bon|ok|regle|faite?s?|finie?s?|terminee?s?|achetee?s?|prise?s?|sortie?s?|payee?s?|rangee?s?|lavee?s?|videe?s?|envoyee?s?|rendue?s?|vue?s?)$/,Vo=/^(?:j ai|on a|nous avons) (?:deja )?([a-z]{2,}(?:e|i|is|it|u|us|ert|aint)) (?:(?:le|la|les|l|du|des|de la|de l|un|une|mon|ma|mes|deux|trois|\d+) )(.+)$/,Uo=new Set(["une","le","de","la","dentiste","piscine","danse","musique","gym","visite","reservation"]),Go=/^(?:(?:en fait|plutot|non|pardon|finalement|enfin non|euh)[ ,]*)+(?:(?:mets le|mets la|mets les|c est|c etait|pour|plutot|mets|le|la) )*/;function _t(e){let a=Vs(e),s=Mo.test(e.trim());if(!a)return null;if(new RegExp(`^(?:non )?(?:annule[rz]?|laisse tomber|oublie(?: ca)?|efface|supprime|enleve)(?: ${Tt})?$`).test(a)||new RegExp(`^(?:enleve[rz]?|supprime[rz]?|retire[rz]?|efface[rz]?|annule[rz]?) ${Tt}$`).test(a))return{sorte:"annuler"};if(Oo.test(a))return{sorte:"vider"};let r=os(e).replace(Nt,""),t=Go.exec(r);if(t&&r.length>t[0].length&&!Bt.test(a)&&!Lt.test(a)&&!Mt.test(a))return{sorte:"plutot",reste:r.slice(t[0].length)};let i=Lo.exec(a);return i?{sorte:"deplacer",reste:a.slice(i[0].length),verbe:"deplace"}:(i=Lt.exec(a)??(s?Bo.exec(a):null),i?{sorte:"deplacer",reste:a.slice(i[0].length).trim(),verbe:i[0].trim()}:(i=No.exec(a),i?{sorte:"deplacer",reste:a.slice(i[0].length),verbe:"mets",siTrouve:!0}:(i=Bt.exec(a)??(s?To.exec(a):null),i?{sorte:"supprimer",reste:a.slice(i[0].length).trim()}:(i=/^decocher?(?: moi)?(?= )/.exec(a),i?{sorte:"decocher",reste:a.slice(i[0].length).trim()}:(i=wo.exec(a),i?{sorte:"cocher",reste:a.slice(i[0].length).replace(/ (?:comme |en )?(?:fait|faite|faits|faites|termine|terminee|fini|finie|achete|achetee)s?$/,"").trim()}:Mt.test(a)||Ro.test(a)||$o.test(a)||It.test(a)?{sorte:"question"}:(i=Io.exec(a),i&&a.length>i[0].length?{sorte:"cocher",reste:a.slice(i[0].length),siTrouve:!/^c est/.test(i[0])}:(i=_o.exec(a),i?{sorte:"cocher",reste:i[1]}:(i=Vo.exec(a),i&&!Uo.has(i[1])?{sorte:"cocher",reste:`${i[1]} ${i[2]}`,siTrouve:!0}:null))))))))}var Ho=new Set([...Me,"aujourd","hui","demain","apres","matin","midi","soir","prochain","prochaine","semaine","weekend","week","end","ce","cet","cette","dernier","derniere","heure","heures","h","janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"]),Qo=new Set(["rendez","vous","rdv","evenement","tache","taches","liste","courses","agenda","calendrier","menu","repas","wishlist","nidoo","notre","nos","mon","ma","mes","dans","sur","est","il","elle","on","qu","que","sont","c","y","t","j","ai","pour","chez"]),Te=e=>Sa(e).filter(a=>!Ho.has(a)&&!Qo.has(a)&&!/^\d+h?\d*$/.test(a)),wt=(e,a)=>e===a||Oa(e,a)||e.length>=5&&a.length>=5&&e.slice(0,5)===a.slice(0,5)&&Math.abs(e.length-a.length)<=2;function ce(e,a,s,r=!1){let t=Te(e);if(!t.length)return[];let i=a.map(l=>{let n=Te(s(l));return{x:l,c:n,n:t.filter(u=>n.some(p=>wt(p,u))).length}}),o=i.filter(l=>l.n===t.length);if(o.length){let l=Math.min(...o.map(n=>n.c.length));return o.filter(n=>n.c.length===l).map(n=>n.x)}if(r&&t.length>1){let l=Te(e.split(" ")[0]),n=t.filter(p=>!l.includes(p)),u=i.filter(p=>n.length>0&&n.every(g=>p.c.some(v=>wt(v,g))));if(u.length)return u.map(p=>p.x)}return[]}var Le=e=>e.kind==="anniversaire"&&!/anniv/i.test(e.title)?`anniversaire de ${e.title}`:e.title,Ie=e=>e.kind==="anniversaire"?/anniv/i.test(e.title)?L(e.title):`l’anniversaire de ${e.title}`:L(e.title),Jo=(e,a)=>({...e,...e.all_day?{}:{fuseau:e.fuseau??a.maison??null}}),oa=(e,a)=>{if(!e.all_day)return Jo(e,a);let{a:s,m:r,j:t}=Za(e.starts_at);return Number.isNaN(s)?e:{...e,starts_at:new Date(s,r,t,9).toISOString()}},Vt=e=>({...e,yearly:e.repete==="annee"}),Ut=(e,a)=>$t(Vt(e),a),ls=(e,a,s)=>Is(Vt(e),!1,s),is=e=>e.e.members??[];function Gt(e,a){let s=S(a);return(e.evenements??[]).map(r=>{let t=oa(r,e),i=Ut(t,s);return i?{e:t,at:i}:null}).filter(r=>!!r).sort((r,t)=>Number(t.e.all_day)-Number(r.e.all_day)||r.at.getTime()-t.at.getTime())}var Ve=({e,at:a},s)=>e.all_day?"":` ${Fa(ke(a),a,null,qe(),s.maison??null)}`,z=(e,a,s,r)=>({lignes:[],manque:null,question:"",emoji:e,titre:a,detail:s,dit:r,court:"",reponse:!0}),J=e=>`« ${e} »`,ia=(e,a=7)=>e.length<=a?R(e):`${e.slice(0,a).join(", ")} et ${e.length-a} autre${e.length-a>1?"s":""}`;function Ra(e,a){let s=u=>C(new Date(a.now.getFullYear(),a.now.getMonth(),a.now.getDate()+u)),r=(a.now.getDay()+6)%7,t=(u,p)=>Array.from({length:Math.max(1,p-u+1)},(g,v)=>s(u+v));if(/week end prochain|prochain week end/.test(e)){let u=(r>=5,12-r);return{jours:t(u,u+1),dite:"le week-end prochain"}}if(/week end/.test(e))return{jours:r===6?[s(0)]:t(r===5?0:5-r,6-r),dite:"ce week-end"};if(/semaine prochaine|prochaine semaine/.test(e)&&!Me.some(u=>e.includes(u)))return{jours:t(7-r,13-r),dite:"la semaine prochaine"};if(/(?:cette|la|de la|ma) semaine|prochains jours/.test(e))return{jours:t(0,/prochains/.test(e)||r===6?6:6-r),dite:/prochains/.test(e)||r===6?"les prochains jours":"cette semaine"};let i=a.lire(Be(e));if(!i.jour)return null;let o=/\bmatin\b/.test(e)?[0,12]:/apres midi|aprem/.test(e)?[12,18]:/\bsoir\b/.test(e)?[17,24]:/\bmidi\b/.test(e)?[11,15]:null,l=w(i.jour,a.now),n=o?l==="aujourd’hui"?o[0]===0?"ce matin":o[0]===12?"cet après-midi":o[0]===17?"ce soir":"ce midi":`${l} ${o[0]===0?"matin":o[0]===12?"après-midi":o[0]===17?"soir":"midi"}`:l;return{jours:[i.jour],dite:n,...o?{de:o[0],a:o[1]}:{}}}var Us=(e,a)=>a.membres.find(r=>r.id!==a.moi&&new RegExp(`(?:^| )${os(r.nom)}(?: |$)`).test(e))?.id??(/(?:^| )(?:j|je|moi|mes|mon|ma)(?: |$)/.test(e)?a.moi:null),la=(e,a)=>e===a.moi?"toi":a.membres.find(s=>s.id===e)?.nom??null,Ht=(e,a,s="",r=!0)=>{let t=(e.qui??[]).filter(i=>i!==a.moi).map(i=>la(i,a)).filter(i=>!!i);return`${L(e.titre)}${s}${e.heure?` à ${Ce(e.heure)}`:""}${r&&t.length&&!(e.qui??[]).includes(a.moi)?` pour ${R(t)}`:""}`};function Ko(e,a){let{ctx:s,now:r}=a,t=Ra(e,a),i=t??{jours:[C(r)],dite:"aujourd’hui"},o=Us(e,s),l=o&&o!==s.moi?la(o,s):null,n=x=>!o||(o===s.moi?!is(x).length||is(x).includes(o):is(x).includes(o)||Te(x.e.title).includes(j(l))),u=x=>i.de===void 0||(x.e.all_day?i.de===0:x.at.getHours()>=i.de&&x.at.getHours()<i.a),p=x=>x.e.all_day||C(x.at)!==C(r)||x.at.getTime()>r.getTime()-30*6e4,g=/\b(?:libre|dispo|disponible)s?\b/.test(e),v=i.jours.map(x=>({j:x,l:Gt(s,x).filter(m=>n(m)&&u(m)&&p(m))})),f=v.reduce((x,m)=>x+m.l.length,0),b=x=>`${Ie(x.e)}${Ve(x,s)}`,h=i.de===void 0||i.jours.length===1?(s.taches??[]).filter(x=>x.echeance&&i.jours.includes(x.echeance)&&(!o||(x.qui??[]).includes(o)||o===s.moi&&!(x.qui??[]).length)&&(i.de===void 0||!!x.heure&&Number(x.heure.slice(0,2))>=i.de&&Number(x.heure.slice(0,2))<i.a)):[],F=h.length&&i.jours.length===1?` À faire : ${ia(h.map(x=>Ht(x,s)),4)}.`:"",E=`${P(i.dite)}${l?` pour ${l}`:""}`;if(!f){let x=`${g?"Oui : rien":"Rien"} de prévu ${i.dite}${l?` pour ${l}`:""}.`,m=t?null:Gs(a,1)[0];return z("🗓️",E,F?P(R(h.map(O=>O.titre))):"Rien de prévu",`${x}${F}${m?` Ensuite, ${w(C(m.at),r)} : ${b(m)}.`:""}`)}if(i.jours.length===1)return z("🗓️",E,P(v[0].l.map(x=>`${x.e.title}${Ve(x,s)}`).join(" · ")),`${E} : ${ia(v[0].l.map(b),6)}.${F}`);let N=v.filter(x=>x.l.length),_=x=>za(x,r)<2?w(x,r):Me[S(x).getDay()];return z("🗓️",E,N.map(x=>`${P(_(x.j))} : ${x.l.map(m=>m.e.title).join(", ")}`).join(" · "),`${E} : ${N.map(x=>`${_(x.j)}, ${ia(x.l.map(b),4)}`).join(" ; ")}.`)}function Gs(e,a){return(e.ctx.evenements??[]).map(s=>{let r=oa(s,e.ctx);return{e:r,at:ls(r,!1,e.now)}}).filter(s=>s.e.all_day?C(s.at)>=C(e.now):s.at>e.now).sort((s,r)=>s.at.getTime()-r.at.getTime()).slice(0,a)}var Hs=e=>z("✨","Pas de réseau","",`Je n’arrive pas à lire ${e} sans réseau.`);function Yo(e,a){if(!a.ctx.menus)return Hs("le menu");let s=Ra(e,a)??{jours:[C(a.now)],dite:""},r=/\bmidi\b|dejeuner/.test(e),t=/\bsoir\b|diner/.test(e)||!r&&!s.dite,i=(f,b)=>(a.ctx.menus??[]).filter(h=>h.jour===f&&!h.bebe&&(!b||h.repas===b)).map(h=>h.nom??"").filter(Boolean);if(s.jours.length>1){let f=s.jours.map(h=>({j:h,n:i(h)})).filter(h=>h.n.length),b=h=>za(h,a.now)<2?w(h,a.now):Me[S(h).getDay()];return f.length?z("🍲",`Au menu ${s.dite}`,f.map(h=>`${P(b(h.j))} : ${h.n.join(", ")}`).join(" · "),`Au menu ${s.dite} : ${f.map(h=>`${b(h.j)}, ${R(h.n.map(L))}`).join(" ; ")}.`):z("🍲","Au menu","Rien de prévu",`Rien au menu ${s.dite}.`)}let o=s.jours[0],l=r?"midi":t?"soir":void 0,n=w(o,a.now),u=n==="aujourd’hui"?l==="midi"?"ce midi":l==="soir"?"ce soir":n:`${n}${l?` ${l}`:""}`;if(l){let f=i(o,l);return f.length?z("🍲",P(u),R(f),`${P(u)} : ${R(f.map(L))}.`):z("🍲",P(u),"Rien au menu",`Rien au menu ${u}.`)}let p=i(o,"midi"),g=i(o,"soir");if(!p.length&&!g.length)return z("🍲",P(u),"Rien au menu",`Rien au menu ${u}.`);let v=[p.length?`${R(p.map(L))} à midi`:"",g.length?`${R(g.map(L))} le soir`:""].filter(Boolean);return z("🍲",P(u),P(R(v)),`${P(u)} : ${R(v)}.`)}function Wo(e,a){if(!a.ctx.courses)return Hs("les courses");let s=(a.ctx.courses??[]).map(i=>i.titre),r=s.map(i=>{let o=V(i),l=L(o.nom);return o.qte?/^\d+$/.test(o.qte)?`${o.qte} ${l}`:`${o.qte} ${Pa(l)}`:l}),t=/(?:est ce qu (?:il |on )?|^il |^)(?:y a(?: t il)?|on a (?:mis|note)|a t on (?:mis|note)|faut (?:acheter|prendre)?|a (?:mis|note)) ?(?:du|de la|de l|des|un|une|le|la|les|l|d) (.+?)(?: (?:dans|sur|a) (?:la|ma|notre) liste.*| dans les courses| a acheter)?$/.exec(e.replace(/^(?:me )?(?:dire|dis moi) si /,"est ce qu "));if(t&&!/^(?:courses|liste|choses|trucs)/.test(t[1])){let i=(a.ctx.courses??[]).find(o=>ba(V(o.titre).nom,t[1]))??ce(t[1],a.ctx.courses??[],o=>o.titre)[0];return i?z(va(V(i.titre).nom),V(i.titre).nom,V(i.titre).qte||"Sur la liste",`Oui, ${J(V(i.titre).nom)} est sur la liste.`):z("🛒",P(t[1]),"Pas sur la liste",`Non, ${J(_e(t[1],a.dite))} n’est pas sur la liste.`)}return s.length?z("🛒",`${s.length} article${s.length>1?"s":""} à acheter`,P(s.map(i=>V(i).nom).join(", ")),s.length===1?`Il reste une chose à acheter : ${r[0]}.`:`Il reste ${s.length} articles à acheter : ${ia(r,8)}.`):z("🛒","Les courses","La liste est vide","Il n’y a rien à acheter : la liste est vide.")}function Zo(e,a){if(!a.ctx.taches)return Hs("les tâches");let{ctx:s,now:r}=a,t=C(r),i=Ra(e,a),o=Us(e,s),l=o&&o!==s.moi?la(o,s):null,n=(s.taches??[]).filter(h=>l?(h.qui??[]).includes(o):!(h.qui??[]).length||(h.qui??[]).includes(s.moi)||!o),u=n.filter(h=>h.echeance&&(i?i.jours.includes(h.echeance)||i.jours[0]===t&&h.echeance<t:h.echeance<=t)),p=i?u:[...u,...n.filter(h=>!u.includes(h))],g=`À faire${i?` ${i.dite}`:""}${l?` pour ${l}`:""}`;if(!p.length){let h=n.length;return z("✅",g,"Rien à faire",`Rien à faire${i?` ${i.dite}`:""}${l?` pour ${l}`:""}.${i&&h?` Il reste ${h} tâche${h>1?"s":""} pour un autre jour ou sans date.`:""}`)}let v=p.filter(h=>h.echeance&&h.echeance<t),f=p.filter(h=>!v.includes(h)),b=h=>Ht(h,s,h.echeance&&h.echeance>t&&(!i||i.jours.length>1)?` ${w(h.echeance,r)}`:"",!l);return z("✅",g,P(p.slice(0,8).map(h=>h.titre).join(" · ")),[f.length?`${g} : ${ia(f.map(b),6)}.`:"",v.length?`En retard : ${ia(v.map(b),4)}.`:""].filter(Boolean).join(" "))}var Qs=new RegExp(`^${na}(?:c est quand|c est a quelle heure|c est quel jour|c est ou|quand (?:est(?: ce qu(?:e|on| on)?(?: a)?)?|c est|a lieu|sont|commence|on a|y a|tombe|part|va|doit|aura)|a quelle heure (?:est|c est|commence|a lieu|y a|on a|est ce qu(?:e| on)?(?: a)?|on va|part|tombe|finit)?|quel jour (?:est|c est|tombe|a lieu|on a)?|quelle est (?:la date|l heure|l adresse)|dans combien de (?:jours|temps)(?: (?:est|a lieu|c est))?|combien de jours (?:avant|jusqu a|d ici)|ou (?:est|c est|a lieu|se trouve|on va)|a quel endroit(?: est| a lieu)?)\\s*(?:que |qu |du |de la |de l |des |de |d |a |au )?(?:le |la |les |l |mon |ma |mes |notre |nos |un |une )?(?:prochaine? )?`);function Xo(e,a){let s=e.replace(Qs,"").trim();if(!s||s===e)return null;let r=(a.ctx.evenements??[]).map(b=>oa(b,a.ctx)),t=a.lire(Be(s)),i=ce(s,r,Le).map(b=>({e:b,at:ls(b,!1,t.jour?S(t.jour):a.now)})),o=/(?:^| )(?:ou|adresse|endroit)(?: |$)/.test(e.slice(0,e.length-s.length)),l=i.filter(b=>C(b.at)>=C(a.now)).sort((b,h)=>b.at.getTime()-h.at.getTime()),n=l[0]??i.sort((b,h)=>h.at.getTime()-b.at.getTime())[0];if(!n){let b=ce(s,a.ctx.taches??[],F=>F.titre,!0)[0];if(b?.echeance)return z("✅",b.titre,P(w(b.echeance,a.now)),`${b.titre} : ${w(b.echeance,a.now)}${b.heure?` à ${Ce(b.heure)}`:""}.`);let h=_e(s,a.dite);return z("🗓️",P(h),"Pas dans l’agenda",`Je ne trouve pas ${J(h)} dans l’agenda.`)}let u=C(n.at),p=`${w(u,a.now)}${Ve(n,a.ctx)}`,g=za(u,a.now);if(o)return n.e.lieu?z("📍",n.e.title,n.e.lieu,`${P(Ie(n.e))}, c’est à cette adresse : ${n.e.lieu}.`):z("📍",n.e.title,"Pas d’adresse notée",`Aucune adresse n’est notée pour ${J(n.e.title)}. C’est ${p}.`);let v=g>6?`, dans ${g} jours`:"",f=l.slice(1,3).filter(b=>b.e.id!==n.e.id);return z("🗓️",Le(n.e),P(p),g<0?`${P(Ie(n.e))}, c’était ${p}.`:`${P(Ie(n.e))}, c’est ${p}${v}.${f.length?` Il y en a un autre ${w(C(f[0].at),a.now)}.`:""}`)}function el(e,a){let s=e.replace(new RegExp(`^${na}(?:c est )?qui (?:est ce qui |qui )?(?:doit |va |s occupe (?:de |du |des |d )?|a |est |fait )?`),""),r=Ra(e,a),t=ce(s,(a.ctx.taches??[]).filter(n=>!r||!n.echeance||r.jours.includes(n.echeance)),n=>n.titre,!0),i=t[0]?(t[0].qui??[]).map(n=>la(n,a.ctx)).filter(n=>!!n):[];if(i.length)return z("✅",t[0].titre,P(R(i)),`${t[0].titre}${t[0].echeance?` ${w(t[0].echeance,a.now)}`:""} : c’est ${R(i)}.`);let o=(r?r.jours.flatMap(n=>Gt(a.ctx,n)):Gs(a,40)).filter(n=>ce(s,[n],u=>Le(u.e),!0).length)[0],l=o?is(o).map(n=>la(n,a.ctx)).filter(n=>!!n):[];return o&&l.length?z("🗓️",o.e.title,P(R(l)),`${o.e.title}, ${w(C(o.at),a.now)}${Ve(o,a.ctx)} : avec ${R(l)}.`):z("✨","Pas noté","",t[0]||o?`${J(t[0]?.titre??o.e.title)} est noté, mais personne n’est nommé.`:"Ce n’est pas noté dans Nidoo.")}var Qt=/\b(?:mange|manger|menus?|diner|dejeuner|repas|cuisine|plat)\b/,Jt=/\b(?:courses|acheter|achats)\b|\bliste\b(?!.*\btaches\b)|\bfaut (?:du|de la|de l|des|un|une) /;function Kt(e,a){if(e.sorte!=="question")return e.sorte==="supprimer"||e.sorte==="deplacer";let s=Vs(a);return new RegExp(`^${na}(?:c est )?qui `).test(s)||/\bquand\b/.test(s)||!(Qt.test(s)||Jt.test(s)&&!Qs.test(s))}function Yt(e,a){let s=Vs(e);if(new RegExp(`^${na}(?:c est )?qui `).test(s)&&!/\bqui est ce qu on\b/.test(s))return el(s,a);if(Qt.test(s)&&!/\bquand\b/.test(s))return Yo(s,a);let r=Qs.test(s)?Xo(s,a):null;if(r)return r;if(It.test(s.replace(new RegExp(`^${na}(?:c est quoi|quel est|c est quand) `),""))||/prochain (?:rendez vous|rdv|evenement)/.test(s)){let t=Gs(a,1);return t[0]?z("🗓️",t[0].e.title,P(`${w(C(t[0].at),a.now)}${Ve(t[0],a.ctx)}`),`Le prochain, c’est ${Ie(t[0].e)}, ${w(C(t[0].at),a.now)}${Ve(t[0],a.ctx)}.`):z("🗓️","Agenda","Rien de prévu","Rien de prévu dans l’agenda.")}return Jt.test(s)?Wo(s,a):/\ba faire\b|\btaches?\b|\b(?:dois|doit|doivent|devons|faut|reste a) faire\b/.test(s)?Zo(s,a):/\b(?:prevu|programme|planning|agenda|calendrier|journee|semaine|rendez vous|rdv|quelque chose|un truc|des trucs|evenements?|neuf|emploi du temps|libres?|dispos?|disponibles?)\b|\bon fait\b|\bfait on\b|\bqu(?:e)? (?:j ai|on a|nous avons|tu as|vous avez)\b|\bon a quoi\b|\bj ai quoi\b|\b(?:ai je|a t on|avons nous|y a t il|est ce qu il y a|il y a quoi|y a quoi)\b/.test(s)||/\bqu(?:e)? /.test(s)&&/ a(?: |$)/.test(s)&&Us(s,a.ctx)||Ra(s,a)&&/\b(?:fait|fais|a|ai)\b/.test(s)?Ko(s,a):z("✨","Je ne sais pas encore","","Je ne sais pas encore répondre à ça. Demande-moi ce qui est prévu, le menu, les courses ou les tâches.")}var pe=(e,a="Rien n’a changé")=>z("✨",a,"",e),Ee=(e,a,s,r,t,i=null)=>({...z(e,a,s,r),changements:t,...i?{confirmer:i}:{}}),ns=(e,a,s)=>{let r=la(a,s);return pe(r&&r!=="toi"?`${J(e)} a été noté par ${r} : demande-lui de le changer.`:`Tu ne peux pas changer ${J(e)}. Regarde dans Nidoo.`)},Wt=(e,a)=>`${w(C(e.at),a.now)}${Ve(e,a.ctx)}`;function Zt(e,a){let s=a.lire(Be(e)),r=a.quand?a.lire(Be(os(a.quand))):null,t=r?.jour??s.jour,i=(a.ctx.evenements??[]).map(n=>oa(n,a.ctx)),o=ce(e,i,Le).map(n=>({e:n,at:ls(n,!1,t?S(t):a.now)})).filter(n=>C(n.at)>=C(a.now)).sort((n,u)=>n.at.getTime()-u.at.getTime()),l=t?o.filter(n=>C(n.at)===t||Ut(n.e,S(t))):o;if(a.quand&&!r?.jour&&o.length>1){let n=j(a.quand),u=/\b(?:premier|1er|prochain)\b/.test(n)?0:/\b(?:deuxieme|second|2e)\b/.test(n)?1:/\b(?:troisieme|3e)\b/.test(n)?2:/\bdernier\b/.test(n)?o.length-1:-1,p=u>=0?o[u]:r?.heure?o.find(g=>ke(g.at)===r.heure):o.find(g=>ta.some((v,f)=>n.includes(j(v))&&g.at.getMonth()===f));if(p)return{f:p}}return t&&!l.length?o.length===1&&!r?{f:o[0]}:{}:l.length>1?{lesquels:l}:{f:l[0]}}var Xt=(e,a)=>({...z("🗓️",e[0].e.title,"",""),manque:"quand",reponse:!1,question:`Il y en a plusieurs : ${R(e.slice(0,4).map(s=>Wt(s,a)))}. C’est lequel ?`}),ei=pe("Pour vider une liste, ouvre Nidoo : ici, je supprime une chose à la fois."),_s=/ (?:de|des|dans|sur|du|a) (?:la |ma |notre |mon |l |le |les |mes )?(?:liste(?: de| des)? courses|courses|liste|agenda|calendrier|taches|menu|planning)$/;function al(e,a){let{ctx:s}=a,r=_s.exec(` ${e}`)?.[0]??"",t=` ${e}`.replace(_s,"").trim().replace(/^(?:le |la |les |l |du |des |un |une |mon |ma |mes |notre )/,"");if(!t||/^(?:tout|toute la liste|la liste|liste|courses|toutes les courses)$/.test(t))return ei;if(!/agenda|calendrier|planning|taches|menu/.test(r)){let n=(s.courses??[]).find(u=>ba(V(u.titre).nom,t))??(/courses|liste/.test(r)?ce(t,s.courses??[],u=>u.titre)[0]:void 0);if(n){let u=V(n.titre).nom;return Ee(va(u),u,"Enlevé des courses",`C’est enlevé : ${L(u)}.`,[{action:"supprimer",sorte:"course",id:n.id,titre:u}],`Enlever ${J(u)} des courses ?`)}if(/courses|liste/.test(r))return pe(`${J(_e(t,a.dite))} n’est pas dans la liste de courses.`)}if(!/taches|menu/.test(r)){let{f:n,lesquels:u}=Zt(t,a);if(u)return Xt(u,a);if(n){if(n.e.modifiable===!1)return ns(n.e.title,n.e.par,s);let p=n.e.repete?"toutes ses dates":Wt(n,a);return Ee("🗓️",Le(n.e),"Supprimé de l’agenda",`C’est supprimé : ${Ie(n.e)}.`,[{action:"supprimer",sorte:"evenement",id:n.e.id,titre:n.e.title}],`Supprimer ${J(Le(n.e))}, ${p} ?`)}}if(!/agenda|calendrier|planning|menu/.test(r)){let n=ce(t,s.taches??[],u=>u.titre,!0);if(n[0])return n[0].modifiable===!1?ns(n[0].titre,n[0].par,s):Ee("✅",n[0].titre,"Supprimée des tâches",`C’est supprimé : ${L(n[0].titre)}.`,[{action:"supprimer",sorte:"tache",id:n[0].id,titre:n[0].titre}],`Supprimer la tâche ${J(n[0].titre)} ?`)}let i=a.lire(Be(t)),o=i.jour,l=ce(t,(s.menus??[]).filter(n=>n.jour>=C(a.now)&&(!o||n.jour===o)),n=>n.nom??"");return l[0]?Ee("🍲",l[0].nom??"Le plat","Enlevé du menu",`C’est enlevé du menu : ${L(l[0].nom??"le plat")}.`,[{action:"supprimer",sorte:"repas",id:l[0].id,titre:l[0].nom??"Le plat"}],`Enlever ${J(l[0].nom??"ce plat")} du menu, ${w(l[0].jour,a.now)} ?`):pe(`Je ne trouve pas ${J(_e(t,a.dite))} dans Nidoo.`)}function sl(e,a){let{ctx:s}=a,r=` ${e.reste}`.replace(_s,"").trim(),t=r.replace(/^(?:achete|achetees?|pris|repris) /,"").replace(/^(?:le |la |les |l |du |de la |de l |des |un |une |mon |ma |mes )/,"");if(e.sorte==="decocher")return pe("Pour décocher, ouvre Nidoo : c’est dans « Terminées ».");let i=/^(?:achete|achetees?|pris|repris) /.test(r),o=i?[]:ce(r,s.taches??[],p=>p.titre,!0);if(o.length){let p=o[0];return Ee("✅",p.titre,"Fait",`C’est coché : ${L(p.titre)}.`,[{action:"cocher",sorte:"tache",id:p.id,titre:p.titre}])}let n=t.split(/ et | ,|, /).map(p=>p.replace(/^(?:le |la |les |l |du |de la |de l |des |un |une )/,"").trim()).filter(Boolean).map(p=>(s.courses??[]).find(g=>ba(V(g.titre).nom,p))).filter(p=>!!p);if(n.length){let p=n.map(g=>V(g.titre).nom);return Ee("🛒",R(p),"Dans le panier",`C’est coché : ${R(p.map(L))}.`,n.map(g=>({action:"cocher",sorte:"course",id:g.id,titre:V(g.titre).nom})))}let u=a.lire(Be(e.reste));return e.siTrouve&&!i&&(u.jour||u.heure)?null:pe(i?`${J(_e(t,a.dite))} n’est pas sur la liste de courses.`:`Je ne trouve pas ${J(_e(t||r,a.dite))} dans les tâches ni dans les courses.`)}var rl={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,dix:10,quinze:15,vingt:20,trente:30};function tl(e){let a=/^(.+?) d(?:e)? (une demi heure|un quart d heure|trois quarts d heure|(\d+|[a-z]+) (minutes?|heures?|h|jours?|semaines?)(?: et (demie?|quart))?)$/.exec(e);if(!a)return null;if(!a[3])return{avant:a[1],mn:/demi/.test(a[2])?30:/^un /.test(a[2])?15:45};let s=rl[a[3]]??Number(a[3]);return Number.isFinite(s)?{avant:a[1],mn:s*(/^m/.test(a[4])?1:/^h/.test(a[4])?60:/^j/.test(a[4])?1440:10080)+(a[5]?/^d/.test(a[5])?30:15:0)}:null}function il(e,a){for(let s of e.matchAll(/ (?:a la |a |au |pour (?:le |la )?|sur |vers )/g)){let r=e.slice(0,s.index).trim(),t=e.slice(s.index+1);if(Te(r).length){if(/^(?:a |pour )?la semaine prochaine$/.test(t))return{quoi:r,jour:"+7",heure:null};for(let i of[t.replace(/^(?:a|au|pour|sur|vers) (?:la )?/,""),t]){let o=a.lire(Be(i));if((o.jour||o.heure)&&!Te(o.titre).length)return{quoi:r,jour:o.jour,heure:o.heure}}}}return null}function ai(e,a,s){let{ctx:r}=s,t=qe(),i=r.maison??null,o=e.e;if(o.modifiable===!1)return ns(o.title,o.par,r);if(o.repete)return pe(`${J(Le(o))} revient régulièrement : change-le dans Nidoo, pour ne pas déplacer toutes ses dates.`);let l=e.at,n=o.all_day;if(a.mn)l=new Date(l.getTime()+a.mn*6e4);else{let v=o.all_day?null:o.fuseau??null,f=le(l,v),b=a.jour==="+7"?C(new Date(f.getFullYear(),f.getMonth(),f.getDate()+7)):a.jour??C(a.heure?l:f);a.heure?(l=new Date(S(b).getFullYear(),S(b).getMonth(),S(b).getDate(),Number(a.heure.slice(0,2)),Number(a.heure.slice(3))),n=!1):l=v&&v!==t?ea(b,ke(f),v):new Date(S(b).getFullYear(),S(b).getMonth(),S(b).getDate(),f.getHours(),f.getMinutes())}let u=Math.round((S(C(l)).getTime()-S(C(e.at)).getTime())/864e5),p=o.ends_on?C(new Date(S(o.ends_on).getFullYear(),S(o.ends_on).getMonth(),S(o.ends_on).getDate()+u)):null,g=`${w(C(l),s.now)}${n?"":` ${Fa(ke(l),l,null,t,ya(l,t,i)?i:null)}`}`;return Ee("🗓️",Le(o),P(g),`C’est déplacé : ${Ie(o)}, ${g}.`,[{action:"deplacer",sorte:"evenement",id:o.id,titre:o.title,starts_at:l.toISOString(),all_day:n,ends_on:p,fuseau:n?null:a.heure?t:o.fuseau??null}])}function si(e,a,s){if(e.modifiable===!1)return ns(e.titre,e.par,s.ctx);let r=a.jour==="+7"?C(new Date(S(e.echeance??C(s.now)).getTime()+7*864e5+36e5)):a.jour??e.echeance??C(s.now),t=a.heure??e.heure??null;if(a.mn){let u=e.echeance?S(e.echeance):new Date(s.now);e.heure&&u.setHours(Number(e.heure.slice(0,2)),Number(e.heure.slice(3)));let p=new Date(u.getTime()+a.mn*6e4);r=C(p),t=e.heure?ke(p):null}let i=`${w(r,s.now)}${t?` à ${Ce(t)}`:""}`,o=t?new Date(S(r).getFullYear(),S(r).getMonth(),S(r).getDate(),Number(t.slice(0,2)),Number(t.slice(3))):null,l=(e.qui??[]).length?e.qui.includes(s.ctx.moi):!e.par||e.par===s.ctx.moi,n=o&&o.getTime()>s.now.getTime()&&l&&s.ctx.rappels!==!1?o.toISOString():null;return Ee("✅",e.titre,P(i),`C’est déplacé : ${L(e.titre)}, ${i}.`,[{action:"deplacer",sorte:"tache",id:e.id,titre:e.titre,echeance:r,heure:t,rappel:n}])}function nl(e,a,s,r=!1){let t=tl(e),i=t?null:il(e,s),o=t?.avant??i?.quoi??e,l=t?{jour:null,heure:null,mn:/^avance/.test(a)?-t.mn:t.mn}:i?{jour:i.jour,heure:i.heure}:null,{f:n,lesquels:u}=Zt(o,s),p=n||u?[]:ce(o,s.ctx.taches??[],g=>g.titre,!0);return!n&&!u&&!p.length?r?null:pe(Te(o).length?`Je ne trouve pas ${J(_e(o.replace(/^(?:le |la |les |l |mon |ma |mes )/,""),s.dite))} dans Nidoo.`:"Je n’ai pas compris quoi déplacer."):u?Xt(u,s):l?n?ai(n,l,s):si(p[0],l,s):r?null:pe("Redis-le avec le jour ou l’heure, par exemple : « déplace le dentiste à jeudi 15 h ».")}function ol(e){let a=e.ctx.derniers??[];if(!a.length)return pe("Il n’y a rien à annuler : je n’ai rien ajouté ces dernières minutes.");let s=a.filter(t=>Math.abs(new Date(t.le).getTime()-new Date(a[0].le).getTime())<2e3),r=s.map(t=>t.sorte==="course"?V(t.titre).nom:t.titre);return Ee("↩️",R(r),"Annulé",`C’est annulé : ${R(r.map(L))}.`,s.map(t=>({action:"supprimer",sorte:t.sorte,id:t.id,titre:t.titre})),`Enlever ${R(r.map(J))}, ajouté${r.length>1?"s":""} à l’instant ?`)}function ll(e,a){let s=a.lire(Be(e)),r=(a.ctx.derniers??[]).find(o=>o.sorte==="evenement"||o.sorte==="tache");if(!s.jour&&!s.heure||Te(s.titre).length)return null;if(!r)return pe("Il n’y a rien à corriger : je n’ai rien ajouté ces dernières minutes.");let t={jour:s.jour,heure:s.heure};if(r.sorte==="tache"){let o=(a.ctx.taches??[]).find(l=>l.id===r.id);return o?si(o,t,a):null}let i=(a.ctx.evenements??[]).find(o=>o.id===r.id);return i?ai({e:oa(i,a.ctx),at:ls(oa(i,a.ctx),!1,a.now)},t,a):null}function ri(e,a){switch(e.sorte){case"supprimer":return al(e.reste,a);case"cocher":case"decocher":return sl({...e,sorte:e.sorte},a);case"deplacer":return nl(e.reste,e.verbe??"",a,e.siTrouve);case"vider":return ei;case"annuler":return ol(a);case"plutot":return ll(e.reste,a)}}var X=e=>e.replace(/[ʼ']/g,"’").replace(/\s+/g," ").trim().replace(/[\s.,;:!]+$/,""),ca=(e,a)=>e.length<=a?e:e.slice(0,a+1).replace(/\s+\S*$/,"").slice(0,a),M=(e,...a)=>a.reduce((s,r)=>s.replace(r,""),e).trim(),he=/^(?:(?:une?|le|la|les|des|du|de la|mon|ma|mes|notre|nos)\s+|l’|de l’)/i,ul=(e,a)=>{let s=S(e),r=S(a),t=i=>i.getDate()===1?"1er":String(i.getDate());return`du ${t(s)}${s.getMonth()===r.getMonth()?"":` ${ta[s.getMonth()]}`} au ${t(r)} ${ta[r.getMonth()]}`},Js={jour:"chaque jour",semaine:"chaque semaine","2semaines":"toutes les deux semaines",mois:"chaque mois",annee:"chaque année"},cl={anniversaire:"🎂",rdv:"📌",activite:"⚽️",repas:"🍽️",sortie:"🎡",vacances:"🏖️",evenement:"🎉",ecole:"🎒",autre:"🗓️"},pl={course:"🥭",evenement:"🗓️",tache:"✅",envie:"🎁",lieu:"🍕",repas:"🍲",mot:"💬"},dl=[[/\bdentiste|orthodon|\bdents?\b/,"🦷"],[/\bvaccin|\bpiqure|prise de sang/,"💉"],[/veterinaire|\bveto\b/,"🐾"],[/\bopticien|ophtalmo|lunettes/,"👓"],[/medecin|docteur|pediatre|\bkine\b|osteo|gyneco|hopital|clinique|dermato|cardio|sage[ -]femme|orthophoniste|\binfirmi/,"🩺"],[/coiffeu|barbier/,"💇"],[/garagiste|garage|controle technique/,"🚗"],[/\bpsy(?:chologue)?\b/,"💬"],[/reunion|entretien/,"💼"],[/plombier|electricien|chauffagiste/,"🔧"]],Ks=/^(?:le |la |l’|l |un |une |mon |ma |chez (?:le |la |l’|l )?)?(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage femme|sage-femme|orthophoniste|infirmiere?|veterinaire|veto|coiffeu(?:r|se)|barbier|garagiste|psy(?:chologue)?|plombier|electricien|chauffagiste|notaire|controle technique|vaccin|prise de sang)(?: de? .+| d’.+)?$/,ml=e=>{let a=j(e);return dl.find(([s])=>s.test(a))?.[1]??null},I=(e,a,s="✨")=>({lignes:[],manque:e,question:a,emoji:s,titre:"",detail:"",dit:"",court:""}),Se=(e,a,s,r,t,i)=>({lignes:e,manque:null,question:"",emoji:a,titre:s,detail:r,dit:t,court:i}),$a=/^(?:r?achete[rz]?|r?ach[èe]te|prendre|reprendre|prends)\s+/i,us=e=>{let a=Cs(e);return a.length>0&&!/^(?:une? |des |les? )?cadeaux?(?: |$)/i.test(e)&&!/(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(e)&&a.every(s=>{let r=Ga(M(s,he)).nom;return r.split(" ").length<=5&&ys(r).key!=="autres"})},Ge=/^(?:il (?:faut|faudra(?:it)?)(?: qu[e’]\s?(?:je\s|on\s)?)?|(?:n’)?oublie[sz]? pas (?:de(?=\s)|d’)|(?:pense[rz]?|penser) [àa]|(?:me |m’)?rappell?e[rsz]?(?:[- ]moi)? (?:de(?=\s)|d’|qu[e’])(?:\s?(?:je|on) (?:dois|doit))?|(?:un |le )?rappel(?: ?:| pour| de(?=\s)| d’)|je dois|on doit|faut|une? (?:nouvelle )?t[âa]che(?: ?:| pour| de(?=\s)| d’)?|(?:tu )?(?:me )?fai[st](?:[- ]moi|[- ]nous)? penser [àa]|(?:on|je) (?:va|vais) devoir)\s*/i,ci=/^(?:il (?:faut|faudra|faudrait)|faut|faudrait|(?:n’)?oublie[sz]? pas|pense[rz]? [àa]|rappell?e[sz]?[- ]moi|je veux|je voudrais)\s+/i,gl=/^(?:une? |le |la |l )?(?:rendez vous|rdv|dentiste|medecin|docteur|coiffeur)/,ds=/^(?:(?:on |j’|je |nous )?(?:n’|ne )?(?:ai|a|avons) (?:presque )?plus d[e’u]|il (?:n’)?y a (?:presque )?plus d[e’u]|y a (?:presque )?plus d[e’u]|il (?:ne )?reste (?:presque )?plus d[e’u]|il (?:nous |me )?manque(?:rait)?|manque|(?:j’ai|on a|nous avons) besoin d[e’u]|il (?:nous |me )faut)\s*/i,pi=/^(?:j’ai|on a|nous avons|j’aurai|on aura|nous aurons|il y a|il y aura|y a|je vais avoir|on va avoir)\s+/i,Ws=/^(?:j’ai (?:tr[èe]s )?envie d[e’]|je (?:voudrais|veux|r[êe]ve d[e’])(?: bien)?|j’aimerais(?: bien)?(?: avoir)?|j’adorerais(?: avoir)?|(?:une )?id[ée]e (?:de )?cadeau(?: ?:)?|un cadeau(?: ?:)?|avoir(?= une? | des )|une envie(?: ?:| de(?=\s)| d’)?)\s*/i,Ys=/(?:^|\s)(?:resto|restau|restaurant|pizz[ée]ria|brasserie|bistrot?|cr[êe]perie|trattoria|bar [àa] |salon de th[ée]|coffee shop)(?=\s|$)/i,di=/^(?:prendre|prends|fixer|fixe)(?:[- ]moi)?\s+(?=(?:un |le |mon )?(?:rendez-vous|rdv)(?:\s|$))/i,Ma=/^(?:(?:note|ajoute|mets|publie|poste) )?(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?|^(?:(?:note|ajoute|mets)(?:[- ]moi)?\s+)?(?:pour )?(?:toute )?(?:la |ma |notre )?famille\s*(?:[:,]\s*|que\s+|qu’)?(?=(?:je|j’|on|nous|il|elle|ils|elles|c’est|ce|ça|n’oubliez|n’oublie|pensez|bon|bonne|bonjour|bonsoir|merci|qui|est-ce|venez|à table|joyeux|joyeuse)(?![a-zà-ÿ]))/i,fl=/(?:^|\s)(?:on mange|on d[îi]ne|manger|au menu|un (?:repas|plat)|pour (?:le |ce |demain )?(?:d[îi]ner|d[ée]jeuner|soir|midi)|[àa] manger)(?=\s|$)/i,Zs=/^(?:une? |le |la |mon |notre )?(?:bon(?:ne)? |petite? |grande? |gros(?:se)? )?(?:plat|assiette) d(?:e (?:la |l’)?|’)(?!r[ée]sistance)/i,mi=/\b(?:soir|soiree|midi|diner|dejeuner|aujourd hui|tout a l heure|maintenant)\b/,ti=new RegExp(`(?:^|\\s)(?:[àa]|aux?|dans|sur|pour|en|comme)\\s+(?:(?:ma|mes|mon|la|le|les|ce|notre|nos|une?)\\s+)?(?:liste\\s+d(?:e|es)\\s+)?(?:repas|menus?|plannings?(?:\\s+des\\s+repas)?|d[îi]ner|d[ée]jeuner|plat)(?:\\s+(?:de la semaine|du jour))?(?:\\s+(?:de|du)(?=\\s+(?:${Ze})))?(?=\\s+(?!d[eu]\\s|d’)|$)`,"gi"),ii=new RegExp(`(?:^|\\s)(?:au|le|en|dans la|pour la|en fin de)\\s+(?:soir(?:[ée]e)?|midi)(?:\\s+de(?=\\s+(?:${Ze})))?(?=\\s|$)`,"gi"),ua="(?:\\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|cent)",cs="(?:personnes?|pers|convives?|adultes?|enfants?|ados?|invit[ée]s?|b[ée]b[ée]s?)",gi=new RegExp(`\\s*(?:(?:pour|[àa])\\s+(?:nous\\s+)?(?:${ua}(?:\\s+${cs})(?:\\s*(?:,|et|plus)\\s*${ua}\\s+${cs})*|(?!une?\\s)${ua}(?!\\s*(?:h|heures?|jours?|repas|soirs?|midis?)(?:\\s|$)))|(?:on|nous)\\s+(?:est|sera|serons|sommes)\\s+${ua}(?:\\s+(?:${cs}|[àa] table))?)(?=\\s|$)`,"gi"),ni=e=>/^une?$/i.test(e)?1:/^cent$/i.test(e)?100:Ue(e);function hl(e,a,s){let r=i=>[...i.matchAll(new RegExp(`(?:^|[\\s,’])(${ua})(?=[\\s,]|$)`,"gi"))].reduce((o,l)=>o+ni(l[1]),0);if(a){let i=X(te(X(a))),o=new RegExp(`(${ua})\\s+(?:${cs}\\s+)?(?:de|en)\\s+plus`,"i").exec(i);return o?(s??0)+ni(o[1]):/dizaine/i.test(i)?10:/douzaine/i.test(i)?12:/^(?:(?:juste|que|seulement|pour)\s+)*(?:moi|moi (?:toute? )?seule?|toute? seule?)$/i.test(i)?1:r(i)||"habitude"}let t=` ${e} `.match(gi);return t&&r(t.join(" "))||null}var bl=/^(?:c’est|ce sera|[çc]a sera|il y a(?:ura)?|y a(?:ura)?|(?:on |je |j’|nous )?(?:(?:va|vais|veux|voudrais|aimerais|allons|peut|pourrait|a envie de|ai envie de|ai pr[ée]vu(?: de)?|a pr[ée]vu(?: de)?)\s+)?(?:bien\s+)?(?:se\s+)?(?:mang(?:e|er|era|erait|erai)|d[îi]ne(?:r|ra)?|d[ée]jeune(?:r|ra)?|fais|fait|faire|fera|ferai|cuisine(?:r|ra|rai)?|pr[ée]pare(?:r|ra|rai)?|pr[ée]voi[st]|pr[ée]voir))(?:\s+(?:un|le) (?:repas|plat)(?!\s+d[e’]))?\s*:?\s+/i,vl=/(?:^|\s)(?:mang\S*|d[îi]n\S*|d[ée]jeun\S*)\s+(?:chez|avec|dehors|au rest\S*|[àa] l’ext[ée]rieur)(?=\s|$)/i,ql=/(?:^|\s)(?:[àa]|au|pour|pour le|pour la|[àa] la|le soir du)\s+((?:r[ée]veillon|veille)(?: de no[ëe]l| du (?:nouvel an|jour de l’an)| de la saint[- ]sylvestre)?|saint[- ]sylvestre|no[ëe]l|nouvel an|jour de l’an)(?=\s|$)/gi;function Xs(e,a,s){let r=` ${e} `.replace(new RegExp(`(?:^|\\s)(?:dans|sur|avec)\\s+(?:${ve})(?=\\s|$)`,"gi")," ").replace(ti," ").replace(ti," ").replace(gi," ").replace(ii," ").replace(ql,(o,l)=>` le ${/no[ëe]l$/i.test(l)?/r[ée]veillon|veille/i.test(l)?"24 décembre":"25 décembre":/r[ée]veillon|sylvestre/i.test(l)?"31 décembre":"1er janvier"} `).replace(/\s+/g," ").trim(),t=de(r,a,s),i=t.titre;for(let o=0;o<3;o++)i=M(i.replace(ii," ").replace(/\s+/g," ").trim(),bl,/^(?:un (?:repas|plat)(?! d[e’])|au menu|[àa] manger|repas(?!\s+d[eu]\s))\s*:?\s*/i,Zs,/\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i,/\s+(?:au menu|[àa] manger|euh+|heu+)$/i,/^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?=[\s:]|$)\s*:?\s*/i,/^(?:pour|euh+|heu+)\s+/i,/\s+(?:pour|de|du|s’il te pla[iî]t|stp)$/i,he);return{p:t,nom:i,r:i?rs(i):null}}var fi=/^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i,hi=new Set(["beurre","sucre","poivre","concombre","gingembre","confiture","diner","gouter","dejeuner","petit-dejeuner","poire","livre","theatre","soir","miroir","couverture","lettre","biere","yaourtiere","hiver","cuir","plaisir","voiture","chaussure","peinture","cancer","laser","poker","papier","panier","cahier","collier","premier","atelier","quartier","hier","fer","mer","ver","levure","friture","epicer","elixir","cidre","coudre","octobre","novembre","decembre","septembre","chambre","montre","ventre","centre","bain","dessert","histoire","memoire","baignoire","rasoir","arrosoir","mouchoir","tiroir","bouilloire","laboratoire","psychiatre","maitre","foire","seminaire","conservatoire","affaire","notaire","anniversaire","theatre","dermatologiste","kermesse","cimetiere","frontiere"]),xl=/\s(?:en (?:rentrant|passant|revenant|sortant|partant|y allant)|au retour|sur le (?:chemin|retour)|avant de rentrer)(?=\s|$)/i,er=/(?:^|\s)(?:(?:quand|lorsque|lorsqu’|d[èe]s que|d[èe]s qu’)\s*(?:j’|je |on )(?:arrive|rentre|serai?|suis|passe|pars|sors|quitte|reviens|revient)|la prochaine fois (?:que|qu’)|en arrivant (?:[àa]|au|chez))/i;function jl(e,a,s=new Date){let r=te(X(e));if(Ma.test(r)||Ta.test(r))return"mot";let t=ge(X(e)),i=Xs(t.texte,a,s),o=mi.test(j(t.texte)),l=vl.test(t.texte);if(i.r&&!l&&(!t.ou||t.ou==="evenement")&&(o||i.p.jour&&!/^(?:faire|pr[ée]parer|cuisiner)\s/i.test(t.texte)))return"repas";if(t.ou)return t.ou;let n=t.texte;if(!n)return null;if(l&&(i.p.jour||i.p.heure||o))return"evenement";if(di.test(n))return de(n,a,s).heure&&/\d|heure|\bmidi\b/i.test(n)?"evenement":"tache";if(ds.test(n)&&us(M(n,ds)))return"course";if(Ws.test(n))return Ys.test(n)?"lieu":"envie";if($a.test(M(n,Ge))&&(xl.test(n)||er.test(n)))return"tache";if($a.test(M(n,Ge))&&us(M(n,Ge,$a)))return"course";let u=M(n,ci);if(u!==n&&he.test(u)&&!gl.test(j(u))&&us(u))return"course";if(Ge.test(n))return"tache";if(/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union|[ée]v[ée]nement)(?=\s|$)/i.test(n))return"evenement";let p=de(M(n,pi),a,s);if(fl.test(n)||Zs.test(n)||p.jour&&rs(M(p.titre,he)))return"repas";if(Ys.test(n)&&!p.jour&&!p.heure)return"lieu";let g=j(n.split(" ")[0]);return fi.test(g)&&!hi.has(g)&&!Ks.test(g)||/\s(?:doit|doivent|devra)\s/i.test(n)?"tache":p.heure||p.fin||p.jour&&(Fe(p.titre)||p.titre)||Ks.test(j(n))||Fe(M(n,he).split(" ")[0])==="activite"?"evenement":us(n)?"course":Fe(n)?"evenement":null}var bi={une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,"dix-sept":17,"dix-huit":18,"dix-neuf":19,vingt:20,"vingt et une":21,"vingt-deux":22,"vingt-trois":23,"vingt-cinq":25,trente:30,"trente-cinq":35,quarante:40,"quarante-cinq":45,cinquante:50,"cinquante-cinq":55},oi=Object.keys(bi).sort((e,a)=>a.length-e.length).map(e=>e.replace(/[ -]/g,"[ -]")).join("|"),Ue=e=>bi[e.toLowerCase().replace(/^vingt[ -]et[ -]une$/,"vingt et une").replace(/^(dix|vingt|trente|quarante|cinquante) (?!et)/,"$1-")]??Number(e),Pl=new RegExp(`(^|[\\s’])(${oi}|\\d{1,2})\\s*heures?(?:\\s+(${oi})(?=\\s|$)(?!\\s+(?:minutes?\\s+)?(?:personnes|jours)))?(?=\\s|$)`,"gi"),vi=e=>e.replace(/(^|\s)(midi|minuit)\s+(et demie?|et quart|moins le quart|trente|quinze)(?=\s|$)/gi,(a,s,r,t)=>{let i=/midi/i.test(r)?12:0;return`${s}${/moins/i.test(t)?`${(i+23)%24}h45`:`${i}h${/quart|quinze/i.test(t)?15:30}`}`}).replace(Pl,(a,s,r,t)=>Ue(r)>24||t&&!(Ue(t)>=5&&Ue(t)<60)||/^\d+$/.test(r)&&!t||Ue(r)<13&&!t?a:`${s}${Ue(r)}h${t?String(Ue(t)).padStart(2,"0"):""}`),de=(e,a,s,r="evenement",t="dites")=>tt(vi(e),{maintenant:s,membres:a.membres.map(i=>({id:i.id,display_name:i.nom})),moi:a.moi,endroits:a.endroits,repete:!0,heures:t},r);function yl(e,a,s){let r=vi(ge(e,!0).texte||e),t=j(r);if(/\bjournee\b|\bsais pas\b|\bsais plus\b|\baucune\b|^non\b|pas d heure|pas encore|peu importe|n importe|on verra/.test(t))return"journee";let i=de(r,a,s).heure??de(`à ${r}`,a,s).heure;if(i)return i;if(/\bmidi\b/.test(t))return"12:00";if(/\bminuit\b/.test(t))return"00:00";let o=/^(?:a |vers )?(\d{1,2})(?: (\d{2}))?$/.exec(t);return o&&Number(o[1])<24?`${o[1].padStart(2,"0")}:${o[2]??"00"}`:null}function Cl(e,a,s,r,t){let i=s.membres.find(d=>j(e).startsWith(`${j(d.nom)} a `)||j(e).startsWith(`${j(d.nom)} aura `)),o=i?e.replace(/^.*?\s(?:a|aura)\s+/i,""):M(e,di,pi,/^pris\s+(?=(?:un\s+)?(?:rendez-vous|rdv))/i),l=de(o,s,r),n=a.quand?de(X(a.quand),s,r):null,u=l.jour??n?.jour??null,p=l.fin??n?.fin??null,g=/(?:^|\s|’)anniversaire(?!\s+de\s+(?:mariage|rencontre))/i.test(l.titre),v=g||/anniversaire de (?:mariage|rencontre)/i.test(l.titre),f=M(l.titre,he);i&&!l.qui.includes(i.id)&&f&&(f=`${f} ${Pa(i.nom)}`);let b=[...new Set([...i?[i.id]:[],...l.qui])];if(g){if(f=M(f,/^anniversaire\s*(?:de\s+la\s+|de\s+l’|de\s+|du\s+|d’|pour\s+|[àa]\s+)?/i),!f)return I("quoi","L’anniversaire de qui ?","🎂")}else f=M(f,/^(?:rendez-vous|rdv)\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i,/^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i,/^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i);if(f=ca(P(g?f:M(f,he)),60),!f)return I("quoi","Quel rendez-vous ?","🗓️");let h=g?"anniversaire":/(?:^|\s)(?:r[ée]union|entretien|visio|consultation)(?=\s|$)/i.test(e)&&["autre",void 0,null].includes(Fe(e))?"rdv":Fe(e)??(l.heure||n?.heure||/rendez-vous|rdv/i.test(e)?"rdv":"autre"),F=(h==="rdv"||h==="autre"?ml(f):null)??cl[h]??"🗓️";if(!u)return{...I("quand",a.quand?"Je n’ai pas compris le jour. C’est quand ?":g?"C’est quel jour ?":"C’est quand ?",F),titre:f};let E=ar(h),N=g?null:it(f,s.evenements??[]),_=new Set(s.membres.map(d=>d.id));!b.length&&N?.members?.length&&b.push(...N.members.filter(d=>_.has(d)));let x=l.heure??n?.heure??null,m=qe(),O=s.maison??null,ee=t;if(!x&&N&&!N.all_day&&["activite","repas","ecole"].includes(h)){let d=N.fuseau&&U(N.fuseau,r)!==null?N.fuseau:O,c=le(new Date(N.starts_at),d);d&&O&&U(d,r)===U(O,r)&&(ee??=O),x=`${String(c.getHours()).padStart(2,"0")}:${String(c.getMinutes()).padStart(2,"0")}`}if(!x&&!p&&!v&&!E.journee){let d=a.heure?yl(a.heure,s,r):null;if(!d)return{...I("heure",a.heure?"Je n’ai pas compris l’heure. À quelle heure ?":"À quelle heure ?",F),titre:f};d!=="journee"&&(x=d)}let W=g||!x,re=S(u);if(x?re.setHours(Number(x.slice(0,2)),Number(x.slice(3))):re.setHours(9),x&&!ee&&O&&ya(re,m,O)&&Jr(e,O,re,s.membres.map(d=>d.nom))&&(ee=O),x&&ee&&ee!==m){let d=ea(u,x,ee);Number.isNaN(d.getTime())?ee=null:re=d}let De=v?"annee":l.repete??n?.repete??((l.habituel||n?.habituel)&&E.repete?E.repete:null),Ba=l.jusqua??n?.jusqua??null,He=l.lieu?.nom??N?.lieu??null,pa={genre:"evenement",titre:f,kind:h,starts_at:re.toISOString(),all_day:W,ends_on:p&&p>u?p:null,repete:De,lieu:He,description:Ba?`Jusqu’à ${Ce(Ba)}`:null,fuseau:x?ee??m:null,members:[...new Set(b)]},ae=p&&p>u?ul(u,p):`${w(u,r)}${x?` ${Fa(x,re,ee,m,O)}`:""}`,Qe=P([ae,De&&!v?Js[De]:"",He??""].filter(Boolean).join(" · ")),me=g?`l’anniversaire de ${f}`:L(f),G=d=>{if(!d.all_day)return C(le(new Date(d.starts_at),ee));let{a:c,m:q,j:A}=Za(d.starts_at);return C(new Date(c,q,A))},Je=(s.evenements??[]).filter(d=>G(d)===u);if(Je.some(d=>d.kind==="anniversaire"===g&&Bs(d.title,f)))return Se([],F,g?`Anniversaire de ${f}`:f,Qe,`${P(me)}, ${ae} : c’est déjà dans l’agenda.`,"C’est déjà dans l’agenda.");let Ae=x?Je.find(d=>!d.all_day&&Math.abs(new Date(d.starts_at).getTime()-re.getTime())<45*6e4):null,ze=Ae?` Attention, il y a aussi « ${Ae.title} » à ce moment-là.`:"";return Se([pa],F,g?`Anniversaire de ${f}`:f,Qe,`C’est noté : ${me}, ${ae}${De&&!v?`, ${Js[De]}`:""}.${ze}`,`C’est noté dans l’agenda.${ze}`)}function kl(e,a,s,r,t=!1,i=null){let o=P(M(e,Ge));if(!o)return I("quoi","Qu’est-ce qu’il y a à faire ?","✅");let l=de(a.quand?`${o} ${X(a.quand)}`:o,s,r,"tache",t||a.quand?"moments":"dites");if(l.heure){let F=N=>i?ea(N,l.heure,i):new Date(S(N).getFullYear(),S(N).getMonth(),S(N).getDate(),Number(l.heure.slice(0,2)),Number(l.heure.slice(3))),E=F(l.jour??C(r));!l.jour&&E.getTime()<=r.getTime()&&(E=F(C(new Date(r.getFullYear(),r.getMonth(),r.getDate()+1)))),Number.isNaN(E.getTime())||(l.jour=C(E),l.heure=ke(E))}let n=ca(P(l.titre),80);if(!n)return I("quoi","Qu’est-ce qu’il y a à faire ?","✅");let u=l.qui.filter(F=>F!==s.moi).map(F=>s.membres.find(E=>E.id===F)?.nom??"").filter(Boolean),g=[[l.jour&&!(!l.heure&&w(l.jour,r)==="aujourd’hui"&&/\bce (?:soir|midi|matin)|\bcet apr/i.test(n))?w(l.jour,r):"",l.heure?`à ${Ce(l.heure)}`:""].filter(Boolean).join(" "),l.repete?Js[l.repete]:"",u.length?`pour ${R(u)}`:""].filter(Boolean),v=!l.qui.length||l.qui.includes(s.moi),f=a.sonne&&l.jour&&l.heure&&v&&s.rappels!==!1?new Date(S(l.jour).getFullYear(),S(l.jour).getMonth(),S(l.jour).getDate(),Number(l.heure.slice(0,2)),Number(l.heure.slice(3))):null,b=f&&f.getTime()>r.getTime()?f:null,h=er.test(n)?" Je ne sais pas encore te le rappeler selon l’endroit.":b?" Je te préviens à ce moment-là.":l.jour&&l.heure&&v&&a.sonne===!1?" Par contre, les notifications de Nidoo sont coupées : ton iPhone ne sonnera pas.":l.jour&&l.heure&&v&&a.sonne&&s.rappels===!1?" Par contre, les rappels de tâches sont coupés dans Nidoo : ton iPhone ne sonnera pas.":"";return{...Se([{genre:"tache",titre:n,echeance:l.jour,repete:l.repete,categorie:rr(n,s.perso??[],s.enfants??[]),qui:l.qui,heure:l.heure}],"✅",n,P(g.join(" · "))||"Dans les tâches de la maison",`C’est noté : ${[L(n),...g].join(", ")}.${h}`,`C’est noté dans les tâches.${h}`),...b?{rappels:[{ligne:0,a:b.toISOString(),titre:n}]}:{}}}function El(e){let a=[...new Set(Cs(e).map(r=>qr(Ga(r))).filter(Boolean))].slice(0,20);if(!a.length)return I("quoi","Qu’est-ce qu’il faut acheter ?","🛒");let s=a.map(r=>{let t=V(r),i=L(t.nom);return t.qte?/^\d+$/.test(t.qte)?`${t.qte} ${i}`:`${t.qte} ${Pa(i)}`:i});return Se(a.map(r=>({genre:"course",titre:r})),a.length>1?"🛒":va(V(a[0]).nom),a.length>3?`${a.length} articles`:a.length>1?P(R(s)):V(a[0]).nom,a.length>3?P(R(s)):a.length===1&&V(a[0]).qte||"Dans les courses",`C’est noté : ${R(s)}.`,"C’est noté dans les courses.")}function Sl(e,a,s){let r=M(e,Ws),t=Lr(s);/\s+pour (?:le )?no[ëe]l$/i.test(r)?(t="noel",r=M(r,/\s+pour (?:le )?no[ëe]l$/i)):/\s+pour (?:mon |l’)anniversaire$/i.test(r)&&(t="anniversaire",r=M(r,/\s+pour (?:mon |l’)anniversaire$/i));let i=a.moi,o=a.membres.find(g=>!g.compte&&g.id!==a.moi&&j(r).endsWith(` pour ${j(g.nom)}`));o&&(i=o.id,r=r.slice(0,r.toLowerCase().lastIndexOf(" pour ")));let l=/\s+(?:[àa]|pour|environ|autour de)\s+(\d+(?:[.,]\d+)?)\s*(?:€|euros?)$/i.exec(r);l&&(r=r.slice(0,l.index));let n=ca(P(M(r,he)),100);if(!n)return I("quoi","Qu’est-ce qui te ferait plaisir ?","🎁");let u=l?wr(l[1])??"":"",p=i===a.moi?t==="noel"?"ta liste de Noël":t==="anniversaire"?"ta liste d’anniversaire":"ta wishlist":`la liste de ${o.nom}`;return Se([{genre:"envie",titre:n,occasion:t,prix:u,pour:i}],"🎁",n,[P(p),u].filter(Boolean).join(" · "),`C’est noté dans ${p} : ${L(n)}${l?`, ${l[1].replace(".",",")} euros`:""}.`,`C’est noté dans ${p}.`)}function Dl(e){let a=M(e,Ws,/^(?:d’)?(?:aller|manger|tester|essayer|visiter|voir)\s+(?:au |[àa] la |[àa] l’|[àa] |dans |le |la |les |l’)?/i,/\s+[àa] (?:tester|essayer|faire|visiter)$/i),s=Ys.test(e)||Fe(e)!=="sortie"&&!/\b(?:parc|mus[ée]e|ch[âa]teau|plage|zoo|expo|jardin|for[êe]t|lac|sortie)\b/i.test(e),r=M(a,/^(?:une?|des|mon|ma|notre)\s+/i,/^(?:le |la )?(?:resto|restau|restaurant|sortie)\s+(?=[A-ZÉÈÀÂÎÔ])/,/^(?:le |la )(?=resto|restau|mus[ée]e|parc|zoo|ch[âa]teau|jardin|plage|for[êe]t|lac)/i),t=/\s+[àa]\s+([A-ZÉÈÀÂÎÔ][\p{L}’-]*(?:[ -][A-ZÉÈÀÂÎÔ][\p{L}’-]*)*)$/u.exec(r);t&&(r=r.slice(0,t.index));let i=ca(P(r.trim()),80);return i?Se([{genre:"lieu",titre:i,sorte:s?"resto":"lieu",adresse:t?.[1]??""}],s?"🍕":"🎡",i,[s?"Resto à tester":"Sortie à faire",t?.[1]??""].filter(Boolean).join(" · "),`C’est noté dans vos envies : ${i}${t?`, à ${t[1]}`:""}.`,"C’est noté dans vos envies."):I("quoi","Quel resto, ou quelle sortie ?","🍕")}function Al(e,a,s,r){let t=[e,te(X(a.quand??"")).replace(/\s+s’il te pla[iî]t$/i,"")].filter(Boolean).join(" "),{p:i,nom:o,r:l}=Xs(t,s,r),n=/\bmidi\b|\bdejeuner\b/.test(j(t))||!!i.heure&&i.heure>="10:00"&&i.heure<"16:00";if(!o)return I("quoi","Quel plat ?","🍲");let u=l?[]:o.split(/\s*(?:,|\s+et\s+|\s+avec\s+)\s*/i).map(_=>rs(M(_,Zs,he))),p=l?[l]:u.length>1&&u.length<5&&u.every(Boolean)?u:[],g=p.length>1?P(R(p.map(_=>L(_.nom)))):ca(l?.nom??P(o),80);if(!i.jour&&!mi.test(j(t)))return{...I("quand",a.quand?"Je n’ai pas compris le jour. C’est pour quand ?":"C’est pour quand ?",p[0]?.emoji??"🍲"),titre:g};let v=i.jour??C(n&&r.getHours()>=15?new Date(r.getFullYear(),r.getMonth(),r.getDate()+1):r),f=w(v,r),b=f==="aujourd’hui"?n?"ce midi":"ce soir":f==="demain"?`demain ${n?"midi":"soir"}`:`${f}${n?" à midi":" au soir"}`,h=hl(t,a.combien?X(a.combien):null,s.personnes);if(typeof h=="number"&&h>30){if(a.demander)return{...I("combien","Je vais jusqu’à 30 personnes. C’est pour combien ?","🍽️"),titre:g}}else if(h===null&&a.demander)return{...I("combien",s.personnes?`Pour combien de personnes ? D’habitude, c’est ${s.personnes}.`:"Pour combien de personnes ?",p[0]?.emoji??"🍲"),titre:g};let F=typeof h=="number"&&h<=30?h:null,E=F??s.personnes,N=F&&F!==s.personnes?{portions:F}:{};return Se((p.length?p:[null]).map(_=>({genre:"repas",titre:_?.nom??g,jour:v,repas:n?"midi":"soir",recette:_?.id??null,...N})),p[0]?.emoji??"🍲",g,P(b)+(E?` · ${E} personne${E>1?"s":""}`:""),`C’est au menu : ${L(g)}, ${b}${E?`, pour ${E}`:""}.`,"C’est au menu.")}var Ta=/^(?:publie[rz]?|poste[rz]?|[ée]cri(?:s|re)|partage[rz]?|note|ajoute|mets)\s+(?:(?:dans|sur) (?:le|notre) fil(?: de la famille)?\s*:?\s*(.+)|(.+?)\s+(?:dans|sur) (?:le|notre) fil(?: de la famille)?)$/i;function li(e){let a=Ta.exec(e),s=a?a[1]??a[2]:e,r=P(M(s,Ma));return r?Se([{genre:"mot",titre:ca(r,1e3)}],"💬","Dans le fil de la famille",r,`C’est envoyé à la famille : « ${r} »`,"C’est envoyé à la famille."):I("quoi","Qu’est-ce que tu veux leur dire ?","💬")}var qi=/^(?:(?:tu )?(?:me |nous |m’)rappell?e[rsz]?|rappell?e[rsz]?[- ](?:moi|nous)|(?:n’)?oublie[sz]?(?:[- ]moi)? pas|(?:un |le )?rappel(?:\s*:|\s+pour)?)\s+(?:que\s+|qu’)?/i;function zl(e,a,s){let r=qi.exec(e),t=r?e.slice(r[0].length):e,i=/\s(?=(?:de |d’)[a-zà-ÿœ-]+(?:er|ir|re)(?:\s|$)|(?:il (?:faut|faudra|faudrait)|on doit|je dois|faut|pense[rz]? à|n’oublie pas|j’ai|on a|nous avons|j’aurai|on aura|il y a(?:ura)?|y a)\s)/gi;for(let o=i.exec(t);o;o=i.exec(t)){let l=t.slice(0,o.index).replace(/[\s,]+$/,""),n=t.slice(o.index+1),u=de(l,a,s);if(er.test(l)&&/^(?:de |d’)/i.test(n))return`il faut ${n.replace(/^(?:de |d’)/i,"")} ${l}`;if((u.jour||u.heure)&&!u.titre)return`${/^(?:de |d’)/i.test(n)?"il faut "+n.replace(/^(?:de |d’)/i,""):n} ${l}`;if(u.titre)break}return r&&!/^(?:de |d’)/i.test(t)?t:e}var Fl={course:"dans la liste de courses",tache:"dans mes tâches",evenement:"dans l’agenda",envie:"dans ma wishlist",lieu:"dans mes restos",repas:"dans le menu"},Rl=/\s(?:[àa]\s+(?:la|ma|mon|mes|notre|nos|l’)\s*|aux?\s+)(?:listes?\s+d(?:e\s|es\s|’)|courses|achats|wish ?list|envies|cadeaux|agenda|calendrier|menus?|repas(?=\s|$)|t[âa]ches|restos?|restaurants|sorties|planning)/i,$l=/^(?:aller|passer|partir|retourner|emmener|amener|accompagner|penser|faire|sortir|aider|pr[ée]parer|on\s|je\s|j’)/i,Ml=e=>{let a=Rl.exec(e);return!a||Tl.test(te(e))||$l.test(e)&&!/listes?\s|t[âa]ches|agenda|calendrier/i.test(a[0])?e:`ajoute ${e}`},Tl=/^(?:r?ajout|mets|met|note|cr[ée]e|enregistre|programme|planifie|pr[ée]vo|inscri|[ée]cri|dis|envoie|publie)/i;function Bl(e,a){let s=/^(?:(?:demande[rz]?|dis|dire|rappelle|rappeler) [àa] (.+?) (?:de |d’)|pour (.+?) )([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(e),r=s&&a.membres.find(o=>j(o.nom)===j(s[1]??s[2]))?.nom;if(r)return`${r} doit ${s[3]}`;let t=/^(?:(?:rappelle|rappeler|demande[rz]?|dis|dire)(?:[- ]nous)? )?(?:[àa] )(.+?) et (?:[àa] )?(.+?) (?:de |d’)([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(e),i=t&&[t[1],t[2]].map(o=>/^moi$/i.test(o)?"moi":a.membres.find(l=>j(l.nom)===j(o))?.nom??null);return i&&i.every(Boolean)?`${i[0]==="moi"?`${i[1]} et moi`:`${i[0]} et ${i[1]}`} doivent ${t[3]}`:e}function xi(e,a){if(e.genre==="mot")return ps(e,a,null);let s=["auto","course","tache","evenement","repas"].includes(e.genre)&&!Ll(e.texte)?_t(X(e.texte)):null;return(s&&wl(s,e,a))??(e.genre==="auto"||e.genre==="course"?Nl(e,a):null)??ji(e,a)}var Ll=e=>{let a=te(X(e));return Ma.test(a)||Ta.test(a)};function wl(e,a,s){let r=a.le?new Date(a.le):new Date,t=X(a.texte),i=de(t,s,r),o=e.sorte==="plutot"||"siTrouve"in e&&!!e.siTrouve&&!!(i.jour||i.heure);if(o&&/(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(t))return null;if(!a.peut)return o?null:I("quoi","Pour ça, il me faut la dernière version de Nidoo. Qu’est-ce que je note ?");if(!a.frais)return{...I(null,""),besoin:!0,prive:Kt(e,t)};let l={ctx:s,now:r,lire:n=>de(n,s,r),quand:a.quand??null,dite:t};if(e.sorte==="question"){let n=Yt(t,l);return a.frais==="non"&&!/sans réseau/.test(n.dit)?{...n,dit:`${n.dit} Je n’ai pas de réseau : c’est ce que je savais à ta dernière visite.`}:n}return a.frais==="non"?o?null:{...I(null,""),reponse:!0,titre:"Pas de réseau",dit:"Je n’ai pas de réseau, rien n’a changé. Réessaie dans un instant."}:ri(e,l)}var ui=e=>qi.test(e)||Ge.test(e)||Ks.test(j(e.split(" ")[0]))||/^(?:un |le |mon )?(?:rendez-vous|rdv|r[ée]union)(?=\s|$)/i.test(e)||fi.test(j(e.split(" ")[0]))&&!hi.has(j(e.split(" ")[0]))&&!$a.test(e)||Fe(M(e,he).split(" ")[0])==="activite";function Nl(e,a){if(e.quand||e.heure)return null;let s=X(e.texte);for(let r of s.matchAll(/\s*(?:,\s*(?:et\s+|puis\s+)?|\s(?:et|puis)(?:\s(?:aussi|puis))?\s)\s*/gi)){let t=s.slice(0,r.index),i=s.slice(r.index+r[0].length),o=ge(t).texte,l=ge(i).texte;if(!o||!l||ui(o)===ui(l))continue;let[n,u]=[t,i].map(g=>ji({...e,genre:"auto",texte:g},a));if(n.manque||u.manque||n.reponse||u.reponse||!(n.lignes.length||u.lignes.length))continue;let p=[n,u].map(g=>g.lignes[0]?.genre??"evenement");if(!(p.filter(g=>g==="course").length!==1||!p.some(g=>g==="tache"||g==="evenement")))return{...Se([...n.lignes,...u.lignes],"✨",R([n.titre,L(u.titre)]),R([n.detail,u.detail].filter(Boolean)),`${n.dit} ${u.dit.replace(/^C’est noté : /,"Et aussi : ")}`,"Les deux sont notés."),...u.rappels||n.rappels?{rappels:[...n.rappels??[],...(u.rappels??[]).map(g=>({...g,ligne:g.ligne+n.lignes.length}))]}:{}}}return null}function ji(e,a){let s={ici:qe(),maison:a.maison,prenoms:a.membres.map(p=>p.nom)},[r,t,i]=[e.texte,e.quand,e.heure].map(p=>p?Qr(p,s):null),o=i??r??t;if(!o)return ps(e,a,null);let l=p=>ps({...e,texte:r?.texte??e.texte,quand:t?.texte??e.quand,heure:i?.texte??e.heure},a,p),n=l(o.zone);if(a.maison&&o.zone.startsWith("Etc/")){let p=n.lignes[0],g=p?.genre==="evenement"?new Date(p.starts_at):new Date;U(o.zone,g)===U(a.maison,g)&&(n=l(a.maison))}let u=n.lignes[0];return u&&u.genre!=="evenement"&&!(u.genre==="tache"&&u.heure)?ps(e,a,null):n}function ps(e,a,s){let r=e.le?new Date(e.le):new Date,t=Ml(X(e.texte));if(!t)return I("quoi","Je t’écoute.");let i=ge(t).texte,o=Bl(zl(i||t,a,r),a),l=e.genre==="mot"||o===(i||t)||Ma.test(te(t))||Ta.test(te(t))?t:o+(ge(t).ou?` ${Fl[ge(t).ou]}`:""),n=f=>{let b=Xs(f,a,r);return!!b.r&&!!b.p.jour},u=ge(l,e.genre!=="auto"&&e.genre!=="tache"),p=e.genre==="auto"?jl(e.quand?`${l} ${X(e.quand)}`:l,a,r):e.genre==="mot"?"mot":e.genre==="repas"&&u.ou==="evenement"&&/planning/i.test(l)?"repas":u.ou??(e.genre==="course"&&n(u.texte)?"repas":/^(?:une? |mon |le )?(?:rendez-vous|rdv)(?=\s|$)/i.test(u.texte)?"evenement":e.genre);if(!p&&!u.texte)return I("quoi","Je t’écoute.");if(!p)return{...I("genre","C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),titre:P(l)};let g=te(l),v=p==="mot"?Ma.test(g)||Ta.test(g)?g:l:e.genre==="auto"&&p!=="tache"?ge(l,!0).texte:u.texte;if(!v)return p==="evenement"?I("quoi","Quel rendez-vous ?","🗓️"):p==="mot"?li(""):I("quoi",{course:"Qu’est-ce qu’il faut acheter ?",tache:"Qu’est-ce qu’il y a à faire ?",envie:"Qu’est-ce qui te ferait plaisir ?",lieu:"Quel resto, ou quelle sortie ?",repas:"Quel plat ?"}[p],pl[p]);switch(p){case"course":return El((ds.test(v)?M(v,ds).replace(/\s+ni\s+(?:de?\s+|d’)?/gi," et "):M(v,Ge,ci,$a))||v);case"tache":return kl(v,e,a,r,/rappel/i.test(e.texte),s);case"evenement":return Cl(v,e,a,r,s);case"envie":return Sl(v,a,r);case"lieu":return Dl(v);case"repas":return Al(v,e,a,r);case"mot":return li(v)}}globalThis.lire=(e,a)=>JSON.stringify(xi(JSON.parse(e),JSON.parse(a)));})();
+`;var Io=/^(.+?)(?:\s+(\d+(?:\.\d+)?)\s*(g|kg|cl|ml|l|pce|tranche|gousse|botte|rouleau|boule|pot|cas|cac))?((?:\s+[PBH])*)$/;function Vo(e){let a=new Set;for(let s of e.split(",")){let[t,r]=s.trim().split("-").map(Number);if(!r)a.add(t);else for(let i=t;a.add(i),i!==r;i=i%12+1);}return[...a]}var Uo=new Set(["W08","W09","F02","F04","F05","F06","E02"]);function Go(e){if(e.cat==="liste"||e.cat==="bebe"||Uo.has(e.id))return e;let a=r=>e.ingredients.some(i=>P(i.nom)===P(r)),s=e.ingredients.some(r=>/^(farine|pate)/.test(P(r.nom))),t=[];return!a("Sel")&&(e.cat!=="dessert"||s)&&t.push({nom:"Sel",placard:!0,base:!1,parTete:!1}),!a("Poivre")&&e.cat!=="dessert"&&t.push({nom:"Poivre",placard:!0,base:!1,parTete:!1}),t.length?{...e,ingredients:[...e.ingredients,...t]}:e}var za=`${Lt.trim()}
+
+${Ot.trim()}
+
+${It.trim()}`.split(/\n(?=# )/).map(e=>{let[a,...s]=e.trim().split(`
+`),[t,r,i,o,l,n,u,c,d,h]=a.replace(/^#\s*/,"").split("|").map(f=>f.trim());return{id:t,nom:r,cat:i,parts:o.startsWith("plat:")?Number(o.slice(5)):null,mois:Vo(l),emoji:n,mots:(u??"").split(",").map(f=>f.trim()).filter(Boolean),occasions:(c??"").split(",").map(f=>f.trim()).filter(Boolean),pays:(d??"").split(",").map(f=>f.trim()).filter(Boolean),ingredients:s.map(f=>f.trim()).filter(Boolean).map(f=>{let b=Io.exec(f),v=b[4]??"";return{nom:b[1],qty:b[2]?Number(b[2]):void 0,unit:b[3],placard:v.includes("P"),base:v.includes("B"),parTete:v.includes("H")}}),regimes:[],objectifs:[],age:null,tags:h||_t[t]||""}}).map(({tags:e,...a})=>{let s=it(a.ingredients),t=nt(e),r=["vegetarien","vegan","pescetarien","sansporc","sansgluten","sanslactose"],i=[...s.regimes,...t.regimes.filter(l=>!r.includes(l))];i.includes("keto")&&!i.includes("lowcarb")&&i.push("lowcarb"),ot(a).ok&&i.push("grossesse"),lt.has(a.id)&&i.push("brunch");let o=[...s.objectifs.filter(l=>l!=="antiinflammatoire"||a.cat!=="bebe"),...t.objectifs.filter(l=>l!=="sanssucre"&&l!=="antiinflammatoire")];return a.cat==="liste"?{...a,regimes:[],objectifs:[],age:null}:{...a,regimes:i,objectifs:o,age:t.age}}).map(Go),Vt=new Map(Bt.trim().split(`
+`).map(e=>{let[a,s,t,r]=e.split("|"),[i,o]=s.split(" ");return[P(a),{n:Number(i),dim:o,label:t,regle:r}]})),Ut=new Map(Nt.trim().split(`
+`).map(e=>[P(e.split("|")[0]),Number(e.split("|")[1])])),Ho=(e,a)=>Vt.get(P(e))??(a?Vt.get(P(a.nom)):void 0),Qo=(e,a)=>Ut.get(P(e))??(a?Ut.get(P(a.nom)):void 0),Jo=e=>e===0?Aa.adulte:e===1?Aa.ado:e===2?Aa.enfant:Aa.bebe;function Jt(e){return{personnes:Math.max(1,e.length),parts:Math.max(1,e.reduce((a,s)=>a+Jo(s),0))}}var ua=e=>String(Math.round(e*100)/100).replace(".",",");function Yo(e){return ua(e)}var Gt=(e,a,s=`${a}s`)=>`${ua(e)} ${e>=2?s:a}`;function Ko(e,a){switch(a){case"kg":return{n:e*1e3,dim:"g"};case"g":return{n:e,dim:"g"};case"l":return{n:e*100,dim:"cl"};case"ml":return{n:e/10,dim:"cl"};case"cas":return{n:e*1.5,dim:"cl"};case"cac":return{n:e*.5,dim:"cl"};case"cl":return{n:e,dim:"cl"};case"tranche":return{n:e,dim:"tranche"};case"gousse":return{n:e,dim:"gousse"};default:return{n:e,dim:"pce"}}}function Wo(e,a){let s=Math.max(.5,Math.round(e*2)/2);return`${ua(s)} ${s>=2?"cuillères":"cuillère"} à ${a==="cas"?"soupe":"café"}`}var os=e=>Math.ceil(e-1e-4);function Ks(e,a,s,t=!1){if(a==="g")return e>=1e3?`${ua(e/1e3)} kg`:`${Math.round(e)} g`;if(a==="cl")return e>=100?`${ua(e/100)} L`:`${ua(Math.round(e*10)/10)} cl`;if(a==="tranche")return Gt(os(e),"tranche");if(a==="gousse")return Gt(os(e),"gousse");let r=s==="rouleau"?["rouleau","rouleaux"]:s==="boule"?["boule","boules"]:s==="pot"?["pot","pots"]:s==="botte"?["botte","bottes"]:["pièce","pièces"];if(t)return`${String(Math.round(e*1e3)/1e3).replace(".",",")} ${e>=2?r[1]:r[0]}`;let i=os(e*2)/2;return`${Yo(i)} ${i>=2?r[1]:r[0]}`}var la=(e,a)=>Math.max(a,os(e/a)*a);function Zo(e,a){let s=1/0,t=e*.9,r=(i,o)=>{if(i>=t){i<s&&(s=i);return}if(!(o>=4))for(let l of a)r(i+l,o+1)};return r(0,0),s===1/0?la(e,a[a.length-1]):s}function Zs(e,a,s,t=!1){let r=ge(e.nom);if(e.qty===void 0||!e.unit)return{nom:e.nom,besoin:"",qte:"",achat:"",coche:!e.placard,placard:!!e.placard};let i=Ko(e.qty*(e.parTete?s:a),e.unit),o=e.unit==="cas"||e.unit==="cac"?Wo(e.qty*(e.parTete?s:a),e.unit):Ks(i.n,i.dim,e.unit,t);if(e.placard)return{nom:e.nom,besoin:o,qte:"",achat:"",coche:!1,placard:!0};let l=e.base&&(i.dim==="g"&&i.n<=30||i.dim==="cl"&&i.n<=20||i.dim==="pce"&&i.n<=2),n=r?.u??"",u=Ho(e.nom,r),c=Qo(e.nom,r),d="",h=o;if(n==="kg"||n==="g"){let f=i.dim==="g"?i.n:i.dim==="cl"?i.n*10:i.n*(c??100);if(n==="kg"){let b=la(f/1e3,r.p);d=ea({n:b,u:"kg"})}else{let b=P(e.nom)===P("viande hachée")||r?.nom==="viande hachée"?Zo(f,[350,500]):la(f*.9,r.p);d=ea({n:b,u:"g"})}h=d}else if(n==="tranche"){let f=la(i.n,r.p);d=ea({n:f,u:"tranche"}),h=d}else if(P(e.nom)===P("œufs")||r?.nom==="œufs"){let f=la(i.n,6);d=String(f),h=`${f} œufs`}else if(u&&(u.dim===i.dim||u.dim==="pce"&&i.dim==="g"&&c||u.dim==="g"&&i.dim==="pce"&&c)){let f=u.dim===i.dim?i.n:u.dim==="g"?i.n*c:i.n/c,b=u.regle==="frais"?.9:u.regle==="creme"?.8:1,v=Math.max(1,Math.ceil(f*b/u.n-1e-9));d=v===1?"":String(v),h=v===1?`1 ${u.label}`:`${v} × ${u.label}`}else{let f=i.dim==="g"&&c?i.n/c:i.dim==="g"||i.dim==="cl"?1:i.n,b=la(f,r&&!r.u?r.p:1);d=b===1?"":String(b),h=i.dim==="g"||i.dim==="cl"?c?Ks(b,"pce","pce"):`${b}`:Ks(b,i.dim,e.unit)}return{nom:e.nom,besoin:o,qte:d,achat:h,coche:!l,placard:!!l}}var Ws=e=>e.replace(/^(?:soiree|repas|diner|dejeuner|menu|recette|pack|idee|pour une|pour un|pour de|pour le|pour la|pour|des|de la|du|une|un|le|la|les)\s+/,""),Xo=/^(?:(?:bon|bonne|petit|petite|grand|grande|gros|grosse) )?(?:(?:plat|assiette|casserole|cocotte|marmite|portion|part) (?:de la|de l|de|d|du) )?(?=.)/,el=new Set(["a","au","aux","d","de","du","l","la","le","en","facon"]),al=new Set(["spaghetti","tagliatelle","penne","linguine","farfalle","coquillette","macaroni","fettuccine","rigatoni","fusilli","torsade"]),Ht=e=>[...new Set(e.split(" ").filter(a=>a&&!el.has(a)).map(a=>al.has(a)?"pate":a))].sort().join(" "),Ma=null;function sl(e){if(!Ma){Ma=new Map;for(let s of za)for(let t of[s.nom,...s.mots]){let r=Ht(P(t)),i=Ma.get(r);Ma.set(r,i===void 0||i===s?s:null)}}let a=Ht(e);return a.includes(" ")?Ma.get(a)??null:null}function ls(e){let a=Ws(Ws(P(e))),s=o=>za.find(l=>P(l.nom)===o||l.mots.some(n=>P(n)===o)),t=s(P(e));if(t)return t;let r=s(a)?a:Ws(a.replace(Xo,""));if(r.length<3)return null;let i=s(r)??sl(r);return i||(r.length<5?null:Ze(r,za.flatMap(o=>[o.nom,...o.mots].map(l=>[o,P(l)])),([,o])=>o,(o,l)=>o[0]===l[0])?.[0]??null)}var rl=new Map;var Xs=e=>rl.get(e)?.recette??za.find(a=>a.id===e);var tl=`
+Oignons|40|1.2|7.5|0.2|2|100
+Œufs|140|12.5|0.5|9.8|5.5|60
+Beurre|745|0.7|0.6|82|11|
+Ail|130|6|25|0.5|8|5
+Farine|350|10|73|1.2|1.2|
+Carottes|36|0.8|7|0.3|1.6|125
+Huile d’olive|820|0|0|91|11|
+Pommes de terre|80|2|17|0.1|1.3|150
+Lait|46|3.3|4.8|1.6|1|
+Huile|820|0|0|91|3|
+Riz|350|7|78|0.6|2.2|
+Sucre|400|0|100|0|1.1|
+Fromage râpé|380|27|1|30|11|
+Tomates|19|0.9|3|0.2|2.8|120
+Citrons|30|0.7|3|0.3|3|100
+Crème fraîche|300|2.2|3|30|5.5|
+Poivrons|25|0.9|4.5|0.3|3.5|160
+Persil|40|3|3|0.6|30|30
+Viande hachée|200|19|0|14|11|
+Tomates concassées|25|1.2|4|0.2|2.5|
+Courgettes|17|1.2|2|0.3|2.2|250
+Salade|15|1.3|1.5|0.2|6|
+Blanc de poulet|110|24|0|1.5|13|
+Cuisses de poulet|190|18|0|13|5.5|200
+Chocolat pâtissier|540|6|45|35|11|
+Échalotes|70|2.5|14|0.1|5|30
+Huile de tournesol|820|0|0|91|2.5|
+Jambon|115|20|1|3.5|14|40
+Vin blanc|70|0.1|0.6|0|6|
+Concombre|12|0.6|2|0.1|2.5|350
+Coriandre|30|2|3|0.5|30|30
+Parmesan|400|35|0|29|22|
+Pâtes|355|12.5|70|1.5|1.8|
+Lardons|280|15|0.5|24|11|
+Chapelure|380|12|72|4|4|
+Chair à saucisse|280|14|1|25|9|
+Baguette|270|9|56|1.2|4.4|250
+Pâte feuilletée|400|5.5|38|25|6|230
+Frites|150|2.5|22|5|2.5|
+Pois chiches|140|7.5|18|2.5|3.5|
+Pommes|54|0.3|12|0.3|2.5|150
+Crème liquide|250|2|3|25|5.5|
+Tomates cerises|20|0.9|3|0.2|7|
+Champignons|25|3|1.5|0.3|5|
+Tamari|70|10|6|0|15|
+Pain de mie|280|8.5|50|4.5|4|25
+Champignons de Paris|25|3|1.5|0.3|4.5|
+Lait de coco|180|1.8|3|18|5|
+Saumon|200|20|0|13|25|130
+Cassonade|390|0|98|0|2.5|
+Cacao|380|20|15|21|12|
+Avocat|160|1.8|2|15|7|150
+Citron vert|30|0.7|3|0.3|6|60
+Épinards frais|25|2.9|1.5|0.4|8|
+Patate douce|86|1.6|19|0.1|3|300
+Bananes|90|1.1|20|0.3|2|120
+Pâte brisée|430|6|42|26|5.5|230
+Ciboulette|30|3|2|0.7|40|25
+Petits pois surgelés|70|5|9|0.5|3|
+Poireaux|30|1.5|5|0.3|3|200
+Olives|160|1|1|16|12|
+Menthe|45|3.5|5|0.7|40|25
+Oignon rouge|40|1.2|7.5|0.2|3|120
+Cornichons|15|0.6|2|0.2|7|
+Aubergines|20|1|3|0.2|3|300
+Flocons d’avoine|370|13|58|7|3|
+Curry|330|13|25|14|40|
+Maïs|85|3|15|1.5|4|
+Semoule|355|12|70|1.5|2|
+Ketchup|110|1.5|25|0.2|4|
+Bœuf bourguignon|150|21|0|7|15|
+Riz rond|350|7|78|0.6|2.5|
+Crevettes|95|20|0|1.5|18|
+Poudre d’amande|600|21|6|52|16|
+Fruits rouges|45|1|8|0.4|9|
+Chips|540|6|50|34|10|
+Mayonnaise|700|1.2|2|77|6|
+Miel|320|0.4|80|0|12|
+Lentilles corail|340|24|50|1.5|4|
+Basilic|25|3|1|0.6|60|20
+Épaule d’agneau|230|18|0|17|16|
+Cabillaud|80|18|0|0.7|22|150
+Brocoli|34|3|4|0.4|3.5|400
+Riz basmati|355|8|78|0.8|3|
+Colin|80|17|0|1|15|
+Thon|110|25|0|1|14|
+Tortillas|300|8|50|7|7|40
+Cheddar|400|25|0.5|33|14|20
+Mozzarella|250|18|1|19|10|125
+Merguez|300|15|1|26|11|50
+Navets|20|0.9|3.5|0.2|2.5|150
+Saucisses de Strasbourg|270|12|2|24|9|35
+Yaourt nature|60|4|5|2.5|2.5|125
+Mascarpone|420|5|3|43|10|
+Biscuits cuillère|390|8|80|4|9|6
+Marrons|160|2.5|35|1.5|12|
+Comté|410|28|0|34|19|
+Mangue|65|0.7|14|0.4|5|300
+Feuilles de brick|300|8|60|2|20|12
+Pousses de soja|30|3|4|0.2|8|
+Eau|0|0|0|0|0|
+Graines de chia|480|17|8|31|16|
+Haricots rouges|110|8|14|0.5|3|
+Lasagnes|355|12.5|70|1.5|3|
+Haricots verts|30|2|4|0.2|4|
+Fromage frais|200|7|4|18|9|
+Lentilles|340|24|50|1.5|3|
+Saucisses de Toulouse|280|15|1|24|10|100
+Vin rouge|70|0.1|0.5|0|6|
+Jambon cru|250|27|0.5|16|25|15
+Moules|25|3.6|1|0.6|5|
+Chorizo|450|24|2|38|16|
+Haricots blancs|110|7|15|0.5|3|
+Confit de canard|300|20|0|24|24|250
+Pépites de chocolat|500|5|60|27|12|
+Pain|260|9|52|1.5|4|35
+Croissant|410|8|45|21|12|50
+Jus d’orange|45|0.7|9.5|0.2|2|
+Houmous|300|7|12|25|10|
+Pain d’épices|330|3|75|1.5|7|
+Saumon fumé|180|22|0|10|35|
+Noix|690|15|7|65|20|
+Escalope de dinde|105|24|0|1.5|13|120
+Chou-fleur|25|2|3|0.3|3|800
+Coulis de tomate|30|1.3|5|0.2|2.5|
+Dinde|110|23|0|2|12|
+Poires|55|0.4|12|0.2|3|150
+Clémentines|45|0.8|10|0.2|3|60
+Céleri|18|0.7|2|0.2|3|300
+Amandes|600|21|6|52|16|
+Steak|150|21|0|7|20|130
+Bière|40|0.4|3|0|3|
+Saucisses|280|14|1|25|9|70
+Attiéké|160|1|38|0.5|6|
+Bananes plantains|120|1.3|30|0.3|3|250
+Concentré de tomate|80|4|13|0.5|6|
+Chou|25|1.3|4|0.2|2|1000
+Pâte d’arachide|600|25|15|50|10|
+Vermicelles de riz|360|6|82|0.6|8|
+Cacahuètes|600|25|13|49|10|
+Nouilles de riz|360|6|82|0.6|7|
+Lait infantile|67|1.3|7.5|3.4|4|
+Feta|260|16|1|21|14|
+Vinaigre de riz|20|0|5|0|6|
+Quinoa|370|14|64|6|7|
+Farine de pois chiche|360|21|50|6|5|
+Pain pita|270|9|55|1|6|60
+Tofu|125|13|1|7.5|9|
+Oignons nouveaux|30|1.8|5|0.2|8|25
+Butternut|45|1|9|0.1|2.5|1000
+Lentilles vertes|340|24|50|1.5|4|
+Edamame|120|11|8|5|8|
+Spaghetti|355|12.5|70|1.5|1.8|
+Poulet entier|140|13|0|9|7|1500
+Riz arborio|350|7|78|0.6|4.5|
+Potiron|26|1|5|0.1|2.5|
+Pains burger|280|9|50|5|5|60
+Steak haché|220|18|0|16|12|100
+Pâte à pizza|270|7|50|4|5|260
+Sauce tomate|45|1.5|7|1.2|3|
+Endives|17|1|2.5|0.1|3.5|125
+Dés de jambon|115|20|1|3.5|12|
+Farine de sarrasin|340|12|70|3|4|
+Citron confit|30|0.5|3|0.5|12|60
+Veau blanquette|160|19|0|9|17|
+Plat de côtes|270|17|0|22|12|
+Os à moelle|150|1.5|0|16|6|150
+Reblochon|330|21|0|27|16|450
+Fromage à raclette|350|25|0|28|15|
+Rosette|400|24|1|33|20|
+Fromage à fondue|400|27|0|32|18|
+Choucroute|25|1.3|3|0.3|4|
+Saucisses de Montbéliard|300|15|1|26|14|150
+Lard|400|12|0|40|12|
+Encornets|80|16|1|1.5|12|
+Poitrine de porc|350|15|0|32|10|
+Vanille|0|0|0|0|650|3
+Cerises|60|1|13|0.3|8|
+Chapon|160|14|0|12|14|
+Gigot d’agneau|200|19|0|14|19|
+Flageolets|100|7|13|0.6|4|
+Bacon|150|20|1|8|18|12
+Saucisson|420|26|2|34|18|
+Bonbons|350|3|85|0|12|
+Jus de fruits|45|0.5|10|0.1|2|
+Raisin|70|0.6|16|0.2|4|
+Foie gras|500|7|2|50|80|
+Confit d’oignons|230|1|55|0.3|15|
+Huîtres|70|8|4|2|50|15
+Pain de seigle|230|7|45|1.5|6|30
+Blinis|230|6|40|5|10|15
+Tarama|500|8|5|50|20|
+Chèvre|300|18|1|25|18|
+Gnocchis|160|4|33|0.5|4|
+Pesto|450|5|5|45|20|
+Cannellonis|355|12.5|70|1.5|4|
+Saucisses fumées|300|15|1|26|12|100
+Rôti de bœuf|140|22|0|5.5|25|
+Chou vert|25|1.3|4|0.2|2|1000
+Filet mignon de porc|120|21|0|3.5|14|
+Magret de canard|300|20|0|24|25|350
+Noix de Saint-Jacques|70|15|2|0.5|60|
+Bœuf à fondue|130|22|0|4|25|
+Cidre|40|0|5|0|3|
+Crème de marrons|270|1.5|60|1.5|10|
+Crème chantilly|340|2|9|32|8|
+Fruits confits|320|0.5|80|0.2|15|
+Levure boulangère|100|12|10|1.5|12|42
+Ananas|50|0.5|11|0.2|3.5|700
+Kiwis|60|1|12|0.5|5|80
+Fruit de la passion|95|2|13|0.7|20|40
+Glace à la vanille|110|2|13|5.5|6|
+Fraises|33|0.7|6|0.3|8|
+Œufs en chocolat|540|7|55|32|15|
+Vermicelles|355|12|70|1.5|3|
+Frik|340|12|68|2|8|
+Petits pois|70|5|9|0.5|4|
+Sirop de Liège|270|1.5|65|0.5|10|
+Thon frais|130|25|0|3|25|
+Pâte de noix de palme|600|2|5|60|10|
+Feuilles de manioc|50|4|7|1|12|
+Poisson fumé|200|30|0|8|20|
+Huile de palme|820|0|0|91|6|
+Bar|50|9.5|0|1.2|20|400
+Riz brisé|350|7|78|0.6|2|
+Travers de porc|300|17|0|25|9|
+Sauce barbecue|170|1|40|0.5|6|
+Haricots noirs|110|7.5|15|0.5|4|
+Rôti de porc|160|22|0|8|11|
+Oranges|47|0.9|10|0.2|2.2|200
+Galettes de riz|380|8|80|3|12|9
+Yaourts|60|4|5|2.5|2.5|125
+Pâte de tamarin|240|2.8|60|0.5|12|
+Chipolatas|280|15|1|24|10|50
+Brochettes|180|20|1|10|18|120
+Céréales|380|8|80|3|6|
+Biscuits|470|6|70|18|8|
+Compote|70|0.3|16|0.2|3|100
+Jus de pomme|45|0.1|10|0|2|
+Chou rouge|30|1.4|5|0.2|2|1000
+Tahini|600|17|10|54|14|
+Pois chiches secs|340|20|46|5|4|
+Ricotta|150|10|3|11|10|
+Cottage cheese|100|11|3|4.5|7|
+Gochujang|230|5|45|2|15|
+Pâte miso|200|12|25|6|15|
+Lait d’avoine|45|0.5|7|1.5|2|
+Dattes|290|2.5|65|0.4|9|
+Noix de coco râpée|650|6|7|63|12|
+Pâte de curry|120|2|10|8|20|
+Yaourt grec|120|4|4|10|5|
+Tomates séchées|250|5|20|16|20|
+Rumsteck|130|22|0|4.5|25|
+Riz complet|350|7.5|74|2.5|3|
+Skyr|60|10|4|0.2|5|
+Nouilles soba|340|14|70|1|9|
+Pak choï|13|1.5|2|0.2|6|150
+Pâtes alphabet|355|12|70|1.5|3|
+Feuilles de nori|300|35|40|3|250|3
+Crème de pistache|560|9|45|38|35|
+Cheveux d’ange|360|12|72|2|4|
+Croûtons|450|11|60|17|9|
+Spéculoos|480|6|70|20|7|
+Fromage ail et fines herbes|400|7|3|40|17|
+Pain de campagne|255|9|51|1.5|5|50
+Gyozas|200|8|24|7.5|13|20
+Sauce burger|400|1|12|38|6|
+Riz à sushi|350|7|78|0.6|4|
+Chocolat au lait|540|7|57|31|10|
+Croissants|410|8|46|21|12|50
+Sirop d’érable|260|0|67|0|22|
+`,us=new Map;for(let e of tl.trim().split(`
+`)){let[a,s,t,r,i,o,l]=e.split("|");us.set(P(a),{kcal:+s,p:+t,g:+r,l:+i,prix:+o,piece:l?+l:void 0})}var il=[[/huile/,{kcal:820,p:0,g:0,l:91,prix:5}],[/beurre|margarine/,{kcal:740,p:.7,g:.6,l:82,prix:11}],[/creme/,{kcal:280,p:2.2,g:3,l:28,prix:5.5}],[/fromage|emmental|gruyere|camembert|brie|roquefort|cantal|gouda/,{kcal:360,p:24,g:1,l:29,prix:15}],[/yaourt|skyr|fromage blanc|petit suisse/,{kcal:70,p:5,g:5,l:3,prix:3}],[/lait/,{kcal:46,p:3.3,g:4.8,l:1.6,prix:1.1}],[/oeuf/,{kcal:140,p:12.5,g:.5,l:9.8,prix:5.5,piece:60}],[/poulet|dinde|volaille|canard|pintade/,{kcal:150,p:21,g:0,l:7,prix:12}],[/boeuf|veau|steak|bavette|entrecote/,{kcal:170,p:21,g:0,l:9,prix:20}],[/porc|jambon|saucisse|lard|chorizo|bacon/,{kcal:250,p:17,g:1,l:20,prix:12}],[/agneau|mouton/,{kcal:220,p:18,g:0,l:16,prix:18}],[/saumon|thon|truite|maquereau|sardine/,{kcal:180,p:21,g:0,l:11,prix:22}],[/poisson|cabillaud|colin|merlu|lieu|sole|dorade|bar|crevette|calamar|moule/,{kcal:90,p:18,g:0,l:1.5,prix:18}],[/pate|spaghetti|tagliatelle|penne|macaroni|nouille|vermicelle/,{kcal:355,p:12.5,g:70,l:1.5,prix:2.5}],[/riz|semoule|boulgour|quinoa|polenta/,{kcal:350,p:8,g:75,l:1,prix:3}],[/farine|maizena|fecule/,{kcal:350,p:9,g:74,l:1,prix:1.5}],[/sucre|sirop|miel|confiture/,{kcal:380,p:0,g:95,l:0,prix:3}],[/chocolat|cacao|nutella/,{kcal:530,p:6,g:50,l:32,prix:11}],[/pain|brioche|baguette|tortilla|wrap/,{kcal:270,p:9,g:52,l:3,prix:5,piece:60}],[/lentille|haricot|pois chiche|feve|flageolet/,{kcal:120,p:8,g:16,l:.7,prix:3.5}],[/amande|noisette|noix|cajou|pistache|cacahuete|graine/,{kcal:600,p:20,g:10,l:50,prix:18}],[/vin|biere|cidre|alcool|rhum|cognac/,{kcal:70,p:0,g:2,l:0,prix:7}],[/sauce|ketchup|moutarde|pesto|vinaigre/,{kcal:150,p:2,g:15,l:9,prix:6}],[/eau|bouillon/,{kcal:0,p:0,g:0,l:0,prix:0}]],nl={fruits:{kcal:40,p:1,g:7,l:.3,prix:3.5,piece:150},boucherie:{kcal:180,p:19,g:0,l:11,prix:15},cremerie:{kcal:250,p:12,g:4,l:20,prix:9},boulangerie:{kcal:270,p:9,g:52,l:3,prix:5,piece:60},epicerie:{kcal:300,p:8,g:50,l:7,prix:5},sucre:{kcal:420,p:5,g:70,l:14,prix:8},traiteur:{kcal:200,p:9,g:15,l:11,prix:12},surgeles:{kcal:90,p:4,g:12,l:3,prix:6},boissons:{kcal:40,p:0,g:9,l:0,prix:2}};function ol(e){let a=P(e),s=us.get(a);if(s)return s;let t=ge(e);if(t&&us.has(P(t.nom)))return us.get(P(t.nom));let r=il.find(([i])=>i.test(` ${a} `));return r?r[1]:t?nl[t.rayon]??null:null}var Yt=e=>ol(e)?.piece??null;var ll=e=>e.recette?Xs(e.recette)??null:null,ul="Pour bébé · ",Kt=e=>e.recette?Xs(e.recette)?.cat==="bebe":!!e.titre?.startsWith(ul);var cl=(e,a)=>e.portions??(Kt(e)?1:a);function pl(e,a,s){let t=typeof s=="function"?s(a):s,r=t.indexOf(3);return r<0||!e.some(i=>i.jour===a.jour&&i.repas===a.repas&&Kt(i))?t:t.filter((i,o)=>r!==o)}function ml(e,a){switch(a){case"kg":return{n:e*1e3,unit:"g"};case"l":return{n:e*100,unit:"cl"};case"ml":return{n:e/10,unit:"cl"};default:return{n:e,unit:a}}}function Wt(e,a,s=e){let t=new Set,r=new Map;for(let o of e){let l=ll(o);if(!l||l.cat==="liste")continue;let n=Jt(pl(s,o,a)),u=cl(o,n.personnes),c=l.cat==="bebe"?u/(l.parts??4):l.parts?Math.max(1,Math.ceil((u-1)/l.parts)):Math.max(1,u*n.parts/n.personnes);for(let d of l.ingredients){let h=P(d.nom);if(d.qty===void 0||!d.unit){r.has(h)||r.set(h,{ing:d,n:0,nom:d.nom});continue}let f=ml(d.qty*(l.parts?c:d.parTete?u:c),d.unit),b=`${h}|${f.unit}`;l.cat==="bebe"&&t.add(b);let v=r.get(b);v?v.n+=f.n:r.set(b,{ing:d,n:f.n,unit:f.unit,nom:d.nom})}}for(let[o,l]of[...r.entries()]){if(!l.unit||l.unit==="g")continue;let n=o.split("|")[0],u=r.get(`${n}|g`),c=Yt(l.nom);u&&c&&["pce","tranche","boule","rouleau","pot","gousse","botte"].includes(l.unit)&&(u.n+=l.n*c,r.delete(o))}let i=new Set([...r.entries()].filter(([,o])=>o.unit).map(([o])=>o.split("|")[0]));return[...r.entries()].filter(([o,l])=>l.unit||!i.has(o)).map(([o,l])=>l.unit?Zs({nom:l.nom,qty:l.n,unit:l.unit,placard:l.ing.placard,base:l.ing.base,parTete:!1},1,1,t.has(o)):Zs(l.ing,1,1))}var dl=[[/^(?:reveillon|soiree) (?:du nouvel an|de la saint[- ]sylvestre|du 31)|^(?:la )?saint[- ]sylvestre/,11,31],[/^(?:le )?(?:nouvel an|jour de l'an|premier de l'an)/,0,1],[/^(?:le )?reveillon/,11,24],[/^noel(?! (?:de|du|des|d') ?)/,11,25],[/^halloween/,9,31],[/^(?:la )?saint[- ]valentin/,1,14],[/^(?:la )?chandeleur/,1,2],[/^(?:la )?saint[- ]nicolas/,11,6]],gl=[[/^(?:la )?fete des (?:mere|maman)s?(?![a-z])/,"Fête des mères"],[/^(?:la )?fete des (?:pere|papa)s?(?![a-z])/,"Fête des pères"],[/^(?:la )?fete des (?:grands?[- ]mere|mamie)s?(?![a-z])/,"Fête des grands-mères"],[/^(?:la )?fete des (?:grands?[- ]pere|papi|papy)s?(?![a-z])/,"Fête des grands-pères"],[/^(?:la )?fete de la musique(?![a-z])/,"Fête de la musique"],[/^mardi[- ]gras(?![a-z])/,"Mardi gras"],[/^(?:l')?ascension(?![a-z])/,"Ascension"],[/^(?:la )?pentecote(?![a-z])/,"Pentecôte"],[/^(?:la )?toussaint(?![a-z])/,"Toussaint"]];function Zt(e,a){let s=e.trim();for(let[t,r,i]of dl){let o=t.exec(s);if(!o||/^[a-z]/.test(s.slice(o[0].length)))continue;let l=new Date(a.getFullYear(),r,i);return l>=a?l:new Date(a.getFullYear()+1,r,i)}for(let[t,r]of gl){if(!t.test(s))continue;let i=[a.getFullYear(),a.getFullYear()+1].map(o=>Ys(o).find(l=>l.nom===r)?.date).map(o=>o&&new Date(o.getFullYear(),o.getMonth(),o.getDate())).find(o=>o&&o>=a);if(i)return i}if(/^paques(?![a-z])/.test(s)){let t=ns(a.getFullYear());return t>=a?t:ns(a.getFullYear()+1)}return null}var Ce=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],Pe="(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)",ii=[["janvier",0],["janv",0],["fevrier",1],["fevr",1],["fev",1],["mars",2],["avril",3],["avr",3],["mai",4],["juin",5],["juillet",6],["juil",6],["aout",7],["septembre",8],["sept",8],["octobre",9],["oct",9],["novembre",10],["nov",10],["decembre",11],["dec",11]],er=`(${ii.map(([e])=>e).join("|")})\\.?(?![a-z])`,rr={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15},Xt=`(\\d{1,3}|${Object.keys(rr).join("|")})`,Fa=e=>rr[e]??Number(e),ar=e=>ii.find(([a])=>a===e)[1],ke=e=>[...e].map(a=>{if(a==="’"||a==="ʼ")return"'";if(/\s/.test(a))return" ";let s=a.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();return s.length===a.length?s:a}).join(""),_e=e=>String(e).padStart(2,"0"),ee=e=>`${e.getFullYear()}-${_e(e.getMonth()+1)}-${_e(e.getDate())}`,ne=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a),je=(e,a,s)=>{let t=new Date(e,a,s);return t.getMonth()===a&&t.getDate()===s?t:null},fl=new Set(["rose","marine","olive","prune","violette","pierre","jade","ambre","clementine","melodie","noel","victoire","aurore","parfait","juste","celeste","ange","soleil","iris","capucine","marguerite","cerise","lune","jean","avril","mai","pat","colombe","april","eden","lou","tom","max"]),hl=new Set(["bebe","petit","petite","grand","grande","les","des","mon","mes","de","du","la","le"]);function bl(e){let a=e.map(r=>({id:r.id,nom:ke(r.display_name).trim()})).filter(r=>r.nom.length>=2),s=a.flatMap(r=>r.nom.split(/\s+/).filter(i=>i!==r.nom&&i.length>=3&&!hl.has(i)).map(i=>({id:r.id,nom:i}))),t=s.filter(r=>!a.some(i=>i.nom===r.nom)&&s.filter(i=>i.nom===r.nom&&i.id!==r.id).length===0);return[...a.filter(r=>a.filter(i=>i.nom===r.nom).length===1),...t].sort((r,i)=>i.nom.length-r.nom.length)}var cs=e=>e.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),$a={sort:"Sortir",fait:"Faire",prend:"Prendre",met:"Mettre",va:"Aller",achete:"Acheter",appelle:"Appeler",range:"Ranger",lave:"Laver",nettoie:"Nettoyer",prepare:"Préparer",emmene:"Emmener",amene:"Amener",recupere:"Récupérer",ramene:"Ramener",paie:"Payer",paye:"Payer",repare:"Réparer",commande:"Commander",reserve:"Réserver",arrose:"Arroser",passe:"Passer",vide:"Vider",remplit:"Remplir",depose:"Déposer",cherche:"Chercher",envoie:"Envoyer",cuisine:"Cuisiner",repasse:"Repasser",tond:"Tondre",garde:"Garder",promene:"Promener",rappelle:"Rappeler",plie:"Plier",change:"Changer",apporte:"Apporter",organise:"Organiser",signe:"Signer",nourrit:"Nourrir",imprime:"Imprimer",emballe:"Emballer",choisit:"Choisir",verifie:"Vérifier",installe:"Installer",descend:"Descendre",monte:"Monter",debarrasse:"Débarrasser",charge:"Charger",gonfle:"Gonfler",trouve:"Trouver",bricole:"Bricoler",taille:"Tailler",pose:"Poser",finit:"Finir",termine:"Terminer",contacte:"Contacter",ferme:"Fermer",ouvre:"Ouvrir",accompagne:"Accompagner",conduit:"Conduire",aide:"Aider",surveille:"Surveiller",couche:"Coucher",habille:"Habiller",douche:"Doucher",balaie:"Balayer",essuie:"Essuyer",plante:"Planter",inscrit:"Inscrire",renvoie:"Renvoyer",renouvelle:"Renouveler",remplace:"Remplacer",apprend:"Apprendre",revise:"Réviser",regle:"Régler",recolte:"Récolter",demonte:"Démonter",assemble:"Assembler",peint:"Peindre",rachete:"Racheter",etend:"Étendre",demande:"Demander",previent:"Prévenir",loue:"Louer",baigne:"Baigner",seche:"Sécher",recoud:"Recoudre",gere:"Gérer",invite:"Inviter",decore:"Décorer",telecharge:"Télécharger",confirme:"Confirmer",retire:"Retirer",rapporte:"Rapporter",rend:"Rendre",coupe:"Couper",jette:"Jeter",trie:"Trier",poste:"Poster",ecrit:"Écrire"},vl={sortent:"Sortir",font:"Faire",prennent:"Prendre",mettent:"Mettre",vont:"Aller",remplissent:"Remplir",choisissent:"Choisir",finissent:"Finir",descendent:"Descendre",rendent:"Rendre",ecrivent:"Écrire",conduisent:"Conduire",apprennent:"Apprendre",peignent:"Peindre",inscrivent:"Inscrire",etendent:"Étendre"},ql={sors:"Sortir",fais:"Faire",prends:"Prendre",mets:"Mettre",vais:"Aller",remplis:"Remplir",choisis:"Choisir",finis:"Finir",descends:"Descendre",rends:"Rendre",ecris:"Écrire",conduis:"Conduire",apprends:"Apprendre",peins:"Peindre",inscris:"Inscrire",etends:"Étendre"},ni=e=>e.endsWith("e")&&/er$/.test(ke($a[e]??""))?$a[e]:void 0,ei=e=>vl[e]??(e.endsWith("ent")?ni(e.slice(0,-2)):void 0),ai=e=>ql[e]??ni(e),xl=new Set(Object.values($a).map(e=>ke(e))),si=/(?:^|[^a-z])(?:reserver?|louer?|commander?|prevoir|organiser?|inviter?|trouver?|chercher?|prendre (?:un )?(?:rdv|rendez[- ]vous))(?![a-z])/,yl={lunid:"lundi",ludni:"lundi",lundie:"lundi",lundy:"lundi",madri:"mardi",marid:"mardi",mrdi:"mardi",mardie:"mardi",mardy:"mardi",jeuid:"jeudi",jedui:"jeudi",jeudie:"jeudi",juedi:"jeudi",jeudy:"jeudi",aujourdhui:"aujourd’hui",aujourdui:"aujourd’hui"},ri=["demain","samedi","mercredi","vendredi","dimanche"],Pl=e=>e.replace(/[A-Za-zÀ-ÿ]{4,}/g,a=>{let s=ke(a);return s.length!==a.length||Ce.includes(s)||ri.includes(s)||["domain","dedain","denain"].includes(s)?a:yl[s]??ri.find(t=>s[0]===t[0]&&!s.startsWith(t)&&We(s,t,1)===1)??a}),ps=/^(?:se |s'|s’)?[a-z]+(?:er|ir|re|oir)(?![a-z])/;function*sr(e,a,s){let t=new RegExp(`(^|[^${a}])(?:${e})`,"g");for(let r=t.exec(s);r;r=t.exec(s)){let i=r[1].length,o=r.index+r[0].length,l=[r[0].slice(i),...r.slice(2)];l.index=r.index+i,l.input=s,t.lastIndex=Math.max(r.index+1,o-1),yield l}}function oi(e,a,s){let t=Pl(e.normalize("NFC").replace(/\s+/g," ")),r=ke(t),i=a.maintenant??new Date,o=new Date(i.getFullYear(),i.getMonth(),i.getDate()),l=s==="tache",n={titre:"",jour:null,heure:null,jusqua:null,fin:null,repete:null,habituel:!1,qui:[],lieu:null},u=[],c=l&&!!a.heures,d=null,h=(g,p)=>u.some(q=>g<q.a&&p>q.de),f=g=>{for(let p of sr(`(?:${g})(?![a-z0-9])`,"a-z0-9",r))if(!h(p.index,p.index+p[0].length))return p;return null},b=(g,p)=>u.push({de:g.index,a:g.index+g[0].length,par:p}),v=(g,p=!1)=>{let q=(Ce.indexOf(g)-o.getDay()+7)%7;return ne(o,q||(p?0:7))},M=(g,p,q)=>{if(q)return je(q<100?2e3+q:q,g,p);let R=je(o.getFullYear(),g,p);return R&&R>=o?R:je(o.getFullYear()+1,g,p)??R},E=null,w=g=>g?/matin/.test(g)?"matin":/midi$/.test(g)&&!/apres/.test(g)?"midi":/apres|aprem/.test(g)?"aprem":/soir/.test(g)?"soir":null:null,B="(matin|midi|apres[- ]midi|aprem|soir)",y={matin:"le matin",midi:"à midi",aprem:"l’après-midi",soir:"le soir"},m=f(`du (?:${Pe} )?(\\d{1,2})(?:er)?(?: ${er})?(?: (\\d{4}))? au (?:${Pe} )?(\\d{1,2})(?:er)? ${er}(?: (\\d{4}))?`);if(m&&!l){let[,,g,p,q,,R,N,O]=m,F=ar(N),X=p?ar(p):F,va=O?je(Number(O),F,Number(R)):M(F,Number(R)),ys=va&&je(q?Number(q):va.getFullYear()-(X>F?1:0),X,Number(g));ys&&va&&va>ys&&(n.jour=ee(ys),n.fin=ee(va),b(m))}if(!n.jour&&!l&&(m=f("du (\\d{1,2})/(\\d{1,2}) au (\\d{1,2})/(\\d{1,2})"))){let g=M(Number(m[4])-1,Number(m[3])),p=g&&je(g.getFullYear()-(Number(m[2])>Number(m[4])?1:0),Number(m[2])-1,Number(m[1]));p&&g&&g>p&&(n.jour=ee(p),n.fin=ee(g),b(m))}if(!n.jour&&!l&&(m=f(`du ${Pe} au ${Pe}`))){let g=v(m[1],!0),p=(Ce.indexOf(m[2])-Ce.indexOf(m[1])+7)%7;p&&(n.jour=ee(g),n.fin=ee(ne(g,p)),b(m))}if(!n.fin){let g="(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?";if(f(`(?:(?:tous les|chaque|le|les) )?${g}(?:,| et| ou) ?(?:le |les )?${g}`))return{...n,titre:ti(t)};let q=[[`(?:un|une) ${g} sur deux(?: (?:au )?${B})?|(?:tous|toutes) les (?:deux|2) ${g}`,"2semaines"],["(?:une semaine sur (?:deux|2)|toutes les (?:deux|2) semaines|tous les (?:quinze|15) jours)","2semaines"],[`(?:tous les|chaque) ${g}(?: (?:au )?${B})?`,"semaine"],["(?:tous les jours|chaque jour|quotidien(?:nement)?)","jour"],[`(?:tous les|toutes les|chaque) ${B}s?`,"jour"],["(?:tous les|chaque) week-?ends?","semaine"],["(?:toutes les semaines|chaque semaine)","semaine"],["(?:tous les mois|chaque mois)","mois"],["(?:tous les ans|chaque annee|toutes les annees)","annee"]];if(m=f("(?:(?:tous les|chaque) (\\d{1,2}|1er|premiers?) (?:du|de chaque) mois|le (\\d{1,2}|1er|premier) de chaque mois)"),m){let R=Number.parseInt(m[1]??m[2],10)||1,N=null;for(let O=0;O<3&&!N;O++){let F=new Date(o.getFullYear(),o.getMonth()+O,1),X=R<=31?je(F.getFullYear(),F.getMonth(),R):null;X&&X>=o&&(N=X)}N&&(n.repete="mois",n.jour=ee(N),(!l||a.repete)&&b(m))}for(let[R,N]of n.repete?[]:q){if(m=f(R),!m)continue;n.repete=N;let O=m.slice(1).find(X=>X&&Ce.includes(X));O?n.jour=ee(v(O,!0)):/week/.test(m[0])&&(n.jour=ee(o.getDay()===0?o:v("samedi",!0)));let F=w(m.slice(1).find(X=>X&&!Ce.includes(X)));l||(E=F),c&&F&&(E=F),c&&F&&(d=m),(!l||a.repete)&&b(m,l&&F?y[F]:void 0);break}l&&!a.repete&&(n.repete=null)}let L="(?:(?:pour|avant|d'ici|des) )?",Z=!1,K=(g,p,q)=>{if(!(!p||n.jour||Z)&&(n.jour=ee(p),E=w(q),!/(?:^|[^a-z])(?:de |du |d')$/.test(r.slice(0,g.index)))){if(l&&/^pour /.test(g[0])&&si.test(r.slice(0,g.index))){n.jour=null,E=null,Z=!0;return}c&&E&&(d=g),!(l&&E&&ee(p)===ee(o))&&b(g,l&&E?y[E]:void 0)}};if(!n.jour&&(!l||c)&&(m=f(`dans (?:(une demi[- ]heure)|(un quart d'heure)|(trois quarts d'heure)|(\\d{1,2}) ?h ?(\\d{2})|${Xt} ?(heures?|h|minutes?|min|mn)(?: et (demie?|quart))?)`))){let g=m[6]?Fa(m[6]):0,p=m[1]?30:m[2]?15:m[3]?45:m[4]?Number(m[4])*60+Number(m[5]):(/^m/.test(m[7])?g:g*60)+(m[8]?/^d/.test(m[8])?30:15:0);if(p>0&&p<=24*60){let q=new Date(i.getTime()+p*6e4);n.jour=ee(q),n.heure=`${_e(q.getHours())}:${_e(q.getMinutes())}`,b(m)}}if(!n.jour&&(m=f(`${L}(?:le )?(?:${Pe} )?(?:le )?(\\d{1,2}|1er|premier) ${er}(?: (\\d{4}))?(?: (?:au )?${B})?`))){let g=M(ar(m[3]),/^(?:1er|premier)$/.test(m[2])?1:Number(m[2]),m[4]?Number(m[4]):void 0);K(m,g,m[5]),g&&m[1]&&Ce[g.getDay()]!==m[1]&&(n.pasLe=m[1])}if(!n.jour&&(m=f(`${L}(?:(le) |${Pe} |le ${Pe} )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?`))&&(m[1]||m[2]||m[3]||m[5].length===2)&&Number(m[5])>=1&&Number(m[5])<=12&&K(m,M(Number(m[5])-1,Number(m[4]),m[6]?Number(m[6]):void 0)),!n.jour&&(m=f(`${L}(?:le )?${Pe} (\\d{1,2}|1er)(?! ?(?:h|:|/|\\d|heure))(?: (?:au )?${B})?`))){let g=m[2]==="1er"?1:Number(m[2]),p=null;for(let q=0;q<370&&!p;q++){let R=ne(o,q);R.getDate()===g&&Ce[R.getDay()]===m[1]&&(p=R)}p&&p.getTime()-o.getTime()<190*864e5&&K(m,p,m[3])}if(!n.jour&&(m=f(`${L}le (\\d{1,2}|1er)(?= *(?:$|,|a |a$|vers |chez |avec |pour |au |aux |de \\d|-|\\d{1,2} ?h))(?! ?(?:h|:|/|heure))`))){let g=m[1]==="1er"?1:Number(m[1]);if(g>=1&&g<=31){let p=je(o.getFullYear(),o.getMonth(),g);for(let q=1;(!p||p<o)&&q<4;q++)p=je(o.getFullYear(),o.getMonth()+q>11?o.getMonth()+q-12:o.getMonth()+q,g)&&new Date(o.getFullYear(),o.getMonth()+q,g);K(m,p)}}if(!n.jour&&(m=f(`${L}(?:apres[- ]demain)(?: (?:a )?${B})?`))&&K(m,ne(o,2),m[1]),!n.jour&&(m=f(`${L}demain(?: (?:a )?${B})?`))&&K(m,ne(o,1),m[1]),!n.jour&&(m=f(`${L}(?:aujourd'?hui|auj)(?: (?:a )?${B})?`))&&K(m,o,m[1]),!n.jour&&(m=f("(?:ce (matin|midi|soir)|cet(?:te)? (apres[- ]midi|aprem))"))&&K(m,o,m[1]??m[2]),!n.jour&&(m=f(`dans ${Xt} (jours?|semaines?|mois)`))){let g=/^j/.test(m[2])&&(Fa(m[1])===15||Fa(m[1])===8)?Fa(m[1])-1:Fa(m[1]),p=/^j/.test(m[2])?ne(o,g):/^s/.test(m[2])?ne(o,7*g):(()=>{let q=new Date(o.getFullYear(),o.getMonth()+g,1);return new Date(q.getFullYear(),q.getMonth(),Math.min(o.getDate(),new Date(q.getFullYear(),q.getMonth()+1,0).getDate()))})();g>0&&g<=400&&K(m,p)}if(!n.jour&&(m=f(`${L}(?:(?:le |ce )?week-?end prochain|(?:le )?prochain week-?end)`))&&K(m,ne(o,(o.getDay()===0?6:6-o.getDay())+(o.getDay()===0?0:7))),!n.jour&&(m=f(`${L}ce week-?end`))&&K(m,o.getDay()===0||o.getDay()===6?o:ne(o,6-o.getDay())),!n.jour&&(m=f(`${L}(?:(ce|le) )?${Pe}(?![- ]gras)(?: (prochain|qui vient|en huit|de la semaine prochaine))?(?: (?:a )?${B})?`))){let g=ne(o,7-(o.getDay()+6)%7),p=m[3]==="en huit"?ne(v(m[2]),7):m[3]==="de la semaine prochaine"?ne(g,(Ce.indexOf(m[2])+6)%7):v(m[2],m[1]==="ce");n.habituel=m[1]==="le"&&!m[3],K(m,p,m[4])}let I=(g,p,q)=>{if(g>23||p>59)return null;let R=(q==="soir"||q==="aprem")&&g>=1&&g<12?g+12:g;return`${_e(R)}:${_e(p)}`},Re="(\\d{1,2}) ?(?:h|heures?|:) ?(\\d{2})?",Ia="(?: (?:du |de l'|l')?(matin|soir|apres[- ]midi|aprem))?";if(m=n.heure?null:f(`(?:de |entre )?${Re} ?(?:a|-|et|jusqu'a) ?${Re}`),m&&!h(m.index,m.index+m[0].length)){let g=I(Number(m[1]),Number(m[2]??0),E),p=I(Number(m[3]),Number(m[4]??0),E);g&&p&&p>g&&(n.heure=g,n.jusqua=p,l||b(m))}if(!n.heure){let g=`((?:a|vers|pour|des|a partir de) )?(\\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h|(?: heures?)|:(?=\\d)) ?(\\d{2}(?!\\d)|et demie?|et quart|moins le quart)?${Ia}(?![a-z0-9])`;for(let p of sr(g,"a-z0-9:",r)){if(h(p.index,p.index+p[0].length))continue;let q=r.slice(0,p.index),R=r.slice(p.index+p[0].length);if(/(?:pendant|duree|dure|durant|dans|toutes les|en|environ|moins de|plus de)\s*$/.test(q)||/^ (?:de|d'|par|avant|apres)(?![a-z])|^ d'/.test(R)||c&&(/(?:avant|jusqu'|\bde|\bdu|\ble|\bla)\s*$/.test(q)||/^(?:pour|a) /.test(p[1]??"")&&si.test(q))||!p[1]&&!p[4]&&(!/^\d/.test(p[2])||Number(p[2])<7&&!p[3]))continue;let N=/^\d/.test(p[2])?Number(p[2]):rr[p[2]],O=0;p[3]==="et quart"?O=15:p[3]?.startsWith("et demi")?O=30:p[3]==="moins le quart"?(N-=1,O=45):p[3]&&(O=Number(p[3]));let F=w(p[4])??E,X=I(N,O,F);if(X){n.heure=X,(!l||c)&&b(p);break}}}if(!n.heure&&(m=f("(?:a |vers |pour )(midi|minuit)( et demie?)?"))&&(n.heure=m[1]==="midi"?m[2]?"12:30":"12:00":m[2]?"00:30":"00:00",(!l||c)&&b(m)),!n.heure&&E&&(!l||a.heures==="moments")){let g={matin:9,midi:12,aprem:15,soir:19}[E];n.heure=`${_e(n.jour===ee(o)&&g<=i.getHours()?Math.min(23,i.getHours()+1):g)}:00`}if(c&&n.jusqua&&(n.heure=null),c&&n.heure&&d){let g=d,p=u.findIndex(q=>q.de===g.index);p>=0&&u.splice(p,1),b(g)}if(!n.jour&&!l){let g=Zt(r,o);g&&(n.jour=ee(g))}let Je=[];if(!l)for(let g of[...a.endroits??[]].sort((p,q)=>q.nom.length-p.nom.length)){let p=ke(g.nom).trim();if(p.length<3)continue;let q=f(/^(?:chez|a|au|a la) /.test(p)?cs(p):`(?:a la|a l'|a|au|aux|chez|dans) ?${cs(p)}`);if(q){n.lieu=g,Je.push({de:q.index,a:q.index+q[0].length});break}}let ba=bl(a.membres),se=`(${ba.map(g=>cs(g.nom)).join("|")}|moi)`,Ye=g=>g==="moi"?a.moi:ba.find(p=>p.nom===g)?.id,de=(g,p)=>!fl.has(p)||t[g]!==r[g],H=0,Ke="";if(l){let g=`${se}(?:(?:, ?| et )${se})?`,p=new RegExp(`^ ?@?${g}(?: ?: ?| doi(?:t|s|vent) | devra(?:it)? | peu(?:t|x) |, ?| va )`).exec(r);if(p&&de(0,p[1])){let R=r.slice(p[0].length),N=ps.test(R),O=/ va $/.test(p[0]);(/: ?$/.test(p[0])||N||O)&&(n.qui=[p[1],p[2]].filter(Boolean).map(F=>Ye(F)).filter(Boolean),H=p[0].length,O&&!N&&(Ke="Aller "))}let q=(R,N,O="")=>{n.qui=R.filter(F=>!!F).map(F=>Ye(F)).filter(Boolean),H=N[0].length,Ke=O};!H&&(p=new RegExp(`^ ?${se} ([a-z]+) (?=[a-z])`).exec(r))&&$a[p[2]]&&p[1]!=="moi"&&de(0,p[1])&&q([p[1]],p,`${$a[p[2]]} `),!H&&(p=new RegExp(`^ ?@${g} (?=[a-z])`).exec(r))&&q([p[1],p[2]],p),!H&&(p=new RegExp(`^ ?${se},? (?:est[- ]ce que )?(?:tu (?:peux|pourrais|dois|devrais|veux bien)|(?:peux|pourrais)[- ]tu) (?=[a-z])`).exec(r))&&p[1]!=="moi"&&ps.test(r.slice(p[0].length))&&q([p[1]],p),!H&&(p=new RegExp(`^ ?${se}(?:, ?| et )${se} ([a-z]+) (?=[a-z])`).exec(r))&&ei(p[3])&&q([p[1],p[2]],p,`${ei(p[3])} `),!H&&(p=new RegExp(`^ ?${g} (?=([a-z]+) [a-z])`).exec(r))&&p[1]!=="moi"&&xl.has(p[3])&&de(0,p[1])&&q([p[1],p[2]],p),!H&&(p=new RegExp(`^ ?${se} s'occupe (?=(?:de|du|des) |d')`).exec(r))&&de(0,p[1])&&q([p[1]],p,"S’occuper "),!H&&(p=new RegExp(`^ ?${se} (?:ne )?(?:doit|dois) pas (?=[a-z]+(?:er|ir|re) )`).exec(r))&&de(0,p[1])&&q([p[1]],p,"Ne pas "),!H&&(p=/^ ?(?:je |j')([a-z]+) (?=[a-z])/.exec(r))&&ai(p[1])&&q(["moi"],p,`${ai(p[1])} `),!H&&(p=/^ ?je m'occupe (?=(?:de|du|des) |d')/.exec(r))&&q(["moi"],p,"S’occuper "),!H&&(p=/^ ?(?:je dois|j'ai a|rappelle[- ]moi (?:de |d')) ?/.exec(r))&&ps.test(r.slice(p[0].length))?(n.qui=[a.moi],H=p[0].length):!H&&(p=/^ ?(?:il faut|faut|il faudra|il faudrait|on doit|nous devons|(?:ne )?(?:pas )?oublier (?:de |d')|n'oubli(?:e|ons|ez) pas (?:de |d')|pense[rz]? a) ?/.exec(r))&&ps.test(r.slice(p[0].length))&&(H=p[0].length),!n.qui.length&&(p=new RegExp(`(?: par(?![a-z0-9])| ?-| ?—|,)? ?[(@]?${se}\\)? ?$`).exec(r))&&p.index>0&&/^(?: par|.*[(@]| ?[-—])/.test(p[0])&&de(p.index+p[0].indexOf(p[1]),p[1])&&(n.qui=[Ye(p[1])],u.push({de:p.index,a:r.length}))}else if(!/(?:^|[^a-z])(?:anniv|anniversaire|cadeaux?|bapteme|mariage|communion|naissance|fete (?:de|des) )/.test(r)&&!/(?:^|[^a-z])(?:tous(?! les)|toutes(?! les)|en famille|toute la famille|tout le monde)(?![a-z])/.test(r)){let g=[],p=!1;for(let q of ba)for(let R of sr(`${cs(q.nom)}(?![a-z0-9])`,"a-z0-9",r)){let[N,O]=[R.index,R.index+q.nom.length];h(N,O)||Je.some(F=>N<F.a&&O>F.de)||/(?:chez|maison de|ecole de|bureau de) $/.test(r.slice(0,N))||!de(N,q.nom)||(Je.push({de:N,a:O}),g.some(F=>F.id===q.id)||g.push({id:q.id,place:N}),/avec (?:[a-z ,]+ et |[a-z]+, ?)?$/.test(r.slice(0,N))&&(p=!0))}n.qui=g.sort((q,R)=>q.place-R.place).map(q=>q.id),p&&n.qui.length&&!n.qui.includes(a.moi)&&g.every(q=>/avec/.test(r.slice(0,q.place)))&&(n.qui=[a.moi,...n.qui]),!n.qui.includes(a.moi)&&n.qui.length&&f("(?:et|avec|pour) moi")&&(n.qui=[a.moi,...n.qui])}let Me="",ze=H;for(let g of u.sort((p,q)=>p.de-q.de))g.a<=ze||(Me+=`${t.slice(ze,Math.max(ze,g.de))} ${g.par??""} `,ze=g.a);return Me+=t.slice(ze),l&&H&&(Me=Me.replace(/[\s,]*(?:stp|svp|s['’]il te pla[iî]t|merci)?[\s?!]*$/i,"")),n.titre=ti(Ke+Me),n}function ti(e){let a=e.replace(/\s+/g," ").replace(/\s+([,.])/g,"$1").trim();for(let s=0;s<4;s++)a=a.replace(/[\s,;:·\-–—]+$/,"").replace(/^[\s,;:·\-–—.]+/,"").replace(/(?:^|\s)(?:à|a|le|la|les|de|du|des|pour|vers|et|dès|avant)$/i,"").replace(/^(?:à|le|et|pour|vers|dès|avant)\s+(?=\S)/i,t=>/^(?:le|pour)/i.test(t)&&!/^(?:le|pour)\s+$/i.test(e)?t:"").trim();return a?a.charAt(0).toUpperCase()+a.slice(1):""}var jl=new Set(["de","du","des","la","le","les","l","d","a","au","aux","chez","pour","avec","et","en","un","une","rdv","rendez","vous","the","s","sa","son","ma","mon","mes","ses"]),Ta=e=>[...new Set(j(e).split(" ").filter(a=>a&&!jl.has(a)))].sort();function tr(e,a){let s=Ta(e),t=Ta(a);return s.length>0&&s.length===t.length&&s.every(r=>t.some(i=>i===r||Ha(i,r)))}function li(e,a){return Ta(e).some(s=>s.length>=4)?a.filter(s=>s.kind!=="anniversaire"&&tr(s.title,e)).sort((s,t)=>t.starts_at.localeCompare(s.starts_at))[0]??null:null}var ui=(e,a,s)=>e.find(t=>t.des<=a&&a<=t.fin&&!s.some(r=>fe(r,t.nom)))??null;var ci=" ",C=e=>e&&e[0].toLocaleUpperCase("fr-FR")+e.slice(1),$=e=>/^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(e)||/^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(e)?e[0].toLocaleLowerCase("fr-FR")+e.slice(1):e,A=e=>e.length<2?e[0]??"":`${e.slice(0,-1).join(", ")} et ${e[e.length-1]}`,ms=e=>String(e).padStart(2,"0"),S=e=>`${e.getFullYear()}-${ms(e.getMonth()+1)}-${ms(e.getDate())}`,D=e=>{let[a,s,t]=e.split("-").map(Number);return new Date(a,s-1,t)},Ee=e=>`${ms(e.getHours())}:${ms(e.getMinutes())}`,we=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],ca=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],wa=(e,a)=>Math.round((D(e).getTime()-D(S(a)).getTime())/864e5);function _(e,a){let s=D(e),t=wa(e,a);if(t===0)return"aujourd’hui";if(t===1)return"demain";if(t===2)return"après-demain";let r=`${we[s.getDay()]} ${s.getDate()===1?"1er":s.getDate()} ${ca[s.getMonth()]}`;return t>330||t<-330?`${r} ${s.getFullYear()}`:r}var Se=e=>`${Number(e.slice(0,2))}${ci}h${e.slice(3)==="00"?"":`${ci}${e.slice(3)}`}`;function La(e,a,s,t,r){let i=`à ${Se(e)}`;if(!t)return i;let o=s&&G(s,a)!==G(t,a)?t:r&&G(r,a)!==G(t,a)?r:null;if(!o)return i;let l=ue(a,o),n=ue(a,s??t),u=Date.UTC(l.getFullYear(),l.getMonth(),l.getDate())-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate());return`${i} ${o===t?Qs(s):"ici"}, ${Se(Ee(l))}${u<0?" la veille":u>0?" le lendemain":""} ${o===t?"ici":Qs(o)}`}var pi=6e4,Um=45*pi,Gm=60*pi;var mi=e=>e.repete??(e.yearly?"annee":e.weekly?"semaine":null);var re=e=>new Date(e.getFullYear(),e.getMonth(),e.getDate()),Ie=(e,a)=>new Date(e.getFullYear(),e.getMonth(),e.getDate()+a,e.getHours(),e.getMinutes());function nr(e){if(!e.ends_on)return 0;let[a,s,t]=e.ends_on.split("-").map(Number);return Math.max(0,Math.round((new Date(a,s-1,t).getTime()-re(new Date(e.starts_at)).getTime())/864e5))}function or(e,a=!1,s=new Date){let t=typeof e=="string"?{starts_at:e,yearly:a}:e,r=t.all_day||!mi(t)||typeof e=="string"?null:zt(t.fuseau);if(!r)return ir(t,s);let i={...t,starts_at:ue(new Date(t.starts_at),r).toISOString()},o=re(s),l=nr(i),n=ir(i,Ie(ue(o,r),-1));for(let u=0;u<4;u++){let c=Js(n,r);if(Ie(re(c),l)>=o)return c;n=ir(i,Ie(re(n),l+1))}return Js(n,r)}function ir(e,a){let s=new Date(e.starts_at),t=nr(e),r=re(a),i=mi(e),o=c=>Ie(re(c),t)>=r;if(i==="annee"){let c=f=>new Date(f,s.getMonth(),Math.min(s.getDate(),new Date(f,s.getMonth()+1,0).getDate()),s.getHours(),s.getMinutes()),d=c(r.getFullYear()-1);if(t&&d>=re(s)&&o(d))return d;let h=c(r.getFullYear());return o(h)?h:c(r.getFullYear()+1)}if(re(s)>=r||!i)return s;if(i==="mois"){let c=(h,f)=>new Date(h,f,Math.min(s.getDate(),new Date(h,f+1,0).getDate()),s.getHours(),s.getMinutes()),d=c(r.getFullYear(),r.getMonth());if(re(d)>r){let h=c(r.getFullYear(),r.getMonth()-1);return o(h)?h:d}return o(d)?d:c(r.getFullYear(),r.getMonth()+1)}let l=i==="jour"?1:i==="2semaines"?14:7,n=Math.round((r.getTime()-re(s).getTime())/864e5),u=Ie(s,n-n%l);return o(u)||(u=Ie(u,l)),u}function Cl(e,a){return Ie(re(a),nr(e))}function di(e,a){let s=or(e,!1,a),t=re(s),r=re(a);return r<t||r>Cl(e,s)?null:new Date(r.getFullYear(),r.getMonth(),r.getDate(),s.getHours(),s.getMinutes())}var fs=e=>ke(e).replace(/['-]/g," ").replace(/[?!.,;]+(?=\s|$)/g," ").replace(/\s+/g," ").trim(),Be=e=>e.replace(/\baujourd hui\b/g,"aujourd'hui").replace(/\bweek end\b/g,"weekend").replace(/\bquart d heure\b/g,"quart d'heure").replace(/\bquarts d heure\b/g,"quarts d'heure"),qi=new RegExp(`\\s+(?:(?:dans|sur|avec|a|de)\\s+)?(?:l appli(?:cation)?(?:\\s+(?:${xe}))?|${xe})$`,"i"),ur=e=>fs(ie(e)).replace(qi,"").replace(/^(?:alors|bon|euh+|et|ok|dis donc|dis siri)\s+/,"").replace(/\s+(?:s il te plait|stp|merci)$/,"");function Ue(e,a){let s=new RegExp(e.split(" ").map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("[\\s'-]+")).exec(ke(a));return s?a.slice(s.index,s.index+s[0].length):e}var ma="(?:(?:(?:me |nous )?(?:dire|dis|lire|lis|montrer|montre|afficher|affiche|donner|donne|rappeler|rappelle|savoir)(?: moi| nous)?|je (?:veux|voudrais|peux|peux tu) savoir|tu sais|sais tu) )?",kl=["est ce qu","qu est ce qu","qu est ce que","qu y a t il","qu a t on","qu ai je","qu avons nous","c est quoi","c est quand","c est a quelle heure","c est quel jour","c est ou","c est qui","quand (?:est|c est|a lieu|sont|commence|on a|y a|doit|part|va|aura|tombe)","a quelle heure","quelle heure","quels? ","quelles? ","quoi de (?:prevu|neuf|beau)","qui (?:va|garde|est|a|doit|s occupe|emmene|recupere|cherche|ramene|fait|prend|depose|vient|sera|accompagne)(?= )","ou (?:est|c est|a lieu|se trouve|on va)(?= |$)","combien ","dans combien","comment ","pourquoi ","(?:on|j|je|tu|il|elle) ?(?:mange|fait|a|ai|fais|reste|y a|doit faire|dois faire) quoi","(?:il )?(?:y a|reste) quoi","a t on ","ai je ","avons nous ","y a t il ","reste t il ","on a (?:quelque chose|un truc|des trucs|rien)","j ai (?:quelque chose|un truc|des trucs)","ce qu(?:e)? (?:on|il|elle|j|je|nous)","ce qui (?:est|reste)","si (?:on|j|je|il)(?= )"].join("|"),xi="(?:mon|ma|mes|notre|nos|le|la|les|l)",Sl="programme|planning|agenda|calendrier|journee|semaine|emploi du temps|menus?|liste(?: de| des)? courses|courses|liste|taches|choses a faire|rendez vous|rdv",gi=new RegExp(`^${ma}(?:${kl})`),El=new RegExp(`^(?:(?:me |nous )?(?:lire|lis|montrer|montre|afficher|affiche|donner|donne|voir|consulter|ouvre|ouvrir)(?: moi| nous)? )${xi} ?(?:${Sl})(?= |$)`),Dl=new RegExp(`^${xi} ?(?:programme|planning|agenda|calendrier|journee|emploi du temps|menus?)(?: (?:de |du |d |des |pour )?(?:la |le |l |ce |cette )?(?:journee|semaine|jour|soir|midi|week end|aujourd hui|demain.*|apres demain|${we.join("|")}).*)?$`),yi=/^(?:mon |le |notre )?prochain (?:rendez vous|rdv|evenement)$/,Al=/^(?:est[- ]ce qu(?:e\s+|’))?(?:tu|vous|on)\s+(?:peux|pourrais|pouvez|pourriez)|^(?:peux|pourrais)[- ]tu|^(?:j’aimerais|je voudrais|je veux)/i,fi="(?:ca|cela|tout ca|la derniere(?: chose)?|le dernier(?: truc)?|ce que (?:je viens|j ai|tu viens) .*|les derniers?.*)",hi=/^(?:supprimer?|efface[r]?|enleve|retire|annule|vire|raye|decommande)(?: moi)?(?= |$)/,Rl=/^(?:enlever|retirer|annuler|virer|rayer|decommander)(?= )/,bi=/^(?:deplacer?|decaler?|reporter?|repousser?|recule|avance)(?: moi)?(?= )/,Ml=/^(?:reculer|avancer)(?= )/,zl=/^(?:change[r]?|modifie[r]?|corrige[r]?) (?:l heure|la date|le jour|l horaire) (?:du |de la |de l |des |de |d |pour (?:le |la |l )?)/,Fl=/^(?:cocher?|valide|barre|marque[rz]?(?= .* (?:comme |en )?(?:faite?s?|terminee?s?|finie?s?|achetee?s?)$))(?: moi)?(?= )/,$l=new RegExp(`^mets (?=(?:le |la |l |mon |ma |les )?.+ (?:a|au|plutot) (?:${we.join("|")}|demain|apres demain|\\d))`),Tl=/^vide[rz]? (?:la |ma |notre |les |le |mon )?(?:liste|courses|panier|agenda|menu|taches)/,wl=/^(?:c est (?:bon|fait|ok|regle|fini|termine) pour|j ai (?:deja )?(?:fait|fini|termine)|on a (?:deja )?(?:fait|fini|termine)|c est fait) (?:de |d )?/,Ll=/^(.+?) (?:c est|est|sont|ont ete|a ete) (?:deja )?(?:bon|ok|regle|faite?s?|finie?s?|terminee?s?|achetee?s?|prise?s?|sortie?s?|payee?s?|rangee?s?|lavee?s?|videe?s?|envoyee?s?|rendue?s?|vue?s?)$/,Bl=/^(?:j ai|on a|nous avons) (?:deja )?([a-z]{2,}(?:e|i|is|it|u|us|ert|aint)) (?:(?:le|la|les|l|du|des|de la|de l|un|une|mon|ma|mes|deux|trois|\d+) )(.+)$/,Nl=new Set(["une","le","de","la","dentiste","piscine","danse","musique","gym","visite","reservation"]),Ol=/^(?:(?:en fait|plutot|non|pardon|finalement|enfin non|euh)[ ,]*)+(?:(?:mets le|mets la|mets les|c est|c etait|pour|plutot|mets|le|la) )*/;function Pi(e){let a=ur(e),s=Al.test(e.trim());if(!a)return null;if(new RegExp(`^(?:non )?(?:annule[rz]?|laisse tomber|oublie(?: ca)?|efface|supprime|enleve)(?: ${fi})?$`).test(a)||new RegExp(`^(?:enleve[rz]?|supprime[rz]?|retire[rz]?|efface[rz]?|annule[rz]?) ${fi}$`).test(a))return{sorte:"annuler"};if(Tl.test(a))return{sorte:"vider"};let t=fs(e).replace(qi,""),r=Ol.exec(t);if(r&&t.length>r[0].length&&!hi.test(a)&&!bi.test(a)&&!gi.test(a))return{sorte:"plutot",reste:t.slice(r[0].length)};let i=zl.exec(a);return i?{sorte:"deplacer",reste:a.slice(i[0].length),verbe:"deplace"}:(i=bi.exec(a)??(s?Ml.exec(a):null),i?{sorte:"deplacer",reste:a.slice(i[0].length).trim(),verbe:i[0].trim()}:(i=$l.exec(a),i?{sorte:"deplacer",reste:a.slice(i[0].length),verbe:"mets",siTrouve:!0}:(i=hi.exec(a)??(s?Rl.exec(a):null),i?{sorte:"supprimer",reste:a.slice(i[0].length).trim()}:(i=/^decocher?(?: moi)?(?= )/.exec(a),i?{sorte:"decocher",reste:a.slice(i[0].length).trim()}:(i=Fl.exec(a),i?{sorte:"cocher",reste:a.slice(i[0].length).replace(/ (?:comme |en )?(?:fait|faite|faits|faites|termine|terminee|fini|finie|achete|achetee)s?$/,"").trim()}:gi.test(a)||El.test(a)||Dl.test(a)||yi.test(a)?{sorte:"question"}:(i=wl.exec(a),i&&a.length>i[0].length?{sorte:"cocher",reste:a.slice(i[0].length),siTrouve:!/^c est/.test(i[0])}:(i=Ll.exec(a),i?{sorte:"cocher",reste:i[1]}:(i=Bl.exec(a),i&&!Nl.has(i[1])?{sorte:"cocher",reste:`${i[1]} ${i[2]}`,siTrouve:!0}:null))))))))}var _l=new Set([...we,"aujourd","hui","demain","apres","matin","midi","soir","prochain","prochaine","semaine","weekend","week","end","ce","cet","cette","dernier","derniere","heure","heures","h","janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"]),Il=new Set(["rendez","vous","rdv","evenement","tache","taches","liste","courses","agenda","calendrier","menu","repas","wishlist","nidoo","notre","nos","mon","ma","mes","dans","sur","est","il","elle","on","qu","que","sont","c","y","t","j","ai","pour","chez"]),Le=e=>Ta(e).filter(a=>!_l.has(a)&&!Il.has(a)&&!/^\d+h?\d*$/.test(a)),vi=(e,a)=>e===a||Ha(e,a)||e.length>=5&&a.length>=5&&e.slice(0,5)===a.slice(0,5)&&Math.abs(e.length-a.length)<=2;function ce(e,a,s,t=!1){let r=Le(e);if(!r.length)return[];let i=a.map(l=>{let n=Le(s(l));return{x:l,c:n,n:r.filter(u=>n.some(c=>vi(c,u))).length}}),o=i.filter(l=>l.n===r.length);if(o.length){let l=Math.min(...o.map(n=>n.c.length));return o.filter(n=>n.c.length===l).map(n=>n.x)}if(t&&r.length>1){let l=Le(e.split(" ")[0]),n=r.filter(c=>!l.includes(c)),u=i.filter(c=>n.length>0&&n.every(d=>c.c.some(h=>vi(h,d))));if(u.length)return u.map(c=>c.x)}return[]}var Ne=e=>e.kind==="anniversaire"&&!/anniv/i.test(e.title)?`anniversaire de ${e.title}`:e.title,Ve=e=>e.kind==="anniversaire"?/anniv/i.test(e.title)?$(e.title):`l’anniversaire de ${e.title}`:$(e.title),Vl=(e,a)=>({...e,...e.all_day?{}:{fuseau:e.fuseau??a.maison??null}}),da=(e,a)=>{if(!e.all_day)return Vl(e,a);let{a:s,m:t,j:r}=ts(e.starts_at);return Number.isNaN(s)?e:{...e,starts_at:new Date(s,t,r,9).toISOString()}},ji=e=>({...e,yearly:e.repete==="annee"}),Ci=(e,a)=>di(ji(e),a),hs=(e,a,s)=>or(ji(e),!1,s),ds=e=>e.e.members??[];function ki(e,a){let s=D(a);return(e.evenements??[]).map(t=>{let r=da(t,e),i=Ci(r,s);return i?{e:r,at:i}:null}).filter(t=>!!t).sort((t,r)=>Number(r.e.all_day)-Number(t.e.all_day)||t.at.getTime()-r.at.getTime())}var Ge=({e,at:a},s)=>e.all_day?"":` ${La(Ee(a),a,null,ye(),s.maison??null)}`,z=(e,a,s,t)=>({lignes:[],manque:null,question:"",emoji:e,titre:a,detail:s,dit:t,court:"",reponse:!0}),Y=e=>`« ${e} »`,pa=(e,a=7)=>e.length<=a?A(e):`${e.slice(0,a).join(", ")} et ${e.length-a} autre${e.length-a>1?"s":""}`;function Ba(e,a){let s=u=>S(new Date(a.now.getFullYear(),a.now.getMonth(),a.now.getDate()+u)),t=(a.now.getDay()+6)%7,r=(u,c)=>Array.from({length:Math.max(1,c-u+1)},(d,h)=>s(u+h));if(/week end prochain|prochain week end/.test(e)){let u=(t>=5,12-t);return{jours:r(u,u+1),dite:"le week-end prochain"}}if(/week end/.test(e))return{jours:t===6?[s(0)]:r(t===5?0:5-t,6-t),dite:"ce week-end"};if(/semaine prochaine|prochaine semaine/.test(e)&&!we.some(u=>e.includes(u)))return{jours:r(7-t,13-t),dite:"la semaine prochaine"};if(/(?:cette|la|de la|ma) semaine|prochains jours/.test(e))return{jours:r(0,/prochains/.test(e)||t===6?6:6-t),dite:/prochains/.test(e)||t===6?"les prochains jours":"cette semaine"};let i=a.lire(Be(e));if(!i.jour)return null;let o=/\bmatin\b/.test(e)?[0,12]:/apres midi|aprem/.test(e)?[12,18]:/\bsoir\b/.test(e)?[17,24]:/\bmidi\b/.test(e)?[11,15]:null,l=_(i.jour,a.now),n=o?l==="aujourd’hui"?o[0]===0?"ce matin":o[0]===12?"cet après-midi":o[0]===17?"ce soir":"ce midi":`${l} ${o[0]===0?"matin":o[0]===12?"après-midi":o[0]===17?"soir":"midi"}`:l;return{jours:[i.jour],dite:n,...o?{de:o[0],a:o[1]}:{}}}var cr=(e,a)=>a.membres.find(t=>t.id!==a.moi&&new RegExp(`(?:^| )${fs(t.nom)}(?: |$)`).test(e))?.id??(/(?:^| )(?:j|je|moi|mes|mon|ma)(?: |$)/.test(e)?a.moi:null),ga=(e,a)=>e===a.moi?"toi":a.membres.find(s=>s.id===e)?.nom??null,Si=(e,a,s="",t=!0)=>{let r=(e.qui??[]).filter(i=>i!==a.moi).map(i=>ga(i,a)).filter(i=>!!i);return`${$(e.titre)}${s}${e.heure?` à ${Se(e.heure)}`:""}${t&&r.length&&!(e.qui??[]).includes(a.moi)?` pour ${A(r)}`:""}`};function Ul(e,a){let{ctx:s,now:t}=a,r=Ba(e,a),i=r??{jours:[S(t)],dite:"aujourd’hui"},o=cr(e,s),l=o&&o!==s.moi?ga(o,s):null,n=y=>!o||(o===s.moi?!ds(y).length||ds(y).includes(o):ds(y).includes(o)||Le(y.e.title).includes(j(l))),u=y=>i.de===void 0||(y.e.all_day?i.de===0:y.at.getHours()>=i.de&&y.at.getHours()<i.a),c=y=>y.e.all_day||S(y.at)!==S(t)||y.at.getTime()>t.getTime()-30*6e4,d=/\b(?:libre|dispo|disponible)s?\b/.test(e),h=i.jours.map(y=>({j:y,l:ki(s,y).filter(m=>n(m)&&u(m)&&c(m))})),f=h.reduce((y,m)=>y+m.l.length,0),b=y=>`${Ve(y.e)}${Ge(y,s)}`,v=i.de===void 0||i.jours.length===1?(s.taches??[]).filter(y=>y.echeance&&i.jours.includes(y.echeance)&&(!o||(y.qui??[]).includes(o)||o===s.moi&&!(y.qui??[]).length)&&(i.de===void 0||!!y.heure&&Number(y.heure.slice(0,2))>=i.de&&Number(y.heure.slice(0,2))<i.a)):[],M=v.length&&i.jours.length===1?` À faire : ${pa(v.map(y=>Si(y,s)),4)}.`:"",E=`${C(i.dite)}${l?` pour ${l}`:""}`;if(!f){let y=`${d?"Oui : rien":"Rien"} de prévu ${i.dite}${l?` pour ${l}`:""}.`,m=r?null:pr(a,1)[0];return z("🗓️",E,M?C(A(v.map(L=>L.titre))):"Rien de prévu",`${y}${M}${m?` Ensuite, ${_(S(m.at),t)} : ${b(m)}.`:""}`)}if(i.jours.length===1)return z("🗓️",E,C(h[0].l.map(y=>`${y.e.title}${Ge(y,s)}`).join(" · ")),`${E} : ${pa(h[0].l.map(b),6)}.${M}`);let w=h.filter(y=>y.l.length),B=y=>wa(y,t)<2?_(y,t):we[D(y).getDay()];return z("🗓️",E,w.map(y=>`${C(B(y.j))} : ${y.l.map(m=>m.e.title).join(", ")}`).join(" · "),`${E} : ${w.map(y=>`${B(y.j)}, ${pa(y.l.map(b),4)}`).join(" ; ")}.`)}function pr(e,a){return(e.ctx.evenements??[]).map(s=>{let t=da(s,e.ctx);return{e:t,at:hs(t,!1,e.now)}}).filter(s=>s.e.all_day?S(s.at)>=S(e.now):s.at>e.now).sort((s,t)=>s.at.getTime()-t.at.getTime()).slice(0,a)}var mr=e=>z("✨","Pas de réseau","",`Je n’arrive pas à lire ${e} sans réseau.`);function Gl(e,a){if(!a.ctx.menus)return mr("le menu");let s=Ba(e,a)??{jours:[S(a.now)],dite:""},t=/\bmidi\b|dejeuner/.test(e),r=/\bsoir\b|diner/.test(e)||!t&&!s.dite,i=(f,b)=>(a.ctx.menus??[]).filter(v=>v.jour===f&&!v.bebe&&(!b||v.repas===b)).map(v=>v.nom??"").filter(Boolean);if(s.jours.length>1){let f=s.jours.map(v=>({j:v,n:i(v)})).filter(v=>v.n.length),b=v=>wa(v,a.now)<2?_(v,a.now):we[D(v).getDay()];return f.length?z("🍲",`Au menu ${s.dite}`,f.map(v=>`${C(b(v.j))} : ${v.n.join(", ")}`).join(" · "),`Au menu ${s.dite} : ${f.map(v=>`${b(v.j)}, ${A(v.n.map($))}`).join(" ; ")}.`):z("🍲","Au menu","Rien de prévu",`Rien au menu ${s.dite}.`)}let o=s.jours[0],l=t?"midi":r?"soir":void 0,n=_(o,a.now),u=n==="aujourd’hui"?l==="midi"?"ce midi":l==="soir"?"ce soir":n:`${n}${l?` ${l}`:""}`;if(l){let f=i(o,l);return f.length?z("🍲",C(u),A(f),`${C(u)} : ${A(f.map($))}.`):z("🍲",C(u),"Rien au menu",`Rien au menu ${u}.`)}let c=i(o,"midi"),d=i(o,"soir");if(!c.length&&!d.length)return z("🍲",C(u),"Rien au menu",`Rien au menu ${u}.`);let h=[c.length?`${A(c.map($))} à midi`:"",d.length?`${A(d.map($))} le soir`:""].filter(Boolean);return z("🍲",C(u),C(A(h)),`${C(u)} : ${A(h)}.`)}function Hl(e,a){if(!a.ctx.courses)return mr("les courses");let s=(a.ctx.courses??[]).map(i=>i.titre),t=s.map(i=>{let o=V(i),l=$(o.nom);return o.qte?/^\d+$/.test(o.qte)?`${o.qte} ${l}`:`${o.qte} ${ra(l)}`:l}),r=/(?:est ce qu (?:il |on )?|^il |^)(?:y a(?: t il)?|on a (?:mis|note)|a t on (?:mis|note)|faut (?:acheter|prendre)?|a (?:mis|note)) ?(?:du|de la|de l|des|un|une|le|la|les|l|d) (.+?)(?: (?:dans|sur|a) (?:la|ma|notre) liste.*| dans les courses| a acheter)?$/.exec(e.replace(/^(?:me )?(?:dire|dis moi) si /,"est ce qu "));if(r&&!/^(?:courses|liste|choses|trucs)/.test(r[1])){let i=(a.ctx.courses??[]).find(o=>fe(V(o.titre).nom,r[1]))??ce(r[1],a.ctx.courses??[],o=>o.titre)[0];return i?z(ja(V(i.titre).nom),V(i.titre).nom,V(i.titre).qte||"Sur la liste",`Oui, ${Y(V(i.titre).nom)} est sur la liste.`):z("🛒",C(r[1]),"Pas sur la liste",`Non, ${Y(Ue(r[1],a.dite))} n’est pas sur la liste.`)}return s.length?z("🛒",`${s.length} article${s.length>1?"s":""} à acheter`,C(s.map(i=>V(i).nom).join(", ")),s.length===1?`Il reste une chose à acheter : ${t[0]}.`:`Il reste ${s.length} articles à acheter : ${pa(t,8)}.`):z("🛒","Les courses","La liste est vide","Il n’y a rien à acheter : la liste est vide.")}function Ql(e,a){if(!a.ctx.taches)return mr("les tâches");let{ctx:s,now:t}=a,r=S(t),i=Ba(e,a),o=cr(e,s),l=o&&o!==s.moi?ga(o,s):null,n=(s.taches??[]).filter(v=>l?(v.qui??[]).includes(o):!(v.qui??[]).length||(v.qui??[]).includes(s.moi)||!o),u=n.filter(v=>v.echeance&&(i?i.jours.includes(v.echeance)||i.jours[0]===r&&v.echeance<r:v.echeance<=r)),c=i?u:[...u,...n.filter(v=>!u.includes(v))],d=`À faire${i?` ${i.dite}`:""}${l?` pour ${l}`:""}`;if(!c.length){let v=n.length;return z("✅",d,"Rien à faire",`Rien à faire${i?` ${i.dite}`:""}${l?` pour ${l}`:""}.${i&&v?` Il reste ${v} tâche${v>1?"s":""} pour un autre jour ou sans date.`:""}`)}let h=c.filter(v=>v.echeance&&v.echeance<r),f=c.filter(v=>!h.includes(v)),b=v=>Si(v,s,v.echeance&&v.echeance>r&&(!i||i.jours.length>1)?` ${_(v.echeance,t)}`:"",!l);return z("✅",d,C(c.slice(0,8).map(v=>v.titre).join(" · ")),[f.length?`${d} : ${pa(f.map(b),6)}.`:"",h.length?`En retard : ${pa(h.map(b),4)}.`:""].filter(Boolean).join(" "))}var dr=new RegExp(`^${ma}(?:c est quand|c est a quelle heure|c est quel jour|c est ou|quand (?:est(?: ce qu(?:e|on| on)?(?: a)?)?|c est|a lieu|sont|commence|on a|y a|tombe|part|va|doit|aura)|a quelle heure (?:est|c est|commence|a lieu|y a|on a|est ce qu(?:e| on)?(?: a)?|on va|part|tombe|finit)?|quel jour (?:est|c est|tombe|a lieu|on a)?|quelle est (?:la date|l heure|l adresse)|dans combien de (?:jours|temps)(?: (?:est|a lieu|c est))?|combien de jours (?:avant|jusqu a|d ici)|ou (?:est|c est|a lieu|se trouve|on va)|a quel endroit(?: est| a lieu)?)\\s*(?:que |qu |du |de la |de l |des |de |d |a |au )?(?:le |la |les |l |mon |ma |mes |notre |nos |un |une )?(?:prochaine? )?`);function Jl(e,a){let s=e.replace(dr,"").trim();if(!s||s===e)return null;let t=(a.ctx.evenements??[]).map(b=>da(b,a.ctx)),r=a.lire(Be(s)),i=ce(s,t,Ne).map(b=>({e:b,at:hs(b,!1,r.jour?D(r.jour):a.now)})),o=/(?:^| )(?:ou|adresse|endroit)(?: |$)/.test(e.slice(0,e.length-s.length)),l=i.filter(b=>S(b.at)>=S(a.now)).sort((b,v)=>b.at.getTime()-v.at.getTime()),n=l[0]??i.sort((b,v)=>v.at.getTime()-b.at.getTime())[0];if(!n){let b=ce(s,a.ctx.taches??[],M=>M.titre,!0)[0];if(b?.echeance)return z("✅",b.titre,C(_(b.echeance,a.now)),`${b.titre} : ${_(b.echeance,a.now)}${b.heure?` à ${Se(b.heure)}`:""}.`);let v=Ue(s,a.dite);return z("🗓️",C(v),"Pas dans l’agenda",`Je ne trouve pas ${Y(v)} dans l’agenda.`)}let u=S(n.at),c=`${_(u,a.now)}${Ge(n,a.ctx)}`,d=wa(u,a.now);if(o)return n.e.lieu?z("📍",n.e.title,n.e.lieu,`${C(Ve(n.e))}, c’est à cette adresse : ${n.e.lieu}.`):z("📍",n.e.title,"Pas d’adresse notée",`Aucune adresse n’est notée pour ${Y(n.e.title)}. C’est ${c}.`);let h=d>6?`, dans ${d} jours`:"",f=l.slice(1,3).filter(b=>b.e.id!==n.e.id);return z("🗓️",Ne(n.e),C(c),d<0?`${C(Ve(n.e))}, c’était ${c}.`:`${C(Ve(n.e))}, c’est ${c}${h}.${f.length?` Il y en a un autre ${_(S(f[0].at),a.now)}.`:""}`)}function Yl(e,a){let s=e.replace(new RegExp(`^${ma}(?:c est )?qui (?:est ce qui |qui )?(?:doit |va |s occupe (?:de |du |des |d )?|a |est |fait )?`),""),t=Ba(e,a),r=ce(s,(a.ctx.taches??[]).filter(n=>!t||!n.echeance||t.jours.includes(n.echeance)),n=>n.titre,!0),i=r[0]?(r[0].qui??[]).map(n=>ga(n,a.ctx)).filter(n=>!!n):[];if(i.length)return z("✅",r[0].titre,C(A(i)),`${r[0].titre}${r[0].echeance?` ${_(r[0].echeance,a.now)}`:""} : c’est ${A(i)}.`);let o=(t?t.jours.flatMap(n=>ki(a.ctx,n)):pr(a,40)).filter(n=>ce(s,[n],u=>Ne(u.e),!0).length)[0],l=o?ds(o).map(n=>ga(n,a.ctx)).filter(n=>!!n):[];return o&&l.length?z("🗓️",o.e.title,C(A(l)),`${o.e.title}, ${_(S(o.at),a.now)}${Ge(o,a.ctx)} : avec ${A(l)}.`):z("✨","Pas noté","",r[0]||o?`${Y(r[0]?.titre??o.e.title)} est noté, mais personne n’est nommé.`:"Ce n’est pas noté dans Nidoo.")}var Ei=/\b(?:mange|manger|menus?|diner|dejeuner|repas|cuisine|plat)\b/,Di=/\b(?:courses|acheter|achats)\b|\bliste\b(?!.*\btaches\b)|\bfaut (?:du|de la|de l|des|un|une) /;function Ai(e,a){if(e.sorte!=="question")return e.sorte==="supprimer"||e.sorte==="deplacer";let s=ur(a);return new RegExp(`^${ma}(?:c est )?qui `).test(s)||/\bquand\b/.test(s)||!(Ei.test(s)||Di.test(s)&&!dr.test(s))}function Ri(e,a){let s=ur(e);if(new RegExp(`^${ma}(?:c est )?qui `).test(s)&&!/\bqui est ce qu on\b/.test(s))return Yl(s,a);if(Ei.test(s)&&!/\bquand\b/.test(s))return Gl(s,a);let t=dr.test(s)?Jl(s,a):null;if(t)return t;if(yi.test(s.replace(new RegExp(`^${ma}(?:c est quoi|quel est|c est quand) `),""))||/prochain (?:rendez vous|rdv|evenement)/.test(s)){let r=pr(a,1);return r[0]?z("🗓️",r[0].e.title,C(`${_(S(r[0].at),a.now)}${Ge(r[0],a.ctx)}`),`Le prochain, c’est ${Ve(r[0].e)}, ${_(S(r[0].at),a.now)}${Ge(r[0],a.ctx)}.`):z("🗓️","Agenda","Rien de prévu","Rien de prévu dans l’agenda.")}return Di.test(s)?Hl(s,a):/\ba faire\b|\btaches?\b|\b(?:dois|doit|doivent|devons|faut|reste a) faire\b/.test(s)?Ql(s,a):/\b(?:prevu|programme|planning|agenda|calendrier|journee|semaine|rendez vous|rdv|quelque chose|un truc|des trucs|evenements?|neuf|emploi du temps|libres?|dispos?|disponibles?)\b|\bon fait\b|\bfait on\b|\bqu(?:e)? (?:j ai|on a|nous avons|tu as|vous avez)\b|\bon a quoi\b|\bj ai quoi\b|\b(?:ai je|a t on|avons nous|y a t il|est ce qu il y a|il y a quoi|y a quoi)\b/.test(s)||/\bqu(?:e)? /.test(s)&&/ a(?: |$)/.test(s)&&cr(s,a.ctx)||Ba(s,a)&&/\b(?:fait|fais|a|ai)\b/.test(s)?Ul(s,a):z("✨","Je ne sais pas encore","","Je ne sais pas encore répondre à ça. Demande-moi ce qui est prévu, le menu, les courses ou les tâches.")}var pe=(e,a="Rien n’a changé")=>z("✨",a,"",e),De=(e,a,s,t,r,i=null)=>({...z(e,a,s,t),changements:r,...i?{confirmer:i}:{}}),gs=(e,a,s)=>{let t=ga(a,s);return pe(t&&t!=="toi"?`${Y(e)} a été noté par ${t} : demande-lui de le changer.`:`Tu ne peux pas changer ${Y(e)}. Regarde dans Nidoo.`)},Mi=(e,a)=>`${_(S(e.at),a.now)}${Ge(e,a.ctx)}`;function zi(e,a){let s=a.lire(Be(e)),t=a.quand?a.lire(Be(fs(a.quand))):null,r=t?.jour??s.jour,i=(a.ctx.evenements??[]).map(n=>da(n,a.ctx)),o=ce(e,i,Ne).map(n=>({e:n,at:hs(n,!1,r?D(r):a.now)})).filter(n=>S(n.at)>=S(a.now)).sort((n,u)=>n.at.getTime()-u.at.getTime()),l=r?o.filter(n=>S(n.at)===r||Ci(n.e,D(r))):o;if(a.quand&&!t?.jour&&o.length>1){let n=j(a.quand),u=/\b(?:premier|1er|prochain)\b/.test(n)?0:/\b(?:deuxieme|second|2e)\b/.test(n)?1:/\b(?:troisieme|3e)\b/.test(n)?2:/\bdernier\b/.test(n)?o.length-1:-1,c=u>=0?o[u]:t?.heure?o.find(d=>Ee(d.at)===t.heure):o.find(d=>ca.some((h,f)=>n.includes(j(h))&&d.at.getMonth()===f));if(c)return{f:c}}return r&&!l.length?o.length===1&&!t?{f:o[0]}:{}:l.length>1?{lesquels:l}:{f:l[0]}}var Fi=(e,a)=>({...z("🗓️",e[0].e.title,"",""),manque:"quand",reponse:!1,question:`Il y en a plusieurs : ${A(e.slice(0,4).map(s=>Mi(s,a)))}. C’est lequel ?`}),$i=pe("Pour vider une liste, ouvre Nidoo : ici, je supprime une chose à la fois."),lr=/ (?:de|des|dans|sur|du|a) (?:la |ma |notre |mon |l |le |les |mes )?(?:liste(?: de| des)? courses|courses|liste|agenda|calendrier|taches|menu|planning)$/;function Kl(e,a){let{ctx:s}=a,t=lr.exec(` ${e}`)?.[0]??"",r=` ${e}`.replace(lr,"").trim().replace(/^(?:le |la |les |l |du |des |un |une |mon |ma |mes |notre )/,"");if(!r||/^(?:tout|toute la liste|la liste|liste|courses|toutes les courses)$/.test(r))return $i;if(!/agenda|calendrier|planning|taches|menu/.test(t)){let n=(s.courses??[]).find(u=>fe(V(u.titre).nom,r))??(/courses|liste/.test(t)?ce(r,s.courses??[],u=>u.titre)[0]:void 0);if(n){let u=V(n.titre).nom;return De(ja(u),u,"Enlevé des courses",`C’est enlevé : ${$(u)}.`,[{action:"supprimer",sorte:"course",id:n.id,titre:u}],`Enlever ${Y(u)} des courses ?`)}if(/courses|liste/.test(t))return pe(`${Y(Ue(r,a.dite))} n’est pas dans la liste de courses.`)}if(!/taches|menu/.test(t)){let{f:n,lesquels:u}=zi(r,a);if(u)return Fi(u,a);if(n){if(n.e.modifiable===!1)return gs(n.e.title,n.e.par,s);let c=n.e.repete?"toutes ses dates":Mi(n,a);return De("🗓️",Ne(n.e),"Supprimé de l’agenda",`C’est supprimé : ${Ve(n.e)}.`,[{action:"supprimer",sorte:"evenement",id:n.e.id,titre:n.e.title}],`Supprimer ${Y(Ne(n.e))}, ${c} ?`)}}if(!/agenda|calendrier|planning|menu/.test(t)){let n=ce(r,s.taches??[],u=>u.titre,!0);if(n[0])return n[0].modifiable===!1?gs(n[0].titre,n[0].par,s):De("✅",n[0].titre,"Supprimée des tâches",`C’est supprimé : ${$(n[0].titre)}.`,[{action:"supprimer",sorte:"tache",id:n[0].id,titre:n[0].titre}],`Supprimer la tâche ${Y(n[0].titre)} ?`)}let i=a.lire(Be(r)),o=i.jour,l=ce(r,(s.menus??[]).filter(n=>n.jour>=S(a.now)&&(!o||n.jour===o)),n=>n.nom??"");return l[0]?De("🍲",l[0].nom??"Le plat","Enlevé du menu",`C’est enlevé du menu : ${$(l[0].nom??"le plat")}.`,[{action:"supprimer",sorte:"repas",id:l[0].id,titre:l[0].nom??"Le plat"}],`Enlever ${Y(l[0].nom??"ce plat")} du menu, ${_(l[0].jour,a.now)} ?`):pe(`Je ne trouve pas ${Y(Ue(r,a.dite))} dans Nidoo.`)}function Wl(e,a){let{ctx:s}=a,t=` ${e.reste}`.replace(lr,"").trim(),r=t.replace(/^(?:achete|achetees?|pris|repris) /,"").replace(/^(?:le |la |les |l |du |de la |de l |des |un |une |mon |ma |mes )/,"");if(e.sorte==="decocher")return pe("Pour décocher, ouvre Nidoo : c’est dans « Terminées ».");let i=/^(?:achete|achetees?|pris|repris) /.test(t),o=i?[]:ce(t,s.taches??[],c=>c.titre,!0);if(o.length){let c=o[0];return De("✅",c.titre,"Fait",`C’est coché : ${$(c.titre)}.`,[{action:"cocher",sorte:"tache",id:c.id,titre:c.titre}])}let n=r.split(/ et | ,|, /).map(c=>c.replace(/^(?:le |la |les |l |du |de la |de l |des |un |une )/,"").trim()).filter(Boolean).map(c=>(s.courses??[]).find(d=>fe(V(d.titre).nom,c))).filter(c=>!!c);if(n.length){let c=n.map(d=>V(d.titre).nom);return De("🛒",A(c),"Dans le panier",`C’est coché : ${A(c.map($))}.`,n.map(d=>({action:"cocher",sorte:"course",id:d.id,titre:V(d.titre).nom})))}let u=a.lire(Be(e.reste));return e.siTrouve&&!i&&(u.jour||u.heure)?null:pe(i?`${Y(Ue(r,a.dite))} n’est pas sur la liste de courses.`:`Je ne trouve pas ${Y(Ue(r||t,a.dite))} dans les tâches ni dans les courses.`)}var Zl={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,dix:10,quinze:15,vingt:20,trente:30};function Xl(e){let a=/^(.+?) d(?:e)? (une demi heure|un quart d heure|trois quarts d heure|(\d+|[a-z]+) (minutes?|heures?|h|jours?|semaines?)(?: et (demie?|quart))?)$/.exec(e);if(!a)return null;if(!a[3])return{avant:a[1],mn:/demi/.test(a[2])?30:/^un /.test(a[2])?15:45};let s=Zl[a[3]]??Number(a[3]);return Number.isFinite(s)?{avant:a[1],mn:s*(/^m/.test(a[4])?1:/^h/.test(a[4])?60:/^j/.test(a[4])?1440:10080)+(a[5]?/^d/.test(a[5])?30:15:0)}:null}function eu(e,a){for(let s of e.matchAll(/ (?:a la |a |au |pour (?:le |la )?|sur |vers )/g)){let t=e.slice(0,s.index).trim(),r=e.slice(s.index+1);if(Le(t).length){if(/^(?:a |pour )?la semaine prochaine$/.test(r))return{quoi:t,jour:"+7",heure:null};for(let i of[r.replace(/^(?:a|au|pour|sur|vers) (?:la )?/,""),r]){let o=a.lire(Be(i));if((o.jour||o.heure)&&!Le(o.titre).length)return{quoi:t,jour:o.jour,heure:o.heure}}}}return null}function Ti(e,a,s){let{ctx:t}=s,r=ye(),i=t.maison??null,o=e.e;if(o.modifiable===!1)return gs(o.title,o.par,t);if(o.repete)return pe(`${Y(Ne(o))} revient régulièrement : change-le dans Nidoo, pour ne pas déplacer toutes ses dates.`);let l=e.at,n=o.all_day;if(a.mn)l=new Date(l.getTime()+a.mn*6e4);else{let h=o.all_day?null:o.fuseau??null,f=ue(l,h),b=a.jour==="+7"?S(new Date(f.getFullYear(),f.getMonth(),f.getDate()+7)):a.jour??S(a.heure?l:f);a.heure?(l=new Date(D(b).getFullYear(),D(b).getMonth(),D(b).getDate(),Number(a.heure.slice(0,2)),Number(a.heure.slice(3))),n=!1):l=h&&h!==r?na(b,Ee(f),h):new Date(D(b).getFullYear(),D(b).getMonth(),D(b).getDate(),f.getHours(),f.getMinutes())}let u=Math.round((D(S(l)).getTime()-D(S(e.at)).getTime())/864e5),c=o.ends_on?S(new Date(D(o.ends_on).getFullYear(),D(o.ends_on).getMonth(),D(o.ends_on).getDate()+u)):null,d=`${_(S(l),s.now)}${n?"":` ${La(Ee(l),l,null,r,Da(l,r,i)?i:null)}`}`;return De("🗓️",Ne(o),C(d),`C’est déplacé : ${Ve(o)}, ${d}.`,[{action:"deplacer",sorte:"evenement",id:o.id,titre:o.title,starts_at:l.toISOString(),all_day:n,ends_on:c,fuseau:n?null:a.heure?r:o.fuseau??null}])}function wi(e,a,s){if(e.modifiable===!1)return gs(e.titre,e.par,s.ctx);let t=a.jour==="+7"?S(new Date(D(e.echeance??S(s.now)).getTime()+7*864e5+36e5)):a.jour??e.echeance??S(s.now),r=a.heure??e.heure??null;if(a.mn){let u=e.echeance?D(e.echeance):new Date(s.now);e.heure&&u.setHours(Number(e.heure.slice(0,2)),Number(e.heure.slice(3)));let c=new Date(u.getTime()+a.mn*6e4);t=S(c),r=e.heure?Ee(c):null}let i=`${_(t,s.now)}${r?` à ${Se(r)}`:""}`,o=r?new Date(D(t).getFullYear(),D(t).getMonth(),D(t).getDate(),Number(r.slice(0,2)),Number(r.slice(3))):null,l=(e.qui??[]).length?e.qui.includes(s.ctx.moi):!e.par||e.par===s.ctx.moi,n=o&&o.getTime()>s.now.getTime()&&l&&s.ctx.rappels!==!1?o.toISOString():null;return De("✅",e.titre,C(i),`C’est déplacé : ${$(e.titre)}, ${i}.`,[{action:"deplacer",sorte:"tache",id:e.id,titre:e.titre,echeance:t,heure:r,rappel:n}])}function au(e,a,s,t=!1){let r=Xl(e),i=r?null:eu(e,s),o=r?.avant??i?.quoi??e,l=r?{jour:null,heure:null,mn:/^avance/.test(a)?-r.mn:r.mn}:i?{jour:i.jour,heure:i.heure}:null,{f:n,lesquels:u}=zi(o,s),c=n||u?[]:ce(o,s.ctx.taches??[],d=>d.titre,!0);return!n&&!u&&!c.length?t?null:pe(Le(o).length?`Je ne trouve pas ${Y(Ue(o.replace(/^(?:le |la |les |l |mon |ma |mes )/,""),s.dite))} dans Nidoo.`:"Je n’ai pas compris quoi déplacer."):u?Fi(u,s):l?n?Ti(n,l,s):wi(c[0],l,s):t?null:pe("Redis-le avec le jour ou l’heure, par exemple : « déplace le dentiste à jeudi 15 h ».")}function su(e){let a=e.ctx.derniers??[];if(!a.length)return pe("Il n’y a rien à annuler : je n’ai rien ajouté ces dernières minutes.");let s=a.filter(r=>Math.abs(new Date(r.le).getTime()-new Date(a[0].le).getTime())<2e3),t=s.map(r=>r.sorte==="course"?V(r.titre).nom:r.titre);return De("↩️",A(t),"Annulé",`C’est annulé : ${A(t.map($))}.`,s.map(r=>({action:"supprimer",sorte:r.sorte,id:r.id,titre:r.titre})),`Enlever ${A(t.map(Y))}, ajouté${t.length>1?"s":""} à l’instant ?`)}function ru(e,a){let s=a.lire(Be(e)),t=(a.ctx.derniers??[]).find(o=>o.sorte==="evenement"||o.sorte==="tache");if(!s.jour&&!s.heure||Le(s.titre).length)return null;if(!t)return pe("Il n’y a rien à corriger : je n’ai rien ajouté ces dernières minutes.");let r={jour:s.jour,heure:s.heure};if(t.sorte==="tache"){let o=(a.ctx.taches??[]).find(l=>l.id===t.id);return o?wi(o,r,a):null}let i=(a.ctx.evenements??[]).find(o=>o.id===t.id);return i?Ti({e:da(i,a.ctx),at:hs(da(i,a.ctx),!1,a.now)},r,a):null}function Li(e,a){switch(e.sorte){case"supprimer":return Kl(e.reste,a);case"cocher":case"decocher":return Wl({...e,sorte:e.sorte},a);case"deplacer":return au(e.reste,e.verbe??"",a,e.siTrouve);case"vider":return $i;case"annuler":return su(a);case"plutot":return ru(e.reste,a)}}var ae=e=>e.replace(/[ʼ']/g,"’").replace(/\s+/g," ").trim().replace(/[\s.,;:!]+$/,""),ha=(e,a)=>e.length<=a?e:e.slice(0,a+1).replace(/\s+\S*$/,"").slice(0,a),T=(e,...a)=>a.reduce((s,t)=>s.replace(t,""),e).trim(),ve=/^(?:(?:une?|le|la|les|des|du|de la|mon|ma|mes|notre|nos)\s+|l’|de l’)/i,tu=(e,a)=>{let s=D(e),t=D(a),r=i=>i.getDate()===1?"1er":String(i.getDate());return`du ${r(s)}${s.getMonth()===t.getMonth()?"":` ${ca[s.getMonth()]}`} au ${r(t)} ${ca[t.getMonth()]}`},gr={jour:"chaque jour",semaine:"chaque semaine","2semaines":"toutes les deux semaines",mois:"chaque mois",annee:"chaque année"},iu={anniversaire:"🎂",rdv:"📌",activite:"⚽️",repas:"🍽️",sortie:"🎡",vacances:"🏖️",evenement:"🎉",ecole:"🎒",autre:"🗓️"},nu={course:"🥭",evenement:"🗓️",tache:"✅",envie:"🎁",lieu:"🍕",repas:"🍲",mot:"💬"},ou=[[/\bdentiste|orthodon|\bdents?\b/,"🦷"],[/\bvaccin|\bpiqure|prise de sang/,"💉"],[/veterinaire|\bveto\b/,"🐾"],[/\bopticien|ophtalmo|lunettes/,"👓"],[/medecin|docteur|pediatre|\bkine\b|osteo|gyneco|hopital|clinique|dermato|cardio|sage[ -]femme|orthophoniste|\binfirmi/,"🩺"],[/coiffeu|barbier/,"💇"],[/garagiste|garage|controle technique/,"🚗"],[/\bpsy(?:chologue)?\b/,"💬"],[/reunion|entretien/,"💼"],[/plombier|electricien|chauffagiste/,"🔧"]],fr=/^(?:le |la |l’|l |un |une |mon |ma |chez (?:le |la |l’|l )?)?(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage femme|sage-femme|orthophoniste|infirmiere?|veterinaire|veto|coiffeu(?:r|se)|barbier|garagiste|psy(?:chologue)?|plombier|electricien|chauffagiste|notaire|controle technique|vaccin|prise de sang)(?: de? .+| d’.+)?$/,lu=e=>{let a=j(e);return ou.find(([s])=>s.test(a))?.[1]??null},U=(e,a,s="✨")=>({lignes:[],manque:e,question:a,emoji:s,titre:"",detail:"",dit:"",court:""}),Ae=(e,a,s,t,r,i)=>({lignes:e,manque:null,question:"",emoji:a,titre:s,detail:t,dit:r,court:i}),Na=/^(?:r?achete[rz]?|r?ach[èe]te|prendre|reprendre|prends)\s+/i,bs=e=>{let a=zs(e);return a.length>0&&!/^(?:une? |des |les? )?cadeaux?(?: |$)/i.test(e)&&!/(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(e)&&a.every(s=>{let t=Pa(T(s,ve)).nom;return t.split(" ").length<=5&&Ms(t).key!=="autres"})},Qe=/^(?:il (?:faut|faudra(?:it)?)(?: qu[e’]\s?(?:je\s|on\s)?)?|(?:n’)?oublie[sz]? pas (?:de(?=\s)|d’)|(?:pense[rz]?|penser) [àa]|(?:me |m’)?rappell?e[rsz]?(?:[- ]moi)? (?:de(?=\s)|d’|qu[e’])(?:\s?(?:je|on) (?:dois|doit))?|(?:un |le )?rappel(?: ?:| pour| de(?=\s)| d’)|je dois|on doit|faut|une? (?:nouvelle )?t[âa]che(?: ?:| pour| de(?=\s)| d’)?|(?:tu )?(?:me )?fai[st](?:[- ]moi|[- ]nous)? penser [àa]|(?:on|je) (?:va|vais) devoir)\s*/i,Ui=/^(?:il (?:faut|faudra|faudrait)|faut|faudrait|(?:n’)?oublie[sz]? pas|pense[rz]? [àa]|rappell?e[sz]?[- ]moi|je veux|je voudrais)\s+/i,uu=/^(?:une? |le |la |l )?(?:rendez vous|rdv|dentiste|medecin|docteur|coiffeur)/,xs=/^(?:(?:on |j’|je |nous )?(?:n’|ne )?(?:ai|a|avons) (?:presque )?plus d[e’u]|il (?:n’)?y a (?:presque )?plus d[e’u]|y a (?:presque )?plus d[e’u]|il (?:ne )?reste (?:presque )?plus d[e’u]|il (?:nous |me )?manque(?:rait)?|manque|(?:j’ai|on a|nous avons) besoin d[e’u]|il (?:nous |me )faut)\s*/i,Gi=/^(?:j’ai|on a|nous avons|j’aurai|on aura|nous aurons|il y a|il y aura|y a|je vais avoir|on va avoir)\s+/i,br=/^(?:j’ai (?:tr[èe]s )?envie d[e’]|je (?:voudrais|veux|r[êe]ve d[e’])(?: bien)?|j’aimerais(?: bien)?(?: avoir)?|j’adorerais(?: avoir)?|(?:une )?id[ée]e (?:de )?cadeau(?: ?:)?|un cadeau(?: ?:)?|avoir(?= une? | des )|une envie(?: ?:| de(?=\s)| d’)?)\s*/i,hr=/(?:^|\s)(?:resto|restau|restaurant|pizz[ée]ria|brasserie|bistrot?|cr[êe]perie|trattoria|bar [àa] |salon de th[ée]|coffee shop)(?=\s|$)/i,Hi=/^(?:prendre|prends|fixer|fixe)(?:[- ]moi)?\s+(?=(?:un |le |mon )?(?:rendez-vous|rdv)(?:\s|$))/i,Oa=/^(?:(?:note|ajoute|mets|publie|poste) )?(?:dis|dire|[ée]cri(?:s|re)|annonce[rz]?|pr[ée]ven(?:ir|ez)|pr[ée]viens|envoie|envoyer|publie[rz]?)\s+(?:(?:[àa] |un (?:mot|message) [àa] )?(?:la |ma |toute la |toute ma )?(?:famille|maison)|[àa] tout le monde|[àa] tous|aux autres)\s*(?:qu[e’]\s?|:\s*)?|^(?:(?:leur|nous) (?:dire|[ée]crire|annoncer)|(?:dis|[ée]cris|annonce)[- ]leur)\s+(?:qu[e’]\s?|:\s*)?|^(?:(?:note|ajoute|mets)(?:[- ]moi)?\s+)?(?:pour )?(?:toute )?(?:la |ma |notre )?famille\s*(?:[:,]\s*|que\s+|qu’)?(?=(?:je|j’|on|nous|il|elle|ils|elles|c’est|ce|ça|n’oubliez|n’oublie|pensez|bon|bonne|bonjour|bonsoir|merci|qui|est-ce|venez|à table|joyeux|joyeuse)(?![a-zà-ÿ]))/i,cu=/(?:^|\s)(?:on mange|on d[îi]ne|manger|au menu|un (?:repas|plat)|pour (?:le |ce |demain )?(?:d[îi]ner|d[ée]jeuner|soir|midi)|[àa] manger)(?=\s|$)/i,vr=/^(?:une? |le |la |mon |notre )?(?:bon(?:ne)? |petite? |grande? |gros(?:se)? )?(?:plat|assiette) d(?:e (?:la |l’)?|’)(?!r[ée]sistance)/i,Qi=/\b(?:soir|soiree|midi|diner|dejeuner|aujourd hui|tout a l heure|maintenant)\b/,Bi=new RegExp(`(?:^|\\s)(?:[àa]|aux?|dans|sur|pour|en|comme)\\s+(?:(?:ma|mes|mon|la|le|les|ce|notre|nos|une?)\\s+)?(?:liste\\s+d(?:e|es)\\s+)?(?:repas|menus?|plannings?(?:\\s+des\\s+repas)?|d[îi]ner|d[ée]jeuner|plat)(?:\\s+(?:de la semaine|du jour))?(?:\\s+(?:de|du)(?=\\s+(?:${ta})))?(?=\\s+(?!d[eu]\\s|d’)|$)`,"gi"),Ni=new RegExp(`(?:^|\\s)(?:au|le|en|dans la|pour la|en fin de)\\s+(?:soir(?:[ée]e)?|midi)(?:\\s+de(?=\\s+(?:${ta})))?(?=\\s|$)`,"gi"),fa="(?:\\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|cent)",vs="(?:personnes?|pers|convives?|adultes?|enfants?|ados?|invit[ée]s?|b[ée]b[ée]s?)",Ji=new RegExp(`\\s*(?:(?:pour|[àa])\\s+(?:nous\\s+)?(?:${fa}(?:\\s+${vs})(?:\\s*(?:,|et|plus)\\s*${fa}\\s+${vs})*|(?!une?\\s)${fa}(?!\\s*(?:h|heures?|jours?|repas|soirs?|midis?)(?:\\s|$)))|(?:on|nous)\\s+(?:est|sera|serons|sommes)\\s+${fa}(?:\\s+(?:${vs}|[àa] table))?)(?=\\s|$)`,"gi"),Oi=e=>/^une?$/i.test(e)?1:/^cent$/i.test(e)?100:He(e);function pu(e,a,s){let t=i=>[...i.matchAll(new RegExp(`(?:^|[\\s,’])(${fa})(?=[\\s,]|$)`,"gi"))].reduce((o,l)=>o+Oi(l[1]),0);if(a){let i=ae(ie(ae(a))),o=new RegExp(`(${fa})\\s+(?:${vs}\\s+)?(?:de|en)\\s+plus`,"i").exec(i);return o?(s??0)+Oi(o[1]):/dizaine/i.test(i)?10:/douzaine/i.test(i)?12:/^(?:(?:juste|que|seulement|pour)\s+)*(?:moi|moi (?:toute? )?seule?|toute? seule?)$/i.test(i)?1:t(i)||"habitude"}let r=` ${e} `.match(Ji);return r&&t(r.join(" "))||null}var mu=/^(?:c’est|ce sera|[çc]a sera|il y a(?:ura)?|y a(?:ura)?|(?:on |je |j’|nous )?(?:(?:va|vais|veux|voudrais|aimerais|allons|peut|pourrait|a envie de|ai envie de|ai pr[ée]vu(?: de)?|a pr[ée]vu(?: de)?)\s+)?(?:bien\s+)?(?:se\s+)?(?:mang(?:e|er|era|erait|erai)|d[îi]ne(?:r|ra)?|d[ée]jeune(?:r|ra)?|fais|fait|faire|fera|ferai|cuisine(?:r|ra|rai)?|pr[ée]pare(?:r|ra|rai)?|pr[ée]voi[st]|pr[ée]voir))(?:\s+(?:un|le) (?:repas|plat)(?!\s+d[e’]))?\s*:?\s+/i,du=/(?:^|\s)(?:mang\S*|d[îi]n\S*|d[ée]jeun\S*)\s+(?:chez|avec|dehors|au rest\S*|[àa] l’ext[ée]rieur)(?=\s|$)/i,gu=/(?:^|\s)(?:[àa]|au|pour|pour le|pour la|[àa] la|le soir du)\s+((?:r[ée]veillon|veille)(?: de no[ëe]l| du (?:nouvel an|jour de l’an)| de la saint[- ]sylvestre)?|saint[- ]sylvestre|no[ëe]l|nouvel an|jour de l’an)(?=\s|$)/gi;function qr(e,a,s){let t=` ${e} `.replace(new RegExp(`(?:^|\\s)(?:dans|sur|avec)\\s+(?:${xe})(?=\\s|$)`,"gi")," ").replace(Bi," ").replace(Bi," ").replace(Ji," ").replace(Ni," ").replace(gu,(o,l)=>` le ${/no[ëe]l$/i.test(l)?/r[ée]veillon|veille/i.test(l)?"24 décembre":"25 décembre":/r[ée]veillon|sylvestre/i.test(l)?"31 décembre":"1er janvier"} `).replace(/\s+/g," ").trim(),r=me(t,a,s),i=r.titre;for(let o=0;o<3;o++)i=T(i.replace(Ni," ").replace(/\s+/g," ").trim(),mu,/^(?:un (?:repas|plat)(?! d[e’])|au menu|[àa] manger|repas(?!\s+d[eu]\s))\s*:?\s*/i,vr,/\s*(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?: de (?:demain|ce soir|ce midi|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))?$/i,/\s+(?:au menu|[àa] manger|euh+|heu+)$/i,/^(?:pour (?:le |ce |demain )?|au |ce )?(?:d[îi]ner|d[ée]jeuner|soir|midi)(?=[\s:]|$)\s*:?\s*/i,/^(?:pour|euh+|heu+)\s+/i,/\s+(?:pour|de|du|s’il te pla[iî]t|stp)$/i,ve);return{p:r,nom:i,r:i?ls(i):null}}var Yi=/^(?:se |s’|re)?[a-zà-ÿœ-]{2,}(?:er|ir|dre|tre|oir|ire|cre|vre|ure)$/i,Ki=new Set(["beurre","sucre","poivre","concombre","gingembre","confiture","diner","gouter","dejeuner","petit-dejeuner","poire","livre","theatre","soir","miroir","couverture","lettre","biere","yaourtiere","hiver","cuir","plaisir","voiture","chaussure","peinture","cancer","laser","poker","papier","panier","cahier","collier","premier","atelier","quartier","hier","fer","mer","ver","levure","friture","epicer","elixir","cidre","coudre","octobre","novembre","decembre","septembre","chambre","montre","ventre","centre","bain","dessert","histoire","memoire","baignoire","rasoir","arrosoir","mouchoir","tiroir","bouilloire","laboratoire","psychiatre","maitre","foire","seminaire","conservatoire","affaire","notaire","anniversaire","theatre","dermatologiste","kermesse","cimetiere","frontiere"]),fu=/\s(?:en (?:rentrant|passant|revenant|sortant|partant|y allant)|au retour|sur le (?:chemin|retour)|avant de rentrer)(?=\s|$)/i,xr=/(?:^|\s)(?:(?:quand|lorsque|lorsqu’|d[èe]s que|d[èe]s qu’)\s*(?:j’|je |on )(?:arrive|rentre|serai?|suis|passe|pars|sors|quitte|reviens|revient)|la prochaine fois (?:que|qu’)|en arrivant (?:[àa]|au|chez))/i;function hu(e,a,s=new Date){let t=ie(ae(e));if(Oa.test(t)||_a.test(t))return"mot";let r=be(ae(e)),i=qr(r.texte,a,s),o=Qi.test(j(r.texte)),l=du.test(r.texte);if(i.r&&!l&&(!r.ou||r.ou==="evenement")&&(o||i.p.jour&&!/^(?:faire|pr[ée]parer|cuisiner)\s/i.test(r.texte)))return"repas";if(r.ou)return r.ou;let n=r.texte;if(!n)return null;if(l&&(i.p.jour||i.p.heure||o))return"evenement";if(Hi.test(n))return me(n,a,s).heure&&/\d|heure|\bmidi\b/i.test(n)?"evenement":"tache";if(xs.test(n)&&bs(T(n,xs)))return"course";if(br.test(n))return hr.test(n)?"lieu":"envie";if(Na.test(T(n,Qe))&&(fu.test(n)||xr.test(n)))return"tache";if(Na.test(T(n,Qe))&&bs(T(n,Qe,Na)))return"course";let u=T(n,Ui);if(u!==n&&ve.test(u)&&!uu.test(j(u))&&bs(u))return"course";if(Qe.test(n))return"tache";if(/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union|[ée]v[ée]nement)(?=\s|$)/i.test(n))return"evenement";let c=me(T(n,Gi),a,s);if(cu.test(n)||vr.test(n)||c.jour&&ls(T(c.titre,ve)))return"repas";if(hr.test(n)&&!c.jour&&!c.heure)return"lieu";let d=j(n.split(" ")[0]);return Yi.test(d)&&!Ki.has(d)&&!fr.test(d)||/\s(?:doit|doivent|devra)\s/i.test(n)?"tache":c.heure||c.fin||c.jour&&(Fe(c.titre)||c.titre)||fr.test(j(n))||Fe(T(n,ve).split(" ")[0])==="activite"?"evenement":bs(n)?"course":Fe(n)?"evenement":null}var Wi={une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,"dix-sept":17,"dix-huit":18,"dix-neuf":19,vingt:20,"vingt et une":21,"vingt-deux":22,"vingt-trois":23,"vingt-cinq":25,trente:30,"trente-cinq":35,quarante:40,"quarante-cinq":45,cinquante:50,"cinquante-cinq":55},_i=Object.keys(Wi).sort((e,a)=>a.length-e.length).map(e=>e.replace(/[ -]/g,"[ -]")).join("|"),He=e=>Wi[e.toLowerCase().replace(/^vingt[ -]et[ -]une$/,"vingt et une").replace(/^(dix|vingt|trente|quarante|cinquante) (?!et)/,"$1-")]??Number(e),bu=new RegExp(`(^|[\\s’])(${_i}|\\d{1,2})\\s*heures?(?:\\s+(${_i})(?=\\s|$)(?!\\s+(?:minutes?\\s+)?(?:personnes|jours)))?(?=\\s|$)`,"gi"),Zi=e=>e.replace(/(^|\s)(midi|minuit)\s+(et demie?|et quart|moins le quart|trente|quinze)(?=\s|$)/gi,(a,s,t,r)=>{let i=/midi/i.test(t)?12:0;return`${s}${/moins/i.test(r)?`${(i+23)%24}h45`:`${i}h${/quart|quinze/i.test(r)?15:30}`}`}).replace(bu,(a,s,t,r)=>He(t)>24||r&&!(He(r)>=5&&He(r)<60)||/^\d+$/.test(t)&&!r||He(t)<13&&!r?a:`${s}${He(t)}h${r?String(He(r)).padStart(2,"0"):""}`),me=(e,a,s,t="evenement",r="dites")=>oi(Zi(e),{maintenant:s,membres:a.membres.map(i=>({id:i.id,display_name:i.nom})),moi:a.moi,endroits:a.endroits,repete:!0,heures:r},t);function vu(e,a,s){let t=Zi(be(e,!0).texte||e),r=j(t);if(/\bjournee\b|\bsais pas\b|\bsais plus\b|\baucune\b|^non\b|pas d heure|pas encore|peu importe|n importe|on verra/.test(r))return"journee";let i=me(t,a,s).heure??me(`à ${t}`,a,s).heure;if(i)return i;if(/\bmidi\b/.test(r))return"12:00";if(/\bminuit\b/.test(r))return"00:00";let o=/^(?:a |vers )?(\d{1,2})(?: (\d{2}))?$/.exec(r);return o&&Number(o[1])<24?`${o[1].padStart(2,"0")}:${o[2]??"00"}`:null}function qu(e,a,s,t,r){let i=s.membres.find(g=>j(e).startsWith(`${j(g.nom)} a `)||j(e).startsWith(`${j(g.nom)} aura `)),o=i?e.replace(/^.*?\s(?:a|aura)\s+/i,""):T(e,Hi,Gi,/^pris\s+(?=(?:un\s+)?(?:rendez-vous|rdv))/i),l=me(o,s,t),n=a.quand?me(ae(a.quand),s,t):null,u=l.jour??n?.jour??null,c=l.fin??n?.fin??null,d=/(?:^|\s|’)anniversaire(?!\s+de\s+(?:mariage|rencontre))/i.test(l.titre),h=d||/anniversaire de (?:mariage|rencontre)/i.test(l.titre),f=T(l.titre,ve);i&&!l.qui.includes(i.id)&&f&&(f=`${f} ${ra(i.nom)}`);let b=[...new Set([...i?[i.id]:[],...l.qui])];if(d){if(f=T(f,/^anniversaire\s*(?:de\s+la\s+|de\s+l’|de\s+|du\s+|d’|pour\s+|[àa]\s+)?/i),!f)return U("quoi","L’anniversaire de qui ?","🎂")}else f=T(f,/^(?:rendez-vous|rdv)\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i,/^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i,/^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i);if(f=ha(C(d?f:T(f,ve)),60),!f)return U("quoi","Quel rendez-vous ?","🗓️");let v=d?"anniversaire":/(?:^|\s)(?:r[ée]union|entretien|visio|consultation)(?=\s|$)/i.test(e)&&["autre",void 0,null].includes(Fe(e))?"rdv":Fe(e)??(l.heure||n?.heure||/rendez-vous|rdv/i.test(e)?"rdv":"autre"),M=(v==="rdv"||v==="autre"?lu(f):null)??iu[v]??"🗓️";if(!u)return{...U("quand",a.quand?"Je n’ai pas compris le jour. C’est quand ?":d?"C’est quel jour ?":"C’est quand ?",M),titre:f};let E=yr(v),w=d?null:li(f,s.evenements??[]),B=new Set(s.membres.map(g=>g.id));!b.length&&w?.members?.length&&b.push(...w.members.filter(g=>B.has(g)));let y=l.heure??n?.heure??null,m=ye(),L=s.maison??null,Z=r;if(!y&&w&&!w.all_day&&["activite","repas","ecole"].includes(v)){let g=w.fuseau&&G(w.fuseau,t)!==null?w.fuseau:L,p=ue(new Date(w.starts_at),g);g&&L&&G(g,t)===G(L,t)&&(Z??=L),y=`${String(p.getHours()).padStart(2,"0")}:${String(p.getMinutes()).padStart(2,"0")}`}if(!y&&!c&&!h&&!E.journee){let g=a.heure?vu(a.heure,s,t):null;if(!g)return{...U("heure",a.heure?"Je n’ai pas compris l’heure. À quelle heure ?":"À quelle heure ?",M),titre:f};g!=="journee"&&(y=g)}let K=d||!y,I=D(u);if(y?I.setHours(Number(y.slice(0,2)),Number(y.slice(3))):I.setHours(9),y&&!Z&&L&&Da(I,m,L)&&wt(e,L,I,s.membres.map(g=>g.nom))&&(Z=L),y&&Z&&Z!==m){let g=na(u,y,Z);Number.isNaN(g.getTime())?Z=null:I=g}let Re=h?"annee":l.repete??n?.repete??((l.habituel||n?.habituel)&&E.repete?E.repete:null),Ia=l.jusqua??n?.jusqua??null,Je=l.lieu?.nom??w?.lieu??null,ba={genre:"evenement",titre:f,kind:v,starts_at:I.toISOString(),all_day:K,ends_on:c&&c>u?c:null,repete:Re,lieu:Je,description:Ia?`Jusqu’à ${Se(Ia)}`:null,fuseau:y?Z??m:null,members:[...new Set(b)]},se=c&&c>u?tu(u,c):`${_(u,t)}${y?` ${La(y,I,Z,m,L)}`:""}`,Ye=C([se,Re&&!h?gr[Re]:"",Je??""].filter(Boolean).join(" · ")),de=d?`l’anniversaire de ${f}`:$(f),H=g=>{if(!g.all_day)return S(ue(new Date(g.starts_at),Z));let{a:p,m:q,j:R}=ts(g.starts_at);return S(new Date(p,q,R))},Ke=(s.evenements??[]).filter(g=>H(g)===u);if(Ke.some(g=>g.kind==="anniversaire"===d&&tr(g.title,f)))return Ae([],M,d?`Anniversaire de ${f}`:f,Ye,`${C(de)}, ${se} : c’est déjà dans l’agenda.`,"C’est déjà dans l’agenda.");let Me=y?Ke.find(g=>!g.all_day&&Math.abs(new Date(g.starts_at).getTime()-I.getTime())<45*6e4):null,ze=Me?` Attention, il y a aussi « ${Me.title} » à ce moment-là.`:"";return Ae([ba],M,d?`Anniversaire de ${f}`:f,Ye,`C’est noté : ${de}, ${se}${Re&&!h?`, ${gr[Re]}`:""}.${ze}`,`C’est noté dans l’agenda.${ze}`)}function xu(e,a,s,t,r=!1,i=null){let o=C(T(e,Qe));if(!o)return U("quoi","Qu’est-ce qu’il y a à faire ?","✅");let l=me(a.quand?`${o} ${ae(a.quand)}`:o,s,t,"tache",r||a.quand?"moments":"dites");if(l.heure){let M=w=>i?na(w,l.heure,i):new Date(D(w).getFullYear(),D(w).getMonth(),D(w).getDate(),Number(l.heure.slice(0,2)),Number(l.heure.slice(3))),E=M(l.jour??S(t));!l.jour&&E.getTime()<=t.getTime()&&(E=M(S(new Date(t.getFullYear(),t.getMonth(),t.getDate()+1)))),Number.isNaN(E.getTime())||(l.jour=S(E),l.heure=Ee(E))}let n=ha(C(l.titre),80);if(!n)return U("quoi","Qu’est-ce qu’il y a à faire ?","✅");let u=l.qui.filter(M=>M!==s.moi).map(M=>s.membres.find(E=>E.id===M)?.nom??"").filter(Boolean),d=[[l.jour&&!(!l.heure&&_(l.jour,t)==="aujourd’hui"&&/\bce (?:soir|midi|matin)|\bcet apr/i.test(n))?_(l.jour,t):"",l.heure?`à ${Se(l.heure)}`:""].filter(Boolean).join(" "),l.repete?gr[l.repete]:"",u.length?`pour ${A(u)}`:""].filter(Boolean),h=!l.qui.length||l.qui.includes(s.moi),f=a.sonne&&l.jour&&l.heure&&h&&s.rappels!==!1?new Date(D(l.jour).getFullYear(),D(l.jour).getMonth(),D(l.jour).getDate(),Number(l.heure.slice(0,2)),Number(l.heure.slice(3))):null,b=f&&f.getTime()>t.getTime()?f:null,v=xr.test(n)?" Je ne sais pas encore te le rappeler selon l’endroit.":b?" Je te préviens à ce moment-là.":l.jour&&l.heure&&h&&a.sonne===!1?" Par contre, les notifications de Nidoo sont coupées : ton iPhone ne sonnera pas.":l.jour&&l.heure&&h&&a.sonne&&s.rappels===!1?" Par contre, les rappels de tâches sont coupés dans Nidoo : ton iPhone ne sonnera pas.":"";return{...Ae([{genre:"tache",titre:n,echeance:l.jour,repete:l.repete,categorie:jr(n,s.perso??[],s.enfants??[]),qui:l.qui,heure:l.heure}],"✅",n,C(d.join(" · "))||"Dans les tâches de la maison",`C’est noté : ${[$(n),...d].join(", ")}.${v}`,`C’est noté dans les tâches.${v}`),...b?{rappels:[{ligne:0,a:b.toISOString(),titre:n}]}:{}}}function yu(e,a,s,t){let r=[...new Set(zs(e).map(n=>Wa(Pa(n))).filter(Boolean))].slice(0,20);if(!r.length)return U("quoi","Qu’est-ce qu’il faut acheter ?","🛒");let i=r.map(n=>{let u=V(n),c=$(u.nom);return u.qte?/^\d+$/.test(u.qte)?`${u.qte} ${c}`:`${u.qte} ${ra(c)}`:c}),o=a.dialogue&&s.reprises?.length?ui([...s.reprises],S(t),[...r,...(s.courses??[]).map(n=>n.titre)].map(n=>V(n).nom)):null,l=Ae(r.map(n=>({genre:"course",titre:n})),r.length>1?"🛒":ja(V(r[0]).nom),r.length>3?`${r.length} articles`:r.length>1?C(A(i)):V(r[0]).nom,r.length>3?C(A(i)):r.length===1&&V(r[0]).qte||"Dans les courses",`C’est noté : ${A(i)}.`,"C’est noté dans les courses.");return o?{...l,suite:{question:`${o.nom}, comme d’habitude ?`,lignes:[{genre:"course",titre:Wa(Gr(Pa(o.nom)))}],dit:`C’est noté : ${$(o.nom)}.`}}:l}function Pu(e,a,s){let t=T(e,br),r=kt(s);/\s+pour (?:le )?no[ëe]l$/i.test(t)?(r="noel",t=T(t,/\s+pour (?:le )?no[ëe]l$/i)):/\s+pour (?:mon |l’)anniversaire$/i.test(t)&&(r="anniversaire",t=T(t,/\s+pour (?:mon |l’)anniversaire$/i));let i=a.moi,o=a.membres.find(d=>!d.compte&&d.id!==a.moi&&j(t).endsWith(` pour ${j(d.nom)}`));o&&(i=o.id,t=t.slice(0,t.toLowerCase().lastIndexOf(" pour ")));let l=/\s+(?:[àa]|pour|environ|autour de)\s+(\d+(?:[.,]\d+)?)\s*(?:€|euros?)$/i.exec(t);l&&(t=t.slice(0,l.index));let n=ha(C(T(t,ve)),100);if(!n)return U("quoi","Qu’est-ce qui te ferait plaisir ?","🎁");let u=l?St(l[1])??"":"",c=i===a.moi?r==="noel"?"ta liste de Noël":r==="anniversaire"?"ta liste d’anniversaire":"ta wishlist":`la liste de ${o.nom}`;return Ae([{genre:"envie",titre:n,occasion:r,prix:u,pour:i}],"🎁",n,[C(c),u].filter(Boolean).join(" · "),`C’est noté dans ${c} : ${$(n)}${l?`, ${l[1].replace(".",",")} euros`:""}.`,`C’est noté dans ${c}.`)}function ju(e){let a=T(e,br,/^(?:d’)?(?:aller|manger|tester|essayer|visiter|voir)\s+(?:au |[àa] la |[àa] l’|[àa] |dans |le |la |les |l’)?/i,/\s+[àa] (?:tester|essayer|faire|visiter)$/i),s=hr.test(e)||Fe(e)!=="sortie"&&!/\b(?:parc|mus[ée]e|ch[âa]teau|plage|zoo|expo|jardin|for[êe]t|lac|sortie)\b/i.test(e),t=T(a,/^(?:une?|des|mon|ma|notre)\s+/i,/^(?:le |la )?(?:resto|restau|restaurant|sortie)\s+(?=[A-ZÉÈÀÂÎÔ])/,/^(?:le |la )(?=resto|restau|mus[ée]e|parc|zoo|ch[âa]teau|jardin|plage|for[êe]t|lac)/i),r=/\s+[àa]\s+([A-ZÉÈÀÂÎÔ][\p{L}’-]*(?:[ -][A-ZÉÈÀÂÎÔ][\p{L}’-]*)*)$/u.exec(t);r&&(t=t.slice(0,r.index));let i=ha(C(t.trim()),80);return i?Ae([{genre:"lieu",titre:i,sorte:s?"resto":"lieu",adresse:r?.[1]??""}],s?"🍕":"🎡",i,[s?"Resto à tester":"Sortie à faire",r?.[1]??""].filter(Boolean).join(" · "),`C’est noté dans vos envies : ${i}${r?`, à ${r[1]}`:""}.`,"C’est noté dans vos envies."):U("quoi","Quel resto, ou quelle sortie ?","🍕")}function Cu(e,a,s,t){let r=[e,ie(ae(a.quand??"")).replace(/\s+s’il te pla[iî]t$/i,"")].filter(Boolean).join(" "),{p:i,nom:o,r:l}=qr(r,s,t),n=/\bmidi\b|\bdejeuner\b/.test(j(r))||!!i.heure&&i.heure>="10:00"&&i.heure<"16:00";if(!o)return U("quoi","Quel plat ?","🍲");let u=l?[]:o.split(/\s*(?:,|\s+et\s+|\s+avec\s+)\s*/i).map(I=>ls(T(I,vr,ve))),c=l?[l]:u.length>1&&u.length<5&&u.every(Boolean)?u:[],d=c.length>1?C(A(c.map(I=>$(I.nom)))):ha(l?.nom??C(o),80);if(!i.jour&&!Qi.test(j(r)))return{...U("quand",a.quand?"Je n’ai pas compris le jour. C’est pour quand ?":"C’est pour quand ?",c[0]?.emoji??"🍲"),titre:d};let h=i.jour??S(n&&t.getHours()>=15?new Date(t.getFullYear(),t.getMonth(),t.getDate()+1):t),f=_(h,t),b=f==="aujourd’hui"?n?"ce midi":"ce soir":f==="demain"||f==="après-demain"?`${f} ${n?"midi":"soir"}`:`${f}${n?" à midi":" au soir"}`,v=s.tablee?.[`${h}|${n?"midi":"soir"}`],M=v?.length??s.personnes,E=pu(r,a.combien?ae(a.combien):null,M);if(typeof E=="number"&&E>30){if(a.demander)return{...U("combien","Je vais jusqu’à 30 personnes. C’est pour combien ?","🍽️"),titre:d}}else if(E===null&&a.demander)return{...U("combien",M?`Pour combien de personnes ? ${v?C(b):"D’habitude"}, c’est ${M}.`:"Pour combien de personnes ?",c[0]?.emoji??"🍲"),titre:d};let w=typeof E=="number"&&E<=30?E:null,B=w??M,y=w&&w!==M?{portions:w}:E!==null&&v&&s.planPrive&&B&&B!==s.personnes?{portions:B}:{},m=s.allergies?.length?[...new Set((c.length?c:[null]).flatMap(I=>gt(I,d,[...s.allergies])))].map(I=>$(dt(I))):[],L=m.length?`Attention, allergie à la maison : ${A(m)}.`:"",Z=Ae((c.length?c:[null]).map(I=>({genre:"repas",titre:I?.nom??d,jour:h,repas:n?"midi":"soir",recette:I?.id??null,...y})),c[0]?.emoji??"🍲",d,[C(b),B?`${B} personne${B>1?"s":""}`:"",m.length?`Allergie : ${A(m)}`:""].filter(Boolean).join(" · "),[`C’est au menu : ${$(d)}, ${b}${B?`, pour ${B}`:""}.`,a.dialogue?"":L].filter(Boolean).join(" "),["C’est au menu.",a.dialogue?"":L].filter(Boolean).join(" ")),K=a.dialogue?ku(c,h,n?"midi":"soir",B,v??s.ages,s):null;return{...Z,...m.length&&a.dialogue?{confirmer:`${d}, ${b}. ${L} Je mets quand même ce plat au menu ?`}:{},...K?{suite:K}:{}}}function ku(e,a,s,t,r,i){let o=t??r?.length??2,l=e.map((h,f)=>({id:String(f),family_id:"",jour:a,repas:s,recette:h.id,titre:null,ordre:f,portions:h.cat==="bebe"?1:o,batch:!1,added_by:null})),n=(i.courses??[]).map(h=>V(h.titre).nom),u=Wt(l,r?.length?[...r]:Array(o).fill(0)).filter(h=>h.coche&&!h.placard&&!n.some(f=>fe(f,h.nom)));if(!u.length)return null;let c=u.map(h=>$(h.nom)),d=c.length>5?[...c.slice(0,4),`${c.length-4} autres`]:c;return{question:`Je mets aussi dans les courses : ${A(d)} ?`,lignes:u.slice(0,40).map(h=>({genre:"course",titre:Wa({nom:h.nom,qte:h.qte})})),dit:u.length>1?`C’est fait : ${u.length} articles dans les courses.`:`C’est fait : ${c[0]} dans les courses.`}}var _a=/^(?:publie[rz]?|poste[rz]?|[ée]cri(?:s|re)|partage[rz]?|note|ajoute|mets)\s+(?:(?:dans|sur) (?:le|notre) fil(?: de la famille)?\s*:?\s*(.+)|(.+?)\s+(?:dans|sur) (?:le|notre) fil(?: de la famille)?)$/i;function Ii(e){let a=_a.exec(e),s=a?a[1]??a[2]:e,t=C(T(s,Oa));return t?Ae([{genre:"mot",titre:ha(t,1e3)}],"💬","Dans le fil de la famille",t,`C’est envoyé à la famille : « ${t} »`,"C’est envoyé à la famille."):U("quoi","Qu’est-ce que tu veux leur dire ?","💬")}var Xi=/^(?:(?:tu )?(?:me |nous |m’)rappell?e[rsz]?|rappell?e[rsz]?[- ](?:moi|nous)|(?:n’)?oublie[sz]?(?:[- ]moi)? pas|(?:un |le )?rappel(?:\s*:|\s+pour)?)\s+(?:que\s+|qu’)?/i;function Su(e,a,s){let t=Xi.exec(e),r=t?e.slice(t[0].length):e,i=/\s(?=(?:de |d’)[a-zà-ÿœ-]+(?:er|ir|re)(?:\s|$)|(?:il (?:faut|faudra|faudrait)|on doit|je dois|faut|pense[rz]? à|n’oublie pas|j’ai|on a|nous avons|j’aurai|on aura|il y a(?:ura)?|y a)\s)/gi;for(let o=i.exec(r);o;o=i.exec(r)){let l=r.slice(0,o.index).replace(/[\s,]+$/,""),n=r.slice(o.index+1),u=me(l,a,s);if(xr.test(l)&&/^(?:de |d’)/i.test(n))return`il faut ${n.replace(/^(?:de |d’)/i,"")} ${l}`;if((u.jour||u.heure)&&!u.titre)return`${/^(?:de |d’)/i.test(n)?"il faut "+n.replace(/^(?:de |d’)/i,""):n} ${l}`;if(u.titre)break}return t&&!/^(?:de |d’)/i.test(r)?r:e}var Eu={course:"dans la liste de courses",tache:"dans mes tâches",evenement:"dans l’agenda",envie:"dans ma wishlist",lieu:"dans mes restos",repas:"dans le menu"},Du=/\s(?:[àa]\s+(?:la|ma|mon|mes|notre|nos|l’)\s*|aux?\s+)(?:listes?\s+d(?:e\s|es\s|’)|courses|achats|wish ?list|envies|cadeaux|agenda|calendrier|menus?|repas(?=\s|$)|t[âa]ches|restos?|restaurants|sorties|planning)/i,Au=/^(?:aller|passer|partir|retourner|emmener|amener|accompagner|penser|faire|sortir|aider|pr[ée]parer|on\s|je\s|j’)/i,Ru=e=>{let a=Du.exec(e);return!a||Mu.test(ie(e))||Au.test(e)&&!/listes?\s|t[âa]ches|agenda|calendrier/i.test(a[0])?e:`ajoute ${e}`},Mu=/^(?:r?ajout|mets|met|note|cr[ée]e|enregistre|programme|planifie|pr[ée]vo|inscri|[ée]cri|dis|envoie|publie)/i;function zu(e,a){let s=/^(?:(?:demande[rz]?|dis|dire|rappelle|rappeler) [àa] (.+?) (?:de |d’)|pour (.+?) )([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(e),t=s&&a.membres.find(o=>j(o.nom)===j(s[1]??s[2]))?.nom;if(t)return`${t} doit ${s[3]}`;let r=/^(?:(?:rappelle|rappeler|demande[rz]?|dis|dire)(?:[- ]nous)? )?(?:[àa] )(.+?) et (?:[àa] )?(.+?) (?:de |d’)([a-zà-ÿœ’-]+(?:er|ir|re)(?:\s.*)?)$/i.exec(e),i=r&&[r[1],r[2]].map(o=>/^moi$/i.test(o)?"moi":a.membres.find(l=>j(l.nom)===j(o))?.nom??null);return i&&i.every(Boolean)?`${i[0]==="moi"?`${i[1]} et moi`:`${i[0]} et ${i[1]}`} doivent ${r[3]}`:e}function en(e,a){if(e.genre==="mot")return qs(e,a,null);let s=["auto","course","tache","evenement","repas"].includes(e.genre)&&!Fu(e.texte)?Pi(ae(e.texte)):null;return(s&&$u(s,e,a))??(e.genre==="auto"||e.genre==="course"?Tu(e,a):null)??an(e,a)}var Fu=e=>{let a=ie(ae(e));return Oa.test(a)||_a.test(a)};function $u(e,a,s){let t=a.le?new Date(a.le):new Date,r=ae(a.texte),i=me(r,s,t),o=e.sorte==="plutot"||"siTrouve"in e&&!!e.siTrouve&&!!(i.jour||i.heure);if(o&&/(?:^|\s)(?:rendez-vous|rdv)(?=\s|$)/i.test(r))return null;if(!a.peut)return o?null:U("quoi","Pour ça, il me faut la dernière version de Nidoo. Qu’est-ce que je note ?");if(!a.frais)return{...U(null,""),besoin:!0,prive:Ai(e,r)};let l={ctx:s,now:t,lire:n=>me(n,s,t),quand:a.quand??null,dite:r};if(e.sorte==="question"){let n=Ri(r,l);return a.frais==="non"&&!/sans réseau/.test(n.dit)?{...n,dit:`${n.dit} Je n’ai pas de réseau : c’est ce que je savais à ta dernière visite.`}:n}return a.frais==="non"?o?null:{...U(null,""),reponse:!0,titre:"Pas de réseau",dit:"Je n’ai pas de réseau, rien n’a changé. Réessaie dans un instant."}:Li(e,l)}var Vi=e=>Xi.test(e)||Qe.test(e)||fr.test(j(e.split(" ")[0]))||/^(?:un |le |mon )?(?:rendez-vous|rdv|r[ée]union)(?=\s|$)/i.test(e)||Yi.test(j(e.split(" ")[0]))&&!Ki.has(j(e.split(" ")[0]))&&!Na.test(e)||Fe(T(e,ve).split(" ")[0])==="activite";function Tu(e,a){if(e.quand||e.heure)return null;let s=ae(e.texte);for(let t of s.matchAll(/\s*(?:,\s*(?:et\s+|puis\s+)?|\s(?:et|puis)(?:\s(?:aussi|puis))?\s)\s*/gi)){let r=s.slice(0,t.index),i=s.slice(t.index+t[0].length),o=be(r).texte,l=be(i).texte;if(!o||!l||Vi(o)===Vi(l))continue;let[n,u]=[r,i].map(d=>an({...e,genre:"auto",texte:d},a));if(n.manque||u.manque||n.reponse||u.reponse||!(n.lignes.length||u.lignes.length))continue;let c=[n,u].map(d=>d.lignes[0]?.genre??"evenement");if(!(c.filter(d=>d==="course").length!==1||!c.some(d=>d==="tache"||d==="evenement")))return{...Ae([...n.lignes,...u.lignes],"✨",A([n.titre,$(u.titre)]),A([n.detail,u.detail].filter(Boolean)),`${n.dit} ${u.dit.replace(/^C’est noté : /,"Et aussi : ")}`,"Les deux sont notés."),...u.rappels||n.rappels?{rappels:[...n.rappels??[],...(u.rappels??[]).map(d=>({...d,ligne:d.ligne+n.lignes.length}))]}:{}}}return null}function an(e,a){let s={ici:ye(),maison:a.maison,prenoms:a.membres.map(c=>c.nom)},[t,r,i]=[e.texte,e.quand,e.heure].map(c=>c?Tt(c,s):null),o=i??t??r;if(!o)return qs(e,a,null);let l=c=>qs({...e,texte:t?.texte??e.texte,quand:r?.texte??e.quand,heure:i?.texte??e.heure},a,c),n=l(o.zone);if(a.maison&&o.zone.startsWith("Etc/")){let c=n.lignes[0],d=c?.genre==="evenement"?new Date(c.starts_at):new Date;G(o.zone,d)===G(a.maison,d)&&(n=l(a.maison))}let u=n.lignes[0];return u&&u.genre!=="evenement"&&!(u.genre==="tache"&&u.heure)?qs(e,a,null):n}function qs(e,a,s){let t=e.le?new Date(e.le):new Date,r=Ru(ae(e.texte));if(!r)return U("quoi","Je t’écoute.");let i=be(r).texte,o=zu(Su(i||r,a,t),a),l=e.genre==="mot"||o===(i||r)||Oa.test(ie(r))||_a.test(ie(r))?r:o+(be(r).ou?` ${Eu[be(r).ou]}`:""),n=f=>{let b=qr(f,a,t);return!!b.r&&!!b.p.jour},u=be(l,e.genre!=="auto"&&e.genre!=="tache"),c=e.genre==="auto"?hu(e.quand?`${l} ${ae(e.quand)}`:l,a,t):e.genre==="mot"?"mot":e.genre==="repas"&&u.ou==="evenement"&&/planning/i.test(l)?"repas":u.ou??(e.genre==="course"&&n(u.texte)?"repas":/^(?:une? |mon |le )?(?:rendez-vous|rdv)(?=\s|$)/i.test(u.texte)?"evenement":e.genre);if(!c&&!u.texte)return U("quoi","Je t’écoute.");if(!c)return{...U("genre","C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),titre:C(l)};let d=ie(l),h=c==="mot"?Oa.test(d)||_a.test(d)?d:l:e.genre==="auto"&&c!=="tache"?be(l,!0).texte:u.texte;if(!h)return c==="evenement"?U("quoi","Quel rendez-vous ?","🗓️"):c==="mot"?Ii(""):U("quoi",{course:"Qu’est-ce qu’il faut acheter ?",tache:"Qu’est-ce qu’il y a à faire ?",envie:"Qu’est-ce qui te ferait plaisir ?",lieu:"Quel resto, ou quelle sortie ?",repas:"Quel plat ?"}[c],nu[c]);switch(c){case"course":return yu((xs.test(h)?T(h,xs).replace(/\s+ni\s+(?:de?\s+|d’)?/gi," et "):T(h,Qe,Ui,Na))||h,e,a,t);case"tache":return xu(h,e,a,t,/rappel/i.test(e.texte),s);case"evenement":return qu(h,e,a,t,s);case"envie":return Pu(h,a,t);case"lieu":return ju(h);case"repas":return Cu(h,e,a,t);case"mot":return Ii(h)}}globalThis.lire=(e,a)=>JSON.stringify(en(JSON.parse(e),JSON.parse(a)));})();

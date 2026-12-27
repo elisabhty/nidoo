@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { loadTs } from './loadTs.mjs'
 import { fabriquer, FICHIER } from '../scripts/siri_cerveau.mjs'
-const { lireSiri, devinerGenre, EMOJI_GENRE } = await loadTs('src/lib/siriCerveau.ts')
+const { lireSiri, devinerGenre, EMOJI_GENRE } = await loadTs('src/lib/siriCerveau.ts', { sansReact: true })
 
 const le = '2026-12-23T15:30:00' // un mercredi
 const local = (x) => new Date(x).toISOString()

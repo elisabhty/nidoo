@@ -19,11 +19,12 @@ import {
   estBebe, nomBebe, nbPortions, nombreAuRepas, portionsDe, portionsRemplacement, pourLaFamille, PREFIXE_BEBE,
   autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
-  bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service,
+  bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service, type Ages,
 } from '../lib/menus'
 import { Btn, choisir, focusSansDefiler, Nombre, Segments, Sheet, Switch } from './ui'
 import { FONDS, RecettesPage, useConvives } from './recettes'
-import { agesDe, APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, prefsSelonFamille, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { direAbsents, useTablee } from '../lib/useTablee'
 import { avecPersonnes, sansPersonnes } from '../lib/allergies'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
 import { DeplacerSheet, PlatSouleve, useGlisser } from './deplacerRepas'
@@ -108,9 +109,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const convives = useConvives()
   // les préférences cuisine de la maison (partagées) : pour combien on cuisine, ce qu'on écarte, le style des repas
   const cuisine = useCuisine(api, fid)
-  const prefs = useMemo(() => prefsSelonFamille(cuisine.prefs, convives.map((c) => c.age)), [cuisine.prefs, convives])
+  // un enfant chez l'autre parent n'est pas à table : les parts et les courses suivent (Elisa, 27 déc.)
+  const { prefs, ages, absents } = useTablee(cuisine.prefs, convives)
   const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
-  const ages = useMemo(() => (prefs.fait ? agesDe(prefs) : convives.map((c) => c.age)), [prefs, convives])
   const profils = prefs.styles as Profil[]
   const [debut, setDebut] = useState(() => lundiDe())
   const semaine = useMenus(api, fid, debut)
@@ -599,6 +600,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           const plats = repasComplet.filter(pourLaFamille)
           const bebes = repasComplet.filter(estBebe)
           const couverts = couvertsDu(repasComplet, convivesDu({ jour, repas: r }))
+          const partis = absents({ jour, repas: r })
           // dans l'ordre où on les mange (Elisa, 17 déc. : « je ne comprends pas l'ordre ») : l'entrée ; le plat, en grand, et
           // ce qui va avec, le fromage ; le dessert. Chaque moment a son nom, dès qu'il y en a deux.
           const principal = principalDe(plats)
@@ -659,6 +661,10 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                       </div>
                     )}
                   </div>
+                  {/* pourquoi on est moins que d'habitude ; plus un mot quand on a réglé le nombre soi-même */}
+                  {partis.length > 0 && couverts === convivesDu({ jour, repas: r }) && (
+                    <p className="-mt-1.5 mb-2.5 text-note font-medium text-brume">{direAbsents(partis)}</p>
+                  )}
                   <div className="flex flex-col gap-4">
                   {moments.map((moment) => (
                   <div key={moment.nom} role="group" aria-label={moment.nom}>
@@ -1277,7 +1283,7 @@ function PastilleSans({ quoi, noms, alerte = false, icone, onModifier }: { quoi:
 
 /** Les courses d'un ensemble de plats, additionnées : ce qu'il faut acheter (coché), ce qu'on a sûrement (à part).
  *  `deja` : un article qui est dans la liste ; il n'est pas coché d'office, et il le dit. */
-export function CoursesSheet({ titre, aide = 'Tous les plats additionnés, aux formats du magasin.', menus, planning = menus, ages, deja, onClose, onAjouter }: { titre: string; aide?: string; planning?: Menu[]; deja?: (nom: string) => boolean; menus: Menu[]; ages: number[]; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
+export function CoursesSheet({ titre, aide = 'Tous les plats additionnés, aux formats du magasin.', menus, planning = menus, ages, deja, onClose, onAjouter }: { titre: string; aide?: string; planning?: Menu[]; deja?: (nom: string) => boolean; menus: Menu[]; ages: Ages; onClose: () => void; onAjouter?: (a: { nom: string; qte: string }[]) => void }) {
   const lignes = useMemo(() => coursesDeLaSemaine(menus, ages, planning), [menus, ages, planning])
   const [coches, setCoches] = useState<string[]>(() => lignes.filter((l) => l.coche && !deja?.(l.nom)).map((l) => l.nom))
   const n = coches.length
@@ -1330,7 +1336,7 @@ function EtapeBatch({ n, titre, etat, dernier = false, children }: { n: number; 
  *  les étapes suivantes se voient déjà, en pâle : on sait où on va. */
 // Elisa, 16 déc. : plus de mode cuisine ni de minuteurs ici (« juste le temps de préparation, pas comme si c'était un
 // chrono »), dans quel ordre s'y prendre (« en premier… »), et « Terminé » en bas. La recette pas à pas reste dans sa fiche.
-function BatchSheet({ planning, session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer, onPret, onAjouterPlat, onPortions, onCourses, onRanger }: { planning: Menu[]; session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: number[]; onClose: () => void; ouvrirRecette: (r: Recette, pour?: number) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void; /** des plats sont cuisinés (ou finalement pas) */ onPret: (ids: string[], pret: boolean) => void; /** un plat de la semaine qui se garde rejoint le batch */ onAjouterPlat: (ids: string[]) => void; /** pour combien, à chaque repas de ce plat */ onPortions: (ids: string[], n: number) => void; /** les articles choisis partent dans la liste de courses */ onCourses?: (a: { nom: string; qte: string }[]) => void; /** frigo ou congélateur, pour les repas de ce plat */ onRanger: (ids: string[], ou: 'frigo' | 'congelateur') => void }) {
+function BatchSheet({ planning, session, jourSession, aGarder, soirsLibres, ages, onClose, ouvrirRecette, onComposer, onMarquer, onRetirer, onPret, onAjouterPlat, onPortions, onCourses, onRanger }: { planning: Menu[]; session: ReturnType<typeof sessionBatch>; jourSession: string; aGarder: Menu[]; soirsLibres: number; ages: Ages; onClose: () => void; ouvrirRecette: (r: Recette, pour?: number) => void; onComposer: () => void; onMarquer: () => void; onRetirer: (ids: string[]) => void; /** des plats sont cuisinés (ou finalement pas) */ onPret: (ids: string[], pret: boolean) => void; /** un plat de la semaine qui se garde rejoint le batch */ onAjouterPlat: (ids: string[]) => void; /** pour combien, à chaque repas de ce plat */ onPortions: (ids: string[], n: number) => void; /** les articles choisis partent dans la liste de courses */ onCourses?: (a: { nom: string; qte: string }[]) => void; /** frigo ou congélateur, pour les repas de ce plat */ onRanger: (ids: string[], ou: 'frigo' | 'congelateur') => void }) {
   const [courses, setCourses] = useState(false)
   // les quatre pastilles du haut : où l'on en est, et un toucher y mène
   const [phase, setPhase] = useState<1 | 2 | 3 | 4>(1)
@@ -1429,7 +1435,7 @@ function BatchSheet({ planning, session, jourSession, aGarder, soirsLibres, ages
                     {e.repas.map((m) => (
                       <div key={m.id} className="mt-1 flex w-full flex-wrap items-center justify-between gap-1 border-t border-trait pt-2">
                         <span className="text-note font-semibold text-teinte-fonce">{nomJour(m.jour)} {m.repas}</span>
-                        <CompteurPortions bebe={e.recette.cat === 'bebe'} nom={`${e.recette.nom} · ${nomJour(m.jour)} ${m.repas}`} n={portionsDe(m, ages.length)} changer={(n) => onPortions([m.id], n)} />
+                        <CompteurPortions bebe={e.recette.cat === 'bebe'} nom={`${e.recette.nom} · ${nomJour(m.jour)} ${m.repas}`} n={portionsDe(m, nombreAuRepas(planning, m, ages))} changer={(n) => onPortions([m.id], n)} />
                       </div>
                     ))}
                   </li>
@@ -1578,8 +1584,8 @@ function BatchSheet({ planning, session, jourSession, aGarder, soirsLibres, ages
 /** « Planifier » sur une fiche : le jour (cette semaine ou la suivante), le midi ou le soir, pour combien. */
 export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose: () => void }) {
   const { state, api } = useHome()
-  const { prefs } = useCuisine(api, state.family.id)
-  const personnes = prefs.fait ? personnesDe(prefs) : Math.max(1, state.members.length)
+  const { prefs: brutes } = useCuisine(api, state.family.id)
+  const { prefs, ages, absents } = useTablee(brutes, useConvives())
   const maintenant = useMaintenant()
   // le premier jour où il reste un repas à prendre (tard le soir, demain ; le dimanche soir, la semaine d'après)
   const ouvert = isoJour(premierJourOuvert(maintenant))
@@ -1592,7 +1598,10 @@ export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose
   const midiPasse = repasPasse({ jour, repas: 'midi' }, maintenant)
   const repas: Repas = midiPasse ? 'soir' : choisiRepas
   const bebe = recette.cat === 'bebe'
-  const [portions, setPortions] = useState(bebe ? 1 : personnes)
+  // ceux qui sont là à ce repas, tant qu'on n'a pas réglé le nombre soi-même
+  const personnes = Math.max(1, ages({ jour, repas }).length), partis = bebe ? [] : absents({ jour, repas })
+  const [reglees, setPortions] = useState<number | null>(null)
+  const portions = reglees ?? (bebe ? 1 : personnes)
   const [fait, setFait] = useState(false)
   const [sauvegarde, setSauvegarde] = useState(false)
   const [echec, setEchec] = useState(false)
@@ -1655,10 +1664,10 @@ export function PlanifierSheet({ recette, onClose }: { recette: Recette; onClose
           <span className="inline-flex items-center gap-1.5 text-sous font-bold text-teinte-fonce"><Baby size={18} /> Pour bébé</span>
           <CompteurPortions n={portions} nom={recette.nom} changer={(n) => (select(), setPortions(n))} />
         </> : <>
-        <span className="text-sous font-semibold">Pour {portions} personne{portions > 1 ? 's' : ''}</span>
+        <span className="min-w-0 flex-1 text-sous font-semibold">Pour {portions} personne{portions > 1 ? 's' : ''}{partis.length > 0 && portions === personnes && <span className="block text-note font-medium text-brume">{direAbsents(partis)}</span>}</span>
         <span className="flex items-center gap-1">
-          <button type="button" onClick={() => (select(), setPortions((p) => Math.max(1, p - 1)))} aria-label="Une personne de moins" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-[20px] font-bold">−</button>
-          <button type="button" onClick={() => (select(), setPortions((p) => Math.min(30, p + 1)))} aria-label="Une personne de plus" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-[20px] font-bold">+</button>
+          <button type="button" onClick={() => (select(), setPortions(Math.max(1, portions - 1)))} aria-label="Une personne de moins" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-[20px] font-bold">−</button>
+          <button type="button" onClick={() => (select(), setPortions(Math.min(30, portions + 1)))} aria-label="Une personne de plus" className="presse grid h-11 w-11 place-items-center rounded-full bg-neutre text-[20px] font-bold">+</button>
         </span>
         </>}
       </div>

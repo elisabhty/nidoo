@@ -28,6 +28,8 @@ struct Compris {
     var confirmer: String?
     /// ce qui sonne sur ce téléphone, une fois écrit : la ligne, et le moment
     var rappels: [(ligne: Int, le: Date, titre: String)] = []
+    /// ce que Siri propose une fois que c'est écrit, une seule chose : les courses du plat, un article qui revient (27 déc.)
+    var suite: (question: String, lignes: [[String: Any]], dit: String)?
 }
 
 enum Cerveau {
@@ -83,7 +85,7 @@ enum Cerveau {
 
     /// `genre` : "auto", "course", "tache", "evenement", "envie", "lieu", "repas", "mot". nil : le cerveau n'a pas pu démarrer.
     static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false, contexte: String? = nil, le: Date = Date(),
-                     peut: Bool = false, sonne: Bool? = nil, frais: String? = nil) -> Compris? {
+                     peut: Bool = false, sonne: Bool? = nil, frais: String? = nil, dialogue: Bool = false) -> Compris? {
         var d: [String: Any] = ["genre": genre, "texte": texte, "le": ISO8601DateFormatter().string(from: le)]
         if let quand { d["quand"] = quand }
         if let heure { d["heure"] = heure }
@@ -95,6 +97,8 @@ enum Cerveau {
         if peut { d["peut"] = true }
         if let sonne { d["sonne"] = sonne }
         if let frais { d["frais"] = frais }
+        // Siri peut demander avant d'écrire (une allergie), et proposer une chose après (l'extension ne sait pas)
+        if dialogue { d["dialogue"] = true }
         guard let demande = try? JSONSerialization.data(withJSONObject: d), let f = moteur?.objectForKeyedSubscript("lire"),
               let rendu = f.call(withArguments: [String(decoding: demande, as: UTF8.self), contexte ?? self.contexte]), rendu.isString,
               let o = try? JSONSerialization.jsonObject(with: Data(rendu.toString().utf8)) as? [String: Any] else { return nil }
@@ -105,6 +109,10 @@ enum Cerveau {
                        rappels: (o["rappels"] as? [[String: Any]] ?? []).compactMap { r in
                            guard let i = r["ligne"] as? Int, let a = (r["a"] as? String).flatMap(moment) else { return nil }
                            return (i, a, r["titre"] as? String ?? "")
+                       },
+                       suite: (o["suite"] as? [String: Any]).flatMap { s in
+                           guard let q = s["question"] as? String, let l = s["lignes"] as? [[String: Any]], !l.isEmpty else { return nil }
+                           return (q, l, s["dit"] as? String ?? "")
                        })
     }
 

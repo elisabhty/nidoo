@@ -10,7 +10,7 @@ const depuis = (tz, phrases, plus = {}) => {
     { id: '1', title: 'Judo de Tom', kind: 'activite', starts_at: '2026-12-16T13:00:00Z', all_day: false, members: [], repete: null },
     { id: '2', title: 'Spectacle', kind: 'sortie', starts_at: '2027-01-08T08:00:00Z', all_day: true, members: [], repete: null }], ...plus }
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import { loadTs } from './tests/loadTs.mjs'
-const { lireSiri } = await loadTs('src/lib/siriCerveau.ts')
+const { lireSiri } = await loadTs('src/lib/siriCerveau.ts', { sansReact: true })
 console.log(JSON.stringify(${JSON.stringify(phrases)}.map(([genre, texte, quand, heure]) => { const r = lireSiri({ genre, texte, quand, heure, le: '2026-12-29T11:00:00Z' }, ${JSON.stringify(ctx)}), l = r.lignes[0]; return [r.manque ? '? ' + r.manque : r.dit, l?.titre, l?.starts_at, l?.fuseau].map((x) => typeof x === 'string' ? x.replaceAll('\\u00a0', ' ') : x) })))`], { env: { ...process.env, TZ: tz }, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   return JSON.parse(r.stdout.trim().split('\n').pop())

@@ -47,6 +47,15 @@ enum Dit {
         return t.isEmpty || t.range(of: #"^(?:(?:euh|bah|ben|ah|oh|nidoo|siri|non|nan|nope|rien|plus rien|rien d'autre|rien de plus|merci|c'est (?:tout|bon|fini|parfait|ok)|(?:ça|ca) (?:ira|suffit|va|y est)|ce sera tout|terminé|fini|j'ai fini|stop|arrête|ok|okay|d'accord|parfait|voilà|super|pour l'instant|pour le moment|annule|laisse tomber|aucun|au revoir)(?:[\s,]+|$))+$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// « Oui », « oui et du beurre » : la réponse à « Et avec ça ? Lait, comme d'habitude ? » (Elisa, 27 déc.). Ce qui est dit en plus
+    /// (« du beurre »), vide si rien ; nil : ce n'est pas un oui.
+    static func oui(_ dit: String) -> String? {
+        let t = dit.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+        let oui = #"^(?:(?:euh|ah|oh|bah|ben)[\s,]+)*(?:oui|ouais|ok|okay|d'accord|vas[- ]y|volontiers|bien s[ûu]r|carrément|exact(?:ement)?|comme d'habitude|je veux bien)(?:[\s,]+(?:oui|merci|vas[- ]y|s'il te pla[iî]t|stp|bien s[ûu]r|comme d'habitude|je veux bien|aussi|(?:ajoute|mets)(?:[- ]l(?:e|a|es))(?![\s]+\S)))*(?=[\s,.]|$)"#
+        guard let r = t.range(of: oui, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        return String(t[r.upperBound...]).replacingOccurrences(of: #"^[\s,.]*(?:(?:et|plus|puis|aussi|avec)\s+)*"#, with: "", options: [.regularExpression, .caseInsensitive])
+    }
+
     /// Un seul article : la quantité passe derrière le nom, comme dans l'appli (« Pommes · 2 kg »).
     static func article(_ dit: String) -> String? {
         var t = dit.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))

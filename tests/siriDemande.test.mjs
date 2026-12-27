@@ -4,8 +4,8 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { lireSiri } = await loadTs('src/lib/siriCerveau.ts')
-const { intentionDe } = await loadTs('src/lib/siriDemande.ts')
+const { lireSiri } = await loadTs('src/lib/siriCerveau.ts', { sansReact: true })
+const { intentionDe } = await loadTs('src/lib/siriDemande.ts', { sansReact: true })
 const R = await loadTs('src/lib/rappelsRegles.ts')
 
 const le = '2026-12-26T22:00:00' // un samedi soir
