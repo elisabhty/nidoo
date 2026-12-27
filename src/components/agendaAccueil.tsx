@@ -107,8 +107,9 @@ function Fetes({ fetes, maintenant, onEvenement }: { fetes: { e: FamEvent; at: D
     <div role="group" aria-label="Fêtes à venir" className="rdv-fetes" data-n={fetes.length}>
       {fetes.map(({ e, at }) => {
         const n = joursEntre(maintenant, at), conge = ferie(at)
-        // (seule, elle a la place de tout dire)
-        const quand = n <= 1 ? dansJours(at, maintenant) : fetes.length === 1 ? at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (x) => x.toUpperCase()) : at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })
+        // (toujours avec son mois : la bande va souvent d'un mois à l'autre, « ven. 1 » ne disait pas lequel ; Elisa, 27 déc. ; seule,
+        // elle a la place de tout dire)
+        const quand = n <= 1 ? dansJours(at, maintenant) : fetes.length === 1 ? at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (x) => x.toUpperCase()) : at.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
         return (
           <button key={e.id} type="button" onClick={() => (tap(), onEvenement(e, at))} aria-label={`${e.title}, ${n <= 1 ? quand : at.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${conge ? ', jour férié' : ''}`} className="rdv-fete presse">
             <EventIcon event={e} size={40} className="shrink-0" />
