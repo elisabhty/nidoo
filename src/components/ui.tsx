@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, House, Info, Search, Trash2, X, type LucideIcon } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { cadreHorsDefilement } from '../lib/cadreFeuille'
@@ -1140,17 +1140,45 @@ export function PhraseQuiChange({ phrases, vue, className = '' }: { phrases: str
 
 /** `passage` : ces onglets changent ce qui est dessous ; l'ancien contenu se fond dans le nouveau, sur place
  *  (lib/mouvement.ts). Un sélecteur : seulement dans ce bloc-là. Sans lui (un simple réglage), rien ne bouge. */
-export function Segments<T extends string>({ value, onChange: choisir, options, passage }: { value: T; onChange: (v: T) => void; options: { key: T; label: ReactNode }[]; passage?: boolean | string }) {
+type OngletSegment<T extends string> = { key: T; label: ReactNode; /** au-dessus du nom */ icone?: LucideIcon; /** ce qu'il reste dedans, dans un rond sur l'icône (rien à zéro) */ n?: number; /** ce que compte `n`, pour VoiceOver : « à acheter » */ dit?: string }
+
+/** Une icône au-dessus du nom, et le nombre dans un rond sur l'icône (Elisa, 27 déc. : « c'est trop serré la barre du haut
+ *  et mettre dans des ronds les chiffres » ; elle a choisi celle-ci parmi trois). Les cinq onglets ont la même largeur. */
+function OngletIcone({ o, choisi }: { o: OngletSegment<string>; choisi: boolean }) {
+  const Icone = o.icone!
+  return (
+    <span className="flex flex-col items-center gap-[3px]">
+      <span className="relative flex h-[22px]">
+        {/* l'opacité sur le dessin entier : en couleur transparente, les traits qui se croisent faisaient des points foncés */}
+        <span key={choisi ? 'on' : 'off'} className={choisi ? 'onglet-saut' : 'inline-flex'}>
+          <Icone size={22} strokeWidth={choisi ? 2.3 : 2.1} className={choisi ? 'text-teinte-fonce' : 'text-encre opacity-65'} aria-hidden="true" />
+        </span>
+        {!!o.n && (
+          <span className={`absolute -top-[5px] left-3.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-teinte-doux px-1 text-[10.5px] font-extrabold tabular-nums leading-none text-teinte-fonce ring-2 ${choisi ? 'ring-white' : 'ring-[#f6f3fd]'}`}>
+            <span aria-hidden="true">{o.n > 99 ? '99+' : <Nombre n={o.n} />}</span>
+          </span>
+        )}
+      </span>
+      <span className="onglet-nom whitespace-nowrap text-[12px] leading-[15px] max-[340px]:text-[11px] max-[340px]:tracking-[-0.35px]">
+        {o.label}
+        {!!o.n && <span className="sr-only"> {`${o.n} ${o.dit}`}</span>}
+      </span>
+    </span>
+  )
+}
+
+export function Segments<T extends string>({ value, onChange: choisir, options, passage }: { value: T; onChange: (v: T) => void; options: OngletSegment<T>[]; passage?: boolean | string }) {
   const i = Math.max(0, options.findIndex((o) => o.key === value))
   const barre = useRef<HTMLDivElement>(null)
+  const icones = options.every((o) => o.icone)
   const onChange = (v: T) => {
     if (!passage || v === value) return choisir(v)
     passerContenu(barre.current, () => choisir(v), { jusqua: typeof passage === 'string' ? passage : undefined })
   }
   return (
-    <div ref={barre} className="ios-segments relative isolate flex min-h-11 rounded-full p-[3px]" role="tablist">
+    <div ref={barre} className={`ios-segments relative isolate flex min-h-11 p-[3px] ${icones ? 'rounded-[26px]' : 'rounded-full'}`} role="tablist">
       <span
-        className="absolute bottom-[3px] top-[3px] rounded-full bg-white shadow-[0_2px_6px_rgba(29,26,43,0.08)] transition-transform duration-300"
+        className={`absolute bottom-[3px] top-[3px] ${icones ? 'rounded-[22px]' : 'rounded-full'} bg-white shadow-[0_2px_6px_rgba(29,26,43,0.08)] transition-transform duration-300`}
         style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${i * 100}%)`, transitionTimingFunction: 'var(--ressort)' }}
       />
       {options.map((o) => (
@@ -1174,9 +1202,9 @@ export function Segments<T extends string>({ value, onChange: choisir, options, 
           }}
           // l'onglet choisi se lit d'un coup d'œil : en gras sur sa pastille blanche, les autres plus effacés (la relecture du 6 déc.) ;
           // sous le doigt, l'onglet s'enfonce un peu ; à cinq, chacun sur une ligne (« Homme » en gras passait à la ligne)
-          className={`segment relative z-10 min-h-11 min-w-0 flex-1 rounded-full py-2 text-note ${options.length > 4 ? 'whitespace-nowrap px-1 max-[380px]:px-0.5 max-[380px]:text-[12.5px]' : 'px-2 max-[380px]:px-1'} ${value === o.key ? 'font-bold text-encre' : 'font-medium text-encre/60'}`}
+          className={`segment relative z-10 min-h-11 min-w-0 flex-1 ${icones ? 'rounded-[22px] pb-1.5 pt-[9px]' : 'rounded-full py-2'} text-note ${icones ? '' : options.length > 4 ? 'whitespace-nowrap px-1 max-[380px]:px-0.5 max-[380px]:text-[12.5px]' : 'px-2 max-[380px]:px-1'} ${value === o.key ? 'font-bold text-encre' : icones ? 'font-medium text-encre/70' : 'font-medium text-encre/60'}`}
         >
-          {o.label}
+          {icones ? <OngletIcone o={o} choisi={value === o.key} /> : o.label}
         </button>
       ))}
     </div>

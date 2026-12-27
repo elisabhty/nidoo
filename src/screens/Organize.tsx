@@ -11,7 +11,7 @@ import { peutModifierEvenement } from '../lib/droits'
 import { allergieArticle, useCuisine, vaALaMaison } from '../lib/cuisine'
 import { ListSuite, useListSuite } from '../components/listNavigation'
 import { ZonesTache, rondDepuisTitre } from '../components/zonesTache'
-import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingCart, Sparkles, Timer, Trash2, Users, X, UsersRound } from 'lucide-react'
+import { TriangleAlert, LayoutGrid, Cake, BookOpen, FileDown, CalendarDays, Paperclip, Check, Gift, House, Images, ListChecks, FileText, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CookingPot, Ellipsis, History, Share, Link2, Lock, MapPin, Mic, Minus, Pencil, Plus, Repeat, ShoppingBasket, ShoppingCart, Sparkles, Timer, Trash2, Users, Wallet, X, UsersRound } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { partagerFichier } from '../lib/pdfPartage'
 import { additionner, articlesEcrits, AUTRES, cle, completer, comprendre, corrigerArticle, ecrireArticle, estVague, historique, iconeDe, precisions, lireArticle, memeAchat, memeArticle, lireQte, moinsUn, plusUn, pourAllerAvec, qteCourte, qteLisible, RAYONS, rayonDe, retenir, souvent } from '../lib/courses'
@@ -93,23 +93,6 @@ const ordreAgenda = (a: Ouvert, b: Ouvert) =>
   jourDe(a.at) - jourDe(b.at) || rangDe(a.e) - rangDe(b.e) || (rangDe(a.e) === 2 ? a.at.getTime() - b.at.getTime() : 0) || a.e.title.localeCompare(b.e.title, 'fr')
 
 /** « Anniv. Léa » ; « Anniversaire de Mamie Jo » le dit déjà. */
-
-/** Le nom d'un onglet et ce qu'il reste dedans (maquette d'Elisa, 14 déc. : « À faire 3 », « Courses 4 ») : un petit
- *  nombre dans une pastille, absent quand il ne reste rien. */
-function OngletCompte({ nom, n, dit }: { nom: string; n: number; dit: string }) {
-  return (
-    // le nom en entier, toujours : la pastille reprend la marge de l'onglet, s'allège sur un petit iPhone (le nombre
-    // seul) et s'efface en dessous de 350 px, plutôt que de couper « Courses » (à cinq onglets : le nombre seul sur tous les iPhone)
-    <span className="-mx-1.5 inline-flex items-center justify-center gap-1 whitespace-nowrap max-[440px]:gap-[3px]">
-      {nom}
-      {n > 0 && (
-        <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-encre/8 px-1 text-[11px] font-bold tabular-nums leading-none text-brume max-[440px]:min-w-0 max-[440px]:bg-transparent max-[440px]:px-0 max-[350px]:hidden" aria-label={`${n} ${dit}`}>
-          {n > 99 ? '99+' : n}
-        </span>
-      )}
-    </span>
-  )
-}
 
 /** Une ligne de l'agenda : la toucher ouvre la fiche, mais le lieu et les liens dedans se touchent aussi (Elisa, 17 déc.).
  *  Un bouton n'en contient pas un autre : celui de la ligne est posé dessous, et le contenu laisse passer le doigt sauf
@@ -2921,11 +2904,11 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
         </p>
         <div className="mx-4">
           <Segments passage value={seg} onChange={choisirSegment} options={[
-            { key: 'agenda', label: 'Agenda' },
-            { key: 'tache', label: <OngletCompte nom="À faire" n={resteAFaire} dit="à faire" /> },
-            { key: 'course', label: <OngletCompte nom="Courses" n={resteCourses} dit="à acheter" /> },
-            { key: 'repas', label: 'Repas' },
-            { key: 'budget', label: 'Budget' },
+            { key: 'agenda', label: 'Agenda', icone: CalendarDays },
+            { key: 'tache', label: 'À faire', icone: CircleCheck, n: resteAFaire, dit: 'à faire' },
+            { key: 'course', label: 'Courses', icone: ShoppingBasket, n: resteCourses, dit: 'à acheter' },
+            { key: 'repas', label: 'Repas', icone: CookingPot },
+            { key: 'budget', label: 'Budget', icone: Wallet },
           ]} />
         </div>
         </>}>

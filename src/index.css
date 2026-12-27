@@ -3700,6 +3700,7 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 @media (max-width: 359px) { html.grand-texte .barre-titre { left: 114px; right: 104px; }
   /* « Personnag / e », « Cheveu / x » : les onglets se coupaient au milieu du mot */
   html.grand-texte .ios-segments button { font-size: 13px; padding-inline: 2px; }
+  html.grand-texte .ios-segments .onglet-nom { font-size: 11.5px; }
   html.grand-texte .details-onglets { grid-template-columns: 1fr 1fr; } }
 
 /* une coche qui se dessine d'un trait (« Terminé », components/partageFiche.tsx) */
