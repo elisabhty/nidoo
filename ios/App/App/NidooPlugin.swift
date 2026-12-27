@@ -92,6 +92,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "rappelsPris", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "siriFait", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecran", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "traductionEtat", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "traduire", returnType: CAPPluginReturnPromise),
     ]
 
     fileprivate static weak var actif: NidooPlugin?
