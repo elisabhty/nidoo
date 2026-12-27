@@ -23,7 +23,7 @@ export type VieLibre = {
   clip: ReactNode
   papillon: ReactNode
   /** où il est, en largeurs de lui */ ou: MutableRefObject<number>
-  /** aller quelque part, par petits bonds ; rend la durée (s), 0 s'il est déjà occupé */ trotter: (vers: number) => number
+  /** aller quelque part, par petits bonds ; rend la durée (s), 0 s'il est déjà occupé. `appele` : on s'occupe de lui, et il vient */ trotter: (vers: number, appele?: boolean) => number
   /** se promener, avec un papillon ou non ; rend la durée (s) */ sortir: (vers: number, papillon: boolean) => number
 }
 
@@ -77,9 +77,9 @@ export function useVieLibre({ species, habille, stop, seul, zone, ampleur = 1, p
     joueSurLui(ombre?.current ?? null, l.map((q) => ({ offset: q.o, transform: `scale(${(1 - q.y * 0.6).toFixed(3)})`, opacity: 1 - q.y })), d, true, 'vie')
   }
 
-  const trotter = useCallback((vers: number) => {
+  const trotter = useCallback((vers: number, appele = false) => {
     const de = ou.current
-    if (pris.current || arret.current || !animable() || !lui.current || Math.abs(vers - de) < 0.06) return 0
+    if (pris.current || (arret.current && !appele) || !animable() || !lui.current || Math.abs(vers - de) < 0.06) return 0
     pris.current = true
     setEnTrot(true)
     setTrotte((n) => n + 1)
@@ -139,7 +139,7 @@ export function useVieLibre({ species, habille, stop, seul, zone, ampleur = 1, p
     if (!pris.current) return
     const el = lui.current
     const x = el ? new DOMMatrixReadOnly(getComputedStyle(el).transform).m41 / Math.max(1, el.offsetWidth) : 0
-    poser(Math.max(-1.2, Math.min(1.2, x)))
+    poser(Math.max(Math.min(-1.2, zone[0] - 0.15), Math.min(Math.max(1.2, zone[1] + 0.15), x)))
     setCours(null)
     setCache(false)
     setEnTrot(false)

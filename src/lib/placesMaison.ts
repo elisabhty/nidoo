@@ -42,9 +42,10 @@ export const JARDIN: Record<number, Place[]> = {
 export function couloir({ large, coin, gamelle, fleurs, gens }: { large: number; coin: boolean; gamelle: boolean; fleurs: boolean; /** combien au jardin */ gens: number }): { zone: [number, number]; arrets: [number, number] } {
   const demi = large * 0.47 + 0.6
   const voisin = (JARDIN[Math.min(4, gens)] ?? []).filter((p) => p.x > 50).reduce((m, p) => Math.min(m, p.x), 80)
-  const droite = Math.min(72, voisin - 4 - demi)
+  const droite = Math.min(69, voisin - 4 - demi)
   const gauche = Math.min(droite, (gamelle ? 54 : coin ? 49.6 : fleurs ? 37.6 : 33) + demi)
-  // à quatre dans le jardin, on ne vient le caresser que par la gauche : il laisse la place entre sa niche et lui
-  const pose = gens >= 4 && coin ? Math.min(droite, Math.max(gauche, COIN.x + 8.5 + large / 2 + 3.8)) : gauche
-  return { zone: [Math.min(43, gauche), droite], arrets: [pose, droite] }
+  // on vient le caresser par la gauche aussi : il laisse la place entre sa niche et lui
+  const pose = coin ? Math.min(droite, Math.max(gauche, COIN.x + 8.8 + large / 2 + 3.8)) : gauche
+  // (jusqu'à 39 : au bord des fleurs, il vient à celui qui ne peut pas aller plus loin sans passer devant quelqu'un)
+  return { zone: [Math.min(39, gauche), droite], arrets: [pose, droite] }
 }

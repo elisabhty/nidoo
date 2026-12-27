@@ -294,6 +294,16 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
       relacher()
     }
   }, [libre, vif, listeCle, promenade, debut, premier, jouer, arreter, visible])
+  // il part se promener : en marchant, il rattrape ses petits pas de côté (sinon il arrivait décalé, sur celui qu'il allait voir)
+  useEffect(() => {
+    const el = promener.current
+    if (!marche || !el || !x.current) return
+    const ou = new DOMMatrixReadOnly(getComputedStyle(el).transform).m41
+    el.getAnimations().forEach((n) => n.id === 'promenade' && n.cancel())
+    x.current = 0
+    el.style.transform = ''
+    el.animate([{ transform: `translateX(${ou}px)` }, { transform: 'none' }], { duration: 550, easing: 'linear', id: 'promenade' })
+  }, [marche])
 
   // ───── à l'écran
   const src = habillePret(look) ?? figurineHD(p)

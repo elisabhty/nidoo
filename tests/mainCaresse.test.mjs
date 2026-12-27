@@ -39,12 +39,16 @@ test('une fois sur deux, mon personnage vient faire le câlin, là où il ne gê
   const moi = { id: 'moi', x: 13, y: 2, k: 1, ou: 'jardin', moi: true, petit: false, bebe: false, triste: false, retenu: false }
   for (const x of [13, 50, 87]) for (const animal of [{ x: 45, large: 12 }, { x: 63, large: 9 }, { x: 69, large: 14 }]) for (const pris of [null, 1, -1]) {
     const voisin = pris && { ...moi, id: 'v', x: animal.x - pris * (animal.large / 2 + 3.2) }, i = pourUnCalin({ ...moi, x }, animal, voisin ? [voisin] : [])
+    // quelqu'un est déjà de ce côté-là : on ne lui passe pas dessus, ce sera la main
+    if (pris === Math.sign(animal.x - x)) { assert.equal(i, null); continue }
     assert.ok(i.vers.x >= 9 && i.vers.x <= 91)
     // tout contre lui, tourné vers lui, et jamais du côté où quelqu'un le caresse déjà
     assert.equal(Math.sign(animal.x - i.vers.x), i.cote)
     assert.ok(Math.abs(animal.x - i.vers.x) < 11.5 && Math.abs(animal.x - i.vers.x) > animal.large / 2)
-    assert.notEqual(i.cote, pris)
   }
+  // quelqu'un sur le pas de la porte, entre eux deux : il s'arrête avant, et c'est l'animal qui vient
+  const vient = pourUnCalin({ ...moi, x: 18.6 }, { x: 62, large: 10, zone: [39, 69], arrets: [61, 69] }, [{ ...moi, id: 'p', ou: 'porte', x: 47, y: 24, k: 0.8 }])
+  assert.ok(vient.vers.x < 39 && Math.abs(vient.animalVers - vient.vers.x) < 9 && vient.animalVers >= 39)
   // à la fenêtre, il ne traverse pas le mur : la main
   assert.equal(pourUnCalin({ ...moi, ou: 'fenetre' }, { x: 60, large: 12 }), null)
   assert.equal(pourUnCalin(undefined, { x: 60, large: 12 }), null)

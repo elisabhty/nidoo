@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 const { SPOTS, COIN, GAMELLE, JARDIN, couloir } = await loadTs('src/lib/placesMaison.ts')
-const { idees, libre } = await loadTs('src/lib/vieMaison.ts')
+const { idees, voieLibre } = await loadTs('src/lib/vieMaison.ts')
 
 // ce qu'on voit de chaque image : son bord utile, en fractions de l'image [gauche, haut, droite, bas] et sa forme (h / l)
 const VU = {
@@ -45,15 +45,17 @@ const OBJETS = [{ x: COIN.x, y: 3, l: 8.5 }, { x: SPOTS.boite.x, y: SPOTS.boite.
 test('quand ils bougent, personne ne s’arrête devant quelqu’un ni devant l’animal', () => {
   const qui = (p, i, o = {}) => ({ id: `g${i}`, ...p, ou: 'jardin', moi: !i, petit: i === 1, bebe: false, triste: false, retenu: false, ...o })
   for (const n of [1, 2, 3, 4]) for (const x of couloir({ large: 10.3, coin: true, gamelle: false, fleurs: true, gens: n }).arrets) {
+    const animal = { x, large: 10.3, ...couloir({ large: 10.3, coin: true, gamelle: false, fleurs: true, gens: n }) }
     const gens = [...JARDIN[n].map((p, i) => qui(p, i)), qui({ x: 47, y: 24, k: 0.8 }, 8, { ou: 'porte' }), qui({ x: 57, y: 27, k: 1 }, 9, { ou: 'fenetre' })]
-    const l = idees(gens, { x, large: 10.3 }, SPOTS.fleurs.x, [], OBJETS)
+    const l = idees(gens, animal, SPOTS.fleurs.x, [], OBJETS)
     // il se passe toujours quelque chose, et on peut toujours aller voir l'animal
     assert.ok(l.some((i) => i.quoi === 'caresse') && new Set(l.map((i) => i.quoi)).size >= 3, `${n} au jardin, animal à ${x}`)
     for (const i of l) {
       if (i.quoi === 'danse') continue
       const lui = gens.find((g) => g.id === i.qui)
       if (i.vers.x === lui.x && i.vers.y === lui.y) continue // il salue son voisin, de sa place
-      assert.ok(libre(i.vers, i.qui, gens, [], i.quoi === 'caresse' || i.quoi === 'course' ? null : { x }), `${i.quoi} de ${i.qui} vers ${i.vers.x}`)
+      assert.ok(voieLibre(lui, i.vers, 30, gens.filter((g) => g !== lui)), `${i.quoi} de ${i.qui} vers ${i.vers.x}`)
+      assert.ok(i.animalVers !== undefined || Math.abs(i.vers.x - x) > 8.5, `${i.quoi} de ${i.qui} sur l'animal`)
     }
     // à côté de la fenêtre, pas devant ; et jamais derrière la niche, sauf pour l'animal quand il n'y a pas d'autre côté
     for (const i of l) {
@@ -61,7 +63,7 @@ test('quand ils bougent, personne ne s’arrête devant quelqu’un ni devant l�
       if (i.quoi === 'visite' || i.quoi === 'course' || i.quoi === 'fleurs') assert.ok(OBJETS.every((o) => Math.abs(i.vers.y - o.y) >= 10 || Math.abs(i.vers.x - o.x) >= o.l) || i.vers.x === gens.find((g) => g.id === i.qui).x)
     }
     // là où quelqu'un est déjà parti, un autre n'y va pas
-    const prise = l.find((i) => i.quoi === 'caresse').vers
-    assert.ok(idees(gens, { x, large: 10.3 }, SPOTS.fleurs.x, [prise], OBJETS).every((i) => i.quoi === 'danse' || i.vers.x === gens.find((g) => g.id === i.qui)?.x || Math.abs(i.vers.x - prise.x) >= 8.5 || Math.abs(i.vers.y - prise.y) >= 14))
+    const { vers, qui: pris } = l.find((i) => i.quoi === 'caresse'), de = gens.find((g) => g.id === pris).x, prise = [Math.min(de, vers.x), Math.max(de, vers.x)]
+    assert.ok(idees(gens, { ...animal, fixe: true }, SPOTS.fleurs.x, [prise], OBJETS).every((i) => i.qui === pris || i.quoi === 'danse' || i.vers.x === gens.find((g) => g.id === i.qui).x || i.vers.x <= prise[0] - 8 || i.vers.x >= prise[1] + 8))
   }
 })

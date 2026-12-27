@@ -22,7 +22,7 @@ import { pose } from './jeuCompagnon'
 import { useVieLibre } from './vieLibre'
 import { useSceneAuRepos } from '../lib/sceneAuRepos'
 import { ouEst, sonMoment, useVieMaison, type VieMaison } from './vieMaison'
-import { profondeur, type Acteur } from '../lib/vieMaison'
+import { profondeur, voieLibre, type Acteur } from '../lib/vieMaison'
 
 // La maison de la famille : un décor vivant qui suit l'heure, la maison en 3D
 // et les décorations débloquées avec les étoiles. Tout réagit au toucher.
@@ -298,16 +298,16 @@ export default function House({
     species: pet?.species ?? 'chat', habille: !!pet?.outfit, seul: false, stop: !pet || !vivante || ilDort() || soigne, zone: zoneAnimal, ampleur: 2.2, pasDeTrot: 0.42, nuit: night,
     lui: luiAnimal, figure: figureAnimal, ombre: ombreAnimal, suiveurs: bulleAnimal, ou: ouAnimal,
   })
-  const acteurs = placed.map(({ p, at }): Acteur => {
+  const acteurs = placed.map(({ p, at, scale }): Acteur => {
     const a = lookOf(p.m.avatar, p.m.user_id ?? p.m.id).a
-    return { id: p.m.id, x: at.x, y: at.y, k: at.k, ou: at.where, moi: p.me, petit: a >= 2, bebe: a === 3, triste: LOURDES.includes(p.mood ?? ''), retenu: !!p.attention || !!p.loin }
+    return { id: p.m.id, x: at.x, y: at.y, k: at.k, ou: at.where, moi: p.me, petit: a >= 2, bebe: a === 3, triste: LOURDES.includes(p.mood ?? ''), retenu: !!p.attention || !!p.loin, h: TAILLE * scale * s * 1.6 * R }
   })
   const racine = useRef<HTMLDivElement>(null)
   useSceneAuRepos(racine, enPause)
   const vie = useVieMaison({
     actif: vivante && !scene, acteurs, fleurs: has('fleurs') ? SPOTS.fleurs.x : null, racine,
     objets: [...(pet?.bed ? [{ x: COIN.x, y: 3, l: 8.5 }] : []), ...(has('boite') ? [{ x: SPOTS.boite.x, y: SPOTS.boite.bottom!, l: 6.5 }] : [])],
-    animal: pet && !ilDort() && !soigne ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, arrets: enLui(passage.arrets), vie: vieAnimal } : null,
+    animal: pet ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, arrets: enLui(passage.arrets), vie: vieAnimal, dispo: !ilDort() && !soigne } : null,
     caresser: () => setCaresses((n) => n + 1),
   })
   // (après le rendu : l'animal vient de s'asseoir là où il en était, on sait où le rejoindre)
@@ -842,7 +842,7 @@ export default function House({
       )}
 
       {/* la famille dans le jardin : chacun son personnage, sa taille, son humeur sur le visage et dans une bulle */}
-      {!bare && people.length > 0 && <Jardin people={people} placed={placed} extra={extra} vie={vie} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
+      {!bare && people.length > 0 && <Jardin people={people} placed={placed} acteurs={acteurs} animal={pet ? { x: baseAnimal + ouAnimal.current * largeAnimal, large: largeAnimal } : null} extra={extra} vie={vie} onTouch={touch} onPerson={onPerson} poke={poke} scene={act ? scene : null} act={act} s={s} op={openings} enPause={enPause} />}
       {!bare && onInviter && people.length === 1 && (
         <button type="button" onClick={() => (tap(), onInviter())} aria-label="Inviter un proche" className="presse cible absolute flex w-max -translate-x-1/2 flex-col items-center" style={{ left: '78%', bottom: '3%', zIndex: 8 }}>
           <span className="mb-1 whitespace-nowrap rounded-full bg-white px-[9px] py-[2px] text-[11px] font-bold leading-[15px] text-teinte-fonce shadow-[0_3px_8px_rgba(29,26,43,0.18)]">+ Inviter</span>
@@ -983,10 +983,12 @@ function demande(quoi: string, de: boolean, loin: boolean, cote: 1 | -1): Omit<O
 }
 
 function Jardin({
-  people, placed, extra, vie, onTouch, onPerson, poke, scene, act, s = 1, op, enPause = false,
+  people, placed, acteurs, animal, extra, vie, onTouch, onPerson, poke, scene, act, s = 1, op, enPause = false,
 }: {
   people: HousePerson[]
   placed: Placed[]
+  acteurs: Acteur[]
+  /** où il est assis, sa largeur (% du décor) */ animal: { x: number; large: number } | null
   extra: number
   /** le moment en cours : qui va voir qui (vieMaison.tsx) */ vie: VieMaison
   onTouch: (key: string) => void
@@ -1014,7 +1016,18 @@ function Jardin({
   // Depuis une fenêtre : on l'envoie de là-haut. Sinon, on va le voir et on le fait pour de vrai.
   const fromWin = live?.from.at.where === 'fenetre'
   const toWin = live?.to.at.where === 'fenetre'
-  const thrown = live && (fromWin || toWin)
+  // quelqu'un est entre eux deux : il ne lui passe pas dessus, il l'envoie de sa place (Elisa, 27 déc. : « pas des fantômes »)
+  const but: At | null = !live || fromWin ? null : toWin ? { x: live.to.at.x + live.side * 11, y: op.ground, k: live.from.at.k, where: 'jardin' } : { ...live.to.at, x: live.to.at.x + live.side * 8 * live.to.at.k * s, where: 'jardin' }
+  const autres = acteurs.filter((a) => a.id !== scene?.from && a.id !== (toWin ? '' : scene?.to))
+  const dest = but && voieLibre(live!.from.at, but, TAILLE * live!.from.scale * s * 1.6 * op.R, autres) ? but : null
+  const thrown = live && (fromWin || toWin || !dest)
+  // l'animal, lui, est tout petit : on passe derrière lui, un peu plus loin de nous
+  const parDerriere = (() => {
+    if (!dest || !animal) return []
+    const c = -live!.side, d = animal.large / 2 + 3, de = live!.from.at.x
+    if ((animal.x - de) * c < 4 || (dest.x - animal.x) * c < 4) return []
+    return [animal.x - c * d, c > 0 ? Math.min(dest.x, animal.x + d) : Math.max(dest.x, animal.x - d)].map((x) => ({ x, y: 9.5, k: 0.92 * live!.from.at.k }))
+  })()
   const doing = live && act === 'geste' ? scene!.kind : null
   const R = op.R
   const nuit = ilDort()
@@ -1025,14 +1038,12 @@ function Jardin({
     return px >= 3.5 ? px : false
   }
   const height = (x: Placed, k = x.at.k) => (x.at.where === 'fenetre' ? (x.at.w ?? 10) * R * 1.08 : TAILLE * k * x.scale * s * 1.6 * R)
-  // où va celui qui envoie (s'il bouge)
-  const dest: At | null = !live || fromWin ? null : toWin ? { x: live.to.at.x, y: op.ground, k: 1, where: 'jardin' } : { ...live.to.at, x: live.to.at.x + live.side * 8 * live.to.at.k * s, where: 'jardin' }
   // le trajet du geste lancé (bas → fenêtre, ou fenêtre → bas)
   const flight =
     thrown && doing
       ? {
-          x0: fromWin ? live.from.at.x : dest!.x,
-          y0: fromWin ? live.from.at.y + height(live.from) * 0.5 : dest!.y + height(live.from, 1) * 0.72,
+          x0: dest ? dest.x : live.from.at.x,
+          y0: fromWin ? live.from.at.y + height(live.from) * 0.5 : dest ? dest.y + height(live.from, 1) * 0.72 : live.from.at.y + height(live.from) * 0.72,
           x1: live.to.at.x,
           y1: toWin ? live.to.at.y + height(live.to) * 0.45 : live.to.at.y + height(live.to) * 0.7,
         }
@@ -1138,6 +1149,7 @@ function Jardin({
         const hug = !thrown && doing === 'calin' && (isFrom || isTo)
         const lean = !thrown && doing && (isFrom || (isTo && doing === 'calin')) ? (isFrom ? -live!.side : live!.side) * (doing === 'bisou' ? 11 : 7) : 0
         const walking = isFrom && !!dest && act !== 'geste'
+        const pas = at.where === 'jardin' && pasDeCote(at)
         // sous une fenêtre, on lève la tête et on envoie le geste vers le haut
         const lookUp = isFrom && toWin && doing
         return (
@@ -1152,11 +1164,12 @@ function Jardin({
             l={TAILLE * pos.k * scale * s}
             duree={bouge ? m!.s * 1000 : 1300}
             allure={bouge ? 'linear' : 'ease-in-out'}
-            etapes={bouge ? (m!.etape === 'retour' ? m!.viaRetour : m!.via).map((v) => ({ x: v.x, y: v.y, l: TAILLE * v.k * scale * s, z: v.z ?? profondeur(v.y) })) : undefined}
+            etapes={walking ? (away ? parDerriere : [...parDerriere].reverse()).map((v) => ({ x: v.x, y: v.y, l: TAILLE * v.k * scale * s })) : undefined}
             style={{
-              // son rang suit ses pieds : plus bas à l'écran, plus devant (lib/vieMaison.ts, profondeur) ;
-              // celui qui prend l'animal dans ses bras passe devant lui, pas derrière
-              zIndex: m?.voulu && m.etape !== 'retour' ? 10 : isFrom ? 9 : profondeur(pos.y),
+              // son rang suit ses pieds : plus bas à l'écran, plus devant (lib/vieMaison.ts, profondeur) ; en marchant, toujours
+              // devant la maison et ses fenêtres ; celui qui va voir l'animal passe devant les fleurs et le panier, et celui qui le
+              // prend dans ses bras, devant lui
+              zIndex: m?.voulu ? 10 : m?.quoi === 'caresse' ? 9 : isFrom ? (act === 'geste' ? 9 : 8) : Math.max(bouge ? 6 : 0, profondeur(pos.y)),
             }}
             aria-label={label}
           >
@@ -1175,11 +1188,11 @@ function Jardin({
               debut={1700 + i * 520}
               nuit={nuit}
               ordre={ordre}
-              marche={walking || (bouge && m!.etape !== 'la')}
-              promenade={at.where === 'jardin' && pasDeCote(at)}
+              marche={walking || (bouge && m!.etape !== 'la' && m!.s > 0)}
+              promenade={pas}
               ombre={<span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 ombre-sol" />}
               repli={
-                <span className="relative block w-full" style={{ animation: away || isTo || at.where === 'porte' ? undefined : `marche ${8 + i * 1.7}s ease-in-out ${-i * 2}s infinite`, ['--mx' as string]: `${i % 2 ? -7 : 7}px` }}>
+                <span className="relative block w-full" style={{ animation: away || isTo || !pas ? undefined : `marche ${8 + i * 1.7}s ease-in-out ${-i * 2}s infinite`, ['--mx' as string]: `${(i % 2 ? -1 : 1) * Math.min(7, pas || 0)}px` }}>
                   <span className="absolute bottom-[0.5%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 ombre-sol" />
                   <span key={hop || (isTo && thrown && doing) ? `${poke?.n ?? 0}${doing ?? ''}` : 0} className="block" style={{ animation: hop || (isTo && thrown && doing) ? 'rebond 0.7s var(--ressort)' : undefined, transformOrigin: '50% 100%' }}>
                     <span
