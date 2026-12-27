@@ -34,6 +34,7 @@ import { numeroPropre } from './telephone'
 import type { AdventDoor, AppFlag, Backend, Billet, DemandePassee, PersonneBloquee, Drawing, Ecrit, Endroit, Game, Family, FamilyState, Folder, FolderItem, JoinRequest, LiveEvent, ListItem, Repete, Member, Moment, MyRequest, RecetteAjoutee, ReglagesNotifications, StarEntry, Sticker, ThoughtKind } from './types'
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
+import { evenementDuLienAgenda } from './agendaLu'
 
 /** Ce qui lit les photos et les documents dans le téléphone, chargé à la première lecture. */
 const lecteur = () => import('./lecture/lecteur')
@@ -1346,6 +1347,8 @@ export function createLocalBackend(): Backend {
       return code.endsWith('0') ? null : { nom: 'Veilleuse lapin en bois', prix: '', marchand: '', image: null }
     },
     async lireEnvie(url) {
+      const ecrit = evenementDuLienAgenda(url)
+      if (ecrit) return (await import('./lecture/envie')).envieDeLAgenda(ecrit)
       await new Promise((ok) => setTimeout(ok, 900))
       let u: URL
       try { u = new URL(url) } catch { throw new Error('lien') }
@@ -1375,6 +1378,8 @@ export function createLocalBackend(): Backend {
       return (await lecteur()).lireEnvieIci(doc)
     },
     async lireEvenement(url) {
+      const ecrit = evenementDuLienAgenda(url)
+      if (ecrit) return (await import('./lecture/evenement')).avecGenre(ecrit)
       await new Promise((ok) => setTimeout(ok, 900))
       let u: URL
       try { u = new URL(url) } catch { throw new Error('lien') }

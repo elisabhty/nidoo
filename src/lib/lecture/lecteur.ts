@@ -160,6 +160,8 @@ async function pose<T>(ms: number, p: Promise<T>): Promise<T> {
 }
 
 export async function lireEvenementIci(doc: DocumentALire): Promise<EvenementLu> {
+  // (la photo d'une affiche dont le QR code contient l'événement : lui le dit sans se tromper)
+  if (doc.texte?.includes('BEGIN:VEVENT')) return pose(700, Promise.resolve(lireEvenement(doc.texte)))
   return lireEvenement(doc.fichier ? (await pose(1100, motsDe([doc.fichier]))).mots : doc.texte ?? '')
 }
 export async function lireEnvieIci(doc: DocumentALire): Promise<EnvieLue> {

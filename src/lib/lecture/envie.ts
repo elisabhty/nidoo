@@ -1,6 +1,8 @@
 // Une capture d'écran, une affiche, une fiche produit → une envie : un resto, une sortie, ou un cadeau avec son prix.
 import { dArgent } from '../facture'
 import type { EnvieLue } from '../envies'
+import type { EvenementLu } from '../lienImport'
+import { evenementAgenda } from '../agendaLu'
 import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 
 const PRIX = /(?:€|eur\s)\s?(\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?)|(\d{1,4}\s?€\s?\d{2}\b|\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?(?=\s?(?:€|eur\b|euros?\b)))/gi
@@ -22,7 +24,12 @@ function titreDe(l: readonly Ligne[], jusqua = l.length): string {
   return net(sansCrier(t.join(' ')))
 }
 
+/** Un événement d'agenda gardé dans les envies : un resto si son titre le dit, sinon une sortie. */
+export const envieDeLAgenda = (e: EvenementLu): EnvieLue => ({ genre: /\b(?:resto|restaurant|brunch|brasserie|bistrot?|d[ée]gustation)\b/i.test(e.titre) ? 'resto' : 'lieu', titre: e.titre, adresse: e.lieu, prix: '', image: null, lien: e.lien, site: '' })
 export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
+  // le QR code d'une affiche, écrit pour un agenda : son nom et son lieu (« Begin:vevent » devenait le titre)
+  const ecrit = typeof source === 'string' ? evenementAgenda(source) : null
+  if (ecrit) return envieDeLAgenda(ecrit)
   const l = suivies(typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source)), t = l.map((x) => x.t).join('\n'), p = plat(t)
   const vide: EnvieLue = { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: '', site: '' }
   // ce qu'on a déjà payé n'est pas une envie, sauf la table où l'on veut retourner ; un billet de train non plus

@@ -40,6 +40,7 @@ import { demanderIdentite } from './connexion'
 const LIENS_JOURS = 7
 let liensTimer: number | undefined
 import { emptyCounts, type WeeklyCounts } from './weekly'
+import { evenementDuLienAgenda } from './agendaLu'
 import { locale, suivre } from '../langues/parole'
 
 // ───── Les commentaires du fil ─────
@@ -374,6 +375,8 @@ export function createSupabaseBackend(): Backend {
     },
     // (un lien : le serveur ouvre la page, le téléphone la lit ; src/lib/lecture/lien.ts)
     async lireEnvie(url) {
+      const ecrit = evenementDuLienAgenda(url)
+      if (ecrit) return (await import('./lecture/envie')).envieDeLAgenda(ecrit)
       const [t, { envieDe }] = await Promise.all([lireTexte(url), duLien()])
       const l = envieDe(t)
       // les accents qui manqueraient encore (« Marche de Noel » → « Marché de Noël », Elisa, 21 déc.)
@@ -393,6 +396,8 @@ export function createSupabaseBackend(): Backend {
     },
     // ───── Un lien, puis une photo, un PDF, un texte (lus dans le téléphone : src/lib/lecture) ─────
     async lireEvenement(url) {
+      const ecrit = evenementDuLienAgenda(url)
+      if (ecrit) return (await import('./lecture/evenement')).avecGenre(ecrit)
       const [t, { evenementDe }] = await Promise.all([lireTexte(url), duLien()])
       return evenementDe(t)
     },

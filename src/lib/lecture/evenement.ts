@@ -2,6 +2,7 @@
 // s'invente ; une date, une heure ou un lieu qui ne sont pas écrits restent vides).
 import './ancien'
 import type { EvenementLu } from '../lienImport'
+import { evenementAgenda } from '../agendaLu'
 import { dArgent } from '../facture'
 import { euro } from '../budget'
 import { lireTicket } from '../ticket'
@@ -249,8 +250,16 @@ function noteDe(t: string): string {
   return [l[0] && (/\d/.test(l[0]) || /^[A-Z]{6}$/.test(l[0])) ? `Dossier ${l[0]}` : '', ...l.slice(1)].filter(Boolean).map((x) => sansBout(x as string)).join('. ').slice(0, 200)
 }
 
+/** Le genre d'un événement d'agenda, d'après son titre (« Spectacle de Léa » : une sortie). */
+export function avecGenre(e: EvenementLu, maintenant = new Date()): EvenementLu {
+  const { genre } = lireEvenement(`${e.titre}\n${e.date.split('-').reverse().join('/')} ${e.heure}`, maintenant)
+  return { ...e, genre: genre === 'rien' ? 'evenement' : genre }
+}
 /** L'événement d'un document lu (les mots et leur place), ou d'un texte collé. */
 export function lireEvenement(source: readonly Morceau[] | string, maintenant = new Date()): EvenementLu {
+  // un événement écrit pour un agenda (le QR code d'une affiche) : tout y est, il ne reste qu'à dire de quel genre il est
+  const ecrit = typeof source === 'string' ? evenementAgenda(source) : null
+  if (ecrit) return avecGenre(ecrit, maintenant)
   const l = typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source)
   const t = l.map((x) => x.t).join('\n'), p = plat(t), h = heures(p)
   // (une phrase coupée en fin de ligne : « le mercredi 3 / février »)
