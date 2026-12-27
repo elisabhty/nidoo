@@ -166,7 +166,13 @@ export function noterFigurine(pr: Presentation, f: Fig, peaux: AutresPeaux): { s
       if (autre) {
         q = autre.t
         score += 2.4
-      } else score -= [0, 0.4, 3, 4.5, 6][Math.abs(f.t - pr.teint)]
+      } else {
+        // pas sa peau exacte : la plus proche de ses images. À deux teintes ou plus, ce n'est plus lui, même avec la bonne barbe
+        // (Elisa, 27 déc. : essayé sur de vrais visages, un papi à la peau claire se voyait proposer une peau très foncée)
+        const loin = (b: number) => Math.abs(b - pr.teint!), proche = (peaux[f.id] ?? []).reduce((m, x) => (loin(x.b) < loin(m.b) ? x : m), { t: 0, b: f.t })
+        q = proche.t
+        score -= [0, q ? 2.4 : 0.4, 9, 13, 16][loin(proche.b)]
+      }
     }
   }
   score += noterCoupe(pr, f.id, f.c === 'voile' || f.c === 'chauve')
@@ -222,8 +228,8 @@ export function touches(pr: Presentation, aDesLunettes: boolean): { y: number; f
 }
 
 /** Ce que Mochi a reconnu sur la photo, dit gentiment (« J'ai reconnu tes longues boucles brunes et tes lunettes ! »).
- *  Jamais l'âge, la peau ni l'absence de cheveux : ça se voit sur le personnage, ça ne se commente pas. '' : rien à dire. */
-export function decrire(pr: Presentation): string {
+ *  Jamais l'âge, la peau ni l'absence de cheveux : ça se voit sur le personnage, ça ne se commente pas. '' : rien à dire. `autre` : la photo d'un proche (« ses lunettes »). */
+export function decrire(pr: Presentation, autre = false): string {
   const mots: string[] = []
   if (pr.cheveux === 'voile') mots.push('ton voile')
   else if (pr.cheveux && pr.cheveux !== 'chauve') {
@@ -242,5 +248,7 @@ export function decrire(pr: Presentation): string {
   if (pr.rousseur) mots.push('tes taches de rousseur')
   if (!mots.length) return ''
   const m = mots.slice(0, 3)
-  return `J’ai reconnu ${m.length === 1 ? m[0] : `${m.slice(0, -1).join(', ')} et ${m[m.length - 1]}`}\u00a0!`
+  const dit = `J’ai reconnu ${m.length === 1 ? m[0] : `${m.slice(0, -1).join(', ')} et ${m[m.length - 1]}`}\u00a0!`
+  // la photo d'un proche : ses cheveux, pas « tes cheveux »
+  return autre ? dit.replace(/\bt(on|a|es)\b/g, 's$1') : dit
 }

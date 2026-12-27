@@ -137,13 +137,13 @@ export function DepuisPhoto({ avatar, choisir, autre = false }: { avatar: string
       const looks = figurinesPour(pr, PERSOS, PEAUX, 3).map((x) => lookPropose(lookOf(avatar), x, pr))
       if (looks[0]) await Promise.race([habiller(looks[0]).catch(() => ''), new Promise((ok) => window.setTimeout(ok, 1500))])
       setTrouves(looks.map(encodeLook))
-      setMsg(decrire(pr))
+      setMsg(decrire(pr, autre))
       setEtat('ok')
       success()
       if (looks[0]) choisir(encodeLook(looks[0]))
     } catch (e) {
       warn()
-      setMsg(raisonPhoto(p ? e : new Error('photo')))
+      setMsg(raisonPhoto(p ? e : new Error('photo'), autre))
       setEtat('repos')
       setPhoto('')
     }

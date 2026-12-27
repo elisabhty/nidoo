@@ -31,11 +31,11 @@ async function lireImage(source: CanvasImageSource, largeur: number, hauteur: nu
 let lecteurCodes: Promise<typeof import('../lib/codeBarres')> | null = null
 const codesBarres = () => (lecteurCodes ??= import('../lib/codeBarres'))
 /** Le code-barres de l'image déjà posée sur la toile (par lireImage) ; null s'il n'y en a pas de lisible. */
-async function codeSurToile(toile: HTMLCanvasElement, toutEssayer: boolean): Promise<string | null> {
+async function codeSurToile(toile: HTMLCanvasElement, toutEssayer: boolean, tour = 0): Promise<string | null> {
   const c = toile.getContext('2d', { willReadFrequently: true })
   if (!c || !toile.width || !toile.height) return null
   const { codeDansPixels } = await codesBarres()
-  return codeDansPixels(c.getImageData(0, 0, toile.width, toile.height).data, toile.width, toile.height, toutEssayer)
+  return codeDansPixels(c.getImageData(0, 0, toile.width, toile.height).data, toile.width, toile.height, toutEssayer, tour)
 }
 
 /** Le QR code d'une photo, lue de plus en plus grande (le QR code n'est souvent qu'un coin d'une capture d'écran). */
@@ -69,7 +69,7 @@ export function ScanQr({ consigne, onLu, codes = false }: {
     let flux: MediaStream | null = null
     let fini = false
     let minuterie = 0
-    // un code-barres n'est retenu que lu deux fois de suite à l'identique (une lecture de travers a parfois la bonne clé)
+    // un code-barres n'est retenu que lu deux fois à l'identique (une lecture de travers a parfois la bonne clé, rarement deux fois la même)
     let dernierCode = ''
     let tour = 0
     const arreter = () => {
@@ -91,14 +91,15 @@ export function ScanQr({ consigne, onLu, codes = false }: {
           return
         }
         if (codes && !fini) {
-          const code = await codeSurToile(toile.current!, false).catch(() => null)
+          const code = await codeSurToile(toile.current!, false, tour).catch(() => null)
           if (code && code === dernierCode && !fini) {
             arreter()
             success()
             lu.current(code, 'code')
             return
           }
-          dernierCode = code ?? ''
+          // (dans le noir ou flou, il ne se lit pas à tous les coups : une image sans rien ne fait pas oublier la dernière lecture)
+          if (code) dernierCode = code
         }
       }
       minuterie = window.setTimeout(() => void viser(), 160)

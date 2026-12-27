@@ -25,9 +25,35 @@ export function codeValide(code: string): boolean {
   return (10 - (somme % 10)) % 10 === cle
 }
 
+/** Une moyenne qui glisse, de `r` points de chaque côté, le long des colonnes (`pas` : la largeur) ou des lignes (`pas` : 1). */
+function moyenne(g: Uint8ClampedArray, l: number, h: number, r: number, colonnes: boolean): Float32Array {
+  const o = new Float32Array(g.length), lignes = colonnes ? l : h, longueur = colonnes ? h : l, pas = colonnes ? l : 1, saut = colonnes ? 1 : l
+  for (let k = 0; k < lignes; k++) {
+    let s = 0, n = 0
+    for (let i = -r; i < longueur; i++) {
+      if (i + r < longueur) { s += g[k * saut + (i + r) * pas]; n++ }
+      if (i - r - 1 >= 0) { s -= g[k * saut + (i - r - 1) * pas]; n-- }
+      if (i >= 0) o[k * saut + i * pas] = s / n
+    }
+  }
+  return o
+}
+/** Ce qu'une image prise à la main demande avant d'être lue (essayé le 27 déc. sur dix emballages filmés : un rayon sombre et une mise au
+ *  point ratée ne se lisaient jamais). Les barres sont droites : lissées de haut en bas, le grain s'en va et elles restent
+ *  nettes ; puis on creuse l'écart entre une barre et ses voisines, que le flou avait gommé. Trois façons, du sombre au très flou. */
+const FACONS = [{ haut: 3, creux: 0, large: 0 }, { haut: 2, creux: 4, large: 3 }, { haut: 3, creux: 10, large: 1 }]
+function preparer(g: Uint8ClampedArray, l: number, h: number, { haut, creux, large }: (typeof FACONS)[number]): Uint8ClampedArray {
+  const lisse = new Uint8ClampedArray(moyenne(g, l, h, haut, true))
+  if (!creux) return lisse
+  const autour = moyenne(lisse, l, h, large, false), o = new Uint8ClampedArray(g.length)
+  for (let i = 0; i < o.length; i++) o[i] = lisse[i] + creux * (lisse[i] - autour[i])
+  return o
+}
+
 /** Le code-barres lu dans des pixels RGBA (ceux d'un canvas), tenu à plat ou debout ; null s'il n'y en a pas de lisible.
- *  `toutEssayer` (une photo, lue une seule fois) : ZXing lit plus de lignes, plus lentement. */
-export function codeDansPixels(rgba: Uint8ClampedArray, largeur: number, hauteur: number, toutEssayer: boolean): string | null {
+ *  `toutEssayer` (une photo, lue une seule fois) : ZXing lit plus de lignes, plus lentement. `tour` : la caméra regarde plusieurs fois
+ *  par seconde ; l'image telle quelle d'abord, puis préparée d'une façon, et au tour suivant d'une autre. */
+export function codeDansPixels(rgba: Uint8ClampedArray, largeur: number, hauteur: number, toutEssayer: boolean, tour = 0): string | null {
   const gris = new Uint8ClampedArray(largeur * hauteur)
   for (let i = 0, j = 0; i < gris.length; i++, j += 4) gris[i] = (rgba[j] * 306 + rgba[j + 1] * 601 + rgba[j + 2] * 117) >> 10
   const lire = (g: Uint8ClampedArray, l: number, h: number): string | null => {
@@ -39,10 +65,26 @@ export function codeDansPixels(rgba: Uint8ClampedArray, largeur: number, hauteur
       return null // rien de lisible sur cette image
     }
   }
-  const aPlat = lire(gris, largeur, hauteur)
-  if (aPlat) return aPlat
   // le code tenu debout : la même image, tournée d'un quart de tour
-  const debout = new Uint8ClampedArray(gris.length)
-  for (let y = 0; y < hauteur; y++) for (let x = 0; x < largeur; x++) debout[x * hauteur + (hauteur - 1 - y)] = gris[y * largeur + x]
-  return lire(debout, hauteur, largeur)
+  const tourner = (): Uint8ClampedArray => {
+    const d = new Uint8ClampedArray(gris.length)
+    for (let y = 0; y < hauteur; y++) for (let x = 0; x < largeur; x++) d[x * hauteur + (hauteur - 1 - y)] = gris[y * largeur + x]
+    return d
+  }
+  if (toutEssayer) {
+    // une photo ne se lit qu'une fois : deux lectures d'accord, sinon rien (floue, une seule a parfois la bonne clé et le mauvais article)
+    const vus = new Set<string>()
+    for (const [g, l, h] of [[gris, largeur, hauteur], [tourner(), hauteur, largeur]] as const) {
+      for (const facon of [null, ...FACONS]) {
+        const c = lire(facon ? preparer(g, l, h, facon) : g, l, h)
+        if (c && vus.has(c)) return c
+        if (c) vus.add(c)
+      }
+    }
+    return null
+  }
+  let tourne: Uint8ClampedArray | undefined
+  const debout = () => (tourne ??= tourner())
+  const facon = FACONS[tour % FACONS.length]
+  return lire(gris, largeur, hauteur) ?? lire(debout(), hauteur, largeur) ?? lire(preparer(gris, largeur, hauteur, facon), largeur, hauteur) ?? lire(preparer(debout(), hauteur, largeur, facon), hauteur, largeur)
 }

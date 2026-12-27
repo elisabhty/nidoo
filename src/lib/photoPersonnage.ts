@@ -42,9 +42,9 @@ export const MONTURES_LUES = ['noire', 'ecaille', 'doree', 'rouge', 'bleue', 'ro
 export const VOILES_LUS = ['rose', 'marine', 'beige', 'lilas', 'sauge', 'bordeaux', 'noir', 'blanc', 'moutarde', 'ciel'] as const
 
 /** Ce que dit Panda quand la photo n'a pas pu servir. */
-export function raisonPhoto(e: unknown): string {
+export function raisonPhoto(e: unknown, autre = false): string {
   const m = e instanceof Error ? e.message : ''
-  if (m === 'visage') return 'Je ne vois pas bien ton visage. Essaie une photo de face, où l’on ne voit que toi.'
+  if (m === 'visage') return autre ? 'Je ne vois pas bien son visage. Essaie une photo de face, sans personne d’autre.' : 'Je ne vois pas bien ton visage. Essaie une photo de face, où l’on ne voit que toi.'
   if (m === 'photo') return 'Cette photo ne s’ouvre pas. Essaie avec une autre.'
   if (m === 'reseau') return 'Il me faut un peu de réseau la première fois. Réessaie dans un instant.'
   return 'Je n’arrive pas à regarder la photo pour l’instant. Choisis plutôt ci-dessous.'

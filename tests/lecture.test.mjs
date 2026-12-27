@@ -131,7 +131,7 @@ test('la figurine : un seul visage, et ce qui est douteux ne se dit pas', async 
   const mots = { style: ['homme', 'femme'], age: ['0', '1', '2', '3', '4', '5', '6', '7', '8'], couvert: ['cheveux', 'voile', 'chauve', 'chapeau'], cheveux: ['blond', 'roux', 'brun', 'noir', 'gris'], longueur: ['ras', 'court', 'milong', 'long'], texture: ['raide', 'ondule', 'boucle', 'crepu'], coiffure: ['libre', 'attache', 'queue', 'tresses', 'locks', 'frange'], barbe: ['non', 'moustache', 'courte', 'longue'], lunettes: ['non', 'oui', 'soleil'], teint: ['0', '1', '2', '3', '4'] }
   // des têtes qui répondent toujours la même chose : la note de chaque réponse est dans b
   const tetes = (dit) => Object.fromEntries(Object.entries(mots).map(([k, m]) => [k, { mots: m, w: m.map(() => [0]), b: m.map((x) => (typeof dit[k] === 'object' ? dit[k][x] ?? 0 : dit[k] === x ? 6 : 0)) }]))
-  const cases = (n, ou) => { const r = {}; for (const pas of [8, 16, 32]) { const c = (640 / pas) ** 2; r[`cls_${pas}`] = new Float32Array(c); r[`obj_${pas}`] = new Float32Array(c); r[`bbox_${pas}`] = new Float32Array(c * 4); r[`kps_${pas}`] = new Float32Array(c * 10) } for (const [i, j, t] of ou.slice(0, n)) { const q = j * 20 + i; r.cls_32[q] = r.obj_32[q] = 0.95; r.bbox_32.set([0.5, 0.5, Math.log(t / 32), Math.log(t / 32)], q * 4) } return r }
+  const cases = (n, ou) => { const r = {}; for (const pas of [8, 16, 32]) { const c = (640 / pas) ** 2; r[`cls_${pas}`] = new Float32Array(c); r[`obj_${pas}`] = new Float32Array(c); r[`bbox_${pas}`] = new Float32Array(c * 4); r[`kps_${pas}`] = new Float32Array(c * 10) } for (const [i, j, t, sur = 0.95] of ou.slice(0, n)) { const q = j * 20 + i; r.cls_32[q] = r.obj_32[q] = sur; r.bbox_32.set([0.5, 0.5, Math.log(t / 32), Math.log(t / 32)], q * 4) } return r }
   const o = (dit, n = 1, ou = [[9, 9, 200]]) => ({ tetes: tetes(dit), regard: async () => ({ d: new Float32Array(512).fill(1), forme: [1, 512] }), visages: async () => cases(n, ou) })
   const v = { w: 640, h: 640, d: new Uint8ClampedArray(640 * 640 * 4).fill(120) }
   const femme = await lireVisage(o({ style: 'femme', age: '3', cheveux: 'brun', couvert: 'cheveux', longueur: 'long', texture: 'boucle', coiffure: 'libre', barbe: 'courte', lunettes: 'oui', teint: '2' }), v)
@@ -142,6 +142,8 @@ test('la figurine : un seul visage, et ce qui est douteux ne se dit pas', async 
   assert.equal(await lireVisage(o({}, 0), v), null)
   assert.equal(await lireVisage(o({}, 2, [[4, 9, 200], [15, 9, 190]]), v), null)
   assert.ok(await lireVisage(o({}, 2, [[6, 9, 220], [17, 9, 60]]), v))
+  // un papi et son golden, joue contre joue : le museau, dont le réseau est bien moins sûr, ne compte pas (même plus grand)
+  assert.ok(await lireVisage(o({}, 2, [[4, 9, 200], [15, 9, 210, 0.64]]), v))
   assert.equal(repondre({ mots: ['a', 'b'], w: [[1], [2]], b: [0, 0] }, new Float32Array([3])).mot, 'b')
   assert.ok(Math.abs(lab(255, 255, 255)[0] - 100) < 0.1)
 })

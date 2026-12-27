@@ -125,3 +125,17 @@ test('ce qu’on dit de la photo : gentil, jamais l’âge, la peau ni la calvit
     for (const age of ['enfant', 'ado', 'jeune', 'adulte', 'senior'])
       assert.doesNotMatch(dit({ cheveux, age, teint: 4 }), /peau|âge|ans|vieux|vieille|chauve|crâne|undefined/i)
 })
+
+test('une peau à deux teintes ou plus de la photo ne se propose pas, même avec la bonne barbe', () => {
+  // un papi à la peau claire, cheveux argentés, barbe courte (essayé le 27 déc. sur une vraie photo)
+  const papi = { genre: 'homme', age: 'senior', cheveux: 'gris', teint: 1, lunettes: false, longueur: 'ras', texture: 'raide', coiffure: 'libre', barbe: 'courte', vue: true }
+  for (const teint of [0, 1, 2, 3, 4]) for (const f of figurinesPour({ ...papi, teint }, PERSOS, TOUTES, 3, sansHasard)) {
+    const p = PERSOS[f.k - 1], peau = f.q ? TOUTES[p.id].find((x) => x.t === f.q).b : p.t
+    assert.ok(Math.abs(peau - teint) < 2, `${p.id} : peau ${peau} pour ${teint}`)
+  }
+})
+test('la photo d’un proche : ses lunettes, pas tes lunettes', () => {
+  const p = { cheveux: 'gris', texture: 'boucle', longueur: 'long', lunettes: true, barbe: 'moustache' }
+  assert.equal(decrire(p), 'J’ai reconnu tes longues boucles argentées, ta moustache et tes lunettes\u00a0!')
+  assert.equal(decrire(p, true), 'J’ai reconnu ses longues boucles argentées, sa moustache et ses lunettes\u00a0!')
+})

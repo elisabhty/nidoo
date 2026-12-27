@@ -91,7 +91,8 @@ function tissuDe(v: Vue, b: Boite): string {
 
 /** null : il n'y a pas un visage, et un seul, bien visible. */
 export async function lireVisage(o: Outils, v: Vue): Promise<Visage | null> {
-  const l = await trouverVisages(o, v), b = l[0]
+  // le museau d'un chien, un dessin au mur : le réseau en est bien moins sûr que d'un visage (0,64 contre 0,93 sur un papi et son golden)
+  const trouves = await trouverVisages(o, v), certain = Math.max(...trouves.map((x) => x.sur)), l = trouves.filter((x) => x.sur > certain - 0.2), b = l[0]
   // une personne derrière, au loin, ne compte pas ; deux visages côte à côte, si
   if (!b || b.h < 40 || (l[1] && l[1].h > b.h * 0.62)) return null
   const x = await regarder(o, v, b), sur: Record<string, number> = {}
