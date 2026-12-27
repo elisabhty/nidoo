@@ -328,6 +328,8 @@ const IMAGES: [RegExp, string][] = [
   [/^(compote|pomme$)/, '🍏'], [/^fruit/, '🍎'], [/^(glace|sorbet)/, '🍨'], [/^(gateau|dessert|tarte)/, '🍰'], [/^(biscuit|cookie)/, '🍪'], [/^chocolat/, '🍫'], [/^(flan|creme|mousse)/, '🍮'],
   [/^pizza/, '🍕'], [/^(sandwich|croque)/, '🥪'], [/^burger/, '🍔'], [/^(soupe|veloute|potage|bouillon)/, '🥣'], [/^(crudite|carotte)/, '🥕'], [/^charcuterie/, '🥓'], [/^frite/, '🍟'], [/^riz/, '🍚'], [/^(pate|spaghetti)/, '🍝'],
   [/^(omelette|oeuf)/, '🍳'], [/^(crepe|galette)/, '🥞'], [/^(pique nique|piquenique)/, '🧺'], [/^(chez|invite)/, '🏡'], [/^(legume|haricot)/, '🥦'], [/^(sushi|maki)/, '🍣'], [/^raclette/, '🫕'],
+  // un plat écrit en entier (« Saumon laqué, riz et brocoli », Elisa, 27 déc.) : sa façon, sinon ce qu'il y a dedans
+  [/\b(tacos?|fajitas?|burritos?|enchiladas?|quesadillas?)\b/, '🌮'], [/\b(burgers?)\b/, '🍔'], [/\b(pizzas?)\b/, '🍕'], [/\b(wraps?|kebabs?|galettes?)\b/, '🌯'], [/\b(ramen|nouilles?|pho|pad thai)\b/, '🍜'], [/\b(curry|dahl|dal|colombo|massala|masala)\b/, '🍛'], [/\b(mafe|tajine|couscous|ragout|blanquette|bourguignon|chili|pot au feu)\b/, '🍲'], [/\b(lasagnes?|gnocchis?|orzo|carbonara|bolognaise|spaghettis?|tagliatelles?|pates)\b/, '🍝'], [/\b(quiche|tourte)\b/, '🥧'], [/\b(bowl|buddha|poke)\b/, '🥗'], [/\b(crevettes?|gambas)\b/, '🦐'], [/\b(saumon|cabillaud|colin|thon|truite|poisson|dorade|merlu)\b/, '🐟'], [/\b(poulet|dinde|canard|volaille)\b/, '🍗'], [/\b(boeuf|steaks?|viande|agneau|veau|porc|boulettes?)\b/, '🥩'], [/\b(oeufs?|omelette)\b/, '🍳'], [/\b(risotto|riz)\b/, '🍚'], [/\b(soupe|veloute)\b/, '🥣'], [/\b(gratin|parmentier|hachis)\b/, '🍲'], [/\b(legumes?|brocolis?|courgettes?|aubergines?|tofu|lentilles?|pois chiches?|epinards?)\b/, '🥦'],
 ]
 export const emojiDuMot = (titre: string) => IMAGES.find(([re]) => re.test(cle(titre)))?.[1] ?? '🍽️'
 
@@ -615,6 +617,22 @@ export type Creneau = { jour: string; repas: Repas }
 export function repasPasse({ jour, repas }: Creneau, d: Date): boolean {
   const auj = isoJour(d)
   return jour < auj || (jour === auj && d.getHours() >= (repas === 'midi' ? 15 : 22))
+}
+/** Les repas à venir que personne n'a encore prévus, parmi ceux que la maison planifie (le plat de bébé ne prend pas la place). */
+export function creneauxLibres(menus: Menu[], c: Creneaux, d: Date, jours = 14): Creneau[] {
+  const debut = premierJourOuvert(d)
+  return Array.from({ length: jours }, (_, i) => plusJours(debut, i)).flatMap((j) => (['midi', 'soir'] as const).map((repas) => ({ jour: isoJour(j), repas, dow: (j.getDay() + 6) % 7 })))
+    // (à midi passé, on n'organise plus le déjeuner du jour)
+    .filter((x) => creneauOuvert(c, x.dow, x.repas) && !repasPasse(x, d) && !(x.repas === 'midi' && x.jour === isoJour(d) && d.getHours() > 11) && !platsDu(menus, x.jour, x.repas).some(pourLaFamille)).map(({ jour, repas }) => ({ jour, repas }))
+}
+/** Des repas, chacun à sa place : celui dont on sait le jour (0 : lundi) d'abord, les autres dans l'ordre des repas libres. null : on
+ *  n'en veut pas, ou il n'y a plus de place. */
+export function placerRepas(plats: ({ jour?: number } | null)[], libres: Creneau[]): (Creneau | null)[] {
+  const pris = new Set<Creneau>(), ou = plats.map(() => null as Creneau | null)
+  const prendre = (i: number, va: (c: Creneau) => boolean) => { const c = libres.find((x) => !pris.has(x) && va(x)); if (c) { pris.add(c); ou[i] = c } }
+  plats.forEach((p, i) => { if (p?.jour !== undefined) prendre(i, (c) => (dateDe(c.jour).getDay() + 6) % 7 === p.jour && c.repas === 'soir') })
+  plats.forEach((p, i) => { if (p && !ou[i]) prendre(i, () => true) })
+  return ou
 }
 /** Le premier jour où il reste un repas à prendre : aujourd'hui, ou demain une fois le dîner passé. */
 export const premierJourOuvert = (d: Date) => (repasPasse({ jour: isoJour(d), repas: 'soir' }, d) ? plusJours(d, 1) : d)

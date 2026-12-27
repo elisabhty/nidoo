@@ -67,7 +67,8 @@ test('aucun cul-de-sac : chaque réponse de la lecture mène quelque part', () =
   assert.match(f, /if \(l\.vers\) return onVers/); assert.match(f, /setEtape\(\{ k: 'quoi', s: 'rien', l \}\)/)
   for (const v of ['recette', 'resto', 'lieu', 'cadeau', 'evenement']) assert.match(f, new RegExp(`vers: '${v}'`))
   const r = readFileSync(new URL('../src/components/rangerLien.tsx', import.meta.url), 'utf8')
-  assert.match(r, /genreSur=\{va\.choisi\}/)
+  assert.match(r, /<SuiteDuLien vers=\{va\.vers\} lien=\{va\.lien\} choisi=\{va\.choisi\}/)
+  assert.match(readFileSync(new URL('../src/components/suiteDuLien.tsx', import.meta.url), 'utf8'), /genreSur=\{choisi\}/)
 })
 
 test('un lien court de TikTok meurt un jour : on garde l’adresse de la vidéo, sans ce qui suit la personne qui partage', async () => {

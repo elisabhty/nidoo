@@ -10,6 +10,8 @@ import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { lienDans, nomDuSite } from '../lib/lienImport'
 import { cle } from '../lib/courses'
 import { ImporterRecetteSheet } from './importerRecette'
+import { SuiteDuLien } from './suiteDuLien'
+import type { VersLien } from '../lib/lienImport'
 import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection } from '../lib/collections'
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
@@ -2723,6 +2725,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
     }
   }, [champVide])
   const [lienColle, setLienColle] = useState<string | null>(null)
+  /** le lien collé n'était pas une recette : un resto, une sortie, des idées de repas */
+  const [suite, setSuite] = useState<{ vers: Exclude<VersLien, 'recette'>; lien: string } | null>(null)
   const analyser = (lien: string) => {
     tap()
     setQ('')
@@ -3060,6 +3064,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
       {ajout && (
         <ImporterRecetteSheet
           lien={lienColle ?? undefined}
+          onAilleurs={(vers, lien) => { setAjout(false); setLienColle(null); setSuite({ vers, lien }) }}
           onClose={() => (setAjout(false), setLienColle(null))}
           onGardee={(r) => {
             setAjout(false)
@@ -3070,6 +3075,7 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           }}
         />
       )}
+      {suite && <SuiteDuLien vers={suite.vers} lien={suite.lien} onClose={() => setSuite(null)} />}
     </Page>
   )
 }

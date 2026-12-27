@@ -12,8 +12,10 @@ import { select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { MOTS_SOUCI, MOT_TIKTOK_REFUSE, articlesPourCourses, lienDans, lienDurable, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien, type VersLien } from '../lib/lienImport'
 import { useHome } from '../lib/store'
+import { useTraduction } from '../lib/traduction'
 import { blobToDataUrl, compressImage } from '../lib/util'
 import { IconeArticle } from './iconeArticle'
+import { LigneTraduction } from './traduite'
 import { Btn, Sheet } from './ui'
 
 type Etape = { k: 'saisie' } | { k: 'lecture' } | { k: 'lu'; l: LectureLien } | { k: 'souci'; s: SouciLien } | { k: 'quoi'; s?: 'page' | 'rien' | 'limite'; l: LectureLien | null }
@@ -151,6 +153,16 @@ export function ImporterLienSheet({
   }
 
   const lu = etape.k === 'lu' ? etape.l : null
+  // des ingrédients que l'appli ne sait pas dire (« gochujang paste ») : l'iPhone les traduit
+  const reste = lu?.pour === 'courses' ? [...(lu.titreBrut ? [{ texte: lu.titreBrut, quoi: 'nom' as const }] : []), ...lu.articles.flatMap((a) => (a.brut ? [{ texte: a.brut, quoi: 'nom' as const }] : []))] : []
+  const traduction = useTraduction(lu ? `${lu.lien}${demande.current}` : '', lu?.langue, reste, (dits) => setEtape((x) => {
+    if (x.k !== 'lu') return x
+    const d = new Map(reste.map((r, k) => [r.texte, dits[k]])), l = { ...x.l, titre: d.get(x.l.titreBrut ?? '') ?? x.l.titre, articles: x.l.articles.map((a) => ({ ...a, nom: d.get(a.brut ?? '') ?? a.nom })) }
+    // (deux noms traduits pareil n'en font plus qu'un : les coches se refont)
+    const neufs = articlesPourCourses(l)
+    if (neufs.length !== articlesPourCourses(x.l).length) setChoisis(new Set(neufs.flatMap((a, i) => (dejaDansLaListe(a.nom) ? [] : [i]))))
+    return { k: 'lu', l }
+  }))
   const articles = useMemo(() => (lu ? articlesPourCourses(lu) : []), [lu])
   const courses = lu?.pour === 'courses'
   const [imageEnErreur, setImageEnErreur] = useState<string | null>(null)
@@ -358,6 +370,7 @@ export function ImporterLienSheet({
           <div className="anim-entre mt-4">
             {source(lu)}
 
+            <LigneTraduction etat={traduction.etat} de={lu.langue} lancer={traduction.lancer} />
             {lu.devine && (
               <p className="mt-3 rounded-[16px] bg-creme px-3.5 py-2.5 text-note text-[#7A5A1E]">
                 La vidéo ne donne pas la liste : voici les ingrédients habituels de ce plat. Vérifie avant d’ajouter.

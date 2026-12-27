@@ -46,11 +46,21 @@ function noms(d) {
 export const RECETTES = resolve(DOSSIER, '../recettes.tsv')
 export const lignesRecettes = () => readFileSync(RECETTES, 'utf8').split('\n').filter((x) => x && !x.startsWith('#')).map((x) => x.split('\t'))
 export const recettesDites = (code) => Object.fromEntries(lignesRecettes().map((c) => [c[0], c[COLONNES.indexOf(code) + 1]]))
+/** Les produits des courses et les plats, du français vers les cinq langues d'un coup : pour lire une recette étrangère
+ *  (src/langues/lectureLangue.ts). */
+export function alimentsDits() {
+  const seul = (x) => x.toLowerCase().replace(/’/g, "'").split(' ').map((m) => (m.length > 3 ? m.replace(/[sx]$/, '') : m)).join(' ')
+  const manges = new Set([...readFileSync(resolve(DOSSIER, '../../lib/coursesDonnees.ts'), 'utf8').matchAll(/^([^|\n=]+)\|(?:FL|BOUL|VIA|CREM|EPS|EPSU|BOI|SURG)\|/gm)].map((m) => seul(m[1].trim())))
+  return Object.fromEntries(lignes().filter(({ c }) => c[5] && c[0].length < 40 && manges.has(seul(c[0]))).map(({ c }) => [lire(c[0]), c.slice(1, 6)]))
+}
 /** Les modules « virtual:langue/en » et « virtual:recettes/en » (vite.config.ts). */
 export const langues = () => ({
   name: 'nidoo-langues',
-  resolveId: (id) => (/^virtual:(?:langue|recettes)\//.test(id) ? `\0${id}` : null),
+  resolveId: (id) => (/^virtual:(?:(?:langue|recettes)\/|aliments$)/.test(id) ? `\0${id}` : null),
   load(id) {
+    if (id === '\0virtual:aliments') {
+      return `export default JSON.parse(${JSON.stringify(JSON.stringify(alimentsDits()))})`
+    }
     if (id.startsWith('\0virtual:recettes/')) {
       this.addWatchFile(RECETTES)
       return `export default JSON.parse(${JSON.stringify(JSON.stringify(recettesDites(id.slice(18))))})`

@@ -1,0 +1,178 @@
+// « Il a pas compris et c'est en anglais », « il a pas compris le with », « le coriandre citron sur la même ligne » (Elisa, 27 déc., trois vidéos
+// TikTok) : une recette étrangère se lit dans la langue du téléphone, une liste de repas n'est pas une recette, et un lien se range tout
+// seul. Les légendes sont inventées, sur le modèle de vraies vidéos.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { loadTs } from './loadTs.mjs'
+import { alimentsDits, dictionnaire } from '../scripts/langues-dico.mjs'
+const X = await loadTs('tests/lectureEtrangere.entree.ts'), M = await loadTs('src/lib/menus.ts', { sansReact: true })
+const T = (x) => ({ site: 'tiktok.com', lien: 'https://www.tiktok.com/@a/video/1', titre: '', auteur: '', image: null, legende: '', paroles: '', lieu: null, page: '', adresse: '', recette: null, produit: null, endroit: null, evenement: null, ...x })
+const table = alimentsDits(), COL = ['en', 'es', 'pt', 'it', 'de']
+const telephone = (l) => { const d = l === 'fr' ? null : dictionnaire(l); X.reglerLecture({ langue: l, dit: d ? (x) => d[x] ?? null : (x) => x, mots: Object.fromEntries(['es', 'pt', 'it', 'de'].map((c) => [c, X.lexiqueDe(c, (f) => table[f[0].toUpperCase() + f.slice(1)]?.[COL.indexOf(c)] || null).vers])) }) }
+telephone('fr')
+const noms = (r) => r.ingredients.map((i) => i.nom.replace(/’/g, "'"))
+const lire = (legende, plus = {}) => X.recetteDuLien(T({ legende, ...plus }))
+
+test('les plats anglais se disent en français, « w/ » compris', () => {
+  for (const [en, fr] of [
+    ['Garlic Butter Chicken Bites w/ Creamy Lemon Orzo', "Bouchées de poulet au beurre à l'ail avec de l'orzo crémeux au citron"],
+    ['Loaded hot honey turkey sweet potatoes', 'Patates douces garnies à la dinde et au miel pimenté'],
+    ['Crispy Parmesan Salmon', 'Saumon croustillant au parmesan'], ['Mushroom Risotto', 'Risotto aux champignons'],
+    ['Salmon, Rice & Broccoli', 'Saumon, riz et brocoli'], ['Beef stew without potatoes', 'Ragoût de bœuf sans pommes de terre'],
+  ]) assert.equal(X.platAnglais(en)?.replace(/’/g, "'"), fr)
+  // un seul mot inconnu : on garde tout comme c'est écrit
+  assert.equal(X.platAnglais('Grandma Rosie chicken'), null)
+  assert.equal(X.platPour('Grandma Rosie chicken', 'en'), 'Grandma Rosie chicken')
+})
+
+test('une recette anglaise : chaque ingrédient, sa mesure, et rien de perdu', () => {
+  for (const legende of ['Loaded hot honey turkey sweet potato 🍠\n\nThe simplest meals are the best 🤌\n\n- roasted sweet potato\n- grated parmesan\n- smoky paprika seasoned 5% beef mince\n- 2 tbsp cottage cheese\n- half an avocado, sliced\n- salsa\n- hot honey\n\n#highproteindinner',
+    'Loaded hot honey turkey sweet potato 🍠 The simplest meals are the best 🤌 - roasted sweet potato - grated parmesan - smoky paprika seasoned 5% beef mince - 2 tbsp cottage cheese - half an avocado, sliced - salsa - hot honey #highproteindinner']) {
+    const r = lire(legende)
+    assert.deepEqual(noms(r), ['Patate douce rôtie', 'Parmesan râpé', 'Bœuf haché 5 %', 'Paprika fumé', 'Fromage cottage', 'Avocat', 'Salsa', 'Miel pimenté'])
+    assert.deepEqual([r.ingredients[4].qty, r.ingredients[4].unit, r.ingredients[5].qty], [2, 'cas', 0.5])
+    assert.equal(r.nom, 'Patate douce garnie à la dinde et au miel pimenté')
+    const l = X.lectureDuLien(T({ legende }), 'courses')
+    assert.equal(l.pour, 'courses')
+    // au magasin, une patate douce rôtie est une patate douce
+    assert.equal(l.articles[0].nom, 'Patate douce')
+  }
+})
+
+test('les gestes anglais restent des gestes, dans leurs mots ; les tasses deviennent des grammes', () => {
+  const r = lire('Creamy garlic chicken 🍗\nServes 2\nIngredients:\n- 2 chicken breasts\n- 1 cup heavy cream\n- 3 cloves garlic, minced\n- 1/2 cup parmesan\n- 1 can chickpeas, drained and rinsed\n- 2 tbsp TJ’s umami dust\nMethod:\n1. Season the chicken with salt.\n2. Cook for 6 minutes on each side.\nEnjoy! Follow for more')
+  assert.deepEqual(noms(r), ['Blancs de poulet', 'Crème liquide', 'Ail', 'Parmesan', 'Pois chiches', 'Tj\'s umami dust'])
+  assert.deepEqual(r.ingredients.map((i) => `${i.qty} ${i.unit}`), ['2 pce', '24 cl', '3 gousse', '55 g', '1 pce', '2 cas'])
+  assert.deepEqual(r.etapes, ['Season the chicken with salt.', 'Cook for 6 minutes on each side.'])
+  assert.equal(r.parts, 2)
+})
+
+test('espagnol, italien, portugais, allemand : les produits prennent leur nom d’ici', () => {
+  const es = lire('Tortilla de patatas 🥚\nIngredientes:\n- 4 huevos grandes\n- 500 g de patatas\n- 1 cebolla\n- 3 cucharadas de aceite de oliva\n- 200 g de harina de almendras\nPreparación:\n1. Corta las patatas.\n2. Fríe todo 20 minutos.')
+  // (« harina de almendras » n'est pas de la farine : on n'en est pas sûr, on garde ses mots)
+  assert.deepEqual(noms(es), ['Œufs', 'Pommes de terre', 'Oignon', "Huile d'olive", 'Harina de almendras'])
+  assert.equal(es.etapes.length, 2)
+  assert.deepEqual(noms(lire('Pasta al limone 🍋\nIngredienti:\n- 320 g di spaghetti\n- 1 limone\n- 2 cucchiai di olio d’oliva\n- sale e pepe q.b.\nProcedimento:\nCuoci la pasta.')), ['Spaghetti', 'Citron', "Huile d'olive", 'Sel', 'Poivre'])
+  assert.deepEqual(noms(lire('Kartoffelsuppe 🥔\nZutaten:\n- 1 kg Kartoffeln\n- 1 rote Zwiebel\n- 2 EL Butter\n- Salz und Pfeffer\nZubereitung:\nKoche die Kartoffeln 20 Minuten.')), ['Pommes de terre', 'Oignon rouge', 'Beurre', 'Sel', 'Poivre'])
+  assert.equal(lire('Bolo de cenoura 🥕\nIngredientes:\n- 3 cenouras médias\n- 2 xícaras de farinha de trigo\n- 4 ovos\nModo de preparo:\nBata tudo com o óleo.').ingredients[1].qty, 250)
+})
+
+test('dans la langue du téléphone : un iPhone en anglais garde ses mots, un iPhone en espagnol lit les siens', () => {
+  const l = 'Hot honey beef bowl 🍯\n- 500g beef mince\n- 2 eggs\n- hot honey\n- 1 tbsp soy sauce\n- smoky paprika seasoned 5% beef mince\n- roasted sweet potato\n#dinner with the best sauce'
+  telephone('en')
+  const en = lire(l), d = dictionnaire('en'), dit = (n) => d[n] ?? n
+  assert.equal(en.nom, 'Hot honey beef bowl')
+  assert.deepEqual(noms(en).map(dit), [dit('Bœuf haché'), 'Eggs', 'Hot honey', 'Soy sauce', '5% beef mince', dit('Paprika fumé'), 'Roasted sweet potato'])
+  telephone('es')
+  const e = dictionnaire('es')
+  assert.equal(e[lire(l).ingredients[1].nom], 'Huevos')
+  // le mot de la vidéo reste à côté de ce que l'appli sait dire
+  assert.equal(noms(lire(l))[2], 'Miel (hot honey)')
+  telephone('fr')
+})
+
+test('une légende d’ici reste d’ici, même avec des mots anglais', () => {
+  for (const t of ['One pot rice poulet poivron, le meal prep parfait pour la semaine', 'Cookies aux pépites de chocolat : 200g de farine, 1 œuf, 100g de beurre', 'Le butter chicken de ma mère avec du riz basmati']) assert.equal(X.langueLue(t), 'fr', t)
+  assert.equal(X.langueLue('Easy dinner with chicken and rice'), 'en')
+})
+
+test('« IDÉES DE RECETTES POUR LA SEMAINE » : des repas, jamais une recette de quatorze ingrédients', () => {
+  const plats = '• Saumon grillé, riz & courgettes\n• Dinde rôtie, purée maison & haricots verts\n• Bœuf & carottes express\n• One pot pasta poulet poivron\n• Poulet yassa, oignons & riz'
+  for (const t of [T({ titre: 'IDÉES DE RECETTES POUR LA SEMAINE', legende: `🍽️ IDÉES DE RECETTES POUR LA SEMAINE\nSimples et rapides ✨\n${plats}\n\n👉 Des plats faciles pour organiser ses repas sans prise de tête.\n#ideerecette #foodtok` }),
+    T({ titre: 'IDÉES DE RECETTES POUR LA SEMAINE', legende: `Simples et rapides ✨ ${plats.replace(/\n/g, ' ')} 👉 Des plats faciles pour organiser ses repas sans prise de tête. #ideerecette` })]) {
+    const l = X.lectureDuLien(t, 'courses')
+    assert.equal(l.vers, 'plats')
+    assert.deepEqual(l.plats.map((p) => p.nom), ['Saumon grillé, riz et courgettes', 'Dinde rôtie, purée maison et haricots verts', 'Bœuf et carottes express', 'One pot pasta poulet poivron', 'Poulet yassa, oignons et riz'])
+    assert.equal(X.recetteDuLien(t), null); assert.equal(l.titre, 'Idées de recettes pour la semaine')
+    assert.equal(X.photosALire({ ...t, photos: ['a', 'b'] }), false)
+  }
+  const en = X.lectureDuLien(T({ legende: 'What I eat in a week 🍽️\n- Mediterranean Bowl\n- Crispy Parmesan Chicken\n- Garlic Butter Steak Bites w/Creamy Tomato Orzo\n- Steak, Eggs & Potatoes\n#dinnerideas' }), 'courses')
+  assert.equal(en.titre, 'Ce que je mange en une semaine')
+  assert.equal(en.vers, 'plats'); assert.equal(en.plats[3].nom, 'Steak, œufs et pommes de terre')
+  // les jours dits dans la vidéo
+  assert.deepEqual(X.lectureDuLien(T({ legende: 'Menu de la semaine\nLundi : poulet rôti\nMardi : tacos au bœuf\nMercredi : soupe de légumes' }), 'courses').plats, [{ nom: 'Poulet rôti', jour: 0 }, { nom: 'Tacos au bœuf', jour: 1 }, { nom: 'Soupe de légumes', jour: 2 }])
+})
+
+test('une vraie recette, une carte de restaurant : pas une liste de repas', () => {
+  for (const legende of ['Wrap poulet 🌯\n- galette\n- poulet grillé\n- salade, tomate\n- fromage frais\n- sauce blanche\n#recette', 'Curry express\nIngrédients :\n- pois chiches et épinards\n- lait de coco\n- riz basmati, citron\n- coriandre',
+    '3 idées de goûter : Ingrédients : - 200g de farine - 2 œufs - 100g de beurre', 'On a testé ce resto 🍔 on a pris :\n- burger maison\n- frites de patate douce\n- salade César au poulet\n- tiramisu\n#resto']) assert.notEqual(X.lectureDuLien(T({ legende }), 'courses').vers, 'plats', legende)
+})
+
+test('« Coriandre / citron » : deux lignes ; « beurre / margarine » et « 1/2 » restent entiers', () => {
+  const r = lire('Curry de lentilles 🍛 Ingrédients : - 400g de lentilles - 1/2 oignon - 2 cas de concentré tomate - Coriandre / citron - Beurre / margarine - Beurre VG #curry')
+  assert.deepEqual(noms(r), ['Lentilles', 'Oignon', 'Concentré de tomate', 'Coriandre', 'Citron', 'Beurre / margarine', 'Beurre végétal'])
+  assert.equal(r.ingredients[1].qty, 0.5)
+  assert.equal(X.barres('lait de coco / crème de coco'), 'lait de coco / crème de coco')
+})
+
+test('un resto collé dans « Ajouter une recette » : reconnu, jamais une recette faite de son adresse', () => {
+  const fr = T({ legende: 'On a testé le nouveau spot italien du 11e 🍝 Pâtes fraîches, ambiance au top ! 📍 Trattoria Lina, 14 rue des Lilas, 75011 Paris #paris' })
+  assert.equal(X.lectureDuLien(fr, 'courses').vers, 'resto'); assert.equal(X.recetteDuLien(fr), null)
+  const en = T({ legende: 'The best brunch spot in London 🥞 Fluffy pancakes and great coffee 📍 The Lilac Club, 33 Rose St, London #brunch' })
+  assert.equal(X.lectureDuLien(en, 'courses').vers, 'resto'); assert.equal(X.envieDuLien(en).titre, 'The Lilac Club')
+  // la feuille demande d'abord ce que c'est, et passe la main
+  const f = readFileSync(new URL('../src/components/importerRecette.tsx', import.meta.url), 'utf8')
+  assert.match(f, /api\.lireLien\(u, 'courses'\)/); assert.match(f, /onAilleurs\(vers, u\) !== false/)
+})
+
+test('les idées de repas prennent les prochains repas libres, et gardent leur jour quand il est dit', () => {
+  const d = new Date(2026, 11, 27, 10), m = (jour, repas) => ({ id: jour + repas, family_id: 'f', jour, repas, recette: null, titre: 'Déjà là', ordre: 0, portions: null, batch: false, added_by: null })
+  const libres = M.creneauxLibres([m('2026-12-28', 'soir')], M.CRENEAUX_DEFAUT, d)
+  assert.deepEqual(libres.slice(0, 4), [{ jour: '2026-12-27', repas: 'midi' }, { jour: '2026-12-27', repas: 'soir' }, { jour: '2026-12-29', repas: 'soir' }, { jour: '2026-12-30', repas: 'soir' }])
+  assert.equal(M.creneauxLibres([], M.CRENEAUX_DEFAUT, new Date(2026, 11, 27, 13))[0].repas, 'soir')
+  const ou = M.placerRepas([{}, null, { jour: 2 }, {}], libres)
+  assert.deepEqual(ou.map((c) => c && `${c.jour} ${c.repas}`), ['2026-12-27 midi', null, '2026-12-30 soir', '2026-12-27 soir'])
+  // plus de place : on ne pose rien par-dessus
+  assert.deepEqual(M.placerRepas([{}, {}], libres.slice(0, 1)).map(Boolean), [true, false])
+})
+
+test('une liste de repas, quelle que soit sa façon d’être écrite', () => {
+  const p = ['Mediterranean Bowl', 'Parmesan Crusted Chicken with Roasted Potatoes and Green Beans', 'Garlic Butter Steak Bites w/Creamy Tomato Orzo', 'Steak, Eggs & Potatoes']
+  const F = [(x) => `- ${x}`, (x, i) => `${i + 1}. ${x}`, (x, i) => `${i + 1}️⃣ ${x}`, (x, i) => `${['🥗', '🍗', '🥩', '🍳'][i]} ${x}`, (x) => x, (x, i) => `Dinner ${i + 1}: ${x}`, (x, i) => `${['Monday', 'Tuesday', 'Wednesday', 'Thursday'][i]}: ${x}`, (x, i) => `${['Breakfast', 'Lunch', 'Dinner', 'Snack'][i]}: ${x}`]
+  for (const titre of ['What I ate this week 🍽️', 'Easy high protein dinners', '']) for (const f of F) {
+    const legende = `${titre}\n${p.map(f).join('\n')}\n#mealprep #easyrecipes`, l = X.lectureDuLien(T({ legende }), 'courses')
+    assert.equal(l.vers, 'plats', legende)
+    assert.deepEqual(l.plats.map((x) => x.nom.replace(/’/g, "'")), ['Bowl méditerranéen', 'Poulet pané au parmesan avec des pommes de terre rôties et des haricots verts', "Bouchées de steak au beurre à l'ail avec de l'orzo crémeux à la tomate", 'Steak, œufs et pommes de terre'])
+  }
+})
+
+test('ce que l’appli ne sait pas dire est marqué, pour la traduction de l’iPhone', () => {
+  const en = lire('Creamy garlic chicken 🍗\nIngredients:\n- 2 chicken breasts\n- 1 cup heavy cream\n- 2 tbsp umami dust\nMethod:\n1. Season the chicken with salt.\n2. Bake at 400°F for 20 mins.')
+  assert.equal(en.langue, 'en'); assert.equal(en.nomBrut, undefined); assert.equal(en.etapesBrutes, true)
+  assert.deepEqual(en.ingredients.map((i) => i.brut), [undefined, undefined, 'umami dust'])
+  // un plat italien, un plat français sur un téléphone anglais : leurs noms aussi
+  const it = X.lectureDuLien(T({ legende: 'Menu della settimana\n- Pasta al limone con ricotta\n- Pollo al forno con patate\n- Zuppa di ceci e spinaci' }), 'courses')
+  assert.equal(it.langue, 'it'); assert.ok(it.plats.every((p) => p.brut))
+  telephone('en')
+  const fr = X.lectureDuLien(T({ titre: 'Idées de recettes pour la semaine', legende: '• Saumon grillé, riz & courgettes\n• Dinde rôtie, purée maison & haricots verts\n• Bœuf & carottes express' }), 'courses')
+  assert.equal(fr.langue, 'fr'); assert.equal(fr.plats[0].brut, 'Saumon grillé, riz et courgettes'); assert.equal(fr.titreBrut, 'Idées de recettes pour la semaine')
+  assert.equal(X.recetteDuLien(T({ legende: 'Creamy garlic chicken with rice\n- 2 chicken breasts\n- 1 cup cream\n- 3 cloves garlic' })).langue, undefined)
+  telephone('fr')
+  assert.equal(X.langueEtrangere('Wrap poulet'), undefined)
+})
+
+test('autour de la traduction d’Apple : des mots entiers avant, le ton de l’appli après', () => {
+  assert.equal(X.avantTraduction('Season w/ s&p & bake at 400°F for 20 mins.', 'en'), 'Season with salt and pepper and bake at 200°C for 20 minutes.')
+  assert.equal(X.avantTraduction('Add 2 tbsp oil and 1 lb of beef.', 'en'), 'Add 2 tablespoons oil and 1 pound of beef.')
+  assert.equal(X.avantTraduction('Bake at 180°C for 200 seconds', 'en'), 'Bake at 180°C for 200 seconds')
+  for (const [apple, nous] of [['Ajoutez l’ail et la crème, puis laissez mijoter pendant 5 minutes.', 'Ajoute l’ail et la crème, puis laisse mijoter pendant 5 min.'], ['Garnir de persil et servir immédiatement.', 'Garnis de persil et sers immédiatement.'], ['Répétez avec le reste de la pâte.', 'Répète avec le reste de la pâte.'], ['Vous pouvez également utiliser du lait de coco.', 'Tu peux également utiliser du lait de coco.'], ['Ajoutez 2 cuillères à soupe d’huile d’olive.', 'Ajoute 2 c. à soupe d’huile d’olive.']]) assert.equal(X.apresTraduction(apple, 'etape').replace(/’/g, "'"), nous.replace(/’/g, "'"))
+  // l'iPhone annonce les deux méthodes ; une appli d'avant ne les a pas, et rien ne s'affiche
+  const swift = readFileSync(new URL('../ios/App/App/NidooPlugin.swift', import.meta.url), 'utf8'), ts = readFileSync(new URL('../src/lib/traduction.ts', import.meta.url), 'utf8')
+  for (const m of ['traductionEtat', 'traduire']) assert.match(swift, new RegExp(`CAPPluginMethod\\(name: "${m}"`))
+  assert.match(ts, /pontSait\('traduire'\)/)
+  // tout seul (Elisa : « ça va être automatique ») : la recette arrive traduite, avant de s'afficher
+  const srv = readFileSync(new URL('../src/lib/supabaseBackend.ts', import.meta.url), 'utf8')
+  assert.match(srv, /recette: await recetteTraduite\(recetteDe\(t, texte\), VOIR_LA_VIDEO\)/); assert.match(srv, /return lectureTraduite\(lectureDe\(t, pour\)\)/)
+})
+
+test('le tutoiement : « laisse mijoter », jamais « lais »', () => {
+  for (const [v, t] of [['laissez', 'laisse'], ['baissez', 'baisse'], ['graissez', 'graisse'], ['tapissez', 'tapisse'], ['choisissez', 'choisis'], ['épaississez', 'épaissis'], ['répétez', 'répète'], ['levez', 'lève'], ['décongelez', 'décongèle'], ['maintenez', 'maintiens'], ['étendez', 'étends'], ['rabattez', 'rabats'], ['produisez', 'produis'], ['feuilletez', 'feuillette'], ['pressez', 'presse'], ['réservez', 'réserve'], ['liez', 'lie']]) assert.equal(X.tutoyer(v), t)
+})
+
+test('le clavier qui se ferme ne fait plus sauter la feuille', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8'), ui = readFileSync(new URL('../src/components/ui.tsx', import.meta.url), 'utf8'), clavier = readFileSync(new URL('../src/lib/useKeyboardViewport.ts', import.meta.url), 'utf8')
+  // le haut de la feuille suit --haut-feuille tant que le clavier n'a pas fini de descendre
+  assert.match(css, /html\.kb-ouvert \.ios-sheet\.h-\\\[92\\%\\\] \{ height: calc\(100% - var\(--haut-feuille/)
+  assert.match(clavier, /--haut-feuille/); assert.match(ui, /cadreBouge < 160/)
+})

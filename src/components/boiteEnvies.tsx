@@ -12,6 +12,7 @@ import { BasculeEnvie, ChoixEnvie, DetailsEnvie, PartagerFil, RetirerEnvie, Vali
 import { ChampLieu } from './champLieu'
 import { lienDans, lienDuCode, lienDurable, type DocumentALire } from '../lib/lienImport'
 import { ImporterRecetteSheet } from './importerRecette'
+import { IdeesRepasSheet } from './ideesRepas'
 import { preparerDocument, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { SourcesDocument } from './sourcesDocument'
 import { EventSheet } from './sheets'
@@ -923,6 +924,7 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   const pointChoisi = selection?.adresse === adresse.trim() ? selection : null
   const [reperes, setReperes] = useState<Repere[]>([])
   const [recette, setRecette] = useState(false)
+  const [plats, setPlats] = useState(false)
   const [busy, setBusy] = useState(false)
   // « Partager dans le Fil » quand on ajoute (Elisa, 14 déc.) ; plus de photos à joindre pour un resto ou une sortie
   // (Elisa, 20 déc. : « pas besoin ici ») : la photo de la carte vient du lien
@@ -1170,8 +1172,10 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   if (univers === 'cadeau' && reperes.length <= 1 && !lit) {
     return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t, occasion) => onGarde('cadeau', t, occasion)} />
   }
+  // « Idées de recettes pour la semaine » : des repas, pour le menu
+  if (plats) return <AuDessus><IdeesRepasSheet lien={url.trim()} onClose={onClose} /></AuDessus>
   if (recette) {
-    return <AuDessus><ImporterRecetteSheet lien={url.trim()} onClose={onClose} onGardee={(r) => { toast(`« ${r.nom} » est dans vos recettes`); onClose() }} /></AuDessus>
+    return <AuDessus><ImporterRecetteSheet lien={url.trim()} onAilleurs={(vers) => (vers === 'plats' ? setPlats(true) : false)} onClose={onClose} onGardee={(r) => { toast(`« ${r.nom} » est dans vos recettes`); onClose() }} /></AuDessus>
   }
   const proche = !dejaMien && deja?.lieu
   const multiple = reperes.length > 1

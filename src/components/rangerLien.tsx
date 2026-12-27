@@ -7,10 +7,10 @@ import type { AVerifier } from '../lib/evenementLu'
 import type { VersLien } from '../lib/lienImport'
 import type { Recette } from '../lib/recettes'
 import type { BilletALier, FamEvent } from '../lib/types'
-import { GarderEnvieSheet } from './boiteEnvies'
 import { ImporterEvenementSheet } from './importerEvenement'
 import { ImporterLienSheet } from './importerLien'
 import { ImporterRecetteSheet } from './importerRecette'
+import { SuiteDuLien } from './suiteDuLien'
 
 export function RangerLien({ lien, dejaDansLaListe, onCourses, onRecette, onEvenement, onClose }: {
   lien?: string
@@ -24,7 +24,7 @@ export function RangerLien({ lien, dejaDansLaListe, onCourses, onRecette, onEven
 }) {
   const [va, setVa] = useState<{ vers: VersLien; lien: string; choisi: boolean } | null>(null)
   if (!va) return <ImporterLienSheet lienDeDepart={lien} pour="courses" dejaDansLaListe={dejaDansLaListe} onCourses={onCourses} onVers={(vers, l, choisi = false) => setVa({ vers, lien: l, choisi })} onClose={onClose} />
-  if (va.vers === 'recette') return <ImporterRecetteSheet lien={va.lien} onClose={onClose} onGardee={onRecette} />
+  if (va.vers === 'recette') return <ImporterRecetteSheet lien={va.lien} onAilleurs={va.choisi ? undefined : (vers, l) => setVa({ vers, lien: l, choisi: false })} onClose={onClose} onGardee={onRecette} />
   if (va.vers === 'evenement') return <ImporterEvenementSheet lien={va.lien} onClose={onClose} onLu={onEvenement} />
-  return <GarderEnvieSheet lien={va.lien} genre={va.vers} genreSur={va.choisi} onClose={onClose} onGarde={() => { onClose(); window.dispatchEvent(new Event('nidoo-envies')) }} />
+  return <SuiteDuLien vers={va.vers} lien={va.lien} choisi={va.choisi} onClose={onClose} />
 }

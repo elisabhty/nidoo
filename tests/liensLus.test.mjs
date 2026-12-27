@@ -159,6 +159,18 @@ test('un diaporama photo : son titre compte autant que sa légende', async () =>
   assert.equal(lectureDuLien({ ...VIDE, ...lu }, 'courses').pour, 'rien')
 })
 
+test('du lien à l’écran : la page d’un diaporama d’idées de repas, celle d’une recette en anglais (27 déc.)', async () => {
+  const image = { imageURL: { urlList: ['https://p16.tiktokcdn.com/un.jpeg'] } }
+  // un diaporama : le titre à part, la légende avec ses retours à la ligne
+  const repas = { id: '7100000000000000001', desc: 'Simples et rapides ✨\n• Saumon grillé, riz & courgettes\n• Dinde rôtie, purée maison & haricots verts\n• Bœuf & carottes express\n\n👉 Des plats faciles pour la semaine. #ideerecette #foodtok', author: { uniqueId: 'lou', nickname: 'Lou' }, video: {}, imagePost: { title: 'IDÉES DE RECETTES POUR LA SEMAINE', images: [image, image] } }
+  const a = await laFonction([{ url: VIDEO, corps: pageTiktok(repas) }], { url: VIDEO, mode: 'texte' }), l = lectureDuLien({ ...VIDE, ...a.lu }, 'courses')
+  assert.equal(l.vers, 'plats'); assert.deepEqual(l.plats.map((x) => x.nom), ['Saumon grillé, riz et courgettes', 'Dinde rôtie, purée maison et haricots verts', 'Bœuf et carottes express'])
+  // une vidéo en anglais, avec ses sous-titres anglais : ce qui est dit ne devient pas de fausses étapes en français
+  const en = { id: '7100000000000000001', desc: 'Hot honey turkey bowl 🍯\n- 500g turkey mince\n- 2 tbsp cottage cheese\n- half an avocado, sliced\n- hot honey #dinner', author: { uniqueId: 'amy', nickname: 'Amy' }, video: { subtitleInfos: [{ LanguageCodeName: 'eng-US', Source: 'ASR', Format: 'webvtt', Url: VTT }] } }
+  const b = await laFonction([{ url: VIDEO, corps: pageTiktok(en) }, { url: VTT, corps: 'WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nadd the turkey to the pan and cook it for 5 minutes with the spices\n', type: 'text/vtt' }], { url: VIDEO, mode: 'texte' }, true), r = recetteDuLien({ ...VIDE, ...b.lu })
+  assert.deepEqual(noms(r), ['Dinde hachée', 'Fromage cottage', 'Avocat', 'Miel pimenté']); assert.deepEqual(r.etapes, ['Suis la vidéo pour la préparation.']); assert.equal(r.langue, 'en')
+})
+
 test('une vidéo retirée ou privée : TikTok le dit, on ne garde rien', async () => {
   const page = `<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.reflow.video.detail': { statusCode: 10204, statusMessage: '' } } })}</script></html>`
   const { statut, lu } = await laFonction([{ url: VIDEO, corps: page }, { url: 'https://noembed.com/embed?url=' + encodeURIComponent(VIDEO), corps: '{"error":"no matching providers found"}' }], { url: VIDEO, mode: 'texte' })
