@@ -1,6 +1,7 @@
 // « Continuer avec Apple », « Continuer avec Google » (Elisa, 22 déc.). Le compte invisible de chaque iPhone reçoit une
 // vraie clé : la même maison se retrouve sur un nouveau téléphone. Ici, on demande à Apple ou à Google qui on est ; le
 // serveur (Supabase) vérifie leur jeton signé et ouvre la session (supabaseBackend.ts, « connecter »).
+import { langue } from '../langues/parole'
 import { CapacitorHttp } from '@capacitor/core'
 import { GOOGLE_CLIENT_IOS, SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { adresseGoogle, base64url, codeDuRetour, retourGoogle, schemaGoogle, type Fournisseur } from './connexionRegles'
@@ -33,7 +34,7 @@ async function parApple(): Promise<Identite | null> {
 
 async function parGoogle(): Promise<Identite | null> {
   const [nonce, verif, etat] = [hasard(), hasard(), hasard()]
-  const r = await pont!.connexionWeb({ url: adresseGoogle({ client: GOOGLE_CLIENT_IOS, nonce, verif, etat }), schema: schemaGoogle(GOOGLE_CLIENT_IOS) })
+  const r = await pont!.connexionWeb({ url: adresseGoogle({ client: GOOGLE_CLIENT_IOS, nonce, verif, etat, langue: langue() }), schema: schemaGoogle(GOOGLE_CLIENT_IOS) })
   if (r.annule || !r.url) return null
   const code = codeDuRetour(r.url, etat)
   if (!code) return null

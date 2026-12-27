@@ -88,8 +88,8 @@ struct SceneGeste: View {
 
     /// Ce que lit VoiceOver : « Mamie te fait un câlin », « Mamie t'a écrit : … ».
     private var dit: String {
-        if fete { return "Toi et " + s.proche.n }
-        let quoi = s.de.n + " " + Geste.fait(s.k)
+        if fete { return Langue.tr("Toi et " + s.proche.n) }
+        let quoi = s.de.n + Langue.tr(" " + Geste.fait(s.k))
         guard let mot = s.mot, !mot.isEmpty else { return quoi }
         return quoi + " : " + mot
     }
@@ -97,6 +97,7 @@ struct SceneGeste: View {
     /// « Allez Elisa ! » : le premier prénom (long, il passe à la ligne).
     private var allez: String {
         let prenom = s.a.n.split(separator: " ").first.map(String.init) ?? s.a.n
+        if !Langue.francais { return Langue.tr("Allez \(prenom) !").replacingOccurrences(of: " \(prenom)", with: (prenom.count > 8 ? "\n" : " ") + prenom) }
         return "Allez" + (prenom.count > 8 ? "\n" : " ") + prenom + "\u{00A0}!"
     }
 
@@ -150,7 +151,7 @@ struct SceneGeste: View {
                 .position(x: cx, y: bas - haut / 2)
             if let e = Self.ecrit(s.k, n) {
                 let r = CGRect(x: x0 + e.place.minX * p, y: y0 + e.place.minY * p, width: e.place.width * p, height: e.place.height * p)
-                let texte = Self.insecable(s.k == "courage" ? allez.replacingOccurrences(of: "\n", with: " ") : (s.mot ?? "Un petit mot pour toi"))
+                let texte = Self.insecable(s.k == "courage" ? allez.replacingOccurrences(of: "\n", with: " ") : (s.mot ?? Langue.tr("Un petit mot pour toi")))
                 Text(verbatim: texte)
                     .font(rond(Self.taille(texte, r.size, e.max * p, e.lignes), s.k == "courage" ? .heavy : .bold))
                     .foregroundStyle(s.k == "courage" ? Color.white : Color(hex: 0x3B3350))
@@ -332,12 +333,12 @@ struct SceneGeste: View {
     }
 
     private var lettre: some View {
-        let mot = s.mot ?? "Un petit mot pour toi"
+        let mot = s.mot ?? Langue.tr("Un petit mot pour toi")
         let f = Feuille(mot, grande: lignes > 2, signee: signe != nil)
         return ZStack {
             tient(haut: f.haut, large: f.large, angle: 1.2, k: e, perso: f.perso, papier: Color(hex: 0xFFFBF1), ombre: Color(hex: 0x1B659C, opacite: 0.26)) {
                 VStack(spacing: 0) {
-                    Text(mot)
+                    Text(verbatim: mot)
                         .font(rond(f.taille * e, f.court ? .heavy : .semibold))
                         .foregroundStyle(Color(hex: 0x3B3350))
                         .lineLimit(f.lignes)
@@ -670,7 +671,7 @@ struct VueGestes: View {
                 Image(systemName: "heart.fill").font(.system(size: 24, weight: .semibold))
             }
         }
-        .accessibilityLabel(Text(verbatim: s.montre.map { $0.proche.n + " " + Geste.fait($0.k) } ?? "Câlins et bisous"))
+        .accessibilityLabel(Text(verbatim: s.montre.map { $0.proche.n + Langue.tr(" " + Geste.fait($0.k)) } ?? Langue.tr("Câlins et bisous")))
     }
 
     private func rectangle(_ s: Gestes.Scene) -> some View {
@@ -686,7 +687,7 @@ struct VueGestes: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Mots.prenomCourt(m.de.n)).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(m.k == "mot" ? (m.mot ?? Geste.fait(m.k)) : Geste.fait(m.k)).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
+                    Text(verbatim: (m.k == "mot" ? m.mot : nil) ?? Langue.tr(Geste.fait(m.k))).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
                 }
             } else {
                 Image(systemName: "heart.fill").font(.system(size: 20, weight: .semibold))

@@ -35,6 +35,7 @@ struct FournisseurDeux: TimelineProvider {
             return EntreeDeux(date: Date(), branche: false, rebrancher: true)
         }
         let etat = DeuxMemoire.age > 15 ? await DeuxMemoire.actualiser() : DeuxMemoire.etat
+        Memoire.connaitre((etat?.enfants ?? []).flatMap { [$0.n, $0.autre] })
         return EntreeDeux(date: Date(), etat: etat)
     }
 
@@ -135,7 +136,7 @@ struct GroupeDeux: Identifiable {
             let arrive = p.vers == moi, lieu = Deux.direLieu(p, g, moi: moi, autre: autre)
             let quoi = arrive ? "\(noms) \(plusieurs ? "arrivent" : "arrive")" : "\(noms) \(plusieurs ? "rejoignent" : "rejoint") \(autre)"
             if court { return (quoi, "Aujourd’hui à\u{00A0}\(Deux.direHeure(p.heure))", lieu == "chez \(autre)" && !arrive ? "" : lieu) }
-            return ("\(quoi)\(arrive ? " chez toi" : "") aujourd’hui", "À \(Deux.ouQuand(p, g, moi: moi, autre: autre))", "")
+            return ("\(quoi)\(arrive ? " chez toi" : "") aujourd’hui", ouQuand("À ", p, g), "")
         }
         let ou = chezMoi ? "chez\u{00A0}toi" : "chez\u{00A0}\(autre)"
         let titre = court ? "\(ou.prefix(1).uppercased())\(ou.dropFirst()) ce soir" : "\(noms) \(plusieurs ? "dorment" : "dort") \(ou) ce soir"
@@ -146,7 +147,15 @@ struct GroupeDeux: Identifiable {
             if chezMoi { return (titre, quand.hasPrefix("le ") ? "Jusqu’au \(quand.dropFirst(3))" : "Jusqu’à \(quand)", "") }
             return (titre, "\(mot) \(quand)", "")
         }
-        return (titre, "\(mot) \(quand) à\u{00A0}\(Deux.ouQuand(p, g, moi: moi, autre: autre))", "")
+        return (titre, ouQuand("\(mot) \(quand) à\u{00A0}", p, g), "")
+    }
+
+    /// « Départ vendredi à 16 h 30, à l'école ». Un lieu écrit par un parent (« devant la gare ») reste dans ses mots.
+    private func ouQuand(_ debut: String, _ p: Deux.Passage, _ g: Deux.Garde) -> String {
+        let dit = debut + Deux.ouQuand(p, g, moi: moi, autre: x.autre)
+        guard !Langue.francais, g.ou == "autre", !p.ecole else { return dit }
+        let lieu = Deux.direLieu(p, g, moi: moi, autre: x.autre)
+        return Langue.tr(debut + Deux.direHeure(p.heure)) + (lieu.isEmpty ? "" : ", \(lieu)")
     }
 }
 
@@ -351,7 +360,7 @@ struct JoursDeux: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(0..<7, id: \.self) { i in
-                Text(i == 0 ? "Auj." : Deux.lettres[Deux.jourSemaine(auj + i)])
+                Text(verbatim: i == 0 ? Langue.tr("Auj.") : Langue.initiale(Deux.jourSemaine(auj + i)) ?? Deux.lettres[Deux.jourSemaine(auj + i)])
                     .font(rond(taille, i == 0 ? .heavy : .semibold))
                     .foregroundStyle(i == 0 ? encre : brume)
                     .lineLimit(1).fixedSize()

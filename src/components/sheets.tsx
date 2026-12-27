@@ -1,3 +1,4 @@
+import { heureLocale } from '../langues/dates'
 import { enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { peutModifierEvenement } from '../lib/droits'
 import { elideDe } from '../lib/elision'
@@ -1602,7 +1603,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const sansAnniv = birthday ? state.members.filter((m) => !anniversaireDe(m, autres)) : []
   const avecAnniv = birthday ? state.members.map((m) => ({ m, e: anniversaireDe(m, autres) })).filter((x) => x.e) : []
   const HEURES = categorieDe(kind).heures
-  const heure = (h: string) => { const [a, b] = h.split(':'); return `${Number(a)}h${b}` }
+  const heure = (h: string) => { const [a, b] = h.split(':'); return heureLocale(+a, +b) ?? `${Number(a)}h${b}` }
   const dateDe = (v: string) => new Date(`${v || iso(auj)}T12:00`)
   const dateCourte = (v: string) => {
     if (!v) return 'Choisir'

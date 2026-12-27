@@ -330,12 +330,13 @@ export function repondre(entendu: string, o: Outils): ComprisSiri {
   const t = net(entendu)
   if (new RegExp(`^${DIS_MOI}(?:c est )?qui `).test(t) && !/\bqui est ce qu on\b/.test(t)) return qui(t, o)
   if (DU_MENU.test(t) && !/\bquand\b/.test(t)) return menu(t, o)
-  const q = APRES_QUAND.test(t) ? quandEst(t, o) : null
-  if (q) return q
-  if (PROCHAIN.test(t.replace(new RegExp(`^${DIS_MOI}(?:c est quoi|quel est|c est quand) `), '')) || /prochain (?:rendez vous|rdv|evenement)/.test(t)) {
+  // (« c'est quand mon prochain rendez-vous » : le prochain de tous, pas un rendez-vous qui s'appellerait ainsi)
+  if (PROCHAIN.test(t.replace(new RegExp(`^${DIS_MOI}(?:c est quoi|quel est|c est quand) `), '')) || /prochain (?:rendez vous|rdv|evenement)$/.test(t)) {
     const l = prochains(o, 1)
     return l[0] ? reponse('🗓️', l[0].e.title, majuscule(`${jourDit(jourISO(l[0].at), o.now)}${heureEvt(l[0], o.ctx)}`), `Le prochain, c’est ${evtDit(l[0].e)}, ${jourDit(jourISO(l[0].at), o.now)}${heureEvt(l[0], o.ctx)}.`) : reponse('🗓️', 'Agenda', 'Rien de prévu', 'Rien de prévu dans l’agenda.')
   }
+  const q = APRES_QUAND.test(t) ? quandEst(t, o) : null
+  if (q) return q
   if (DES_COURSES.test(t)) return courses(t, o)
   if (/\ba faire\b|\btaches?\b|\b(?:dois|doit|doivent|devons|faut|reste a) faire\b/.test(t)) return taches(t, o)
   if (/\b(?:prevu|programme|planning|agenda|calendrier|journee|semaine|rendez vous|rdv|quelque chose|un truc|des trucs|evenements?|neuf|emploi du temps|libres?|dispos?|disponibles?)\b|\bon fait\b|\bfait on\b|\bqu(?:e)? (?:j ai|on a|nous avons|tu as|vous avez)\b|\bon a quoi\b|\bj ai quoi\b|\b(?:ai je|a t on|avons nous|y a t il|est ce qu il y a|il y a quoi|y a quoi)\b/.test(t)

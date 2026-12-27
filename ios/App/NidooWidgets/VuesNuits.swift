@@ -46,6 +46,7 @@ struct FournisseurNuits: TimelineProvider {
         if !enRoute, NuitsMemoire.age > 15 { await NuitsEnvoi.commun.actualiser() }
         let reste = NuitsMemoire.attente.map(\.at).min() ?? .infinity
         let etat = NuitsMemoire.etat, ici = Date()
+        Memoire.connaitre((etat?.bebes ?? []).flatMap { [$0.n] + $0.parents.map(\.n) })
         var entree = EntreeNuits(date: ici, etat: etat, note: NuitsMemoire.note, attente: ici.timeIntervalSince1970 - reste > 15)
         if let etat, MomentNuit.de(etat, ici).seNote { entree.premiere = NuitsMemoire.premiere(ici) }
         return entree
@@ -466,12 +467,12 @@ struct FriseNuit: View {
                 GeometryReader { c in
                     ZStack(alignment: .topLeading) {
                         HStack {
-                            Text(Nuits.heure(g.debut, cal))
+                            Text(verbatim: Langue.heure(Nuits.heure(g.debut, cal)))
                             Spacer()
-                            Text(Nuits.heure(g.fin, cal))
+                            Text(verbatim: Langue.heure(Nuits.heure(g.fin, cal)))
                         }
                         .foregroundStyle(brume)
-                        Text(Nuits.heure(g.releve, cal)).font(rond(12)).foregroundStyle(encre).fixedSize().position(x: c.size.width * part, y: 8)
+                        Text(verbatim: Langue.heure(Nuits.heure(g.releve, cal))).font(rond(12)).foregroundStyle(encre).fixedSize().position(x: c.size.width * part, y: 8)
                     }
                     .font(rond(12, .semibold))
                 }
@@ -488,7 +489,7 @@ struct FriseNuit: View {
         let nom = mien ? "Toi" : Nuits.prenom(b.parent(qui).n)
         return HStack(spacing: haut * 0.2) {
             TeteNuit(m: b.parent(qui), taille: haut * 0.75)
-            Text(g.enCours && actif && !heures ? "\(nom) · \(Nuits.heure(g.jusqua, cal))" : nom)
+            Text(g.enCours && actif && !heures ? "\(nom) · \(Langue.heure(Nuits.heure(g.jusqua, cal)))" : nom)
                 .font(rond(min(16, haut * 0.4)))
                 .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
@@ -900,9 +901,9 @@ struct VueNuits: View {
             }
             Spacer(minLength: 0)
             if petit {
-                ligne(b, g.premier, moi, "\(Nuits.heure(g.debut, cal)) – \(Nuits.heure(g.releve, cal))", encre, brume, u)
+                ligne(b, g.premier, moi, "\(Langue.heure(Nuits.heure(g.debut, cal))) – \(Langue.heure(Nuits.heure(g.releve, cal)))", encre, brume, u)
                 Spacer(minLength: 0)
-                ligne(b, g.second, moi, "\(Nuits.heure(g.releve, cal)) – \(Nuits.heure(g.fin, cal))", encre, brume, u)
+                ligne(b, g.second, moi, "\(Langue.heure(Nuits.heure(g.releve, cal))) – \(Langue.heure(Nuits.heure(g.fin, cal)))", encre, brume, u)
             } else {
                 Text("Ce soir").font(rond(13 * u, .semibold)).foregroundStyle(brume).padding(.bottom, 6 * u)
                 FriseNuit(b: b, g: g, moi: moi, haut: 56 * u, heures: true, encre: encre, brume: brume)

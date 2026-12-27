@@ -23,7 +23,7 @@ enum RappelTache {
         let c = UNMutableNotificationContent()
         c.title = titre
         let j = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: le)
-        c.body = "C’est l’heure : \(j.hour ?? 0)h\(String(format: "%02d", j.minute ?? 0))"
+        c.body = Langue.francais ? "C’est l’heure : \(j.hour ?? 0)h\(String(format: "%02d", j.minute ?? 0))" : Langue.tr("C’est l’heure : {0}").replacingOccurrences(of: "{0}", with: Langue.heure(j.hour ?? 0, j.minute ?? 0))
         c.sound = .default
         c.userInfo = ["cap_extra": ["ouvrir": "afaire", "maison": maison], "cap_schedule": [String: String]()]
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: String(numero(maison, tache)), content: c, trigger: UNCalendarNotificationTrigger(dateMatching: j, repeats: false)))

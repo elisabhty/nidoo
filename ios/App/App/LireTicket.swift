@@ -44,7 +44,9 @@ enum LireTicket {
     private static func mots(_ image: CGImage, page: Int) -> (mots: [[String: Any]], angle: Double, lettres: Int) {
         let demande = VNRecognizeTextRequest()
         demande.recognitionLevel = .accurate
-        demande.recognitionLanguages = ["fr-FR", "en-US"]
+        // (la langue de l'appli d'abord : un ticket de caisse est dans la sienne)
+        let ici = ["en": "en-US", "es": "es-ES", "pt": "pt-BR", "it": "it-IT", "de": "de-DE"][Langue.code]
+        demande.recognitionLanguages = (ici.map { [$0] } ?? []) + ["fr-FR", "en-US"].filter { $0 != ici }
         // (« TOM GRAPPE » n'est pas une faute à corriger)
         demande.usesLanguageCorrection = false
         do { try VNImageRequestHandler(cgImage: image).perform([demande]) } catch { return ([], 0, 0) }

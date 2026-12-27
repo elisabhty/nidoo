@@ -2,6 +2,7 @@
 // et il a l'essentiel : où dort l'enfant, quand ça change, proposer, répondre, son agenda (Elisa, 24 déc.).
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { preparerLangue } from '../langues/parole'
 import { ArrowLeftRight, CalendarPlus, ChevronLeft, CircleHelp, FileText, History, Moon, Pencil, RefreshCw, Share } from 'lucide-react'
 import '../index.css'
 import './enfant.css'
@@ -247,4 +248,4 @@ function Panneau({ titre, plein, onClose, children }: { titre: string; plein?: b
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={boite} tabIndex={-1} className="pe-panneau" role="dialog" aria-modal="true" aria-label={titre}><div className="pe-barre"><button type="button" onClick={onClose} className="presse" aria-label="Retour"><ChevronLeft size={24} strokeWidth={2.4} /></button><h1>{titre}</h1></div><div className={plein ? 'pe-plein' : 'pe-dedans'}>{children}</div></div>
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Pret ensuite={['./art/accueil/mochi-assis.webp']}><BandeauAppli /><Page /></Pret></StrictMode>)
+void preparerLangue().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Pret ensuite={['./art/accueil/mochi-assis.webp']}><BandeauAppli /><Page /></Pret></StrictMode>))

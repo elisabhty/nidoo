@@ -60,13 +60,20 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   assert.equal(phrases.length, 10)
   for (const l of phrases.flat()) assert.ok(l.includes('\\(.applicationName)'), l)
   assert.equal(new Set(phrases.flat()).size, phrases.flat().length)
-  const liste = (nom) => swift.slice(swift.indexOf(`struct ${nom}`)).match(/static let tous: \[String\] = """\n([\s\S]*?)"""/)[1].replaceAll('\\\n', '').split(',').map((x) => x.trim())
+  const liste = (nom) => swift.slice(swift.indexOf(`struct ${nom}`)).match(/static let enFrancais: \[String\] = """\n([\s\S]*?)"""/)[1].replaceAll('\\\n', '').split(',').map((x) => x.trim())
   const tous = liste('ArticleCourant'), rdv = liste('RendezVousCourant'), questions = liste('QuestionCourante')
   const gestes = [...swift.matchAll(/^ +\("[^\n]*?\),$/gm)].flatMap((m) => [...m[0].matchAll(/\("([^"]+)", "([^"]+)", "([^"]+)"\)/g)]).filter((m) => m[3].endsWith('?'))
   assert.equal(gestes.length, 6)
   for (const l of [tous, rdv, questions]) assert.equal(new Set(l).size, l.length)
-  const n = phrases.flat().reduce((s, l) => s + (l.includes('$article') ? tous.length : l.includes('$attention') ? 100 : l.includes('$chez') ? rdv.length : l.includes('$courante') ? questions.length + gestes.length : 1), 0)
+  const depliees = (a, r, q) => phrases.flat().reduce((s, l) => s + (l.includes('$article') ? a : l.includes('$attention') ? 100 : l.includes('$chez') ? r : l.includes('$courante') ? q : 1), 0)
+  const n = depliees(tous.length, rdv.length, questions.length + gestes.length)
   assert.ok(n < 1000, `${n} phrases`)
+  // et dans les autres langues (langue-<langue>.json : « #articles », « #rdv »…)
+  for (const l of ['en', 'es', 'pt', 'it', 'de']) {
+    const d = readFileSync(`ios/App/Partage/langue-${l}.json`, 'utf8'), combien = (cle) => JSON.parse(`"${new RegExp(`"#${cle}":\\s*"([^"]*)"`).exec(d)[1]}"`).split('|').length
+    const m = depliees(combien('articles'), combien('rdv'), combien('questions') + combien('gestes'))
+    assert.ok(m > 300 && m < 1000, `${l} : ${m} phrases`)
+  }
   // le nom de l'appli mal entendu (Elisa, 25 déc.), et la phrase conseillée : celle qui marche tout de suite, partout la même
   for (const f of ['src/components/siri.tsx', 'src/screens/EveilSiri.tsx']) assert.match(readFileSync(f, 'utf8').replace(/[*|]/g, ' ').replace(/\s+/g, ' '), /ajoute une mangue à ma liste de courses dans Nidoo/, f)
   const plist = readFileSync('ios/App/App/Info.plist', 'utf8'), noms = [...plist.matchAll(/<key>INAlternativeAppName<\/key>\s*<string>(.*?)<\/string>/g)].map((x) => x[1])

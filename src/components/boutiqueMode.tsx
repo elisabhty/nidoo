@@ -1,3 +1,4 @@
+import { sens } from '../langues/parole'
 import { Check, Lock, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { looksPour, SHOP, type LookBoutique, type ShopItem } from '../lib/data'
@@ -248,7 +249,7 @@ function CarteLook({ l, teinte, base, aMoi, actif, onChoisir }: { l: LookBoutiqu
   // le chapeau et l'écharpe du moment cacheraient le look : seulement ses lunettes et ses boucles
   const porte = mettreTenue({ ...base, T: 0, C: 0, P: 0 }, l.pieces)
   return (
-    <button ref={ref} onClick={onChoisir} aria-pressed={actif} className={`presse bm-look bm-look-${teinte}`} aria-label={`Look ${l.nom} : ${noms}. ${cout ? etoilesDe(cout) : 'À toi'}`}>
+    <button ref={ref} onClick={onChoisir} aria-pressed={actif} className={`presse bm-look bm-look-${teinte}`} aria-label={`Look ${l.nom} : ${noms}. ${cout ? etoilesDe(cout) : sens('À toi', 'boutique')}`}>
       <b>{l.nom}</b>
       <span className="bm-look-scene">
         <span className="bm-sol" />
@@ -259,7 +260,7 @@ function CarteLook({ l, teinte, base, aMoi, actif, onChoisir }: { l: LookBoutiqu
         {cout ? (
           <span className="bm-prix"><Art name="picto-etoile" size={14} /> {cout}</span>
         ) : (
-          <span className="bm-prix"><Check size={12} strokeWidth={3} /> À toi</span>
+          <span className="bm-prix"><Check size={12} strokeWidth={3} /> {sens('À toi', 'boutique')}</span>
         )}
       </span>
     </button>

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { IconeArticle } from '../components/iconeArticle'
 import { choc, fete, select, tap } from '../lib/haptic'
 import { jouer, note } from '../lib/sons'
+import { tr } from '../langues/parole'
 
 type Point = { x: number; y: number }
 const CHOSES = [
@@ -25,11 +26,12 @@ const attendre = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 const calme = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** Les mots de la phrase, sur deux lignes (|) qui ne bougent pas ; * : ce qu'on ajoute, en doré. */
+const phraseDite = (dit: string) => dit.split('|').map((x) => tr(x)).join('|') // chaque ligne dans la langue de l'appli
 const phraseDe = (dit: string) => dit.split('|').flatMap((l) => l.split(' ')).map((m) => ({ m: m.replace('*', ''), or: m[0] === '*' }))
 function Phrase({ dit, mot, essai }: { dit: string; mot: number; essai?: boolean }) {
   const l = phraseDe(dit), coupe = dit.split('|')[0].split(' ').length
   const mots = (de: number, a: number) => l.slice(de, a).map((x, i) => (
-    <span key={`${dit}-${de + i}`} data-dit={de + i < mot || undefined} data-or={x.or || undefined}>{x.m}{de + i < a - 1 ? ' ' : ''}</span>
+    <span key={`${dit}-${de + i}`} translate="no" data-dit={de + i < mot || undefined} data-or={x.or || undefined}>{x.m}{de + i < a - 1 ? ' ' : ''}</span>
   ))
   return <p className={`es-phrase ${essai ? 'es-essai' : ''}`} aria-hidden={!essai || undefined}><b>{mots(0, coupe)}</b> <b>{mots(coupe, l.length)}</b></p>
 }
@@ -76,7 +78,7 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
   const dire = async (i: number) => {
     const moi = ++rang.current
     const encore = () => vivant.current && rang.current === moi
-    const dit: string = CHOSES[i].dit, total = phraseDe(dit).length
+    const dit = phraseDite(CHOSES[i].dit), total = phraseDe(dit).length
     setN(i)
     setMot(calme() ? total : 0)
     if (!calme()) {
@@ -140,11 +142,11 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
     <div className="es">
       {/* des exemples, pas de vrais ajouts (audit du 25 déc.) : on le dit, et la coche verte attend une vraie confirmation */}
       <p className="es-titre">Exemples à dire à Siri</p>
-      <Phrase dit={CHOSES[n].dit} mot={mot} />
+      <Phrase dit={phraseDite(CHOSES[n].dit)} mot={mot} />
       <div className="es-choses" role="group" aria-label="Ce qu’on peut demander">
         {CHOSES.map((c, i) => (
           <button key={c.nom} type="button" className="es-chose" data-haptique="non" data-dite={(i === n && mot > 2) || undefined} data-vole={vole === i || undefined} data-dedans={(dedans.includes(i) && vole !== i) || undefined}
-            aria-label={`« ${c.dit.replace(/\*/g, '').replace('|', ' ')} »${` : ${c.ou}`}`}
+            aria-label={`« ${phraseDite(c.dit).replace(/\*/g, '').replace('|', ' ')} »${` : ${c.ou}`}`}
             onClick={() => { seul.current = false; if (vole === i) return; tap(); void dire(i) }}>
             <span ref={(e) => { choses.current[i] = e }} className="es-tombe"><span><Image nom={c.nom} art={c.art} taille={46} /></span></span>
             <i aria-hidden="true"><House /></i>
@@ -160,7 +162,7 @@ export function SiriCiel({ porte, onMot, onPose, pause = false }: {
 /** Autorisé : on l'essaie pour de vrai. Les barres attendent la voix. */
 export const SiriEssai = () => (
   <div className="es">
-    <Phrase dit={CHOSES[0].dit} mot={99} essai />
+    <Phrase dit={phraseDite(CHOSES[0].dit)} mot={99} essai />
     <span className="es-voix" aria-hidden="true"><i /><i /><i /><i /><i /></span>
   </div>
 )

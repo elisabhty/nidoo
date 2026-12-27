@@ -298,7 +298,7 @@ struct VueDates: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
-            Label(jours(d) <= 1 ? [Temps.dansTexte(jours(d)), d.h.map(Temps.heureDe)].compactMap { $0 }.joined(separator: " · ") : quand(d), systemImage: Self.icone(d.k))
+            Label(Langue.tr(jours(d) <= 1 ? [Temps.dansTexte(jours(d)), d.h.map(Temps.heureDe)].compactMap { $0 }.joined(separator: " · ") : quand(d)), systemImage: Self.icone(d.k))
                 .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -736,10 +736,7 @@ struct VueRepas: View {
         if n <= 0 { return "Auj." }
         if n == 1 { return "Demain" }
         guard let d = Temps.jour(j) else { return j }
-        let f = DateFormatter()
-        f.locale = Temps.fr
-        f.dateFormat = "EEE d"
-        return f.string(from: d).capitalized
+        return Langue.date(d, "EEE d").capitalized
     }
 
     /// Le grand, en bas : les courses, à cocher d'ici (k lignes au plus ; à zéro, l'en-tête seul, qui mène aux courses).

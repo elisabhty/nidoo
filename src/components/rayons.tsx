@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Plus } from 'lucide-react'
-import { CATALOGUE, chercherArticles, coinsDuRayon, comprendre, iconeDuRayon, RAYONS, type Rayon } from '../lib/courses'
+import { nombreArticles, chercherArticles, coinsDuRayon, comprendre, iconeDuRayon, RAYONS, type Rayon } from '../lib/courses'
 import { COULEUR_RAYON } from '../lib/coursesCouleurs'
 import { select, tap } from '../lib/haptic'
 import { IconeArticle } from './iconeArticle'
@@ -116,7 +116,7 @@ export function RayonsSheet({ onClose, dansLaListe, onPrendre, onRetirer }: {
                 ))}
               </div>
               <p className="px-1 pb-2 pt-4 text-center text-note text-brume" role="status">
-                {nbDans ? `${nbDans} article${nbDans > 1 ? 's' : ''} ajouté${nbDans > 1 ? 's' : ''} à la liste` : `${CATALOGUE.length.toLocaleString('fr-FR')} articles, chacun dans son rayon`}
+                {nbDans ? `${nbDans} article${nbDans > 1 ? 's' : ''} ajouté${nbDans > 1 ? 's' : ''} à la liste` : `${nombreArticles().toLocaleString('fr-FR')} articles, chacun dans son rayon`}
               </p>
             </>
           )}

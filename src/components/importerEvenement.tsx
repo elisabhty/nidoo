@@ -2,6 +2,7 @@
 // « améliore avec un expert UI/UX »). Une seule scène, du début à la fin : ce qu'on donne à gauche, l'événement que Mochi écrit à
 // droite. D'abord un exemple, qui dit sans mode d'emploi ce qu'on peut donner ; puis la vraie photo, la date, l'heure et le lieu qui
 // s'écrivent ; et la fiche s'ouvre remplie. Rien trouvé : un conseil et le geste d'après, pas une impasse.
+import { heureLocale } from '../langues/dates'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, Clock, ClipboardPaste, FileText, Globe, Images, Mail, MapPin, PartyPopper, QrCode, Ticket, type LucideIcon } from 'lucide-react'
 import './importerEvenement.css'
@@ -24,7 +25,7 @@ type Etape = { e: 'choix' } | { e: 'champ' } | { e: 'qr' } | { e: 'lit' } | { e:
 /** Ce qu'on a donné, montré à gauche : la photo elle-même, le nom du site ou du fichier, les premiers mots du texte. */
 type Piece = { source: Source; image?: string | null; nom?: string; texte?: string }
 
-const heure = (h: string) => `${Number(h.slice(0, 2))}h${h.slice(3, 5)}`
+const heure = (h: string) => heureLocale(+h.slice(0, 2), +h.slice(3, 5)) ?? `${Number(h.slice(0, 2))}h${h.slice(3, 5)}`
 const casier = (d: Date) => ({ jour: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), n: d.getDate() })
 const dans = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d }
 const court = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })

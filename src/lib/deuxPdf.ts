@@ -3,6 +3,7 @@
 // couleur ET ses initiales (imprimé en noir et blanc, on s'y retrouve) ; les plannings se voient nuit par nuit ; chaque demande
 // est une carte avec ses réponses, son résultat en haut, l'heure de chaque geste et les motifs mot pour mot. Les dates, les
 // numéros et la référence viennent de la base ; les prénoms et les noms, du parent qui télécharge : c'est écrit dedans.
+import { initialesJours } from '../langues/parole'
 import { lienVerifier, type Demande, type Piece } from './deuxMaisons'
 import { STATUTS, TEINTES, type Teinte } from './deuxTeintes'
 import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, type Dossier, type Ligne, type Noms } from './deuxTrace'
@@ -97,7 +98,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
       para(`Semaine du ${direDate(s[0].j)} ${s[0].j.slice(0, 4)}`, x0, y0, 7 * cl, { t: o.grand ? 8.8 : 8, c: BRUME, gras: undefined })
       // les nuits qui se suivent chez le même parent ne font qu'une bande, comme sur le calendrier de l'appli
       for (let i = 0; i < 7;) { let k = i; while (k + 1 < 7 && s[k + 1].c === s[i].c) k++; boite(x0 + i * cl + 0.35, y0 + lab, (k - i + 1) * cl - 0.7, h, 2.6, TEINTES[s[i].c].fond, TEINTES[s[i].c].trait); i = k + 1 }
-      s.forEach((z, i) => { const xc = x0 + (i + 0.5) * cl; au_milieu(`${'LMMJVSD'[i]} ${+z.j.slice(8)}`, xc, y0 + lab + h * 0.3, 'Texte', tj, TEINTES[z.c].encre, 'center'); au_milieu(init[z.c], xc, y0 + lab + h * 0.68, 'Gras', ti, TEINTES[z.c].encre, 'center') })
+      s.forEach((z, i) => { const xc = x0 + (i + 0.5) * cl; au_milieu(`${initialesJours()[i]} ${+z.j.slice(8)}`, xc, y0 + lab + h * 0.3, 'Texte', tj, TEINTES[z.c].encre, 'center'); au_milieu(init[z.c], xc, y0 + lab + h * 0.68, 'Gras', ti, TEINTES[z.c].encre, 'center') })
     })
     return lab + h
   }

@@ -1,6 +1,7 @@
 // La dictée : sur le site, la reconnaissance vocale du navigateur. Dans l'appli iPhone, la même, quand la coque la
 // déclare (NSSpeechRecognitionUsageDescription dans Info.plist : sans elle, iOS refuse d'écouter) ; elle le dit par sa
 // méthode `ecouteDirecte`. Une appli plus ancienne ne l'a pas : c'est alors le micro du clavier d'iOS qui dicte.
+import { locale } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import { texteDicte } from './ponctuation'
@@ -46,7 +47,7 @@ export function useDictee(onTexte: (t: string) => void, champ?: () => HTMLInputE
     if (!R) return setEtat('clavier')
     try {
       const x = new R()
-      x.lang = 'fr-FR'
+      x.lang = locale()
       x.continuous = false
       x.interimResults = true
       // un nom, sans le point final de la dictée

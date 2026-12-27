@@ -1,0 +1,30 @@
+auto|adiciona leite na minha lista de compras
+course|leite, ovos e duas garrafas de água
+auto|acabou o leite
+auto|dentista terça às três da tarde
+auto|adiciona um compromisso no dentista amanhã às 10 e meia
+evenement|dentista|{"quand":"sexta","heure":"às cinco"}
+auto|futebol toda quarta às 17h
+auto|me lembra de ligar para o encanador amanhã às seis da tarde
+auto|me lembra amanhã às 9 de pagar o aluguel
+tache|levar o lixo hoje à noite
+auto|ligar para o banco
+repas|lasanha amanhã à noite
+repas|estrogonofe para quatro pessoas no sábado
+envie|um cachecol azul por 30 euros
+auto|o que temos amanhã
+auto|o que temos neste fim de semana
+auto|o que tem para o jantar
+auto|o que vamos comer amanhã
+auto|o que falta comprar
+auto|o que eu tenho que fazer amanhã
+auto|quando é o dentista
+auto|apaga o dentista
+auto|cancela isso
+auto|muda o dentista para quinta às 16h
+auto|comprei leite
+auto|aniversário da Léa em 3 de março
+auto|avisa todo mundo que chego tarde
+auto|férias de 6 a 13 de março
+auto|precisamos comprar pão e manteiga
+auto|jantar com amigos sábado às 9

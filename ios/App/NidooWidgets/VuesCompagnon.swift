@@ -40,8 +40,8 @@ struct VueCompagnon: View {
 
     /// Le « ♥ » d'une phrase, dessiné : la police ne l'a pas, iOS y mettrait un gros cœur rouge d'emoji.
     private func avecCoeur(_ phrase: String) -> Text {
-        let bouts = phrase.components(separatedBy: "♥")
-        return bouts.dropFirst().reduce(Text(bouts[0])) { $0 + Text(Image(systemName: "heart.fill")) + Text($1) }
+        let bouts = Langue.tr(phrase).components(separatedBy: "♥")
+        return bouts.dropFirst().reduce(Text(verbatim: bouts[0])) { $0 + Text(Image(systemName: "heart.fill")) + Text(verbatim: $1) }
     }
 
     /// Les étapes de sa vie (PET_STAGES, src/lib/data.ts) : bébé, jeune à 20 cœurs, adulte à 60.

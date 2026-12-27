@@ -1,6 +1,7 @@
 // Le rappel d'une tâche (Elisa, 17 déc. : les notifications « vont servir au rappel de tâches ») : le matin du jour
 // limite, à 9 h, une notification locale pour les tâches qui me reviennent. Posées sur ce téléphone et reposées à
 // chaque changement de la liste : une tâche cochée, confiée à quelqu'un d'autre ou décalée ne sonne plus.
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { tachesARappeler, tachesPosees } from './rappelsRegles'
@@ -36,7 +37,7 @@ export function planifierRappelsTaches(maison: string, items: readonly ListItem[
     const aPoser = rappelsTachesActifs() ? tachesARappeler(items, moi, new Date(), maison) : []
     if (!aPoser.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return
     await LocalNotifications.schedule({
-      notifications: aPoser.map((x) => ({ id: x.id, title: x.titre, body: x.texte, schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'afaire', maison } })),
+      notifications: aPoser.map((x) => ({ id: x.id, title: tr(x.titre), body: tr(x.texte), schedule: { at: x.at, allowWhileIdle: true }, extra: { ouvrir: 'afaire', maison } })),
     })
   }).catch(() => undefined)
   return enCours

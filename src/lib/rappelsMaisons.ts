@@ -1,6 +1,7 @@
 // Les rappels d'un enfant qui a deux maisons, posés sur cet iPhone (les règles : rappelsMaisonsRegles.ts) : ils ne passent pas par le
 // serveur, et marchent sans réseau. Reposés à chaque lecture du planning : une date changée d'un commun accord ne sonne plus à
 // l'ancien jour.
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import type { Deux } from './deuxMaisons'
@@ -32,7 +33,7 @@ export function planifierRappelsMaisons(maison: string, liste: readonly Deux[]):
     if (!l.length) return
     // pas encore autorisées : on réessaiera à la prochaine lecture
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return void vus.delete(maison)
-    await LocalNotifications.schedule({ notifications: l.map((r, k) => ({ id: de + k, title: r.titre, body: r.texte, schedule: { at: r.at, allowWhileIdle: true }, extra: { ouvrir: 'deux', enfant: r.enfant, maison } })) })
+    await LocalNotifications.schedule({ notifications: l.map((r, k) => ({ id: de + k, title: tr(r.titre), body: tr(r.texte), schedule: { at: r.at, allowWhileIdle: true }, extra: { ouvrir: 'deux', enfant: r.enfant, maison } })) })
   }).catch(() => void vus.delete(maison))
   return enCours
 }

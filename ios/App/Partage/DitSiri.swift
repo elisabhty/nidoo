@@ -41,9 +41,13 @@ enum Dit {
         return "ajoute \(t)"
     }
 
+    /// La même chose dans les autres langues de NIDOO : « that's all », « nada más », « só isso », « basta così », « das war's ».
+    private static let autres = #"^(?:(?:um|uh|no|nope|nah|nothing(?: else)?|none|that's (?:all|it|everything)|that is all|all done|i'm (?:done|good|finished)|done|finished|thanks|thank you|okay|ok|all good|nada(?: más| mais)?|ya está|eso es todo|es todo|gracias|listo|ninguno|não|nao|só isso|so isso|é só(?: isso)?|isso é tudo|tudo certo|obrigad[oa]|pronto|chega|niente(?: altro)?|nient'altro|basta(?: così)?|è tutto|tutto qui|va bene così|grazie|finito|ho finito|nein|nee|nichts(?: mehr| weiter)?|das (?:ist|war) alles|das war's|das wär's|fertig|danke|passt)(?:[\s,]+|$))+$"#
+
     /// « Non », « c'est tout », « rien d'autre merci » : la réponse à « Et avec ça ? » qui arrête.
     static func fini(_ dit: String) -> Bool {
         let t = dit.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+        if t.range(of: autres, options: [.regularExpression, .caseInsensitive]) != nil { return true }
         return t.isEmpty || t.range(of: #"^(?:(?:euh|bah|ben|ah|oh|nidoo|siri|non|nan|nope|rien|plus rien|rien d'autre|rien de plus|merci|c'est (?:tout|bon|fini|parfait|ok)|(?:ça|ca) (?:ira|suffit|va|y est)|ce sera tout|terminé|fini|j'ai fini|stop|arrête|ok|okay|d'accord|parfait|voilà|super|pour l'instant|pour le moment|annule|laisse tomber|aucun|au revoir)(?:[\s,]+|$))+$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
@@ -51,9 +55,9 @@ enum Dit {
     /// (« du beurre »), vide si rien ; nil : ce n'est pas un oui.
     static func oui(_ dit: String) -> String? {
         let t = dit.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
-        let oui = #"^(?:(?:euh|ah|oh|bah|ben)[\s,]+)*(?:oui|ouais|ok|okay|d'accord|vas[- ]y|volontiers|bien s[ûu]r|carrément|exact(?:ement)?|comme d'habitude|je veux bien)(?:[\s,]+(?:oui|merci|vas[- ]y|s'il te pla[iî]t|stp|bien s[ûu]r|comme d'habitude|je veux bien|aussi|(?:ajoute|mets)(?:[- ]l(?:e|a|es))(?![\s]+\S)))*(?=[\s,.]|$)"#
+        let oui = #"^(?:(?:euh|ah|oh|bah|ben)[\s,]+)*(?:oui|ouais|ok|okay|d'accord|vas[- ]y|volontiers|bien s[ûu]r|carrément|exact(?:ement)?|comme d'habitude|je veux bien|yes(?: please)?|yeah|yep|sure|go ahead|as usual|s[íi]|vale|claro|adelante|como siempre|sim|pode ser|isso|como sempre|va bene|certo|volentieri|come al solito|ja|jo|gerne|klar|genau|wie immer)(?:[\s,]+(?:oui|yes|please|as usual|por favor|claro|como siempre|como sempre|grazie|come al solito|bitte|gerne|wie immer|merci|vas[- ]y|s'il te pla[iî]t|stp|bien s[ûu]r|comme d'habitude|je veux bien|aussi|(?:ajoute|mets)(?:[- ]l(?:e|a|es))(?![\s]+\S)))*(?=[\s,.]|$)"#
         guard let r = t.range(of: oui, options: [.regularExpression, .caseInsensitive]) else { return nil }
-        return String(t[r.upperBound...]).replacingOccurrences(of: #"^[\s,.]*(?:(?:et|plus|puis|aussi|avec)\s+)*"#, with: "", options: [.regularExpression, .caseInsensitive])
+        return String(t[r.upperBound...]).replacingOccurrences(of: #"^[\s,.]*(?:(?:et|plus|puis|aussi|avec|and|also|y|e|ed|anche|también|também|und|auch)\s+)*"#, with: "", options: [.regularExpression, .caseInsensitive])
     }
 
     /// Un seul article : la quantité passe derrière le nom, comme dans l'appli (« Pommes · 2 kg »).
@@ -133,7 +137,7 @@ struct Proche: Equatable {
     /// « ma famille », « toute la maison », « tout le monde ».
     static func famille(_ dit: String) -> Bool {
         dit.trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
-            .range(of: #"^(?:à |a |pour )?(?:(?:toute )?(?:la |ma |notre )?(?:famille|maison|tribu)|tout le monde|tous|toutes|mes proches|les autres|chacun)$"#, options: [.regularExpression, .caseInsensitive]) != nil
+            .range(of: #"^(?:à |a |pour )?(?:(?:toute )?(?:la |ma |notre )?(?:famille|maison|tribu)|tout le monde|tous|toutes|mes proches|les autres|chacun|(?:to )?(?:the |my |our )?(?:whole )?(?:family|household)|everyone|everybody|all|(?:a )?(?:toda )?(?:la |mi |nuestra )?familia|(?:a )?todos|(?:para |pra |à |a )?(?:toda )?(?:a |minha |nossa )?família|todo mundo|(?:a )?tutti|(?:a |alla )?(?:tutta )?(?:la |mia |la mia |nostra )?famiglia|(?:an )?(?:die |meine |unsere |der )?(?:ganze |ganzen )?familie|alle|allen)$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     /// « Papa », « ma maman et Léa », « toute la famille » → les proches nommés ; vide si l'un d'eux n'est pas d'ici.
@@ -142,8 +146,8 @@ struct Proche: Equatable {
         if famille(dit) { return proches }
         let t = plat(dit)
         var trouves: [Proche] = []
-        for bout in t.replacingOccurrences(of: " et ", with: ",").components(separatedBy: ",") {
-            let nom = plat(bout.replacingOccurrences(of: #"^\s*(?:a |au |aux |pour )?(?:mon |ma |mes |notre |le |la )?"#, with: "", options: .regularExpression))
+        for bout in t.replacingOccurrences(of: " (?:et|and|y|e|ed|und) ", with: ",", options: .regularExpression).components(separatedBy: ",") {
+            let nom = plat(bout.replacingOccurrences(of: #"^\s*(?:a |au |aux |pour |to |for |al |para |pra |per |ad |alla |an |fur )?(?:mon |ma |mes |notre |le |la |my |our |the |mi |meu |minha |il |mio |mia |mein |meine |meinen |meiner |den |die |der )?"#, with: "", options: .regularExpression))
             if nom.isEmpty { continue }
             guard let p = proches.first(where: { plat($0.nom) == nom }) ?? proches.first(where: { plat($0.nom).components(separatedBy: " ").first == nom }) else { return [] }
             if !trouves.contains(p) { trouves.append(p) }
@@ -156,9 +160,9 @@ extension Proche {
     /// « Papa », « Maman », « ma sœur » : Siri n'entend pas un prénom mais un lien (« father »). Celui de la maison qui s'appelle ainsi.
     static func parents(_ lien: String, _ proches: [Proche]) -> [Proche] {
         let noms: [String: [String]] = [
-            "father": ["papa", "père", "papounet", "daddy"], "mother": ["maman", "mère", "mamounette", "mummy"], "parent": ["papa", "maman"],
-            "brother": ["frère", "frérot"], "sister": ["sœur", "soeur", "frangine"], "grandmother": ["mamie", "mamy", "mémé", "grand-mère"], "grandfather": ["papi", "papy", "pépé", "grand-père"],
-            "aunt": ["tata", "tatie", "tante"], "uncle": ["tonton", "oncle"], "spouse": ["chéri", "chérie"], "partner": ["chéri", "chérie"],
+            "father": ["papa", "père", "papounet", "daddy", "dad", "papá", "pai", "papai", "papà", "babbo", "vater", "vati"], "mother": ["maman", "mère", "mamounette", "mummy", "mum", "mom", "mommy", "mamá", "mãe", "mamãe", "mamma", "mama", "mutter", "mutti"], "parent": ["papa", "maman"],
+            "brother": ["frère", "frérot", "bro", "hermano", "irmão", "fratello", "bruder"], "sister": ["sœur", "soeur", "frangine", "sis", "hermana", "irmã", "sorella", "schwester"], "grandmother": ["mamie", "mamy", "mémé", "grand-mère", "grandma", "granny", "nana", "abuela", "avó", "vovó", "nonna", "oma"], "grandfather": ["papi", "papy", "pépé", "grand-père", "grandpa", "granddad", "abuelo", "avô", "vovô", "nonno", "opa"],
+            "aunt": ["tata", "tatie", "tante", "auntie", "tía", "tia", "zia"], "uncle": ["tonton", "oncle", "tío", "tio", "zio", "onkel"], "spouse": ["chéri", "chérie"], "partner": ["chéri", "chérie"],
         ]
         let l = lien.lowercased()
         for (cle, mots) in noms where l.contains(cle) {
@@ -177,8 +181,22 @@ struct GesteDit: Equatable {
 
     static let noms = ["calin": "Câlin", "bisou": "Bisou", "coeur": "Cœur", "courage": "Courage"]
 
+    /// « Send a hug to Léa », « envía un abrazo a Léa », « schick Léa… » : le geste, puis à qui, dans les autres langues.
+    private static let ailleurs: [(String, [([String], String)])] = [
+        (#"^(?:(?:send|add|give|make|put)\s+)?(?:(?:a|an|some|lots of|a lot of|big|many|my|little|sweet|warm)\s+)*(hugs?|cuddles?|kiss(?:es)?|hearts?|love|strength|courage|good luck)(?:\s+(?:to|for)\s+(.+))?$"#, [(["hug", "cud"], "calin"), (["kis"], "bisou"), (["hea", "lov"], "coeur"), (["str", "cou", "goo"], "courage")]),
+        (#"^(?:(?:env[ií]a|manda|añade|da|pon)(?:le)?\s+)?(?:(?:un|una|unos|unas|much[oa]s|mil|mis?|gran|fuerte)\s+)*(abrazos?|achuch[oó]n(?:es)?|bes(?:it)?os?|coraz[oó]n(?:es)?|corazones|[aá]nimos?|fuerza)(?:\s+(?:al?|para)\s+(.+))?$"#, [(["abr", "ach"], "calin"), (["bes"], "bisou"), (["cor"], "coeur"), (["ani", "fue"], "courage")]),
+        (#"^(?:(?:envi[ae]|mand[ae]|adicion[ae]|d[áêa])\s+)?(?:(?:um|uma|uns|umas|muit[oa]s|mil|meus?|grande)\s+)*(abraços?|bei(?:jo|jinho)s?|coraç(?:ão|ões)|força|coragem)(?:\s+(?:para|pra|pro|ao?|à)\s+(.+))?$"#, [(["abr"], "calin"), (["bei"], "bisou"), (["corac"], "coeur"), (["for", "corag"], "courage")]),
+        (#"^(?:(?:invia|manda|aggiungi|dai|metti)\s+)?(?:(?:un|uno|una|dei|tanti|mille|mio|grande|forte)\s+)*(abbracci(?:o|one)?|baci(?:o|no|ni|one)?|cuor(?:e|i|icino)|coraggio|forza)(?:\s+(?:ad?|al|alla|per)\s+(.+))?$"#, [(["abb"], "calin"), (["bac"], "bisou"), (["cuo"], "coeur"), (["cor", "for"], "courage")]),
+        (#"^(?:(?:schick|schicke|sende|send|gib|füge)\s+)?(?:(?:ein|eine|einen|viele|ganz|liebe|dicke|dicken|große)\s+)*(umarmung(?:en)?|k[uü]ss(?:e|chen)?|herz(?:en|chen)?|kraft|mut)(?:\s+(?:an|für)\s+(.+))?$"#, [(["uma"], "calin"), (["kus"], "bisou"), (["her"], "coeur"), (["kra", "mut"], "courage")]),
+    ]
+
     static func lire(_ dit: String) -> GesteDit? {
         let t = dit.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: CharacterSet(charactersIn: " .,;:!?\n\t"))
+        for (motif, cles) in ailleurs {
+            guard let r = try? NSRegularExpression(pattern: motif, options: .caseInsensitive), let m = r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)), let g = Range(m.range(at: 1), in: t) else { continue }
+            let mot = t[g].lowercased().folding(options: .diacriticInsensitive, locale: nil)
+            if let cle = cles.first(where: { x in x.0.contains { mot.hasPrefix($0) } })?.1 { return GesteDit(cle: cle, pour: Range(m.range(at: 2), in: t).map { String(t[$0]) }) }
+        }
         let quoi = #"^(?:(?:r?ajoute|envoi[es]?|fai[st]|donne|mets|note)(?:[- ]?moi)?\s+)?(?:(?:un|une|des|du|de|d'|plein|beaucoup|mille|tout|tous|mes|mon|gros|grosse|grand|petit|petits|doux)\s+)*(c[âa]lins?|bisous?|bizous?|bises?|c(?:œ|oe)urs?|courage|bon courage)(?:\s+(?:à|a|pour|au|aux)\s+(.+))?$"#
         guard let r = try? NSRegularExpression(pattern: quoi, options: .caseInsensitive), let m = r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)), let g = Range(m.range(at: 1), in: t) else { return nil }
         let mot = t[g].lowercased().folding(options: .diacriticInsensitive, locale: nil)

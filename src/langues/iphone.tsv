@@ -1,0 +1,72 @@
+# Ce que l'iPhone cherche lui-même dans ses fichiers de langue : les titres des raccourcis Siri, les questions de l'app Raccourcis, la galerie des widgets, les autorisations. (scripts/langues-swift.mjs)
+Ajouter aux courses	Add to groceries	Añadir a la compra	Adicionar às compras	Aggiungi alla spesa	Zum Einkauf hinzufügen
+Ajoute ce que tu dis à la liste de courses de la maison, sans ouvrir Nidoo.	Adds what you say to your home’s grocery list, without opening Nidoo.	Añade lo que dices a la lista de la compra de casa, sin abrir Nidoo.	Adiciona o que você diz à lista de compras da casa, sem abrir o Nidoo.	Aggiunge quello che dici alla lista della spesa di casa, senza aprire Nidoo.	Fügt hinzu, was du sagst, zur Einkaufsliste deines Zuhauses, ohne Nidoo zu öffnen.
+Articles	Items	Artículos	Itens	Articoli	Artikel
+Un ou plusieurs articles : « une mangue et du lait »	One or more items: “a mango and milk”	Uno o varios artículos: «un mango y leche»	Um ou vários itens: “uma manga e leite”	Uno o più articoli: “un mango e latte”	Ein oder mehrere Artikel: „eine Mango und Milch“
+Qu’est-ce qu’il faut acheter ?	What do you need to buy?	¿Qué hay que comprar?	O que precisa comprar?	Che cosa bisogna comprare?	Was soll gekauft werden?
+Article courant	Common item	Artículo habitual	Item comum	Articolo comune	Häufiger Artikel
+Et avec ça	Anything else	Algo más	Mais alguma coisa	Qualcos’altro	Noch etwas
+Ajouter ${articles} aux courses	Add ${articles} to groceries	Añadir ${articles} a la compra	Adicionar ${articles} às compras	Aggiungi ${articles} alla spesa	${articles} zum Einkauf hinzufügen
+Ajouter un article	Add an item	Añadir un artículo	Adicionar um item	Aggiungi un articolo	Artikel hinzufügen
+Ajoute un article courant à la liste de courses de la maison, sans ouvrir Nidoo.	Adds a common item to your home’s grocery list, without opening Nidoo.	Añade un artículo habitual a la lista de la compra de casa, sin abrir Nidoo.	Adiciona um item comum à lista de compras da casa, sem abrir o Nidoo.	Aggiunge un articolo comune alla lista della spesa di casa, senza aprire Nidoo.	Fügt einen häufigen Artikel zur Einkaufsliste deines Zuhauses hinzu, ohne Nidoo zu öffnen.
+Article	Item	Artículo	Item	Articolo	Artikel
+Quel article ?	Which item?	¿Qué artículo?	Qual item?	Quale articolo?	Welcher Artikel?
+Ajouter ${article} aux courses	Add ${article} to groceries	Añadir ${article} a la compra	Adicionar ${article} às compras	Aggiungi ${article} alla spesa	${article} zum Einkauf hinzufügen
+Question	Question	Pregunta	Pergunta	Domanda	Frage
+Demander à Nidoo	Ask Nidoo	Preguntar a Nidoo	Perguntar ao Nidoo	Chiedi a Nidoo	Nidoo fragen
+Pose une question sur l’agenda, le menu, les courses ou les tâches. Nidoo peut aussi cocher, déplacer ou supprimer.	Ask about the calendar, the menu, groceries or tasks. Nidoo can also check off, move or delete.	Pregunta por la agenda, el menú, la compra o las tareas. Nidoo también puede marcar, mover o borrar.	Pergunte sobre a agenda, o cardápio, as compras ou as tarefas. O Nidoo também pode marcar, mudar ou apagar.	Fai una domanda sull’agenda, il menù, la spesa o i compiti. Nidoo può anche spuntare, spostare o eliminare.	Frag nach dem Kalender, dem Menü, dem Einkauf oder den Aufgaben. Nidoo kann auch abhaken, verschieben oder löschen.
+« C’est quand le dentiste ? », « déplace le dentiste à jeudi »	“When is the dentist?”, “move the dentist to Thursday”	«¿Cuándo es el dentista?», «mueve el dentista al jueves»	“Quando é o dentista?”, “muda o dentista para quinta”	“Quand’è il dentista?”, “sposta il dentista a giovedì”	„Wann ist der Zahnarzt?“, „verschiebe den Zahnarzt auf Donnerstag“
+Je t’écoute.	I’m listening.	Te escucho.	Pode falar.	Ti ascolto.	Ich höre.
+Question courante	Common question	Pregunta habitual	Pergunta comum	Domanda comune	Häufige Frage
+Lequel	Which one	Cuál	Qual	Quale	Welcher
+Demander ${question} à Nidoo	Ask Nidoo ${question}	Preguntar ${question} a Nidoo	Perguntar ${question} ao Nidoo	Chiedi ${question} a Nidoo	Nidoo ${question} fragen
+Endroit	Place	Sitio	Lugar	Posto	Ort
+Les courses	Groceries	La compra	As compras	La spesa	Einkauf
+L’agenda	Calendar	La agenda	A agenda	L’agenda	Kalender
+Les tâches	Tasks	Las tareas	As tarefas	I compiti	Aufgaben
+La wishlist	Wishlist	Los deseos	Os desejos	I desideri	Wünsche
+Le menu	Menu	El menú	O cardápio	Il menù	Menü
+Le fil de la famille	Family feed	El muro de la familia	O mural da família	La bacheca di famiglia	Familienfeed
+Noter dans Nidoo	Add in Nidoo	Apuntar en Nidoo	Anotar no Nidoo	Segna in Nidoo	In Nidoo notieren
+Dis ce que tu veux : une course, un rendez-vous, une tâche, une envie, un repas. Nidoo le range au bon endroit.	Say what you like: an item to buy, an appointment, a task, a wish, a meal. Nidoo puts it in the right place.	Di lo que quieras: algo que comprar, una cita, una tarea, un deseo, una comida. Nidoo lo pone en su sitio.	Diga o que quiser: uma compra, um compromisso, uma tarefa, um desejo, uma refeição. O Nidoo coloca no lugar certo.	Di’ quello che vuoi: qualcosa da comprare, un appuntamento, un compito, un desiderio, un pasto. Nidoo lo mette al posto giusto.	Sag, was du willst: etwas zum Einkaufen, einen Termin, eine Aufgabe, einen Wunsch, ein Essen. Nidoo legt es an die richtige Stelle.
+Quoi	What	Qué	O quê	Che cosa	Was
+Où	Where	Dónde	Onde	Dove	Wo
+Quand	When	Cuándo	Quando	Quando	Wann
+Heure	Time	Hora	Hora	Ora	Uhrzeit
+Pour combien de personnes	For how many people	Para cuántas personas	Para quantas pessoas	Per quante persone	Für wie viele Personen
+Noter ${quoi} dans Nidoo	Add ${quoi} in Nidoo	Apuntar ${quoi} en Nidoo	Anotar ${quoi} no Nidoo	Segna ${quoi} in Nidoo	${quoi} in Nidoo notieren
+Ajouter à l’agenda	Add to the calendar	Añadir a la agenda	Adicionar à agenda	Aggiungi all’agenda	Zum Kalender hinzufügen
+Ajoute un rendez-vous, un événement ou un anniversaire à l’agenda de la famille.	Adds an appointment, an event or a birthday to the family calendar.	Añade una cita, un evento o un cumpleaños a la agenda de la familia.	Adiciona um compromisso, um evento ou um aniversário à agenda da família.	Aggiunge un appuntamento, un evento o un compleanno all’agenda di famiglia.	Fügt einen Termin, ein Ereignis oder einen Geburtstag zum Familienkalender hinzu.
+« Dentiste de Léa mardi à 15 heures », « l’anniversaire de Mamie le 3 mars »	“Léa’s dentist Tuesday at 3 pm”, “Grandma’s birthday on March 3”	«Dentista de Léa el martes a las 15», «cumpleaños de la abuela el 3 de marzo»	“Dentista da Léa terça às 15h”, “aniversário da vovó em 3 de março”	“Dentista di Léa martedì alle 15”, “compleanno della nonna il 3 marzo”	„Zahnarzt für Léa am Dienstag um 15 Uhr“, „Geburtstag von Oma am 3. März“
+Quoi, et quand ?	What, and when?	¿Qué, y cuándo?	O quê, e quando?	Che cosa, e quando?	Was, und wann?
+Chez qui, ou où	Who with, or where	Con quién, o dónde	Com quem, ou onde	Da chi, o dove	Bei wem oder wo
+Ajouter ${quoi} à l’agenda	Add ${quoi} to the calendar	Añadir ${quoi} a la agenda	Adicionar ${quoi} à agenda	Aggiungi ${quoi} all’agenda	${quoi} zum Kalender hinzufügen
+Ajouter une tâche	Add a task	Añadir una tarea	Adicionar uma tarefa	Aggiungi un compito	Aufgabe hinzufügen
+Ajoute une chose à faire, pour la maison ou pour quelqu’un : « Léa doit vider le lave-vaisselle demain ».	Adds something to do, for the home or for someone: “empty the dishwasher tomorrow”.	Añade algo que hacer, para la casa o para alguien: «vaciar el lavavajillas mañana».	Adiciona algo para fazer, para a casa ou para alguém: “esvaziar a lava-louças amanhã”.	Aggiunge qualcosa da fare, per la casa o per qualcuno: “svuotare la lavastoviglie domani”.	Fügt etwas zu erledigen hinzu, für zu Hause oder für jemanden: „morgen die Spülmaschine ausräumen“.
+Qu’est-ce qu’il y a à faire ?	What needs doing?	¿Qué hay que hacer?	O que precisa ser feito?	Che cosa c’è da fare?	Was ist zu tun?
+Ajouter ${quoi} aux tâches	Add ${quoi} to tasks	Añadir ${quoi} a las tareas	Adicionar ${quoi} às tarefas	Aggiungi ${quoi} ai compiti	${quoi} zu den Aufgaben hinzufügen
+Ajouter à ma wishlist	Add to my wishlist	Añadir a mis deseos	Adicionar aos meus desejos	Aggiungi ai miei desideri	Zu meinen Wünschen hinzufügen
+Ajoute une idée de cadeau à ta wishlist : « un casque pour Noël ».	Adds a gift idea to your wishlist: “headphones for Christmas”.	Añade una idea de regalo a tus deseos: «unos cascos para Navidad».	Adiciona uma ideia de presente aos seus desejos: “um fone de ouvido para o Natal”.	Aggiunge un’idea regalo ai tuoi desideri: “delle cuffie per Natale”.	Fügt eine Geschenkidee zu deinen Wünschen hinzu: „Kopfhörer zu Weihnachten“.
+Qu’est-ce qui te ferait plaisir ?	What would you like?	¿Qué te haría ilusión?	O que você gostaria de ganhar?	Che cosa ti piacerebbe?	Was wünschst du dir?
+Ajouter ${quoi} à ma wishlist	Add ${quoi} to my wishlist	Añadir ${quoi} a mis deseos	Adicionar ${quoi} aos meus desejos	Aggiungi ${quoi} ai miei desideri	${quoi} zu meinen Wünschen hinzufügen
+Ajouter un resto ou une sortie	Add a restaurant or an outing	Añadir un restaurante o un plan	Adicionar um restaurante ou um passeio	Aggiungi un ristorante o un’uscita	Restaurant oder Ausflug hinzufügen
+Garde une adresse à essayer en famille : « Chez Marcel à Lyon », « le musée des Confluences ».	Saves a place to try as a family: “the new pizzeria”, “the science museum”.	Guarda un sitio para probar en familia: «la pizzería nueva», «el museo de la ciencia».	Guarda um lugar para conhecer em família: “a pizzaria nova”, “o museu de ciências”.	Salva un posto da provare in famiglia: “la nuova pizzeria”, “il museo della scienza”.	Merkt sich einen Ort zum Ausprobieren mit der Familie: „die neue Pizzeria“, „das Technikmuseum“.
+Quel resto, ou quelle sortie ?	Which restaurant or outing?	¿Qué restaurante o qué plan?	Qual restaurante ou passeio?	Quale ristorante o quale uscita?	Welches Restaurant oder welcher Ausflug?
+Garder ${quoi} dans nos envies	Save ${quoi} to our ideas	Guardar ${quoi} en nuestras ideas	Guardar ${quoi} nas nossas ideias	Salva ${quoi} nelle nostre idee	${quoi} bei unseren Ideen merken
+Ajouter un repas au menu	Add a meal to the menu	Añadir una comida al menú	Adicionar uma refeição ao cardápio	Aggiungi un pasto al menù	Essen zum Menü hinzufügen
+Met un plat au menu de la semaine : « des lasagnes samedi soir ».	Puts a dish on the week’s menu: “lasagna Saturday evening”.	Pone un plato en el menú de la semana: «lasaña el sábado por la noche».	Coloca um prato no cardápio da semana: “lasanha sábado à noite”.	Mette un piatto nel menù della settimana: “lasagne sabato sera”.	Setzt ein Gericht auf das Wochenmenü: „Lasagne am Samstagabend“.
+Quel plat, et pour quand ?	Which dish, and for when?	¿Qué plato, y para cuándo?	Qual prato, e para quando?	Quale piatto, e per quando?	Welches Gericht, und für wann?
+Mettre ${quoi} au menu	Put ${quoi} on the menu	Poner ${quoi} en el menú	Colocar ${quoi} no cardápio	Metti ${quoi} nel menù	${quoi} auf das Menü setzen
+Écrire à la famille	Write to the family	Escribir a la familia	Escrever para a família	Scrivi alla famiglia	Der Familie schreiben
+Publie un mot dans le fil de la famille.	Posts a note in the family feed.	Publica una nota en el muro de la familia.	Publica um recado no mural da família.	Pubblica un messaggio nella bacheca di famiglia.	Postet eine Nachricht im Familienfeed.
+Qu’est-ce que tu veux leur dire ?	What do you want to tell them?	¿Qué quieres decirles?	O que você quer dizer a eles?	Che cosa vuoi dire loro?	Was möchtest du ihnen sagen?
+Écrire ${quoi} à la famille	Write ${quoi} to the family	Escribir ${quoi} a la familia	Escrever ${quoi} para a família	Scrivi ${quoi} alla famiglia	Der Familie ${quoi} schreiben
+Attention	Sweet gesture	Detalle	Carinho	Pensiero	Aufmerksamkeit
+Envoyer une attention	Send a sweet gesture	Enviar un detalle	Enviar um carinho	Invia un pensiero	Aufmerksamkeit schicken
+Envoie un câlin, un bisou, un cœur ou du courage à un proche.	Sends a hug, a kiss, a heart or strength to someone you love.	Envía un abrazo, un beso, un corazón o ánimo a alguien querido.	Envia um abraço, um beijo, um coração ou força para alguém querido.	Invia un abbraccio, un bacio, un cuore o forza a una persona cara.	Schickt eine Umarmung, einen Kuss, ein Herz oder Kraft an einen lieben Menschen.
+Quoi, et à qui ?	What, and to whom?	¿Qué, y a quién?	O quê, e para quem?	Che cosa, e a chi?	Was, und an wen?
+Envoyer ${attention}	Send ${attention}	Enviar ${attention}	Enviar ${attention}	Invia ${attention}	${attention} schicken
+Rendez-vous	Appointment	Cita	Compromisso	Appuntamento	Termin
+Je n’y arrive pas sur cet iPhone. Ajoute-le dans Nidoo.	I can’t do it on this iPhone. Add it in Nidoo.	No puedo hacerlo en este iPhone. Añádelo en Nidoo.	Não consigo fazer isso neste iPhone. Adicione no Nidoo.	Non ci riesco su questo iPhone. Aggiungilo in Nidoo.	Auf diesem iPhone klappt das nicht. Trag es in Nidoo ein.
+Noter	Add	Apuntar	Anotar	Segna	Notieren
+Ajouter un repas	Add a meal	Añadir una comida	Adicionar uma refeição	Aggiungi un pasto	Essen hinzufügen

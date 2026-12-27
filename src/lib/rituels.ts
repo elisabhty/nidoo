@@ -2,6 +2,7 @@
 // (19 h), avec la question elle-même ; et le dimanche, « La semaine de la famille » fait le point.
 // Des notifications locales, posées sur ce téléphone pour les 7 jours qui viennent et reposées à chaque ouverture :
 // celle d'aujourd'hui saute quand on a déjà répondu. Rien ne part si les notifications ne sont pas autorisées.
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { questionOfDay } from './data'
@@ -59,8 +60,8 @@ async function poser(reponduAujourdhui: boolean) {
     if (jour <= maintenant || (i === 0 && reponduAujourdhui)) continue
     notifications.push({
       id: IDS_QUESTION[i],
-      title: 'La question du jour',
-      body: questionOfDay(jour).text,
+      title: tr('La question du jour'),
+      body: tr(questionOfDay(jour).text),
       schedule: { at: jour, allowWhileIdle: true },
       extra: { ouvrir: 'question' as Rituel },
     })
@@ -69,8 +70,8 @@ async function poser(reponduAujourdhui: boolean) {
   if (dimanche <= maintenant) dimanche.setDate(dimanche.getDate() + 7)
   notifications.push({
     id: ID_SEMAINE,
-    title: 'Votre semaine en famille',
-    body: 'On fait le point sur les 7 derniers jours et la semaine à venir\u00a0?',
+    title: tr('Votre semaine en famille'),
+    body: tr('On fait le point sur les 7 derniers jours et la semaine à venir\u00a0?'),
     schedule: { at: dimanche, allowWhileIdle: true },
     extra: { ouvrir: 'semaine' as Rituel },
   })

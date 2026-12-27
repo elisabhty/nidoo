@@ -49,6 +49,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "configurer", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "personnages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rafraichir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "langue", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "oublier", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "depart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "calendrier", returnType: CAPPluginReturnPromise),
@@ -282,6 +283,20 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// La langue choisie dans l'appli (Elisa, 27 déc.) : les widgets, les activités et Siri la suivent. Sans `code` : dit seulement
+    /// celles du téléphone, dans l'ordre où la personne les a rangées.
+    @objc func langue(_ call: CAPPluginCall) {
+        // les prénoms de la maison ne se traduisent pas, dans les widgets non plus
+        if let l = call.getArray("noms", String.self), !l.isEmpty { Partage.reglages.set(Set(l).union(Langue.propres).sorted().joined(separator: "\n"), forKey: "noms") }
+        if let c = call.getString("code"), Langue.parlees.contains(c), c != Partage.reglages.string(forKey: "langue") {
+            Partage.reglages.set(c, forKey: "langue")
+            Coffre.deposer()
+            Siri.presenter()
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        call.resolve(["telephone": Locale.preferredLanguages])
+    }
+
     /// L'appli vient de changer quelque chose : les widgets se remettent à jour.
     @objc func rafraichir(_ call: CAPPluginCall) {
         Task {
@@ -293,7 +308,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// On quitte la maison ou on efface le compte : les widgets n'ont plus rien à montrer.
     @objc func oublier(_ call: CAPPluginCall) {
         let d = Partage.reglages
-        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte"] { d.removeObject(forKey: k) }
+        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte", "noms"] { d.removeObject(forKey: k) }
         Coffre.deposer()
         Coffre.ecrire("siri_attente", nil)
         NuitsMemoire.oublier()
@@ -331,7 +346,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             let ev = EKEvent(eventStore: self.magasin)
-            ev.title = call.getString("titre") ?? "Événement"
+            ev.title = call.getString("titre") ?? Langue.tr("Événement")
             let maintenant = Date().timeIntervalSince1970 * 1000
             let debut = Date(timeIntervalSince1970: (call.getDouble("debut") ?? maintenant) / 1000)
             let fin = Date(timeIntervalSince1970: (call.getDouble("fin") ?? (maintenant + 3_600_000)) / 1000)
@@ -366,7 +381,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     /// « Courses », « Liste de courses », « Courses Nidoo », et celles que Siri propose de créer quand il entend mal (« Courses
     /// dans Niloo ») : si on dit oui, Nidoo les reprend aussi.
     private static func deCourses(_ nom: String) -> Bool {
-        nom.trimmingCharacters(in: .whitespaces).range(of: #"^(?:(?:ma |la )?(?:liste (?:de |des )?)?courses?(?: (?:dans |sur |de )?ni[dl](?:oo|oux?|o))?|ni[dl](?:oo|oux?|o))$"#, options: [.regularExpression, .caseInsensitive]) != nil
+        nom.trimmingCharacters(in: .whitespaces).range(of: #"^(?:(?:ma |la )?(?:liste (?:de |des )?)?courses?(?: (?:dans |sur |de )?ni[dl](?:oo|oux?|o))?|ni[dl](?:oo|oux?|o)|(?:my |the |our )?(?:grocer(?:y|ies)|shopping|food)(?: list)?(?: in)?(?: nidoo)?|(?:mi |la |nuestra )?(?:lista de (?:la )?)?compras?(?: nidoo)?|(?:minha |a |nossa )?(?:lista de )?compras(?: nidoo)?|(?:la |la mia )?(?:lista della )?spesa(?: nidoo)?|(?:meine |die |unsere )?einkauf(?:sliste|szettel)?(?: nidoo)?|nidoo (?:groceries|grocery list|einkauf))$"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     private var rappelsPermis: Bool {
@@ -389,7 +404,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 let l = EKCalendar(for: .reminder, eventStore: self.magasin)
                 // Siri cherche une liste qui commence par ce qu'il a entendu : celle-ci répond à « ma liste de courses » comme à « ma
                 // liste de courses Nidoo ». (Une deuxième liste « Courses » le ferait hésiter : s'il y en a déjà une, on la garde.)
-                l.title = "Courses Nidoo"
+                l.title = Langue.tr("Courses Nidoo")
                 l.source = self.magasin.defaultCalendarForNewReminders()?.source ?? self.magasin.sources.first { $0.sourceType == .calDAV } ?? self.magasin.sources.first { $0.sourceType == .local }
                 do {
                     guard l.source != nil else { throw CocoaError(.featureUnsupported) }
@@ -737,7 +752,7 @@ final class Suivi: NSObject, CLLocationManagerDelegate {
 
     /// La rue et la ville, par le géocodage d'Apple (sur le téléphone).
     func adresse(_ l: CLLocation, _ fini: @escaping (String?, String?) -> Void) {
-        CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Locale(identifier: "fr_FR")) { marques, _ in
+        CLGeocoder().reverseGeocodeLocation(l, preferredLocale: Langue.locale) { marques, _ in
             let p = marques?.first
             // un lieu qui a un nom (une gare, une école) plutôt que « 12 Rue… » quand il y en a un
             let nom = p?.areasOfInterest?.first ?? p?.thoroughfare ?? p?.name

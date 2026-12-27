@@ -8,6 +8,7 @@
 // sec pour les pâtes et le riz, égoutté pour les conserves, avec les os pour un poulet entier) | prix au kilo (ou au
 // litre) | poids d'une pièce, d'une tranche, d'une gousse, d'une botte, d'un rouleau, d'une boule ou d'un pot (g)
 
+import { prixLocal } from '../langues/dates'
 import { cle, fiche } from './courses'
 import { preparationDe, tempsDe } from './etapes'
 import type { Ingredient, Recette } from './recettes'
@@ -454,4 +455,4 @@ export function budgetDe(r: Recette): Budget | null {
 }
 
 /** « 2,40 € » */
-export const euros = (n: number) => `${n.toFixed(2).replace('.', ',')} €`
+export const euros = (n: number) => prixLocal(`${n.toFixed(2).replace('.', ',')} €`)

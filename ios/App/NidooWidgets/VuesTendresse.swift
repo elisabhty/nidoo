@@ -93,7 +93,7 @@ struct VueFamille: View {
     /// Seul dans la maison, sur l'écran verrouillé : personne dont montrer l'humeur.
     private var seulVerrou: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Label("Ma famille", systemImage: "person.2.fill").font(.headline).lineLimit(1)
+            Label(Langue.tr("Ma famille"), systemImage: "person.2.fill").font(.headline).lineLimit(1)
             Text("Invite tes proches dans NIDOO").font(.caption).lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -104,7 +104,7 @@ struct VueFamille: View {
     private func humeursEnLigne(_ etat: Etat) -> String {
         let dits = etat.autres.compactMap { m -> String? in
             guard let nom = Mots.nomHumeur(m.h) else { return nil }
-            return "\(m.n) : \(nom)"
+            return Langue.tr("\(m.n) : \(nom)")
         }
         guard let premier = dits.first else { return "Pas encore d’humeur aujourd’hui" }
         if dits.count == 2, dits.joined(separator: " · ").count <= 28 { return dits.joined(separator: " · ") }
@@ -145,7 +145,7 @@ struct VueFamille: View {
         let envoi = e.local.envoi.flatMap { e.local.vientDEnvoyer(a: $0.a, date: e.date) ? etat.membre($0.a) : nil }
         return Group {
             if let envoi {
-                Label("Envoyé à \(envoi.n)", systemImage: "heart.fill").foregroundStyle(Theme.rose)
+                Label(Langue.tr("Envoyé à \(envoi.n)"), systemImage: "heart.fill").foregroundStyle(Theme.rose)
                     .font(rond(11, .semibold))
             } else if etat.autresAvecTelephone.isEmpty {
                 // personne pour recevoir un cœur (seul, ou des proches sans téléphone) : on le dit, et on mène à l'invitation

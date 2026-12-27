@@ -2,6 +2,7 @@
 // sommeil d'affilée plutôt que des réveils partagés à 50/50. Qui commence alterne chaque soir. Celui qui est de garde
 // note les réveils d'un toucher ; celui qui prend le relais voit où on en est, sans réveiller l'autre.
 // (Pur : pas d'import, pour les tests.)
+import { heureLocale } from '../langues/dates'
 
 export type Repas = 'sein' | 'biberon' | 'mixte'
 export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin'
@@ -336,6 +337,8 @@ export const genresPour = (repas: Repas): GenreReveil[] =>
 export function heure(m: number): string {
   const n = ((Math.round(m) % JOUR) + JOUR) % JOUR
   const h = Math.floor(n / 60), mn = n % 60
+  const ailleurs = heureLocale(h, mn)
+  if (ailleurs) return ailleurs
   if (!h && !mn) return 'minuit'
   return mn ? `${h} h ${deux(mn)}` : `${h} h`
 }

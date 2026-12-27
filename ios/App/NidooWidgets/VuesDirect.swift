@@ -60,6 +60,7 @@ enum Rdv {
 
     /// « 14 h 00 »
     static func heure(_ d: Date) -> String {
+        guard Langue.francais else { return Temps.heure(d) }
         let f = DateFormatter()
         f.locale = Temps.fr
         f.dateFormat = "H'\u{00A0}h\u{00A0}'mm"

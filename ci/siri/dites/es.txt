@@ -1,0 +1,30 @@
+auto|añade leche a mi lista de la compra
+course|leche, huevos y dos botellas de agua
+auto|no queda leche
+auto|dentista el martes a las tres de la tarde
+auto|añade una cita con el dentista mañana a las 10 y media
+evenement|dentista|{"quand":"el viernes","heure":"a las cinco"}
+auto|fútbol todos los miércoles a las 17:00
+auto|recuérdame llamar al fontanero mañana a las seis de la tarde
+auto|recuérdame mañana a las 9 pagar el alquiler
+tache|sacar la basura esta noche
+auto|llamar al banco
+repas|lasaña mañana por la noche
+repas|tortilla para cuatro personas el sábado
+envie|una bufanda azul por 30 euros
+auto|qué tenemos mañana
+auto|qué tenemos este fin de semana
+auto|qué cenamos esta noche
+auto|qué comemos mañana
+auto|qué queda por comprar
+auto|qué tengo que hacer mañana
+auto|cuándo es el dentista
+auto|borra el dentista
+auto|cancela eso
+auto|mueve el dentista al jueves a las 16
+auto|he comprado leche
+auto|cumpleaños de Léa el 3 de marzo
+auto|dile a todos que llego tarde
+auto|vacaciones del 6 al 13 de marzo
+auto|tenemos que comprar pan y mantequilla
+auto|cena con amigos el sábado a las 9

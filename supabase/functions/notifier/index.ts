@@ -16,7 +16,10 @@
 //   APNS_CLE     le contenu du fichier .p8 de la clé « Apple Push Notifications service » (Apple Developer › Keys)
 //   APNS_CLE_ID  l'identifiant de cette clé (10 caractères)
 //   APNS_EQUIPE  le Team ID du compte Apple Developer (10 caractères)
+// La base compose les textes en français ; chaque iPhone les reçoit dans la langue de son appli (public.appareils.langue,
+// …_langue_appareils.sql), avec le même moteur que les écrans (langues.js, fait par scripts/langues-notifier.mjs).
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { dire } from './langues.js'
 
 const SUJET = Deno.env.get('APNS_SUJET') ?? 'com.getupworkspace.nidoo'
 
@@ -120,17 +123,22 @@ Deno.serve(async (req) => {
     console.error('notification_a_envoyer', error.message)
     return new Response(JSON.stringify({ envoye: 0 }), { status: 500 })
   }
+  // la langue de chaque iPhone (une base sans la colonne, ou un iPhone qui ne l'a pas dite : le français)
+  const messages = (data ?? []) as Message[], jetons = [...new Set(messages.flatMap((n) => n.appareils.map((a) => a.jeton)))]
+  const { data: dites } = jetons.length ? await sb.from('appareils').select('jeton, langue').in('jeton', jetons) : { data: [] }
+  const langues = new Map(((dites ?? []) as { jeton: string; langue: string | null }[]).map((x) => [x.jeton, x.langue]))
   let envoye = 0
-  for (const n of (data ?? []) as Message[]) {
-    const charge = { aps: { alert: { title: n.titre, body: n.corps }, ...(n.silencieux ? { 'interruption-level': 'passive' } : { sound: 'default' }), 'thread-id': n.fil, ...(n.rafraichir ? { 'content-available': 1 } : {}) }, nidoo: n.ouvrir }
+  for (const n of messages) {
     for (const a of n.appareils) {
+      const ou = langues.get(a.jeton), alerte = { title: dire(n.titre, ou), body: dire(n.corps, ou) }
+      const charge = { aps: { alert: alerte, ...(n.silencieux ? { 'interruption-level': 'passive' } : { sound: 'default' }), 'thread-id': n.fil, ...(n.rafraichir ? { 'content-available': 1 } : {}) }, nidoo: n.ouvrir }
       // l'île dynamique s'ouvre toute seule sur le geste ; si elle ne peut pas (refusée, jeton changé), la notification
       if (n.direct && a.direct) {
         const maintenant = Math.floor(Date.now() / 1000)
         const ile = { aps: {
           timestamp: maintenant, event: 'start', 'stale-date': maintenant + 4 * 3600,
           'attributes-type': n.direct.type, attributes: n.direct.attributs, 'content-state': n.direct.etat,
-          alert: { title: n.titre, body: n.corps, sound: 'default' },
+          alert: { ...alerte, sound: 'default' },
         } }
         const r = await envoyer(a.direct, a.bac_a_sable, ile, auth, 'liveactivity')
         if (r === 'ok') {

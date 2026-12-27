@@ -1,4 +1,5 @@
 // Le fil réunit les publications de la maison et les ajouts aux albums, du plus récent au plus ancien.
+import { locale } from '../langues/parole'
 import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smartphone, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
@@ -2218,7 +2219,7 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
     if (!R) return aideClavier()
     try {
       const r = new R()
-      r.lang = 'fr-FR'
+      r.lang = locale()
       r.continuous = true
       r.interimResults = true
       const avant = zone.current?.value.trim() ?? ''

@@ -1,6 +1,7 @@
 // Le budget de la maison (Elisa, 26 déc. : « tout le monde a son budget commun ») : un seul pot, vu par ceux qu'on choisit ;
 // une dépense « moi uniquement » n'est vue que de moi et n'entre dans aucun total. On note des dépenses, jamais des revenus,
 // et jamais « qui doit combien ». Les règles sont dans la base (20261226203000_budget.sql) : ici, les mêmes, pour la démo.
+import { prixLocal } from '../langues/dates'
 import type { Acces } from './accesTaches'
 import { lireArticle, lireQte } from './courses'
 
@@ -35,7 +36,7 @@ const milliers = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f')
 /** « 84,20 € » ; `rond` : « 412 € », sans les centimes. */
 export function euro(c: number, rond = false): string {
   const x = rond ? Math.round(c / 100) * 100 : Math.round(c)
-  return `${x < 0 ? '−' : ''}${milliers(Math.trunc(Math.abs(x) / 100))}${rond ? '' : `,${String(Math.abs(x) % 100).padStart(2, '0')}`}\u00a0€`
+  return prixLocal(`${x < 0 ? '−' : ''}${milliers(Math.trunc(Math.abs(x) / 100))}${rond ? '' : `,${String(Math.abs(x) % 100).padStart(2, '0')}`}\u00a0€`)
 }
 /** « 84,2 », « 84.20 € », « 1 240 » : en centimes ; null si ce n'est pas un montant. */
 export function lireMontant(t: string): number | null {

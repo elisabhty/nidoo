@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>IntentPhrases</key>
+	<array>
+		<dict>
+			<key>IntentName</key>
+			<string>INAddTasksIntent</string>
+			<key>IntentExamples</key>
+			<array>
+				<string>Aggiungi un mango alla mia lista della spesa in NIDOO</string>
+				<string>Aggiungi latte e uova alla lista Spesa in NIDOO</string>
+				<string>Aggiungi chiamare l’idraulico alla mia lista dei compiti in NIDOO</string>
+				<string>Aggiungi delle cuffie alla mia lista dei desideri in NIDOO</string>
+				<string>Ricordami il dentista domani alle 14 in NIDOO</string>
+				<string>Aggiungi lasagne sabato sera alla mia lista dei pasti in NIDOO</string>
+			</array>
+		</dict>
+		<dict>
+			<key>IntentName</key>
+			<string>INCreateNoteIntent</string>
+			<key>IntentExamples</key>
+			<array>
+				<string>Annota latte in NIDOO</string>
+				<string>Nuova nota in NIDOO: non c’è più latte</string>
+			</array>
+		</dict>
+		<dict>
+			<key>IntentName</key>
+			<string>INSendMessageIntent</string>
+			<key>IntentExamples</key>
+			<array>
+				<string>Invia un abbraccio a papà in NIDOO</string>
+				<string>Invia un messaggio alla mia famiglia in NIDOO: arrivo tardi</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

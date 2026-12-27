@@ -1,5 +1,6 @@
 // Les questions sur soi, au début du parcours : comment on t'appelle, qui tu es, quand on te fête. Une question par
 // page ; au milieu, la maison reste là et s'allume à chaque réponse (components/scene.tsx).
+import { garderLesNoms } from '../langues/parole'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Check } from 'lucide-react'
 import { Bulle, Titre } from '../components/parcours'
@@ -37,6 +38,7 @@ const GENRES = [['femme', 'Une femme'], ['homme', 'Un homme'], ['neutre', 'Je pr
 /** Femme, homme, ou rien du tout (Elisa, 12 et 14 déc.). Pas encore de personnage ici (Elisa, 22 déc.) : Mochi répond, et
  *  ses mots s'accordent. */
 export function Genre({ prenom, genre, choisir }: { prenom: string; genre?: string; choisir: (g: 'femme' | 'homme' | 'neutre') => void }) {
+  garderLesNoms([prenom]) // un prénom ne se traduit pas (« Rose », « Olive »), dès l'accueil
   const dit = !genre ? 'Dis-moi, je choisirai mieux mes mots.'
     : accorder(genre, `Entre, ${prenom}, tu es attendue !`, `Entre, ${prenom}, tu es attendu !`, `Entre, ${prenom}, on t’attend !`)
   return (

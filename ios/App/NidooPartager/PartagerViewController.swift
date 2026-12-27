@@ -97,7 +97,7 @@ final class PartagerViewController: UIViewController {
         let mochi = UIImageView(image: UIImage(named: "mochi.png"))
         mochi.contentMode = .scaleAspectFit
         mochi.isAccessibilityElement = false
-        titre.text = "Je l’emmène dans Nidoo…"
+        titre.text = Langue.tr("Je l’emmène dans Nidoo…")
         titre.font = police(22, .bold, .title2)
         titre.textColor = encre
         titre.accessibilityTraits = .header
@@ -145,8 +145,8 @@ final class PartagerViewController: UIViewController {
     }
 
     @MainActor private func dire(_ t: String, _ d: String) {
-        titre.text = t
-        detail.text = d
+        titre.text = Langue.tr(t)
+        detail.text = Langue.tr(d)
         detail.isHidden = false
         bouton.isHidden = false
         UINotificationFeedbackGenerator().notificationOccurred(.warning)

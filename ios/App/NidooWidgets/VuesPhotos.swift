@@ -172,8 +172,11 @@ struct VuePhoto: View {
 
     private func nom(_ p: Etat.Photo, _ etat: Etat) -> String { p.de == etat.moi ? "Toi" : (etat.membre(p.de)?.n ?? "La famille") }
 
+    /// Le défi est de nous : il se dit dans la langue ; la légende est de lui.
+    private func defiDit(_ p: Etat.Photo) -> String? { p.defi.map(Langue.tr) }
+
     private func legende(_ p: Etat.Photo) -> String? {
-        [p.l, p.defi].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        [p.l, defiDit(p)].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
     }
 
     /// Le cœur : une réaction sur une photo du fil ; à celui qui m'a envoyé la sienne, « je pense à toi ».
@@ -249,7 +252,7 @@ struct VuePhoto: View {
         ZStack(alignment: .topLeading) {
             LinearGradient(colors: [Color(hex: 0x180C28, opacite: 0.42), .clear], startPoint: .top, endPoint: .bottom).frame(height: 66 * u)
             Group {
-                ALaMain("Touche ici", largeur: 90 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(.white)
+                ALaMain(Langue.tr("Touche ici"), largeur: 90 * u, hauteur: 24 * u, tailles: [21 * u]).foregroundStyle(.white)
                     .rotationEffect(.degrees(-4))
                     .offset(x: 15 * u, y: 9 * u)
                 FlecheMain().stroke(.white, style: StrokeStyle(lineWidth: 2.6 * u, lineCap: .round, lineJoin: .round))
@@ -512,7 +515,7 @@ struct VuePhoto: View {
                     .offset(y: 44 * u)
                 }
                 Link(destination: Partage.lien("defi")) {
-                    ALaMain(Defis.duJour(e.date), largeur: 226 * u, hauteur: 46 * u, tailles: [26, 24, 22.5, 21, 19.5].map { $0 * u })
+                    ALaMain(Langue.tr(Defis.duJour(e.date)), largeur: 226 * u, hauteur: 46 * u, tailles: [26, 24, 22.5, 21, 19.5].map { $0 * u })
                         .foregroundStyle(ecriture)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 13 * u)
@@ -559,7 +562,7 @@ struct VuePhoto: View {
         let coeurLa = p.recue || p.aime != nil
         return VStack(alignment: .leading, spacing: 0) {
             // le défi en entier (Elisa, 25 déc. : « on voit pas tout le texte ») : en grand s'il est court, sinon sur deux lignes
-            ALaMain(legende(p) ?? (p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille"), largeur: (252 - 13 - (coeurLa ? 53 : 13)) * u, hauteur: 35.5 * u, tailles: [23, 21, 19.5, 18, 17, 16.25, 15.5, 14.75].map { $0 * u })
+            ALaMain(legende(p) ?? Langue.tr(p.tirage ? "\(quoi(p).un) \(pourQui(p, etat))" : "En famille"), largeur: (252 - 13 - (coeurLa ? 53 : 13)) * u, hauteur: 35.5 * u, tailles: [23, 21, 19.5, 18, 17, 16.25, 15.5, 14.75].map { $0 * u })
                 .foregroundStyle(ecriture)
             HStack(spacing: 4.5 * u) {
                 Pastille(m: etat.membre(p.de), taille: 16 * u, humeur: false)
@@ -593,7 +596,7 @@ struct VuePhoto: View {
             } else if une {
                 prenom
                 ALaMain(l, largeur: largeur, hauteur: 17 * u, tailles: [17, 16, 15, 14].map { $0 * u }).foregroundStyle(doux)
-            } else if l.isEmpty || l == p.defi {
+            } else if l.isEmpty || l == defiDit(p) {
                 prenom
                 Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
             } else if ALaMain.tient(l, largeur: largeur, hauteur: 26 * u, taille: 13.25 * u) {
@@ -617,7 +620,7 @@ struct VuePhoto: View {
                         Art("picto-photo").frame(width: 92 * u, height: 92 * u)
                     }
                     .frame(width: 182 * u, height: 148 * u)
-                    ALaMain(mots, largeur: 182 * u, hauteur: 24 * u, tailles: [22 * u, 20 * u]).foregroundStyle(ecriture)
+                    ALaMain(Langue.tr(mots), largeur: 182 * u, hauteur: 24 * u, tailles: [22 * u, 20 * u]).foregroundStyle(ecriture)
                 }
             }
             .offset(x: -26 * u)

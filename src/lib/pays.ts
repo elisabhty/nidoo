@@ -34,11 +34,13 @@ export function deVille(nom: string): [string, string] {
 
 const parCode = (code: string | null | undefined) => PAYS.find((p) => p.code === code) ?? null
 
-/** Le pays que dit le téléphone : son fuseau d'abord, la région de sa langue ensuite, la France sinon. */
-export function devinerPays(fuseau: string | undefined, langue: string | undefined): Pays {
+/** Le pays que dit le téléphone : son fuseau d'abord, la région de sa langue ensuite ; null : on ne sait pas. */
+export function paysReconnu(fuseau: string | undefined, langue: string | undefined): Pays | null {
   const region = /[-_]([A-Z]{2})\b/.exec(langue ?? '')?.[1]
-  return parCode(FUSEAUX[fuseau ?? '']) ?? parCode(region === 'CA' ? 'US' : region === 'YT' ? 'RE' : region) ?? FRANCE
+  return parCode(FUSEAUX[fuseau ?? '']) ?? parCode(region === 'CA' ? 'US' : region === 'YT' ? 'RE' : region)
 }
+/** Le même, la France si on ne sait pas. */
+export const devinerPays = (fuseau: string | undefined, langue: string | undefined): Pays => paysReconnu(fuseau, langue) ?? FRANCE
 
 /** Le pays confirmé (null : jamais demandé). */
 export function paysConfirme(): Pays | null {
@@ -56,8 +58,8 @@ export function garderPays(p: Pays) {
   }
 }
 
-/** Le pays confirmé, sinon la France (comme avant) : l'indicatif proposé devant un numéro. */
-export const paysParDefaut = (): Pays => paysConfirme() ?? FRANCE
+/** Le pays confirmé, sinon la France (comme avant ; dans une autre langue, celui du téléphone) : l'indicatif proposé devant un numéro. */
+export const paysParDefaut = (): Pays => paysConfirme() ?? (typeof document === 'undefined' || document.documentElement.lang === 'fr' ? FRANCE : paysDuTelephone())
 export const paysDuTelephone = (): Pays => {
   try {
     return devinerPays(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language)

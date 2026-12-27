@@ -5,6 +5,7 @@
 // où trouver la référence (Elisa, 25 déc. : « pareil pour cette page »).
 import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { preparerLangue } from '../langues/parole'
 import { ArrowLeftRight, CalendarDays, Check, CheckCheck, CircleX, Clock, CloudOff, FileText, Hourglass, Link2, LockKeyhole, Moon, Search, ShieldCheck, Sun, Undo2, WifiOff, X } from 'lucide-react'
 import '../index.css'
 import '../enfant/enfant.css'
@@ -182,4 +183,4 @@ function Page() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><Pret><BandeauAppli /><Page /></Pret></StrictMode>)
+void preparerLangue().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Pret><BandeauAppli /><Page /></Pret></StrictMode>))

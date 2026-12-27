@@ -427,9 +427,17 @@ function memeMots(k: string): Recette | null {
   return s.includes(' ') ? parSignature.get(s) ?? null : null
 }
 
+/** Dans une autre langue (src/langues/comprendre.ts) : « lasagna » est nos lasagnes, et la recherche lit les noms traduits. */
+type PlatsDits = { vers: (dit: string) => string | null; dit: (nom: string) => string | null }
+let plats: PlatsDits | null = null
+export const parlerPlats = (p: PlatsDits | null) => { plats = p }
+const nomsDe = (r: Recette): string[] => (plats ? [plats.dit(r.nom) ?? r.nom, r.nom] : [r.nom, ...r.mots])
+const nomDe = (nom: string) => plats?.dit(nom) ?? nom
+
 /** Une recette reconnue dans ce qu'on tape ou ce qu'on dit : « bolognaise », « soirée raclette », « crêpes », « un plat de
  *  pâtes à la carbonara » (Elisa, 26 déc. : dit à Siri, le plat n'était pas relié à la recette)… */
-export function recetteDe(saisie: string): Recette | null {
+export function recetteDe(tape: string): Recette | null {
+  const saisie = plats?.vers(tape) ?? tape
   const dit = sansArticle(sansArticle(cle(saisie)))
   const exacteDe = (k: string) => LES_RECETTES.find((r) => cle(r.nom) === k || r.mots.some((m) => cle(m) === k))
   const tel = exacteDe(cle(saisie))
@@ -448,14 +456,14 @@ export function recetteDe(saisie: string): Recette | null {
 export function chercherRecettes(saisie: string): Recette[] {
   const k = cle(saisie)
   if (!k) return LES_RECETTES
-  const trouvees = LES_RECETTES.filter((r) => [r.nom, ...r.mots].some((x) => cle(x).includes(k)) || r.ingredients.some((i) => !i.placard && cle(i.nom).startsWith(k)))
+  const trouvees = LES_RECETTES.filter((r) => nomsDe(r).some((x) => cle(x).includes(k)) || r.ingredients.some((i) => !i.placard && cle(nomDe(i.nom)).startsWith(k)))
   if (trouvees.length || k.length < 4) return trouvees
   const tapes = k.split(' ').filter((m) => m.length >= 4)
   const ressemble = (texte: string) => {
     const mots = cle(texte).split(' ')
     return tapes.every((t) => mots.some((m) => fautesMot(t, m) !== null || (m.length > t.length && fautesMot(t, m.slice(0, t.length)) !== null)))
   }
-  return LES_RECETTES.filter((r) => [r.nom, ...r.mots].some(ressemble) || r.ingredients.some((i) => !i.placard && ressemble(i.nom)))
+  return LES_RECETTES.filter((r) => nomsDe(r).some(ressemble) || r.ingredients.some((i) => !i.placard && ressemble(nomDe(i.nom))))
 }
 
 /** Les recettes de saison (raclette en hiver, salade niçoise en été…), puis quelques classiques du quotidien. */

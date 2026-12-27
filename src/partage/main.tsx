@@ -4,6 +4,7 @@
 import { StrictMode, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
+import { preparerLangue } from '../langues/parole'
 import { ChevronRight, Heart, PencilLine, Sparkles } from 'lucide-react'
 import '../index.css'
 import '../enfant/enfant.css'
@@ -252,7 +253,7 @@ function Page() {
 
 // relue depuis le haut : ce qui a changé s'annonce là
 try { history.scrollRestoration = 'manual' } catch { /* rien */ }
-createRoot(document.getElementById('root')!).render(
+void preparerLangue().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Pret ensuite={['./art/accueil/mochi-perplexe.webp']}>
       <BandeauAppli />
@@ -262,4 +263,4 @@ createRoot(document.getElementById('root')!).render(
       </div>
     </Pret>
   </StrictMode>,
-)
+))

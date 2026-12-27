@@ -7,6 +7,7 @@ import { balayerConfettis, coeurs } from '../lib/fete'
 import { tap } from '../lib/haptic'
 import { activerSons, jouer, sonsActives } from '../lib/sons'
 import type { Ciel as Moment } from '../lib/soleil'
+import { tr } from '../langues/parole'
 import { DansLeParcours } from './ui'
 import '@fontsource-variable/fredoka'
 import '@fontsource-variable/nunito'
@@ -237,7 +238,8 @@ export function Mochi({ image = 'porte-panda', dit, sous, taille = 232, bougeAve
   )
 }
 
-export function Bulle({ texte, sous, className = '' }: { texte: string; sous?: string; className?: string }) {
+export function Bulle({ texte: fr, sous, className = '' }: { texte: string; sous?: string; className?: string }) {
+  const texte = tr(fr) // la phrase entière d'abord : elle s'écrit ensuite lettre à lettre, dans la langue de l'appli
   const [n, setN] = useState(() => (matchMedia('(prefers-reduced-motion: reduce)').matches ? texte.length : 0))
   useEffect(() => {
     if (n >= texte.length) return
@@ -248,7 +250,7 @@ export function Bulle({ texte, sous, className = '' }: { texte: string; sous?: s
     <p className={`pc-bulle ${className}`} role="status">
       <span className="sr-only">{texte}{sous ? ` ${sous}` : ''}</span>
       {/* les lettres à venir gardent leur place : la bulle ne grandit pas pendant qu'il parle */}
-      <span aria-hidden="true">{texte.slice(0, n)}<span className="pc-bulle-reste">{texte.slice(n)}</span></span>
+      <span aria-hidden="true" translate="no">{texte.slice(0, n)}<span className="pc-bulle-reste" translate="no">{texte.slice(n)}</span></span>
       {sous && <small aria-hidden="true">{sous}</small>}
     </p>
   )

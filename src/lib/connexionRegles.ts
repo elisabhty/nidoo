@@ -43,12 +43,12 @@ export const base64url = (o: Uint8Array) => btoa(String.fromCharCode(...o)).repl
 export const schemaGoogle = (client: string) => client.split('.').reverse().join('.')
 export const retourGoogle = (client: string) => `${schemaGoogle(client)}:/oauth2redirect`
 
-export function adresseGoogle(o: { client: string; nonce: string; verif: string; etat: string }) {
+export function adresseGoogle(o: { client: string; nonce: string; verif: string; etat: string; langue?: string }) {
   const p = new URLSearchParams({
     client_id: o.client, redirect_uri: retourGoogle(o.client), response_type: 'code', scope: 'openid email',
     code_challenge: base64url(sha256(o.verif)), code_challenge_method: 'S256', state: o.etat,
     // Google recopie ce nonce dans le jeton ; le serveur reçoit le vrai et compare les empreintes
-    nonce: hexa(sha256(o.nonce)), prompt: 'select_account', hl: 'fr',
+    nonce: hexa(sha256(o.nonce)), prompt: 'select_account', hl: o.langue ?? 'fr',
   })
   return `https://accounts.google.com/o/oauth2/v2/auth?${p}`
 }

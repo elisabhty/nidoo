@@ -1,0 +1,987 @@
+# Les produits des courses, les rayons et les titres des recettes. Un produit sans traduction garde son nom français.
+Pomme	Apple	Manzana	Maçã	Mela	Apfel
+Poire	Pear	Pera	Pera	Pera	Birne
+Banane	Banana	Plátano	Banana	Banana	Banane
+Bananes plantains	Plantains	Plátano macho	Banana-da-terra	Platani	Kochbananen
+Pousses de soja	Bean sprouts	Brotes de soja	Broto de feijão	Germogli di soia	Sojasprossen
+Clémentine	Clementine	Clementina	Tangerina	Clementina	Clementine
+Mandarine	Mandarin	Mandarina	Mexerica	Mandarino	Mandarine
+Citron	Lemon	Limón	Limão-siciliano	Limone	Zitrone
+Citron vert	Lime	Lima	Limão	Lime	Limette
+Pamplemousse	Grapefruit	Pomelo	Toranja	Pompelmo	Grapefruit
+Fraise	Strawberries	Fresas	Morango	Fragole	Erdbeeren
+Framboise	Raspberries	Frambuesas	Framboesa	Lamponi	Himbeeren
+Myrtille	Blueberries	Arándanos	Mirtilo	Mirtilli	Heidelbeeren
+Cerise	Cherries	Cerezas	Cereja	Ciliegie	Kirschen
+Abricot	Apricot	Albaricoque	Damasco	Albicocca	Aprikose
+Pêche	Peach	Melocotón	Pêssego	Pesca	Pfirsich
+Nectarine	Nectarine	Nectarina	Nectarina	Nettarina	Nektarine
+Prune	Plum	Ciruela	Ameixa	Prugna	Pflaume
+Ananas	Pineapple	Piña	Abacaxi	Ananas	Ananas
+Fruit de la passion	Passion fruit	Maracuyá	Maracujá	Frutto della passione	Passionsfrucht
+Figue	Fig	Higo	Figo	Fico	Feige
+Légumes	Vegetables	Verduras	Legumes	Verdure	Gemüse
+Pomme de terre	Potato	Patata	Batata	Patata	Kartoffel
+Patate douce	Sweet potato	Boniato	Batata-doce	Patata dolce	Süßkartoffel
+Carotte	Carrot	Zanahoria	Cenoura	Carota	Möhre
+Oignon	Onion	Cebolla	Cebola	Cipolla	Zwiebel
+Oignon rouge	Red onion	Cebolla morada	Cebola roxa	Cipolla rossa	Rote Zwiebel
+Échalote	Shallot	Chalota	Chalota	Scalogno	Schalotte
+Échalotes	Shallots	Chalotas	Chalotas	Scalogni	Schalotten
+Ail	Garlic	Ajo	Alho	Aglio	Knoblauch
+Tomate	Tomato	Tomate	Tomate	Pomodoro	Tomate
+Tomate cerise	Cherry tomatoes	Tomates cherry	Tomate-cereja	Pomodorini	Kirschtomaten
+Poivron	Bell pepper	Pimiento	Pimentão	Peperone	Paprika
+Mâche	Lamb’s lettuce	Canónigos	Mâche	Valeriana	Feldsalat
+Roquette	Arugula	Rúcula	Rúcula	Rucola	Rucola
+Épinards frais	Fresh spinach	Espinacas frescas	Espinafre fresco	Spinaci freschi	Frischer Spinat
+Poireau	Leek	Puerro	Alho-poró	Porro	Lauch
+Brocoli	Broccoli	Brócoli	Brócolis	Broccoli	Brokkoli
+Chou-fleur	Cauliflower	Coliflor	Couve-flor	Cavolfiore	Blumenkohl
+Chou	Cabbage	Col	Repolho	Cavolo	Kohl
+Champignons de Paris	Button mushrooms	Champiñones	Champignon	Champignon	Champignons
+Endive	Endive	Endibia	Endívia	Indivia	Chicorée
+Navet	Turnip	Nabo	Nabo	Rapa	Rübchen
+Navets	Turnips	Nabos	Nabos	Rape	Rübchen
+Betterave cuite	Cooked beet	Remolacha cocida	Beterraba cozida	Barbabietola cotta	Gekochte Rote Bete
+Betterave	Beet	Remolacha	Beterraba	Barbabietola	Rote Bete
+Fenouil	Fennel	Hinojo	Funcho	Finocchio	Fenchel
+Potimarron	Red kuri squash	Calabaza potimarron	Abóbora hokkaido	Zucca Hokkaido	Hokkaidokürbis
+Butternut	Butternut squash	Calabaza butternut	Abóbora-menina	Zucca butternut	Butternutkürbis
+Artichaut	Artichoke	Alcachofa	Alcachofra	Carciofo	Artischocke
+Maïs épi	Corn on the cob	Mazorca de maíz	Espiga de milho	Pannocchia	Maiskolben
+Persil	Parsley	Perejil	Salsinha	Prezzemolo	Petersilie
+Ciboulette	Chives	Cebollino	Cebolinha	Erba cipollina	Schnittlauch
+Basilic	Basil	Albahaca	Manjericão	Basilico	Basilikum
+Menthe	Mint	Menta	Hortelã	Menta	Minze
+Aneth	Dill	Eneldo	Endro	Aneto	Dill
+Romarin	Rosemary	Romero	Alecrim	Rosmarino	Rosmarin
+Bouquet garni	Bouquet garni	Bouquet garni	Buquê garni	Mazzetto aromatico	Suppengrün-Kräuter
+Gingembre	Ginger	Jengibre	Gengibre	Zenzero	Ingwer
+Marrons	Chestnuts	Castañas	Castanhas	Castagne	Maronen
+Châtaignes	Chestnuts	Castañas	Castanhas	Castagne	Esskastanien
+Baguette	Baguette	Baguette	Baguete	Baguette	Baguette
+Pain de campagne	Country bread	Pan de pueblo	Pão rústico	Pane casereccio	Bauernbrot
+Pain complet	Whole wheat bread	Pan integral	Pão integral	Pane integrale	Vollkornbrot
+Croissant	Croissant	Cruasán	Croissant	Cornetto	Croissant
+Croissants	Croissants	Cruasanes	Croissants	Cornetti	Croissants
+Pain au chocolat	Pain au chocolat	Napolitana de chocolate	Pain au chocolat	Pain au chocolat	Schokobrötchen
+Brioche	Brioche	Brioche	Brioche	Brioche	Brioche
+Pains burger	Burger buns	Panes de hamburguesa	Pão de hambúrguer	Panini per hamburger	Burgerbrötchen
+Pains hot-dog	Hot dog buns	Panes de perrito	Pão de cachorro-quente	Panini per hot dog	Hotdog-Brötchen
+Tortillas	Tortillas	Tortillas	Tortilhas	Tortillas	Tortillas
+Pain pita	Pita bread	Pan de pita	Pão sírio	Pane pita	Pitabrot
+Biscottes	Rusks	Biscotes	Torradas	Fette biscottate	Zwieback
+Pain d’épices	Gingerbread	Pan de especias	Pão de mel	Pan di spezie	Lebkuchen
+Blinis	Blinis	Blinis	Blinis	Blinis	Blinis
+Beurre demi-sel	Lightly salted butter	Mantequilla semisalada	Manteiga com pouco sal	Burro semisalato	Leicht gesalzene Butter
+Beurre doux	Unsalted butter	Mantequilla sin sal	Manteiga sem sal	Burro non salato	Ungesalzene Butter
+Beurre salé	Salted butter	Mantequilla salada	Manteiga com sal	Burro salato	Gesalzene Butter
+Crème liquide	Cream	Nata líquida	Creme de leite fresco	Panna liquida	Schlagsahne
+Crème épaisse	Thick cream	Nata espesa	Creme de leite	Panna densa	Crème fraîche
+Yaourt nature	Plain yogurt	Yogur natural	Iogurte natural	Yogurt bianco	Naturjoghurt
+Yaourt aux fruits	Fruit yogurt	Yogur de frutas	Iogurte de frutas	Yogurt alla frutta	Fruchtjoghurt
+Yaourt à boire	Drinkable yogurt	Yogur líquido	Iogurte líquido	Yogurt da bere	Trinkjoghurt
+Yaourt grec	Greek yogurt	Yogur griego	Iogurte grego	Yogurt greco	Griechischer Joghurt
+Yaourt à la vanille	Vanilla yogurt	Yogur de vainilla	Iogurte de baunilha	Yogurt alla vaniglia	Vanillejoghurt
+Yaourt sans lactose	Lactose-free yogurt	Yogur sin lactosa	Iogurte sem lactose	Yogurt senza lattosio	Laktosefreier Joghurt
+Fromage blanc	Fromage blanc	Queso fresco batido	Queijo quark	Formaggio fresco spalmabile	Quark
+Petits-suisses	Petits-suisses	Petit-suisse	Petit suisse	Petit-suisse	Petits-Suisses
+Skyr	Skyr	Skyr	Skyr	Skyr	Skyr
+Crème chantilly	Whipped cream	Nata montada	Chantilly	Panna montata	Sprühsahne
+Parmesan	Parmesan	Parmesano	Parmesão	Parmigiano	Parmesan
+Beaufort	Beaufort	Beaufort	Beaufort	Beaufort	Beaufort
+Brie	Brie	Brie	Brie	Brie	Brie
+Chèvre	Goat cheese	Queso de cabra	Queijo de cabra	Formaggio di capra	Ziegenkäse
+Feta	Feta	Feta	Feta	Feta	Feta
+Reblochon	Reblochon	Reblochon	Reblochon	Reblochon	Reblochon
+Fromage à raclette	Raclette cheese	Queso raclette	Queijo raclette	Formaggio per raclette	Raclettekäse
+Fromage à fondue	Fondue cheese	Queso para fondue	Queijo para fondue	Formaggio per fonduta	Fonduekäse
+Cheddar	Cheddar	Cheddar	Cheddar	Cheddar	Cheddar
+Fromage en tranches	Sliced cheese	Queso en lonchas	Queijo fatiado	Formaggio a fette	Käsescheiben
+Fromage frais	Cream cheese	Queso de untar	Cream cheese	Formaggio spalmabile	Frischkäse
+Mascarpone	Mascarpone	Mascarpone	Mascarpone	Mascarpone	Mascarpone
+Ricotta	Ricotta	Ricotta	Ricota	Ricotta	Ricotta
+Pâte brisée	Shortcrust pastry	Masa quebrada	Massa podre	Pasta brisée	Mürbeteig
+Pâte feuilletée	Puff pastry	Hojaldre	Massa folhada	Pasta sfoglia	Blätterteig
+Pâte sablée	Sweet shortcrust pastry	Masa sablé	Massa sablé	Pasta frolla	Süßer Mürbeteig
+Pâte à pizza	Pizza dough	Masa de pizza	Massa de pizza	Pasta per pizza	Pizzateig
+Pâtes fraîches	Fresh pasta	Pasta fresca	Massa fresca	Pasta fresca	Frische Pasta
+Raviolis	Ravioli	Raviolis	Ravióli	Ravioli	Ravioli
+Gnocchis	Gnocchi	Ñoquis	Nhoque	Gnocchi	Gnocchi
+Houmous	Hummus	Hummus	Homus	Hummus	Hummus
+Tarama	Taramasalata	Taramasalata	Taramasalata	Taramasalata	Taramas
+Tzatziki	Tzatziki	Tzatziki	Tzatziki	Tzatziki	Zaziki
+Guacamole	Guacamole	Guacamole	Guacamole	Guacamole	Guacamole
+Levure boulangère	Baker’s yeast	Levadura de panadería	Fermento biológico	Lievito di birra	Hefe
+Lait végétal	Plant-based milk	Bebida vegetal	Leite vegetal	Latte vegetale	Pflanzenmilch
+Lait demi-écrémé	Semi-skimmed milk	Leche semidesnatada	Leite semidesnatado	Latte parzialmente scremato	Fettarme Milch
+Jambon cru	Cured ham	Jamón serrano	Presunto cru	Prosciutto crudo	Rohschinken
+Blanc de poulet tranches	Sliced chicken breast	Pechuga de pollo en lonchas	Peito de frango fatiado	Petto di pollo a fette	Hähnchenbrust-Aufschnitt
+Dés de jambon	Diced ham	Taquitos de jamón	Presunto em cubos	Prosciutto a cubetti	Schinkenwürfel
+Charcuterie	Cold cuts	Embutidos	Frios	Salumi	Aufschnitt
+Chorizo	Chorizo	Chorizo	Chorizo	Chorizo	Chorizo
+Rosette	Dry sausage	Salchichón	Salame	Salame	Salami
+Pâté	Pâté	Paté	Patê	Paté	Pastete
+Rillettes	Rillettes	Rillettes	Rillettes	Rillettes	Rillettes
+Lard	Bacon slab	Panceta	Toucinho	Lardo	Speck
+Poitrine de porc	Pork belly	Panceta de cerdo	Barriga de porco	Pancetta di maiale	Schweinebauch
+Chair à saucisse	Sausage meat	Carne de salchicha	Carne de linguiça	Pasta di salsiccia	Wurstbrät
+Bacon	Bacon	Beicon	Bacon	Bacon	Bacon
+Choucroute	Sauerkraut	Chucrut	Chucrute	Crauti	Sauerkraut
+Saucisses de Strasbourg	Frankfurters	Salchichas Frankfurt	Salsichas	Würstel	Wiener Würstchen
+Saucisses de Montbéliard	Smoked sausages	Salchichas ahumadas	Linguiça defumada	Salsicce affumicate	Räucherwürste
+Saucisses de Toulouse	Pork sausages	Salchichas de cerdo	Linguiça toscana	Salsicce di maiale	Schweinebratwürste
+Surimi	Surimi	Surimi	Kani	Surimi	Surimi
+Poulet entier	Whole chicken	Pollo entero	Frango inteiro	Pollo intero	Ganzes Hähnchen
+Blanc de poulet	Chicken breast	Pechuga de pollo	Peito de frango	Petto di pollo	Hähnchenbrust
+Filet de poulet	Chicken fillet	Filete de pollo	Filé de frango	Filetto di pollo	Hähnchenfilet
+Cuisses de poulet	Chicken legs	Muslos de pollo	Coxas de frango	Cosce di pollo	Hähnchenkeulen
+Ailes de poulet	Chicken wings	Alitas de pollo	Asas de frango	Ali di pollo	Hähnchenflügel
+Escalope de dinde	Turkey cutlet	Filete de pavo	Filé de peru	Scaloppina di tacchino	Putenschnitzel
+Cordon bleu	Cordon bleu	Cordon bleu	Cordon bleu	Cordon bleu	Cordon bleu
+Steak	Steak	Filete de ternera	Bife	Bistecca	Steak
+Entrecôte	Ribeye steak	Entrecot	Contrafilé	Entrecôte	Entrecôte
+Rôti de bœuf	Beef roast	Asado de ternera	Rosbife	Arrosto di manzo	Rinderbraten
+Bœuf à fondue	Fondue beef	Carne para fondue	Carne para fondue	Manzo per fonduta	Fonduefleisch
+Bœuf haché	Ground beef	Carne picada de ternera	Carne moída	Macinato di manzo	Rinderhackfleisch
+Plat de côtes	Beef short ribs	Costillar de ternera	Costela bovina	Biancostato	Querrippe
+Os à moelle	Marrow bones	Huesos de tuétano	Ossobuco com tutano	Ossa con midollo	Markknochen
+Veau blanquette	Stewing veal	Ternera blanca para guisar	Vitela para ensopado	Spezzatino di vitello	Kalbsragout
+Escalope de veau	Veal cutlet	Escalope de ternera	Escalope de vitela	Scaloppina di vitello	Kalbsschnitzel
+Rôti de porc	Pork roast	Asado de cerdo	Lombo de porco	Arrosto di maiale	Schweinebraten
+Côte de porc	Pork chop	Chuleta de cerdo	Costeleta de porco	Costoletta di maiale	Schweinekotelett
+Travers de porc	Pork ribs	Costillas de cerdo	Costelinha de porco	Costine di maiale	Rippchen
+Filet mignon	Pork tenderloin	Solomillo de cerdo	Filé-mignon suíno	Filetto di maiale	Schweinefilet
+Filet mignon de porc	Pork tenderloin	Solomillo de cerdo	Filé-mignon suíno	Filetto di maiale	Schweinefilet
+Merguez	Merguez sausages	Merguez	Merguez	Merguez	Merguez
+Chipolatas	Chipolata sausages	Salchichas finas	Linguiça fina	Salsiccia sottile	Bratwürstchen
+Brochettes	Skewers	Brochetas	Espetinhos	Spiedini	Fleischspieße
+Gigot d’agneau	Leg of lamb	Pierna de cordero	Pernil de cordeiro	Cosciotto d’agnello	Lammkeule
+Épaule d’agneau	Lamb shoulder	Paletilla de cordero	Paleta de cordeiro	Spalla d’agnello	Lammschulter
+Magret de canard	Duck breast	Magret de pato	Magret de pato	Petto d’anatra	Entenbrust
+Chapon	Capon	Capón	Capão	Cappone	Kapaun
+Dinde	Turkey	Pavo	Peru	Tacchino	Pute
+Foie gras	Foie gras	Foie gras	Foie gras	Foie gras	Foie gras
+Saumon fumé	Smoked salmon	Salmón ahumado	Salmão defumado	Salmone affumicato	Räucherlachs
+Thon frais	Fresh tuna	Atún fresco	Atum fresco	Tonno fresco	Frischer Thunfisch
+Poisson fumé	Smoked fish	Pescado ahumado	Peixe defumado	Pesce affumicato	Räucherfisch
+Colin	Hake	Merluza	Merluza	Merluzzo	Seelachs
+Truite fumée	Smoked trout	Trucha ahumada	Truta defumada	Trota affumicata	Räucherforelle
+Moules	Mussels	Mejillones	Mexilhões	Cozze	Miesmuscheln
+Huîtres	Oysters	Ostras	Ostras	Ostriche	Austern
+Noix de Saint-Jacques	Scallops	Vieiras	Vieiras	Capesante	Jakobsmuscheln
+Crevettes cuites	Cooked shrimp	Gambas cocidas	Camarão cozido	Gamberetti cotti	Gekochte Garnelen
+Gambas	Large shrimp	Langostinos	Camarão grande	Gamberoni	Riesengarnelen
+Calamars	Squid	Calamares	Lula	Calamari	Tintenfisch
+Crabe	Crab	Cangrejo	Caranguejo	Granchio	Krabbe
+Homard	Lobster	Bogavante	Lagosta	Astice	Hummer
+Truite	Trout	Trucha	Truta	Trota	Forelle
+Dorade	Sea bream	Dorada	Dourada	Orata	Dorade
+Filet de saumon	Salmon fillet	Filete de salmón	Filé de salmão	Filetto di salmone	Lachsfilet
+Filets de poisson	Fish fillets	Filetes de pescado	Filés de peixe	Filetti di pesce	Fischfilets
+Spaghetti	Spaghetti	Espaguetis	Espaguete	Spaghetti	Spaghetti
+Cannellonis	Cannelloni	Canelones	Canelone	Cannelloni	Cannelloni
+Macaronis	Macaroni	Macarrones	Macarrão	Maccheroni	Makkaroni
+Coquillettes	Elbow pasta	Coditos	Macarrão caracol	Gomiti	Hörnchennudeln
+Tagliatelles	Tagliatelle	Tallarines	Talharim	Tagliatelle	Tagliatelle
+Penne	Penne	Penne	Penne	Penne	Penne
+Riz basmati	Basmati rice	Arroz basmati	Arroz basmati	Riso basmati	Basmatireis
+Riz rond	Short-grain rice	Arroz redondo	Arroz de grão curto	Riso tondo	Rundkornreis
+Riz arborio	Arborio rice	Arroz arborio	Arroz arbóreo	Riso arborio	Arborio-Reis
+Riz complet	Brown rice	Arroz integral	Arroz integral	Riso integrale	Vollkornreis
+Riz thaï	Thai rice	Arroz tailandés	Arroz tailandês	Riso thai	Thaireis
+Haricots blancs	White beans	Alubias blancas	Feijão branco	Fagioli bianchi	Weiße Bohnen
+Citron confit	Preserved lemon	Limón encurtido	Limão em conserva	Limone confit	Salzzitrone
+Confit de canard	Duck confit	Confit de pato	Confit de pato	Confit d’anatra	Entenconfit
+Thym	Thyme	Tomillo	Tomilho	Timo	Thymian
+Thym frais	Fresh thyme	Tomillo fresco	Tomilho fresco	Timo fresco	Frischer Thymian
+Laurier	Bay leaves	Laurel	Louro	Alloro	Lorbeer
+Laurier frais	Fresh bay leaves	Laurel fresco	Louro fresco	Alloro fresco	Frischer Lorbeer
+Origan	Oregano	Orégano	Orégano	Origano	Oregano
+Curcuma	Turmeric	Cúrcuma	Cúrcuma	Curcuma	Kurkuma
+Piment	Chili	Guindilla	Pimenta	Peperoncino	Chili
+Piment vert	Green chili	Guindilla verde	Pimenta verde	Peperoncino verde	Grüne Chili
+Baies de genièvre	Juniper berries	Bayas de enebro	Zimbro	Bacche di ginepro	Wacholderbeeren
+Épices paella	Paella spices	Especias para paella	Temperos para paella	Spezie per paella	Paellagewürz
+Semoule	Semolina	Sémola	Semolina	Semolino	Grieß
+Quinoa	Quinoa	Quinoa	Quinoa	Quinoa	Quinoa
+Boulgour	Bulgur	Bulgur	Trigo para quibe	Bulgur	Bulgur
+Nouilles	Noodles	Fideos	Macarrão oriental	Noodles	Nudeln
+Lentilles	Lentils	Lentejas	Lentilhas	Lenticchie	Linsen
+Lentilles corail	Red lentils	Lentejas rojas	Lentilhas vermelhas	Lenticchie rosse	Rote Linsen
+Lentilles vertes	Green lentils	Lentejas verdes	Lentilhas verdes	Lenticchie verdi	Grüne Linsen
+Pois chiches	Chickpeas	Garbanzos	Grão-de-bico	Ceci	Kichererbsen
+Haricots rouges	Kidney beans	Alubias rojas	Feijão vermelho	Fagioli rossi	Kidneybohnen
+Haricots noirs	Black beans	Alubias negras	Feijão preto	Fagioli neri	Schwarze Bohnen
+Flageolets	Flageolet beans	Alubias verdinas	Feijão flageolet	Fagioli flageolet	Flageolet-Bohnen
+Petits pois carottes	Peas and carrots	Guisantes con zanahoria	Ervilha com cenoura	Piselli e carote	Erbsen und Möhren
+Petits pois en conserve	Canned peas	Guisantes en conserva	Ervilha em lata	Piselli in scatola	Dosenerbsen
+Haricots verts en conserve	Canned green beans	Judías verdes en conserva	Vagem em lata	Fagiolini in scatola	Grüne Bohnen aus der Dose
+Maïs en boîte	Canned corn	Maíz en lata	Milho em lata	Mais in scatola	Dosenmais
+Sardines	Sardines	Sardinas	Sardinhas	Sardine	Sardinen
+Anchois	Anchovies	Anchoas	Anchovas	Acciughe	Sardellen
+Coulis de tomate	Tomato passata	Tomate triturado	Molho de tomate peneirado	Passata di pomodoro	Passierte Tomaten
+Tomates pelées	Peeled tomatoes	Tomates pelados	Tomate pelado	Pomodori pelati	Geschälte Tomaten
+Tomates séchées	Sun-dried tomatoes	Tomates secos	Tomate seco	Pomodori secchi	Getrocknete Tomaten
+Sauce tomate	Tomato sauce	Salsa de tomate	Molho de tomate	Salsa di pomodoro	Tomatensoße
+Sauce bolognaise	Bolognese sauce	Salsa boloñesa	Molho à bolonhesa	Ragù alla bolognese	Bolognesesoße
+Pesto	Pesto	Pesto	Pesto	Pesto	Pesto
+Concentré de tomate	Tomato paste	Tomate concentrado	Extrato de tomate	Concentrato di pomodoro	Tomatenmark
+Huile d’olive	Olive oil	Aceite de oliva	Azeite	Olio d’oliva	Olivenöl
+Huile de tournesol	Sunflower oil	Aceite de girasol	Óleo de girassol	Olio di semi di girasole	Sonnenblumenöl
+Huile de colza	Canola oil	Aceite de colza	Óleo de canola	Olio di colza	Rapsöl
+Huile de sésame	Sesame oil	Aceite de sésamo	Óleo de gergelim	Olio di sesamo	Sesamöl
+Huile de coco	Coconut oil	Aceite de coco	Óleo de coco	Olio di cocco	Kokosöl
+Huile	Oil	Aceite	Óleo	Olio	Öl
+Vinaigre	Vinegar	Vinagre	Vinagre	Aceto	Essig
+Vinaigre balsamique	Balsamic vinegar	Vinagre balsámico	Vinagre balsâmico	Aceto balsamico	Balsamico
+Vinaigre de cidre	Cider vinegar	Vinagre de manzana	Vinagre de maçã	Aceto di mele	Apfelessig
+Vinaigre de riz	Rice vinegar	Vinagre de arroz	Vinagre de arroz	Aceto di riso	Reisessig
+Vinaigrette	Vinaigrette	Vinagreta	Vinagrete	Vinaigrette	Vinaigrette
+Mayonnaise	Mayonnaise	Mayonesa	Maionese	Maionese	Mayonnaise
+Ketchup	Ketchup	Kétchup	Ketchup	Ketchup	Ketchup
+Sauce barbecue	Barbecue sauce	Salsa barbacoa	Molho barbecue	Salsa barbecue	Barbecuesoße
+Sauce soja	Soy sauce	Salsa de soja	Molho de soja	Salsa di soia	Sojasoße
+Sauce curry	Curry sauce	Salsa curry	Molho curry	Salsa al curry	Currysoße
+Sauce burger	Burger sauce	Salsa burger	Molho para hambúrguer	Salsa burger	Burgersoße
+Harissa	Harissa	Harissa	Harissa	Harissa	Harissa
+Gros sel	Coarse salt	Sal gorda	Sal grosso	Sale grosso	Grobes Salz
+Sel fin	Fine salt	Sal fina	Sal refinado	Sale fino	Feines Salz
+Fleur de sel	Flaky sea salt	Flor de sal	Flor de sal	Fior di sale	Fleur de Sel
+Poivre noir	Black pepper	Pimienta negra	Pimenta-do-reino	Pepe nero	Schwarzer Pfeffer
+Herbes de Provence	Herbes de Provence	Hierbas provenzales	Ervas de Provence	Erbe di Provenza	Kräuter der Provence
+Cumin	Cumin	Comino	Cominho	Cumino	Kreuzkümmel
+Frik	Freekeh	Freekeh	Freekeh	Freekeh	Freekeh
+Câpres	Capers	Alcaparras	Alcaparras	Capperi	Kapern
+Nuoc-mâm	Fish sauce	Salsa de pescado	Molho de peixe	Salsa di pesce	Fischsoße
+Garam masala	Garam masala	Garam masala	Garam masala	Garam masala	Garam Masala
+Feuilles de brick	Brick pastry sheets	Hojas de pasta brick	Massa brick	Fogli di pasta brick	Brickteigblätter
+Galettes de riz	Rice paper	Obleas de arroz	Folhas de arroz	Fogli di riso	Reispapier
+Vermicelles de riz	Rice vermicelli	Fideos de arroz finos	Bifum	Vermicelli di riso	Glasnudeln
+Nouilles de riz	Rice noodles	Fideos de arroz	Macarrão de arroz	Noodles di riso	Reisnudeln
+Huile de palme	Palm oil	Aceite de palma	Azeite de dendê	Olio di palma	Palmöl
+Pâte d’arachide	Peanut paste	Pasta de cacahuete	Pasta de amendoim	Pasta di arachidi	Erdnusspaste
+Pâte de noix de palme	Palm nut paste	Pasta de nuez de palma	Pasta de dendê	Pasta di noci di palma	Palmnusspaste
+Attiéké	Attiéké	Attiéké	Attiéké	Attiéké	Attiéké
+Curry	Curry powder	Curry	Curry	Curry	Currypulver
+Pâte de curry rouge	Red curry paste	Pasta de curry rojo	Pasta de curry vermelho	Pasta di curry rosso	Rote Currypaste
+Ras el hanout	Ras el hanout	Ras el hanout	Ras el hanout	Ras el hanout	Ras el-Hanout
+Muscade	Nutmeg	Nuez moscada	Noz-moscada	Noce moscata	Muskat
+Épices tex-mex	Tex-Mex spices	Especias tex-mex	Tempero tex-mex	Spezie tex-mex	Tex-Mex-Gewürz
+Bouillon cube	Stock cube	Pastilla de caldo	Cubo de caldo	Dado da brodo	Brühwürfel
+Bouillon de légumes	Vegetable stock	Caldo de verduras	Caldo de legumes	Brodo vegetale	Gemüsebrühe
+Bouillon de volaille	Chicken stock	Caldo de ave	Caldo de galinha	Brodo di pollo	Hühnerbrühe
+Bouillon de bœuf	Beef stock	Caldo de carne	Caldo de carne	Brodo di manzo	Rinderbrühe
+Safran	Saffron	Azafrán	Açafrão	Zafferano	Safran
+Fond de veau	Veal stock	Fondo de ternera	Fundo de vitela	Fondo di vitello	Kalbsfond
+Lait de coco	Coconut milk	Leche de coco	Leite de coco	Latte di cocco	Kokosmilch
+Cornichons	Pickles	Pepinillos	Pepino em conserva	Cetriolini	Gewürzgurken
+Oignons grelots	Pearl onions	Cebollitas	Cebolinhas em conserva	Cipolline	Perlzwiebeln
+Confit d’oignons	Onion jam	Cebolla confitada	Cebola caramelizada	Composta di cipolle	Zwiebelconfit
+Chips	Chips	Patatas fritas de bolsa	Batata chips	Patatine	Chips
+Cacahuètes	Peanuts	Cacahuetes	Amendoim	Arachidi	Erdnüsse
+Noix de cajou	Cashews	Anacardos	Castanha-de-caju	Anacardi	Cashewkerne
+Pistaches	Pistachios	Pistachos	Pistaches	Pistacchi	Pistazien
+Biscuits apéritifs	Savory snacks	Snacks de aperitivo	Salgadinhos	Stuzzichini salati	Knabbergebäck
+Crackers	Crackers	Crackers	Biscoito cracker	Cracker	Cracker
+Chips tortilla	Tortilla chips	Nachos	Tortilha chips	Nachos	Tortillachips
+Bretzels	Pretzels	Pretzels	Pretzels	Bretzel	Salzbrezeln
+Soupe	Soup	Sopa	Sopa	Zuppa	Suppe
+Purée en flocons	Instant mashed potatoes	Puré de patatas instantáneo	Purê instantâneo	Purè in fiocchi	Kartoffelpüreepulver
+Purée	Mashed potatoes	Puré	Purê	Purè	Püree
+Chapelure	Breadcrumbs	Pan rallado	Farinha de rosca	Pangrattato	Paniermehl
+Vermicelles	Vermicelli	Fideos finos	Macarrão cabelo de anjo	Vermicelli	Fadennudeln
+Kirsch	Kirsch	Kirsch	Kirsch	Kirsch	Kirschwasser
+Farine	Flour	Harina	Farinha de trigo	Farina	Mehl
+Farine de sarrasin	Buckwheat flour	Harina de trigo sarraceno	Farinha de trigo-sarraceno	Farina di grano saraceno	Buchweizenmehl
+Fécule de maïs	Cornstarch	Maicena	Amido de milho	Amido di mais	Speisestärke
+Sucre	Sugar	Azúcar	Açúcar	Zucchero	Zucker
+Sucre glace	Powdered sugar	Azúcar glas	Açúcar de confeiteiro	Zucchero a velo	Puderzucker
+Sucre roux	Brown sugar	Azúcar moreno	Açúcar mascavo	Zucchero di canna	Brauner Zucker
+Sucre de canne	Cane sugar	Azúcar de caña	Açúcar de cana	Zucchero di canna	Rohrzucker
+Cassonade	Light brown sugar	Azúcar moreno	Açúcar demerara	Zucchero di canna	Brauner Rohrzucker
+Sucre vanillé	Vanilla sugar	Azúcar avainillado	Açúcar de baunilha	Zucchero vanigliato	Vanillezucker
+Vanille	Vanilla	Vainilla	Baunilha	Vaniglia	Vanille
+Extrait de vanille	Vanilla extract	Extracto de vainilla	Essência de baunilha	Estratto di vaniglia	Vanilleextrakt
+Fleur d’oranger	Orange blossom water	Agua de azahar	Água de flor de laranjeira	Acqua di fiori d’arancio	Orangenblütenwasser
+Extrait d’amande amère	Almond extract	Extracto de almendra amarga	Essência de amêndoa	Estratto di mandorla amara	Bittermandelaroma
+Arôme rhum	Rum flavoring	Aroma de ron	Essência de rum	Aroma di rum	Rumaroma
+Levure chimique	Baking powder	Levadura química	Fermento em pó	Lievito per dolci	Backpulver
+Chocolat pâtissier	Baking chocolate	Chocolate de repostería	Chocolate para culinária	Cioccolato da pasticceria	Kuvertüre
+Chocolat noir	Dark chocolate	Chocolate negro	Chocolate amargo	Cioccolato fondente	Zartbitterschokolade
+Chocolat au lait	Milk chocolate	Chocolate con leche	Chocolate ao leite	Cioccolato al latte	Vollmilchschokolade
+Chocolat blanc	White chocolate	Chocolate blanco	Chocolate branco	Cioccolato bianco	Weiße Schokolade
+Pépites de chocolat	Chocolate chips	Pepitas de chocolate	Gotas de chocolate	Gocce di cioccolato	Schokotropfen
+Quatre-épices	Four-spice mix	Cuatro especias	Quatro especiarias	Quattro spezie	Vier-Gewürze-Mischung
+Fève des rois	King cake charm	Figurita del roscón	Fava do bolo de Reis	Fava della torta dei Re	Dreikönigskuchen-Figur
+Chocolat	Chocolate	Chocolate	Chocolate	Cioccolato	Schokolade
+Cacao	Cocoa	Cacao	Cacau	Cacao	Kakao
+Chocolat en poudre	Hot chocolate powder	Chocolate en polvo	Achocolatado	Cioccolato in polvere	Trinkschokolade
+Poudre d’amande	Ground almonds	Almendra molida	Farinha de amêndoas	Farina di mandorle	Gemahlene Mandeln
+Céréales	Cereal	Cereales	Cereal	Cereali	Müsli
+Flocons d’avoine	Rolled oats	Copos de avena	Aveia em flocos	Fiocchi d’avena	Haferflocken
+Muesli	Muesli	Muesli	Muesli	Muesli	Müslimischung
+Granola	Granola	Granola	Granola	Granola	Granola
+Confiture	Jam	Mermelada	Geleia	Marmellata	Marmelade
+Confiture de fraises	Strawberry jam	Mermelada de fresa	Geleia de morango	Marmellata di fragole	Erdbeermarmelade
+Pâte à tartiner	Chocolate spread	Crema de cacao	Creme de avelã	Crema spalmabile	Schokoaufstrich
+Miel	Honey	Miel	Mel	Miele	Honig
+Crème de marrons	Chestnut cream	Crema de castañas	Creme de castanhas	Crema di marroni	Maronencreme
+Beurre de cacahuète	Peanut butter	Crema de cacahuete	Pasta de amendoim	Burro di arachidi	Erdnussbutter
+Sirop d’érable	Maple syrup	Sirope de arce	Xarope de bordo	Sciroppo d’acero	Ahornsirup
+Sirop d’agave	Agave syrup	Sirope de agave	Xarope de agave	Sciroppo d’agave	Agavendicksaft
+Biscuits	Cookies	Galletas	Biscoitos	Biscotti	Kekse
+Gâteaux goûter	Snack cakes	Bollitos para merendar	Bolinhos	Merendine	Kleine Kuchen
+Goûters	Snacks	Meriendas	Lanches	Merendine	Snacks
+Madeleines	Madeleines	Magdalenas francesas	Madeleines	Madeleine	Madeleines
+Compote bébé	Baby fruit puree	Puré de fruta para bebé	Papinha de fruta	Omogeneizzato di frutta	Baby-Obstmus
+Barres de céréales	Cereal bars	Barritas de cereales	Barrinhas de cereal	Barrette di cereali	Müsliriegel
+Capsules café	Coffee pods	Cápsulas de café	Cápsulas de café	Capsule di caffè	Kaffeekapseln
+Café soluble	Instant coffee	Café soluble	Café solúvel	Caffè solubile	Löslicher Kaffee
+Café moulu	Ground coffee	Café molido	Café moído	Caffè macinato	Gemahlener Kaffee
+Café en grains	Coffee beans	Café en grano	Café em grãos	Caffè in grani	Kaffeebohnen
+Tisane	Herbal tea	Infusión	Chá de ervas	Tisana	Kräutertee
+Thé vert	Green tea	Té verde	Chá verde	Tè verde	Grüner Tee
+Thé noir	Black tea	Té negro	Chá preto	Tè nero	Schwarzer Tee
+Bonbons	Candy	Caramelos	Balas	Caramelle	Bonbons
+Fruits secs	Dried fruit and nuts	Frutos secos	Frutas secas	Frutta secca	Nüsse und Trockenobst
+Fruits confits	Candied fruit	Fruta confitada	Frutas cristalizadas	Frutta candita	Kandierte Früchte
+Amandes	Almonds	Almendras	Amêndoas	Mandorle	Mandeln
+Noix	Walnuts	Nueces	Nozes	Noci	Walnüsse
+Noisettes	Hazelnuts	Avellanas	Avelãs	Nocciole	Haselnüsse
+Raisins secs	Raisins	Pasas	Uvas-passas	Uvetta	Rosinen
+Dattes	Dates	Dátiles	Tâmaras	Datteri	Datteln
+Pruneaux	Prunes	Ciruelas pasas	Ameixas secas	Prugne secche	Trockenpflaumen
+Abricots secs	Dried apricots	Orejones	Damascos secos	Albicocche secche	Getrocknete Aprikosen
+Graines de chia	Chia seeds	Semillas de chía	Sementes de chia	Semi di chia	Chiasamen
+Graines de sésame	Sesame seeds	Semillas de sésamo	Gergelim	Semi di sesamo	Sesam
+Pop-corn	Popcorn	Palomitas	Pipoca	Popcorn	Popcorn
+Crêpes	Crepes	Crepes	Crepes	Crêpes	Crêpes
+Œufs en chocolat	Chocolate eggs	Huevos de chocolate	Ovos de chocolate	Uova di cioccolato	Schokoladeneier
+Lapins en chocolat	Chocolate bunnies	Conejos de chocolate	Coelhos de chocolate	Coniglietti di cioccolato	Schokohasen
+Bougies d’anniversaire	Birthday candles	Velas de cumpleaños	Velinhas de aniversário	Candeline di compleanno	Geburtstagskerzen
+Feuilles de manioc	Cassava leaves	Hojas de yuca	Folhas de mandioca	Foglie di manioca	Maniokblätter
+Poêlée	Stir-fry vegetable mix	Salteado de verduras	Mix de legumes salteados	Verdure saltate	Pfannengemüse
+Frites	Fries	Patatas fritas	Batata frita	Patatine fritte	Pommes
+Poisson pané	Breaded fish	Pescado empanado	Peixe empanado	Pesce impanato	Panierter Fisch
+Nuggets	Nuggets	Nuggets	Nuggets	Nuggets	Nuggets
+Steaks hachés surgelés	Frozen burger patties	Hamburguesas congeladas	Hambúrguer congelado	Hamburger surgelati	TK-Hacksteaks
+Fruits rouges	Mixed berries	Frutos rojos	Frutas vermelhas	Frutti di bosco	Beerenmischung
+Glace à la vanille	Vanilla ice cream	Helado de vainilla	Sorvete de baunilha	Gelato alla vaniglia	Vanilleeis
+Glace au chocolat	Chocolate ice cream	Helado de chocolate	Sorvete de chocolate	Gelato al cioccolato	Schokoladeneis
+Bâtonnets glacés	Ice cream bars	Polos	Picolés	Gelati su stecco	Eis am Stiel
+Sorbet	Sorbet	Sorbete	Sorbet	Sorbetto	Sorbet
+Bûche glacée	Ice cream yule log	Tronco helado	Tronco de Natal gelado	Tronchetto gelato	Eis-Weihnachtsrolle
+Glaçons	Ice cubes	Cubitos de hielo	Gelo	Cubetti di ghiaccio	Eiswürfel
+Encornets	Squid	Calamares	Lula	Totani	Kalmare
+Croissants surgelés	Frozen croissants	Cruasanes congelados	Croissants congelados	Cornetti surgelati	TK-Croissants
+Eau gazeuse	Sparkling water	Agua con gas	Água com gás	Acqua frizzante	Sprudelwasser
+Eau minérale	Mineral water	Agua mineral	Água mineral	Acqua minerale	Mineralwasser
+Jus de pomme	Apple juice	Zumo de manzana	Suco de maçã	Succo di mela	Apfelsaft
+Jus de fruits	Fruit juice	Zumo de frutas	Suco de frutas	Succo di frutta	Fruchtsaft
+Jus multifruits	Multi-fruit juice	Zumo multifrutas	Suco multifrutas	Succo multifrutta	Multivitaminsaft
+Soda	Soda	Refresco	Refrigerante	Bibita	Limo
+Cola	Cola	Cola	Refrigerante de cola	Cola	Cola
+Limonade	Lemonade	Gaseosa	Soda limonada	Gassosa	Limonade
+Sirop de Liège	Liège syrup	Sirope de Lieja	Xarope de Liège	Sciroppo di Liegi	Lütticher Sirup
+Thé glacé	Iced tea	Té helado	Chá gelado	Tè freddo	Eistee
+Smoothie	Smoothie	Smoothie	Smoothie	Smoothie	Smoothie
+Bière	Beer	Cerveza	Cerveja	Birra	Bier
+Bière sans alcool	Alcohol-free beer	Cerveza sin alcohol	Cerveja sem álcool	Birra analcolica	Alkoholfreies Bier
+Vin rouge	Red wine	Vino tinto	Vinho tinto	Vino rosso	Rotwein
+Vin blanc	White wine	Vino blanco	Vinho branco	Vino bianco	Weißwein
+Vin	Wine	Vino	Vinho	Vino	Wein
+Rosé	Rosé wine	Vino rosado	Vinho rosé	Rosato	Rosé
+Champagne	Champagne	Champán	Champanhe	Champagne	Champagner
+Cidre	Cider	Sidra	Sidra	Sidro	Cidre
+Porto	Port	Oporto	Vinho do Porto	Porto	Portwein
+Rhum	Rum	Ron	Rum	Rum	Rum
+Amaretto	Amaretto	Amaretto	Amaretto	Amaretto	Amaretto
+Couches	Diapers	Pañales	Fraldas	Pannolini	Windeln
+Couches taille {0}	Diapers size {0}	Pañales talla {0}	Fraldas tamanho {0}	Pannolini taglia {0}	Windeln Größe {0}
+Lingettes	Wipes	Toallitas	Lenços umedecidos	Salviettine	Feuchttücher
+Lingettes bébé	Baby wipes	Toallitas para bebé	Lenços umedecidos para bebê	Salviettine per bebè	Baby-Feuchttücher
+Lait infantile	Infant formula	Leche infantil	Fórmula infantil	Latte in polvere per bebè	Säuglingsmilch
+Lait 1er âge	Stage 1 formula	Leche de inicio	Fórmula etapa 1	Latte 1	Anfangsmilch (Pre/1)
+Lait 2e âge	Stage 2 formula	Leche de continuación	Fórmula etapa 2	Latte 2	Folgemilch 2
+Lait de croissance	Growing-up milk	Leche de crecimiento	Leite de crescimento	Latte di crescita	Kindermilch
+Petits pots	Baby food jars	Potitos	Papinhas	Omogeneizzati	Babygläschen
+Petits pots bébé	Baby food jars	Potitos	Papinhas	Omogeneizzati	Babygläschen
+Gourdes bébé	Baby food pouches	Bolsitas de fruta para bebé	Papinha em sachê	Frutta in busta per bebè	Baby-Quetschies
+Céréales bébé	Baby cereal	Cereales para bebé	Cereal infantil	Cereali per bebè	Babybrei
+Biscuits bébé	Baby biscuits	Galletas para bebé	Biscoitos para bebê	Biscotti per bebè	Babykekse
+Liniment	Baby cleansing lotion	Linimento	Linimento	Linimento	Baby-Pflegeöl
+Crème change	Diaper cream	Crema del pañal	Pomada para assaduras	Crema per il cambio	Wundschutzcreme
+Sérum physiologique	Saline solution	Suero fisiológico	Soro fisiológico	Soluzione fisiologica	Kochsalzlösung
+Gel lavant bébé	Baby wash	Gel de baño para bebé	Sabonete líquido para bebê	Detergente per bebè	Baby-Waschgel
+Shampoing bébé	Baby shampoo	Champú para bebé	Xampu para bebê	Shampoo per bebè	Babyshampoo
+Savon bébé	Baby soap	Jabón para bebé	Sabonete para bebê	Sapone per bebè	Babyseife
+Huile de massage bébé	Baby massage oil	Aceite de masaje para bebé	Óleo de massagem para bebê	Olio da massaggio per bebè	Baby-Massageöl
+Tétine	Pacifier	Chupete	Chupeta	Ciuccio	Schnuller
+Tétines	Bottle nipples	Tetinas	Bicos de mamadeira	Tettarelle	Sauger
+Mouche-bébé	Nasal aspirator	Aspirador nasal	Aspirador nasal	Aspiratore nasale	Nasensauger
+Bavoirs	Bibs	Baberos	Babadores	Bavaglini	Lätzchen
+Assiette bébé	Baby plate	Plato para bebé	Pratinho de bebê	Piatto per bebè	Babyteller
+Thermomètre bébé	Baby thermometer	Termómetro para bebé	Termômetro para bebê	Termometro per bebè	Babythermometer
+Brosse à dents bébé	Baby toothbrush	Cepillo de dientes para bebé	Escova de dentes para bebê	Spazzolino per bebè	Babyzahnbürste
+Veilleuse	Night light	Luz nocturna	Luz noturna	Lucina notturna	Nachtlicht
+Gigoteuse	Sleep sack	Saco de dormir para bebé	Saco de dormir para bebê	Sacco nanna	Babyschlafsack
+Body bébé	Baby bodysuit	Body para bebé	Body para bebê	Body per bebè	Babybody
+Hochet	Rattle	Sonajero	Chocalho	Sonaglino	Rassel
+Coussinets d’allaitement	Nursing pads	Discos de lactancia	Absorventes para seios	Coppette assorbilatte	Stilleinlagen
+Mouchoirs	Tissues	Pañuelos de papel	Lenços de papel	Fazzoletti	Taschentücher
+Gel douche	Shower gel	Gel de ducha	Sabonete líquido	Bagnoschiuma	Duschgel
+Shampoing	Shampoo	Champú	Xampu	Shampoo	Shampoo
+Après-shampoing	Conditioner	Acondicionador	Condicionador	Balsamo	Haarspülung
+Savon	Soap	Jabón	Sabonete	Sapone	Seife
+Savon liquide	Liquid soap	Jabón líquido	Sabonete líquido	Sapone liquido	Flüssigseife
+Dentifrice	Toothpaste	Pasta de dientes	Pasta de dente	Dentifricio	Zahnpasta
+Brosse à dents	Toothbrush	Cepillo de dientes	Escova de dentes	Spazzolino	Zahnbürste
+Fil dentaire	Dental floss	Hilo dental	Fio dental	Filo interdentale	Zahnseide
+Bain de bouche	Mouthwash	Enjuague bucal	Enxaguante bucal	Collutorio	Mundspülung
+Déodorant	Deodorant	Desodorante	Desodorante	Deodorante	Deo
+Cotons	Cotton pads	Discos de algodón	Algodão	Dischetti di cotone	Wattepads
+Coton-tiges	Cotton swabs	Bastoncillos	Cotonetes	Cotton fioc	Wattestäbchen
+Rasoirs	Razors	Maquinillas de afeitar	Lâminas de barbear	Rasoi	Rasierer
+Mousse à raser	Shaving foam	Espuma de afeitar	Espuma de barbear	Schiuma da barba	Rasierschaum
+Serviettes hygiéniques	Sanitary pads	Compresas	Absorventes	Assorbenti	Damenbinden
+Tampons	Tampons	Tampones	Absorventes internos	Assorbenti interni	Tampons
+Protège-slips	Panty liners	Salvaslips	Protetores diários	Salvaslip	Slipeinlagen
+Crème hydratante	Moisturizer	Crema hidratante	Creme hidratante	Crema idratante	Feuchtigkeitscreme
+Crème solaire	Sunscreen	Crema solar	Protetor solar	Crema solare	Sonnencreme
+Pansements	Band-aids	Tiritas	Curativos	Cerotti	Pflaster
+Lingettes démaquillantes	Makeup remover wipes	Toallitas desmaquillantes	Lenços demaquilantes	Salviettine struccanti	Abschminktücher
+Éponge de bain	Bath sponge	Esponja de baño	Esponja de banho	Spugna da bagno	Badeschwamm
+Serviettes de bain	Bath towels	Toallas de baño	Toalhas de banho	Asciugamani da bagno	Badetücher
+Parfum	Perfume	Perfume	Perfume	Profumo	Parfüm
+Vernis à ongles	Nail polish	Esmalte de uñas	Esmalte	Smalto	Nagellack
+Laque	Hairspray	Laca	Laquê	Lacca	Haarspray
+Huile essentielle	Essential oil	Aceite esencial	Óleo essencial	Olio essenziale	Ätherisches Öl
+Eau de rose visage	Rose water	Agua de rosas	Água de rosas	Acqua di rose	Rosenwasser
+Semelles	Insoles	Plantillas	Palmilhas	Solette	Einlegesohlen
+Médicaments	Medicine	Medicamentos	Remédios	Medicinali	Medikamente
+Paracétamol	Acetaminophen (paracetamol)	Paracetamol	Paracetamol	Paracetamolo	Paracetamol
+Vitamines	Vitamins	Vitaminas	Vitaminas	Vitamine	Vitamine
+Thermomètre	Thermometer	Termómetro	Termômetro	Termometro	Fieberthermometer
+Bouchons d’oreilles	Earplugs	Tapones para los oídos	Protetores de ouvido	Tappi per le orecchie	Ohrstöpsel
+Anti-moustique	Mosquito repellent	Repelente de mosquitos	Repelente	Antizanzare	Mückenschutz
+Lentilles de contact	Contact lenses	Lentillas	Lentes de contato	Lenti a contatto	Kontaktlinsen
+Désinfectant	Disinfectant	Desinfectante	Desinfetante	Disinfettante	Desinfektionsmittel
+Essuie-tout	Paper towels	Papel de cocina	Papel-toalha	Carta da cucina	Küchenrolle
+Liquide vaisselle	Dish soap	Lavavajillas a mano	Detergente	Detersivo per piatti	Spülmittel
+Éponges	Sponges	Estropajos	Esponjas	Spugne	Spülschwämme
+Pastilles lave-vaisselle	Dishwasher tablets	Pastillas para el lavavajillas	Pastilhas de lava-louças	Pastiglie per lavastoviglie	Spülmaschinentabs
+Sel régénérant	Dishwasher salt	Sal para lavavajillas	Sal para lava-louças	Sale per lavastoviglie	Spülmaschinensalz
+Liquide de rinçage	Rinse aid	Abrillantador	Abrilhantador	Brillantante	Klarspüler
+Adoucissant	Fabric softener	Suavizante	Amaciante	Ammorbidente	Weichspüler
+Lessive liquide	Liquid detergent	Detergente líquido	Sabão líquido	Detersivo liquido	Flüssigwaschmittel
+Capsules de lessive	Laundry pods	Cápsulas de detergente	Cápsulas de sabão	Capsule per bucato	Waschmittelpods
+Détachant	Stain remover	Quitamanchas	Tira-manchas	Smacchiatore	Fleckenentferner
+Sacs poubelle	Trash bags	Bolsas de basura	Sacos de lixo	Sacchi della spazzatura	Müllbeutel
+Nettoyant multi-usage	All-purpose cleaner	Limpiador multiusos	Limpador multiuso	Detergente multiuso	Allzweckreiniger
+Nettoyant vitres	Window cleaner	Limpiacristales	Limpa-vidros	Detergente per vetri	Glasreiniger
+Nettoyant sol	Floor cleaner	Fregasuelos	Limpador de piso	Detergente per pavimenti	Bodenreiniger
+Nettoyant salle de bain	Bathroom cleaner	Limpiador de baño	Limpador de banheiro	Detergente per bagno	Badreiniger
+Dégraissant	Degreaser	Quitagrasas	Desengordurante	Sgrassatore	Fettlöser
+Javel	Bleach	Lejía	Água sanitária	Candeggina	Chlorreiniger
+Nettoyant WC	Toilet cleaner	Limpiador de váter	Limpador de vaso sanitário	Detergente per WC	WC-Reiniger
+Vinaigre ménager	Cleaning vinegar	Vinagre de limpieza	Vinagre de limpeza	Aceto per pulizie	Putzessig
+Vinaigre blanc	White vinegar	Vinagre blanco	Vinagre branco	Aceto bianco	Weißer Essig
+Bicarbonate	Baking soda	Bicarbonato	Bicarbonato	Bicarbonato	Natron
+Lingettes ménagères	Cleaning wipes	Toallitas de limpieza	Lenços de limpeza	Salviette per la casa	Reinigungstücher
+Gants de ménage	Rubber gloves	Guantes de limpieza	Luvas de limpeza	Guanti per pulizie	Putzhandschuhe
+Papier aluminium	Aluminum foil	Papel de aluminio	Papel-alumínio	Carta stagnola	Alufolie
+Film alimentaire	Plastic wrap	Film transparente	Filme plástico	Pellicola trasparente	Frischhaltefolie
+Papier cuisson	Parchment paper	Papel de horno	Papel-manteiga	Carta da forno	Backpapier
+Sacs congélation	Freezer bags	Bolsas de congelación	Sacos para freezer	Sacchetti freezer	Gefrierbeutel
+Piles	Batteries	Pilas	Pilhas	Pile	Batterien
+Ampoule	Light bulb	Bombilla	Lâmpada	Lampadina	Glühbirne
+Ampoules	Light bulbs	Bombillas	Lâmpadas	Lampadine	Glühbirnen
+Allumettes	Matches	Cerillas	Fósforos	Fiammiferi	Streichhölzer
+Briquet	Lighter	Mechero	Isqueiro	Accendino	Feuerzeug
+Charbon de bois	Charcoal	Carbón	Carvão	Carbonella	Holzkohle
+Allume-feu	Fire starters	Pastillas de encendido	Acendedor de fogo	Accendifuoco	Grillanzünder
+Bougies	Candles	Velas	Velas	Candele	Kerzen
+Balai	Broom	Escoba	Vassoura	Scopa	Besen
+Serpillière	Mop	Fregona	Pano de chão	Straccio per pavimenti	Wischlappen
+Serviettes en papier	Paper napkins	Servilletas de papel	Guardanapos	Tovaglioli di carta	Papierservietten
+Gobelets	Cups	Vasos desechables	Copos descartáveis	Bicchieri usa e getta	Becher
+Assiettes en carton	Paper plates	Platos de cartón	Pratos descartáveis	Piatti di carta	Pappteller
+Papier cadeau	Wrapping paper	Papel de regalo	Papel de presente	Carta da regalo	Geschenkpapier
+Ruban adhésif	Tape	Cinta adhesiva	Fita adesiva	Nastro adesivo	Klebeband
+Timbres	Stamps	Sellos	Selos	Francobolli	Briefmarken
+Enveloppes	Envelopes	Sobres	Envelopes	Buste	Briefumschläge
+Croquettes chat	Dry cat food	Pienso para gatos	Ração para gatos	Crocchette per gatti	Katzentrockenfutter
+Pâtée chat	Wet cat food	Comida húmeda para gatos	Ração úmida para gatos	Cibo umido per gatti	Katzennassfutter
+Litière	Cat litter	Arena para gatos	Areia para gatos	Lettiera	Katzenstreu
+Friandises chat	Cat treats	Chuches para gatos	Petiscos para gatos	Snack per gatti	Katzenleckerli
+Croquettes chien	Dry dog food	Pienso para perros	Ração para cachorros	Crocchette per cani	Hundetrockenfutter
+Pâtée chien	Wet dog food	Comida húmeda para perros	Ração úmida para cachorros	Cibo umido per cani	Hundenassfutter
+Friandises chien	Dog treats	Chuches para perros	Petiscos para cachorros	Snack per cani	Hundeleckerli
+Sacs à crottes	Poop bags	Bolsas para excrementos	Saquinhos higiênicos	Sacchetti igienici per cani	Kotbeutel
+Graines oiseaux	Birdseed	Semillas para pájaros	Sementes para pássaros	Semi per uccelli	Vogelfutter
+Mirabelle	Mirabelle plum	Ciruela mirabel	Ameixa mirabelle	Mirabella	Mirabelle
+Groseille	Red currants	Grosellas	Groselha	Ribes	Johannisbeeren
+Mûre	Blackberries	Moras	Amora	More	Brombeeren
+Litchi	Lychee	Lichi	Lichia	Litchi	Litschi
+Kaki	Persimmon	Caqui	Caqui	Cachi	Kaki
+Grenade	Pomegranate	Granada	Romã	Melagrana	Granatapfel
+Coing	Quince	Membrillo	Marmelo	Mela cotogna	Quitte
+Papaye	Papaya	Papaya	Mamão	Papaya	Papaya
+Goyave	Guava	Guayaba	Goiaba	Guava	Guave
+Physalis	Physalis	Physalis	Fisális	Alchechengi	Physalis
+Fruit du dragon	Dragon fruit	Pitahaya	Pitaia	Pitaya	Drachenfrucht
+Kumquat	Kumquat	Kumquat	Kinkan	Kumquat	Kumquat
+Carambole	Star fruit	Carambola	Carambola	Carambola	Sternfrucht
+Figue de Barbarie	Prickly pear	Higo chumbo	Figo-da-índia	Fico d’India	Kaktusfeige
+Datte fraîche	Fresh dates	Dátiles frescos	Tâmaras frescas	Datteri freschi	Frische Datteln
+Noix fraîches	Fresh walnuts	Nueces frescas	Nozes frescas	Noci fresche	Frische Walnüsse
+Noisettes fraîches	Fresh hazelnuts	Avellanas frescas	Avelãs frescas	Nocciole fresche	Frische Haselnüsse
+Amandes fraîches	Fresh almonds	Almendras frescas	Amêndoas frescas	Mandorle fresche	Frische Mandeln
+Raisin blanc	White grapes	Uvas blancas	Uva branca	Uva bianca	Helle Trauben
+Pommes de terre à frites	Potatoes for frying	Patatas para freír	Batatas para fritar	Patate da friggere	Kartoffeln für Pommes
+Panais	Parsnip	Chirivía	Mandioquinha	Pastinaca	Pastinake
+Topinambour	Jerusalem artichoke	Tupinambo	Tupinambo	Topinambur	Topinambur
+Chou rouge	Red cabbage	Lombarda	Repolho roxo	Cavolo rosso	Rotkohl
+Chou blanc	White cabbage	Repollo	Repolho	Cavolo bianco	Weißkohl
+Chou kale	Kale	Kale	Couve kale	Cavolo riccio	Grünkohl
+Chou chinois	Chinese cabbage	Col china	Acelga chinesa	Cavolo cinese	Chinakohl
+Chou romanesco	Romanesco	Romanesco	Romanesco	Romanesco	Romanesco
+Céleri-rave	Celeriac	Apionabo	Aipo-rábano	Sedano rapa	Knollensellerie
+Céleri branche	Celery	Apio	Salsão	Sedano	Staudensellerie
+Blettes	Swiss chard	Acelgas	Acelga	Bietole	Mangold
+Haricots beurre	Wax beans	Judías amarillas	Vagem amarela	Fagiolini gialli	Wachsbohnen
+Fèves	Fava beans	Habas	Favas	Fave	Dicke Bohnen
+Laitue	Lettuce	Lechuga	Alface	Lattuga	Kopfsalat
+Mesclun	Mixed greens	Mezclum	Mix de folhas	Misticanza	Pflücksalat
+Shiitakés	Shiitake mushrooms	Setas shiitake	Shiitake	Funghi shiitake	Shiitake
+Pleurotes	Oyster mushrooms	Setas ostra	Shimeji	Funghi ostrica	Austernpilze
+Girolles	Chanterelles	Rebozuelos	Cogumelo chanterelle	Finferli	Pfifferlinge
+Cèpes	Porcini mushrooms	Boletus	Cogumelo porcini	Porcini	Steinpilze
+Truffe	Truffle	Trufa	Trufa	Tartufo	Trüffel
+Manioc	Cassava	Yuca	Mandioca	Manioca	Maniok
+Aloe vera	Aloe vera	Aloe vera	Aloe vera	Aloe vera	Aloe vera
+Carottes râpées fraîches	Shredded carrots	Zanahoria rallada	Cenoura ralada	Carote grattugiate	Geraspelte Möhren
+Carottes râpées	Shredded carrots	Zanahoria rallada	Cenoura ralada	Carote grattugiate	Geraspelte Möhren
+Cornichons frais	Fresh gherkins	Pepinillos frescos	Pepininhos frescos	Cetriolini freschi	Frische Einlegegurken
+Choucroute crue	Raw sauerkraut	Chucrut crudo	Chucrute cru	Crauti crudi	Rohes Sauerkraut
+Herbes fraîches	Fresh herbs	Hierbas frescas	Ervas frescas	Erbe fresche	Frische Kräuter
+Coriandre fraîche	Fresh cilantro	Cilantro fresco	Coentro fresco	Coriandolo fresco	Frischer Koriander
+Citronnelle	Lemongrass	Citronela	Capim-limão	Citronella	Zitronengras
+Pain aux céréales	Multigrain bread	Pan de cereales	Pão multigrãos	Pane ai cereali	Mehrkornbrot
+Pain sans gluten	Gluten-free bread	Pan sin gluten	Pão sem glúten	Pane senza glutine	Glutenfreies Brot
+Pain au lait	Milk roll	Pan de leche	Pão de leite	Panino al latte	Milchbrötchen
+Pain naan	Naan bread	Pan naan	Pão naan	Pane naan	Naanbrot
+Bagels	Bagels	Bagels	Bagels	Bagel	Bagels
+Bretzel frais	Fresh pretzel	Pretzel fresco	Pretzel fresco	Bretzel fresco	Frische Brezel
+Pain aux raisins	Raisin pastry	Caracola de pasas	Caracol de passas	Girella all’uvetta	Rosinenschnecke
+Gâteau d’anniversaire	Birthday cake	Tarta de cumpleaños	Bolo de aniversário	Torta di compleanno	Geburtstagstorte
+Tarte	Tart	Tarta	Torta	Crostata	Tarte
+Flan pâtissier	Custard tart	Tarta de crema	Flan de confeitaria	Flan pasticcere	Puddingkuchen
+Éclair	Éclair	Éclair	Bomba de creme	Éclair	Éclair
+Beignets	Doughnuts	Buñuelos	Sonhos	Bomboloni	Krapfen
+Donuts	Donuts	Donuts	Donuts	Donut	Donuts
+Macarons	Macarons	Macarons	Macarons	Macaron	Macarons
+Bûche de Noël	Yule log cake	Tronco de Navidad	Tronco de Natal	Tronchetto di Natale	Weihnachtsrolle
+Cookies frais	Fresh cookies	Cookies frescos	Cookies frescos	Cookie freschi	Frische Cookies
+Muffins	Muffins	Muffins	Muffins	Muffin	Muffins
+Brownies frais	Fresh brownies	Brownies frescos	Brownies frescos	Brownie freschi	Frische Brownies
+Gâteau basque	Basque cake	Pastel vasco	Bolo basco	Torta basca	Baskischer Kuchen
+Cheesecake	Cheesecake	Tarta de queso	Cheesecake	Cheesecake	Käsekuchen
+Baklava	Baklava	Baklava	Baklava	Baklava	Baklava
+Meringue de boulanger	Bakery meringue	Merengue de panadería	Suspiro de padaria	Meringa da forno	Baiser vom Bäcker
+Viennoiseries	Pastries	Bollería	Folhados doces	Dolci da colazione	Feingebäck
+Pains	Breads	Panes	Pães	Pane	Brote
+Gâteaux et desserts	Cakes and desserts	Pasteles y postres	Bolos e sobremesas	Torte e dolci	Kuchen und Desserts
+Volailles	Poultry	Aves	Aves	Pollame	Geflügel
+Pâtes fraîches et végétal	Fresh pasta and veggie	Pasta fresca y vegetal	Massa fresca e vegetal	Pasta fresca e vegetale	Frische Pasta und Veggie
+Salades et tartinades	Salads and spreads	Ensaladas y untables	Saladas e pastas	Insalate e creme spalmabili	Salate und Aufstriche
+Cuisines du monde	World foods	Cocinas del mundo	Cozinhas do mundo	Cucine del mondo	Weltküche
+Plats, tartes et sandwichs	Meals, tarts and sandwiches	Platos, tartas y bocadillos	Pratos, tortas e sanduíches	Piatti, torte salate e panini	Gerichte, Quiches und Sandwiches
+Pâtes, riz et légumes secs	Pasta, rice and legumes	Pasta, arroz y legumbres	Massas, arroz e grãos	Pasta, riso e legumi	Nudeln, Reis und Hülsenfrüchte
+Conserves et soupes	Canned goods and soups	Conservas y sopas	Enlatados e sopas	Conserve e zuppe	Konserven und Suppen
+Sauces, huiles et condiments	Sauces, oils and condiments	Salsas, aceites y condimentos	Molhos, óleos e condimentos	Salse, oli e condimenti	Soßen, Öle und Würzmittel
+Épices et herbes	Spices and herbs	Especias y hierbas	Temperos e ervas	Spezie ed erbe	Gewürze und Kräuter
+Apéritif	Snacks and nibbles	Aperitivo	Petiscos	Aperitivo	Knabbereien
+Gâteaux et biscuits	Cakes and cookies	Bizcochos y galletas	Bolos e biscoitos	Merendine e biscotti	Kuchen und Kekse
+Petit déjeuner	Breakfast	Desayuno	Café da manhã	Colazione	Frühstück
+Petit-déjeuner	Breakfast	Desayuno	Café da manhã	Colazione	Frühstück
+Chocolat et bonbons	Chocolate and candy	Chocolate y caramelos	Chocolate e balas	Cioccolato e caramelle	Schokolade und Süßes
+Pour la pâtisserie	For baking	Para repostería	Para confeitaria	Per i dolci	Zum Backen
+Le bain et les soins	Bath and care	Baño y cuidados	Banho e cuidados	Bagnetto e cura	Baden und Pflege
+Dodo, habits et jeux	Sleep, clothes and play	Dormir, ropa y juegos	Sono, roupas e brinquedos	Nanna, vestiti e giochi	Schlafen, Kleidung und Spielen
+Soins et beauté	Care and beauty	Cuidado y belleza	Cuidados e beleza	Cura e bellezza	Pflege und Beauty
+Légumes et frites	Vegetables and fries	Verduras y patatas fritas	Legumes e batata frita	Verdure e patatine	Gemüse und Pommes
+Viandes et poissons	Meat and fish	Carnes y pescados	Carnes e peixes	Carne e pesce	Fleisch und Fisch
+Plats tout prêts	Ready meals	Platos preparados	Pratos prontos	Piatti pronti	Fertiggerichte
+Pains et desserts	Breads and desserts	Panes y postres	Pães e sobremesas	Pane e dolci	Brot und Desserts
+Glaces	Ice cream	Helados	Sorvetes	Gelati	Eis
+Fromages	Cheeses	Quesos	Queijos	Formaggi	Käse
+Mimolette	Mimolette	Mimolette	Mimolette	Mimolette	Mimolette
+Gouda	Gouda	Gouda	Gouda	Gouda	Gouda
+Roquefort	Roquefort	Roquefort	Roquefort	Roquefort	Roquefort
+Gorgonzola	Gorgonzola	Gorgonzola	Gorgonzola	Gorgonzola	Gorgonzola
+Burrata	Burrata	Burrata	Burrata	Burrata	Burrata
+Halloumi	Halloumi	Halloumi	Halloumi	Halloumi	Halloumi
+Lait sans lactose	Lactose-free milk	Leche sin lactosa	Leite sem lactose	Latte senza lattosio	Laktosefreie Milch
+Lait d’avoine	Oat milk	Bebida de avena	Leite de aveia	Latte d’avena	Haferdrink
+Lait d’amande	Almond milk	Bebida de almendra	Leite de amêndoas	Latte di mandorla	Mandeldrink
+Lait de soja	Soy milk	Bebida de soja	Leite de soja	Latte di soia	Sojadrink
+Boisson végétale	Plant-based drink	Bebida vegetal	Bebida vegetal	Bevanda vegetale	Pflanzendrink
+Mousse au chocolat	Chocolate mousse	Mousse de chocolate	Mousse de chocolate	Mousse al cioccolato	Mousse au Chocolat
+Riz au lait	Rice pudding	Arroz con leche	Arroz-doce	Riso al latte	Milchreis
+Tiramisu	Tiramisu	Tiramisú	Tiramisu	Tiramisù	Tiramisu
+Crème brûlée	Crème brûlée	Crème brûlée	Crème brûlée	Crème brûlée	Crème brûlée
+Flan	Flan	Flan	Pudim	Budino	Karamellpudding
+Gelée de fruits	Fruit jelly	Gelatina de frutas	Gelatina de frutas	Gelatina di frutta	Götterspeise
+Cottage cheese	Cottage cheese	Requesón	Queijo cottage	Fiocchi di latte	Hüttenkäse
+Margarine	Margarine	Margarina	Margarina	Margarina	Margarine
+Tofu fumé	Smoked tofu	Tofu ahumado	Tofu defumado	Tofu affumicato	Räuchertofu
+Seitan	Seitan	Seitán	Seitan	Seitan	Seitan
+Tempeh	Tempeh	Tempeh	Tempeh	Tempeh	Tempeh
+Steak végétal	Veggie burger patty	Hamburguesa vegetal	Hambúrguer vegetal	Burger vegetale	Veggie-Patty
+Haché végétal	Plant-based mince	Picada vegetal	Carne moída vegetal	Macinato vegetale	Veggie-Hack
+Burger végétarien	Veggie burger	Hamburguesa vegetariana	Hambúrguer vegetariano	Burger vegetariano	Vegetarischer Burger
+Galettes végétales	Veggie patties	Tortitas vegetales	Discos vegetais	Medaglioni vegetali	Gemüsebratlinge
+Galettes de légumes	Vegetable patties	Tortitas de verduras	Bolinhos de legumes	Medaglioni di verdure	Gemüsepuffer
+Nuggets végétaux	Veggie nuggets	Nuggets vegetales	Nuggets vegetais	Nuggets vegetali	Veggie-Nuggets
+Saucisses végétales	Veggie sausages	Salchichas vegetales	Salsichas vegetais	Salsicce vegetali	Veggie-Würstchen
+Galettes de sarrasin	Buckwheat crepes	Crepes de trigo sarraceno	Crepes de trigo-sarraceno	Crêpes di grano saraceno	Buchweizen-Galettes
+Taboulé	Tabbouleh	Tabulé	Tabule	Tabulè	Taboulé
+Macédoine	Diced vegetable salad	Macedonia de verduras	Salada russa	Insalata russa	Gemüsesalat
+Quiche	Quiche	Quiche	Quiche	Quiche	Quiche
+Quiche lorraine	Quiche Lorraine	Quiche lorraine	Quiche lorraine	Quiche lorraine	Quiche Lorraine
+Pizza fraîche	Fresh pizza	Pizza fresca	Pizza fresca	Pizza fresca	Frische Pizza
+Lasagnes à la bolognaise	Lasagna Bolognese	Lasaña boloñesa	Lasanha à bolonhesa	Lasagne alla bolognese	Lasagne Bolognese
+Plat cuisiné	Ready meal	Plato preparado	Prato pronto	Piatto pronto	Fertiggericht
+Poulet rôti	Roast chicken	Pollo asado	Frango assado	Pollo arrosto	Brathähnchen
+Paëlla	Paella	Paella	Paella	Paella	Paella
+Couscous préparé	Prepared couscous	Cuscús preparado	Cuscuz pronto	Cuscus pronto	Fertiger Couscous
+Sushis	Sushi	Sushi	Sushi	Sushi	Sushi
+Nems	Spring rolls	Rollitos vietnamitas	Rolinhos vietnamitas	Involtini vietnamiti	Frühlingsrollen
+Samoussas	Samosas	Samosas	Samosas	Samosa	Samosas
+Accras	Cod fritters	Buñuelos de bacalao	Bolinhos de bacalhau	Frittelle di baccalà	Kabeljaubällchen
+Falafels	Falafel	Falafel	Falafel	Falafel	Falafel
+Tempura	Tempura	Tempura	Tempurá	Tempura	Tempura
+Raviolis chinois	Chinese dumplings	Dim sum	Guioza	Ravioli cinesi	Chinesische Teigtaschen
+Gyozas	Gyoza	Gyozas	Guioza	Gyoza	Gyoza
+Nouilles sautées	Stir-fried noodles	Fideos salteados	Yakisoba	Noodles saltati	Gebratene Nudeln
+Sandwich	Sandwich	Sándwich	Sanduíche	Panino	Sandwich
+Burger préparé	Ready burger	Hamburguesa preparada	Hambúrguer pronto	Burger pronto	Fertiger Burger
+Croque-monsieur	Croque-monsieur	Sándwich mixto	Misto-quente	Croque-monsieur	Croque Monsieur
+Crêpes salées	Savory crepes	Crepes salados	Crepes salgados	Crêpes salate	Herzhafte Crêpes
+Feuilletés	Savory pastries	Hojaldres	Folhados	Sfogliatine	Blätterteigteilchen
+Olives marinées	Marinated olives	Aceitunas aliñadas	Azeitonas temperadas	Olive marinate	Marinierte Oliven
+Olives vertes	Green olives	Aceitunas verdes	Azeitonas verdes	Olive verdi	Grüne Oliven
+Olives noires	Black olives	Aceitunas negras	Azeitonas pretas	Olive nere	Schwarze Oliven
+Terrine	Terrine	Terrina	Terrine	Terrina	Terrine
+Terrine de légumes	Vegetable terrine	Terrina de verduras	Terrine de legumes	Terrina di verdure	Gemüseterrine
+Plateau apéritif	Snack platter	Bandeja de aperitivo	Tábua de petiscos	Vassoio aperitivo	Snackplatte
+Salade de fruits frais	Fresh fruit salad	Macedonia de frutas	Salada de frutas	Macedonia di frutta	Frischer Obstsalat
+Soupe fraîche	Fresh soup	Sopa fresca	Sopa fresca	Zuppa fresca	Frische Suppe
+Purée fraîche	Fresh mash	Puré fresco	Purê fresco	Purè fresco	Frisches Püree
+Rôti cuit	Cooked roast	Asado cocido	Assado pronto	Arrosto cotto	Bratenaufschnitt
+Œufs durs	Hard-boiled eggs	Huevos duros	Ovos cozidos	Uova sode	Hart gekochte Eier
+Pâtes à la bolognaise	Pasta Bolognese	Pasta boloñesa	Massa à bolonhesa	Pasta al ragù	Nudeln Bolognese
+Boudin	Blood sausage	Morcilla	Chouriço de sangue	Sanguinaccio	Blutwurst
+Foie	Liver	Hígado	Fígado	Fegato	Leber
+Poule au pot	Stewing hen	Gallina para caldo	Galinha para canja	Gallina da brodo	Suppenhuhn
+Bœuf pour pot-au-feu	Beef for stew	Ternera para cocido	Carne para cozido	Manzo da bollito	Rindfleisch für Eintopf
+Boulettes de viande	Meatballs	Albóndigas	Almôndegas	Polpette	Fleischbällchen
+Lardons fumés	Smoked bacon bits	Taquitos de beicon ahumado	Bacon em cubos	Cubetti di pancetta affumicata	Speckwürfel
+Graisse de canard	Duck fat	Grasa de pato	Gordura de pato	Grasso d’anatra	Entenschmalz
+Caillettes	Herb meatballs	Albóndigas a las hierbas	Almôndegas com ervas	Polpette alle erbe	Kräuterfleischbällchen
+Brandade de morue	Salt cod mash	Brandada de bacalao	Brandade de bacalhau	Brandade di baccalà	Stockfischpüree
+Œufs de lump	Lumpfish roe	Huevas de lumpo	Ovas de peixe	Uova di lompo	Seehasenrogen
+Kit fajitas	Fajita kit	Kit de fajitas	Kit de fajitas	Kit fajitas	Fajita-Set
+Graines germées	Sprouted seeds	Semillas germinadas	Sementes germinadas	Semi germogliati	Sprossen
+Marrons sous vide	Vacuum-packed chestnuts	Castañas envasadas	Castanhas embaladas	Castagne sottovuoto	Vakuumierte Maronen
+Algues	Seaweed	Algas	Algas	Alghe	Algen
+Choucroute garnie	Sauerkraut with sausages	Chucrut con salchichas	Chucrute com linguiças	Crauti con salsicce	Sauerkraut mit Würsten
+Compote en bocal	Fruit compote jar	Compota en tarro	Compota em pote	Composta in vasetto	Kompott im Glas
+Rillettes de saumon	Salmon rillettes	Rillettes de salmón	Patê de salmão	Rillettes di salmone	Lachsaufstrich
+Truffes en bocal	Truffles in a jar	Trufas en tarro	Trufas em conserva	Tartufi in vasetto	Trüffel im Glas
+Raviolis en boîte	Canned ravioli	Raviolis en lata	Ravióli em lata	Ravioli in scatola	Dosenravioli
+Houmous en bocal	Jarred hummus	Hummus en tarro	Homus em pote	Hummus in vasetto	Hummus im Glas
+Ail au vinaigre	Pickled garlic	Ajo en vinagre	Alho em conserva	Aglio sottaceto	Eingelegter Knoblauch
+Graisse végétale	Vegetable fat	Grasa vegetal	Gordura vegetal	Grasso vegetale	Pflanzenfett
+Purée de sésame	Tahini	Tahini	Tahine	Tahina	Tahin
+Pâte de tamarin	Tamarind paste	Pasta de tamarindo	Pasta de tamarindo	Pasta di tamarindo	Tamarindenpaste
+Cannelle moulue	Ground cinnamon	Canela molida	Canela em pó	Cannella in polvere	Gemahlener Zimt
+Clou de girofle	Clove	Clavo	Cravo-da-índia	Chiodo di garofano	Gewürznelke
+Anis étoilé	Star anise	Anís estrellado	Anis-estrelado	Anice stellato	Sternanis
+Paprika fumé	Smoked paprika	Pimentón ahumado	Páprica defumada	Paprika affumicata	Geräuchertes Paprikapulver
+Sarrasin	Buckwheat	Trigo sarraceno	Trigo-sarraceno	Grano saraceno	Buchweizen
+Gingembre mariné	Pickled ginger	Jengibre encurtido	Gengibre em conserva	Zenzero marinato	Eingelegter Ingwer
+Levure maltée	Nutritional yeast	Levadura nutricional	Levedura nutricional	Lievito alimentare	Hefeflocken
+Amandes grillées	Roasted almonds	Almendras tostadas	Amêndoas torradas	Mandorle tostate	Geröstete Mandeln
+Noix grillées	Roasted nuts	Frutos secos tostados	Nozes torradas	Frutta secca tostata	Geröstete Nüsse
+Pop-corn salé	Salted popcorn	Palomitas saladas	Pipoca salgada	Popcorn salati	Salziges Popcorn
+Allumettes au fromage	Cheese straws	Palitos de queso	Palitos de queijo	Bastoncini al formaggio	Käsestangen
+Tortillas à garnir	Tortilla wraps	Tortillas para rellenar	Tortilhas para rechear	Tortillas da farcire	Wraps
+Brownies	Brownies	Brownies	Brownies	Brownie	Brownies
+Cakes	Loaf cakes	Bizcochos	Bolos ingleses	Plumcake	Kastenkuchen
+Cookies	Cookies	Cookies	Cookies	Cookies	Cookies
+Pain d’épices tranché	Sliced gingerbread	Pan de especias en rebanadas	Pão de mel fatiado	Pan di spezie a fette	Lebkuchen in Scheiben
+Panettone	Panettone	Panettone	Panetone	Panettone	Panettone
+Brioches individuelles	Mini brioches	Brioches individuales	Mini brioches	Briochine	Kleine Brioches
+Tartelettes en sachet	Mini tarts	Tartaletas envasadas	Tortinhas embaladas	Crostatine	Verpackte Törtchen
+Thé glacé en poudre	Iced tea powder	Té helado en polvo	Chá gelado em pó	Tè freddo in polvere	Eisteepulver
+Biscottes complètes	Whole wheat rusks	Biscotes integrales	Torradas integrais	Fette biscottate integrali	Vollkornzwieback
+Compote de pommes en bocal	Jar of applesauce	Compota de manzana en tarro	Purê de maçã em pote	Composta di mele in vasetto	Apfelmus im Glas
+Sucettes	Lollipops	Piruletas	Pirulitos	Lecca-lecca	Lutscher
+Nougat	Nougat	Turrón	Torrone	Torrone	Nougat
+Meringues	Meringues	Merengues	Suspiros	Meringhe	Baisers
+Pâtes de fruits	Fruit jellies	Gominolas de fruta	Balas de fruta	Gelatine di frutta	Geleefrüchte
+Lait concentré	Condensed milk	Leche condensada	Leite condensado	Latte condensato	Kondensmilch
+Lait concentré sucré	Sweetened condensed milk	Leche condensada	Leite condensado	Latte condensato zuccherato	Gezuckerte Kondensmilch
+Fonds de tarte	Tart shells	Bases de tarta	Bases de torta	Basi per crostata	Tortenböden
+Préparation muffins	Muffin mix	Preparado para muffins	Mistura para muffins	Preparato per muffin	Muffin-Backmischung
+Tapioca express	Quick tapioca	Tapioca instantánea	Tapioca instantânea	Tapioca istantanea	Instant-Tapioka
+Bougies chiffres	Number candles	Velas de números	Velas de número	Candeline a numero	Zahlenkerzen
+Noix de macadamia	Macadamia nuts	Nueces de macadamia	Macadâmia	Noci di macadamia	Macadamianüsse
+Noix de coco râpée	Shredded coconut	Coco rallado	Coco ralado	Cocco grattugiato	Kokosraspel
+Pignons de pin	Pine nuts	Piñones	Pinoli	Pinoli	Pinienkerne
+Sirop de canne	Cane syrup	Sirope de caña	Xarope de cana	Sciroppo di canna	Rohrzuckersirup
+Sirop de grenadine	Grenadine	Granadina	Xarope de groselha	Granatina	Grenadinesirup
+Cocktail	Cocktail	Cóctel	Coquetel	Cocktail	Cocktail
+Whisky	Whisky	Whisky	Uísque	Whisky	Whisky
+Pommes noisettes	Potato balls	Bolitas de patata	Bolinhas de batata	Palline di patate	Kartoffelbällchen
+Purée surgelée	Frozen mash	Puré congelado	Purê congelado	Purè surgelato	TK-Püree
+Poêlée de champignons	Mushroom stir-fry mix	Salteado de setas	Mix de cogumelos	Misto funghi	Pilzpfanne
+Poêlée de légumes	Vegetable stir-fry mix	Salteado de verduras	Mix de legumes	Verdure saltate	Gemüsepfanne
+Bâtonnets de poisson	Fish sticks	Palitos de pescado	Palitos de peixe	Bastoncini di pesce	Fischstäbchen
+Escargots	Snails	Caracoles	Escargots	Lumache	Schnecken
+Brioches vapeur	Steamed buns	Panecillos al vapor	Pão no vapor	Panini al vapore	Dampfbrötchen
+Churros	Churros	Churros	Churros	Churros	Churros
+Cônes	Ice cream cones	Cucuruchos	Casquinhas	Coni gelato	Eistüten
+{0} surgelé	Frozen {0}	{0} congelado	{0} congelado	{0} surgelato	TK-{0}
+{0} surgelée	Frozen {0}	{0} congelada	{0} congelada	{0} surgelata	TK-{0}
+{0} surgelés	Frozen {0}	{0} congelados	{0} congelados	{0} surgelati	TK-{0}
+{0} surgelées	Frozen {0}	{0} congeladas	{0} congeladas	{0} surgelate	TK-{0}
+{0} bio	Organic {0}	{0} ecológico	{0} orgânico	{0} bio	Bio-{0}
+Plante	Plant	Planta	Planta	Pianta	Pflanze
+Bouquet de fleurs	Bunch of flowers	Ramo de flores	Buquê de flores	Mazzo di fiori	Blumenstrauß
+Pâtes bolognaise	Pasta Bolognese	Pasta boloñesa	Macarrão à bolonhesa	Pasta alla bolognese	Nudeln Bolognese
+Carbonara	Carbonara	Carbonara	Carbonara	Carbonara	Carbonara
+Gratin de pâtes au jambon	Ham pasta bake	Gratén de pasta con jamón	Macarrão gratinado com presunto	Pasta al forno con prosciutto	Nudelauflauf mit Schinken
+Omelette aux champignons	Mushroom omelet	Tortilla de champiñones	Omelete de cogumelos	Omelette ai funghi	Pilzomelett
+Poulet rôti et pommes de terre	Roast chicken and potatoes	Pollo asado con patatas	Frango assado com batatas	Pollo arrosto con patate	Brathähnchen mit Kartoffeln
+Poulet au curry et riz	Chicken curry with rice	Pollo al curry con arroz	Frango ao curry com arroz	Pollo al curry con riso	Hähnchencurry mit Reis
+Risotto aux champignons	Mushroom risotto	Risotto de setas	Risoto de cogumelos	Risotto ai funghi	Pilzrisotto
+Saumon en papillote et riz	Salmon en papillote with rice	Salmón en papillote con arroz	Salmão no papelote com arroz	Salmone al cartoccio con riso	Lachs im Päckchen mit Reis
+Poisson pané maison et purée	Homemade breaded fish and mash	Pescado empanado casero con puré	Peixe empanado caseiro com purê	Pesce impanato fatto in casa e purè	Selbst panierter Fisch mit Püree
+Velouté de potiron	Creamy pumpkin soup	Crema de calabaza	Creme de abóbora	Vellutata di zucca	Kürbiscremesuppe
+Tarte à la tomate	Tomato tart	Tarta de tomate	Torta de tomate	Torta salata al pomodoro	Tomatentarte
+Wraps poulet-crudités	Chicken and veggie wraps	Wraps de pollo y verduras	Wraps de frango e legumes	Wrap pollo e verdure	Hähnchen-Gemüse-Wraps
+Tacos au bœuf	Beef tacos	Tacos de ternera	Tacos de carne	Tacos al manzo	Rindfleisch-Tacos
+Burgers maison et frites	Homemade burgers and fries	Hamburguesas caseras con patatas	Hambúrguer caseiro com fritas	Burger fatti in casa e patatine	Hausgemachte Burger mit Pommes
+Pizza maison jambon-champignons	Homemade ham and mushroom pizza	Pizza casera de jamón y champiñones	Pizza caseira de presunto e cogumelos	Pizza fatta in casa prosciutto e funghi	Hausgemachte Pizza mit Schinken und Pilzen
+Endives au jambon	Endives with ham	Endibias con jamón	Endívias com presunto	Indivia al prosciutto	Chicorée mit Schinken
+Lentilles-saucisses	Lentils and sausages	Lentejas con salchichas	Lentilha com linguiça	Lenticchie e salsicce	Linsen mit Würstchen
+Cake salé jambon-olives	Savory ham and olive loaf	Bizcocho salado de jamón y aceitunas	Bolo salgado de presunto e azeitona	Plumcake salato prosciutto e olive	Herzhafter Kuchen mit Schinken und Oliven
+Couscous poulet-merguez	Couscous with chicken and merguez	Cuscús de pollo y merguez	Cuscuz de frango e merguez	Cuscus pollo e merguez	Couscous mit Hähnchen und Merguez
+Tajine poulet, citron et olives	Chicken, lemon and olive tagine	Tajín de pollo, limón y aceitunas	Tajine de frango, limão e azeitonas	Tajine di pollo, limone e olive	Hähnchen-Tajine mit Zitrone und Oliven
+Bœuf carottes	Braised beef with carrots	Ternera con zanahorias	Carne com cenoura	Manzo con carote	Rindfleisch mit Möhren
+Tartiflette	Tartiflette	Tartiflette	Tartiflette	Tartiflette	Tartiflette
+Raclette	Raclette	Raclette	Raclette	Raclette	Raclette
+Fondue savoyarde	Cheese fondue	Fondue de queso	Fondue de queijo	Fonduta savoiarda	Käsefondue
+Moules-frites	Mussels and fries	Mejillones con patatas fritas	Mexilhões com fritas	Cozze e patatine	Muscheln mit Pommes
+Paella	Paella	Paella	Paella	Paella	Paella
+Crumble aux pommes	Apple crumble	Crumble de manzana	Crumble de maçã	Crumble di mele	Apfel-Crumble
+Clafoutis aux cerises	Cherry clafoutis	Clafoutis de cerezas	Clafoutis de cereja	Clafoutis di ciliegie	Kirsch-Clafoutis
+Chapon aux marrons	Capon with chestnuts	Capón con castañas	Capão com castanhas	Cappone alle castagne	Kapaun mit Maronen
+Bûche au chocolat	Chocolate yule log	Tronco de chocolate	Tronco de chocolate	Tronchetto al cioccolato	Schoko-Weihnachtsrolle
+Gigot d’agneau et flageolets	Leg of lamb with flageolet beans	Pierna de cordero con alubias	Pernil de cordeiro com feijão	Cosciotto d’agnello con fagioli	Lammkeule mit Bohnen
+Apéro dînatoire	Party finger food	Picoteo para cenar	Jantar de petiscos	Aperitivo cenato	Fingerfood-Abend
+Goûter d’anniversaire	Birthday party snacks	Merienda de cumpleaños	Lanche de aniversário	Merenda di compleanno	Kindergeburtstag-Snacks
+Foie gras et pain d’épices	Foie gras and gingerbread	Foie gras y pan de especias	Foie gras e pão de mel	Foie gras e pan di spezie	Foie gras mit Lebkuchen
+Saumon fumé et blinis	Smoked salmon and blinis	Salmón ahumado y blinis	Salmão defumado e blinis	Salmone affumicato e blinis	Räucherlachs mit Blinis
+Verrines avocat-crevettes	Avocado and shrimp cups	Vasitos de aguacate y gambas	Copinhos de abacate e camarão	Bicchierini avocado e gamberetti	Avocado-Garnelen-Gläschen
+Toasts de fête	Party canapés	Canapés de fiesta	Canapés de festa	Tartine delle feste	Festliche Häppchen
+Gougères au comté	Comté cheese puffs	Gougères de comté	Gougères de comté	Gougères al comté	Käse-Windbeutel mit Comté
+Feuilletés aux saucisses	Sausage rolls	Hojaldres de salchicha	Enroladinhos de salsicha	Rustici ai würstel	Würstchen im Blätterteig
+Velouté de châtaignes	Creamy chestnut soup	Crema de castañas	Creme de castanhas	Vellutata di castagne	Maronencremesuppe
+Salade de chèvre chaud	Warm goat cheese salad	Ensalada de queso de cabra caliente	Salada de queijo de cabra quente	Insalata con caprino caldo	Salat mit warmem Ziegenkäse
+Champignons farcis	Stuffed mushrooms	Champiñones rellenos	Cogumelos recheados	Funghi ripieni	Gefüllte Champignons
+Gratin de courgettes	Zucchini gratin	Gratén de calabacín	Gratinado de abobrinha	Gratin di zucchine	Zucchinigratin
+Gnocchis crème et lardons	Gnocchi with cream and bacon	Ñoquis con nata y beicon	Nhoque com creme e bacon	Gnocchi panna e pancetta	Gnocchi mit Sahne und Speck
+Dahl de lentilles corail	Red lentil dal	Dal de lentejas rojas	Dahl de lentilhas vermelhas	Dal di lenticchie rosse	Rote-Linsen-Dal
+Nuggets de poulet maison	Homemade chicken nuggets	Nuggets de pollo caseros	Nuggets de frango caseiros	Nuggets di pollo fatti in casa	Hausgemachte Chicken Nuggets
+Pâtes au saumon	Salmon pasta	Pasta con salmón	Macarrão com salmão	Pasta al salmone	Nudeln mit Lachs
+Pâtes au pesto	Pesto pasta	Pasta al pesto	Macarrão ao pesto	Pasta al pesto	Nudeln mit Pesto
+Escalopes de dinde à la crème	Creamy turkey cutlets	Filetes de pavo con nata	Filés de peru ao creme	Scaloppine di tacchino alla panna	Putenschnitzel in Sahnesoße
+Gratin de chou-fleur	Cauliflower cheese	Coliflor gratinada	Couve-flor gratinada	Cavolfiore gratinato	Blumenkohlgratin
+Quiche aux poireaux	Leek quiche	Quiche de puerros	Quiche de alho-poró	Quiche ai porri	Lauchquiche
+Hot-dogs momies	Mummy hot dogs	Perritos momia	Cachorros-quentes múmia	Hot dog mummia	Mumien-Hotdogs
+Poivrons farcis au bœuf	Beef stuffed peppers	Pimientos rellenos de carne	Pimentões recheados com carne	Peperoni ripieni di carne	Gefüllte Paprika mit Hackfleisch
+Pommes de terre farcies	Stuffed potatoes	Patatas rellenas	Batatas recheadas	Patate ripiene	Gefüllte Kartoffeln
+Aubergines farcies	Stuffed eggplant	Berenjenas rellenas	Berinjelas recheadas	Melanzane ripiene	Gefüllte Auberginen
+Cannellonis au bœuf	Beef cannelloni	Canelones de carne	Canelone de carne	Cannelloni di carne	Cannelloni mit Rindfleisch
+Poulet basquaise	Basque-style chicken	Pollo a la vasca	Frango à moda basca	Pollo alla basca	Baskisches Hähnchen
+Rougail saucisses	Réunion sausage rougail	Rougail de salchichas	Rougail de linguiça	Rougail di salsicce	Wurst-Rougail
+Poulet à la crème et aux champignons	Creamy mushroom chicken	Pollo con nata y champiñones	Frango com creme e cogumelos	Pollo panna e funghi	Hähnchen in Pilzrahm
+Parmentier de canard	Duck shepherd’s pie	Parmentier de pato	Escondidinho de pato	Parmentier d’anatra	Enten-Parmentier
+Soupe à l’oignon gratinée	French onion soup	Sopa de cebolla gratinada	Sopa de cebola gratinada	Zuppa di cipolle gratinata	Überbackene Zwiebelsuppe
+Rôti de bœuf et pommes grenaille	Roast beef with baby potatoes	Asado de ternera con patatitas	Rosbife com batatinhas	Arrosto di manzo con patate novelle	Rinderbraten mit Drillingen
+Petits farcis niçois	Niçoise stuffed vegetables	Verduritas rellenas a la nizarda	Legumes recheados à niçoise	Verdure ripiene alla nizzarda	Gefülltes Gemüse nach Nizza-Art
+Dinde farcie aux marrons	Turkey stuffed with chestnuts	Pavo relleno de castañas	Peru recheado com castanhas	Tacchino ripieno di castagne	Pute mit Maronenfüllung
+Saumon en croûte	Salmon en croûte	Salmón en hojaldre	Salmão em crosta	Salmone in crosta	Lachs im Blätterteig
+Filet mignon en croûte	Pork tenderloin en croûte	Solomillo en hojaldre	Filé-mignon em crosta	Filetto in crosta	Schweinefilet im Blätterteig
+Magrets de canard au miel	Honey duck breasts	Magret de pato con miel	Magret de pato ao mel	Petto d’anatra al miele	Entenbrust mit Honig
+Épaule d’agneau confite	Slow-roasted lamb shoulder	Paletilla de cordero confitada	Paleta de cordeiro confitada	Spalla d’agnello confit	Geschmorte Lammschulter
+Fondue bourguignonne	Beef fondue	Fondue de carne	Fondue de carne	Fonduta bourguignonne	Fleischfondue
+Dinde farcie aux pommes	Turkey stuffed with apples	Pavo relleno de manzana	Peru recheado com maçã	Tacchino ripieno di mele	Pute mit Apfelfüllung
+Bûche aux marrons	Chestnut yule log	Tronco de castañas	Tronco de castanhas	Tronchetto alle castagne	Maronen-Weihnachtsrolle
+Truffes au chocolat	Chocolate truffles	Trufas de chocolate	Trufas de chocolate	Tartufi al cioccolato	Schokoladentrüffel
+Pain d’épices maison	Homemade gingerbread	Pan de especias casero	Pão de mel caseiro	Pan di spezie fatto in casa	Hausgemachter Lebkuchen
+Sablés de Noël	Christmas cookies	Galletas de Navidad	Biscoitos de Natal	Biscotti di Natale	Weihnachtsplätzchen
+Galette poires-chocolat	Pear and chocolate king cake	Roscón de hojaldre de pera y chocolate	Galette de pera e chocolate	Torta dei Re pere e cioccolato	Dreikönigskuchen mit Birne und Schokolade
+Galette pomme-frangipane	Apple frangipane king cake	Roscón de hojaldre de manzana y frangipane	Galette de maçã e frangipane	Torta dei Re mele e frangipane	Dreikönigskuchen mit Apfel und Mandelcreme
+Salade de fruits exotiques	Exotic fruit salad	Macedonia de frutas exóticas	Salada de frutas exóticas	Macedonia di frutta esotica	Exotischer Obstsalat
+Beignets de carnaval	Carnival doughnuts	Buñuelos de carnaval	Bolinhos de Carnaval	Frittelle di Carnevale	Faschingskrapfen
+Cœurs coulants au chocolat	Chocolate lava cakes	Coulants de chocolate	Petit gâteau de chocolate	Tortini dal cuore fondente	Schokoküchlein mit flüssigem Kern
+Nid de Pâques au chocolat	Chocolate Easter nest	Nido de Pascua de chocolate	Ninho de Páscoa de chocolate	Nido di Pasqua al cioccolato	Schoko-Osternest
+Muffins au chocolat	Chocolate muffins	Muffins de chocolate	Muffins de chocolate	Muffin al cioccolato	Schokomuffins
+Pastilla au poulet	Chicken pastilla	Pastela de pollo	Pastilla de frango	Pastilla di pollo	Hähnchen-Pastilla
+Tajine de kefta aux œufs	Kefta tagine with eggs	Tajín de kefta con huevos	Tajine de kafta com ovos	Tajine di kefta con uova	Kefta-Tajine mit Eiern
+Chorba frik	Chorba frik	Chorba frik	Chorba frik	Chorba frik	Chorba Frik
+Loubia	Loubia (white bean stew)	Loubia (guiso de alubias)	Loubia (feijão branco ensopado)	Loubia (zuppa di fagioli)	Loubia (weißer Bohneneintopf)
+Bourek à la viande	Meat bourek	Bourek de carne	Bourek de carne	Bourek di carne	Fleisch-Bourek
+Dolma de courgettes	Stuffed zucchini dolma	Dolma de calabacín	Dolma de abobrinha	Dolma di zucchine	Zucchini-Dolma
+Bricks à l’œuf et au thon	Egg and tuna bricks	Bricks de huevo y atún	Bricks de ovo e atum	Brick uovo e tonno	Bricks mit Ei und Thunfisch
+Ojja aux merguez	Ojja with merguez	Ojja con merguez	Ojja com merguez	Ojja con merguez	Ojja mit Merguez
+Chakchouka	Shakshuka	Shakshuka	Shakshuka	Shakshuka	Schakschuka
+Coq au vin	Coq au vin	Gallo al vino	Coq au vin	Coq au vin	Coq au Vin
+Navarin d’agneau	Lamb navarin stew	Guiso de cordero navarin	Ensopado de cordeiro	Spezzatino d’agnello navarin	Lamm-Navarin
+Steak-frites	Steak and fries	Filete con patatas fritas	Bife com fritas	Bistecca e patatine	Steak mit Pommes
+Carbonnade flamande	Flemish beef stew	Carbonada flamenca	Carbonnade flamenga	Carbonnade fiamminga	Flämischer Biereintopf
+Waterzooi de poulet	Chicken waterzooi	Waterzooi de pollo	Waterzooi de frango	Waterzooi di pollo	Hähnchen-Waterzooi
+Boulets à la liégeoise	Liège-style meatballs	Albóndigas a la liejesa	Almôndegas à moda de Liège	Polpette alla liegese	Lütticher Fleischbällchen
+Currywurst	Currywurst	Currywurst	Currywurst	Currywurst	Currywurst
+Escalope panée façon schnitzel	Schnitzel-style cutlet	Escalope estilo schnitzel	Escalope tipo schnitzel	Cotoletta stile schnitzel	Schnitzel
+Garba (attiéké et thon)	Garba (attiéké and tuna)	Garba (attiéké y atún)	Garba (attiéké e atum)	Garba (attiéké e tonno)	Garba (Attiéké mit Thunfisch)
+Kedjenou de poulet	Chicken kedjenou	Kedjenou de pollo	Kedjenou de frango	Kedjenou di pollo	Hähnchen-Kedjenou
+Alloco et poulet braisé	Fried plantain and grilled chicken	Alloco y pollo a la brasa	Alloco e frango grelhado	Alloco e pollo alla brace	Alloco mit gegrilltem Hähnchen
+Poulet à la moambé	Chicken moambe	Pollo a la moambé	Frango à moambe	Pollo alla moambé	Hähnchen Moambé
+Pondu (saka-saka)	Pondu (saka-saka)	Pondu (saka-saka)	Pondu (saka-saka)	Pondu (saka-saka)	Pondu (Saka-Saka)
+Poulet yassa	Chicken yassa	Pollo yassa	Frango yassa	Pollo yassa	Hähnchen Yassa
+Thiéboudienne	Thieboudienne	Thieboudienne	Thieboudienne	Thieboudienne	Thieboudienne
+Mafé	Mafé	Mafé	Mafé	Mafé	Mafé
+Mafé de légumes et pois chiches	Vegetable and chickpea mafé	Mafé de verduras y garbanzos	Mafé de legumes e grão-de-bico	Mafé di verdure e ceci	Mafé mit Gemüse und Kichererbsen
+Travers de porc barbecue	Barbecue ribs	Costillas a la barbacoa	Costelinha ao barbecue	Costine barbecue	BBQ-Rippchen
+Empanadas	Empanadas	Empanadas	Empanadas	Empanadas	Empanadas
+Feijoada	Feijoada	Feijoada	Feijoada	Feijoada	Feijoada
+Fajitas au poulet	Chicken fajitas	Fajitas de pollo	Fajitas de frango	Fajitas di pollo	Hähnchen-Fajitas
+Nems au porc	Pork spring rolls	Rollitos vietnamitas de cerdo	Rolinhos vietnamitas de porco	Involtini vietnamiti di maiale	Frühlingsrollen mit Schwein
+Bo bun	Bo bun	Bo bun	Bo bun	Bo bun	Bo Bun
+Poulet tikka masala	Chicken tikka masala	Pollo tikka masala	Frango tikka masala	Pollo tikka masala	Chicken Tikka Masala
+Pad thaï aux crevettes	Shrimp pad thai	Pad thai de gambas	Pad thai de camarão	Pad thai ai gamberetti	Pad Thai mit Garnelen
+Barbecue	Barbecue	Barbacoa	Churrasco	Barbecue	Grillen
+Pique-nique	Picnic	Pícnic	Piquenique	Picnic	Picknick
+Goûter	Snack	Merienda	Lanche	Merenda	Snack
+Smoothies	Smoothies	Smoothies	Smoothies	Smoothies	Smoothies
+Pâtes à la feta au four	Baked feta pasta	Pasta con feta al horno	Macarrão com feta ao forno	Pasta con feta al forno	Ofen-Feta-Pasta
+Salade de concombre à l’asiatique	Asian cucumber salad	Ensalada de pepino asiática	Salada de pepino asiática	Insalata di cetrioli all’asiatica	Asiatischer Gurkensalat
+Buddha bowl pois chiches et patate douce	Chickpea and sweet potato Buddha bowl	Buddha bowl de garbanzos y boniato	Buddha bowl de grão-de-bico e batata-doce	Buddha bowl ceci e patata dolce	Buddha Bowl mit Kichererbsen und Süßkartoffel
+Curry de pois chiches aux épinards	Chickpea and spinach curry	Curry de garbanzos con espinacas	Curry de grão-de-bico com espinafre	Curry di ceci e spinaci	Kichererbsen-Spinat-Curry
+Falafels et houmous en pita	Falafel and hummus pita	Pita de falafel y hummus	Pita de falafel e homus	Pita con falafel e hummus	Pita mit Falafel und Hummus
+Tofu sauté au gingembre et brocoli	Ginger tofu and broccoli stir-fry	Tofu salteado con jengibre y brócoli	Tofu salteado com gengibre e brócolis	Tofu saltato con zenzero e broccoli	Gebratener Tofu mit Ingwer und Brokkoli
+Lasagnes épinards-ricotta	Spinach and ricotta lasagna	Lasaña de espinacas y ricotta	Lasanha de espinafre e ricota	Lasagne spinaci e ricotta	Spinat-Ricotta-Lasagne
+Chili sin carne	Chili sin carne	Chili sin carne	Chili sem carne	Chili sin carne	Chili sin Carne
+Pâtes à la sauce cottage cheese	Cottage cheese pasta	Pasta con salsa de requesón	Macarrão com molho de cottage	Pasta con salsa ai fiocchi di latte	Pasta mit Hüttenkäse-Soße
+Bibimbap aux légumes	Vegetable bibimbap	Bibimbap de verduras	Bibimbap de legumes	Bibimbap di verdure	Gemüse-Bibimbap
+Soupe miso au tofu	Tofu miso soup	Sopa de miso con tofu	Missoshiru com tofu	Zuppa di miso con tofu	Misosuppe mit Tofu
+Overnight oats aux fruits rouges	Berry overnight oats	Overnight oats con frutos rojos	Overnight oats com frutas vermelhas	Overnight oats ai frutti di bosco	Overnight Oats mit Beeren
+Pancakes banane-avoine	Banana oat pancakes	Tortitas de plátano y avena	Panquecas de banana e aveia	Pancake banana e avena	Bananen-Hafer-Pancakes
+Chia pudding mangue-coco	Mango coconut chia pudding	Pudin de chía con mango y coco	Pudim de chia com manga e coco	Chia pudding mango e cocco	Chia-Pudding mit Mango und Kokos
+Boules d’énergie dattes-cacao	Date and cocoa energy balls	Bolitas energéticas de dátil y cacao	Bolinhas energéticas de tâmara e cacau	Palline energetiche datteri e cacao	Energyballs mit Datteln und Kakao
+Gâteau au chocolat vegan	Vegan chocolate cake	Tarta de chocolate vegana	Bolo de chocolate vegano	Torta al cioccolato vegana	Veganer Schokoladenkuchen
+Velouté de butternut au lait de coco	Butternut and coconut milk soup	Crema de butternut con leche de coco	Creme de abóbora com leite de coco	Vellutata di butternut al latte di cocco	Butternut-Kokos-Suppe
+Mujaddara (lentilles, riz et oignons)	Mujaddara (lentils, rice and onions)	Mujaddara (lentejas, arroz y cebolla)	Mujaddara (lentilha, arroz e cebola)	Mujaddara (lenticchie, riso e cipolle)	Mujaddara (Linsen, Reis und Zwiebeln)
+Socca niçoise	Niçoise socca	Socca nizarda	Socca de Nice	Socca nizzarda	Socca aus Nizza
+Poke bowl au saumon	Salmon poke bowl	Poke bowl de salmón	Poke de salmão	Poke bowl al salmone	Lachs-Poke-Bowl
+Ceviche de poisson	Fish ceviche	Ceviche de pescado	Ceviche de peixe	Ceviche di pesce	Fisch-Ceviche
+Poulet sauté au basilic thaï	Thai basil chicken	Pollo salteado con albahaca tailandesa	Frango com manjericão tailandês	Pollo saltato al basilico thai	Hähnchen mit Thai-Basilikum
+Curry vert de poulet au lait de coco	Chicken green curry	Curry verde de pollo con leche de coco	Curry verde de frango com leite de coco	Curry verde di pollo al latte di cocco	Grünes Hähnchencurry mit Kokosmilch
+Poulet DG	Chicken DG	Pollo DG	Frango DG	Pollo DG	Hähnchen DG
+Colombo de poulet	Chicken colombo	Colombo de pollo	Colombo de frango	Colombo di pollo	Hähnchen-Colombo
+Souvlaki de poulet et tzatziki	Chicken souvlaki with tzatziki	Souvlaki de pollo con tzatziki	Souvlaki de frango com tzatziki	Souvlaki di pollo con tzatziki	Hähnchen-Souvlaki mit Zaziki
+Soupe de lentilles corail à la turque	Turkish red lentil soup	Sopa turca de lentejas rojas	Sopa turca de lentilhas vermelhas	Zuppa turca di lenticchie rosse	Türkische rote Linsensuppe
+Riz de chou-fleur sauté aux crevettes	Shrimp cauliflower fried rice	Arroz de coliflor salteado con gambas	Arroz de couve-flor com camarão	Riso di cavolfiore saltato con gamberetti	Gebratener Blumenkohlreis mit Garnelen
+Saumon au four, brocoli et beurre citronné	Baked salmon, broccoli and lemon butter	Salmón al horno con brócoli y mantequilla de limón	Salmão ao forno, brócolis e manteiga de limão	Salmone al forno, broccoli e burro al limone	Ofenlachs mit Brokkoli und Zitronenbutter
+Poulet crémeux à la toscane	Creamy Tuscan chicken	Pollo cremoso a la toscana	Frango cremoso à toscana	Pollo cremoso alla toscana	Cremiges Hähnchen toskanischer Art
+Muffins aux œufs et légumes	Egg and veggie muffins	Muffins de huevo y verduras	Muffins de ovo e legumes	Muffin di uova e verdure	Eier-Gemüse-Muffins
+Spaghetti de courgettes à la bolognaise	Zucchini noodles Bolognese	Espaguetis de calabacín a la boloñesa	Espaguete de abobrinha à bolonhesa	Spaghetti di zucchine alla bolognese	Zucchininudeln Bolognese
+Bœuf sauté aux poivrons	Beef and pepper stir-fry	Ternera salteada con pimientos	Carne salteada com pimentões	Manzo saltato ai peperoni	Rindfleischpfanne mit Paprika
+Avocats farcis au thon	Tuna stuffed avocados	Aguacates rellenos de atún	Abacates recheados com atum	Avocado ripieni di tonno	Gefüllte Avocados mit Thunfisch
+Salade burger sans pain	Bunless burger salad	Ensalada hamburguesa sin pan	Salada de hambúrguer sem pão	Insalata burger senza pane	Burgersalat ohne Brot
+Poulet grillé, quinoa et légumes rôtis	Grilled chicken, quinoa and roasted vegetables	Pollo a la plancha, quinoa y verduras asadas	Frango grelhado, quinoa e legumes assados	Pollo grigliato, quinoa e verdure arrosto	Gegrilltes Hähnchen, Quinoa und Ofengemüse
+Papillote de cabillaud et riz complet	Cod en papillote with brown rice	Bacalao en papillote con arroz integral	Bacalhau no papelote com arroz integral	Merluzzo al cartoccio con riso integrale	Kabeljau im Päckchen mit Vollkornreis
+Salade de lentilles vertes	Green lentil salad	Ensalada de lentejas verdes	Salada de lentilhas verdes	Insalata di lenticchie verdi	Grüner Linsensalat
+Bowl de skyr aux fruits rouges	Berry skyr bowl	Bol de skyr con frutos rojos	Bowl de skyr com frutas vermelhas	Bowl di skyr ai frutti di bosco	Skyr-Bowl mit Beeren
+Wok de nouilles soba aux légumes	Vegetable soba noodle stir-fry	Wok de fideos soba con verduras	Yakisoba de legumes	Wok di soba alle verdure	Soba-Wok mit Gemüse
+Poisson à la chermoula	Chermoula fish	Pescado con chermoula	Peixe com chermoula	Pesce alla chermoula	Fisch mit Chermoula
+Phở express au poulet	Quick chicken phở	Phở exprés de pollo	Phở rápido de frango	Phở veloce di pollo	Schnelle Hähnchen-Phở
+Petites pâtes, saumon et petits pois	Tiny pasta with salmon and peas	Pasta pequeña con salmón y guisantes	Massinha com salmão e ervilhas	Pastina con salmone e piselli	Kleine Nudeln mit Lachs und Erbsen
+Hachis de patate douce au bœuf	Sweet potato and beef mash	Pastel de boniato y ternera	Escondidinho de batata-doce com carne	Sformato di patata dolce e manzo	Süßkartoffelauflauf mit Rindfleisch
+Riz au poulet et courgettes fondantes	Rice with chicken and soft zucchini	Arroz con pollo y calabacín tierno	Arroz com frango e abobrinha macia	Riso con pollo e zucchine morbide	Reis mit Hähnchen und zarten Zucchini
+Galettes de légumes à croquer	Little veggie patties	Tortitas de verduras	Bolinhos de legumes	Frittelle di verdure	Kleine Gemüsepuffer
+Purée de lentilles corail et carottes	Red lentil and carrot puree	Puré de lentejas rojas y zanahoria	Purê de lentilha vermelha e cenoura	Purea di lenticchie rosse e carote	Püree aus roten Linsen und Möhren
+Poisson blanc et purée de brocoli	White fish and broccoli puree	Pescado blanco con puré de brócoli	Peixe branco com purê de brócolis	Pesce bianco e purea di broccoli	Weißfisch mit Brokkolipüree
+Pancakes banane pour les petits	Banana pancakes for little ones	Tortitas de plátano para los peques	Panquecas de banana para os pequenos	Pancake alla banana per i piccoli	Bananen-Pancakes für die Kleinen
+Purée de carottes	Carrot puree	Puré de zanahoria	Purê de cenoura	Purea di carote	Möhrenpüree
+Purée de courgettes et pommes de terre	Zucchini and potato puree	Puré de calabacín y patata	Purê de abobrinha e batata	Purea di zucchine e patate	Zucchini-Kartoffel-Püree
+Purée de patate douce	Sweet potato puree	Puré de boniato	Purê de batata-doce	Purea di patata dolce	Süßkartoffelpüree
+Compote pomme-poire sans sucre	Sugar-free apple and pear puree	Compota de manzana y pera sin azúcar	Purê de maçã e pera sem açúcar	Composta mela e pera senza zucchero	Apfel-Birnen-Mus ohne Zucker
+Purée de brocoli et petits pois	Broccoli and pea puree	Puré de brócoli y guisantes	Purê de brócolis e ervilha	Purea di broccoli e piselli	Brokkoli-Erbsen-Püree
+Purée de butternut au poulet	Butternut and chicken puree	Puré de calabaza con pollo	Purê de abóbora com frango	Purea di butternut con pollo	Butternutpüree mit Hähnchen
+Purée de carottes et cabillaud	Carrot and cod puree	Puré de zanahoria y bacalao	Purê de cenoura e bacalhau	Purea di carote e merluzzo	Möhrenpüree mit Kabeljau
+Purée de courgettes et œuf dur	Zucchini and boiled egg puree	Puré de calabacín y huevo duro	Purê de abobrinha e ovo cozido	Purea di zucchine e uovo sodo	Zucchinipüree mit gekochtem Ei
+Purée de lentilles corail et patate douce	Red lentil and sweet potato puree	Puré de lentejas rojas y boniato	Purê de lentilha vermelha e batata-doce	Purea di lenticchie rosse e patata dolce	Püree aus roten Linsen und Süßkartoffel
+Semoule, légumes fondants et poulet	Couscous, soft vegetables and chicken	Cuscús con verduras tiernas y pollo	Cuscuz com legumes macios e frango	Cuscus, verdure morbide e pollo	Couscous mit weichem Gemüse und Hähnchen
+Compote banane-mangue	Banana and mango puree	Compota de plátano y mango	Purê de banana e manga	Composta banana e mango	Bananen-Mango-Mus
+Porridge bébé avoine et pomme	Baby oat and apple porridge	Papilla de avena y manzana	Mingau de aveia e maçã	Porridge per bebè avena e mela	Baby-Haferbrei mit Apfel
+Tomates-mozza	Tomato and mozzarella	Tomate y mozzarella	Tomate e mussarela	Caprese	Tomate-Mozzarella
+Gnocchis tomate-mozza au four	Baked tomato mozzarella gnocchi	Ñoquis al horno con tomate y mozzarella	Nhoque ao forno com tomate e mussarela	Gnocchi al forno pomodoro e mozzarella	Ofen-Gnocchi mit Tomate und Mozzarella
+One pot pasta tomate-basilic	One-pot tomato basil pasta	One pot pasta de tomate y albahaca	Macarrão de panela única com tomate e manjericão	One pot pasta pomodoro e basilico	One-Pot-Pasta mit Tomate und Basilikum
+Pâtes au fromage ail et fines herbes	Garlic and herb cheese pasta	Pasta con queso de ajo y finas hierbas	Macarrão com queijo de alho e ervas	Pasta al formaggio aglio ed erbe	Pasta mit Kräuterfrischkäse
+Pâtes rosées tomate et crème	Creamy pink tomato pasta	Pasta rosada de tomate y nata	Macarrão ao molho rosé	Pasta rosa pomodoro e panna	Tomaten-Sahne-Pasta
+Tacos smash burger	Smash burger tacos	Tacos smash burger	Tacos smash burger	Tacos smash burger	Smash-Burger-Tacos
+Bol riz-saumon	Salmon rice bowl	Bol de arroz y salmón	Tigela de arroz e salmão	Ciotola riso e salmone	Lachs-Reis-Bowl
+Wrap plié en quatre	Four-fold wrap	Wrap doblado en cuatro	Wrap dobrado em quatro	Wrap piegato in quattro	Gefalteter Wrap
+Pommes de terre écrasées au cheddar	Smashed potatoes with cheddar	Patatas aplastadas con cheddar	Batatas amassadas com cheddar	Patate schiacciate al cheddar	Zerdrückte Kartoffeln mit Cheddar
+Œufs au pesto sur toast	Pesto eggs on toast	Huevos al pesto sobre tostada	Ovos ao pesto na torrada	Uova al pesto su toast	Pesto-Eier auf Toast
+Sushi gratiné au four	Baked sushi casserole	Sushi gratinado al horno	Sushi gratinado ao forno	Sushi gratinato al forno	Überbackenes Sushi
+Gyozas au four, coco et curry	Baked coconut curry gyoza	Gyozas al horno con coco y curry	Guioza ao forno com coco e curry	Gyoza al forno, cocco e curry	Ofen-Gyoza mit Kokos und Curry
+Quesadillas poulet-cheddar	Chicken cheddar quesadillas	Quesadillas de pollo y cheddar	Quesadillas de frango e cheddar	Quesadillas pollo e cheddar	Quesadillas mit Hähnchen und Cheddar
+Œufs à la turque	Turkish eggs	Huevos a la turca	Ovos à turca	Uova alla turca	Türkische Eier
+Butter chicken	Butter chicken	Butter chicken	Butter chicken	Butter chicken	Butter Chicken
+Salade César au poulet	Chicken Caesar salad	Ensalada César con pollo	Salada Caesar com frango	Caesar salad di pollo	Caesar Salad mit Hähnchen
+Cheesecake au yaourt sans cuisson	No-bake yogurt cheesecake	Tarta de queso y yogur sin horno	Cheesecake de iogurte sem forno	Cheesecake allo yogurt senza cottura	Joghurt-Cheesecake ohne Backen
+Banana bread	Banana bread	Pan de plátano	Bolo de banana	Banana bread	Bananenbrot
+Mug cake au chocolat	Chocolate mug cake	Mug cake de chocolate	Bolo de caneca de chocolate	Mug cake al cioccolato	Schoko-Tassenkuchen
+Croissants-cookies	Cookie croissants	Cruasanes cookie	Croissant-cookie	Cornetti-cookie	Croissant-Cookies
+Pancakes céréales	Mini pancake cereal	Cereales de mini tortitas	Cereal de mini panquecas	Mini pancake cereali	Mini-Pancake-Müsli
+Tablette pistache façon Dubaï	Dubai-style pistachio bar	Tableta de pistacho estilo Dubái	Barra de pistache estilo Dubai	Tavoletta al pistacchio stile Dubai	Pistazientafel nach Dubai-Art
+Pâtes façon soupe à l’oignon	French onion pasta	Pasta estilo sopa de cebolla	Macarrão estilo sopa de cebola	Pasta stile zuppa di cipolle	Pasta nach Zwiebelsuppen-Art
+Tarte aux pommes	Apple tart	Tarta de manzana	Torta de maçã	Crostata di mele	Apfeltarte
+Hachis parmentier	Shepherd’s pie	Pastel de carne con puré	Escondidinho de carne	Pasticcio di carne e purè	Kartoffel-Hack-Auflauf
+Mac and cheese	Mac and cheese	Mac and cheese	Mac and cheese	Mac and cheese	Mac and Cheese
+Gaufres	Waffles	Gofres	Waffles	Waffle	Waffeln
+Riz cantonais	Fried rice	Arroz tres delicias	Arroz frito	Riso alla cantonese	Gebratener Reis
+Gâteau au yaourt	Yogurt cake	Bizcocho de yogur	Bolo de iogurte	Torta allo yogurt	Joghurtkuchen
+Soupe de légumes	Vegetable soup	Sopa de verduras	Sopa de legumes	Zuppa di verdure	Gemüsesuppe
+Tortilla espagnole	Spanish omelet	Tortilla de patatas	Tortilha espanhola	Tortilla di patate	Spanische Tortilla
+Pot-au-feu	Pot-au-feu	Cocido francés	Cozido francês	Bollito misto	Pot-au-feu
+Cassoulet	Cassoulet	Cassoulet	Cassoulet	Cassoulet	Cassoulet
+Blanquette de veau	Creamy veal stew	Blanqueta de ternera	Blanquette de vitela	Blanquette di vitello	Kalbsragout in Rahm
+Harira	Harira	Harira	Harira	Harira	Harira
+Chocolat chaud	Hot chocolate	Chocolate caliente	Chocolate quente	Cioccolata calda	Heiße Schokolade
+Salade niçoise	Niçoise salad	Ensalada nizarda	Salada niçoise	Insalata nizzarda	Nizza-Salat
+Salade de pâtes	Pasta salad	Ensalada de pasta	Salada de macarrão	Insalata di pasta	Nudelsalat
+Coquilles Saint-Jacques	Scallops	Vieiras	Vieiras	Capesante	Jakobsmuscheln
+Œufs mimosa	Deviled eggs	Huevos rellenos	Ovos recheados	Uova mimosa	Gefüllte Eier
+Salade grecque	Greek salad	Ensalada griega	Salada grega	Insalata greca	Griechischer Salat
+Pancakes	Pancakes	Tortitas	Panquecas	Pancake	Pancakes

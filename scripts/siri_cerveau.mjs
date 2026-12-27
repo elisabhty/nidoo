@@ -6,6 +6,7 @@ import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { writeFileSync } from 'node:fs'
+import { tablesSiri } from './langues-dico.mjs'
 
 const RACINE = resolve(fileURLToPath(import.meta.url), '../..')
 export const FICHIER = resolve(RACINE, 'ios/App/Partage/cerveau.js')
@@ -19,16 +20,30 @@ const sansReact = {
   },
 }
 
+/** Les produits et les plats que l'appli connaît : Siri les redit dans la langue de chacun. */
+async function produits() {
+  const r = await build({
+    stdin: { contents: "import { CATALOGUE } from './src/lib/courses'\nimport { ALLERGENES } from './src/lib/cuisine'\nimport { LES_RECETTES } from './src/lib/recettes'\nexport default [...CATALOGUE.map((f) => f.nom), ...LES_RECETTES.map((r) => r.nom), ...ALLERGENES.map((x) => x.label)]", resolveDir: RACINE, loader: 'ts' },
+    bundle: true, write: false, plugins: [sansReact], format: 'esm', platform: 'neutral', logLevel: 'error', define: { 'import.meta.env': '{}' },
+  })
+  return (await import(`data:text/javascript;base64,${Buffer.from(r.outputFiles[0].text).toString('base64')}`)).default
+}
 export async function fabriquer() {
+  const tables = tablesSiri(await produits())
   const r = await build({
     stdin: {
-      contents: `import { lireSiri } from './src/lib/siriCerveau'
-globalThis.lire = (demande, contexte) => JSON.stringify(lireSiri(JSON.parse(demande), JSON.parse(contexte)))`,
+      contents: `import { direEn, lireSiriEn } from './src/langues/siriLangue'
+globalThis.lire = (demande, contexte) => JSON.stringify(lireSiriEn(JSON.parse(demande), JSON.parse(contexte)))
+globalThis.dire = (texte, langue) => direEn(texte, JSON.parse(langue))`,
       resolveDir: RACINE,
       loader: 'ts',
     },
-    bundle: true, write: false, minify: true, plugins: [sansReact], format: 'iife', platform: 'neutral', target: ['safari16'], charset: 'utf8', logLevel: 'error', legalComments: 'none',
+    bundle: true, write: false, minify: true, format: 'iife', platform: 'neutral', target: ['safari16'], charset: 'utf8', logLevel: 'error', legalComments: 'none',
     define: { 'import.meta.env': '{}' },
+    plugins: [sansReact, { name: 'langues', setup(b) {
+      b.onResolve({ filter: /^virtual:langues-siri$/ }, (a) => ({ path: a.path, namespace: 'langues' }))
+      b.onLoad({ filter: /.*/, namespace: 'langues' }, () => ({ contents: JSON.stringify(tables), loader: 'json' }))
+    } }],
   })
   return r.outputFiles[0].text
 }

@@ -1,0 +1,3894 @@
+{
+ "le": "2026-12-26T17:00:00Z",
+ "maisons": {
+  "en": "{\"moi\":\"e\",\"personnes\":4,\"endroits\":[],\"enfants\":[\"Tom\"],\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"p\",\"nom\":\"Papa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true},{\"id\":\"t\",\"nom\":\"Tom\",\"compte\":false}],\"evenements\":[{\"id\":\"1\",\"title\":\"Dentist for Léa\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-29T13:00:00.000Z\",\"all_day\":false,\"lieu\":\"12 rue de Paris\",\"members\":[\"l\"],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"2\",\"title\":\"Judo\",\"kind\":\"activite\",\"starts_at\":\"2026-12-16T13:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[\"t\"],\"repete\":\"semaine\",\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"4\",\"title\":\"Lunch at Grandpa’s\",\"kind\":\"repas\",\"starts_at\":\"2026-12-27T11:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"5\",\"title\":\"Parents’ meeting\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-07T17:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"p\",\"modifiable\":false},{\"id\":\"6\",\"title\":\"Hairdresser\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-30T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"7\",\"title\":\"Hairdresser\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-14T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true}],\"taches\":[{\"id\":\"t1\",\"titre\":\"Take out the trash\",\"echeance\":\"2026-12-27\",\"heure\":\"18:00\",\"qui\":[]},{\"id\":\"t2\",\"titre\":\"Call the insurance\",\"echeance\":null,\"heure\":null,\"qui\":[]}],\"courses\":[{\"id\":\"c1\",\"titre\":\"Lait · 2\"},{\"id\":\"c2\",\"titre\":\"Œufs · 12\"},{\"id\":\"c3\",\"titre\":\"Pommes de terre\"}],\"menus\":[{\"id\":\"m1\",\"jour\":\"2026-12-26\",\"repas\":\"soir\",\"nom\":\"Carbonara\"},{\"id\":\"m3\",\"jour\":\"2026-12-27\",\"repas\":\"midi\",\"nom\":\"Quiche lorraine\"}],\"derniers\":[{\"sorte\":\"course\",\"id\":\"c3\",\"titre\":\"Pommes de terre\",\"le\":\"2026-12-26T20:50:00.000Z\"}]}",
+  "es": "{\"moi\":\"e\",\"personnes\":4,\"endroits\":[],\"enfants\":[\"Tom\"],\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"p\",\"nom\":\"Papa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true},{\"id\":\"t\",\"nom\":\"Tom\",\"compte\":false}],\"evenements\":[{\"id\":\"1\",\"title\":\"Dentista de Léa\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-29T13:00:00.000Z\",\"all_day\":false,\"lieu\":\"12 rue de Paris\",\"members\":[\"l\"],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"2\",\"title\":\"Judo\",\"kind\":\"activite\",\"starts_at\":\"2026-12-16T13:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[\"t\"],\"repete\":\"semaine\",\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"4\",\"title\":\"Comida en casa del abuelo\",\"kind\":\"repas\",\"starts_at\":\"2026-12-27T11:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"5\",\"title\":\"Reunión de padres\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-07T17:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"p\",\"modifiable\":false},{\"id\":\"6\",\"title\":\"Peluquería\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-30T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"7\",\"title\":\"Peluquería\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-14T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true}],\"taches\":[{\"id\":\"t1\",\"titre\":\"Sacar la basura\",\"echeance\":\"2026-12-27\",\"heure\":\"18:00\",\"qui\":[]},{\"id\":\"t2\",\"titre\":\"Llamar al seguro\",\"echeance\":null,\"heure\":null,\"qui\":[]}],\"courses\":[{\"id\":\"c1\",\"titre\":\"Lait · 2\"},{\"id\":\"c2\",\"titre\":\"Œufs · 12\"},{\"id\":\"c3\",\"titre\":\"Pommes de terre\"}],\"menus\":[{\"id\":\"m1\",\"jour\":\"2026-12-26\",\"repas\":\"soir\",\"nom\":\"Carbonara\"},{\"id\":\"m3\",\"jour\":\"2026-12-27\",\"repas\":\"midi\",\"nom\":\"Quiche lorraine\"}],\"derniers\":[{\"sorte\":\"course\",\"id\":\"c3\",\"titre\":\"Pommes de terre\",\"le\":\"2026-12-26T20:50:00.000Z\"}]}",
+  "pt": "{\"moi\":\"e\",\"personnes\":4,\"endroits\":[],\"enfants\":[\"Tom\"],\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"p\",\"nom\":\"Papa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true},{\"id\":\"t\",\"nom\":\"Tom\",\"compte\":false}],\"evenements\":[{\"id\":\"1\",\"title\":\"Dentista da Léa\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-29T13:00:00.000Z\",\"all_day\":false,\"lieu\":\"12 rue de Paris\",\"members\":[\"l\"],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"2\",\"title\":\"Judô\",\"kind\":\"activite\",\"starts_at\":\"2026-12-16T13:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[\"t\"],\"repete\":\"semaine\",\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"4\",\"title\":\"Almoço na casa do vovô\",\"kind\":\"repas\",\"starts_at\":\"2026-12-27T11:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"5\",\"title\":\"Reunião de pais\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-07T17:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"p\",\"modifiable\":false},{\"id\":\"6\",\"title\":\"Cabeleireiro\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-30T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"7\",\"title\":\"Cabeleireiro\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-14T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true}],\"taches\":[{\"id\":\"t1\",\"titre\":\"Levar o lixo\",\"echeance\":\"2026-12-27\",\"heure\":\"18:00\",\"qui\":[]},{\"id\":\"t2\",\"titre\":\"Ligar para o seguro\",\"echeance\":null,\"heure\":null,\"qui\":[]}],\"courses\":[{\"id\":\"c1\",\"titre\":\"Lait · 2\"},{\"id\":\"c2\",\"titre\":\"Œufs · 12\"},{\"id\":\"c3\",\"titre\":\"Pommes de terre\"}],\"menus\":[{\"id\":\"m1\",\"jour\":\"2026-12-26\",\"repas\":\"soir\",\"nom\":\"Carbonara\"},{\"id\":\"m3\",\"jour\":\"2026-12-27\",\"repas\":\"midi\",\"nom\":\"Quiche lorraine\"}],\"derniers\":[{\"sorte\":\"course\",\"id\":\"c3\",\"titre\":\"Pommes de terre\",\"le\":\"2026-12-26T20:50:00.000Z\"}]}",
+  "it": "{\"moi\":\"e\",\"personnes\":4,\"endroits\":[],\"enfants\":[\"Tom\"],\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"p\",\"nom\":\"Papa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true},{\"id\":\"t\",\"nom\":\"Tom\",\"compte\":false}],\"evenements\":[{\"id\":\"1\",\"title\":\"Dentista di Léa\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-29T13:00:00.000Z\",\"all_day\":false,\"lieu\":\"12 rue de Paris\",\"members\":[\"l\"],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"2\",\"title\":\"Judo\",\"kind\":\"activite\",\"starts_at\":\"2026-12-16T13:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[\"t\"],\"repete\":\"semaine\",\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"4\",\"title\":\"Pranzo dal nonno\",\"kind\":\"repas\",\"starts_at\":\"2026-12-27T11:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"5\",\"title\":\"Riunione genitori\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-07T17:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"p\",\"modifiable\":false},{\"id\":\"6\",\"title\":\"Parrucchiere\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-30T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"7\",\"title\":\"Parrucchiere\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-14T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true}],\"taches\":[{\"id\":\"t1\",\"titre\":\"Portare fuori la spazzatura\",\"echeance\":\"2026-12-27\",\"heure\":\"18:00\",\"qui\":[]},{\"id\":\"t2\",\"titre\":\"Chiamare l’assicurazione\",\"echeance\":null,\"heure\":null,\"qui\":[]}],\"courses\":[{\"id\":\"c1\",\"titre\":\"Lait · 2\"},{\"id\":\"c2\",\"titre\":\"Œufs · 12\"},{\"id\":\"c3\",\"titre\":\"Pommes de terre\"}],\"menus\":[{\"id\":\"m1\",\"jour\":\"2026-12-26\",\"repas\":\"soir\",\"nom\":\"Carbonara\"},{\"id\":\"m3\",\"jour\":\"2026-12-27\",\"repas\":\"midi\",\"nom\":\"Quiche lorraine\"}],\"derniers\":[{\"sorte\":\"course\",\"id\":\"c3\",\"titre\":\"Pommes de terre\",\"le\":\"2026-12-26T20:50:00.000Z\"}]}",
+  "de": "{\"moi\":\"e\",\"personnes\":4,\"endroits\":[],\"enfants\":[\"Tom\"],\"membres\":[{\"id\":\"e\",\"nom\":\"Elisa\",\"compte\":true},{\"id\":\"p\",\"nom\":\"Papa\",\"compte\":true},{\"id\":\"l\",\"nom\":\"Léa\",\"compte\":true},{\"id\":\"t\",\"nom\":\"Tom\",\"compte\":false}],\"evenements\":[{\"id\":\"1\",\"title\":\"Zahnarzt für Léa\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-29T13:00:00.000Z\",\"all_day\":false,\"lieu\":\"12 rue de Paris\",\"members\":[\"l\"],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"2\",\"title\":\"Judo\",\"kind\":\"activite\",\"starts_at\":\"2026-12-16T13:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[\"t\"],\"repete\":\"semaine\",\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"4\",\"title\":\"Mittagessen bei Opa\",\"kind\":\"repas\",\"starts_at\":\"2026-12-27T11:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"5\",\"title\":\"Elternabend\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-07T17:30:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"p\",\"modifiable\":false},{\"id\":\"6\",\"title\":\"Friseur\",\"kind\":\"rdv\",\"starts_at\":\"2026-12-30T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true},{\"id\":\"7\",\"title\":\"Friseur\",\"kind\":\"rdv\",\"starts_at\":\"2027-01-14T09:00:00.000Z\",\"all_day\":false,\"lieu\":null,\"members\":[],\"repete\":null,\"fuseau\":null,\"par\":\"e\",\"modifiable\":true}],\"taches\":[{\"id\":\"t1\",\"titre\":\"Müll rausbringen\",\"echeance\":\"2026-12-27\",\"heure\":\"18:00\",\"qui\":[]},{\"id\":\"t2\",\"titre\":\"Versicherung anrufen\",\"echeance\":null,\"heure\":null,\"qui\":[]}],\"courses\":[{\"id\":\"c1\",\"titre\":\"Lait · 2\"},{\"id\":\"c2\",\"titre\":\"Œufs · 12\"},{\"id\":\"c3\",\"titre\":\"Pommes de terre\"}],\"menus\":[{\"id\":\"m1\",\"jour\":\"2026-12-26\",\"repas\":\"soir\",\"nom\":\"Carbonara\"},{\"id\":\"m3\",\"jour\":\"2026-12-27\",\"repas\":\"midi\",\"nom\":\"Quiche lorraine\"}],\"derniers\":[{\"sorte\":\"course\",\"id\":\"c3\",\"titre\":\"Pommes de terre\",\"le\":\"2026-12-26T20:50:00.000Z\"}]}"
+ },
+ "phrases": [
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "add milk to my grocery list",
+   "attendu": "Got it: milk.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "course",
+   "texte": "milk and eggs",
+   "attendu": "Got it: milk and eggs.",
+   "ecrit": [
+    "course | Lait",
+    "course | Œufs"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "course",
+   "texte": "2 bottles of milk, bananas and dish soap",
+   "attendu": "Got it: 2 bottles of milk, bananas and dish soap.",
+   "ecrit": [
+    "course | Lait · 2 bouteilles",
+    "course | Bananes",
+    "course | Liquide vaisselle"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "we're out of milk",
+   "attendu": "Got it: milk.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "dentist Tuesday at 3 pm",
+   "attendu": "Got it: dentist, Tuesday 29 December at 15:00.",
+   "ecrit": [
+    "evenement | Dentist | rdv | 2026-12-29 15:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "add a dentist appointment tomorrow at 10:30 am",
+   "attendu": "Got it: dentist, tomorrow at 10:30.",
+   "ecrit": [
+    "evenement | Dentist | rdv | 2026-12-27 10:30"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "dentist",
+   "attendu": "?When is it?",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "dentist",
+   "quand": "next Friday",
+   "attendu": "?At what time?",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "dentist",
+   "quand": "next Friday",
+   "heure": "half past four",
+   "attendu": "Got it: dentist, Friday 1 January at 16:30.",
+   "ecrit": [
+    "evenement | Dentist | rdv | 2027-01-01 16:30"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "soccer practice every Wednesday at 5 pm",
+   "attendu": "Got it: soccer practice, Wednesday 30 December at 17:00, every week.",
+   "ecrit": [
+    "evenement | Soccer practice | activite | 2026-12-30 17:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "remind me to call the plumber tomorrow at 6 pm",
+   "attendu": "Got it: call the plumber, tomorrow at 18:00. I’ll let you know then.",
+   "ecrit": [
+    "tache | Call the plumber | 2026-12-27 | 18:00 | bricolage"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "remind me tomorrow at 9 am to pay the rent",
+   "attendu": "Got it: pay the rent, tomorrow at 9:00. I’ll let you know then.",
+   "ecrit": [
+    "tache | Pay the rent | 2026-12-27 | 09:00 | admin"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "tache",
+   "texte": "take out the trash tonight",
+   "attendu": "Got it: take out the trash tonight.",
+   "ecrit": [
+    "tache | Take out the trash tonight | 2026-12-26 | menage"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "call the bank",
+   "attendu": "Got it: call the bank.",
+   "ecrit": [
+    "tache | Call the bank | admin"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "repas",
+   "texte": "lasagna tomorrow night",
+   "attendu": "It’s on the menu: lasagna bolognese, tomorrow evening, for 4.",
+   "ecrit": [
+    "repas | Lasagnes bolognaise | 2026-12-27 soir"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "repas",
+   "texte": "lasagna for six people tomorrow night",
+   "attendu": "It’s on the menu: lasagna bolognese, tomorrow evening, for 6.",
+   "ecrit": [
+    "repas | Lasagnes bolognaise | 2026-12-27 soir | 6"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "repas",
+   "texte": "carbonara",
+   "attendu": "?When is it for?",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "envie",
+   "texte": "a blue scarf for 30 euros",
+   "attendu": "Added to your birthday list: blue scarf, 30 euros.",
+   "ecrit": [
+    "envie | Blue scarf"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "envie",
+   "texte": "AirPods for Christmas",
+   "attendu": "Added to your Christmas list: AirPods.",
+   "ecrit": [
+    "envie | AirPods"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we have tomorrow?",
+   "attendu": "Tomorrow: lunch at Grandpa’s at 12:30. To do: take out the trash at 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we have this weekend",
+   "attendu": "This weekend: tomorrow, lunch at Grandpa’s at 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what are we eating tonight?",
+   "attendu": "Tonight: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what's on the menu tomorrow",
+   "attendu": "Tomorrow: quiche Lorraine at lunchtime.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what's left to buy",
+   "attendu": "There are 3 things left to buy: 2 milk, 12 eggs and potatoes.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do I have to do tomorrow",
+   "attendu": "To do tomorrow: take out the trash at 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "when is the dentist?",
+   "attendu": "Dentist for Léa is on Tuesday 29 December at 14:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "when's the hairdresser",
+   "attendu": "Hairdresser is on Wednesday 30 December at 10:00. There’s another one Thursday 14 January.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "when is my next appointment",
+   "attendu": "Next up is lunch at Grandpa’s, tomorrow at 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "delete the dentist",
+   "attendu": "??Delete “Dentist for Léa”, Tuesday 29 December at 14:00?",
+   "ecrit": [
+    "supprimer Dentist for Léa"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "cancel that",
+   "attendu": "??Remove “Potatoes”, added just now?",
+   "ecrit": [
+    "supprimer Pommes de terre"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "move the dentist to Thursday at 4 pm",
+   "attendu": "Moved: dentist for Léa, Thursday 31 December at 16:00.",
+   "ecrit": [
+    "deplacer Dentist for Léa"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "I bought milk",
+   "attendu": "Checked off: milk.",
+   "ecrit": [
+    "cocher Lait"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "check off take out the trash",
+   "attendu": "Checked off: take out the trash.",
+   "ecrit": [
+    "cocher Take out the trash"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "remove milk from my list",
+   "attendu": "??Remove “Milk” from groceries?",
+   "ecrit": [
+    "supprimer Lait"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "Léa's birthday on March 3",
+   "attendu": "Got it: Léa’s birthday, Wednesday 3 March.",
+   "ecrit": [
+    "evenement | Léa | anniversaire | 2027-03-03 09:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "tell everyone I'll be home late",
+   "attendu": "Sent to the family: “I’ll be home late”",
+   "ecrit": [
+    "mot | I’ll be home late"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "mot",
+   "texte": "I'll be home late",
+   "attendu": "Sent to the family: “I’ll be home late”",
+   "ecrit": [
+    "mot | I’ll be home late"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what's the weather",
+   "attendu": "I can’t answer that yet. Ask me about plans, the menu, groceries or tasks.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what time is the dentist on Tuesday",
+   "attendu": "Dentist for Léa is on Tuesday 29 December at 14:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "where is the dentist",
+   "attendu": "Dentist for Léa is at this address: 12 rue de Paris.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "add bread, butter and 3 avocados to my shopping list",
+   "attendu": "Got it: bread, butter and 3 avocados.",
+   "ecrit": [
+    "course | Pain",
+    "course | Beurre",
+    "course | Avocats · 3"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "we need paper towels and dish soap",
+   "attendu": "Got it: paper towels and dish soap.",
+   "ecrit": [
+    "course | Essuie-tout",
+    "course | Liquide vaisselle"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "I need to buy a gift for Mom",
+   "attendu": "Got it: buy a gift for Mom.",
+   "ecrit": [
+    "tache | Buy a gift for Mom | achats"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "remind me in 20 minutes to take out the cake",
+   "attendu": "Got it: take out the cake, today at 18:20. I’ll let you know then.",
+   "ecrit": [
+    "tache | Take out the cake | 2026-12-26 | 18:20"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "parents' meeting on January 7th at 6:30 pm",
+   "attendu": "Parents’ meeting, Thursday 7 January at 18:30: already in the calendar.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "dinner with friends Saturday at 8",
+   "attendu": "Got it: dinner with friends, Saturday 2 January at 20:00.",
+   "ecrit": [
+    "evenement | Dinner with friends | repas | 2027-01-02 20:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "vacation from March 6 to March 13",
+   "attendu": "Got it: vacation, 6–13 March.",
+   "ecrit": [
+    "evenement | Vacation | vacances | 2027-03-06 09:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "pizza tonight",
+   "attendu": "Got it: pizza, today at 19:00.",
+   "ecrit": [
+    "evenement | Pizza | rdv | 2026-12-26 19:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "spaghetti bolognese for dinner tomorrow",
+   "attendu": "It’s on the menu: pasta Bolognese, tomorrow evening, for 4.",
+   "ecrit": [
+    "repas | Pâtes bolognaise | 2026-12-27 soir"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "move the hairdresser to next Friday",
+   "attendu": "?There are several: Wednesday 30 December at 10:00 and Thursday 14 January at 10:00. Which one?",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "who is picking up Tom",
+   "attendu": "That isn’t in Nidoo.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "is there milk on the list",
+   "attendu": "Yes, “Milk” is on the list.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "water the plants every Sunday",
+   "attendu": "Got it: water the plants, tomorrow, every week.",
+   "ecrit": [
+    "tache | Water the plants | 2026-12-27"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "add judo for Tom Wednesday at 2 pm to the calendar",
+   "attendu": "Got it: judo for Tom, Wednesday 30 December at 14:00.",
+   "ecrit": [
+    "evenement | Judo for Tom | activite | 2026-12-30 14:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "I'd like a new bike for my birthday",
+   "attendu": "Added to your birthday list: new bike.",
+   "ecrit": [
+    "envie | New bike"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "try the restaurant Chez Marcel",
+   "attendu": "Saved to your ideas: Chez Marcel.",
+   "ecrit": [
+    "lieu | Chez Marcel"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we have today",
+   "attendu": "Nothing planned today.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we have tomorrow",
+   "attendu": "Tomorrow: lunch at Grandpa’s at 12:30. To do: take out the trash at 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we have this weekend",
+   "attendu": "This weekend: tomorrow, lunch at Grandpa’s at 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we have this week",
+   "attendu": "This week: tomorrow, lunch at Grandpa’s at 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s happening tomorrow",
+   "attendu": "Tomorrow: lunch at Grandpa’s at 12:30. To do: take out the trash at 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do I have today",
+   "attendu": "Nothing planned today.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do I have tomorrow",
+   "attendu": "Tomorrow: lunch at Grandpa’s at 12:30. To do: take out the trash at 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what are we doing this weekend",
+   "attendu": "This weekend: tomorrow, lunch at Grandpa’s at 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s the plan for tomorrow",
+   "attendu": "Tomorrow: lunch at Grandpa’s at 12:30. To do: take out the trash at 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "when is my next appointment",
+   "attendu": "Next up is lunch at Grandpa’s, tomorrow at 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what are we eating",
+   "attendu": "Tonight: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what are we eating tonight",
+   "attendu": "Tonight: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s for dinner",
+   "attendu": "Tonight: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what are we eating tomorrow",
+   "attendu": "Tomorrow: quiche Lorraine at lunchtime.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s on the menu this week",
+   "attendu": "On the menu this week: today, carbonara; tomorrow, quiche Lorraine.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s left to buy",
+   "attendu": "There are 3 things left to buy: 2 milk, 12 eggs and potatoes.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do we need to buy",
+   "attendu": "There are 3 things left to buy: 2 milk, 12 eggs and potatoes.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s on the grocery list",
+   "attendu": "There are 3 things left to buy: 2 milk, 12 eggs and potatoes.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what do I have to do today",
+   "attendu": "Nothing to do today. There are 2 tasks for another day or with no date.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what’s left to do",
+   "attendu": "To do: take out the trash tomorrow at 18:00 and call the insurance.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "auto",
+   "texte": "what are my tasks",
+   "attendu": "To do: take out the trash tomorrow at 18:00 and call the insurance.",
+   "ecrit": []
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the doctor",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: doctor, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Doctor | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the dentist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: dentist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Dentist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the orthodontist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: orthodontist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Orthodontist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the pediatrician",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: pediatrician, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Pediatrician | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the physio",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: physio, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Physio | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the speech therapist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: speech therapist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Speech therapist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the eye doctor",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: eye doctor, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Eye doctor | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the optician",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: optician, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Optician | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the dermatologist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: dermatologist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Dermatologist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the gynecologist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: gynecologist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Gynecologist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the midwife",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: midwife, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Midwife | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the cardiologist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: cardiologist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Cardiologist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the therapist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: therapist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Therapist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the podiatrist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: podiatrist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Podiatrist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the allergist",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: allergist, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Allergist | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the vet",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: vet, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Vet | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the hairdresser",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: hairdresser, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Hairdresser | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the beautician",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: beautician, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Beautician | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the garage",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: garage, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Garage | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the lawyer",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: lawyer, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Lawyer | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the hospital",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: hospital, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Hospital | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the clinic",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: clinic, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Clinic | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the lab",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: lab, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Lab | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the town hall",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: town hall, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Town hall | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the bank",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: bank, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Bank | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at school",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: school, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | School | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment at the daycare",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: daycare, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Daycare | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "en",
+   "genre": "evenement",
+   "texte": "appointment with the teacher",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Got it: teacher, tomorrow at 10:00.",
+   "ecrit": [
+    "evenement | Teacher | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "añade leche a mi lista de la compra",
+   "attendu": "Anotado: leche.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "course",
+   "texte": "leche, huevos y dos botellas de agua",
+   "attendu": "Anotado: leche, huevos y 2 botellas de agua.",
+   "ecrit": [
+    "course | Lait",
+    "course | Œufs",
+    "course | Eau · 2 bouteilles"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "no queda leche",
+   "attendu": "Anotado: leche.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "dentista el martes a las tres de la tarde",
+   "attendu": "Anotado: dentista, martes, 29 de diciembre a las 15:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-29 15:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "añade una cita con el dentista mañana a las 10 y media",
+   "attendu": "Anotado: dentista, mañana a las 10:30.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-27 10:30"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "dentista",
+   "quand": "el viernes",
+   "heure": "a las cinco",
+   "attendu": "Anotado: dentista, viernes, 1 de enero a las 17:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2027-01-01 17:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "fútbol todos los miércoles a las 17:00",
+   "attendu": "Anotado: fútbol, miércoles, 30 de diciembre a las 17:00, cada semana.",
+   "ecrit": [
+    "evenement | Fútbol | activite | 2026-12-30 17:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "recuérdame llamar al fontanero mañana a las seis de la tarde",
+   "attendu": "Anotado: llamar al fontanero, mañana a las 18:00. Te aviso en ese momento.",
+   "ecrit": [
+    "tache | Llamar al fontanero | 2026-12-27 | 18:00 | bricolage"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "recuérdame mañana a las 9 pagar el alquiler",
+   "attendu": "Anotado: pagar el alquiler, mañana a las 9:00. Te aviso en ese momento.",
+   "ecrit": [
+    "tache | Pagar el alquiler | 2026-12-27 | 09:00 | admin"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "tache",
+   "texte": "sacar la basura esta noche",
+   "attendu": "Anotado: sacar la basura esta noche.",
+   "ecrit": [
+    "tache | Sacar la basura esta noche | 2026-12-26 | menage"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "llamar al banco",
+   "attendu": "Anotado: llamar al banco.",
+   "ecrit": [
+    "tache | Llamar al banco | admin"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "repas",
+   "texte": "lasaña mañana por la noche",
+   "attendu": "En el menú: lasaña boloñesa, mañana por la noche, para 4.",
+   "ecrit": [
+    "repas | Lasagnes bolognaise | 2026-12-27 soir"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "repas",
+   "texte": "tortilla para cuatro personas el sábado",
+   "attendu": "En el menú: tortilla de patatas, sábado, 2 de enero por la noche, para 4.",
+   "ecrit": [
+    "repas | Tortilla espagnole | 2027-01-02 soir"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "envie",
+   "texte": "una bufanda azul por 30 euros",
+   "attendu": "Anotado en tu lista de cumpleaños: bufanda azul, 30 euros.",
+   "ecrit": [
+    "envie | Bufanda azul"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tenemos mañana",
+   "attendu": "Mañana: comida en casa del abuelo a las 12:30. Por hacer: sacar la basura a las 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tenemos este fin de semana",
+   "attendu": "Este fin de semana: mañana, comida en casa del abuelo a las 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué cenamos esta noche",
+   "attendu": "Esta noche: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué comemos mañana",
+   "attendu": "Mañana: quiche lorraine al mediodía.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué queda por comprar",
+   "attendu": "Quedan 3 cosas por comprar: 2 leche, 12 huevos y patatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tengo que hacer mañana",
+   "attendu": "Por hacer mañana: sacar la basura a las 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "cuándo es el dentista",
+   "attendu": "Dentista de Léa es el martes, 29 de diciembre a las 14:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "borra el dentista",
+   "attendu": "??¿Borrar «Dentista de Léa», martes, 29 de diciembre a las 14:00?",
+   "ecrit": [
+    "supprimer Dentista de Léa"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "cancela eso",
+   "attendu": "??¿Quitar «Patatas», añadido hace un momento?",
+   "ecrit": [
+    "supprimer Pommes de terre"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "mueve el dentista al jueves a las 16",
+   "attendu": "Movido: dentista de Léa, jueves, 31 de diciembre a las 16:00.",
+   "ecrit": [
+    "deplacer Dentista de Léa"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "he comprado leche",
+   "attendu": "Marcado: leche.",
+   "ecrit": [
+    "cocher Lait"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "cumpleaños de Léa el 3 de marzo",
+   "attendu": "Anotado: el cumpleaños de Léa, miércoles, 3 de marzo.",
+   "ecrit": [
+    "evenement | Léa | anniversaire | 2027-03-03 09:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "dile a todos que llego tarde",
+   "attendu": "Enviado a la familia: «Llego tarde»",
+   "ecrit": [
+    "mot | Llego tarde"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "vacaciones del 6 al 13 de marzo",
+   "attendu": "Anotado: vacaciones, 6–13 de marzo.",
+   "ecrit": [
+    "evenement | Vacaciones | vacances | 2027-03-06 09:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "tenemos que comprar pan y mantequilla",
+   "attendu": "Anotado: pan y mantequilla.",
+   "ecrit": [
+    "course | Pain",
+    "course | Beurre"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "cena con amigos el sábado a las 9",
+   "attendu": "Anotado: cena con amigos, sábado, 2 de enero a las 21:00.",
+   "ecrit": [
+    "evenement | Cena con amigos | repas | 2027-01-02 21:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tenemos hoy",
+   "attendu": "Nada previsto hoy.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tenemos mañana",
+   "attendu": "Mañana: comida en casa del abuelo a las 12:30. Por hacer: sacar la basura a las 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tenemos este fin de semana",
+   "attendu": "Este fin de semana: mañana, comida en casa del abuelo a las 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tenemos esta semana",
+   "attendu": "Esta semana: mañana, comida en casa del abuelo a las 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué hay mañana",
+   "attendu": "Mañana: comida en casa del abuelo a las 12:30. Por hacer: sacar la basura a las 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tengo hoy",
+   "attendu": "Nada previsto hoy.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tengo mañana",
+   "attendu": "Mañana: comida en casa del abuelo a las 12:30. Por hacer: sacar la basura a las 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué hacemos este fin de semana",
+   "attendu": "Este fin de semana: mañana, comida en casa del abuelo a las 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué planes hay para mañana",
+   "attendu": "Mañana: comida en casa del abuelo a las 12:30. Por hacer: sacar la basura a las 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "cuándo es mi próxima cita",
+   "attendu": "Lo siguiente es comida en casa del abuelo, mañana a las 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué comemos",
+   "attendu": "Esta noche: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué cenamos esta noche",
+   "attendu": "Esta noche: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué hay para cenar",
+   "attendu": "Esta noche: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué comemos mañana",
+   "attendu": "Mañana: quiche lorraine al mediodía.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué hay en el menú esta semana",
+   "attendu": "En el menú esta semana: hoy, carbonara; mañana, quiche lorraine.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué queda por comprar",
+   "attendu": "Quedan 3 cosas por comprar: 2 leche, 12 huevos y patatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué hay que comprar",
+   "attendu": "Quedan 3 cosas por comprar: 2 leche, 12 huevos y patatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué hay en la lista de la compra",
+   "attendu": "Quedan 3 cosas por comprar: 2 leche, 12 huevos y patatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué tengo que hacer hoy",
+   "attendu": "Nada que hacer hoy. Quedan 2 tareas para otro día o sin fecha.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "qué queda por hacer",
+   "attendu": "Por hacer: sacar la basura mañana a las 18:00 y llamar al seguro.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "auto",
+   "texte": "cuáles son mis tareas",
+   "attendu": "Por hacer: sacar la basura mañana a las 18:00 y llamar al seguro.",
+   "ecrit": []
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el médico",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: médico, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Médico | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el dentista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: dentista, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el ortodoncista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: ortodoncista, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Ortodoncista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el pediatra",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: pediatra, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Pediatra | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el fisio",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: fisio, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Fisio | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con la logopeda",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: logopeda, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Logopeda | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el oculista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: oculista, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Oculista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en la óptica",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: óptica, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Óptica | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el dermatólogo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: dermatólogo, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Dermatólogo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con la ginecóloga",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: ginecóloga, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Ginecóloga | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con la matrona",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: matrona, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Matrona | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el cardiólogo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: cardiólogo, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Cardiólogo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el psicólogo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: psicólogo, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Psicólogo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el podólogo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: podólogo, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Podólogo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el alergólogo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: alergólogo, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Alergólogo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el veterinario",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: veterinario, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Veterinario | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en la peluquería",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: peluquería, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Peluquería | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el taller",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: taller, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Taller | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el notario",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: notario, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Notario | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el abogado",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: abogado, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Abogado | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el hospital",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: hospital, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Hospital | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en la clínica",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: clínica, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Clínica | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el laboratorio",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: laboratorio, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Laboratorio | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el ayuntamiento",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: ayuntamiento, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Ayuntamiento | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el banco",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: banco, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Banco | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el colegio",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: colegio, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Colegio | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en la guardería",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: guardería, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Guardería | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita en el instituto",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: instituto, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Instituto | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con la profesora",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: profesora, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Profesora | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "es",
+   "genre": "evenement",
+   "texte": "cita con el profesor",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: profesor, mañana a las 10:00.",
+   "ecrit": [
+    "evenement | Profesor | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "adiciona leite na minha lista de compras",
+   "attendu": "Anotado: leite.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "course",
+   "texte": "leite, ovos e duas garrafas de água",
+   "attendu": "Anotado: leite, ovos e 2 garrafas de água.",
+   "ecrit": [
+    "course | Lait",
+    "course | Œufs",
+    "course | Eau · 2 bouteilles"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "acabou o leite",
+   "attendu": "Anotado: leite.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "dentista terça às três da tarde",
+   "attendu": "Anotado: dentista, terça-feira, 29 de dezembro às 15:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-29 15:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "adiciona um compromisso no dentista amanhã às 10 e meia",
+   "attendu": "Anotado: dentista, amanhã às 10:30.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-27 10:30"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "dentista",
+   "quand": "sexta",
+   "heure": "às cinco",
+   "attendu": "Anotado: dentista, sexta-feira, 1 de janeiro às 17:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2027-01-01 17:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "futebol toda quarta às 17h",
+   "attendu": "Anotado: futebol, quarta-feira, 30 de dezembro às 17:00, toda semana.",
+   "ecrit": [
+    "evenement | Futebol | activite | 2026-12-30 17:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "me lembra de ligar para o encanador amanhã às seis da tarde",
+   "attendu": "Anotado: ligar para o encanador, amanhã às 18:00. Eu aviso você nessa hora.",
+   "ecrit": [
+    "tache | Ligar para o encanador | 2026-12-27 | 18:00 | bricolage"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "me lembra amanhã às 9 de pagar o aluguel",
+   "attendu": "Anotado: pagar o aluguel, amanhã às 9:00. Eu aviso você nessa hora.",
+   "ecrit": [
+    "tache | Pagar o aluguel | 2026-12-27 | 09:00 | admin"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "tache",
+   "texte": "levar o lixo hoje à noite",
+   "attendu": "Anotado: levar o lixo hoje à noite.",
+   "ecrit": [
+    "tache | Levar o lixo hoje à noite | 2026-12-26 | menage"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "ligar para o banco",
+   "attendu": "Anotado: ligar para o banco.",
+   "ecrit": [
+    "tache | Ligar para o banco | admin"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "repas",
+   "texte": "lasanha amanhã à noite",
+   "attendu": "No cardápio: lasanha à bolonhesa, amanhã à noite, para 4.",
+   "ecrit": [
+    "repas | Lasagnes bolognaise | 2026-12-27 soir"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "repas",
+   "texte": "estrogonofe para quatro pessoas no sábado",
+   "attendu": "No cardápio: estrogonofe, sábado, 2 de janeiro à noite, para 4.",
+   "ecrit": [
+    "repas | Estrogonofe | 2027-01-02 soir"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "envie",
+   "texte": "um cachecol azul por 30 euros",
+   "attendu": "Anotado na sua lista de aniversário: cachecol azul, 30 euros.",
+   "ecrit": [
+    "envie | Cachecol azul"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos amanhã",
+   "attendu": "Amanhã: almoço na casa do vovô às 12:30. Para fazer: levar o lixo às 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos neste fim de semana",
+   "attendu": "Neste fim de semana: amanhã, almoço na casa do vovô às 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que tem para o jantar",
+   "attendu": "Hoje à noite: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que vamos comer amanhã",
+   "attendu": "Amanhã: quiche lorraine no almoço.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que falta comprar",
+   "attendu": "Faltam 3 itens para comprar: 2 leite, 12 ovos e batatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que eu tenho que fazer amanhã",
+   "attendu": "Para fazer amanhã: levar o lixo às 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "quando é o dentista",
+   "attendu": "Dentista da Léa é na terça-feira, 29 de dezembro às 14:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "apaga o dentista",
+   "attendu": "??Apagar “Dentista da Léa”, terça-feira, 29 de dezembro às 14:00?",
+   "ecrit": [
+    "supprimer Dentista da Léa"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "cancela isso",
+   "attendu": "??Tirar “Batatas”, adicionado agora há pouco?",
+   "ecrit": [
+    "supprimer Pommes de terre"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "muda o dentista para quinta às 16h",
+   "attendu": "Movido: dentista da Léa, quinta-feira, 31 de dezembro às 16:00.",
+   "ecrit": [
+    "deplacer Dentista da Léa"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "comprei leite",
+   "attendu": "Marcado: leite.",
+   "ecrit": [
+    "cocher Lait"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "aniversário da Léa em 3 de março",
+   "attendu": "Anotado: o aniversário de Léa, quarta-feira, 3 de março.",
+   "ecrit": [
+    "evenement | Léa | anniversaire | 2027-03-03 09:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "avisa todo mundo que chego tarde",
+   "attendu": "Enviado para a família: “Chego tarde”",
+   "ecrit": [
+    "mot | Chego tarde"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "férias de 6 a 13 de março",
+   "attendu": "Anotado: férias, 6–13 de março.",
+   "ecrit": [
+    "evenement | Férias | vacances | 2027-03-06 09:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "precisamos comprar pão e manteiga",
+   "attendu": "Anotado: pão e manteiga.",
+   "ecrit": [
+    "course | Pain",
+    "course | Beurre"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "jantar com amigos sábado às 9",
+   "attendu": "Anotado: jantar com amigos, sábado, 2 de janeiro às 21:00.",
+   "ecrit": [
+    "evenement | Jantar com amigos | repas | 2027-01-02 21:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos hoje",
+   "attendu": "Nada marcado hoje.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos amanhã",
+   "attendu": "Amanhã: almoço na casa do vovô às 12:30. Para fazer: levar o lixo às 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos neste fim de semana",
+   "attendu": "Neste fim de semana: amanhã, almoço na casa do vovô às 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos nesta semana",
+   "attendu": "Nesta semana: amanhã, almoço na casa do vovô às 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que tem amanhã",
+   "attendu": "Amanhã: almoço na casa do vovô às 12:30. Para fazer: levar o lixo às 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que eu tenho hoje",
+   "attendu": "Nada marcado hoje.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que eu tenho amanhã",
+   "attendu": "Amanhã: almoço na casa do vovô às 12:30. Para fazer: levar o lixo às 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que vamos fazer neste fim de semana",
+   "attendu": "Neste fim de semana: amanhã, almoço na casa do vovô às 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que temos na agenda amanhã",
+   "attendu": "Amanhã: almoço na casa do vovô às 12:30. Para fazer: levar o lixo às 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "quando é meu próximo compromisso",
+   "attendu": "O próximo é almoço na casa do vovô, amanhã às 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que vamos comer",
+   "attendu": "Hoje à noite: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que vamos comer hoje à noite",
+   "attendu": "Hoje à noite: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que tem para o jantar",
+   "attendu": "Hoje à noite: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que vamos comer amanhã",
+   "attendu": "Amanhã: quiche lorraine no almoço.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que tem no cardápio nesta semana",
+   "attendu": "No cardápio nesta semana: hoje, carbonara; amanhã, quiche lorraine.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que falta comprar",
+   "attendu": "Faltam 3 itens para comprar: 2 leite, 12 ovos e batatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que precisamos comprar",
+   "attendu": "Faltam 3 itens para comprar: 2 leite, 12 ovos e batatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que tem na lista de compras",
+   "attendu": "Faltam 3 itens para comprar: 2 leite, 12 ovos e batatas.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que eu tenho que fazer hoje",
+   "attendu": "Nada para fazer hoje. Restam 2 tarefas para outro dia ou sem data.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "o que falta fazer",
+   "attendu": "Para fazer: levar o lixo amanhã às 18:00 e ligar para o seguro.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "auto",
+   "texte": "quais são minhas tarefas",
+   "attendu": "Para fazer: levar o lixo amanhã às 18:00 e ligar para o seguro.",
+   "ecrit": []
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no médico",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: médico, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Médico | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no dentista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: dentista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no ortodontista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: ortodontista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Ortodontista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no pediatra",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: pediatra, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Pediatra | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no fisioterapeuta",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: fisioterapeuta, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Fisioterapeuta | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na fonoaudióloga",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: fonoaudióloga, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Fonoaudióloga | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no oftalmologista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: oftalmologista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Oftalmologista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na ótica",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: ótica, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Ótica | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no dermatologista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: dermatologista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Dermatologista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na ginecologista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: ginecologista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Ginecologista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no cardiologista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: cardiologista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Cardiologista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no psicólogo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: psicólogo, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Psicólogo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no alergista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: alergista, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Alergista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no veterinário",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: veterinário, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Veterinário | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no cabeleireiro",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: cabeleireiro, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Cabeleireiro | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na manicure",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: manicure, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Manicure | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na oficina",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: oficina, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Oficina | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no cartório",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: cartório, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Cartório | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso com o advogado",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: advogado, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Advogado | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no hospital",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: hospital, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Hospital | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na clínica",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: clínica, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Clínica | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no laboratório",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: laboratório, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Laboratório | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no posto de saúde",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: posto de saúde, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Posto de saúde | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na prefeitura",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: prefeitura, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Prefeitura | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso no banco",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: banco, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Banco | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na escola",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: escola, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Escola | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso na creche",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: creche, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Creche | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso com a professora",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: professora, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Professora | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "pt",
+   "genre": "evenement",
+   "texte": "compromisso com o professor",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Anotado: professor, amanhã às 10:00.",
+   "ecrit": [
+    "evenement | Professor | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "aggiungi latte alla mia lista della spesa",
+   "attendu": "Segnato: latte.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "course",
+   "texte": "latte, uova e due bottiglie d'acqua",
+   "attendu": "Segnato: latte, uova e 2 bottiglie di acqua.",
+   "ecrit": [
+    "course | Lait",
+    "course | Œufs",
+    "course | Eau · 2 bouteilles"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "non c'è più latte",
+   "attendu": "Segnato: latte.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "dentista martedì alle tre del pomeriggio",
+   "attendu": "Segnato: dentista, martedì 29 dicembre alle 15:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-29 15:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "aggiungi un appuntamento dal dentista domani alle 10 e mezza",
+   "attendu": "Segnato: dentista, domani alle 10:30.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-27 10:30"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "dentista",
+   "quand": "venerdì",
+   "heure": "alle cinque",
+   "attendu": "Segnato: dentista, venerdì 1 gennaio alle 17:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2027-01-01 17:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "calcio ogni mercoledì alle 17",
+   "attendu": "Segnato: calcio, mercoledì 30 dicembre alle 17:00, ogni settimana.",
+   "ecrit": [
+    "evenement | Calcio | activite | 2026-12-30 17:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "ricordami di chiamare l'idraulico domani alle sei di sera",
+   "attendu": "Segnato: chiamare l’idraulico, domani alle 18:00. Ti avviso in quel momento.",
+   "ecrit": [
+    "tache | Chiamare l’idraulico | 2026-12-27 | 18:00 | bricolage"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "ricordami domani alle 9 di pagare l'affitto",
+   "attendu": "Segnato: pagare l’affitto, domani alle 9:00. Ti avviso in quel momento.",
+   "ecrit": [
+    "tache | Pagare l’affitto | 2026-12-27 | 09:00 | admin"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "tache",
+   "texte": "portare fuori la spazzatura stasera",
+   "attendu": "Segnato: portare fuori la spazzatura stasera.",
+   "ecrit": [
+    "tache | Portare fuori la spazzatura stasera | 2026-12-26 | menage"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "chiamare la banca",
+   "attendu": "Segnato: chiamare la banca.",
+   "ecrit": [
+    "tache | Chiamare la banca | admin"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "repas",
+   "texte": "lasagne domani sera",
+   "attendu": "Nel menù: lasagne alla bolognese, domani sera, per 4.",
+   "ecrit": [
+    "repas | Lasagnes bolognaise | 2026-12-27 soir"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "repas",
+   "texte": "risotto ai funghi per quattro persone sabato",
+   "attendu": "Nel menù: risotto ai funghi, sabato 2 gennaio sera, per 4.",
+   "ecrit": [
+    "repas | Risotto aux champignons | 2027-01-02 soir"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "envie",
+   "texte": "una sciarpa blu a 30 euro",
+   "attendu": "Segnato nella tua lista di compleanno: sciarpa blu, 30 euro.",
+   "ecrit": [
+    "envie | Sciarpa blu"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo domani",
+   "attendu": "Domani: pranzo dal nonno alle 12:30. Da fare: portare fuori la spazzatura alle 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo questo weekend",
+   "attendu": "Questo weekend: domani, pranzo dal nonno alle 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa c'è per cena",
+   "attendu": "Stasera: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa mangiamo domani",
+   "attendu": "Domani: quiche lorraine a pranzo.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa manca da comprare",
+   "attendu": "Restano 3 cose da comprare: 2 latte, 12 uova e patate.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa devo fare domani",
+   "attendu": "Da fare domani: portare fuori la spazzatura alle 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "quand'è il dentista",
+   "attendu": "Dentista di Léa è martedì 29 dicembre alle 14:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "elimina il dentista",
+   "attendu": "??Eliminare “Dentista di Léa”, martedì 29 dicembre alle 14:00?",
+   "ecrit": [
+    "supprimer Dentista di Léa"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "annulla questo",
+   "attendu": "??Togliere “Patate”, aggiunto poco fa?",
+   "ecrit": [
+    "supprimer Pommes de terre"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "sposta il dentista a giovedì alle 16",
+   "attendu": "Spostato: dentista di Léa, giovedì 31 dicembre alle 16:00.",
+   "ecrit": [
+    "deplacer Dentista di Léa"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "ho comprato il latte",
+   "attendu": "Spuntato: latte.",
+   "ecrit": [
+    "cocher Lait"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "compleanno di Léa il 3 marzo",
+   "attendu": "Segnato: il compleanno di Léa, mercoledì 3 marzo.",
+   "ecrit": [
+    "evenement | Léa | anniversaire | 2027-03-03 09:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "di' a tutti che arrivo tardi",
+   "attendu": "Inviato alla famiglia: “Arrivo tardi”",
+   "ecrit": [
+    "mot | Arrivo tardi"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "vacanze dal 6 al 13 marzo",
+   "attendu": "Segnato: vacanze, 6–13 marzo.",
+   "ecrit": [
+    "evenement | Vacanze | vacances | 2027-03-06 09:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "dobbiamo comprare pane e burro",
+   "attendu": "Segnato: pane e burro.",
+   "ecrit": [
+    "course | Pain",
+    "course | Beurre"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cena con amici sabato alle 9",
+   "attendu": "Segnato: cena con amici, sabato 2 gennaio alle 21:00.",
+   "ecrit": [
+    "evenement | Cena con amici | repas | 2027-01-02 21:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo oggi",
+   "attendu": "Niente in programma oggi.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo domani",
+   "attendu": "Domani: pranzo dal nonno alle 12:30. Da fare: portare fuori la spazzatura alle 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo questo weekend",
+   "attendu": "Questo weekend: domani, pranzo dal nonno alle 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo questa settimana",
+   "attendu": "Questa settimana: domani, pranzo dal nonno alle 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa c’è domani",
+   "attendu": "Domani: pranzo dal nonno alle 12:30. Da fare: portare fuori la spazzatura alle 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa ho oggi",
+   "attendu": "Niente in programma oggi.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa ho domani",
+   "attendu": "Domani: pranzo dal nonno alle 12:30. Da fare: portare fuori la spazzatura alle 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa facciamo questo weekend",
+   "attendu": "Questo weekend: domani, pranzo dal nonno alle 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa abbiamo in programma domani",
+   "attendu": "Domani: pranzo dal nonno alle 12:30. Da fare: portare fuori la spazzatura alle 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "quando è il mio prossimo appuntamento",
+   "attendu": "Il prossimo è pranzo dal nonno, domani alle 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa mangiamo",
+   "attendu": "Stasera: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa mangiamo stasera",
+   "attendu": "Stasera: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa c’è per cena",
+   "attendu": "Stasera: carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa mangiamo domani",
+   "attendu": "Domani: quiche lorraine a pranzo.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa c’è nel menu questa settimana",
+   "attendu": "Nel menù questa settimana: oggi, carbonara; domani, quiche lorraine.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa manca da comprare",
+   "attendu": "Restano 3 cose da comprare: 2 latte, 12 uova e patate.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa dobbiamo comprare",
+   "attendu": "Restano 3 cose da comprare: 2 latte, 12 uova e patate.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa c’è sulla lista della spesa",
+   "attendu": "Restano 3 cose da comprare: 2 latte, 12 uova e patate.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa devo fare oggi",
+   "attendu": "Niente da fare oggi. Restano 2 compiti per un altro giorno o senza data.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "cosa resta da fare",
+   "attendu": "Da fare: portare fuori la spazzatura domani alle 18:00 e chiamare l’assicurazione.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "auto",
+   "texte": "quali sono i miei compiti",
+   "attendu": "Da fare: portare fuori la spazzatura domani alle 18:00 e chiamare l’assicurazione.",
+   "ecrit": []
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal medico",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: medico, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Medico | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal dentista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: dentista, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Dentista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’ortodontista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: ortodontista, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Ortodontista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal pediatra",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: pediatra, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Pediatra | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal fisioterapista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: fisioterapista, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Fisioterapista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dalla logopedista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: logopedista, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Logopedista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’oculista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: oculista, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Oculista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’ottico",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: ottico, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Ottico | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal dermatologo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: dermatologo, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Dermatologo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dalla ginecologa",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: ginecologa, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Ginecologa | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’ostetrica",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: ostetrica, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Ostetrica | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal cardiologo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: cardiologo, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Cardiologo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dallo psicologo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: psicologo, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Psicologo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal podologo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: podologo, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Podologo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’allergologo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: allergologo, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Allergologo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal veterinario",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: veterinario, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Veterinario | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal parrucchiere",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: parrucchiere, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Parrucchiere | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’estetista",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: estetista, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Estetista | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal meccanico",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: meccanico, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Meccanico | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dal notaio",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: notaio, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Notaio | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento dall’avvocato",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: avvocato, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Avvocato | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento in ospedale",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: ospedale, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Ospedale | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento in clinica",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: clinica, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Clinica | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento in laboratorio",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: laboratorio, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Laboratorio | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento in comune",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: comune, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Comune | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento in banca",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: banca, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Banca | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento a scuola",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: scuola, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Scuola | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento all’asilo",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: asilo, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Asilo | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento con la maestra",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: maestra, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Maestra | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento con il maestro",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: maestro, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Maestro | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "it",
+   "genre": "evenement",
+   "texte": "appuntamento con il professore",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Segnato: professore, domani alle 10:00.",
+   "ecrit": [
+    "evenement | Professore | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "setz Milch auf meine Einkaufsliste",
+   "attendu": "Notiert: Milch.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "course",
+   "texte": "Milch, Eier und zwei Flaschen Wasser",
+   "attendu": "Notiert: Milch, Eier und 2 Flaschen Wasser.",
+   "ecrit": [
+    "course | Lait",
+    "course | Œufs",
+    "course | Eau · 2 bouteilles"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "wir haben keine Milch mehr",
+   "attendu": "Notiert: Milch.",
+   "ecrit": [
+    "course | Lait"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "Zahnarzt am Dienstag um 15 Uhr",
+   "attendu": "Notiert: Zahnarzt, Dienstag, 29. Dezember um 15:00.",
+   "ecrit": [
+    "evenement | Zahnarzt | rdv | 2026-12-29 15:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "füge einen Termin beim Zahnarzt morgen um 10:30 Uhr hinzu",
+   "attendu": "Notiert: Zahnarzt, morgen um 10:30.",
+   "ecrit": [
+    "evenement | Zahnarzt | rdv | 2026-12-27 10:30"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Zahnarzt",
+   "quand": "am Freitag",
+   "heure": "um halb fünf",
+   "attendu": "Notiert: Zahnarzt, Freitag, 1. Januar um 16:30.",
+   "ecrit": [
+    "evenement | Zahnarzt | rdv | 2027-01-01 16:30"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "Fußballtraining jeden Mittwoch um 17 Uhr",
+   "attendu": "Notiert: Fußballtraining, Mittwoch, 30. Dezember um 17:00, jede Woche.",
+   "ecrit": [
+    "evenement | Fußballtraining | activite | 2026-12-30 17:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "erinnere mich daran, morgen um 18 Uhr den Klempner anzurufen",
+   "attendu": "Notiert: Klempner anrufen, morgen um 18:00. Ich sage dir dann Bescheid.",
+   "ecrit": [
+    "tache | Klempner anrufen | 2026-12-27 | 18:00 | bricolage"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "erinnere mich morgen um 9 Uhr daran, die Miete zu zahlen",
+   "attendu": "Notiert: Miete zahlen, morgen um 9:00. Ich sage dir dann Bescheid.",
+   "ecrit": [
+    "tache | Miete zahlen | 2026-12-27 | 09:00 | admin"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "tache",
+   "texte": "Müll rausbringen heute Abend",
+   "attendu": "Notiert: Müll rausbringen heute Abend.",
+   "ecrit": [
+    "tache | Müll rausbringen heute Abend | 2026-12-26 | menage"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "Bank anrufen",
+   "attendu": "Notiert: Bank anrufen.",
+   "ecrit": [
+    "tache | Bank anrufen | admin"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "repas",
+   "texte": "Lasagne morgen Abend",
+   "attendu": "Auf dem Menü: Lasagne Bolognese, morgen Abend, für 4.",
+   "ecrit": [
+    "repas | Lasagnes bolognaise | 2026-12-27 soir"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "repas",
+   "texte": "Kartoffelsuppe für vier Personen am Samstag",
+   "attendu": "Auf dem Menü: Kartoffelsuppe, Samstag, 2. Januar am Abend, für 4.",
+   "ecrit": [
+    "repas | Kartoffelsuppe | 2027-01-02 soir"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "envie",
+   "texte": "ein blauer Schal für 30 Euro",
+   "attendu": "Auf deiner Geburtstagsliste notiert: Blauer Schal, 30 Euro.",
+   "ecrit": [
+    "envie | Blauer Schal"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was haben wir morgen",
+   "attendu": "Morgen: Mittagessen bei Opa um 12:30. Zu erledigen: Müll rausbringen um 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was haben wir dieses Wochenende",
+   "attendu": "Dieses Wochenende: morgen, Mittagessen bei Opa um 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was gibt es heute Abend zu essen",
+   "attendu": "Heute Abend: Carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was essen wir morgen",
+   "attendu": "Morgen: Quiche Lorraine am Mittag.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was müssen wir noch einkaufen",
+   "attendu": "Es sind noch 3 Sachen zu kaufen: 2 Milch, 12 Eier und Kartoffeln.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was muss ich morgen machen",
+   "attendu": "Zu erledigen morgen: Müll rausbringen um 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "wann ist der Zahnarzt",
+   "attendu": "Zahnarzt für Léa ist am Dienstag, 29. Dezember um 14:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "lösche den Zahnarzt",
+   "attendu": "??„Zahnarzt für Léa“ löschen, Dienstag, 29. Dezember um 14:00?",
+   "ecrit": [
+    "supprimer Zahnarzt für Léa"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "lösche das",
+   "attendu": "??„Kartoffeln“ entfernen, gerade hinzugefügt?",
+   "ecrit": [
+    "supprimer Pommes de terre"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "verschiebe den Zahnarzt auf Donnerstag um 16 Uhr",
+   "attendu": "Verschoben: Zahnarzt für Léa, Donnerstag, 31. Dezember um 16:00.",
+   "ecrit": [
+    "deplacer Zahnarzt für Léa"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "ich habe die Milch gekauft",
+   "attendu": "Abgehakt: Milch.",
+   "ecrit": [
+    "cocher Lait"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "Geburtstag von Léa am 3. März",
+   "attendu": "Notiert: der Geburtstag von Léa, Mittwoch, 3. März.",
+   "ecrit": [
+    "evenement | Léa | anniversaire | 2027-03-03 09:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "sag allen, dass ich später komme",
+   "attendu": "An die Familie geschickt: „Ich komme später“",
+   "ecrit": [
+    "mot | Ich komme später"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "Urlaub vom 6. bis 13. März",
+   "attendu": "Notiert: Urlaub, 6.–13. März.",
+   "ecrit": [
+    "evenement | Urlaub | vacances | 2027-03-06 09:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "wir müssen Brot und Butter kaufen",
+   "attendu": "Notiert: Brot und Butter.",
+   "ecrit": [
+    "course | Pain",
+    "course | Beurre"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "Abendessen mit Freunden Samstag um 8",
+   "attendu": "Notiert: Abendessen mit Freunden, Samstag, 2. Januar um 20:00.",
+   "ecrit": [
+    "evenement | Abendessen mit Freunden | repas | 2027-01-02 20:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was haben wir heute",
+   "attendu": "Für heute ist nichts geplant.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was haben wir morgen",
+   "attendu": "Morgen: Mittagessen bei Opa um 12:30. Zu erledigen: Müll rausbringen um 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was haben wir dieses Wochenende",
+   "attendu": "Dieses Wochenende: morgen, Mittagessen bei Opa um 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was haben wir diese Woche",
+   "attendu": "Diese Woche: morgen, Mittagessen bei Opa um 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was steht morgen an",
+   "attendu": "Morgen: Mittagessen bei Opa um 12:30. Zu erledigen: Müll rausbringen um 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was habe ich heute",
+   "attendu": "Für heute ist nichts geplant.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was habe ich morgen",
+   "attendu": "Morgen: Mittagessen bei Opa um 12:30. Zu erledigen: Müll rausbringen um 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was machen wir dieses Wochenende",
+   "attendu": "Dieses Wochenende: morgen, Mittagessen bei Opa um 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was ist morgen geplant",
+   "attendu": "Morgen: Mittagessen bei Opa um 12:30. Zu erledigen: Müll rausbringen um 18:00.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "wann ist mein nächster Termin",
+   "attendu": "Als Nächstes kommt Mittagessen bei Opa, morgen um 12:30.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was essen wir",
+   "attendu": "Heute Abend: Carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was essen wir heute Abend",
+   "attendu": "Heute Abend: Carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was gibt es zum Abendessen",
+   "attendu": "Heute Abend: Carbonara.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was essen wir morgen",
+   "attendu": "Morgen: Quiche Lorraine am Mittag.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was steht auf dem Menü diese Woche",
+   "attendu": "Auf dem Menü diese Woche: heute, carbonara; morgen, Quiche Lorraine.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was müssen wir noch einkaufen",
+   "attendu": "Es sind noch 3 Sachen zu kaufen: 2 Milch, 12 Eier und Kartoffeln.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was müssen wir einkaufen",
+   "attendu": "Es sind noch 3 Sachen zu kaufen: 2 Milch, 12 Eier und Kartoffeln.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was steht auf der Einkaufsliste",
+   "attendu": "Es sind noch 3 Sachen zu kaufen: 2 Milch, 12 Eier und Kartoffeln.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was muss ich heute erledigen",
+   "attendu": "Heute ist nichts zu tun. Es bleiben 2 Aufgaben für einen anderen Tag oder ohne Datum.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was ist noch zu tun",
+   "attendu": "Zu erledigen: Müll rausbringen morgen um 18:00 und Versicherung anrufen.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "auto",
+   "texte": "was sind meine Aufgaben",
+   "attendu": "Zu erledigen: Müll rausbringen morgen um 18:00 und Versicherung anrufen.",
+   "ecrit": []
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Arzt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Arzt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Arzt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Zahnarzt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Zahnarzt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Zahnarzt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Kieferorthopäden",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Kieferorthopäde, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Kieferorthopäde | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Kinderarzt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Kinderarzt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Kinderarzt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Physiotherapeuten",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Physiotherapeut, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Physiotherapeut | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin bei der Logopädin",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Logopädin, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Logopädin | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Augenarzt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Augenarzt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Augenarzt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Optiker",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Optiker, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Optiker | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Hautarzt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Hautarzt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Hautarzt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin bei der Frauenärztin",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Frauenärztin, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Frauenärztin | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin bei der Hebamme",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Hebamme, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Hebamme | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Kardiologen",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Kardiologe, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Kardiologe | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Psychologen",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Psychologe, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Psychologe | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Allergologen",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Allergologe, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Allergologe | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Tierarzt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Tierarzt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Tierarzt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Friseur",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Friseur, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Friseur | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin bei der Kosmetikerin",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Kosmetikerin, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Kosmetikerin | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin in der Werkstatt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Werkstatt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Werkstatt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Notar",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Notar, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Notar | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Anwalt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Anwalt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Anwalt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin im Krankenhaus",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Krankenhaus, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Krankenhaus | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin in der Klinik",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Klinik, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Klinik | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin im Labor",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Labor, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Labor | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin im Rathaus",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Rathaus, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Rathaus | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin beim Bürgeramt",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Bürgeramt, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Bürgeramt | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin bei der Bank",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Bank, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Bank | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin in der Schule",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Schule, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Schule | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin in der Kita",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Kita, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Kita | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin mit der Lehrerin",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Lehrerin, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Lehrerin | rdv | 2026-12-27 10:00"
+   ]
+  },
+  {
+   "langue": "de",
+   "genre": "evenement",
+   "texte": "Termin mit dem Lehrer",
+   "quand": "demain",
+   "heure": "10 h",
+   "attendu": "Notiert: Lehrer, morgen um 10:00.",
+   "ecrit": [
+    "evenement | Lehrer | rdv | 2026-12-27 10:00"
+   ]
+  }
+ ]
+}

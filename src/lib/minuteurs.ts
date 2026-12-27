@@ -1,5 +1,6 @@
 // Les minuteurs des recettes (Elisa, 2 déc. : la mijotation) : lancés d'un toucher sur une étape d'attente, ils
 // continuent si on ferme la fiche ou l'appli (l'heure de fin est gardée), et une notification dit « c'est l'heure ».
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -41,7 +42,7 @@ async function annoncer(cle: string, fin: number, titre: string, texte: string) 
     if (!reponseNotifications() || reponseNotifications() === 'plus-tard') await demanderNotifications()
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return
     await LocalNotifications.schedule({
-      notifications: [{ id: idDe(cle), title: titre, body: texte, schedule: { at: new Date(fin), allowWhileIdle: true }, extra: { ouvrir: 'recette', recette: cle.split(':')[0] } }],
+      notifications: [{ id: idDe(cle), title: tr(titre), body: tr(texte), schedule: { at: new Date(fin), allowWhileIdle: true }, extra: { ouvrir: 'recette', recette: cle.split(':')[0] } }],
     })
   } catch {
     /* le minuteur marche quand même dans l'appli */

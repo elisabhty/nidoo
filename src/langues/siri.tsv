@@ -1,0 +1,265 @@
+# Ce que Siri répond (src/lib/siriCerveau.ts, siriDemande.ts) : embarqué dans cerveau.js par scripts/siri_cerveau.mjs.
+C’est noté : {0}.	Got it: {0}.	Anotado: {0}.	Anotado: {0}.	Segnato: {0}.	Notiert: {0}.
+Et aussi : {0}.	And also: {0}.	Y también: {0}.	E também: {0}.	E anche: {0}.	Und auch: {0}.
+Les deux sont notés.	Both are saved.	Los dos están anotados.	Os dois estão anotados.	Segnati tutti e due.	Beides ist notiert.
+C’est noté dans l’agenda.	It’s in the calendar.	Anotado en la agenda.	Anotado na agenda.	Segnato in agenda.	Steht im Kalender.
+C’est noté dans les tâches.	It’s in the tasks.	Anotado en las tareas.	Anotado nas tarefas.	Segnato nei compiti.	Steht bei den Aufgaben.
+C’est noté dans les courses.	It’s on the grocery list.	Anotado en la compra.	Anotado nas compras.	Segnato nella spesa.	Steht auf der Einkaufsliste.
+C’est noté dans vos envies.	It’s in your ideas.	Anotado en vuestras ideas.	Anotado nas ideias de vocês.	Segnato nelle vostre idee.	Steht bei euren Ideen.
+C’est noté dans vos envies : {0}.	Saved to your ideas: {0}.	Anotado en vuestras ideas: {0}.	Anotado nas ideias de vocês: {0}.	Segnato nelle vostre idee: {0}.	Bei euren Ideen notiert: {0}.
+C’est noté dans vos envies : {0}, à {1}.	Saved to your ideas: {0}, in {1}.	Anotado en vuestras ideas: {0}, en {1}.	Anotado nas ideias de vocês: {0}, em {1}.	Segnato nelle vostre idee: {0}, a {1}.	Bei euren Ideen notiert: {0}, in {1}.
+C’est noté dans ta wishlist.	It’s on your wishlist.	Anotado en tus deseos.	Anotado nos seus desejos.	Segnato nei tuoi desideri.	Steht auf deiner Wunschliste.
+C’est noté dans ta wishlist : {0}.	Added to your wishlist: {0}.	Anotado en tus deseos: {0}.	Anotado nos seus desejos: {0}.	Segnato nei tuoi desideri: {0}.	Auf deiner Wunschliste notiert: {0}.
+C’est noté dans ta liste de Noël.	It’s on your Christmas list.	Anotado en tu lista de Navidad.	Anotado na sua lista de Natal.	Segnato nella tua lista di Natale.	Steht auf deiner Weihnachtsliste.
+C’est noté dans ta liste de Noël : {0}.	Added to your Christmas list: {0}.	Anotado en tu lista de Navidad: {0}.	Anotado na sua lista de Natal: {0}.	Segnato nella tua lista di Natale: {0}.	Auf deiner Weihnachtsliste notiert: {0}.
+C’est noté dans ta liste d’anniversaire.	It’s on your birthday list.	Anotado en tu lista de cumpleaños.	Anotado na sua lista de aniversário.	Segnato nella tua lista di compleanno.	Steht auf deiner Geburtstagsliste.
+C’est noté dans ta liste d’anniversaire : {0}.	Added to your birthday list: {0}.	Anotado en tu lista de cumpleaños: {0}.	Anotado na sua lista de aniversário: {0}.	Segnato nella tua lista di compleanno: {0}.	Auf deiner Geburtstagsliste notiert: {0}.
+C’est noté dans la liste de {0}.	It’s on {0}’s list.	Anotado en la lista de {0}.	Anotado na lista de {0}.	Segnato nella lista di {0}.	Steht auf der Liste von {0}.
+C’est noté dans la liste de {0} : {1}.	Added to {0}’s list: {1}.	Anotado en la lista de {0}: {1}.	Anotado na lista de {0}: {1}.	Segnato nella lista di {0}: {1}.	Auf der Liste von {0} notiert: {1}.
+{0} euros	{0} euros	{0} euros	{0} euros	{0} euro	{0} Euro
+Ta wishlist	Your wishlist	Tus deseos	Seus desejos	I tuoi desideri	Deine Wunschliste
+Ta liste de Noël	Your Christmas list	Tu lista de Navidad	Sua lista de Natal	La tua lista di Natale	Deine Weihnachtsliste
+Ta liste d’anniversaire	Your birthday list	Tu lista de cumpleaños	Sua lista de aniversário	La tua lista di compleanno	Deine Geburtstagsliste
+La liste de {0}	{0}’s list	La lista de {0}	A lista de {0}	La lista di {0}	Die Liste von {0}
+Attention, il y a aussi « {0} » à ce moment-là.	Careful, you also have “{0}” at that time.	Ojo, también tienes «{0}» a esa hora.	Atenção, também tem “{0}” nesse horário.	Attenzione, c’è anche “{0}” a quell’ora.	Achtung, zu dieser Zeit ist auch „{0}“.
+{0} : c’est déjà dans l’agenda.	{0}: already in the calendar.	{0}: ya está en la agenda.	{0}: já está na agenda.	{0}: è già in agenda.	{0}: steht schon im Kalender.
+C’est déjà dans l’agenda.	It’s already in the calendar.	Ya está en la agenda.	Já está na agenda.	È già in agenda.	Steht schon im Kalender.
+C’est au menu : {0}.	It’s on the menu: {0}.	En el menú: {0}.	No cardápio: {0}.	Nel menù: {0}.	Auf dem Menü: {0}.
+C’est au menu.	It’s on the menu.	Está en el menú.	Está no cardápio.	È nel menù.	Steht auf dem Menü.
+C’est envoyé à la famille : « {0} »	Sent to the family: “{0}”	Enviado a la familia: «{0}»	Enviado para a família: “{0}”	Inviato alla famiglia: “{0}”	An die Familie geschickt: „{0}“
+C’est envoyé à la famille.	Sent to the family.	Enviado a la familia.	Enviado para a família.	Inviato alla famiglia.	An die Familie geschickt.
+Dans le fil de la famille	In the family feed	En el muro de la familia	No mural da família	Nella bacheca di famiglia	Im Familienfeed
+Dans les tâches de la maison	In the home’s tasks	En las tareas de la casa	Nas tarefas da casa	Nei compiti di casa	Bei den Aufgaben zu Hause
+Dans les courses	On the grocery list	En la compra	Nas compras	Nella spesa	Auf der Einkaufsliste
+{0} articles	{0} items	{0} artículos	{0} itens	{0} articoli	{0} Artikel
+Resto à tester	Restaurant to try	Restaurante por probar	Restaurante para testar	Ristorante da provare	Restaurant zum Ausprobieren
+Sortie à faire	Outing to do	Plan por hacer	Passeio para fazer	Uscita da fare	Ausflugsidee
+L’anniversaire de qui ?	Whose birthday?	¿El cumpleaños de quién?	Aniversário de quem?	Il compleanno di chi?	Wessen Geburtstag?
+Quel rendez-vous ?	Which appointment?	¿Qué cita?	Qual compromisso?	Quale appuntamento?	Welcher Termin?
+C’est quand ?	When is it?	¿Cuándo es?	Quando é?	Quand’è?	Wann ist das?
+C’est quel jour ?	What day is it?	¿Qué día es?	Que dia é?	Che giorno è?	An welchem Tag ist das?
+Je n’ai pas compris le jour.	I didn’t catch the day.	No he entendido el día.	Não entendi o dia.	Non ho capito il giorno.	Ich habe den Tag nicht verstanden.
+À quelle heure ?	At what time?	¿A qué hora?	A que horas?	A che ora?	Um wie viel Uhr?
+Je n’ai pas compris l’heure.	I didn’t catch the time.	No he entendido la hora.	Não entendi o horário.	Non ho capito l’ora.	Ich habe die Uhrzeit nicht verstanden.
+Qu’est-ce qu’il y a à faire ?	What needs doing?	¿Qué hay que hacer?	O que precisa ser feito?	Che cosa c’è da fare?	Was ist zu tun?
+Qu’est-ce qu’il faut acheter ?	What do you need to buy?	¿Qué hay que comprar?	O que precisa comprar?	Che cosa bisogna comprare?	Was soll gekauft werden?
+Qu’est-ce qui te ferait plaisir ?	What would you like?	¿Qué te haría ilusión?	O que você gostaria de ganhar?	Che cosa ti piacerebbe?	Was wünschst du dir?
+Quel resto, ou quelle sortie ?	Which restaurant or outing?	¿Qué restaurante o qué plan?	Qual restaurante ou passeio?	Quale ristorante o quale uscita?	Welches Restaurant oder welcher Ausflug?
+Quel plat ?	Which dish?	¿Qué plato?	Qual prato?	Quale piatto?	Welches Gericht?
+C’est pour quand ?	When is it for?	¿Para cuándo es?	Para quando é?	Per quando è?	Für wann ist das?
+Je vais jusqu’à 30 personnes.	I can go up to 30 people.	Llego hasta 30 personas.	Vou até 30 pessoas.	Arrivo fino a 30 persone.	Ich kann bis zu 30 Personen.
+C’est pour combien ?	How many people is it for?	¿Para cuántos es?	Para quantas pessoas é?	Per quanti è?	Für wie viele ist es?
+Pour combien de personnes ?	For how many people?	¿Para cuántas personas?	Para quantas pessoas?	Per quante persone?	Für wie viele Personen?
+D’habitude, c’est {0}.	Usually it’s {0}.	Normalmente son {0}.	Normalmente são {0}.	Di solito siete in {0}.	Normalerweise sind es {0}.
+Qu’est-ce que tu veux leur dire ?	What do you want to tell them?	¿Qué quieres decirles?	O que você quer dizer a eles?	Che cosa vuoi dire loro?	Was möchtest du ihnen sagen?
+Je t’écoute.	I’m listening.	Te escucho.	Pode falar.	Ti ascolto.	Ich höre.
+C’est pour les courses, l’agenda, les tâches ou la wishlist ?	Is it for groceries, the calendar, tasks or the wishlist?	¿Es para la compra, la agenda, las tareas o los deseos?	É para as compras, a agenda, as tarefas ou os desejos?	È per la spesa, l’agenda, i compiti o i desideri?	Ist das für den Einkauf, den Kalender, die Aufgaben oder die Wünsche?
+Pour ça, il me faut la dernière version de Nidoo.	For that, I need the latest version of Nidoo.	Para eso necesito la última versión de Nidoo.	Para isso, preciso da última versão do Nidoo.	Per questo mi serve l’ultima versione di Nidoo.	Dafür brauche ich die neueste Version von Nidoo.
+Qu’est-ce que je note ?	What should I write down?	¿Qué anoto?	O que eu anoto?	Che cosa segno?	Was soll ich notieren?
+chaque jour	every day	cada día	todo dia	ogni giorno	jeden Tag
+chaque semaine	every week	cada semana	toda semana	ogni settimana	jede Woche
+toutes les deux semaines	every two weeks	cada dos semanas	a cada duas semanas	ogni due settimane	alle zwei Wochen
+chaque mois	every month	cada mes	todo mês	ogni mese	jeden Monat
+chaque année	every year	cada año	todo ano	ogni anno	jedes Jahr
+Je ne sais pas encore te le rappeler selon l’endroit.	I can’t remind you based on a place yet.	Todavía no sé recordártelo según el lugar.	Ainda não sei lembrar você pelo lugar.	Non so ancora ricordartelo in base al luogo.	Nach dem Ort kann ich dich noch nicht erinnern.
+Je te préviens à ce moment-là.	I’ll let you know then.	Te aviso en ese momento.	Eu aviso você nessa hora.	Ti avviso in quel momento.	Ich sage dir dann Bescheid.
+Par contre, les notifications de Nidoo sont coupées : ton iPhone ne sonnera pas.	But Nidoo’s notifications are off: your iPhone won’t ring.	Pero las notificaciones de Nidoo están desactivadas: tu iPhone no sonará.	Mas as notificações do Nidoo estão desativadas: seu iPhone não vai tocar.	Però le notifiche di Nidoo sono disattivate: il tuo iPhone non suonerà.	Aber die Mitteilungen von Nidoo sind aus: Dein iPhone klingelt nicht.
+Par contre, les rappels de tâches sont coupés dans Nidoo : ton iPhone ne sonnera pas.	But task reminders are off in Nidoo: your iPhone won’t ring.	Pero los avisos de tareas están desactivados en Nidoo: tu iPhone no sonará.	Mas os lembretes de tarefas estão desativados no Nidoo: seu iPhone não vai tocar.	Però i promemoria dei compiti sono disattivati in Nidoo: il tuo iPhone non suonerà.	Aber die Aufgaben-Erinnerungen sind in Nidoo aus: Dein iPhone klingelt nicht.
+Anniversaire de {0}	{0}’s birthday	Cumpleaños de {0}	Aniversário de {0}	Compleanno di {0}	Geburtstag von {0}
+l’anniversaire de {0}	{0}’s birthday	el cumpleaños de {0}	o aniversário de {0}	il compleanno di {0}	der Geburtstag von {0}
+Jusqu’à {0}	Until {0}	Hasta las {0}	Até às {0}	Fino alle {0}	Bis {0}
+ce soir	tonight	esta noche	hoje à noite	stasera	heute Abend
+ce midi	at lunch today	hoy al mediodía	hoje no almoço	oggi a pranzo	heute Mittag
+ce matin	this morning	esta mañana	hoje de manhã	stamattina	heute Morgen
+cet après-midi	this afternoon	esta tarde	hoje à tarde	oggi pomeriggio	heute Nachmittag
+demain soir	tomorrow evening	mañana por la noche	amanhã à noite	domani sera	morgen Abend
+demain midi	tomorrow at lunch	mañana al mediodía	amanhã no almoço	domani a pranzo	morgen Mittag
+demain matin	tomorrow morning	mañana por la mañana	amanhã de manhã	domani mattina	morgen früh
+demain après-midi	tomorrow afternoon	mañana por la tarde	amanhã à tarde	domani pomeriggio	morgen Nachmittag
+{0} au soir	{0} in the evening	{0} por la noche	{0} à noite	{0} sera	{0} am Abend
+{0} à midi	{0} at lunchtime	{0} al mediodía	{0} no almoço	{0} a pranzo	{0} am Mittag
+{0} soir	{0} evening	{0} por la noche	{0} à noite	{0} sera	{0} Abend
+{0} midi	{0} at lunch	{0} al mediodía	{0} no almoço	{0} a pranzo	{0} Mittag
+{0} matin	{0} morning	{0} por la mañana	{0} de manhã	{0} mattina	{0} Morgen
+{0} après-midi	{0} afternoon	{0} por la tarde	{0} à tarde	{0} pomeriggio	{0} Nachmittag
+{0} à midi et {1} le soir	{0} at lunch and {1} in the evening	{0} al mediodía y {1} por la noche	{0} no almoço e {1} à noite	{0} a pranzo e {1} la sera	{0} mittags und {1} abends
+{0} le soir	{0} in the evening	{0} por la noche	{0} à noite	{0} la sera	{0} am Abend
+pour {0}	for {0}	para {0}	para {0}	per {0}	für {0}
+{0} pour {1}	{0} for {1}	{0} para {1}	{0} para {1}	{0} per {1}	{0} für {1}
+{0} personnes	{0} people	{0} personas	{0} pessoas	{0} persone	{0} Personen
+{0} personne	{0} person	{0} persona	{0} pessoa	{0} persona	{0} Person
+la veille	the day before	el día antes	no dia anterior	il giorno prima	am Vortag
+le lendemain	the next day	al día siguiente	no dia seguinte	il giorno dopo	am nächsten Tag
+Pas de réseau	No connection	Sin conexión	Sem conexão	Nessuna connessione	Keine Verbindung
+Je n’arrive pas à lire {0} sans réseau.	I can’t read {0} without a connection.	No puedo leer {0} sin conexión.	Não consigo ler {0} sem conexão.	Non riesco a leggere {0} senza connessione.	Ohne Verbindung kann ich {0} nicht lesen.
+le menu	the menu	el menú	o cardápio	il menù	das Menü
+les courses	the groceries	la compra	as compras	la spesa	den Einkauf
+les tâches	the tasks	las tareas	as tarefas	i compiti	die Aufgaben
+Je n’ai pas de réseau : c’est ce que je savais à ta dernière visite.	I have no connection: this is what I knew at your last visit.	No tengo conexión: es lo que sabía en tu última visita.	Estou sem conexão: é o que eu sabia na sua última visita.	Non ho connessione: è quello che sapevo alla tua ultima visita.	Ich habe keine Verbindung: Das ist der Stand deines letzten Besuchs.
+Je n’ai pas de réseau, rien n’a changé.	I have no connection, nothing has changed.	No tengo conexión, no ha cambiado nada.	Estou sem conexão, nada mudou.	Non ho connessione, non è cambiato niente.	Ich habe keine Verbindung, nichts wurde geändert.
+Réessaie dans un instant.	Try again in a moment.	Prueba otra vez en un momento.	Tente de novo daqui a pouco.	Riprova tra un attimo.	Versuch es gleich noch einmal.
+le week-end prochain	next weekend	el próximo fin de semana	no próximo fim de semana	il prossimo weekend	nächstes Wochenende
+ce week-end	this weekend	este fin de semana	neste fim de semana	questo weekend	dieses Wochenende
+la semaine prochaine	next week	la próxima semana	na próxima semana	la prossima settimana	nächste Woche
+les prochains jours	the next few days	los próximos días	nos próximos dias	i prossimi giorni	die nächsten Tage
+cette semaine	this week	esta semana	nesta semana	questa settimana	diese Woche
+{0} et {1} autres	{0} and {1} more	{0} y {1} más	{0} e mais {1}	{0} e altri {1}	{0} und {1} weitere
+{0} et {1} autre	{0} and {1} more	{0} y {1} más	{0} e mais {1}	{0} e un altro	{0} und {1} weitere
+Oui : rien de prévu {0}.	Yes: nothing planned {0}.	Sí: nada previsto {0}.	Sim: nada marcado {0}.	Sì: niente in programma {0}.	Ja: {0} ist nichts geplant.
+Oui : rien de prévu {0} pour {1}.	Yes: nothing planned {0} for {1}.	Sí: nada previsto {0} para {1}.	Sim: nada marcado {0} para {1}.	Sì: niente in programma {0} per {1}.	Ja: {0} ist für {1} nichts geplant.
+Rien de prévu {0}.	Nothing planned {0}.	Nada previsto {0}.	Nada marcado {0}.	Niente in programma {0}.	Für {0} ist nichts geplant.
+Rien de prévu {0} pour {1}.	Nothing planned {0} for {1}.	Nada previsto {0} para {1}.	Nada marcado {0} para {1}.	Niente in programma {0} per {1}.	Für {1} ist {0} nichts geplant.
+Rien de prévu	Nothing planned	Nada previsto	Nada marcado	Niente in programma	Nichts geplant
+Rien de prévu dans l’agenda.	Nothing planned in the calendar.	Nada previsto en la agenda.	Nada marcado na agenda.	Niente in programma in agenda.	Im Kalender ist nichts geplant.
+Ensuite, {0} : {1}.	Next, {0}: {1}.	Después, {0}: {1}.	Depois, {0}: {1}.	Poi, {0}: {1}.	Danach, {0}: {1}.
+À faire : {0}.	To do: {0}.	Por hacer: {0}.	Para fazer: {0}.	Da fare: {0}.	Zu erledigen: {0}.
+À faire {0}	To do {0}	Por hacer {0}	Para fazer {0}	Da fare {0}	Zu erledigen {0}
+À faire {0} : {1}.	To do {0}: {1}.	Por hacer {0}: {1}.	Para fazer {0}: {1}.	Da fare {0}: {1}.	Zu erledigen {0}: {1}.
+À faire pour {0}	To do for {0}	Por hacer para {0}	Para {0} fazer	Da fare per {0}	Zu erledigen für {0}
+À faire pour {0} : {1}.	To do for {0}: {1}.	Por hacer para {0}: {1}.	Para {0} fazer: {1}.	Da fare per {0}: {1}.	Zu erledigen für {0}: {1}.
+À faire {0} pour {1}	To do {0} for {1}	Por hacer {0} para {1}	Para {1} fazer {0}	Da fare {0} per {1}	{0} für {1} zu erledigen
+À faire {0} pour {1} : {2}.	To do {0} for {1}: {2}.	Por hacer {0} para {1}: {2}.	Para {1} fazer {0}: {2}.	Da fare {0} per {1}: {2}.	{0} für {1} zu erledigen: {2}.
+En retard : {0}.	Overdue: {0}.	Con retraso: {0}.	Atrasado: {0}.	In ritardo: {0}.	Überfällig: {0}.
+Rien à faire	Nothing to do	Nada que hacer	Nada para fazer	Niente da fare	Nichts zu tun
+Rien à faire {0}.	Nothing to do {0}.	Nada que hacer {0}.	Nada para fazer {0}.	Niente da fare {0}.	{0} ist nichts zu tun.
+Rien à faire.	Nothing to do.	Nada que hacer.	Nada para fazer.	Niente da fare.	Nichts zu tun.
+Rien à faire pour {0}.	Nothing to do for {0}.	Nada que hacer para {0}.	Nada para {0} fazer.	Niente da fare per {0}.	Für {0} ist nichts zu tun.
+Rien à faire {0} pour {1}.	Nothing to do {0} for {1}.	Nada que hacer {0} para {1}.	Nada para {1} fazer {0}.	Niente da fare {0} per {1}.	{0} ist für {1} nichts zu tun.
+Il reste {0} tâches pour un autre jour ou sans date.	There are {0} tasks for another day or with no date.	Quedan {0} tareas para otro día o sin fecha.	Restam {0} tarefas para outro dia ou sem data.	Restano {0} compiti per un altro giorno o senza data.	Es bleiben {0} Aufgaben für einen anderen Tag oder ohne Datum.
+Il reste {0} tâche pour un autre jour ou sans date.	There is {0} task for another day or with no date.	Queda {0} tarea para otro día o sin fecha.	Resta {0} tarefa para outro dia ou sem data.	Resta {0} compito per un altro giorno o senza data.	Es bleibt {0} Aufgabe für einen anderen Tag oder ohne Datum.
+Au menu	On the menu	En el menú	No cardápio	Nel menù	Auf dem Menü
+Au menu {0}	On the menu {0}	En el menú {0}	No cardápio {0}	Nel menù {0}	Auf dem Menü {0}
+Au menu {0} : {1}.	On the menu {0}: {1}.	En el menú {0}: {1}.	No cardápio {0}: {1}.	Nel menù {0}: {1}.	Auf dem Menü {0}: {1}.
+Rien au menu	Nothing on the menu	Nada en el menú	Nada no cardápio	Niente nel menù	Nichts auf dem Menü
+Rien au menu {0}.	Nothing on the menu {0}.	Nada en el menú {0}.	Nada no cardápio {0}.	Niente nel menù {0}.	{0} steht nichts auf dem Menü.
+Sur la liste	On the list	En la lista	Na lista	Nella lista	Auf der Liste
+Oui, « {0} » est sur la liste.	Yes, “{0}” is on the list.	Sí, «{0}» está en la lista.	Sim, “{0}” está na lista.	Sì, “{0}” è nella lista.	Ja, „{0}“ steht auf der Liste.
+Pas sur la liste	Not on the list	No está en la lista	Não está na lista	Non è nella lista	Nicht auf der Liste
+Non, « {0} » n’est pas sur la liste.	No, “{0}” isn’t on the list.	No, «{0}» no está en la lista.	Não, “{0}” não está na lista.	No, “{0}” non è nella lista.	Nein, „{0}“ steht nicht auf der Liste.
+Les courses	Groceries	La compra	As compras	La spesa	Einkauf
+La liste est vide	The list is empty	La lista está vacía	A lista está vazia	La lista è vuota	Die Liste ist leer
+Il n’y a rien à acheter : la liste est vide.	There’s nothing to buy: the list is empty.	No hay nada que comprar: la lista está vacía.	Não há nada para comprar: a lista está vazia.	Non c’è niente da comprare: la lista è vuota.	Es gibt nichts zu kaufen: Die Liste ist leer.
+{0} articles à acheter	{0} items to buy	{0} cosas por comprar	{0} itens para comprar	{0} cose da comprare	{0} Artikel zu kaufen
+{0} article à acheter	{0} item to buy	{0} cosa por comprar	{0} item para comprar	{0} cosa da comprare	{0} Artikel zu kaufen
+Il reste une chose à acheter : {0}.	There’s one thing left to buy: {0}.	Queda una cosa por comprar: {0}.	Falta comprar uma coisa: {0}.	Resta una cosa da comprare: {0}.	Eine Sache ist noch zu kaufen: {0}.
+Il reste {0} articles à acheter : {1}.	There are {0} things left to buy: {1}.	Quedan {0} cosas por comprar: {1}.	Faltam {0} itens para comprar: {1}.	Restano {0} cose da comprare: {1}.	Es sind noch {0} Sachen zu kaufen: {1}.
+Pas dans l’agenda	Not in the calendar	No está en la agenda	Não está na agenda	Non è in agenda	Nicht im Kalender
+Je ne trouve pas « {0} » dans l’agenda.	I can’t find “{0}” in the calendar.	No encuentro «{0}» en la agenda.	Não encontro “{0}” na agenda.	Non trovo “{0}” in agenda.	Ich finde „{0}“ nicht im Kalender.
+{0}, c’est à cette adresse : {1}.	{0} is at this address: {1}.	{0} es en esta dirección: {1}.	{0} é neste endereço: {1}.	{0} è a questo indirizzo: {1}.	{0} ist an dieser Adresse: {1}.
+Pas d’adresse notée	No address saved	Sin dirección anotada	Sem endereço anotado	Nessun indirizzo segnato	Keine Adresse notiert
+Aucune adresse n’est notée pour « {0} ».	No address is saved for “{0}”.	No hay ninguna dirección anotada para «{0}».	Nenhum endereço anotado para “{0}”.	Nessun indirizzo segnato per “{0}”.	Für „{0}“ ist keine Adresse notiert.
+C’est {0}.	It’s {0}.	Es {0}.	É {0}.	È {0}.	Es ist {0}.
+{0}, c’est {1}.	{0} is {1}.	{0} es {1}.	{0} é {1}.	{0} è {1}.	{0} ist {1}.
+{0}, c’est {1}, dans {2} jours.	{0} is {1}, in {2} days.	{0} es {1}, dentro de {2} días.	{0} é {1}, daqui a {2} dias.	{0} è {1}, tra {2} giorni.	{0} ist {1}, in {2} Tagen.
+{0}, c’était {1}.	{0} was {1}.	{0} fue {1}.	{0} foi {1}.	{0} era {1}.	{0} war {1}.
+Il y en a un autre {0}.	There’s another one {0}.	Hay otra vez {0}.	Tem outro {0}.	Ce n’è un altro {0}.	Es gibt noch einen {0}.
+Le prochain, c’est {0}.	Next up is {0}.	Lo siguiente es {0}.	O próximo é {0}.	Il prossimo è {0}.	Als Nächstes kommt {0}.
+Je ne sais pas encore	I don’t know yet	Todavía no lo sé	Ainda não sei	Non lo so ancora	Das weiß ich noch nicht
+Je ne sais pas encore répondre à ça.	I can’t answer that yet.	Todavía no sé responder a eso.	Ainda não sei responder a isso.	Non so ancora rispondere a questo.	Darauf kann ich noch nicht antworten.
+Demande-moi ce qui est prévu, le menu, les courses ou les tâches.	Ask me about plans, the menu, groceries or tasks.	Pregúntame por los planes, el menú, la compra o las tareas.	Pergunte sobre os planos, o cardápio, as compras ou as tarefas.	Chiedimi dei programmi, del menù, della spesa o dei compiti.	Frag mich nach Terminen, dem Menü, dem Einkauf oder den Aufgaben.
+Rien n’a changé	Nothing has changed	No ha cambiado nada	Nada mudou	Non è cambiato niente	Nichts wurde geändert
+« {0} » a été noté par {1} : demande-lui de le changer.	“{0}” was added by {1}: ask them to change it.	«{0}» lo anotó {1}: pídele que lo cambie.	“{0}” foi anotado por {1}: peça para mudar.	“{0}” è stato segnato da {1}: chiedi di cambiarlo.	„{0}“ wurde von {1} notiert: Bitte um eine Änderung.
+Tu ne peux pas changer « {0} ».	You can’t change “{0}”.	No puedes cambiar «{0}».	Você não pode mudar “{0}”.	Non puoi cambiare “{0}”.	Du kannst „{0}“ nicht ändern.
+Regarde dans Nidoo.	Have a look in Nidoo.	Míralo en Nidoo.	Veja no Nidoo.	Guarda in Nidoo.	Schau in Nidoo nach.
+Il y en a plusieurs : {0}.	There are several: {0}.	Hay varios: {0}.	Há vários: {0}.	Ce ne sono diversi: {0}.	Es gibt mehrere: {0}.
+C’est lequel ?	Which one?	¿Cuál es?	Qual é?	Quale?	Welcher ist es?
+Pour vider une liste, ouvre Nidoo : ici, je supprime une chose à la fois.	To empty a list, open Nidoo: here I delete one thing at a time.	Para vaciar una lista, abre Nidoo: aquí borro una cosa cada vez.	Para esvaziar uma lista, abra o Nidoo: aqui eu apago uma coisa de cada vez.	Per svuotare una lista, apri Nidoo: qui elimino una cosa alla volta.	Zum Leeren einer Liste öffne Nidoo: Hier lösche ich eins nach dem anderen.
+Enlevé des courses	Removed from groceries	Quitado de la compra	Tirado das compras	Tolto dalla spesa	Vom Einkauf entfernt
+C’est enlevé : {0}.	Removed: {0}.	Quitado: {0}.	Tirado: {0}.	Tolto: {0}.	Entfernt: {0}.
+Enlever « {0} » des courses ?	Remove “{0}” from groceries?	¿Quitar «{0}» de la compra?	Tirar “{0}” das compras?	Togliere “{0}” dalla spesa?	„{0}“ vom Einkauf entfernen?
+« {0} » n’est pas dans la liste de courses.	“{0}” isn’t on the grocery list.	«{0}» no está en la lista de la compra.	“{0}” não está na lista de compras.	“{0}” non è nella lista della spesa.	„{0}“ steht nicht auf der Einkaufsliste.
+« {0} » n’est pas sur la liste de courses.	“{0}” isn’t on the grocery list.	«{0}» no está en la lista de la compra.	“{0}” não está na lista de compras.	“{0}” non è nella lista della spesa.	„{0}“ steht nicht auf der Einkaufsliste.
+toutes ses dates	all its dates	todas sus fechas	todas as datas	tutte le sue date	alle Termine
+Supprimé de l’agenda	Deleted from the calendar	Borrado de la agenda	Apagado da agenda	Eliminato dall’agenda	Aus dem Kalender gelöscht
+C’est supprimé : {0}.	Deleted: {0}.	Borrado: {0}.	Apagado: {0}.	Eliminato: {0}.	Gelöscht: {0}.
+Supprimer « {0} », {1} ?	Delete “{0}”, {1}?	¿Borrar «{0}», {1}?	Apagar “{0}”, {1}?	Eliminare “{0}”, {1}?	„{0}“ löschen, {1}?
+Supprimée des tâches	Deleted from tasks	Borrada de las tareas	Apagada das tarefas	Eliminato dai compiti	Aus den Aufgaben gelöscht
+Supprimer la tâche « {0} » ?	Delete the task “{0}”?	¿Borrar la tarea «{0}»?	Apagar a tarefa “{0}”?	Eliminare il compito “{0}”?	Die Aufgabe „{0}“ löschen?
+Le plat	The dish	El plato	O prato	Il piatto	Das Gericht
+Enlevé du menu	Removed from the menu	Quitado del menú	Tirado do cardápio	Tolto dal menù	Vom Menü entfernt
+C’est enlevé du menu : {0}.	Removed from the menu: {0}.	Quitado del menú: {0}.	Tirado do cardápio: {0}.	Tolto dal menù: {0}.	Vom Menü entfernt: {0}.
+Enlever « {0} » du menu, {1} ?	Remove “{0}” from the menu, {1}?	¿Quitar «{0}» del menú, {1}?	Tirar “{0}” do cardápio, {1}?	Togliere “{0}” dal menù, {1}?	„{0}“ vom Menü entfernen, {1}?
+Je ne trouve pas « {0} » dans Nidoo.	I can’t find “{0}” in Nidoo.	No encuentro «{0}» en Nidoo.	Não encontro “{0}” no Nidoo.	Non trovo “{0}” in Nidoo.	Ich finde „{0}“ nicht in Nidoo.
+Pour décocher, ouvre Nidoo : c’est dans « Terminées ».	To uncheck, open Nidoo: it’s under “Done”.	Para desmarcar, abre Nidoo: está en «Terminadas».	Para desmarcar, abra o Nidoo: está em “Concluídas”.	Per togliere la spunta, apri Nidoo: è in “Completati”.	Zum Zurücknehmen öffne Nidoo: Es steht unter „Erledigt“.
+Fait	Done	Hecho	Feito	Fatto	Erledigt
+C’est coché : {0}.	Checked off: {0}.	Marcado: {0}.	Marcado: {0}.	Spuntato: {0}.	Abgehakt: {0}.
+Dans le panier	In the basket	En la cesta	No carrinho	Nel carrello	Im Korb
+Je ne trouve pas « {0} » dans les tâches ni dans les courses.	I can’t find “{0}” in tasks or groceries.	No encuentro «{0}» ni en las tareas ni en la compra.	Não encontro “{0}” nas tarefas nem nas compras.	Non trovo “{0}” né nei compiti né nella spesa.	Ich finde „{0}“ weder bei den Aufgaben noch beim Einkauf.
+« {0} » revient régulièrement : change-le dans Nidoo, pour ne pas déplacer toutes ses dates.	“{0}” repeats: change it in Nidoo so you don’t move every date.	«{0}» se repite: cámbialo en Nidoo para no mover todas sus fechas.	“{0}” se repete: mude no Nidoo para não mover todas as datas.	“{0}” si ripete: cambialo in Nidoo per non spostare tutte le date.	„{0}“ wiederholt sich: Ändere es in Nidoo, damit nicht alle Termine verschoben werden.
+C’est déplacé : {0}.	Moved: {0}.	Movido: {0}.	Movido: {0}.	Spostato: {0}.	Verschoben: {0}.
+Je n’ai pas compris quoi déplacer.	I didn’t catch what to move.	No he entendido qué mover.	Não entendi o que mudar.	Non ho capito che cosa spostare.	Ich habe nicht verstanden, was verschoben werden soll.
+Redis-le avec le jour ou l’heure, par exemple : « déplace le dentiste à jeudi 15 h ».	Say it again with the day or time, for example: “move the dentist to Thursday at 3 pm”.	Repítelo con el día o la hora, por ejemplo: «mueve el dentista al jueves a las 15».	Repita com o dia ou a hora, por exemplo: “mude o dentista para quinta às 15h”.	Ripetilo con il giorno o l’ora, per esempio: “sposta il dentista a giovedì alle 15”.	Sag es noch einmal mit Tag oder Uhrzeit, zum Beispiel: „Verschiebe den Zahnarzt auf Donnerstag um 15 Uhr“.
+Il n’y a rien à annuler : je n’ai rien ajouté ces dernières minutes.	There’s nothing to undo: I haven’t added anything in the last few minutes.	No hay nada que anular: no he añadido nada en los últimos minutos.	Não há nada para desfazer: não adicionei nada nos últimos minutos.	Non c’è niente da annullare: non ho aggiunto niente negli ultimi minuti.	Es gibt nichts rückgängig zu machen: In den letzten Minuten habe ich nichts hinzugefügt.
+Il n’y a rien à corriger : je n’ai rien ajouté ces dernières minutes.	There’s nothing to correct: I haven’t added anything in the last few minutes.	No hay nada que corregir: no he añadido nada en los últimos minutos.	Não há nada para corrigir: não adicionei nada nos últimos minutos.	Non c’è niente da correggere: non ho aggiunto niente negli ultimi minuti.	Es gibt nichts zu korrigieren: In den letzten Minuten habe ich nichts hinzugefügt.
+Annulé	Undone	Anulado	Desfeito	Annullato	Rückgängig gemacht
+C’est annulé : {0}.	Undone: {0}.	Anulado: {0}.	Desfeito: {0}.	Annullato: {0}.	Rückgängig gemacht: {0}.
+Enlever {0}, ajouté à l’instant ?	Remove {0}, added just now?	¿Quitar {0}, añadido hace un momento?	Tirar {0}, adicionado agora há pouco?	Togliere {0}, aggiunto poco fa?	{0} entfernen, gerade hinzugefügt?
+Enlever {0}, ajoutés à l’instant ?	Remove {0}, added just now?	¿Quitar {0}, añadidos hace un momento?	Tirar {0}, adicionados agora há pouco?	Togliere {0}, aggiunti poco fa?	{0} entfernen, gerade hinzugefügt?
+aujourd’hui	today	hoy	hoje	oggi	heute
+demain	tomorrow	mañana	amanhã	domani	morgen
+après-demain	the day after tomorrow	pasado mañana	depois de amanhã	dopodomani	übermorgen
+à {0}	at {0}	a las {0}	às {0}	alle {0}	um {0}
+{0} à {1}	{0} at {1}	{0} a las {1}	{0} às {1}	{0} alle {1}	{0} um {1}
+{0} et {1}	{0} and {1}	{0} y {1}	{0} e {1}	{0} e {1}	{0} und {1}
+Agenda	Calendar	Agenda	Agenda	Agenda	Kalender
+toi	you	tú	você	tu	du
+{0} pour {1} : {2}.	{0} for {1}: {2}.	{0} para {1}: {2}.	{0} para {1}: {2}.	{0} per {1}: {2}.	{0} für {1}: {2}.
+« {0} » est noté, mais personne n’est nommé.	“{0}” is there, but nobody is named.	«{0}» está anotado, pero sin nadie asignado.	“{0}” está anotado, mas sem ninguém indicado.	“{0}” è segnato, ma senza nessun nome.	„{0}“ ist notiert, aber ohne Namen.
+Ce n’est pas noté dans Nidoo.	That isn’t in Nidoo.	No está anotado en Nidoo.	Não está anotado no Nidoo.	Non è segnato in Nidoo.	Das steht nicht in Nidoo.
+Pas noté	Not saved	Sin anotar	Não anotado	Non segnato	Nicht notiert
+{0} : c’est {1}.	{0}: it’s {1}.	{0}: es {1}.	{0}: é {1}.	{0}: è {1}.	{0}: Das ist {1}.
+{0} : avec {1}.	{0}: with {1}.	{0}: con {1}.	{0}: com {1}.	{0}: con {1}.	{0}: mit {1}.
+dans {0} jours	in {0} days	dentro de {0} días	daqui a {0} dias	tra {0} giorni	in {0} Tagen
+{0}, c’est {1} à {2}.	{0} is {1} at {2}.	{0} es {1} a las {2}.	{0} é {1} às {2}.	{0} è {1} alle {2}.	{0} ist {1} um {2}.
+{0}, c’est {1} à {2}, dans {3} jours.	{0} is {1} at {2}, in {3} days.	{0} es {1} a las {2}, dentro de {3} días.	{0} é {1} às {2}, daqui a {3} dias.	{0} è {1} alle {2}, tra {3} giorni.	{0} ist {1} um {2}, in {3} Tagen.
+D’accord, je n’ai rien changé.	Okay, I haven’t changed anything.	Vale, no he cambiado nada.	Tudo bem, não mudei nada.	Va bene, non ho cambiato niente.	Okay, ich habe nichts geändert.
+Je n’ai pas réussi, rien n’a changé.	It didn’t work, nothing has changed.	No lo he conseguido, no ha cambiado nada.	Não consegui, nada mudou.	Non ci sono riuscito, non è cambiato niente.	Das hat nicht geklappt, nichts wurde geändert.
+Je n’ai pas pu le faire.	I couldn’t do it.	No he podido hacerlo.	Não consegui fazer isso.	Non sono riuscito a farlo.	Das konnte ich nicht machen.
+C’est fait, sauf {0}.	Done, except {0}.	Hecho, salvo {0}.	Feito, menos {0}.	Fatto, tranne {0}.	Erledigt, bis auf {0}.
+{0} : c’est déjà noté.	{0}: already saved.	{0}: ya está anotado.	{0}: já está anotado.	{0}: è già segnato.	{0}: ist schon notiert.
+C’est déjà noté.	It’s already saved.	Ya está anotado.	Já está anotado.	È già segnato.	Ist schon notiert.
+Ta famille le verra dès que tu ouvriras Nidoo.	Your family will see it as soon as you open Nidoo.	Tu familia lo verá en cuanto abras Nidoo.	Sua família vai ver assim que você abrir o Nidoo.	La tua famiglia lo vedrà appena apri Nidoo.	Deine Familie sieht es, sobald du Nidoo öffnest.
+iPhone verrouillé	iPhone locked	iPhone bloqueado	iPhone bloqueado	iPhone bloccato	iPhone gesperrt
+Déverrouille ton iPhone, puis redemande-le-moi.	Unlock your iPhone, then ask me again.	Desbloquea tu iPhone y vuelve a pedírmelo.	Desbloqueie seu iPhone e peça de novo.	Sblocca il tuo iPhone e poi richiedimelo.	Entsperre dein iPhone und frag mich noch einmal.
+Je n’ai pas compris quoi ajouter.	I didn’t catch what to add.	No he entendido qué añadir.	Não entendi o que adicionar.	Non ho capito che cosa aggiungere.	Ich habe nicht verstanden, was ich hinzufügen soll.
+Et avec ça ?	Anything else?	¿Algo más?	Mais alguma coisa?	Qualcos’altro?	Noch etwas?
+C’est tout bon.	All set.	Todo listo.	Tudo certo.	Tutto a posto.	Alles klar.
+Je n’ai pas compris.	I didn’t catch that.	No lo he entendido.	Não entendi.	Non ho capito.	Das habe ich nicht verstanden.
+Ouvre d’abord Nidoo une fois, et entre dans ta maison.	First open Nidoo once and enter your home.	Abre primero Nidoo una vez y entra en tu casa.	Abra o Nidoo uma vez primeiro e entre na sua casa.	Apri prima Nidoo una volta ed entra nella tua casa.	Öffne Nidoo zuerst einmal und geh in dein Zuhause.
+Redis-le en entier, avec le jour et l’heure.	Say it again in full, with the day and time.	Repítelo entero, con el día y la hora.	Repita tudo, com o dia e a hora.	Ripetilo per intero, con il giorno e l’ora.	Sag es noch einmal ganz, mit Tag und Uhrzeit.
+Je n’ai pas pu l’envoyer.	I couldn’t send it.	No he podido enviarlo.	Não consegui enviar.	Non sono riuscito a inviarlo.	Ich konnte es nicht senden.
+Envoyé	Sent	Enviado	Enviado	Inviato	Gesendet
+Pas envoyé	Not sent	No enviado	Não enviado	Non inviato	Nicht gesendet
+Câlin envoyé à {0}.	Hug sent to {0}.	Abrazo enviado a {0}.	Abraço enviado para {0}.	Abbraccio inviato a {0}.	Umarmung an {0} geschickt.
+Bisou envoyé à {0}.	Kiss sent to {0}.	Beso enviado a {0}.	Beijo enviado para {0}.	Bacio inviato a {0}.	Kuss an {0} geschickt.
+Cœur envoyé à {0}.	Heart sent to {0}.	Corazón enviado a {0}.	Coração enviado para {0}.	Cuore inviato a {0}.	Herz an {0} geschickt.
+Courage envoyé à {0}.	Strength sent to {0}.	Ánimo enviado a {0}.	Força enviada para {0}.	Forza inviata a {0}.	Kraft an {0} geschickt.
+Câlin à {0}	Hug for {0}	Abrazo para {0}	Abraço para {0}	Abbraccio per {0}	Umarmung für {0}
+Bisou à {0}	Kiss for {0}	Beso para {0}	Beijo para {0}	Bacio per {0}	Kuss für {0}
+Cœur à {0}	Heart for {0}	Corazón para {0}	Coração para {0}	Cuore per {0}	Herz für {0}
+Courage à {0}	Strength for {0}	Ánimo para {0}	Força para {0}	Forza per {0}	Kraft für {0}
+toute la famille	the whole family	toda la familia	toda a família	tutta la famiglia	die ganze Familie
+Déjà dans la liste : {0}.	Already on the list: {0}.	Ya está en la lista: {0}.	Já está na lista: {0}.	Già nella lista: {0}.	Schon auf der Liste: {0}.
+{0} : c’est déjà dans la liste.	{0}: already on the list.	{0}: ya está en la lista.	{0}: já está na lista.	{0}: è già nella lista.	{0}: steht schon auf der Liste.
+Courses	Groceries	Compra	Compras	Spesa	Einkauf
+Wishlist	Wishlist	Deseos	Desejos	Desideri	Wünsche
+Menu	Menu	Menú	Cardápio	Menù	Menü
+Restos et sorties	Restaurants and outings	Restaurantes y planes	Restaurantes e passeios	Ristoranti e uscite	Restaurants und Ausflüge
+À faire	To do	Por hacer	Para fazer	Da fare	Aufgaben
+Fil de la famille	Family feed	Muro de la familia	Mural da família	Bacheca di famiglia	Familienfeed
+Attentions	Sweet gestures	Detalles	Carinhos	Pensieri	Aufmerksamkeiten
+Je n’y arrive pas sur cet iPhone.	I can’t do it on this iPhone.	No puedo hacerlo en este iPhone.	Não consigo fazer isso neste iPhone.	Non ci riesco su questo iPhone.	Auf diesem iPhone klappt das nicht.
+Ajoute-le dans Nidoo.	Add it in Nidoo.	Añádelo en Nidoo.	Adicione no Nidoo.	Aggiungilo in Nidoo.	Trag es in Nidoo ein.
+après-demain soir	the evening after tomorrow	pasado mañana por la noche	depois de amanhã à noite	dopodomani sera	übermorgen Abend
+après-demain midi	at lunch the day after tomorrow	pasado mañana al mediodía	depois de amanhã no almoço	dopodomani a pranzo	übermorgen Mittag
+Allergie : {0}	Allergy: {0}	Alergia: {0}	Alergia: {0}	Allergia: {0}	Allergie: {0}
+Attention, allergie à la maison : {0}.	Careful, allergy at home: {0}.	Ojo, alergia en casa: {0}.	Atenção, alergia em casa: {0}.	Attenzione, allergia in casa: {0}.	Achtung, Allergie zu Hause: {0}.
+Je mets quand même ce plat au menu ?	Shall I still put this dish on the menu?	¿Pongo este plato en el menú de todas formas?	Coloco este prato no cardápio mesmo assim?	Metto lo stesso questo piatto nel menù?	Soll ich dieses Gericht trotzdem auf das Menü setzen?
+D’accord, je ne l’ai pas mis au menu.	Okay, I didn’t put it on the menu.	Vale, no lo he puesto en el menú.	Tudo bem, não coloquei no cardápio.	Va bene, non l’ho messo nel menù.	Okay, ich habe es nicht auf das Menü gesetzt.
+Je mets aussi dans les courses : {0} ?	Shall I also add to the groceries: {0}?	¿Añado también a la compra: {0}?	Coloco também nas compras: {0}?	Metto anche nella spesa: {0}?	Soll ich auch auf die Einkaufsliste setzen: {0}?
+C’est fait : {0} articles dans les courses.	Done: {0} items added to the groceries.	Hecho: {0} cosas en la compra.	Feito: {0} itens nas compras.	Fatto: {0} cose nella spesa.	Erledigt: {0} Artikel auf der Einkaufsliste.
+C’est fait : {0} dans les courses.	Done: {0} added to the groceries.	Hecho: {0} en la compra.	Feito: {0} nas compras.	Fatto: {0} nella spesa.	Erledigt: {0} auf der Einkaufsliste.
+{0}, comme d’habitude ?	{0}, as usual?	¿{0}, como siempre?	{0}, como sempre?	{0}, come al solito?	{0}, wie immer?
+D’accord.	Okay.	Vale.	Tudo bem.	Va bene.	Okay.
+{0} autres	{0} more	{0} más	mais {0}	altri {0}	{0} weitere
+{0} : {1} à table.	{0} there will be {1} of you.	{0} sois {1}.	{0} vocês são {1}.	{0} siete in {1}.	{0} seid ihr {1}.

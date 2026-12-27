@@ -14,13 +14,13 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     private func genre(_ liste: INTaskList?, _ dits: [INSpeakableString]? = nil, _ quand: String? = nil) -> String {
         let nom = (liste?.title.spokenPhrase ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
         let dit = { (mots: [String]) in mots.contains { nom.contains($0) } }
-        if dit(["course"]) { return "course" }
-        if dit(["wish", "cadeau", "noel", "envie", "anniversaire"]) { return "envie" }
-        if dit(["agenda", "calendrier", "rendez", "evenement", "planning"]) && !nom.contains("repas") { return "evenement" }
-        if dit(["menu", "repas", "diner", "dejeuner"]) { return "repas" }
-        if dit(["resto", "restaurant", "sortie", "adresse"]) { return "lieu" }
-        if dit(["tache", "faire", "todo"]) { return "tache" }
-        if dit(["famille"]) || nom == "fil" { return "mot" }
+        if dit(["course", "grocer", "shopping", "compra", "mercado", "spesa", "einkauf"]) { return "course" }
+        if dit(["wish", "cadeau", "noel", "envie", "anniversaire", "gift", "christmas", "birthday", "regalo", "deseo", "navidad", "cumplea", "presente", "desejo", "natal", "aniversario", "desideri", "compleanno", "wunsch", "geschenk", "weihnacht", "geburtstag"]) { return "envie" }
+        if dit(["agenda", "calend", "rendez", "evenement", "planning", "appointment", "schedule", "event", "cita", "compromisso", "appuntament", "kalender", "termin"]) && !nom.contains("repas") { return "evenement" }
+        if dit(["menu", "repas", "diner", "dejeuner", "meal", "dinner", "lunch", "comida", "cena", "cardapio", "refeic", "jantar", "past", "speiseplan", "essen"]) { return "repas" }
+        if dit(["resto", "restaurant", "sortie", "adresse", "outing", "ristorant", "passeio", "uscite", "ausflug"]) { return "lieu" }
+        if dit(["tache", "faire", "todo", "to-do", "to do", "task", "chore", "tarea", "tarefa", "compit", "da fare", "aufgabe", "erledig"]) { return "tache" }
+        if dit(["famille", "family", "familia", "famiglia", "familie"]) || nom == "fil" { return "mot" }
         // une autre liste, ou aucune : c'est la chose elle-même qui dit où elle va
         guard let premier = dits?.first?.spokenPhrase else { return "course" }
         if attention(premier) != nil { return "geste" }
@@ -34,7 +34,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     /// le jour voyage dans son identifiant. Essayé le 26 déc. : sans ça, le plat allait à ce soir.)
     private func liste(_ g: String, _ taches: [INTask] = [], jour: String? = nil) -> INTaskList {
         let noms = ["course": "Courses", "envie": "Wishlist", "evenement": "Agenda", "repas": "Menu", "lieu": "Restos et sorties", "tache": "À faire", "mot": "Fil de la famille", "geste": "Attentions"]
-        return INTaskList(title: INSpeakableString(spokenPhrase: noms[g] ?? "Courses"), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: jour.map { "\(g)|\($0)" } ?? g)
+        return INTaskList(title: INSpeakableString(spokenPhrase: Cerveau.dire(noms[g] ?? "Courses")), tasks: taches, groupName: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: jour.map { "\(g)|\($0)" } ?? g)
     }
 
     /// « Rappelle-moi le dentiste le 5 janvier à 10 heures heure de Paris » : Siri ne garde que la fin, « Heure de Paris » (essayé sur
@@ -90,7 +90,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     private func jourDeListe(_ liste: INTaskList?) -> String? {
         if let id = liste?.identifier, let i = id.firstIndex(of: "|") { return String(id[id.index(after: i)...]) }
         guard let nom = liste?.title.spokenPhrase,
-              let r = nom.range(of: #"\b(?:ce soir|ce midi|aujourd|demain|après-demain|apres-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d)"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
+              let r = nom.range(of: #"\b(?:ce soir|ce midi|aujourd|demain|après-demain|apres-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d|tonight|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day|esta noche|hoy|mañana|lunes|martes|miércoles|jueves|viernes|sábado|domingo|hoje|amanhã|segunda|terça|quarta|quinta|sexta|stasera|oggi|domani|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|heute|morgen|übermorgen|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch)"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
         return String(nom[r.lowerBound...])
     }
 
@@ -128,7 +128,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             // une tâche : seulement si elle a un jour (« Sortir les poubelles, demain à 18 h »). (« Demain à 7 heures » : Siri nous donne la
             // même chose que « demain » ; sans l'heure dans sa réponse, ça s'entend.)
             if g == "tache", !(c.lignes.first?["echeance"] is String) { return c.lignes.first?["titre"] as? String }
-            return c.detail.isEmpty ? c.titre : "\(c.titre), \(c.detail.prefix(1).lowercased() + c.detail.dropFirst())".replacingOccurrences(of: " · ", with: ", ")
+            return c.detail.isEmpty ? c.titre : "\(c.titre), \(Langue.siri == "fr" ? c.detail.prefix(1).lowercased() + c.detail.dropFirst() : c.detail)".replacingOccurrences(of: " · ", with: ", ")
         }
     }
 
@@ -222,7 +222,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     /// « Lait » → la ligne de la liste ; son identifiant dit aussi où elle est (« course|… »). nil : introuvable, ou pas de réseau.
     private func retrouver(_ verbe: String, _ titre: String, _ liste: INTaskList?) async -> INTask? {
         let ou = liste.map { genre($0) == "course" ? " de la liste de courses" : genre($0) == "tache" ? " des tâches" : "" } ?? ""
-        guard let etat = await SiriListe.etat(), let c = Cerveau.lire("auto", "\(verbe) \(titre)\(ou)", contexte: Cerveau.contexte(avec: etat), peut: true, frais: "oui"),
+        guard let etat = await SiriListe.etat(), let c = Cerveau.lire("auto", "\(verbe) \(titre)\(ou)", contexte: Cerveau.contexte(avec: etat), peut: true, frais: "oui", traduit: true),
               let x = c.changements.first, let id = x["id"] as? String, let sorte = x["sorte"] as? String, sorte == "course" || sorte == "tache" else { return nil }
         return tache(x["titre"] as? String ?? titre, "\(sorte)|\(id)")
     }
@@ -246,7 +246,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             let mot = intent.title == nil ? "" : (intent.content ?? "")
             let siennes = { (l: [[String: Any]]) -> [[String: Any]] in let v = l.filter { ($0["titre"] as? String ?? "").localizedStandardContains(mot) }; return mot.isEmpty || v.isEmpty ? l : v }
             let lignes = { (k: String) -> [INTask] in siennes(etat[k] as? [[String: Any]] ?? []).prefix(40).map { self.tache($0["titre"] as? String ?? "", "\(k == "courses" ? "course" : "tache")|\($0["id"] as? String ?? "")") } }
-            let aFaire = nom.contains("tache") || nom.contains("faire"), courses = nom.contains("course") || nom.contains("achat")
+            let aFaire = ["tache", "faire", "task", "to do", "to-do", "tarea", "tarefa", "compit", "aufgabe"].contains { nom.contains($0) }, courses = ["course", "achat", "grocer", "shopping", "compra", "spesa", "einkauf"].contains { nom.contains($0) }
             let r = INSearchForNotebookItemsIntentResponse(code: .success, userActivity: nil)
             r.taskLists = (courses || !aFaire ? [self.liste("course", lignes("courses"))] : []) + (aFaire || !courses ? [self.liste("tache", lignes("taches"))] : [])
             r.sortType = .asIs
@@ -307,7 +307,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     }
 
     private func dire(_ g: GesteDit, _ a: [Proche]) -> String {
-        "\(GesteDit.noms[g.cle] ?? "Geste") à \(g.pour.map(Proche.famille) == true ? "toute la famille" : a.map(\.nom).joined(separator: " et "))"
+        Cerveau.dire("\(GesteDit.noms[g.cle] ?? "Geste") à \(g.pour.map(Proche.famille) == true ? "toute la famille" : a.map(\.nom).joined(separator: " et "))")
     }
 
     private static let famille = "famille"
@@ -337,7 +337,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
 
     func resolveRecipients(for intent: INSendMessageIntent, with completion: @escaping ([INSendMessageRecipientResolutionResult]) -> Void) {
         let l = destinataires(intent)
-        if l.famille, !l.proches.isEmpty { return completion([.success(with: personne(Proche(id: Self.famille, nom: "Toute la famille")))]) }
+        if l.famille, !l.proches.isEmpty { return completion([.success(with: personne(Proche(id: Self.famille, nom: Cerveau.dire("Toute la famille"))))]) }
         if !l.proches.isEmpty { return completion(l.proches.map { .success(with: personne($0)) }) }
         // rien de dit : « À qui ? », parmi ses proches. Un nom qui n'est pas de la maison : jamais à quelqu'un d'autre sans le demander.
         let tous = Proche.tous(Cerveau.contexte), nomme = !(intent.recipients ?? []).isEmpty || intent.speakableGroupName != nil

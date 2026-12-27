@@ -27,6 +27,28 @@ export const SECOURS: readonly Urgence[] = [
   { numero: '114', nom: 'Urgence par écrit', pour: 'Si tu ne peux pas parler ou entendre', sms: true, fond: '#E6F4EA', encre: '#1E7A3C' },
 ]
 
+// Ailleurs qu'en France (27 déc. : l'appli parle six langues, on n'y vit pas toujours en France) : seulement les pays dont
+// les numéros sont sûrs. Le 112 marche dans toute l'Union européenne ; pour les autres pays, l'écran dit d'appeler le numéro
+// des secours de là-bas.
+const ROUGE = { fond: '#FDE8E8', encre: '#C9252C' }, BLEU = { fond: '#E3EEFB', encre: '#1F63B6' }, ORANGE = { fond: '#FFE9DC', encre: '#C2410C' }
+const TOUT = (numero: string): Urgence => ({ numero, nom: 'Urgences', pour: 'Police, pompiers, ambulance', ...ROUGE })
+const police = (numero: string): Urgence => ({ numero, nom: 'Police', pour: 'Danger, agression', ...BLEU })
+const pompiers = (numero: string): Urgence => ({ numero, nom: 'Pompiers', pour: 'Incendie, accident', ...ORANGE })
+const ambulance = (numero: string): Urgence => ({ numero, nom: 'Ambulance', pour: 'Urgence médicale', ...ROUGE })
+const AILLEURS: Record<string, readonly Urgence[]> = {
+  ...Object.fromEntries(['DK', 'ES', 'GR', 'IE', 'IT', 'NL', 'PL', 'PT', 'RO', 'SE'].map((c) => [c, [TOUT('112')]])),
+  DE: [{ ...TOUT('112'), pour: 'Pompiers et ambulance' }, police('110')],
+  AT: [TOUT('112'), ambulance('144'), police('133'), pompiers('122')],
+  BE: [TOUT('112'), police('101')],
+  LU: [TOUT('112'), police('113')],
+  CH: [TOUT('112'), ambulance('144'), police('117'), pompiers('118')],
+  GB: [TOUT('999')],
+  US: [TOUT('911')],
+  BR: [police('190'), ambulance('192'), pompiers('193')],
+}
+/** Les secours de ce pays ; null : on ne les connaît pas. (La France et l'outre-mer : SECOURS.) */
+export const secoursDe = (pays: string): readonly Urgence[] | null => AILLEURS[pays] ?? null
+
 /** Les autres numéros utiles (repliés sous « Autres numéros utiles »). */
 export const UTILES: readonly Urgence[] = [
   { numero: '0140054848', nom: 'Centre antipoison', pour: 'Produit, plante ou médicament avalé', ...NEUTRE },

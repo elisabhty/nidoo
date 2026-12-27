@@ -1,3 +1,4 @@
+import { enMotsFrancais } from './categoriesLangue'
 import type { EventKind, Repete } from './types'
 import { plat, plusProche } from './orthographe'
 import { VRAIS_MOTS } from './vraisMots'
@@ -85,7 +86,8 @@ const MOTS_FAUTES = [...MOTS.flatMap(([k, l]) => l.filter((m) => !m.includes(' '
 /** « Cousine arrive » n'est pas une cousinade mal tapée, ni Anouka une Hanouka. */
 const PAS_DES_FAUTES = new Set(['cousine', 'cousines', 'partie', 'parties', 'partir', 'anouka', 'hanouna', 'neurone', 'conduire'])
 
-export function suggererCategorie(titre: string): EventKind | null {
+export function suggererCategorie(ecrit: string): EventKind | null {
+  const titre = enMotsFrancais(ecrit)
   const t = ` ${plat(titre)} `
   if (t.trim().length < 3) return null
   // « Ski du 6 au 13 février » : un séjour, pas la séance de la semaine

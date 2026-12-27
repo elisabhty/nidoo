@@ -2,6 +2,7 @@
 // l'écran fait le point. Une chose par page (nos souvenirs, les tâches qui restent, où dort l'enfant, les nuits du bébé, la
 // semaine qui vient), et rien d'écrit pour dire qu'il y a une suite : des cartes dépassent dessous, des points, une flèche ;
 // on touche ou on glisse. Mochi change de pose à chaque page. Une page sans rien à dire n'existe pas.
+import { initialesJours } from '../langues/parole'
 import { ArrowRight, Check, ChevronRight, MoveRight, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -32,7 +33,7 @@ import { EventIcon } from './sheets'
 import { Art, Avatar, Nombre } from './ui'
 import './bilanSemaine.css'
 
-const LETTRES = [...'LMMJVSD']
+const LETTRES = initialesJours
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const prenom = (m: Pick<Member, 'display_name'> | undefined) => m?.display_name.split(' ')[0] ?? 'l’autre'
 
@@ -308,7 +309,7 @@ function Gardes({ p, lundi, onDeux }: { p: Extract<PageBilan, { k: 'garde' }>; l
         {semaine.map(({ l, s }, k) => (
           <div key={l} role="img" aria-label={`${k ? 'La semaine qui vient' : 'Cette semaine'} : ${dit(s)}`}>
             <p className="bilan-mot">{k ? 'La semaine qui vient' : 'Cette semaine'}</p>
-            <div className="bilan-sept bilan-jours">{LETTRES.map((x_, j) => { const d = plus(l, j); return <span key={j} data-auj={d === auj || undefined}>{x_}</span> })}</div>
+            <div className="bilan-sept bilan-jours">{LETTRES().map((x_, j) => { const d = plus(l, j); return <span key={j} data-auj={d === auj || undefined}>{x_}</span> })}</div>
             <div className="bilan-sept" data-passe={!k || undefined}>
               {s.map((e) => {
                 const chezMoi = e.c === moi
@@ -337,7 +338,7 @@ function Nuits({ n, onNuits }: { n: Nuitee; onNuits: () => void }) {
   const { me, members } = state
   const { bebe, r, passees, soir } = n, nom = prenomBebe(bebe), solo = enSolo(r), titre = solo ? `Les nuits ${de(nom)}` : `Nos nuits avec ${nom}`
   const total = passees.reduce((t, x) => t + (x.n ?? 0), 0), calme = plusCalme(passees)
-  const jour = (cle: string) => LETTRES[(new Date(`${cle}T12:00`).getDay() + 6) % 7]
+  const jour = (cle: string) => LETTRES()[(new Date(`${cle}T12:00`).getDay() + 6) % 7]
   const e = etatNuit(r, n.now), parti = ailleurs(bebe.id, soir)
   const qui = (x: string) => members.find((m) => m.id === x)
   const debut = e.enCours ? 'Cette nuit' : 'Ce soir', nomme = (x: string) => (x === me.id ? 'toi' : prenom(qui(x)))

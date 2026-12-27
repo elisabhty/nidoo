@@ -1,0 +1,13 @@
+# Les petits mots qui relient deux textes connus (« Papa et Léa », « Dentiste à 14 h 30 ») : le moteur ne s'en sert que si
+# tout ce qu'ils relient est déjà traduit, un nom ou un nombre.
+{0} et {1}	{0} and {1}	{0} y {1}	{0} e {1}	{0} e {1}	{0} und {1}
+{0} ou {1}	{0} or {1}	{0} o {1}	{0} ou {1}	{0} o {1}	{0} oder {1}
+{0} à {1}	{0} at {1}	{0} a las {1}	{0} às {1}	{0} alle {1}	{0} um {1}
+{0} vers {1}	{0} around {1}	{0} hacia las {1}	{0} por volta das {1}	{0} verso le {1}	{0} gegen {1}
+{0} pour {1}	{0} for {1}	{0} para {1}	{0} para {1}	{0} per {1}	{0} für {1}
+{0} avec {1}	{0} with {1}	{0} con {1}	{0} com {1}	{0} con {1}	{0} mit {1}
+{0} chez {1}	{0} at {1}’s	{0} en casa de {1}	{0} na casa de {1}	{0} da {1}	{0} bei {1}
+De {0}	From {0}	De {0}	De {0}	Da {0}	Von {0}
+À {0}	At {0}	A las {0}	Às {0}	Alle {0}	Um {0}
+Plus de {0}	No more {0}	No queda {0}	Acabou: {0}	Niente più {0}	Kein {0} mehr
+Plus d’{0}	No more {0}	No queda {0}	Acabou: {0}	Niente più {0}	Kein {0} mehr

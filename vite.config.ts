@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { boites } from './scripts/boites.mjs'
+import { langues } from './scripts/langues-dico.mjs'
 
 // La version de l'appli web : l'heure du commit, en chiffres (20261121104430). La même sur le site et dans l'appli
 // iPhone construite depuis ce commit : c'est elle que la mise à jour à distance compare (src/lib/majDistance.ts).
@@ -32,6 +33,8 @@ export default defineConfig({
     // la ponctuation française ne passe jamais seule à la ligne (src/lib/typo/insecable.ts)
     react({ jsxImportSource: '/src/lib/typo' }),
     tailwindcss(),
+    // les autres langues : un dictionnaire chacune, chargé seulement si on la parle (src/langues)
+    langues(),
     // le bandeau d'Apple en haut des liens, dès que l'appli est sur l'App Store (src/components/bandeauAppli.tsx)
     { name: 'nidoo-app-store', transformIndexHtml: () => (APP_STORE ? [{ tag: 'meta', attrs: { name: 'apple-itunes-app', content: `app-id=${APP_STORE}` }, injectTo: 'head' as const }] : []) },
     {

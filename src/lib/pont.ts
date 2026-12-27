@@ -12,6 +12,9 @@ export type TicketPhoto = { mots?: Morceau[]; vue?: string | null; annule?: bool
 
 export type Pont = {
   configurer(o: { url: string; apikey: string; cle: string; famille: string; moi: string }): Promise<{ refusee?: boolean }>
+  /** La langue de l'appli, pour les widgets, les activités et Siri (Elisa, 27 déc.) ; rend celles du téléphone, dans son ordre.
+   *  Sans `code` : seulement lire. `noms` : les prénoms de la maison, qui ne se traduisent pas. */
+  langue(o: { code?: string; noms?: string[] }): Promise<{ telephone: string[] }>
   personnages(o: { images: Record<string, string>; garder: string[] }): Promise<void>
   rafraichir(): Promise<void>
   oublier(): Promise<void>

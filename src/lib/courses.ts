@@ -115,6 +115,28 @@ const MOTS_SEULS = [...FICHES.keys()].filter((k) => !k.includes(' ') && k.length
  *  « carrote » → carotte, mais « langue » n'est pas une mangue, ni « rattes » des dattes. */
 const presque = (a: string, b: string) => a[0] === b[0] && fautesMot(a, b) !== null
 
+// ───────── Dans une autre langue (src/langues/courses.ts) ─────────
+
+/** Ce que l'appli sait des courses quand elle ne parle pas français. */
+export type Lexique = {
+  /** le nom français de ce produit (« Milk » → « Lait ») */ vers: (nom: string) => string | null
+  /** celui du plus long produit qu'il contient (« organic milk ») */ dedans: (nom: string) => string | null
+  /** son nom français a une traduction */ connait: (nom: string) => boolean
+  dit: (nom: string) => string | null
+  /** 0 : le même, 1 : commence par, 2 : contient, -1 : rien à voir */ pareil: (a: string, b: string) => number
+  /** nombres et unités ramenés au français (« two bottles of milk » → « 2 bouteille de milk ») */ preparer: (saisie: string) => string
+  couper: (morceau: string) => string[]
+}
+let lexique: Lexique | null = null
+export function parlerCourses(l: Lexique | null) {
+  lexique = l
+  for (const c of [cache, corrections, icones, parRayon]) c.clear()
+}
+/** On ne propose que ce qu'on sait dire dans la langue de l'appli. */
+const dicible = (nom: string) => !lexique || lexique.connait(nom) || !connuTelQuel(cle(nom))
+/** Combien d'articles on sait ranger, dans cette langue. */
+export const nombreArticles = () => (lexique ? CATALOGUE.filter((f) => lexique!.connait(f.nom)).length : CATALOGUE.length)
+
 const cache = new Map<string, Fiche | null>()
 /** Ce qu'on sait d'un article : son rayon, son unité, sa quantité habituelle, son pas.
  *  Les fautes de frappe ne se rattrapent que si aucun mot du rayon ne parle déjà (« croquettes » n'est pas « roquette »). */
@@ -122,8 +144,8 @@ export function fiche(nom: string): Fiche | null {
   const k = cle(nom)
   if (!k) return null
   if (cache.has(k)) return cache.get(k)!
-  let f = ficheExacte(k)
-  if (!f && !motDeRayon(k)) {
+  let f = lexique && !connuTelQuel(k) ? (() => { const n = lexique.vers(nom) ?? lexique.dedans(nom); return n ? ficheDirecte(cle(n)) : null })() ?? ficheExacte(k) : ficheExacte(k)
+  if (!f && !lexique && !motDeRayon(k)) {
     // une faute de frappe : le nom corrigé d'abord (« Epinnards »), sinon un mot qui ressemble
     const mieux = cle(corrigerArticle(nom))
     f = (mieux !== k ? ficheExacte(mieux) : null) ?? ficheFloue(k)
@@ -212,6 +234,8 @@ function trouverCorrection(brut: string): string {
   const meme = NOMS_PLATS.get(plat(brut))
   if (meme) return majuscule(meme)
   if (connuTelQuel(k)) return brut
+  // dans une autre langue, les fautes de français n'en sont pas : son nom français s'il est connu, sinon comme on l'a écrit
+  if (lexique) return majuscule(lexique.vers(brut) ?? brut)
   // un vrai mot n'est pas une faute : « Magazine » n'est pas « Margarine »
   const proche = plat(brut).split(' ').some((m) => VRAIS_MOTS.has(m)) ? null : plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])
   if (proche) return majuscule(proche[1].nom)
@@ -414,7 +438,7 @@ const RE_PACK = /(\d+)\s?[x×]\s?(\d+(?:[.,]\d+)?)\s?(l|cl|g|kg)\b/i
 
 /** Ce qu'on tape : « 2 lait », « 500g de farine », « œufs x6 », « une douzaine d'œufs » → le nom et la quantité. */
 export function comprendre(saisie: string): Article {
-  let t = saisie.trim().replace(/\s+/g, ' ')
+  let t = (lexique ? lexique.preparer(saisie) : saisie).trim().replace(/\s+/g, ' ')
   const deja = lireArticle(t)
   if (deja.qte) return { nom: corrigerArticle(majuscule(deja.nom)), qte: deja.qte }
   // « pack 6x1,5L » : le format reste dans le nom
@@ -455,8 +479,8 @@ export function comprendre(saisie: string): Article {
     }
   }
   nom = nom.replace(/^(?:de |d['’]|des |du )/i, '').trim()
-  // les abréviations : « pq » → « Papier toilette »
-  const long = ABREGES_MAP.get(cle(nom))
+  // les abréviations : « pq » → « Papier toilette » ; dans une autre langue, le nom français du produit
+  const long = lexique ? lexique.vers(nom) : ABREGES_MAP.get(cle(nom))
   if (long) nom = long
   // un nombre seul pour ce qui s'achète en tranches (« jambon x4 ») : des tranches
   const parTranches = fiche(nom)?.u === 'tranche'
@@ -512,7 +536,7 @@ export function pourAllerAvec(noms: string[], max = 2): { avec: string; idees: s
   for (const nom of [...noms].reverse()) {
     const f = fiche(nom)
     const idees = AVEC_MAP.get(cle(f?.nom ?? nom)) ?? AVEC_MAP.get(cle(nom)) ?? []
-    const reste = idees.filter((x) => !deja(x) && !vus.has(cle(x))).slice(0, 4)
+    const reste = idees.filter((x) => dicible(x) && !deja(x) && !vus.has(cle(x))).slice(0, 4)
     if (!reste.length) continue
     reste.forEach((x) => vus.add(cle(x)))
     out.push({ avec: nom, idees: reste })
@@ -573,7 +597,7 @@ function cleGenerale(nom: string): string | null {
 /** Un nom trop général (« Légumes ») : ce qu'on propose à la place ; sinon null. */
 export function precisions(nom: string, mois = new Date().getMonth() + 1): string[] | null {
   const k = cleGenerale(nom)
-  return k ? PRECISIONS[k](mois) : null
+  return k ? PRECISIONS[k](mois).filter(dicible) : null
 }
 export const estVague = (nom: string) => !!cleGenerale(nom)
 
@@ -638,6 +662,7 @@ export function decouperListe(texte: string): string[] {
     // (une virgule entre deux chiffres reste : « 1,5 kg de pommes » ; un point suivi d'un espace sépare, comme la dictée)
     .split(/\s*(?:;|,(?!\d)|\n|\.\s+)\s*|\s+(?:et|puis|plus|aussi)\s+/i)
     // (« Et 1 kg de pommes » : la dictée commence parfois une phrase par « et »)
+    .flatMap((x) => (lexique ? lexique.couper(x) : x))
     .map((x) => x.trim().replace(/^(?:et|puis|plus|aussi)\s+/i, '').replace(/[.!?]+$/, ''))
     .filter((x) => x.length > 1)
 }
@@ -681,7 +706,7 @@ export function souvent(famille: string, dansLaListe: string[], achetes: string[
   const out: string[] = []
   for (const nom of [...frequents, ...achetes, ...ideesCourses()]) {
     const k = cle(nom)
-    if (estVague(nom)) continue // « Légumes », « Fruits », « Viande » : on propose du concret
+    if (estVague(nom) || !dicible(nom)) continue // « Légumes », « Fruits », « Viande » : on propose du concret
     if (!k || presents.has(k) || presents.has(cle(fiche(nom)?.nom ?? nom)) || out.some((x) => cle(x) === k)) continue
     out.push(nom)
     if (out.length >= max) break
@@ -771,7 +796,7 @@ const parRayon = new Map<string, CoinDeRayon[]>()
 export function coinsDuRayon(cleRayon: string): CoinDeRayon[] {
   const deja = parRayon.get(cleRayon)
   if (deja) return deja
-  const ici = CATALOGUE.filter((f) => f.rayon === cleRayon).map((f) => ({ f, icone: iconeDe(f.nom) }))
+  const ici = CATALOGUE.filter((f) => f.rayon === cleRayon && dicible(f.nom)).map((f) => ({ f, icone: iconeDe(f.nom) }))
   // l'article qui donne son nom à l'icône (« Betterave »), sinon le premier qui la porte dans ce rayon
   const simple = new Map<string, Fiche>()
   for (const { f, icone } of ici) if (!simple.has(icone) || cle(f.nom) === NOM_ICONE.get(icone)) simple.set(icone, f)
@@ -799,6 +824,11 @@ export function coinsDuRayon(cleRayon: string): CoinDeRayon[] {
 export function chercherArticles(texte: string, max = 40): { nom: string; rayon: Rayon }[] {
   const k = cle(texte)
   if (k.length < 2) return []
+  if (lexique) {
+    const l = lexique
+    return CATALOGUE.map((f) => ({ f, dit: l.dit(f.nom) })).filter((x) => x.dit).map(({ f, dit }) => ({ f, n: l.pareil(dit!, texte), long: dit!.length })).filter((x) => x.n >= 0)
+      .sort((a, b) => a.n - b.n || a.long - b.long).slice(0, max).map(({ f }) => ({ nom: majuscule(f.nom), rayon: rayonDe(f.nom) }))
+  }
   const note = (c: string) => (c === k ? 0 : c.startsWith(k) ? 1 : c.includes(` ${k}`) ? 2 : -1)
   const trouves: { nom: string; rang: number }[] = []
   for (const [c, f] of FICHES) {

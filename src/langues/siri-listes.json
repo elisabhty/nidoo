@@ -1,0 +1,668 @@
+{
+  "en": {
+    "questions": [
+      "what do we have today",
+      "what do we have tomorrow",
+      "what do we have this weekend",
+      "what do we have this week",
+      "what’s happening tomorrow",
+      "what do I have today",
+      "what do I have tomorrow",
+      "what are we doing this weekend",
+      "what’s the plan for tomorrow",
+      "when is my next appointment",
+      "what are we eating",
+      "what are we eating tonight",
+      "what’s for dinner",
+      "what are we eating tomorrow",
+      "what’s on the menu this week",
+      "what’s left to buy",
+      "what do we need to buy",
+      "what’s on the grocery list",
+      "what do I have to do today",
+      "what’s left to do",
+      "what are my tasks"
+    ],
+    "gestes": [
+      [
+        "delete something",
+        "delete",
+        "What should I delete?"
+      ],
+      [
+        "delete an appointment",
+        "delete",
+        "Which appointment?"
+      ],
+      [
+        "cancel an appointment",
+        "cancel",
+        "Which appointment?"
+      ],
+      [
+        "move an appointment",
+        "move",
+        "Which appointment, and to when?"
+      ],
+      [
+        "check something off",
+        "check off",
+        "What’s done?"
+      ],
+      [
+        "check off a task",
+        "check off",
+        "Which task?"
+      ]
+    ],
+    "rdv": [
+      "with the doctor",
+      "at the dentist",
+      "with the orthodontist",
+      "with the pediatrician",
+      "with the physio",
+      "with the speech therapist",
+      "with the eye doctor",
+      "at the optician",
+      "with the dermatologist",
+      "with the gynecologist",
+      "with the midwife",
+      "with the cardiologist",
+      "with the therapist",
+      "with the podiatrist",
+      "with the allergist",
+      "at the vet",
+      "at the hairdresser",
+      "at the beautician",
+      "at the garage",
+      "with the lawyer",
+      "at the hospital",
+      "at the clinic",
+      "at the lab",
+      "at the town hall",
+      "at the bank",
+      "at school",
+      "at the daycare",
+      "with the teacher"
+    ],
+    "rdvDit": "appointment {0}",
+    "attentions": [
+      "a hug to",
+      "a kiss to",
+      "a heart to",
+      "strength to"
+    ],
+    "listes": [
+      "Groceries",
+      "Grocery list",
+      "Shopping list",
+      "To do",
+      "Task list",
+      "Calendar",
+      "Wishlist",
+      "Gift list",
+      "Menu",
+      "Meals",
+      "Meal plan",
+      "Restaurants"
+    ],
+    "famille": [
+      "the whole family",
+      "my family",
+      "the family",
+      "everyone",
+      "everybody"
+    ],
+    "exemples": {
+      "INAddTasksIntent": [
+        "Add a mango to my grocery list in NIDOO",
+        "Add milk and eggs to my Groceries list in NIDOO",
+        "Add call the plumber to my to-do list in NIDOO",
+        "Add headphones to my wishlist in NIDOO",
+        "Remind me about the dentist tomorrow at 2 pm in NIDOO",
+        "Add lasagna Saturday evening to my meals list in NIDOO"
+      ],
+      "INCreateNoteIntent": [
+        "Note milk in NIDOO",
+        "New note in NIDOO: we’re out of milk"
+      ],
+      "INSendMessageIntent": [
+        "Send a hug to Dad in NIDOO",
+        "Send a message to my family in NIDOO: I’ll be home late"
+      ]
+    }
+  },
+  "es": {
+    "questions": [
+      "qué tenemos hoy",
+      "qué tenemos mañana",
+      "qué tenemos este fin de semana",
+      "qué tenemos esta semana",
+      "qué hay mañana",
+      "qué tengo hoy",
+      "qué tengo mañana",
+      "qué hacemos este fin de semana",
+      "qué planes hay para mañana",
+      "cuándo es mi próxima cita",
+      "qué comemos",
+      "qué cenamos esta noche",
+      "qué hay para cenar",
+      "qué comemos mañana",
+      "qué hay en el menú esta semana",
+      "qué queda por comprar",
+      "qué hay que comprar",
+      "qué hay en la lista de la compra",
+      "qué tengo que hacer hoy",
+      "qué queda por hacer",
+      "cuáles son mis tareas"
+    ],
+    "gestes": [
+      [
+        "borra algo",
+        "borra",
+        "¿Qué borro?"
+      ],
+      [
+        "borra una cita",
+        "borra",
+        "¿Qué cita?"
+      ],
+      [
+        "cancela una cita",
+        "cancela",
+        "¿Qué cita?"
+      ],
+      [
+        "mueve una cita",
+        "mueve",
+        "¿Qué cita, y para cuándo?"
+      ],
+      [
+        "marca algo",
+        "marca",
+        "¿Qué está hecho?"
+      ],
+      [
+        "marca una tarea",
+        "marca",
+        "¿Qué tarea?"
+      ]
+    ],
+    "rdv": [
+      "con el médico",
+      "con el dentista",
+      "con el ortodoncista",
+      "con el pediatra",
+      "con el fisio",
+      "con la logopeda",
+      "con el oculista",
+      "en la óptica",
+      "con el dermatólogo",
+      "con la ginecóloga",
+      "con la matrona",
+      "con el cardiólogo",
+      "con el psicólogo",
+      "con el podólogo",
+      "con el alergólogo",
+      "con el veterinario",
+      "en la peluquería",
+      "en el taller",
+      "con el notario",
+      "con el abogado",
+      "en el hospital",
+      "en la clínica",
+      "en el laboratorio",
+      "en el ayuntamiento",
+      "en el banco",
+      "en el colegio",
+      "en la guardería",
+      "en el instituto",
+      "con la profesora",
+      "con el profesor"
+    ],
+    "rdvDit": "cita {0}",
+    "attentions": [
+      "un abrazo a",
+      "un beso a",
+      "un corazón a",
+      "ánimo a"
+    ],
+    "listes": [
+      "Compra",
+      "Lista de la compra",
+      "Por hacer",
+      "Lista de tareas",
+      "Agenda",
+      "Lista de deseos",
+      "Lista de regalos",
+      "Menú",
+      "Comidas",
+      "Lista de comidas",
+      "Restaurantes"
+    ],
+    "famille": [
+      "toda la familia",
+      "mi familia",
+      "la familia",
+      "todos"
+    ],
+    "exemples": {
+      "INAddTasksIntent": [
+        "Añade un mango a mi lista de la compra en NIDOO",
+        "Añade leche y huevos a la lista Compra en NIDOO",
+        "Añade llamar al fontanero a mi lista de tareas en NIDOO",
+        "Añade unos cascos a mi lista de deseos en NIDOO",
+        "Recuérdame el dentista mañana a las 14 en NIDOO",
+        "Añade lasaña el sábado por la noche a mi lista de comidas en NIDOO"
+      ],
+      "INCreateNoteIntent": [
+        "Apunta leche en NIDOO",
+        "Nueva nota en NIDOO: no queda leche"
+      ],
+      "INSendMessageIntent": [
+        "Envía un abrazo a papá en NIDOO",
+        "Envía un mensaje a mi familia en NIDOO: llego tarde"
+      ]
+    }
+  },
+  "pt": {
+    "questions": [
+      "o que temos hoje",
+      "o que temos amanhã",
+      "o que temos neste fim de semana",
+      "o que temos nesta semana",
+      "o que tem amanhã",
+      "o que eu tenho hoje",
+      "o que eu tenho amanhã",
+      "o que vamos fazer neste fim de semana",
+      "o que temos na agenda amanhã",
+      "quando é meu próximo compromisso",
+      "o que vamos comer",
+      "o que vamos comer hoje à noite",
+      "o que tem para o jantar",
+      "o que vamos comer amanhã",
+      "o que tem no cardápio nesta semana",
+      "o que falta comprar",
+      "o que precisamos comprar",
+      "o que tem na lista de compras",
+      "o que eu tenho que fazer hoje",
+      "o que falta fazer",
+      "quais são minhas tarefas"
+    ],
+    "gestes": [
+      [
+        "apaga uma coisa",
+        "apaga",
+        "O que eu apago?"
+      ],
+      [
+        "apaga um compromisso",
+        "apaga",
+        "Qual compromisso?"
+      ],
+      [
+        "cancela um compromisso",
+        "cancela",
+        "Qual compromisso?"
+      ],
+      [
+        "muda um compromisso",
+        "muda",
+        "Qual compromisso, e para quando?"
+      ],
+      [
+        "marca uma coisa como feita",
+        "marca",
+        "O que está feito?"
+      ],
+      [
+        "marca uma tarefa",
+        "marca",
+        "Qual tarefa?"
+      ]
+    ],
+    "rdv": [
+      "no médico",
+      "no dentista",
+      "no ortodontista",
+      "no pediatra",
+      "no fisioterapeuta",
+      "na fonoaudióloga",
+      "no oftalmologista",
+      "na ótica",
+      "no dermatologista",
+      "na ginecologista",
+      "no cardiologista",
+      "no psicólogo",
+      "no alergista",
+      "no veterinário",
+      "no cabeleireiro",
+      "na manicure",
+      "na oficina",
+      "no cartório",
+      "com o advogado",
+      "no hospital",
+      "na clínica",
+      "no laboratório",
+      "no posto de saúde",
+      "na prefeitura",
+      "no banco",
+      "na escola",
+      "na creche",
+      "com a professora",
+      "com o professor"
+    ],
+    "rdvDit": "compromisso {0}",
+    "attentions": [
+      "um abraço para",
+      "um beijo para",
+      "um coração para",
+      "força para"
+    ],
+    "listes": [
+      "Compras",
+      "Lista de compras",
+      "Para fazer",
+      "Lista de tarefas",
+      "Agenda",
+      "Lista de desejos",
+      "Lista de presentes",
+      "Cardápio",
+      "Refeições",
+      "Lista de refeições",
+      "Restaurantes"
+    ],
+    "famille": [
+      "toda a família",
+      "minha família",
+      "a família",
+      "todo mundo",
+      "todos"
+    ],
+    "exemples": {
+      "INAddTasksIntent": [
+        "Adiciona uma manga na minha lista de compras no NIDOO",
+        "Adiciona leite e ovos na lista Compras no NIDOO",
+        "Adiciona ligar para o encanador na minha lista de tarefas no NIDOO",
+        "Adiciona um fone de ouvido na minha lista de desejos no NIDOO",
+        "Me lembra do dentista amanhã às 14h no NIDOO",
+        "Adiciona lasanha sábado à noite na minha lista de refeições no NIDOO"
+      ],
+      "INCreateNoteIntent": [
+        "Anota leite no NIDOO",
+        "Nova nota no NIDOO: acabou o leite"
+      ],
+      "INSendMessageIntent": [
+        "Envia um abraço para o papai no NIDOO",
+        "Envia uma mensagem para minha família no NIDOO: chego tarde"
+      ]
+    }
+  },
+  "it": {
+    "questions": [
+      "cosa abbiamo oggi",
+      "cosa abbiamo domani",
+      "cosa abbiamo questo weekend",
+      "cosa abbiamo questa settimana",
+      "cosa c’è domani",
+      "cosa ho oggi",
+      "cosa ho domani",
+      "cosa facciamo questo weekend",
+      "cosa abbiamo in programma domani",
+      "quando è il mio prossimo appuntamento",
+      "cosa mangiamo",
+      "cosa mangiamo stasera",
+      "cosa c’è per cena",
+      "cosa mangiamo domani",
+      "cosa c’è nel menu questa settimana",
+      "cosa manca da comprare",
+      "cosa dobbiamo comprare",
+      "cosa c’è sulla lista della spesa",
+      "cosa devo fare oggi",
+      "cosa resta da fare",
+      "quali sono i miei compiti"
+    ],
+    "gestes": [
+      [
+        "elimina qualcosa",
+        "elimina",
+        "Che cosa elimino?"
+      ],
+      [
+        "elimina un appuntamento",
+        "elimina",
+        "Quale appuntamento?"
+      ],
+      [
+        "annulla un appuntamento",
+        "annulla",
+        "Quale appuntamento?"
+      ],
+      [
+        "sposta un appuntamento",
+        "sposta",
+        "Quale appuntamento, e a quando?"
+      ],
+      [
+        "spunta qualcosa",
+        "spunta",
+        "Che cosa è fatto?"
+      ],
+      [
+        "spunta un compito",
+        "spunta",
+        "Quale compito?"
+      ]
+    ],
+    "rdv": [
+      "dal medico",
+      "dal dentista",
+      "dall’ortodontista",
+      "dal pediatra",
+      "dal fisioterapista",
+      "dalla logopedista",
+      "dall’oculista",
+      "dall’ottico",
+      "dal dermatologo",
+      "dalla ginecologa",
+      "dall’ostetrica",
+      "dal cardiologo",
+      "dallo psicologo",
+      "dal podologo",
+      "dall’allergologo",
+      "dal veterinario",
+      "dal parrucchiere",
+      "dall’estetista",
+      "dal meccanico",
+      "dal notaio",
+      "dall’avvocato",
+      "in ospedale",
+      "in clinica",
+      "in laboratorio",
+      "in comune",
+      "in banca",
+      "a scuola",
+      "all’asilo",
+      "con la maestra",
+      "con il maestro",
+      "con il professore"
+    ],
+    "rdvDit": "appuntamento {0}",
+    "attentions": [
+      "un abbraccio a",
+      "un bacio a",
+      "un cuore a",
+      "forza a"
+    ],
+    "listes": [
+      "Spesa",
+      "Lista della spesa",
+      "Da fare",
+      "Lista dei compiti",
+      "Agenda",
+      "Lista dei desideri",
+      "Lista dei regali",
+      "Menù",
+      "Pasti",
+      "Lista dei pasti",
+      "Ristoranti"
+    ],
+    "famille": [
+      "tutta la famiglia",
+      "la mia famiglia",
+      "la famiglia",
+      "tutti"
+    ],
+    "exemples": {
+      "INAddTasksIntent": [
+        "Aggiungi un mango alla mia lista della spesa in NIDOO",
+        "Aggiungi latte e uova alla lista Spesa in NIDOO",
+        "Aggiungi chiamare l’idraulico alla mia lista dei compiti in NIDOO",
+        "Aggiungi delle cuffie alla mia lista dei desideri in NIDOO",
+        "Ricordami il dentista domani alle 14 in NIDOO",
+        "Aggiungi lasagne sabato sera alla mia lista dei pasti in NIDOO"
+      ],
+      "INCreateNoteIntent": [
+        "Annota latte in NIDOO",
+        "Nuova nota in NIDOO: non c’è più latte"
+      ],
+      "INSendMessageIntent": [
+        "Invia un abbraccio a papà in NIDOO",
+        "Invia un messaggio alla mia famiglia in NIDOO: arrivo tardi"
+      ]
+    }
+  },
+  "de": {
+    "questions": [
+      "was haben wir heute",
+      "was haben wir morgen",
+      "was haben wir dieses Wochenende",
+      "was haben wir diese Woche",
+      "was steht morgen an",
+      "was habe ich heute",
+      "was habe ich morgen",
+      "was machen wir dieses Wochenende",
+      "was ist morgen geplant",
+      "wann ist mein nächster Termin",
+      "was essen wir",
+      "was essen wir heute Abend",
+      "was gibt es zum Abendessen",
+      "was essen wir morgen",
+      "was steht auf dem Menü diese Woche",
+      "was müssen wir noch einkaufen",
+      "was müssen wir einkaufen",
+      "was steht auf der Einkaufsliste",
+      "was muss ich heute erledigen",
+      "was ist noch zu tun",
+      "was sind meine Aufgaben"
+    ],
+    "gestes": [
+      [
+        "lösche etwas",
+        "lösche",
+        "Was soll ich löschen?"
+      ],
+      [
+        "lösche einen Termin",
+        "lösche",
+        "Welchen Termin?"
+      ],
+      [
+        "storniere einen Termin",
+        "storniere",
+        "Welchen Termin?"
+      ],
+      [
+        "verschiebe einen Termin",
+        "verschiebe",
+        "Welchen Termin, und auf wann?"
+      ],
+      [
+        "hake etwas ab",
+        "hake",
+        "Was ist erledigt?"
+      ],
+      [
+        "hake eine Aufgabe ab",
+        "hake",
+        "Welche Aufgabe?"
+      ]
+    ],
+    "rdv": [
+      "beim Arzt",
+      "beim Zahnarzt",
+      "beim Kieferorthopäden",
+      "beim Kinderarzt",
+      "beim Physiotherapeuten",
+      "bei der Logopädin",
+      "beim Augenarzt",
+      "beim Optiker",
+      "beim Hautarzt",
+      "bei der Frauenärztin",
+      "bei der Hebamme",
+      "beim Kardiologen",
+      "beim Psychologen",
+      "beim Allergologen",
+      "beim Tierarzt",
+      "beim Friseur",
+      "bei der Kosmetikerin",
+      "in der Werkstatt",
+      "beim Notar",
+      "beim Anwalt",
+      "im Krankenhaus",
+      "in der Klinik",
+      "im Labor",
+      "im Rathaus",
+      "beim Bürgeramt",
+      "bei der Bank",
+      "in der Schule",
+      "in der Kita",
+      "mit der Lehrerin",
+      "mit dem Lehrer"
+    ],
+    "rdvDit": "Termin {0}",
+    "attentions": [
+      "eine Umarmung an",
+      "einen Kuss an",
+      "ein Herz an",
+      "viel Kraft an"
+    ],
+    "listes": [
+      "Einkauf",
+      "Einkaufsliste",
+      "Aufgaben",
+      "Aufgabenliste",
+      "Kalender",
+      "Wunschliste",
+      "Geschenkeliste",
+      "Menü",
+      "Essen",
+      "Essensliste",
+      "Restaurants"
+    ],
+    "famille": [
+      "die ganze Familie",
+      "meine Familie",
+      "die Familie",
+      "alle"
+    ],
+    "exemples": {
+      "INAddTasksIntent": [
+        "Füge eine Mango zu meiner Einkaufsliste in NIDOO hinzu",
+        "Füge Milch und Eier zur Liste Einkauf in NIDOO hinzu",
+        "Füge Klempner anrufen zu meiner Aufgabenliste in NIDOO hinzu",
+        "Füge Kopfhörer zu meiner Wunschliste in NIDOO hinzu",
+        "Erinnere mich morgen um 14 Uhr an den Zahnarzt in NIDOO",
+        "Füge Lasagne am Samstagabend zu meiner Essensliste in NIDOO hinzu"
+      ],
+      "INCreateNoteIntent": [
+        "Notiere Milch in NIDOO",
+        "Neue Notiz in NIDOO: Wir haben keine Milch mehr"
+      ],
+      "INSendMessageIntent": [
+        "Schick Papa eine Umarmung in NIDOO",
+        "Schick meiner Familie eine Nachricht in NIDOO: Ich komme später"
+      ]
+    }
+  }
+}

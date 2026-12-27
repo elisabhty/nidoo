@@ -1,3 +1,4 @@
+import { heureLocale } from '../langues/dates'
 import { aussiMaison, ecrireA, horlogeDe, lireA } from './fuseau'
 import { cielDe, lieuDuCiel, type Ciel } from './soleil'
 import type { Repete } from './types'
@@ -167,7 +168,7 @@ export function dayLabel(d: Date): string {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 }
 /** L'heure à la française, sans espace : « 9h30 », « 12h00 » (Elisa, 21 novembre). */
-export const timeLabel = (d: Date) => `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
+export const timeLabel = (d: Date) => heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
 
 /** Quand a lieu un événement, sur une seule ligne dans « À venir ». Le jour et le mois se lisent déjà à gauche et en
  *  titre : plus loin qu'une semaine, la ligne dit dans combien de temps, à la place de la date (Elisa, 17 déc. : le

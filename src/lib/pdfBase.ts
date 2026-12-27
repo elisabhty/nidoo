@@ -1,5 +1,6 @@
 // Ce que partagent les PDF de Nidoo (une recette, l'historique d'un planning) : jsPDF et les polices de l'appli, chargés au
 // premier export, le logo, et la feuille de partage de l'iPhone. Rien de la maison ici : la page de l'autre parent s'en sert.
+import { tr } from '../langues/parole'
 import type { jsPDF as JsPDF } from 'jspdf'
 
 // les polices de l'appli (Bricolage Grotesque et Plus Jakarta Sans, licence libre), au format que jsPDF sait lire
@@ -15,7 +16,7 @@ const ECRIT = /[\u0020-\u007E\u00A0-\u00FF\u0131\u0152\u0153\u2013\u2014\u2018-\
 /** Tout ce texte s'écrit-il avec les polices du PDF ? (les noms turcs, polonais, tchèques, roumains : oui ; un emoji : non) */
 export const ecritDansLePdf = (t: string) => [...t.normalize('NFC')].every((c) => /\s/.test(c) || ECRIT.test(c))
 export const propre = (t: string) =>
-  [...t.normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
+  [...tr(t).normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
     .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('')))
     .join('')
     .replace(/ {2,}/g, ' ')
@@ -49,6 +50,18 @@ export const chargerImage = (src: string) =>
     i.src = src
   })
 
+/** Les mots écrits directement dans un PDF (« Ingrédients », « Liste de courses ») sortent dans la langue de l'appli. */
+function danslaLangue(J: typeof JsPDF): typeof JsPDF {
+  return class extends J {
+    constructor(...o: ConstructorParameters<typeof JsPDF>) {
+      super(...o)
+      const { text, getTextWidth } = this
+      this.text = ((t: string | string[], ...r: [number, number]) => text.call(this, Array.isArray(t) ? t.map(tr) : tr(t), ...r)) as typeof text
+      this.getTextWidth = (t: string) => getTextWidth.call(this, tr(t))
+    }
+  } as unknown as typeof JsPDF
+}
+
 let pret: Promise<{ jsPDF: typeof JsPDF; polices: string[] }> | null = null
 function base64(buf: ArrayBuffer): string {
   const octets = new Uint8Array(buf)
@@ -64,7 +77,7 @@ export function prechargerPdf() {
       if (!r.ok) throw new Error('police')
       return r.arrayBuffer()
     }).then(base64)),
-  ]).then(([mod, ...polices]) => ({ jsPDF: mod.jsPDF, polices }))
+  ]).then(([mod, ...polices]) => ({ jsPDF: danslaLangue(mod.jsPDF), polices }))
   pret.catch(() => (pret = null))
   return pret
 }

@@ -483,5 +483,6 @@ struct Selon<Contenu: View>: View {
         self.contenu = contenu
     }
 
-    var body: some View { contenu(famille) }
+    // (les durées et les minuteurs qu'iOS écrit lui-même suivent la même langue)
+    var body: some View { contenu(famille).environment(\.locale, Langue.locale) }
 }

@@ -8,7 +8,10 @@ import WidgetKit
 @main
 struct GalerieApp: App {
     init() {
+        // « -langue en » : les mêmes widgets, en anglais
+        if let l = UserDefaults.standard.string(forKey: "langue"), !l.isEmpty { Partage.reglages.set(l, forKey: "langue") } else { Partage.reglages.set("fr", forKey: "langue") }
         Contexte.galerie = true
+        Memoire.connaitre(["Léa", "Tom", "Noé", "Lou", "Sam", "Elisa", "Jean-Christophe"])
         // les polices des widgets (dans l'appli, c'est l'Info.plist de l'extension qui les déclare)
         for u in Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) }
     }

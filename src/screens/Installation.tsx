@@ -48,7 +48,8 @@ import { siriPossible, vuIdeeSiri } from '../lib/siri'
 import { shareInvite } from '../lib/share'
 import { useHome } from '../lib/store'
 import { Eveil, Matin, type Scene } from './Eveil'
-import { PAYS, type Pays } from '../lib/telephone'
+import type { Pays } from '../lib/telephone'
+import { LangueSheet, PaysSheet } from '../components/langueSheet'
 import type { Member } from '../lib/types'
 
 type Question = Exclude<Page, Scene>
@@ -223,33 +224,10 @@ function EnfantSheet({ age, onClose, onAjoute, onAttendu }: { age: Age; onClose:
   )
 }
 
-// ───────── Le pays ─────────
-
-function PaysSheet({ pays, onChoisir, onClose }: { pays: Pays; onChoisir: (p: Pays) => void; onClose: () => void }) {
-  const [q, setQ] = useState('')
-  const net = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const l = PAYS.filter((p) => net(p.nom).includes(net(q.trim())))
-  return (
-    <Sheet title="Ton pays" onClose={onClose} tall>
-      <input className="champ mb-3 w-full" placeholder="Chercher un pays" aria-label="Chercher un pays" enterKeyHint="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="groupe bg-fond" role="radiogroup" aria-label="Ton pays">
-        {l.map((p, i) => (
-          <button key={p.code} type="button" role="radio" aria-checked={p.code === pays.code} onClick={() => (select(), onChoisir(p), onClose())} className={`presse-ligne flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left ${i < l.length - 1 ? 'border-b border-trait' : ''}`}>
-            <span aria-hidden="true" className="text-[22px]">{p.drapeau}</span>
-            <span className="min-w-0 flex-1 text-corps font-semibold">{p.nom}</span>
-            {p.code === pays.code && <Check size={19} strokeWidth={3} className="text-teinte" aria-hidden="true" />}
-          </button>
-        ))}
-      </div>
-      {!l.length && <p className="py-6 text-center text-sous text-brume">Ce pays n’est pas dans la liste. Choisis le plus proche.</p>}
-    </Sheet>
-  )
-}
-
 // ───────── L'écran ─────────
 
 type Feuille =
-  | { k: 'enfant'; age: Age } | { k: 'modifier'; m: Member } | { k: 'cours'; m: Member; mode: 'type' | 'menu' } | { k: 'pays' } | { k: 'contacts' }
+  | { k: 'enfant'; age: Age } | { k: 'modifier'; m: Member } | { k: 'cours'; m: Member; mode: 'type' | 'menu' } | { k: 'pays' } | { k: 'langue' } | { k: 'contacts' }
   | { k: 'envie' } | { k: 'evenement' } | { k: 'agenda' } | { k: 'grand' } | { k: 'ajouter' }
   /** ses réponses d'avant, à revoir */ | { k: 'reponses' } | { k: 'perso' } | { k: 'anniversaire' } | { k: 'maison' }
 
@@ -514,8 +492,8 @@ export default function Installation({ onFini, nid = false, aLaSuite = false }: 
     return (
       <Eveil scene={page} pas={depart + rang + 1} part={pourcentage(d.role, pages.length, rang) / 100} partTexte={`Étape ${rang + 1} sur ${pages.length}`}
         retour={() => (setEveillee(true), aller(-1))} suite={() => (setEveillee(true), aller(1))} dite={d.dite ?? null} onDite={(dite) => changer((x) => ({ ...x, dite }))}
-        pays={pays} onPays={() => confirmerPays(pays)} choisirPays={() => setFeuille({ k: 'pays' })} onSiri={(oui) => { setSiriOk(oui); if (oui) vuIdeeSiri() }}
-        feuilles={feuille?.k === 'pays' && <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} />} />
+        pays={pays} onPays={() => confirmerPays(pays)} choisirPays={() => setFeuille({ k: 'pays' })} choisirLangue={() => setFeuille({ k: 'langue' })} onSiri={(oui) => { setSiriOk(oui); if (oui) vuIdeeSiri() }}
+        feuilles={feuille?.k === 'pays' ? <PaysSheet pays={pays} onChoisir={confirmerPays} onClose={fermer} /> : feuille?.k === 'langue' && <LangueSheet onClose={fermer} change={() => confirmerPays(pays)} />} />
     )
 
   const image = IMAGES[page]

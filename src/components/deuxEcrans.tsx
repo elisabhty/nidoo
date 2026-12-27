@@ -1,5 +1,7 @@
 // Ce qu'on fait à deux pour un enfant : lire le mois, proposer un changement, répondre, régler le rythme, l'avoir dans son
 // agenda. Les mêmes écrans dans l'appli et sur la page du lien (enfant.html) ; `Regard` dit qui regarde.
+import { initialesJours } from '../langues/parole'
+import { heureLocale } from '../langues/dates'
 import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Send, Square, Undo2 } from 'lucide-react'
@@ -70,7 +72,7 @@ export function dire(x: Deux, m: Date, eux: Deux['fiche'][] = [x.fiche]): { titr
     suite: !n ? 'Aucun relais prévu' : la ? `${Sujet(eux)} ${n_ ? 'rejoignent' : 'rejoint'} ${a} ${direQuand(n, auj)}.` : `${Sujet(eux)} ${n_ ? 'reviennent' : 'revient'} chez toi ${direQuand(n, auj)}.`,
   }
 }
-export const direMoment = (s: string) => { const d = new Date(s), j = new Date(), meme = d.toDateString() === j.toDateString(); return `${meme ? 'Aujourd’hui' : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d).replace(/^./, (c) => c.toUpperCase())}, ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}` }
+export const direMoment = (s: string) => { const d = new Date(s), j = new Date(), meme = d.toDateString() === j.toDateString(); return `${meme ? 'Aujourd’hui' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}, ${heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`}` }
 
 /** Pendant qu'on choisit le rythme : « Noé passera les 8 premières nuits chez toi, puis les 8 suivantes chez Papa. » */
 const direMoities = (r: Pick<Regard, 'x'>, m: NonNullable<ReturnType<typeof moities>>) => `${r.x.fiche.prenom} passera les ${m.nuits[0]} premières nuits ${chez(r, m.premiere)}, puis les ${m.nuits[1]} suivantes ${chez(r, autreCote(m.premiere))}. Le planning habituel reprendra le ${direDate(m.reprise)}.`
@@ -113,7 +115,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
         <button type="button" onClick={() => aller(avant)} disabled={mois <= debut} aria-label="Le mois d’avant" className="presse grid h-11 w-11 place-items-center rounded-full disabled:opacity-25"><ChevronLeft size={21} strokeWidth={2.5} /></button>
         <button type="button" onClick={() => aller(suivant)} disabled={mois >= dernier} aria-label="Le mois d’après" className="presse grid h-11 w-11 place-items-center rounded-full disabled:opacity-25"><ChevronRight size={21} strokeWidth={2.5} /></button>
       </div>
-      <div className="dm-tetes mt-1" aria-hidden="true">{[...'LMMJVSD'].map((x, i) => <span key={i}>{x}</span>)}</div>
+      <div className="dm-tetes mt-1" aria-hidden="true">{initialesJours().map((x, i) => <span key={i}>{x}</span>)}</div>
       <div key={mois} className="dm-vue dm-jours" style={{ ['--sens' as string]: sens.current }}>
         {Array.from({ length: vide }, (_, i) => <span key={`v${i}`} />)}
         {jours.map(({ j, hier, soir }, i) => {
@@ -640,7 +642,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
 }
 
 // ───── Vos demandes ─────
-const dateHeure = (s: string) => { const d = new Date(s); return `${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(d)} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}` }
+const dateHeure = (s: string) => { const d = new Date(s); return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`}` }
 const ETATS = { oui: 'Acceptée', non: 'Déclinée', attend: 'En attente', annule: 'Retirée' } as const
 /** « Une semaine sur deux, le dimanche à 18 h », « Le 17 février chez toi et le 26 chez Papa » */
 export const direDemande = (r: Pick<Regard, 'x'>, d: Demande) => Maj(d.genre === 'rythme' ? direPlanning(d.contenu) : direChangement(d.contenu, vu(r)))

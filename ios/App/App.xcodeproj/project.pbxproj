@@ -11,6 +11,7 @@
 		A1D0AA5E0000000000000004 /* LienPartage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000003 /* LienPartage.swift */; };
 		A1D0AA5E0000000000000005 /* Coffre.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0209D5173F3E74168C9B2 /* Coffre.swift */; };
 		A1D0AA5E0000000000000006 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D049E58A0F64ABD8354508 /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D0AA5E0000000000000008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000007 /* PrivacyInfo.xcprivacy */; };
 		A1D0AA5E000000000000000A /* mochi.png in Resources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000009 /* mochi.png */; };
 		A1D0AA5E000000000000000C /* NidooPartager.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1D0AA5E000000000000000B /* NidooPartager.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -37,12 +38,15 @@
 		A1D0E1B24C7D42F6A3905D13 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
 		A1D0E1B34C7D42F6A3905D14 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
 		A1D071564B0E84EB5C545655 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D04C06017F21ED83BCE462 /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D0398BF3063A929E10ED72 /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D0202838289660956C26ED /* Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0299355CD9E4327738429 /* Actions.swift */; };
 		A1D09950D36C44537ACFA771 /* Donnees.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E84873BE85B6BDE6B80E /* Donnees.swift */; };
 		A1D0D1CD08139A6B15CFFB45 /* Modeles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D07F1CE42CB74CE5D2A326 /* Modeles.swift */; };
 		A1D09043A28BB274DDA14BE4 /* NidooWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D03716D8C7BE6A51953B0C /* NidooWidgetsBundle.swift */; };
 		A1D0C4E4C1BFCC21DF36CB89 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D08783D48139B37B031823 /* Theme.swift */; };
+		A1D0163E26E9B1BFA15E0835 /* TextesTraduits.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D00B1A37CBDE155C777868 /* TextesTraduits.swift */; };
 		A1D0DE60A459595C0A03363A /* VuesCompagnon.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0BD6026031AB5C0F64851 /* VuesCompagnon.swift */; };
 		A1D0C0DE00000000000000C2 /* VuesUrgences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0C0DE00000000000000C1 /* VuesUrgences.swift */; };
 		A1D0D5A33B3AA23CEE99C584 /* VuesMaison.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0B74DEA75F912638810C0 /* VuesMaison.swift */; };
@@ -56,6 +60,7 @@
 		A1D06A4491CE4A71D020722D /* DitSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09A6879C255F3EC4766AC /* DitSiri.swift */; };
 		A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09A6879C255F3EC4766AC /* DitSiri.swift */; };
 		A1D05275579242A4536C973A /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D062EAEA1FB7966C8823EB /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AE105815B91BD101B6C6 /* IntentHandler.swift */; };
 		A1D080E8A26FCD6BED5C66E2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D09AEE093F185DB440A95A /* PrivacyInfo.xcprivacy */; };
 		A1D0CF2D356303DB1F45A7AC /* AppIntentVocabulary.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1D0E9963846EB51A6D82649 /* AppIntentVocabulary.plist */; };
@@ -90,6 +95,30 @@
 		A1D0E83EA8806FE2FA33593A /* NidooTexte-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */; };
 		A1D06A19F9B6BBAC19AAA06D /* NidooTexte-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */; };
 		A1D0C5B0A1F2E3D4C5B6A701 /* NidooMain-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1D0C5B0A1F2E3D4C5B6A702 /* NidooMain-Bold.ttf */; };
+		A1D06D70F28DA93EF9B657CC /* langue-en.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0F1F3EDC756EF87C0C584 /* langue-en.json */; };
+		A1D05B099A75BD3503D15B32 /* langue-en.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0F1F3EDC756EF87C0C584 /* langue-en.json */; };
+		A1D0036BCD0423FEDDAB6A26 /* langue-en.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0F1F3EDC756EF87C0C584 /* langue-en.json */; };
+		A1D02050C932A4A717EA6D57 /* langue-en.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0F1F3EDC756EF87C0C584 /* langue-en.json */; };
+		A1D03B9860CF05871EACE4DC /* langue-es.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D030DC57F0831B1DF7B347 /* langue-es.json */; };
+		A1D09EF157F335B490D8955F /* langue-es.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D030DC57F0831B1DF7B347 /* langue-es.json */; };
+		A1D0E7BDDF7209A91AF86A94 /* langue-es.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D030DC57F0831B1DF7B347 /* langue-es.json */; };
+		A1D0135D4EC6F432A94FB4D8 /* langue-es.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D030DC57F0831B1DF7B347 /* langue-es.json */; };
+		A1D05032E2C854F8306DE0F6 /* langue-pt.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0354EBD9245CD0E4C3313 /* langue-pt.json */; };
+		A1D0C668A10F750841BD5351 /* langue-pt.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0354EBD9245CD0E4C3313 /* langue-pt.json */; };
+		A1D000927AE4FE844E620228 /* langue-pt.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0354EBD9245CD0E4C3313 /* langue-pt.json */; };
+		A1D0613B08D31BF16E5DAEDC /* langue-pt.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0354EBD9245CD0E4C3313 /* langue-pt.json */; };
+		A1D0086978371C2F7CD58CA5 /* langue-it.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0DDDC147712B48236094C /* langue-it.json */; };
+		A1D08BB336C2E13DAD2B5F51 /* langue-it.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0DDDC147712B48236094C /* langue-it.json */; };
+		A1D0CE8A91B9FBA85DB1E5E4 /* langue-it.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0DDDC147712B48236094C /* langue-it.json */; };
+		A1D04A7FA09FC1ADDA8574F7 /* langue-it.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D0DDDC147712B48236094C /* langue-it.json */; };
+		A1D014043019C10648F5C11F /* langue-de.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D02EDEC3A66561346E465F /* langue-de.json */; };
+		A1D0051E482F9ED828F13017 /* langue-de.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D02EDEC3A66561346E465F /* langue-de.json */; };
+		A1D02BDDB517C1427E4AC07D /* langue-de.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D02EDEC3A66561346E465F /* langue-de.json */; };
+		A1D07A985094347FB6E3EA1B /* langue-de.json in Resources */ = {isa = PBXBuildFile; fileRef = A1D02EDEC3A66561346E465F /* langue-de.json */; };
+		A1D0D7171DD2DE8E5B404F5C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1D00134024D76F25473C8C1 /* Localizable.xcstrings */; };
+		A1D05DE1FDC14F763097F454 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1D053D7135E4646663BBC2E /* InfoPlist.xcstrings */; };
+		A1D0317869BEEE9A668A2AE6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1D05F3659115BB60AF6E42B /* Localizable.xcstrings */; };
+		A1D06A1D0395F85AA859104A /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1D0E75532E10EB8DC92F826 /* AppShortcuts.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -163,11 +192,13 @@
 		A1D0F9469105D442FF5638E5 /* NidooViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooViewController.swift; sourceTree = "<group>"; };
 		A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RappelTache.swift; sourceTree = "<group>"; };
 		A1D0651E5753A09CCA810AD8 /* Partage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Partage.swift; sourceTree = "<group>"; };
+		A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Langue.swift; sourceTree = "<group>"; };
 		A1D0299355CD9E4327738429 /* Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Actions.swift; sourceTree = "<group>"; };
 		A1D0E84873BE85B6BDE6B80E /* Donnees.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Donnees.swift; sourceTree = "<group>"; };
 		A1D07F1CE42CB74CE5D2A326 /* Modeles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Modeles.swift; sourceTree = "<group>"; };
 		A1D03716D8C7BE6A51953B0C /* NidooWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooWidgetsBundle.swift; sourceTree = "<group>"; };
 		A1D08783D48139B37B031823 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A1D00B1A37CBDE155C777868 /* TextesTraduits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextesTraduits.swift; sourceTree = "<group>"; };
 		A1D0BD6026031AB5C0F64851 /* VuesCompagnon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesCompagnon.swift; sourceTree = "<group>"; };
 		A1D0C0DE00000000000000C1 /* VuesUrgences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesUrgences.swift; sourceTree = "<group>"; };
 		A1D0B74DEA75F912638810C0 /* VuesMaison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VuesMaison.swift; sourceTree = "<group>"; };
@@ -208,6 +239,26 @@
 		A1D0CB576EC5A4DF0485AF46 /* NidooTexte-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-Bold.ttf"; sourceTree = "<group>"; };
 		A1D06473271040C3B0669BD3 /* NidooTexte-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooTexte-ExtraBold.ttf"; sourceTree = "<group>"; };
 		A1D0C5B0A1F2E3D4C5B6A702 /* NidooMain-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "NidooMain-Bold.ttf"; sourceTree = "<group>"; };
+		A1D0F1F3EDC756EF87C0C584 /* langue-en.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = langue-en.json; sourceTree = "<group>"; };
+		A1D030DC57F0831B1DF7B347 /* langue-es.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = langue-es.json; sourceTree = "<group>"; };
+		A1D0354EBD9245CD0E4C3313 /* langue-pt.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = langue-pt.json; sourceTree = "<group>"; };
+		A1D0DDDC147712B48236094C /* langue-it.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = langue-it.json; sourceTree = "<group>"; };
+		A1D02EDEC3A66561346E465F /* langue-de.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = langue-de.json; sourceTree = "<group>"; };
+		A1D00134024D76F25473C8C1 /* Localizable.xcstrings */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A1D053D7135E4646663BBC2E /* InfoPlist.xcstrings */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A1D05F3659115BB60AF6E42B /* Localizable.xcstrings */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A1D02740D9B1273E3ACBD957 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1D08E8C18A686D3FB54738B /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1D05440B04A2B5A9380A54F /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1D0BD6464691FA741390D8D /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "pt-BR"; path = "pt-BR.lproj/AppShortcuts.strings"; sourceTree = "<group>"; };
+		A1D07B64065A45A39C69A1F7 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = it; path = it.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1D04D119AED29175954DD29 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A1D0CEB0E743EE2A085489E6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = en; path = en.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
+		A1D059401D5B168341739A96 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = es; path = es.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
+		A1D0BD66EF1AE08D2FEABFEC /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = pt; path = pt.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
+		A1D0DB8C26932A5E0FA168E5 /* pt-BR */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "pt-BR"; path = "pt-BR.lproj/AppIntentVocabulary.plist"; sourceTree = "<group>"; };
+		A1D03D6A04CD16AD57A627E8 /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = it; path = it.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
+		A1D028B5A52A362B49DCA0DB /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = de; path = de.lproj/AppIntentVocabulary.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -290,7 +341,10 @@
 				A1D0F9469105D442FF5638E5 /* NidooViewController.swift */,
 				A1D01664B27B4A99793898E4 /* App.entitlements */,
 				A1D0587E185059E4C06E3A5D /* SiriRaccourcis.swift */,
+				A1D053D7135E4646663BBC2E /* InfoPlist.xcstrings */,
+				A1D00134024D76F25473C8C1 /* Localizable.xcstrings */,
 				A1D0E9963846EB51A6D82649 /* AppIntentVocabulary.plist */,
+				A1D0E75532E10EB8DC92F826 /* AppShortcuts.strings */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -303,6 +357,7 @@
 				A1D07F1CE42CB74CE5D2A326 /* Modeles.swift */,
 				A1D03716D8C7BE6A51953B0C /* NidooWidgetsBundle.swift */,
 				A1D08783D48139B37B031823 /* Theme.swift */,
+				A1D00B1A37CBDE155C777868 /* TextesTraduits.swift */,
 				A1D0BD6026031AB5C0F64851 /* VuesCompagnon.swift */,
 				A1D06C0FF33D674C3C0C5859 /* Gestes.swift */,
 				A1D0BAB4BBE5AA5AD5C5ADF1 /* Photos.swift */,
@@ -310,6 +365,7 @@
 				A1D01D2DBC1407EC49A589A3 /* VuesDeux.swift */,
 				A1D0B7AA33F1B6BC31554493 /* VuesNuits.swift */,
 				A1D06962140639154CF4B988 /* VuesGestes.swift */,
+				A1D05F3659115BB60AF6E42B /* Localizable.xcstrings */,
 				A1D05E539FCE0BACBB0D2FDF /* VuesPhotos.swift */,
 				A1D0B74DEA75F912638810C0 /* VuesMaison.swift */,
 				A1D0F882478FC3848FB49E44 /* VuesOrganisation.swift */,
@@ -328,6 +384,7 @@
 			isa = PBXGroup;
 			children = (
 				A1D0651E5753A09CCA810AD8 /* Partage.swift */,
+				A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */,
 				A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */,
 				A1D08787819AFD8D2047C684 /* Fraicheur.swift */,
 				A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */,
@@ -340,6 +397,11 @@
 				A1D0209D5173F3E74168C9B2 /* Coffre.swift */,
 				A1D0D601B3C9BCC2784C055B /* Cerveau.swift */,
 				A1D0767AD8E9B48D2B0D1357 /* cerveau.js */,
+				A1D02EDEC3A66561346E465F /* langue-de.json */,
+				A1D0DDDC147712B48236094C /* langue-it.json */,
+				A1D0354EBD9245CD0E4C3313 /* langue-pt.json */,
+				A1D030DC57F0831B1DF7B347 /* langue-es.json */,
+				A1D0F1F3EDC756EF87C0C584 /* langue-en.json */,
 			);
 			path = Partage;
 			sourceTree = "<group>";
@@ -491,8 +553,13 @@
 			developmentRegion = fr;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
 				fr,
+				en,
+				es,
+				pt,
+				"pt-BR",
+				it,
+				de,
 				Base,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
@@ -516,6 +583,14 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D06A1D0395F85AA859104A /* AppShortcuts.strings in Resources */,
+				A1D05DE1FDC14F763097F454 /* InfoPlist.xcstrings in Resources */,
+				A1D0D7171DD2DE8E5B404F5C /* Localizable.xcstrings in Resources */,
+				A1D014043019C10648F5C11F /* langue-de.json in Resources */,
+				A1D0086978371C2F7CD58CA5 /* langue-it.json in Resources */,
+				A1D05032E2C854F8306DE0F6 /* langue-pt.json in Resources */,
+				A1D03B9860CF05871EACE4DC /* langue-es.json in Resources */,
+				A1D06D70F28DA93EF9B657CC /* langue-en.json in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -533,6 +608,12 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D0317869BEEE9A668A2AE6 /* Localizable.xcstrings in Resources */,
+				A1D0051E482F9ED828F13017 /* langue-de.json in Resources */,
+				A1D08BB336C2E13DAD2B5F51 /* langue-it.json in Resources */,
+				A1D0C668A10F750841BD5351 /* langue-pt.json in Resources */,
+				A1D09EF157F335B490D8955F /* langue-es.json in Resources */,
+				A1D05B099A75BD3503D15B32 /* langue-en.json in Resources */,
 				A1D097ED9D0966C7C50BC71D /* Assets.xcassets in Resources */,
 				A1D01FF73764C38AA3306F51 /* NidooTexte-Medium.ttf in Resources */,
 				A1D08CF01E82097C049CB872 /* NidooTexte-SemiBold.ttf in Resources */,
@@ -547,6 +628,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D02BDDB517C1427E4AC07D /* langue-de.json in Resources */,
+				A1D0CE8A91B9FBA85DB1E5E4 /* langue-it.json in Resources */,
+				A1D000927AE4FE844E620228 /* langue-pt.json in Resources */,
+				A1D0E7BDDF7209A91AF86A94 /* langue-es.json in Resources */,
+				A1D0036BCD0423FEDDAB6A26 /* langue-en.json in Resources */,
 				A1D080E8A26FCD6BED5C66E2 /* PrivacyInfo.xcprivacy in Resources */,
 				A1D00F685AE2F2927F3EED7D /* cerveau.js in Resources */,
 			);
@@ -556,6 +642,11 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D07A985094347FB6E3EA1B /* langue-de.json in Resources */,
+				A1D04A7FA09FC1ADDA8574F7 /* langue-it.json in Resources */,
+				A1D0613B08D31BF16E5DAEDC /* langue-pt.json in Resources */,
+				A1D0135D4EC6F432A94FB4D8 /* langue-es.json in Resources */,
+				A1D02050C932A4A717EA6D57 /* langue-en.json in Resources */,
 				A1D0AA5E0000000000000008 /* PrivacyInfo.xcprivacy in Resources */,
 				A1D0AA5E000000000000000A /* mochi.png in Resources */,
 			);
@@ -578,6 +669,7 @@
 				B2E1D9E6A7182930415B6C8E /* NidooNuit.swift in Sources */,
 				A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */,
 				A1D071564B0E84EB5C545655 /* Partage.swift in Sources */,
+				A1D04C06017F21ED83BCE462 /* Langue.swift in Sources */,
 				A1D0E1B14C7D42F6A3905D12 /* RappelTache.swift in Sources */,
 				A1D06C371FAB949C420DFDCA /* GesteDirect.swift in Sources */,
 				A1D087838C07C1F656E8B48C /* Fraicheur.swift in Sources */,
@@ -598,6 +690,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */,
+				A1D0398BF3063A929E10ED72 /* Langue.swift in Sources */,
 				A1D0E1B24C7D42F6A3905D13 /* RappelTache.swift in Sources */,
 				A1D022E5F572951C5FD89141 /* GesteDirect.swift in Sources */,
 				A1D0F3689B227D73BAE030AB /* Fraicheur.swift in Sources */,
@@ -610,6 +703,7 @@
 				A1D0D1CD08139A6B15CFFB45 /* Modeles.swift in Sources */,
 				A1D09043A28BB274DDA14BE4 /* NidooWidgetsBundle.swift in Sources */,
 				A1D0C4E4C1BFCC21DF36CB89 /* Theme.swift in Sources */,
+				A1D0163E26E9B1BFA15E0835 /* TextesTraduits.swift in Sources */,
 				A1D0DE60A459595C0A03363A /* VuesCompagnon.swift in Sources */,
 				A1D0B75AA9C669825998CAAD /* Gestes.swift in Sources */,
 				A1D0CA801C1F2E7C2F5B9455 /* Photos.swift in Sources */,
@@ -631,6 +725,7 @@
 			files = (
 				A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */,
 				A1D05275579242A4536C973A /* Partage.swift in Sources */,
+				A1D062EAEA1FB7966C8823EB /* Langue.swift in Sources */,
 				A1D0E1B34C7D42F6A3905D14 /* RappelTache.swift in Sources */,
 				A1D091C2429A4C6A0D87EAEE /* SiriListe.swift in Sources */,
 				A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */,
@@ -647,6 +742,7 @@
 				A1D0AA5E0000000000000004 /* LienPartage.swift in Sources */,
 				A1D0AA5E0000000000000005 /* Coffre.swift in Sources */,
 				A1D0AA5E0000000000000006 /* Partage.swift in Sources */,
+				A1D049E58A0F64ABD8354508 /* Langue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -690,9 +786,28 @@
 		A1D0E9963846EB51A6D82649 /* AppIntentVocabulary.plist */ = {
 			isa = PBXVariantGroup;
 			children = (
+				A1D0CEB0E743EE2A085489E6 /* en */,
+				A1D059401D5B168341739A96 /* es */,
+				A1D0BD66EF1AE08D2FEABFEC /* pt */,
+				A1D0DB8C26932A5E0FA168E5 /* pt-BR */,
+				A1D03D6A04CD16AD57A627E8 /* it */,
+				A1D028B5A52A362B49DCA0DB /* de */,
 				A1D0A228E277EB974AB40927 /* fr */,
 			);
 			name = AppIntentVocabulary.plist;
+			sourceTree = "<group>";
+		};
+		A1D0E75532E10EB8DC92F826 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1D02740D9B1273E3ACBD957 /* en */,
+				A1D08E8C18A686D3FB54738B /* es */,
+				A1D05440B04A2B5A9380A54F /* pt */,
+				A1D0BD6464691FA741390D8D /* pt-BR */,
+				A1D07B64065A45A39C69A1F7 /* it */,
+				A1D04D119AED29175954DD29 /* de */,
+			);
+			name = AppShortcuts.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

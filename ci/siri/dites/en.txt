@@ -1,0 +1,56 @@
+auto|add milk to my grocery list
+course|milk and eggs
+course|2 bottles of milk, bananas and dish soap
+auto|we're out of milk
+auto|dentist Tuesday at 3 pm
+auto|add a dentist appointment tomorrow at 10:30 am
+evenement|dentist
+evenement|dentist|{"quand":"next Friday"}
+evenement|dentist|{"quand":"next Friday","heure":"half past four"}
+auto|soccer practice every Wednesday at 5 pm
+auto|remind me to call the plumber tomorrow at 6 pm
+auto|remind me tomorrow at 9 am to pay the rent
+tache|take out the trash tonight
+auto|call the bank
+repas|lasagna tomorrow night
+repas|lasagna for six people tomorrow night
+repas|carbonara
+envie|a blue scarf for 30 euros
+envie|AirPods for Christmas
+auto|what do we have tomorrow?
+auto|what do we have this weekend
+auto|what are we eating tonight?
+auto|what's on the menu tomorrow
+auto|what's left to buy
+auto|what do I have to do tomorrow
+auto|when is the dentist?
+auto|when's the hairdresser
+auto|when is my next appointment
+auto|delete the dentist
+auto|cancel that
+auto|move the dentist to Thursday at 4 pm
+auto|I bought milk
+auto|check off take out the trash
+auto|remove milk from my list
+auto|Léa's birthday on March 3
+auto|tell everyone I'll be home late
+mot|I'll be home late
+auto|what's the weather
+auto|what time is the dentist on Tuesday
+auto|where is the dentist
+auto|add bread, butter and 3 avocados to my shopping list
+auto|we need paper towels and dish soap
+auto|I need to buy a gift for Mom
+auto|remind me in 20 minutes to take out the cake
+auto|parents' meeting on January 7th at 6:30 pm
+auto|dinner with friends Saturday at 8
+auto|vacation from March 6 to March 13
+auto|pizza tonight
+auto|spaghetti bolognese for dinner tomorrow
+auto|move the hairdresser to next Friday
+auto|who is picking up Tom
+auto|is there milk on the list
+auto|water the plants every Sunday
+auto|add judo for Tom Wednesday at 2 pm to the calendar
+auto|I'd like a new bike for my birthday
+auto|try the restaurant Chez Marcel

@@ -1,3 +1,5 @@
+import { garderLesMots, garderLesNoms } from './langues/parole'
+import { revientAuxReglages } from './components/langueSheet'
 import { prechargerFiche } from './lib/ficheEvenement'
 import { CalendarDays, CircleUserRound, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -200,8 +202,8 @@ export default function App() {
     try { localStorage.setItem('nidoo.ciel', l ? `${l.lat.toFixed(1)},${l.lon.toFixed(1)}` : 'montre') } catch { /* la prochaine fois, Paris */ }
   }, [state?.endroits]) // eslint-disable-line react-hooks/exhaustive-deps
   const { partage, fermerPartage } = useIncomingShare()
-  const [tab, setTab] = useState<Tab>('maison')
-  const [visited, setVisited] = useState<Tab[]>(['maison'])
+  const [tab, setTab] = useState<Tab>(revientAuxReglages() ? 'famille' : 'maison')
+  const [visited, setVisited] = useState<Tab[]>(revientAuxReglages() ? ['maison', 'famille'] : ['maison'])
   const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
   const raccourciFil = tab === 'fil' && publication?.maison === state?.family.id ? publication : null
   const panes = useRef<HTMLDivElement>(null)
@@ -522,6 +524,9 @@ export default function App() {
     setAOuvrir(null)
     if (o.maison === state.family.id) suiteDuPush(o)
   }, [aOuvrir, state?.family.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // les noms de la maison ne se traduisent pas (« Rose » est une petite fille, pas une couleur)
+  if (state) garderLesNoms([state.family.name, state.pet?.name, ...state.members.flatMap((m) => [m.display_name, m.display_name.split(' ')[0].replace(/^(?:Bébé|Mamie|Mamy|Papi|Papy|Tata|Tonton|Petite?|Le|La)$/, '')]), ...circles.map((c) => c.family.name)])
+  if (state) garderLesMots(state)
   // ce que ce téléphone se rappelle de moi si je me déconnecte (« La dernière fois… », lib/dernierCompte.ts)
   useEffect(() => {
     if (state) majDernier({ prenom: state.me.display_name, avatar: state.me.avatar, maison: state.family.name, type: state.family.house_type, responsable: state.me.role === 'responsable' })

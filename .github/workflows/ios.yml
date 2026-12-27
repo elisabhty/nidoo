@@ -12,6 +12,10 @@ on:
         description: "Pages de la galerie à dessiner (ex. « 20 21 22 ») ; vide : toutes"
         required: false
         default: ""
+      langue:
+        description: "Langue des widgets (fr, en, es, pt, it, de) ; plusieurs : « en de »"
+        required: false
+        default: "fr"
 
 permissions:
   contents: read
@@ -27,6 +31,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Les widgets et l'appli traduisent pareil
+        run: swiftc -O ios/App/Partage/Langue.swift ci/langues/essais.swift -parse-as-library -o "$RUNNER_TEMP/langues" && TZ=Europe/Paris "$RUNNER_TEMP/langues" ios/App/Partage ci/langues/cas.json -AppleLanguages "(en-GB, es-ES, pt-BR, it-IT, de-DE)"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,7 +42,7 @@ jobs:
       - run: npx vite build
       - run: npx cap sync ios
       - name: Ce que Siri entend devient de vraies lignes
-        run: swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ios/App/Partage/RappelTache.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && TZ=Europe/Paris "$RUNNER_TEMP/dit" ios/App/Partage/cerveau.js
+        run: swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ios/App/Partage/RappelTache.swift ios/App/Partage/Langue.swift ci/siri/essais.swift -parse-as-library -o "$RUNNER_TEMP/dit" && TZ=Europe/Paris "$RUNNER_TEMP/dit" ios/App/Partage/cerveau.js
       - name: Les widgets et l'appli disent la même chose des nuits
         run: swiftc ios/App/Partage/NuitsRegles.swift ci/nuits/essais.swift -parse-as-library -o "$RUNNER_TEMP/nuits" && TZ=Europe/Paris "$RUNNER_TEMP/nuits" ci/nuits/cas.json
       - name: Le widget et l'appli disent la même chose des deux maisons
@@ -61,6 +67,9 @@ jobs:
           plutil -p "$A/PlugIns/NidooPartager.appex/Info.plist" | grep -A12 NSExtension
           test -f "$A/PlugIns/NidooPartager.appex/mochi.png"
           test -f "$A/fr.lproj/AppIntentVocabulary.plist"
+          # (27 déc.) les autres langues : les phrases de Siri, les autorisations, les titres, les textes des widgets
+          for l in en es pt pt-BR it de; do test -f "$A/$l.lproj/AppShortcuts.strings" && test -f "$A/$l.lproj/AppIntentVocabulary.plist" && test -f "$A/$l.lproj/InfoPlist.strings" && test -f "$A/$l.lproj/Localizable.strings" && test -f "$A/PlugIns/NidooWidgets.appex/$l.lproj/Localizable.strings"; done
+          for l in en es pt it de; do test -f "$A/langue-$l.json" && test -f "$A/PlugIns/NidooWidgets.appex/langue-$l.json" && test -f "$A/PlugIns/NidooSiri.appex/langue-$l.json"; done
           test -f "$A/cerveau.js" && test -f "$A/PlugIns/NidooSiri.appex/cerveau.js"
       - name: Siri connaît nos phrases, en français
         run: |
@@ -98,6 +107,7 @@ jobs:
       - name: Captures
         env:
           PAGES: ${{ inputs.pages }}
+          LANGUES: ${{ inputs.langue || 'fr' }}
         run: |
           set -x
           UDID=$(xcrun simctl list devices available -j | python3 -c "
@@ -113,12 +123,16 @@ jobs:
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dg/Build/Products/Debug-iphonesimulator/Galerie.app"
           mkdir -p captures
           [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 11 14 15 16 17 20 21 22 24 25 26 27 28 29 30 31 32 33 34 40 41 42 43 44 45 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91"
-          for p in $PAGES; do
-            case "$p" in ''|*[!0-9]*) continue ;; esac
-            xcrun simctl launch "$UDID" com.getupworkspace.nidoo.galerie -page $p
-            sleep 4
-            xcrun simctl io "$UDID" screenshot "captures/page-$p.png"
-            xcrun simctl terminate "$UDID" com.getupworkspace.nidoo.galerie || true
+          for l in $LANGUES; do
+            case "$l" in fr|en|es|pt|it|de) ;; *) continue ;; esac
+            S=""; [ "$l" = fr ] || S="-$l"
+            for p in $PAGES; do
+              case "$p" in ''|*[!0-9]*) continue ;; esac
+              xcrun simctl launch "$UDID" com.getupworkspace.nidoo.galerie -page $p -langue $l
+              sleep 4
+              xcrun simctl io "$UDID" screenshot "captures/page-$p$S.png"
+              xcrun simctl terminate "$UDID" com.getupworkspace.nidoo.galerie || true
+            done
           done
       - name: Déposer les captures sur la branche tmp-widgets-captures
         if: always()

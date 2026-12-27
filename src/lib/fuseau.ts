@@ -2,6 +2,7 @@
 // ça suit ? », puis « tu sembles ne plus être sur le même fuseau horaire »). Un rendez-vous est un instant : chaque téléphone
 // l'écrit à l'heure de là où il est. Ce qui manquait : savoir qu'on est ailleurs, lire l'heure de la maison à côté, et noter
 // une heure de la maison depuis l'autre bout du monde. Tout se passe sur ce téléphone, rien ne change dans la base.
+import { autreJour, enVille, heureLocale } from '../langues/dates'
 import ZONES from './fuseaux.json'
 import { fuseauDici } from './nuits'
 
@@ -117,7 +118,7 @@ const cleVille = (zone: string) => zone.split('/').pop() ?? zone
 /** « Bangkok », « Montréal », « New York » */
 export const villeDe = (zone: string) => LIEUX[cleVille(zone)]?.[0] ?? VILLES[cleVille(zone)] ?? cleVille(zone).replace(/_/g, ' ')
 /** « à Bangkok », « en Martinique » */
-export const aVille = (zone: string) => LIEUX[cleVille(zone)]?.[1] ?? `à ${villeDe(zone)}`
+export const aVille = (zone: string) => enVille(villeDe(zone), cleVille(zone).replace(/_/g, ' ')) ?? LIEUX[cleVille(zone)]?.[1] ?? `à ${villeDe(zone)}`
 
 /** Une heure écrite (« 10:00 », le 5 janvier) dans un fuseau : son instant. Au changement d'heure compris. */
 export function instantA(jour: string, heure: string, zone: string): Date {
@@ -131,14 +132,14 @@ const deux = (n: number) => String(n).padStart(2, '0')
 /** Le retour de lireA : ce jour et cette heure-là, dans ce fuseau. */
 export const ecrireA = (d: Date, zone: string) => instantA(`${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}`, `${deux(d.getHours())}:${deux(d.getMinutes())}`, zone)
 
-const hm = (d: Date) => `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
+const hm = (d: Date) => heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()}h${String(d.getMinutes()).padStart(2, '0')}`
 const jourDe = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
 /** L'instant, écrit à l'heure de la maison quand on est ailleurs ; sinon tel quel. */
 export const aLaMaison = (d: Date, loin = ailleurs()) => (loin ? lireA(d, loin.maison) : d)
 /** « 14h00 à Paris », « 19h00 la veille à Paris » : la même heure, vue de l'autre endroit. */
 export function vuDe(d: Date, zone: string, lu = d): string {
   const la = lireA(d, zone), ecart = Math.round((jourDe(la) - jourDe(lu)) / 86400000)
-  return `${hm(la)}${ecart < 0 ? ' la veille' : ecart > 0 ? ' le lendemain' : ''} ${aVille(zone)}`
+  return `${hm(la)}${autreJour(ecart) ?? (ecart < 0 ? ' la veille' : ecart > 0 ? ' le lendemain' : '')} ${aVille(zone)}`
 }
 /** À la suite d'une heure, la même vue d'ailleurs : « (14h00 à Paris) ». D'ailleurs, c'est la maison quand on en est loin, et là
  *  où l'événement a été noté (`de`) : la famille restée à Paris lit « 14h00 (20h00 à Bangkok) » (Elisa, 26 déc. : « est-ce que les

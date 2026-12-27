@@ -4,7 +4,7 @@ import { CarteAllergies, UrgenceSheet, type Suggestion } from '../components/all
 import { CarteHabitudes, HabitudesSheet } from '../components/habitudes'
 import { Nounours } from '../components/habitudesIcones'
 import { EspacePartages, LignePartages } from '../components/partageFiche'
-import { ALargeSmall, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
+import { ALargeSmall, Flag, Globe, Palette, Baby, Bell, BellOff, Cake, CalendarSync, ListChecks, House as HouseIcon, PawPrint, Sparkles, Check, ChevronRight, CircleHelp, Glasses, Clock, Copy, Heart, HeartPulse, History, Info, KeyRound, LayoutGrid, LogOut, MessageCircle, Mic, Phone, Plus, RefreshCw, Share, ShieldCheck, Smartphone, Smile, Trash2, UserCog, UserRound, UserRoundPlus, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import House from '../components/House'
 import { DrawingsSheet } from '../components/drawing'
@@ -69,8 +69,10 @@ import { oublierPerso } from '../lib/perso'
 import { rangerRappels } from '../lib/rangerRappels'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { Capacitor } from '@capacitor/core'
+import { LangueSheet, nomLangue, PaysSheet, revenirAuxReglages, revientAuxReglages } from '../components/langueSheet'
+import { garderPays, paysConfirme, paysDuTelephone } from '../lib/pays'
 
-type Open = 'exporter' | null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
+type Open = 'langue' | 'pays' | 'exporter' | null | 'agenda' | 'siri' | 'profil' | 'maison' | 'plus' | 'compte' | 'ajouter' | 'widgets' | 'catalogue' | 'anniversaire' | 'invitation' | 'demandes' | 'securite' | 'numero' | 'gestion' | 'contacts' | 'confidentialite' | 'notifications' | 'apropos' | 'partagerLien'
 /** Le style de la maison, tel qu'on le choisit (Mes maisons › Personnalisation). */
 // le même nom que sur les cartes du choix (« Le Refuge », pas « Chalet »)
 const STYLE_MAISON = Object.fromEntries(HOUSES.map((h) => [h.key, h.label])) as Record<HouseType, string>
@@ -120,7 +122,8 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
   }, [api]) // eslint-disable-line react-hooks/exhaustive-deps
   const admin = me.role === 'responsable', reponds = accepteDemandes(me, family, members)
 
-  const [section, setSectionEtat] = useState<'proches' | 'maison' | 'reglages'>('proches')
+  const [pays, setPays] = useState(() => paysConfirme() ?? paysDuTelephone())
+  const [section, setSectionEtat] = useState<'proches' | 'maison' | 'reglages'>(revientAuxReglages() ? 'reglages' : 'proches')
   // changer d'onglet (la relecture du 6 déc.) : la page arrive du côté de l'onglet touché, en glissant
   const [sens, setSens] = useState<'avance' | 'recule' | null>(null)
   const ORDRE_SECTIONS = ['proches', 'maison', 'reglages'] as const
@@ -432,6 +435,10 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
           <Row icon={<Nounours size={17} strokeWidth={2.2} />} tint="#E0892B" label="Mes petites habitudes" onClick={() => setHabitudesDe(me)} />
           <Row icon={<Phone size={16} strokeWidth={2.4} />} tint="#34C759" label="Mon numéro" value={me.telephone ? numeroAvecDrapeau(me.telephone) : 'Ajouter'} onClick={() => setSheet('numero')} last />
         </GroupeReglages>
+        <GroupeReglages titre="Langue et pays">
+          <Row icon={<Globe size={17} strokeWidth={2.4} />} tint="#3B82C4" label="Langue" value={<span translate="no">{nomLangue()}</span>} onClick={() => setSheet('langue')} />
+          <Row icon={<Flag size={16} strokeWidth={2.4} />} tint="#4F9A73" label="Pays" value={pays.nom} onClick={() => setSheet('pays')} last />
+        </GroupeReglages>
         <GroupeReglages titre="Urgences et données">
           <Row icon={<HeartPulse size={17} strokeWidth={2.4} />} tint="#E5484D" label="Contacts d’urgence" value={nbContacts ? String(nbContacts) : 'Ajouter'} onClick={() => setSheet('contacts')} />
           {copiesDeux.copies.length > 0 && <Row icon={<History size={17} strokeWidth={2.4} />} tint="#4F9A73" label={copiesDeux.copies.length > 1 ? 'Historiques de garde' : 'Historique de garde'} hint="D’un planning partagé supprimé" onClick={() => setHistoriques(true)} />}
@@ -531,6 +538,8 @@ export default function Family({ onGuide, onInstaller, retour }: { onGuide: () =
       {historiques && <HistoriquesDeux {...copiesDeux} onClose={() => setHistoriques(false)} />}
       {sheet === 'profil' && <PersonnageSheet onClose={() => setSheet(null)} />}
       {sheet === 'anniversaire' && <MonAnniversaireSheet onClose={() => setSheet(null)} />}
+      {sheet === 'langue' && <LangueSheet onClose={() => setSheet(null)} change={revenirAuxReglages} />}
+      {sheet === 'pays' && <PaysSheet pays={pays} onChoisir={(p) => (garderPays(p), setPays(p))} onClose={() => setSheet(null)} />}
       {sheet === 'numero' && <MonNumeroSheet onClose={() => setSheet(null)} />}
 
       {sheet === 'maison' && <MaisonSheet onClose={() => setSheet(null)} onSaved={(nouveauStyle) => {

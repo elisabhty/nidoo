@@ -138,7 +138,17 @@ type Piece = { de: number; a: number; /** ce qui reste à la place, dans le nom 
  * Lit une phrase. `genre` : un événement prend l'heure (elle quitte le nom) ; une tâche aussi si `ctx.heures` le dit, sinon elle
  * reste dans son nom (« Appeler le médecin à 18h »).
  */
+/** Dans une autre langue (src/langues/comprendre.ts) : « Dentist Tuesday at 3 pm » passe d'abord en « Dentist mardi à 15 h », et
+ *  ce qui reste dans le nom reprend sa langue. */
+type AutreLangue = { lire: (t: string) => string; rendre: (titre: string) => string }
+let autre: AutreLangue | null = null
+export const parlerPhrases = (a: AutreLangue | null) => { autre = a }
 export function lirePhrase(texte: string, ctx: Contexte, genre: 'evenement' | 'tache'): Phrase {
+  if (!autre) return lireEnFrancais(texte, ctx, genre)
+  const p = lireEnFrancais(autre.lire(texte), ctx, genre)
+  return { ...p, titre: autre.rendre(p.titre) }
+}
+function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tache'): Phrase {
   const brut = corrigerJours(texte.normalize('NFC').replace(/\s+/g, ' '))
   const p = aplatir(brut)
   const now = ctx.maintenant ?? new Date()

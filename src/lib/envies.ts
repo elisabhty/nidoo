@@ -206,7 +206,7 @@ export function formaterPrixEnvie(raw: string): string | null {
   const t = raw.trim().replace(/[\s€]/g, '').replace(',', '.')
   if (!t) return ''
   if (!/^\d+(?:\.\d{1,2})?$/.test(t) || !Number.isFinite(Number(t))) return null
-  return new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR'}).format(Number(t))
+  return Number(t).toLocaleString('fr-FR', {style:'currency',currency:'EUR'})
 }
 
 /** Les trois univers de la boîte à envies (Elisa, 9 déc.). */

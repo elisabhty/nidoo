@@ -1,6 +1,7 @@
 // « Comment ça fonctionne » : l'histoire animée des deux maisons (Elisa, 24 déc. : « mets des explications animées »). Une idée
 // par scène, qui se raconte toute seule ; toucher à droite avance, à gauche recule, garder le doigt la met en pause. Sans
 // animation (réglage de l'iPhone), les mêmes images, et « Suivant ». L'appli et la page du lien montrent la même.
+import { initialesJours } from '../langues/parole'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Check, Link2, Lock, RefreshCw } from 'lucide-react'
 import { elideDe } from '../lib/elision'
@@ -64,7 +65,7 @@ function Dessin({ s, o }: { s: Scene['k']; o: PourHistoire }) {
     return (
       <span className="dh-pile">
         <span className="dh-pastille"><ArrowLeftRight size={16} strokeWidth={2.6} />D’accord tous les deux</span>
-        <span className="dh-semaine">{[...'LMMJVSD'].map((l, i) => <span key={i}><i data-c={i < 4 ? 'ici' : 'la'} data-x={i === 1 ? '4' : i === 5 ? '-4' : undefined} /><b>{l}</b></span>)}</span>
+        <span className="dh-semaine">{initialesJours().map((l, i) => <span key={i}><i data-c={i < 4 ? 'ici' : 'la'} data-x={i === 1 ? '4' : i === 5 ? '-4' : undefined} /><b>{l}</b></span>)}</span>
         <span className="flex gap-7">{[o.moi, lui].map((m, i) => <span key={i} className="dh-tete"><TeteDe m={m} maison={o.maisons[i]} size={66} ring /><em style={{ ['--i' as string]: i }}><Check size={16} strokeWidth={3.6} /></em></span>)}</span>
       </span>
     )

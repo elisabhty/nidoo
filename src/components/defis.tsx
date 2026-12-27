@@ -488,8 +488,8 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
   // la participation de la famille : qui peut répondre (les proches qui ont l'appli), qui a répondu
   const total = Math.max(members.filter((m) => m.user_id).length, answers.length)
   const enAttente = Math.max(0, total - answers.length)
-  const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
-  const heure = (iso?: string) => (iso ? new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '')
+  const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const heure = (iso?: string) => (iso ? new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '')
   const insecable = (t: string) => t.replace(/ ([?!:;»])/g, '\u00A0$1')
 
   return (

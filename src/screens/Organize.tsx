@@ -1,3 +1,4 @@
+import { initialesJours, locale } from '../langues/parole'
 import { familial } from '../lib/accesAgenda'
 import { elideDe } from '../lib/elision'
 import { SigneTache } from '../components/choixQui'
@@ -335,7 +336,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
         {!semaine && (
           <>
             <div className="mt-1.5 grid grid-cols-7 text-center text-legende font-semibold uppercase text-brume" aria-hidden="true">
-              {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j, i) => <span key={i}>{j}</span>)}
+              {initialesJours().map((j, i) => <span key={i}>{j}</span>)}
             </div>
             <div
               key={ancre}
@@ -366,7 +367,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                     }}
                     aria-pressed={on}
                     aria-current={ajd ? 'date' : undefined}
-                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.toLowerCase()}`).join('')}`}
+                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1)}`).join('')}`}
                     className="group flex h-11 flex-col items-center justify-start gap-[3px] pt-1"
                   >
                     <span
@@ -1244,7 +1245,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     }
     try {
       const r = new R()
-      r.lang = 'fr-FR'
+      r.lang = locale()
       r.interimResults = true
       r.continuous = false
       let dit = ''

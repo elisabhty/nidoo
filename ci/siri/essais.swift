@@ -2,13 +2,14 @@ import Foundation
 
 // Ce que Siri peut entendre → ce qui doit s'écrire. Les courses (DitSiri.swift), et le reste par le cerveau de l'appli lu comme
 // sur l'iPhone (Cerveau.swift, JavaScriptCore) :
-//     swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ios/App/Partage/RappelTache.swift ci/siri/essais.swift && ./essais ios/App/Partage/cerveau.js
+//     swiftc ios/App/Partage/DitSiri.swift ios/App/Partage/Cerveau.swift ios/App/Partage/RappelTache.swift ios/App/Partage/Langue.swift ci/siri/essais.swift && ./essais ios/App/Partage/cerveau.js
 
 /// Le vrai (Partage.swift) parle à l'iPhone ; ici, juste de quoi compiler.
 enum Partage { static func texte(_ k: String) -> String? { nil } }
 @main
 struct Essais {
     static func main() {
+        Langue.forcee = "fr"
         let cas: [(String, [String])] = [
             ("une mangue", ["Mangue"]),
             ("Mangue", ["Mangue"]),
@@ -101,6 +102,48 @@ struct Essais {
             if dit != p.attendu { rates += 1; print("::error::« \(p.texte) » → \(dit), attendu \(p.attendu)") }
         }
         print("comme nos tests : \(dites.phrases.count) phrases essayées")
+
+        // les autres langues (scripts/siri_langues.mjs) : l'iPhone n'écrit pas les dates tout à fait comme nos tests, on compare les mots
+        struct Autre: Decodable { var langue: String; var genre: String; var texte: String; var quand: String?; var heure: String?; var attendu: String }
+        struct Autres: Decodable { var le: String; var maisons: [String: String]; var phrases: [Autre] }
+        guard let da = FileManager.default.contents(atPath: "ci/siri/langues.json"), let autres = try? JSONDecoder().decode(Autres.self, from: da), let leAutre = ISO8601DateFormatter().date(from: autres.le) else {
+            print("::error::ci/siri/langues.json ne se lit pas")
+            exit(1)
+        }
+        let mots = { (t: String) in t.lowercased().replacingOccurrences(of: "[\\s,.\u{202F}\u{00A0}]+", with: " ", options: .regularExpression) }
+        for p in autres.phrases {
+            Langue.forcee = p.langue
+            let c = Cerveau.lire(p.genre, p.texte, quand: p.quand, heure: p.heure, contexte: autres.maisons[p.langue], le: leAutre, peut: true, sonne: true, frais: "oui")
+            let dit = c.map { $0.manque != nil ? "?" + $0.question : $0.confirmer.map { "??" + $0 } ?? $0.dit } ?? "le cerveau n'a pas démarré"
+            if mots(dit) != mots(p.attendu) { rates += 1; print("::error::\(p.langue) « \(p.texte) » → \(dit), attendu \(p.attendu)") }
+        }
+        print("autres langues : \(autres.phrases.count) phrases essayées")
+
+        // ce que les widgets et Siri disent eux-mêmes, avec les dictionnaires de l'iPhone (Langue.swift)
+        Dictionnaire.dossier = URL(fileURLWithPath: "ios/App/Partage")
+        let widgets: [(String, String, String)] = [
+            ("en", "Tom dort chez Papa ce soir", "Tom is sleeping at Papa’s tonight"), ("en", "À faire", "To do"), ("en", "depuis la tétée, côté gauche", "since the feed, left side"), ("en", "3 réveils", "3 wake-ups"),
+            ("de", "Lait", "Milch"), ("es", "Rien de prévu", "Nada previsto"), ("it", "2 bouteilles", "2 bottiglie"), ("pt", "Mon humeur", "Meu humor"),
+        ]
+        Langue.propres = ["Tom", "Papa"]
+        for (l, fr, attendu) in widgets {
+            let r = Dictionnaire.de(l).traduire(Langue.normal(fr)) ?? fr
+            if r != attendu { rates += 1; print("::error::\(l) « \(fr) » → \(r), attendu \(attendu)") }
+        }
+        for l in ["en", "es", "pt", "it", "de"] {
+            Langue.forcee = l
+            for k in ["#questions", "#gestes", "#rdv", "#rdvDit", "#articles", "#attentions", "#listes", "#famille"] where Langue.liste(k).isEmpty { rates += 1; print("::error::\(l) : \(k) est vide") }
+            if Cerveau.dire("Et avec ça ?") == "Et avec ça ?" { rates += 1; print("::error::\(l) : Siri ne parle pas sa langue") }
+        }
+        let ailleurs: [(String, String?, String?)] = [
+            ("a hug to Papa", "calin", "Papa"), ("send a big kiss to Léa", "bisou", "Léa"), ("un abrazo a Léa", "calin", "Léa"), ("um beijo para Papa", "bisou", "Papa"),
+            ("un cuore a tutta la famiglia", "coeur", "tutta la famiglia"), ("eine Umarmung an meine Familie", "calin", "meine Familie"), ("milk", nil, nil), ("a heart of palm", nil, nil),
+        ]
+        for (dit, cle, pour) in ailleurs { let g = GesteDit.lire(dit); if g?.cle != cle || g?.pour != pour { rates += 1; print("::error::« \(dit) » → \(String(describing: g))") } }
+        for x in ["no", "that's all", "no thanks", "nada más", "eso es todo", "só isso", "basta così", "das war's", "nein danke"] where !Dit.fini(x) { rates += 1; print("::error::« \(x) » devrait arrêter") }
+        for x in ["my family", "toda la familia", "a família", "tutti", "die ganze Familie"] where !Proche.famille(x) { rates += 1; print("::error::« \(x) » est toute la famille") }
+        Langue.forcee = "fr"
+        Langue.propres = []
 
         // une question, une correction, une heure (26 déc.) : relire la maison, puis répondre ou changer
         let chez = #"{"moi":"e","membres":[{"id":"e","nom":"Elisa","compte":true}],"evenements":[{"id":"1","title":"Dentiste","kind":"rdv","starts_at":"2026-12-29T13:00:00.000Z","all_day":false,"lieu":null,"members":[],"repete":null,"modifiable":true}],"taches":[],"courses":[{"id":"c1","titre":"Lait"}],"menus":[]}"#

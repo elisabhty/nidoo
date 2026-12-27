@@ -165,6 +165,6 @@ enum SiriListe {
         if !r.ajoutes.isEmpty { mots.append("C’est noté : \(suite(r.ajoutes.map(nom))).") }
         if !r.deja.isEmpty { mots.append(r.deja.count > 1 ? "Déjà dans la liste : \(suite(r.deja.map(nom)))." : "\(r.deja[0].components(separatedBy: " · ")[0]) : c’est déjà dans la liste.") }
         if r.attend { mots.append(plusTard) }
-        return mots.joined(separator: " ")
+        return Cerveau.dire(mots.joined(separator: " "))
     }
 }

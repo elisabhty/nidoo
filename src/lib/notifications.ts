@@ -1,6 +1,7 @@
 // Les notifications : la permission, demandée à l'accueil (une page à elle, Elisa, 21 novembre).
 // Dans l'appli iPhone, par le plugin des notifications locales (l'autorisation d'iOS vaut aussi pour celles qui viendront
 // du serveur) ; sur le web, par le navigateur quand il sait le faire.
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useSyncExternalStore } from 'react'
@@ -113,7 +114,7 @@ export async function premiereNotification(nom: string) {
         {
           id: 1,
           title: 'Mochi',
-          body: prenom ? `Coucou ${prenom}\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.` : 'Coucou\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.',
+          body: tr(prenom ? `Coucou ${prenom}\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.` : 'Coucou\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.'),
           schedule: { at: new Date(Date.now() + 2500) },
         },
       ],
@@ -129,7 +130,7 @@ export async function premierSigne(titre: string, corps: string) {
   if (!Capacitor.isNativePlatform()) return
   noterMot()
   try {
-    await LocalNotifications.schedule({ notifications: [{ id: 1, title: titre, body: corps, schedule: { at: new Date(Date.now() + 1300) } }] })
+    await LocalNotifications.schedule({ notifications: [{ id: 1, title: tr(titre), body: tr(corps), schedule: { at: new Date(Date.now() + 1300) } }] })
   } catch {
     /* pas grave */
   }

@@ -1,3 +1,4 @@
+import { tr } from '../langues/parole'
 import { Check, CircleHelp, Volume2 } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -93,7 +94,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
   const missing = Math.max(0, prix - state.family.stars)
   // son prénom vient avec lui (Elisa, 26 novembre : « le nom est déjà donné ») ; la famille peut le changer en
   // l'adoptant (Elisa, 3 déc.)
-  const shown = actif ? state.pet!.name : acquis?.name ?? sp.prenom
+  const shown = actif ? state.pet!.name : acquis?.name ?? tr(sp.prenom)
   const figure = useRef<HTMLSpanElement>(null)
   // il vit (Elisa, 3 déc.) : il respire, cligne des yeux, fait ses petits gestes
   const gestes = useGestes(true, 2600)
@@ -159,7 +160,7 @@ function Adopt({ onAdopte, onActive }: { onAdopte: (x: { species: string; name: 
           const on = x.key === species
           const estActif = state.pet?.species === x.key
           const possede = estActif || !!state.pet?.collection?.[x.key]
-          const nom = estActif ? state.pet!.name : state.pet?.collection?.[x.key]?.name ?? x.prenom
+          const nom = estActif ? state.pet!.name : state.pet?.collection?.[x.key]?.name ?? tr(x.prenom)
           return (
             <button
               key={x.key}
@@ -254,10 +255,10 @@ function VieSheet({ onClose }: { onClose: () => void }) {
 function PrenomSheet({ species, prix, onClose, onAdopte }: { species: string; prix: number; onClose: () => void; onAdopte: (x: { species: string; name: string }) => void }) {
   const { state, api, ecrire, reload } = useHome()
   const sp = SPECIES.find((x) => x.key === species)!
-  const [nom, setNom] = useState(sp.prenom)
+  const [nom, setNom] = useState(() => tr(sp.prenom))
   const [envoi, setEnvoi] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
-  const propre = nom.trim().replace(/\s+/g, ' ') || sp.prenom
+  const propre = nom.trim().replace(/\s+/g, ' ') || tr(sp.prenom)
   const verrou = useRef(false)
   const [erreur, setErreur] = useState('')
   const adopter = async () => {
@@ -301,14 +302,14 @@ function PrenomSheet({ species, prix, onClose, onAdopte }: { species: string; pr
         autoCapitalize="words"
         enterKeyHint="done"
         value={nom}
-        placeholder={sp.prenom}
+        placeholder={tr(sp.prenom)}
         onChange={(e) => setNom(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur()
         }}
       />
       <div className="mt-2.5 flex flex-wrap justify-center gap-2" role="group" aria-label="Des idées de prénom">
-        {[sp.prenom, ...sp.idees].map((n) => (
+        {[sp.prenom, ...sp.idees].map(tr).map((n) => (
           <button
             key={n}
             type="button"

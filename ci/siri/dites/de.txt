@@ -1,0 +1,30 @@
+auto|setz Milch auf meine Einkaufsliste
+course|Milch, Eier und zwei Flaschen Wasser
+auto|wir haben keine Milch mehr
+auto|Zahnarzt am Dienstag um 15 Uhr
+auto|füge einen Termin beim Zahnarzt morgen um 10:30 Uhr hinzu
+evenement|Zahnarzt|{"quand":"am Freitag","heure":"um halb fünf"}
+auto|Fußballtraining jeden Mittwoch um 17 Uhr
+auto|erinnere mich daran, morgen um 18 Uhr den Klempner anzurufen
+auto|erinnere mich morgen um 9 Uhr daran, die Miete zu zahlen
+tache|Müll rausbringen heute Abend
+auto|Bank anrufen
+repas|Lasagne morgen Abend
+repas|Kartoffelsuppe für vier Personen am Samstag
+envie|ein blauer Schal für 30 Euro
+auto|was haben wir morgen
+auto|was haben wir dieses Wochenende
+auto|was gibt es heute Abend zu essen
+auto|was essen wir morgen
+auto|was müssen wir noch einkaufen
+auto|was muss ich morgen machen
+auto|wann ist der Zahnarzt
+auto|lösche den Zahnarzt
+auto|lösche das
+auto|verschiebe den Zahnarzt auf Donnerstag um 16 Uhr
+auto|ich habe die Milch gekauft
+auto|Geburtstag von Léa am 3. März
+auto|sag allen, dass ich später komme
+auto|Urlaub vom 6. bis 13. März
+auto|wir müssen Brot und Butter kaufen
+auto|Abendessen mit Freunden Samstag um 8

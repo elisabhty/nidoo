@@ -16,7 +16,7 @@ import { partagerTexte } from '../lib/share'
 import { numerosFrancais, paysParDefaut } from '../lib/pays'
 import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
-import { DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
+import { secoursDe, DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { pont } from '../lib/pont'
 import { AllergiesUrgence } from './allergies'
@@ -716,19 +716,19 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
           <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
           <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Les secours</h3>
           {/* hors de France (le pays confirmé à l'accueil) : ces numéros ne sont pas les bons, on le dit avant la liste */}
-          {!numerosFrancais(paysParDefaut()) && (
+          {!numerosFrancais(paysParDefaut()) && !secoursDe(paysParDefaut().code) && (
             <p className="mb-2 rounded-[16px] bg-peche-doux px-3.5 py-2.5 text-sous font-semibold text-peche-fonce">
               Ce sont les numéros de la France. Là où tu vis, appelle le numéro des secours de ton pays ; le 112 marche dans toute l’Union européenne.
             </p>
           )}
           <div className="groupe shadow-carte">
-            <ListeNumeros liste={SECOURS} sms={sms114} />
+            <ListeNumeros liste={secoursDe(paysParDefaut().code) ?? SECOURS} sms={sms114} />
           </div>
           <AllergiesUrgence />
           <div className="mt-5">
             <MaPositionActuelle ici={ici} setIci={setIci} etat={etat} setEtat={setEtat} />
           </div>
-          <AutresNumeros />
+          {!secoursDe(paysParDefaut().code) && <AutresNumeros />}
           {/* sur deux lignes équilibrées (plus de « pas. » seul à la ligne), « 24 h/24 » jamais coupé */}
           <p className="mt-4 px-3 pb-2 text-center text-note leading-relaxed text-brume" style={{ textWrap: 'balance' }}>Les secours sont gratuits, <span className="whitespace-nowrap">24 h/24</span>. Nidoo ne les remplace pas.</p>
         </>

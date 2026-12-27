@@ -1,6 +1,7 @@
 // Ce qu'un billet, un lien ou une invitation donne à l'agenda (src/lib/lecture) : l'événement pré-rempli, et ce
 // qu'il reste à vérifier. Une date qu'on n'a pas lue ne s'invente pas : elle reste à choisir, et la fiche le dit (avant, elle
 // tombait sur le samedi suivant sans prévenir). Testé à part : tests/evenementLu.test.mjs.
+import { heureLocale } from '../langues/dates'
 import type { EvenementLu } from './lienImport'
 import type { EventKind, FamEvent } from './types'
 
@@ -26,7 +27,7 @@ export function evenementLu(l: Partial<EvenementLu>, familyId: string, maintenan
   // une expo « jusqu'au 4 mai » : elle se note, on choisit le jour où on y va
   const jusqua = !x.date && x.date_fin >= auj ? x.date_fin : ''
   // « de 14h30 à 17h30 » : l'heure où l'on vient le rechercher se note aussi (Siri le fait déjà)
-  const finit = x.heure && x.heure_fin > x.heure && !fin ? `${Number(x.heure_fin.slice(0, 2))}h${x.heure_fin.slice(3)}` : ''
+  const finit = x.heure && x.heure_fin > x.heure && !fin ? heureLocale(+x.heure_fin.slice(0, 2), +x.heure_fin.slice(3, 5)) ?? `${Number(x.heure_fin.slice(0, 2))}h${x.heure_fin.slice(3)}` : ''
   const mot = !x.titre && !x.date && !x.date_fin ? null
     : jusqua ? `C’est jusqu’au ${long(jusqua, maintenant)}. Choisis le jour où tu y vas.`
     : !x.date ? `${x.heure ? 'Date non trouvée' : 'Date et heure non trouvées'}. Choisis le jour.`

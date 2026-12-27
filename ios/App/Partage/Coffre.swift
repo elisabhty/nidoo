@@ -37,7 +37,7 @@ enum Coffre {
     /// L'appli y dépose ce qu'elle a (à chaque changement, et au lancement) ; plus de maison : elle l'efface.
     static func deposer() {
         var r: [String: String] = [:]
-        for k in ["url", "apikey", "cle", "famille", "siri_contexte"] { r[k] = Partage.reglages.string(forKey: k) }
+        for k in ["url", "apikey", "cle", "famille", "siri_contexte", "langue"] { r[k] = Partage.reglages.string(forKey: k) }
         ecrire("reglages", r["cle"] == nil ? nil : try? JSONEncoder().encode(r))
     }
 }

@@ -1,0 +1,30 @@
+auto|aggiungi latte alla mia lista della spesa
+course|latte, uova e due bottiglie d'acqua
+auto|non c'è più latte
+auto|dentista martedì alle tre del pomeriggio
+auto|aggiungi un appuntamento dal dentista domani alle 10 e mezza
+evenement|dentista|{"quand":"venerdì","heure":"alle cinque"}
+auto|calcio ogni mercoledì alle 17
+auto|ricordami di chiamare l'idraulico domani alle sei di sera
+auto|ricordami domani alle 9 di pagare l'affitto
+tache|portare fuori la spazzatura stasera
+auto|chiamare la banca
+repas|lasagne domani sera
+repas|risotto ai funghi per quattro persone sabato
+envie|una sciarpa blu a 30 euro
+auto|cosa abbiamo domani
+auto|cosa abbiamo questo weekend
+auto|cosa c'è per cena
+auto|cosa mangiamo domani
+auto|cosa manca da comprare
+auto|cosa devo fare domani
+auto|quand'è il dentista
+auto|elimina il dentista
+auto|annulla questo
+auto|sposta il dentista a giovedì alle 16
+auto|ho comprato il latte
+auto|compleanno di Léa il 3 marzo
+auto|di' a tutti che arrivo tardi
+auto|vacanze dal 6 al 13 marzo
+auto|dobbiamo comprare pane e burro
+auto|cena con amici sabato alle 9

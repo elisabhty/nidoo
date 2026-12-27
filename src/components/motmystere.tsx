@@ -1,3 +1,4 @@
+import { rangDe } from '../langues/parole'
 import { Check, Clock, HelpCircle, Share } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COULEURS_MOT, dejaPartage, MOT_DEFI, texteGrilleMot } from '../lib/defisFil'
@@ -464,7 +465,7 @@ function ReglesDuMot({ seul, onClose }: { seul: boolean; onClose: () => void }) 
           <ol className="mt-3 grid grid-cols-6 gap-1.5" aria-label="Les étoiles à gagner, essai par essai">
             {Array.from({ length: MOT_ESSAIS }, (_, i) => (
               <li key={i} className="flex min-w-0 flex-col items-center rounded-[12px] pb-2 pt-1.5 text-[#6b4300]" style={{ background: `rgba(255, 201, 74, ${0.5 - i * 0.075})` }}>
-                <span className="text-center text-[11px] font-semibold leading-[1.15]">{i + 1}<sup className="text-[8px]">{i ? 'e' : 'er'}</sup><br />essai</span>
+                <span className="text-center text-[11px] font-semibold leading-[1.15]">{i + 1}<sup className="text-[8px]">{rangDe(i + 1)}</sup><br />essai</span>
                 <span className="mt-1 flex items-center gap-0.5 font-rond text-appel font-extrabold leading-none">{etoilesDuMot(i)}<img src="./art/picto-etoile.webp" alt={i < MOT_ESSAIS - 1 ? ' étoiles' : ' étoile'} className="h-4 w-4" draggable={false} /></span>
               </li>
             ))}

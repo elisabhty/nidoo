@@ -1,10 +1,12 @@
 // Comment Siri dit un jour, une heure, une liste. Écrit à la main : l'iPhone lit ceci sans page (siriCerveau.ts), on ne compte pas
 // sur ses réglages de langue.
+import { heureLocale } from '../langues/dates'
 import { aVille, decalage, lireA } from './fuseau'
 
 export const NB = '\u00a0'
 export const majuscule = (t: string) => (t ? t[0].toLocaleUpperCase('fr-FR') + t.slice(1) : t)
-export const minuscule = (t: string) => (/^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(t) || /^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(t) ? t[0].toLocaleLowerCase('fr-FR') + t.slice(1) : t)
+/** (« AirPods » et « LEGO » gardent leurs lettres) */
+export const minuscule = (t: string) => (/^\S*[a-zà-ÿ][A-ZÀ-Ý]/.test(t) ? t : /^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(t) || /^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(t) ? t[0].toLocaleLowerCase('fr-FR') + t.slice(1) : t)
 export const liste = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`)
 
 const deux = (n: number) => String(n).padStart(2, '0')
@@ -25,7 +27,7 @@ export function jourDit(v: string, now: Date): string {
   const date = `${JOURS[d.getDay()]} ${d.getDate() === 1 ? '1er' : d.getDate()} ${MOIS[d.getMonth()]}`
   return ecart > 330 || ecart < -330 ? `${date} ${d.getFullYear()}` : date
 }
-export const heureDite = (h: string) => `${Number(h.slice(0, 2))}${NB}h${h.slice(3) === '00' ? '' : `${NB}${h.slice(3)}`}`
+export const heureDite = (h: string) => heureLocale(+h.slice(0, 2), +h.slice(3, 5)) ?? `${Number(h.slice(0, 2))}${NB}h${h.slice(3) === '00' ? '' : `${NB}${h.slice(3)}`}`
 
 /** « à 10 h » ; l'heure d'un autre endroit, ou en voyage : les deux, « à 10 h à Paris, 16 h ici » (Elisa, 26 déc.). `zone` : le fuseau
  *  de l'heure dite. */

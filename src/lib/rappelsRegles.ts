@@ -1,6 +1,7 @@
 // Les règles des rappels de tâches (lib/rappelsTaches.ts), sans le téléphone : testées à part. Un événement, lui, ne sonne plus
 // (Elisa, 26 déc. : « pas de notifications pour les événements ») : un compte à rebours, deux heures avant (lib/direct.ts), et le
 // widget « Dates ».
+import { heureLocale } from '../langues/dates'
 import type { ListItem } from './types'
 
 const hache = (cle: string) => {
@@ -30,7 +31,7 @@ export function tachesARappeler(items: readonly ListItem[], moi: string, mainten
   }
   const seules = aLHeure.map((t) => {
     const [a, m, j] = t.echeance!.slice(0, 10).split('-').map(Number), [h, mn] = t.heure!.split(':').map(Number)
-    return { id: numeroRappel(maison, t.id), at: new Date(a, m - 1, j, h, mn, 0), titre: t.title, texte: `C’est l’heure : ${h}h${String(mn).padStart(2, '0')}` }
+    return { id: numeroRappel(maison, t.id), at: new Date(a, m - 1, j, h, mn, 0), titre: t.title, texte: `C’est l’heure : ${heureLocale(h, mn) ?? `${h}h${String(mn).padStart(2, '0')}`}` }
   })
   return [...seules, ...[...parJour]
     .map(([jour, l]) => {

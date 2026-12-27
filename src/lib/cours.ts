@@ -3,6 +3,7 @@
 // dans le sac). Ici, rien que le calcul : les semaines A et B, la journée d'un enfant (les cours de la semaine et les
 // séances lues dans Pronote, cours annulés compris), son résumé, l'emoji et la couleur d'une matière.
 // Sans notification (Elisa, 10 déc.) : un cours annulé se voit dans l'appli, rien n'est envoyé.
+import { heureLocale } from '../langues/dates'
 
 export type SemaineCours = 'toutes' | 'A' | 'B'
 export type Zone = 'A' | 'B' | 'C'
@@ -124,7 +125,7 @@ export const hm = (s: string) => {
 /** « 8h30 », « 16h » */
 export const heureDite = (s: string) => {
   const [h, m] = hm(s).split(':')
-  return `${Number(h)}h${m === '00' ? '' : m}`
+  return heureLocale(+h, +m) ?? `${Number(h)}h${m === '00' ? '' : m}`
 }
 const minutes = (s: string) => {
   const [h, m] = hm(s).split(':').map(Number)

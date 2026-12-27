@@ -2,6 +2,7 @@
 // ménagères etc. » ; « oui celles-là + crée les miennes avec filtre »). Huit catégories proposées, que l'appli devine
 // d'après le nom de la tâche ; la maison en crée d'autres (table categories_taches, migration
 // 20261221001000_categories_taches.sql). Une tâche garde la clé de la sienne : « menage », ou « perso:<id> ».
+import { enMotsFrancais } from './categoriesLangue'
 
 export type CategoriePerso = { id: string; family_id: string; nom: string; emoji: string; created_by: string | null; created_at: string }
 export type CategorieTache = { cle: string; nom: string; emoji: string; perso: boolean }
@@ -71,9 +72,10 @@ export function devinerCategorie(titre: string, perso: readonly CategoriePerso[]
     const n = enMots(c.nom).trim()
     if (n.length >= 3 && t.includes(` ${n} `)) return clePerso(c.id)
   }
-  for (const [cle, mots] of MOTS) if (mots.some((m) => t.includes(` ${m} `))) return cle
+  const f = enMots(enMotsFrancais(titre))
+  for (const [cle, mots] of MOTS) if (mots.some((m) => f.includes(` ${m} `))) return cle
   if (enfants.some((e) => appelsDe(e).some((n) => t.includes(` ${n} `)))) return 'enfants'
-  return QUOTIDIEN.some((m) => t.includes(` ${m} `)) ? 'quotidien' : null
+  return QUOTIDIEN.some((m) => f.includes(` ${m} `)) ? 'quotidien' : null
 }
 
 /** Pour la barre des filtres : les catégories qui ont des tâches (dans l'ordre des catégories), et combien chacune. */

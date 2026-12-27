@@ -86,7 +86,10 @@ const SANS_EFFET_WEB = [
   'ios/App/Partage/cerveau.js',
   // les phrases que Siri connaît d'avance (les méthodes du plugin, elles, comptent toujours : NidooPlugin.swift)
   'ios/App/App/SiriRaccourcis.swift',
-  'ios/App/App/fr.lproj/AppIntentVocabulary.plist',
+  'ios/App/App/*.lproj/AppIntentVocabulary.plist',
+  // les textes des widgets et de Siri dans les autres langues : l'iPhone les lit, la page a les siens (27 déc.)
+  'ios/App/Partage/langue-*.json',
+  'ios/App/App/Localizable.xcstrings',
   // ce que l'appli déclare à Apple sur les données (App Store) : lu par Apple, jamais par la page (25 déc.)
   'ios/App/App/PrivacyInfo.xcprivacy',
 ].map((c) => `':(exclude)${c}'`).join(' ')

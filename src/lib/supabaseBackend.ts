@@ -40,6 +40,7 @@ import { demanderIdentite } from './connexion'
 const LIENS_JOURS = 7
 let liensTimer: number | undefined
 import { emptyCounts, type WeeklyCounts } from './weekly'
+import { locale, suivre } from '../langues/parole'
 
 // ───── Les commentaires du fil ─────
 // Un commentaire est un moment qui répond à une publication (colonne reply_to, ajoutée par
@@ -236,6 +237,8 @@ export function createSupabaseBackend(): Backend {
   let userId = ''
   /** le jeton Apple de cet iPhone, inscrit pour les notifications de ce compte */
   let appareil = ''
+  let suivreLangue: (() => void) | null = null
+  const direLangue = async () => { if (appareil) await sb.rpc('enregistrer_langue', { p_jeton: appareil, p_langue: locale() }).then(() => undefined, () => undefined) }
   const traits = new Map<string, DrawingData>()
   /** Les fichiers de ces attentions (leur photo, et leur image pour les widgets), pour les effacer avec elles. */
   const fichiersAttentions = async (colonne: 'id' | 'from_member', valeurs: string[]) => {
@@ -1840,6 +1843,9 @@ export function createSupabaseBackend(): Backend {
       appareil = jeton
       // une base sans les notifications des proches (migration pas encore passée) : on ne dit rien
       await sb.rpc('enregistrer_appareil', { p_jeton: jeton })
+      // ses notifications arrivent dans la langue de l'appli (une base sans …_langue_appareils.sql : en français, comme avant)
+      suivreLangue ??= suivre(() => void direLangue())
+      void direLangue()
       // et ce qu'il faut pour ouvrir son île dynamique quand un geste arrive (iOS 17.2 ; une base d'avant ne le garde pas)
       void suivreJetonDirect((direct) => void sb.rpc('enregistrer_direct', { p_jeton: jeton, p_direct: direct }).then(() => undefined, () => undefined))
     },

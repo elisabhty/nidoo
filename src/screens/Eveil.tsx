@@ -11,7 +11,7 @@
 //      premier signe est une vraie notification, avec ce qu'on lui a dit au début.
 // Un « non » ne ferme aucune porte : on écrit au lieu de parler, on voit le ciel de son pays, la lanterne reste douce.
 // (Un seul bouton avant chaque question d'iOS, sans « Plus tard » à côté : Apple refuse une page qui en détourne.)
-import { Bell, Check, Mic, PenLine, RotateCcw, Sparkles, X } from 'lucide-react'
+import { Bell, Check, Globe, Mic, PenLine, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { MaisonNuit, type Maison } from '../components/maisonNuit'
 import { Parcours, Titre, type Pied } from '../components/parcours'
@@ -22,6 +22,8 @@ import { CIEL_DU_PAYS, direction } from '../lib/ciel/voute'
 import { lireArticle } from '../lib/courses'
 import { dicteNette } from '../lib/demande'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
+import { nomLangue } from '../components/langueSheet'
+import { langue, tr, locale } from '../langues/parole'
 import { select, success, tap } from '../lib/haptic'
 import type { Installation } from '../lib/installation'
 import { demanderNotifications, premierSigne } from '../lib/notifications'
@@ -54,11 +56,11 @@ const attendre = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 const NB = '\u00a0'
 const EXEMPLES = ['Appeler le dentiste demain', 'Sortir les poubelles ce soir', 'Acheter un cadeau pour Mamie samedi']
 
-export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite, pays, onPays, choisirPays, onSiri, seul = false, feuilles }: {
+export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite, pays, onPays, choisirPays, choisirLangue, onSiri, seul = false, feuilles }: {
   scene: Scene; part: number | null; partTexte?: string; pas: number
   retour: () => void; suite: () => void
   dite: Dite | null; onDite: (d: Dite) => void
-  pays: Pays; /** le pays affiché est le bon : on le garde */ onPays: () => void; choisirPays: () => void
+  pays: Pays; /** le pays affiché est le bon : on le garde */ onPays: () => void; choisirPays: () => void; choisirLangue?: () => void
   /** Siri a le droit d'écrire dans la liste */ onSiri?: (oui: boolean) => void
   /** hors de l'installation : cette scène seule, à refermer */ seul?: boolean
   feuilles?: ReactNode
@@ -214,7 +216,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     if (!R) return (setSansMicro(false), setVoix('ecrire'))
     try {
       const x = new R() as Reconnaissance & { onspeechstart?: (() => void) | null }
-      x.lang = 'fr-FR'
+      x.lang = locale()
       x.continuous = false
       x.interimResults = true
       const elle = () => { if (ecoute.current === x) setVoix((v) => (v === 'demande' ? 'ecoute' : v)) }
@@ -540,6 +542,13 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
               <span>Tu es {dansLePays(pays)}</span>
               <button type="button" onClick={() => (tap(), choisirPays())}>Modifier</button>
             </div>
+            {choisirLangue && (
+              <div className="ev-ligne ev-pays">
+                <span className="ev-drapeau" aria-hidden="true"><Globe size={21} strokeWidth={2.4} /></span>
+                <span>{tr('Nidoo te parle en {0}').replace('{0}', langue() === 'fr' ? 'français' : nomLangue())}</span>
+                <button type="button" onClick={() => (tap(), choisirLangue())} aria-label="Modifier la langue">Modifier</button>
+              </div>
+            )}
           </div>
         )}
         {avecAccord && <p className="ev-accord">{accord}</p>}

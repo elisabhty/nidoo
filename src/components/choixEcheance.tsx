@@ -1,6 +1,7 @@
 // L'échéance d'une tâche (Elisa, 14 déc. : « on voit la date limite s'il y en a une ») : un jour, facultatif. Dans
 // « Ajouter une tâche » et « Modifier la tâche » : aujourd'hui, demain, ou un autre jour (le calendrier de
 // l'iPhone). Sur la ligne : « Aujourd'hui », « Demain », « Ven. 18 déc. », « En retard · lun. 7 déc. ».
+import { heureLocale } from '../langues/dates'
 import type { PointerEvent, ReactNode } from 'react'
 import { CalendarDays, Clock, Repeat } from 'lucide-react'
 import { select } from '../lib/haptic'
@@ -30,7 +31,7 @@ export function echeanceDite(iso: string, ref = new Date()): { texte: string; pr
 }
 
 /** « 18h00 » : l'heure d'une tâche, comme partout dans l'appli. */
-export const heureCourte = (h: string) => `${Number(h.slice(0, 2))}h${h.slice(3)}`
+export const heureCourte = (h: string) => heureLocale(+h.slice(0, 2), +h.slice(3, 5)) ?? `${Number(h.slice(0, 2))}h${h.slice(3)}`
 
 /** Le signe d'une échéance sur une ligne de tâche. `rythme` : elle revient (« Tous les lundis »), deux flèches à la place
  *  du calendrier. */

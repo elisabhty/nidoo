@@ -15,6 +15,9 @@ import { suivreLesDeplis } from './lib/suivreDepli'
 import { aiderLesVieuxIphone } from './lib/vieilIphone'
 
 aiderLesVieuxIphone()
+import { preparerLangue, useLangue } from './langues'
+import './langues/comprendre'
+import { languesDuTelephone, suivreLaLangue } from './lib/langueIphone'
 
 surveillerMiseAJour()
 preparerClavier()
@@ -25,6 +28,9 @@ installerCurseurAuBout()
 animerLesApparitions()
 suivreLesDeplis()
 
+/** La langue change : tout se réaffiche, la maison reste chargée. */
+const DansSaLangue = () => <App key={useLangue()} />
+
 let affichee = false
 const afficher = () => {
   if (affichee) return
@@ -32,7 +38,7 @@ const afficher = () => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <StoreProvider>
-        <App />
+        <DansSaLangue />
       </StoreProvider>
     </StrictMode>,
   )
@@ -40,7 +46,8 @@ const afficher = () => {
 
 // Dans l'appli iPhone, une version plus récente déjà téléchargée s'installe avant tout affichage (la page est remplacée,
 // sous l'écran d'attente) ; si elle n'a pas pu l'être, l'appli démarre normalement (src/lib/majDistance.ts).
-installerAuLancement().then(
+const langueLue = preparerLangue(languesDuTelephone).then(suivreLaLangue)
+installerAuLancement().then((remplacee) => langueLue.then(() => remplacee)).then(
   (remplacee) => (remplacee ? window.setTimeout(afficher, 5000) : afficher()),
   afficher,
 )

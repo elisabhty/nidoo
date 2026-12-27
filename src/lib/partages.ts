@@ -8,6 +8,7 @@
 //    historique) ; fini, trente jours pour le prolonger ;
 //  · tout cela est décidé par la base, jamais par la page : elle ne fait qu'afficher la réponse ;
 //  · la base ne garde que l'empreinte du lien et du code : on ne peut pas les relire, seulement en refaire.
+import { heureLocale } from '../langues/dates'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { cleContact, ficheVisible, type AllergieNotee, type FicheAllergies, type StatutAllergies } from './allergies'
 import type { FicheHabitudes, Habitude } from './habitudes'
@@ -101,7 +102,7 @@ export function finDe(k: Duree, x: { heure: string; date: string }, d = new Date
   f.setDate(f.getDate() + (k === 'jour' ? 1 : 7))
   return f
 }
-export const direHeure = (d: Date) => `${d.getHours()} h${d.getMinutes() ? ` ${deux(d.getMinutes())}` : ''}`
+export const direHeure = (d: Date) => heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()} h${d.getMinutes() ? ` ${deux(d.getMinutes())}` : ''}`
 const jour0 = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5
 const leJour = (d: Date, ref: Date) => `${d.getDate() === 1 ? '1er' : d.getDate()} ${d.toLocaleDateString('fr-FR', d.getFullYear() === ref.getFullYear() || jour0(d) - jour0(ref) < 180 ? { month: 'long' } : { month: 'long', year: 'numeric' })}`
 /** Une fin de journée se dit « ce soir », « dimanche soir », pas « 23 h 59 ». */

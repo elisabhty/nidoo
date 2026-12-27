@@ -1,3 +1,4 @@
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { elideDe } from '../lib/elision'
 import { Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, DoorOpen, FlaskConical, Heart, Info, Keyboard, KeyRound, ListChecks, Mail, MapPin, Pencil, Plus, Rows3, Share, Sparkles, UsersRound, House } from 'lucide-react'
@@ -397,7 +398,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [nomsCompagnons, setNomsCompagnons] = useState<Record<string,string>>(repris?.nomsCompagnons ?? {})
   const animal = SPECIES.find(s => s.key === compagnon)!
   const caractere = CARACTERES[compagnon]
-  const nomCompagnon = nomsCompagnons[compagnon]?.trim() || animal.prenom
+  const nomCompagnon = nomsCompagnons[compagnon]?.trim() || tr(animal.prenom)
   const [houseType, setHouseType] = useState<HouseType>(repris?.houseType ?? 'maison')
   const [code, setCode] = useState(recue ? recue.code : repris?.code ?? '')
   // l'invitation : son enveloppe (cachetée par le lien, ou un code à écrire), puis la maison qui en sort
@@ -1356,14 +1357,14 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           {SPECIES.map((x) => (
             <button key={x.key} type="button" aria-pressed={compagnon === x.key} onClick={(e) => { select(); jouer(sonCompagnon(x.key)); setCompagnon(x.key); e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }) }}>
               <PetFigure pet={{ species: x.key, outfit: null }} className="w-full" />
-              <span className="pc-rangee-nom">{nomsCompagnons[x.key]?.trim() || x.prenom}</span>
+              <span className="pc-rangee-nom">{nomsCompagnons[x.key]?.trim() || tr(x.prenom)}</span>
             </button>
           ))}
         </RangeeCompagnons>
         <div className="pc-nom">
           <span>{caractere.traits.join('\u00a0· ')}</span>
           <div>
-            <input id="ob-compagnon" className="pc-champ" aria-label="Son prénom (facultatif)" enterKeyHint="done" maxLength={20} autoComplete="off" placeholder={animal.prenom} value={nomsCompagnons[compagnon] ?? animal.prenom}
+            <input id="ob-compagnon" className="pc-champ" aria-label="Son prénom (facultatif)" enterKeyHint="done" maxLength={20} autoComplete="off" placeholder={tr(animal.prenom)} value={nomsCompagnons[compagnon] ?? tr(animal.prenom)}
               // le prénom proposé se remplace d'un coup ; celui qu'on a écrit se reprend là où on touche
               onFocus={(e) => { if (nomsCompagnons[compagnon] === undefined) { const c = e.currentTarget; requestAnimationFrame(() => c.select()) } }}
               onChange={(e) => setNomsCompagnons((n) => ({ ...n, [compagnon]: e.target.value }))}

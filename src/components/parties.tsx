@@ -1,4 +1,5 @@
 import { RegleDuJeu } from './regleDuJeu'
+import { enMotFrancais, motDessine } from '../langues/dessin'
 import { AvecQui } from './avecQui'
 import { bandeauBataille, bandeauDessin, bandeauMoitie, boutonJeu } from '../lib/tourDeJeu'
 import { GamePresentation, GameStatus, soleilDe } from './gamePresentation'
@@ -1049,8 +1050,8 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
     rondesVues.current = s.rondes.length
     const r = s.rondes[s.rondes.length - 1]
     if (r.par !== me) return
-    if (r.trouve) feter(`${nom(members, autre, me)} a trouvé !`, r.mot, starLog.some((x) => x.reason === 'trouve' && x.member_id === autre && Date.now() - Date.parse(x.created_at) < 60000))
-    else dire?.(`Pas trouvé… c’était « ${r.mot} »`)
+    if (r.trouve) feter(`${nom(members, autre, me)} a trouvé !`, motDessine(r.mot), starLog.some((x) => x.reason === 'trouve' && x.member_id === autre && Date.now() - Date.parse(x.created_at) < 60000))
+    else dire?.(`Pas trouvé… c’était « ${motDessine(r.mot)} »`)
   }, [s.rondes.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const dessiner = (v: Dessin) => {
     touche.current = true
@@ -1073,13 +1074,13 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
   const devine = async () => {
     if (!essai.trim()) return
     const gain = gainPrevu(starLog, me, 'trouve')
-    const r = await act({ t: 'devine', mot: essai })
+    const r = await act({ t: 'devine', mot: enMotFrancais(essai) })
     setEssai('')
     if (!r) return
-    if (r.trouve) feter('Trouvé !', String(r.mot), gain > 0)
+    if (r.trouve) feter('Trouvé !', motDessine(String(r.mot)), gain > 0)
     else {
       setSecoue((n) => n + 1)
-      if (r.mot) dire?.(`Raté… c’était « ${String(r.mot)} »`)
+      if (r.mot) dire?.(`Raté… c’était « ${motDessine(String(r.mot))} »`)
       else dire?.(`Non… encore ${String(r.reste)} essai${Number(r.reste) > 1 ? 's' : ''}`)
     }
   }
@@ -1104,7 +1105,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
       <div className="mt-2.5 flex flex-wrap justify-center gap-1.5">
         {s.essais.map((e, i) => (
           <span key={i} className="anim-pop rounded-full bg-remplissage px-3 py-1 text-note text-brume line-through">
-            {e}
+            {motDessine(e)}
           </span>
         ))}
       </div>
@@ -1120,7 +1121,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
             <img src="./art/picto-etoile.webp" alt="" className="trouve-etoile h-[68px] w-[68px] object-contain" />
             <p className="mt-1 font-rond text-titre1 text-teinte-fonce">{fete.titre}</p>
             <p className="mt-0.5 text-corps text-encre">
-              C’était « <span className="font-bold">{fete.mot}</span> »
+              C’était « <span className="font-bold" translate="no">{fete.mot}</span> »
             </p>
             {fete.etoile && <p className="mt-2 rounded-full bg-[#FFF4D6] px-3 py-1 text-note font-bold text-[#9A6B00]">+1 étoile pour la maison</p>}
           </div>
@@ -1136,7 +1137,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
           <div className="mb-3 flex min-h-[48px] items-center gap-3 px-1">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-note text-brume">Manche {s.i + 1} sur {s.n} · sans lettres</span>
-              <span className="block truncate font-rond text-titre2 font-extrabold leading-tight">{sec.mot ?? '…'}</span>
+              <span className="block truncate font-rond text-titre2 font-extrabold leading-tight" translate="no">{sec.mot ? motDessine(sec.mot) : '…'}</span>
             </span>
             {/* dès le premier trait, on ne change plus de mot : le bouton s'en va, sans phrase pour l'expliquer (elle poussait la
                 feuille vers le bas sous le doigt) */}
@@ -1169,7 +1170,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
               <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
                 {s.essais.map((e, i) => (
                   <span key={i} className="anim-pop rounded-[16px] rounded-bl-md bg-white px-3 py-1.5 text-sous font-semibold text-encre shadow-carte">
-                    <span className="line-through decoration-[#FF8A7A] decoration-2">{e}</span> <span className="text-[#E0604F]">✗</span>
+                    <span className="line-through decoration-[#FF8A7A] decoration-2" translate="no">{motDessine(e)}</span> <span className="text-[#E0604F]">✗</span>
                   </span>
                 ))}
               </div>
@@ -1224,7 +1225,7 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
                 <div className="flex min-w-0 flex-1 flex-wrap items-end gap-1.5">
                   {s.essais.map((e, i) => (
                     <span key={i} className="anim-pop rounded-[18px] rounded-bl-md bg-white px-3.5 py-2 text-sous font-semibold text-encre shadow-carte">
-                      <span className="line-through decoration-[#FF8A7A] decoration-2">{e}</span> <span className="text-[#E0604F]">✗</span>
+                      <span className="line-through decoration-[#FF8A7A] decoration-2" translate="no">{motDessine(e)}</span> <span className="text-[#E0604F]">✗</span>
                     </span>
                   ))}
                   <span className="flex h-9 items-center gap-1 rounded-[18px] rounded-bl-md bg-white px-3.5 shadow-carte" aria-label={`${nom(members, p.turn, me)} cherche`}>
@@ -1249,11 +1250,11 @@ function DessineDevine({ p, sec, me, members = [], busy, act, dire }: Props) {
             {[...s.rondes].reverse().map((r, i) => (
               <div key={i} className="groupe p-2 shadow-carte">
                 <DessinVue d={r.dessin} />
-                <p className="mt-1.5 truncate text-sous font-semibold">{r.mot}</p>
+                <p className="mt-1.5 truncate text-sous font-semibold" translate="no">{motDessine(r.mot)}</p>
                 <p className={`text-mini ${r.trouve ? 'text-teinte' : 'text-brume'}`}>
                   par {nom(members, r.par, me)} · {r.trouve ? 'trouvé' : 'pas trouvé'}
                 </p>
-                {r.essais?.length > 0 && <p className="mt-0.5 truncate text-mini text-brume">Propositions : {r.essais.join(', ')}</p>}
+                {r.essais?.length > 0 && <p className="mt-0.5 truncate text-mini text-brume">Propositions : {r.essais.map(motDessine).join(', ')}</p>}
               </div>
             ))}
           </div>

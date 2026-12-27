@@ -85,7 +85,7 @@ enum Cerveau {
 
     /// `genre` : "auto", "course", "tache", "evenement", "envie", "lieu", "repas", "mot". nil : le cerveau n'a pas pu démarrer.
     static func lire(_ genre: String, _ texte: String, quand: String? = nil, heure: String? = nil, combien: String? = nil, demander: Bool = false, contexte: String? = nil, le: Date = Date(),
-                     peut: Bool = false, sonne: Bool? = nil, frais: String? = nil, dialogue: Bool = false) -> Compris? {
+                     peut: Bool = false, sonne: Bool? = nil, frais: String? = nil, dialogue: Bool = false, traduit: Bool = false) -> Compris? {
         var d: [String: Any] = ["genre": genre, "texte": texte, "le": ISO8601DateFormatter().string(from: le)]
         if let quand { d["quand"] = quand }
         if let heure { d["heure"] = heure }
@@ -99,6 +99,12 @@ enum Cerveau {
         if let frais { d["frais"] = frais }
         // Siri peut demander avant d'écrire (une allergie), et proposer une chose après (l'extension ne sait pas)
         if dialogue { d["dialogue"] = true }
+        // dans la langue de Siri (src/langues/siriLangue.ts) ; `traduit` : la phrase est de nous, en français
+        if Langue.siri != "fr" {
+            d["langue"] = Langue.siri
+            d["locale"] = Langue.siriLocale
+            if traduit { d["traduit"] = true }
+        }
         guard let demande = try? JSONSerialization.data(withJSONObject: d), let f = moteur?.objectForKeyedSubscript("lire"),
               let rendu = f.call(withArguments: [String(decoding: demande, as: UTF8.self), contexte ?? self.contexte]), rendu.isString,
               let o = try? JSONSerialization.jsonObject(with: Data(rendu.toString().utf8)) as? [String: Any] else { return nil }
@@ -114,6 +120,16 @@ enum Cerveau {
                            guard let q = s["question"] as? String, let l = s["lignes"] as? [[String: Any]], !l.isEmpty else { return nil }
                            return (q, l, s["dit"] as? String ?? "")
                        })
+    }
+
+    /// Une phrase que l'iPhone compose lui-même (« C'est noté : mangue et pommes. Et avec ça ? »), dans la langue de Siri.
+    static func dire(_ t: String) -> String {
+        let l = Langue.siri
+        guard l != "fr" else { return t }
+        guard let f = moteur?.objectForKeyedSubscript("dire"), !f.isUndefined,
+              let d = try? JSONSerialization.data(withJSONObject: ["langue": l, "locale": Langue.siriLocale, "ecrits": Proche.tous(contexte).map(\.nom)]),
+              let r = f.call(withArguments: [t, String(decoding: d, as: UTF8.self)]), r.isString else { return Langue.tr(t) }
+        return r.toString()
     }
 
     /// « 2026-12-27T17:00:00.000Z », tel que l'écrit le cerveau.

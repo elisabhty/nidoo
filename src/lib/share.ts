@@ -1,3 +1,4 @@
+import { tr } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { familyLabel } from './util'
 import { Share } from '@capacitor/share'
@@ -14,7 +15,7 @@ export function inviteLink(code: string, de?: string): string {
 export async function shareInvite(familyName: string, code: string, de?: string): Promise<'partage' | 'copie' | 'annule'> {
   const url = inviteLink(code, de)
   // un message tout prêt, chaleureux, qu'on envoie d'un geste par WhatsApp ou SMS (réunion UX du 29 novembre)
-  const text = `Coucou ! Je t’invite à rejoindre notre maison « ${familyLabel(familyName)} » sur Nidoo 🏡 Ouvre le lien ou utilise le code ${code} pour envoyer ta demande.`
+  const text = tr(`Coucou ! Je t’invite à rejoindre notre maison « ${familyLabel(familyName)} » sur Nidoo 🏡 Ouvre le lien ou utilise le code ${code} pour envoyer ta demande.`)
   try {
     if (Capacitor.isNativePlatform()) {
       await Share.share({ title: 'Nidoo', text, url })
@@ -31,7 +32,8 @@ export async function shareInvite(familyName: string, code: string, de?: string)
 }
 
 /** Partage un petit texte (un événement…) ; à défaut, le copie. */
-export async function partagerTexte(text: string): Promise<'partage' | 'copie' | 'annule'> {
+export async function partagerTexte(texte: string): Promise<'partage' | 'copie' | 'annule'> {
+  const text = tr(texte)
   try {
     if (Capacitor.isNativePlatform()) {
       await Share.share({ text })

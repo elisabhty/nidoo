@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { Character } from '../components/Character'
+import { PuceLangue } from '../components/langueSheet'
 import { Titre } from '../components/parcours'
+import { tr } from '../langues/parole'
 import { Avatar } from '../components/ui'
 import { MOODS } from '../lib/data'
 import { elideDe } from '../lib/elision'
@@ -22,11 +24,13 @@ const DEBUT_CALIN = 11.68
 
 // Elisa, 14 déc. : « Ceux qui comptent, toujours près de vous », et dessous un verbe qui s'écrit, s'efface et laisse
 // la place au suivant (Organisez, Partagez, Profitez) devant « ensemble. », qui ne bouge pas. Le dernier reste.
-const SLOGAN = 'Ceux qui comptent,\ntoujours près de vous.'
-const VERBES = ['Organisez', 'Partagez', 'Profitez']
+const SLOGAN_FR = 'Ceux qui comptent,\ntoujours près de vous.'
+const VERBES_FR = ['Organisez', 'Partagez', 'Profitez']
 const SOUS_TITRE = 'Organisez, partagez, profitez ensemble.'
 
 function Slogan({ fixe }: { fixe: boolean }) {
+  // (écrit lettre à lettre : il se traduit d'un bloc, avant de s'écrire)
+  const SLOGAN = tr(SLOGAN_FR), VERBES = VERBES_FR.map(tr), ENSEMBLE = tr('ensemble.')
   const [tape, ecrire] = useState(fixe ? SLOGAN.length : 0)
   const titreFini = tape === SLOGAN.length
   useEffect(() => {
@@ -64,12 +68,12 @@ function Slogan({ fixe }: { fixe: boolean }) {
   // lettres apparaissent là où elles resteront, rien ne bouge.
   const lignes = SLOGAN.split('\n')
   return <>
-    <h1 aria-label="Ceux qui comptent, toujours près de vous.">
+    <h1 aria-label={SLOGAN.replace('\n', ' ')}>
       <span aria-hidden="true">{lignes.map((l, i) => {
         const debut = lignes.slice(0, i).reduce((n, x) => n + x.length + 1, 0)
         const n = Math.max(0, Math.min(l.length, index - debut))
         const ici = index >= debut && (i === lignes.length - 1 || index <= debut + l.length)
-        return <Fragment key={i}>{i > 0 && <br/>}{l.slice(0, n)}{ici && curseur}<span className="cinema-a-venir">{l.slice(n)}</span></Fragment>
+        return <Fragment key={i}>{i > 0 && <br/>}<span translate="no">{l.slice(0, n)}</span>{ici && curseur}<span className="cinema-a-venir" translate="no">{l.slice(n)}</span></Fragment>
       })}</span>
     </h1>
     <p className="cinema-sous-titre" style={{ opacity: fixe || titreFini ? 1 : 0 }}>
@@ -78,7 +82,7 @@ function Slogan({ fixe }: { fixe: boolean }) {
         <span aria-hidden="true">
           <span ref={gabarit} className="cinema-gabarit">{VERBES[verbe.mot]}</span>
           <span className="cinema-verbe" style={{ width: largeur }}>{verbe.mot > 0 && <b key={`part-${verbe.mot}`}>{VERBES[verbe.mot - 1]}</b>}<span key={verbe.mot}>{[...VERBES[verbe.mot]].map((l, i) => <i key={i} data-la={i < verbe.n || undefined}>{l}</i>)}</span></span>
-          {'\u00a0'}ensemble.
+          {'\u00a0'}{ENSEMBLE}
         </span>
       </>}
     </p>
@@ -236,6 +240,7 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
           <span className="pc-second"><button type="button" className="pc-lien" onClick={() => quitter(rejoindre)}><KeyRound/> J’ai un code d’invitation</button></span>
           {dejaCompte && <span className="pc-second cinema-deja"><button type="button" className="pc-lien" onClick={() => quitter(dejaCompte)}>J’ai déjà un compte</button></span>}
         </>}
+        <span className="cinema-langue"><PuceLangue className="pc-lien"/></span>
       </section>
     </div>
   </main>

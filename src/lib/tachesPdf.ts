@@ -1,5 +1,6 @@
 // Les choses à faire, en PDF (Elisa, 26 déc.) : une feuille à cocher, par personne, comme la liste de courses. D'abord ce qui est pour
 // toute la maison, puis chacun ; la date sous le nom, en pêche quand elle est passée ou que c'est pour aujourd'hui.
+import { heureLocale } from '../langues/dates'
 import type { jsPDF as JsPDF } from 'jspdf'
 import { assignes } from './ajoutTache'
 import { chargerImage, couper, logo, POLICES, prechargerPdf, propre } from './pdfBase'
@@ -17,7 +18,7 @@ export function groupesTaches(taches: readonly Tache[], membres: readonly Pick<M
   const lire = (l: readonly Tache[]) => [...l].sort((a, b) => (a.echeance ?? '9').localeCompare(b.echeance ?? '9')).map((t) => {
     const j = t.echeance?.slice(0, 10)
     const quand = !j ? '' : j === auj ? 'Aujourd’hui' : new Date(`${j}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-    return { titre: t.title, quand: quand && `${quand[0].toUpperCase()}${quand.slice(1)}${t.heure ? ` · ${Number(t.heure.slice(0, 2))}h${t.heure.slice(3)}` : ''}`, presse: !!j && j <= auj }
+    return { titre: t.title, quand: quand && `${quand[0].toUpperCase()}${quand.slice(1)}${t.heure ? ` · ${heureLocale(+t.heure.slice(0, 2), +t.heure.slice(3, 5)) ?? `${Number(t.heure.slice(0, 2))}h${t.heure.slice(3)}`}` : ''}`, presse: !!j && j <= auj }
   })
   const connus = new Set(membres.map((m) => m.id))
   return [

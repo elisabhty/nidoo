@@ -266,7 +266,17 @@ struct Local: Codable {
 
 /// La mémoire des widgets, dans le groupe d'apps.
 enum Memoire {
+    /// Les prénoms et le nom de la maison ne se traduisent pas (Langue.swift).
+    private static func noms(_ e: Etat) { connaitre(e.membres.map(\.n) + [e.compagnon?.n ?? ""]) }
+    /// Ceux des bébés (Nos nuits) et de l'autre maison (Ses deux maisons) non plus.
+    static func connaitre(_ l: [String]) {
+        let garde = Langue.gardes
+        let tous = Langue.propres.union(garde).union(l.flatMap { [$0, String($0.split(separator: " ").first ?? "")] }).subtracting(["", "Bébé", "Mamie", "Papi", "Papy", "Tata", "Tonton", "Petit", "Petite", "Le", "La"])
+        if tous != Langue.propres { Langue.propres = tous }
+        if tous != garde { Partage.reglages.set(tous.sorted().joined(separator: "\n"), forKey: "noms") }
+    }
     static func garder(_ e: Etat) {
+        noms(e)
         guard let d = try? JSONEncoder().encode(e) else { return }
         Partage.reglages.set(d, forKey: "etat")
         Partage.reglages.set(Date().timeIntervalSince1970, forKey: "etat_le")
@@ -276,7 +286,9 @@ enum Memoire {
     static func etat(moinsDe age: Double = .infinity) -> Etat? {
         let le = Partage.reglages.double(forKey: "etat_le")
         guard Date().timeIntervalSince1970 - le < age, let d = Partage.reglages.data(forKey: "etat") else { return nil }
-        return try? JSONDecoder().decode(Etat.self, from: d)
+        let e = try? JSONDecoder().decode(Etat.self, from: d)
+        if let e { noms(e) }
+        return e
     }
 
     static var local: Local {
@@ -292,7 +304,8 @@ enum Memoire {
 
 /// Les dates et les durées, dites simplement.
 enum Temps {
-    static let fr = Locale(identifier: "fr_FR")
+    /// (celle de l'appli : Langue.swift)
+    static var fr: Locale { Langue.locale }
 
     static func date(_ iso: String) -> Date? {
         let f = ISO8601DateFormatter()
@@ -315,10 +328,7 @@ enum Temps {
         let cal = Calendar.current
         if min < 6 * 60 || cal.isDate(d, inSameDayAs: maintenant) { return "il y a \(Int((Double(min) / 60).rounded())) h" }
         if let hier = cal.date(byAdding: .day, value: -1, to: maintenant), cal.isDate(d, inSameDayAs: hier) { return "hier" }
-        let f = DateFormatter()
-        f.locale = fr
-        f.dateFormat = "d MMM"
-        return "le \(f.string(from: d))"
+        return Langue.francais ? "le \(Langue.date(d, "d MMM"))" : Langue.date(d, "d MMM")
     }
 
     /// « 48 min », « 3 h », « hier », « le 12 nov. » ; à l'instant : rien.
@@ -350,16 +360,14 @@ enum Temps {
     /// « mer. 25 nov. »
     static func jourCourt(_ texte: String) -> String {
         guard let j = jour(texte) else { return texte }
-        let f = DateFormatter()
-        f.locale = fr
-        f.dateFormat = "EEE d MMM"
-        return f.string(from: j)
+        return Langue.date(j, "EEE d MMM")
     }
 
     /// « 18 h 30 », « 19 h »
     static func heure(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.hour, .minute], from: d)
         let h = c.hour ?? 0, m = c.minute ?? 0
+        if !Langue.francais { return Langue.heure(h, m) }
         return m == 0 ? "\(h)\u{00A0}h" : String(format: "%d\u{00A0}h\u{00A0}%02d", h, m)
     }
 
@@ -367,6 +375,7 @@ enum Temps {
     static func heureDe(_ hhmm: String) -> String {
         let p = hhmm.split(separator: ":").compactMap { Int($0) }
         guard p.count >= 2 else { return hhmm }
+        if !Langue.francais { return Langue.heure(p[0], p[1]) }
         return String(format: "%dh%02d", p[0], p[1])
     }
 
@@ -378,10 +387,7 @@ enum Temps {
     /// « nov. »
     static func mois(_ texte: String) -> String {
         guard let j = jour(texte) else { return "" }
-        let f = DateFormatter()
-        f.locale = fr
-        f.dateFormat = "MMM"
-        return f.string(from: j)
+        return Langue.date(j, "MMM")
     }
 
     /// « à l’instant », « il y a 5 min », « il y a 2 h », « hier », « lun. »
@@ -393,10 +399,7 @@ enum Temps {
         if s < 86400 { return "il y a \(Int(s / 3600)) h" }
         let cal = Calendar.current
         if let hier = cal.date(byAdding: .day, value: -1, to: depuis), cal.isDate(d, inSameDayAs: hier) { return "hier" }
-        let f = DateFormatter()
-        f.locale = fr
-        f.dateFormat = "EEE d MMM"
-        return f.string(from: d)
+        return Langue.date(d, "EEE d MMM")
     }
 }
 
