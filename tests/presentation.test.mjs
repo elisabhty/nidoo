@@ -118,9 +118,9 @@ test('un serveur plus ancien (sans la coupe) : on propose quand même', () => {
 })
 test('ce qu’on dit de la photo : gentil, jamais l’âge, la peau ni la calvitie', () => {
   const dit = (l) => decrire(presentationDePhoto({ ...LU, ...l }, {}))
-  assert.equal(dit({}), 'J’ai reconnu tes longs cheveux bruns\u00a0!')
-  assert.equal(dit({ texture: 'boucle', lunettes: true }), 'J’ai reconnu tes longues boucles brunes et tes lunettes\u00a0!')
-  assert.equal(dit({ style: 'homme', cheveux: 'chauve', longueur: 'ras' }), '')
+  assert.equal(dit({}), 'J’ai reconnu tes magnifiques longs cheveux bruns\u00a0!')
+  assert.equal(dit({ texture: 'boucle', lunettes: true }), 'J’ai reconnu tes magnifiques longues boucles brunes et tes jolies lunettes\u00a0!')
+  assert.equal(dit({ style: 'homme', cheveux: 'chauve', longueur: 'ras' }), 'J’ai reconnu ton beau regard\u00a0!')
   for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve'])
     for (const age of ['enfant', 'ado', 'jeune', 'adulte', 'senior'])
       assert.doesNotMatch(dit({ cheveux, age, teint: 4 }), /peau|âge|ans|vieux|vieille|chauve|crâne|undefined/i)
@@ -136,6 +136,30 @@ test('une peau à deux teintes ou plus de la photo ne se propose pas, même avec
 })
 test('la photo d’un proche : ses lunettes, pas tes lunettes', () => {
   const p = { cheveux: 'gris', texture: 'boucle', longueur: 'long', lunettes: true, barbe: 'moustache' }
-  assert.equal(decrire(p), 'J’ai reconnu tes longues boucles argentées, ta moustache et tes lunettes\u00a0!')
-  assert.equal(decrire(p, true), 'J’ai reconnu ses longues boucles argentées, sa moustache et ses lunettes\u00a0!')
+  assert.equal(decrire(p), 'J’ai reconnu tes magnifiques longues boucles argentées, ta superbe moustache et tes jolies lunettes\u00a0!')
+  assert.equal(decrire(p, true), 'J’ai reconnu ses magnifiques longues boucles argentées, sa superbe moustache et ses jolies lunettes\u00a0!')
+})
+
+test('toujours un compliment, pour chaque chose reconnue, et jamais deux fois le même (Elisa, 27 déc.)', () => {
+  const GENTIL = /joli|beau|belle|superbe|super|magnifique|adorable|charmant/
+  for (const cheveux of ['blond', 'roux', 'brun', 'noir', 'gris', 'voile', 'chauve']) for (const texture of ['raide', 'boucle', 'crepu']) for (const longueur of ['ras', 'court', 'long'])
+    for (const coiffure of ['libre', 'attache', 'tresses', 'locks', 'queue']) for (const barbe of ['non', 'courte', 'longue', 'moustache']) for (const lunettes of [true, false]) for (const rousseur of [true, false]) {
+      const dit = decrire({ cheveux, texture, longueur, coiffure, barbe, lunettes, rousseur }).replace('grain de beauté', '')
+      const bouts = dit.replace('J’ai reconnu ', '').split(/, | et /)
+      for (const b of bouts) assert.match(b, GENTIL, dit)
+      const mots = bouts.map((b) => b.match(GENTIL)[0])
+      assert.equal(new Set(mots).size, mots.length, dit)
+    }
+  assert.equal(decrire({}), '')
+})
+
+test('la photo et ce qu’on y a lu ne se gardent pas : la figurine choisie, et l’âge (Elisa, 27 déc.)', async () => {
+  const { readFileSync } = await import('node:fs'), lis = (f) => readFileSync(f, 'utf8')
+  const o = lis('src/screens/Onboarding.tsx')
+  assert.match(o, /setItem\('nidoo\.bienvenue', JSON\.stringify\(\{ age: pres\.age \}\)\)/)
+  // le brouillon de l'arrivée n'a jamais la photo
+  assert.doesNotMatch(o.match(/garderBrouillon<Brouillon>\(\{[^}]*\}/)[0], /photo|lecture/)
+  // et rien ne l'envoie : elle est lue par le téléphone
+  assert.match(lis('src/lib/supabaseBackend.ts'), /async lirePhoto\(image\) \{\s*return \(await lecteur\(\)\)\.lirePhotoIci\(image\)\s*\}/)
+  for (const f of ['src/lib/photoPersonnage.ts', 'src/lib/lecture/visage.ts', 'src/components/ressemblance.tsx']) assert.doesNotMatch(lis(f), /localStorage|\.upload\(|functions\.invoke|sendBeacon/)
 })

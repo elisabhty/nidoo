@@ -55,7 +55,10 @@ export const marquerMoment = (k: string, v = '1') => {
 /** Ce qu'on a dit de soi à l'accueil (l'âge : un grand-parent se voit proposer le mode simple). */
 function bienvenue(): { age?: string } {
   try {
-    return JSON.parse(localStorage.getItem('nidoo.bienvenue') ?? '{}') as { age?: string }
+    const b = JSON.parse(localStorage.getItem('nidoo.bienvenue') ?? '{}') as { age?: string }
+    // avant le 27 déc., on y gardait aussi ce que la photo avait montré : il n'en reste que l'âge
+    if (Object.keys(b).some((k) => k !== 'age')) localStorage.setItem('nidoo.bienvenue', JSON.stringify({ age: b.age }))
+    return { age: b.age }
   } catch {
     return {}
   }

@@ -227,26 +227,29 @@ export function touches(pr: Presentation, aDesLunettes: boolean): { y: number; f
   }
 }
 
-/** Ce que Mochi a reconnu sur la photo, dit gentiment (« J'ai reconnu tes longues boucles brunes et tes lunettes ! »).
- *  Jamais l'âge, la peau ni l'absence de cheveux : ça se voit sur le personnage, ça ne se commente pas. '' : rien à dire. `autre` : la photo d'un proche (« ses lunettes »). */
+/** Ce que Mochi a reconnu sur la photo : toujours un compliment (« J'ai reconnu tes belles boucles brunes et tes jolies lunettes ! » ; Elisa, 27 déc.).
+ *  Jamais l'âge, la peau ni l'absence de cheveux : ça se voit sur le personnage, ça ne se commente pas. '' : on n'a rien lu. `autre` : la photo d'un proche (« ses jolies lunettes »). */
 export function decrire(pr: Presentation, autre = false): string {
   const mots: string[] = []
-  if (pr.cheveux === 'voile') mots.push('ton voile')
+  if (pr.cheveux === 'voile') mots.push('ton joli voile')
   else if (pr.cheveux && pr.cheveux !== 'chauve') {
     const boucles = pr.texture === 'boucle' || pr.texture === 'crepu'
     const [ils, elles] = { blond: ['blonds', 'blondes'], roux: ['roux', 'rousses'], brun: ['bruns', 'brunes'], noir: ['noirs', 'noires'], gris: ['argentés', 'argentées'] }[pr.cheveux as 'blond']
-    if (pr.coiffure === 'tresses') mots.push('tes tresses')
-    else if (pr.coiffure === 'locks') mots.push('tes locks')
-    else if (pr.coiffure === 'queue') mots.push('ta queue de cheval')
-    else if (boucles && pr.longueur !== 'ras') mots.push(`tes ${pr.longueur === 'long' ? 'longues ' : ''}boucles ${elles}`)
-    else if (pr.longueur === 'long' && pr.coiffure !== 'attache') mots.push(`tes longs cheveux ${ils}`)
-    else mots.push(`tes cheveux ${ils}`)
+    if (pr.coiffure === 'tresses') mots.push('tes jolies tresses')
+    else if (pr.coiffure === 'locks') mots.push('tes belles locks')
+    else if (pr.coiffure === 'queue') mots.push('ta jolie queue de cheval')
+    else if (boucles && pr.longueur !== 'ras') mots.push(`tes ${pr.longueur === 'long' ? 'magnifiques longues' : 'belles'} boucles ${elles}`)
+    else if (pr.longueur === 'long' && pr.coiffure !== 'attache') mots.push(`tes magnifiques longs cheveux ${ils}`)
+    else mots.push(`tes beaux cheveux ${ils}`)
   }
-  if (pr.barbe === 'moustache') mots.push('ta moustache')
-  else if (pr.barbe === 'courte' || pr.barbe === 'longue') mots.push('ta barbe')
-  if (pr.lunettes) mots.push('tes lunettes')
-  if (pr.rousseur) mots.push('tes taches de rousseur')
-  if (pr.grain) mots.push('ton grain de beauté')
+  if (pr.barbe === 'moustache') mots.push('ta superbe moustache')
+  else if (pr.barbe === 'courte' || pr.barbe === 'longue') mots.push('ta superbe barbe')
+  // (jamais deux fois « joli » dans la même phrase)
+  if (pr.lunettes) mots.push(/joli/.test(mots.join()) ? 'tes super lunettes' : 'tes jolies lunettes')
+  if (pr.rousseur) mots.push('tes adorables taches de rousseur')
+  if (pr.grain) mots.push('ton charmant grain de beauté')
+  // ni cheveux, ni barbe, ni lunettes : un compliment quand même
+  if (!mots.length && pr.cheveux) mots.push('ton beau regard')
   if (!mots.length) return ''
   const m = mots.slice(0, 3)
   const dit = `J’ai reconnu ${m.length === 1 ? m[0] : `${m.slice(0, -1).join(', ')} et ${m[m.length - 1]}`}\u00a0!`

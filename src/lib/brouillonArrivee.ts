@@ -7,7 +7,11 @@ const DUREE = 5 * 86400e3
 export function lireBrouillon<T extends object>(): Partial<T> | null {
   try {
     const b = JSON.parse(localStorage.getItem(CLE) ?? 'null') as { le: number; v: Partial<T> } | null
-    if (!b || typeof b.le !== 'number' || Date.now() - b.le > DUREE || !b.v || typeof b.v !== 'object') return null
+    if (!b || typeof b.le !== 'number' || Date.now() - b.le > DUREE || !b.v || typeof b.v !== 'object') {
+      // trop vieux : il ne sert plus, il ne reste pas là
+      effacerBrouillon()
+      return null
+    }
     return b.v
   } catch {
     return null

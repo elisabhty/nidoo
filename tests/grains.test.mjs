@@ -39,7 +39,7 @@ test('il se garde dans le personnage, suit quand on change de figurine, et se pr
   assert.equal(placeGrain(p, SANS_GRAIN), null)
 })
 test('il se dit gentiment', () => {
-  assert.match(decrire({ cheveux: 'brun', grain: { u: 0.5, w: 0.7 } }), /ton grain de beauté/)
+  assert.match(decrire({ cheveux: 'brun', grain: { u: 0.5, w: 0.7 } }), /ton charmant grain de beauté/)
 })
 
 // une peau dessinée (aucune vraie photo) : du grain, une joue plus éclairée que l'autre, des yeux et une bouche

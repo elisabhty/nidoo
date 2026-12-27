@@ -814,7 +814,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       retenirProfil(mmjj)
     }
     try {
-      localStorage.setItem('nidoo.bienvenue', JSON.stringify(pres))
+      // l'âge seulement : ce qu'on a lu sur la photo (cheveux, peau…) ne se garde pas (Elisa, 27 déc.)
+      localStorage.setItem('nidoo.bienvenue', JSON.stringify({ age: pres.age }))
     } catch {
       /* rien */
     }
