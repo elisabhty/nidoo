@@ -1,11 +1,12 @@
 // « Budget » (Elisa, 26 déc. : « mettre des tickets de caisse… que ça soit intelligent ») : le total du mois, ses postes, les
 // dernières dépenses. On ajoute un ticket en le photographiant (lu sur l'iPhone), ou on l'écrit. Qui voit quoi : lib/budget.ts.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, ChevronDown, ChevronRight, FileDown, House, Images, Lock, Minus, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, ChevronRight, FileDown, FileText, House, Lock, Minus, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { combien, dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne, lireMontant, lusSurLeTicket, nomArticle, PART, parPoste, partDe, parts, peutRetirer, posteDe, posteHabituel, POSTES, rangerArticles, rythme, surLeTicket, totalDuMois, voitBudget, type ArticleTicket, type Depense, type Poste, type SaisieDepense } from '../lib/budget'
-import { enBase64, reduire } from '../lib/documentALire'
+import { enBase64, reduire, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { animationsCalmes } from '../lib/fete'
+import { useLecteurPret } from '../lib/lecture/preparer'
 import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
 import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -49,8 +50,19 @@ const Tetes = ({ l, taille }: { l: readonly Member[]; taille: number }) => (
 )
 
 // ───── Ajouter ─────
-type Depart = { n: number; /** « lit » : l'iPhone est en train de lire */ etat: 'lit' | 'lu' | 'main'; lu: TicketLu | null; vue: string | null; /** « Noter un remboursement », depuis cette dépense */ rembourse?: Depense }
+type Depart = { n: number; /** « lit » : l'iPhone est en train de lire */ etat: 'lit' | 'lu' | 'main'; /** choisie dans les fichiers */ facture?: boolean; /** pourquoi rien n'a été lu */ souci?: string; lu: TicketLu | null; vue: string | null; /** « Noter un remboursement », depuis cette dépense */ rembourse?: Depense }
 const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => ({ etat: 'lu', lu: lireTicket(r.mots ?? [], todayKey()), vue: r.vue ?? null })
+
+/** Une facture reçue en PDF, ou une photo déjà là : on la choisit, Mochi la lit. */
+const ChoisirFacture = ({ onFichiers, className = '' }: { onFichiers: (l: File[]) => void; className?: string }) => {
+  useLecteurPret('mots')
+  return (
+    <label className={`presse flex min-h-11 cursor-pointer items-center justify-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce ${className}`}>
+      <FileText size={17} strokeWidth={2.3} aria-hidden="true" /> Une facture, PDF ou photo
+      <input type="file" accept="image/*,application/pdf" multiple className="sr-only" onClick={() => tap()} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l) }} />
+    </label>
+  )
+}
 
 /** Ajouter une dépense, de la page Budget ou de la fin des courses : le scanner de l'iPhone puis le ticket lu ; sans lui, à la main. */
 export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => void) {
@@ -81,18 +93,23 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       void pris.then((p) => p.remove()).catch(() => undefined)
     }
   }
+  // (une facture reçue par e-mail, une photo déjà prise : le lecteur d'Apple pour une image s'il est là, celui de l'appli sinon ; un PDF
+  // a déjà son vrai texte, on ne le devine pas sur une image)
   const fichiers = async (l: File[]) => {
-    if (!pont || !l.length) return
-    poser({ etat: 'lit', lu: null, vue: null })
+    if (!l.length) return
+    poser({ etat: 'lit', facture: true, lu: null, vue: null })
     try {
       const pdf = l.find((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))
+      if (pdf && pdf.size > 7_000_000) throw new Error('gros')
       const donnees = pdf ? [await enBase64(pdf)] : await Promise.all(l.slice(0, 5).map(async (f) => {
         const i = await ouvrirImage(f)
         try { return reduire(i, 3000, 0.9).replace(/^data:[^,]*,/, '') } finally { i.close() }
       }))
-      poser(enTicket(await pont.ticketLire({ fichiers: donnees, pdf: !!pdf })))
-    } catch {
-      poser({ etat: 'lu', lu: null, vue: null })
+      const apple = pont && pontSait('ticketLire') ? pont : null, { lireDepenseIci } = await import('../lib/lecture/lecteur')
+      const ici = pdf || !apple ? await lireDepenseIci(donnees.map((d) => ({ type: pdf ? 'application/pdf' : 'image/jpeg', donnees: d })), !!apple) : null
+      poser(enTicket(ici ?? (await apple!.ticketLire({ fichiers: donnees, pdf: !!pdf }))))
+    } catch (e) {
+      poser({ etat: 'lu', facture: true, lu: null, vue: null, souci: SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] })
     }
   }
   const fermer = () => setDepart(null)
@@ -101,7 +118,7 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       onNote={(d, ouvre) => { fermer(); setNote(d); onNote?.(d); if (ouvre && autresComptes(state.members, state.me.id).length) window.setTimeout(() => setQui(true), 700) }} />}
     {qui && <QuiVoit b={b} onClose={() => setQui(false)} />}
   </>
-  return { ticket: () => void ticket(), main, rembourser, scanne, note, feuille, voirQui: () => (tap(), setQui(true)) }
+  return { ticket: () => void ticket(), main, fichiers: (l: File[]) => void fichiers(l), rembourser, scanne, note, feuille, voirQui: () => (tap(), setQui(true)) }
 }
 
 // ───── La page ─────
@@ -147,7 +164,8 @@ export function Budget() {
       <h2 className="mt-2 font-rond text-titre2">{ajout.scanne ? 'Un ticket, une photo' : 'Ce que la maison dépense'}</h2>
       <p className="budget-dit mt-1.5 max-w-[30ch] text-balance">{ajout.scanne ? 'Mochi lit le magasin, la date et le total. Tu vérifies, c’est noté.' : responsable || budget ? 'Note une dépense, le total du mois se fait tout seul.' : 'Note une dépense, elle ira dans le budget de la maison.'}</p>
       <Btn className="mt-5" onClick={ajout.ticket}>{Ajouter}</Btn>
-      {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter à la main</button> : <span className="h-2" />}
+      {ajout.scanne ? <button type="button" onClick={ajout.main} className="presse mt-1 min-h-11 px-4 text-sous font-semibold text-teinte-fonce">Noter à la main</button> : null}
+      <ChoisirFacture onFichiers={ajout.fichiers} />
       {feuilles}
     </div>
   )
@@ -215,12 +233,14 @@ export function Budget() {
           )}
           {mois > courant && <p className="budget-dit mt-1">Tes dépenses « chaque mois » s’ajouteront au début du mois.</p>}
           <div className={mois === courant ? '-mt-1.5' : ''}>{boutons}</div>
+          <ChoisirFacture onFichiers={ajout.fichiers} className="-mb-2.5 mt-1" />
         </section>
       ) : (
         <section className="budget-carte px-4 pb-4 pt-3.5">
           {lesMiennes > 0 && <><p className="budget-dit">Ce mois-ci</p><Montant c={lesMiennes} exact={lesMiennes < 10000} className="block font-rond text-[40px] font-extrabold leading-[1.1] tracking-[-0.035em] tabular-nums" /></>}
           {boutons}
-          <p className="budget-dit mt-3 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
+          <ChoisirFacture onFichiers={ajout.fichiers} className="mt-1" />
+          <p className="budget-dit mt-1 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
         </section>
       )}
 
@@ -335,8 +355,8 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
   const de = depart?.rembourse
   const posteDuDepart = (): Poste => depense?.poste ?? (lu ? posteHabituel(lu.ou, depenses) ?? lu.poste : de?.poste ?? 'autres')
   const partir = () => ({
-    /** « Un remboursement » : il se retire du total */ rembourse: depense ? depense.total < 0 : !!de,
-    ou: depense?.ou ?? lu?.ou ?? de?.ou ?? '', jour: depense?.jour ?? lu?.jour ?? todayKey(), texte: depense ? ecrireMontant(Math.abs(depense.total)) : lu?.total ? ecrireMontant(lu.total) : de ? ecrireMontant(de.total) : '',
+    /** « Un remboursement » : il se retire du total */ rembourse: depense ? depense.total < 0 : !!de || (lu?.total ?? 0) < 0,
+    ou: depense?.ou ?? lu?.ou ?? de?.ou ?? '', jour: depense?.jour ?? lu?.jour ?? todayKey(), texte: depense ? ecrireMontant(Math.abs(depense.total)) : lu?.total ? ecrireMontant(Math.abs(lu.total)) : de ? ecrireMontant(de.total) : '',
     poste: posteDuDepart(), articles: (depense?.articles ?? (lu ? rangerArticles(lu.articles, posteDuDepart(), depenses) : [])) as ArticleTicket[], prive: depense?.prive ?? de?.prive ?? false, mensuel: depense?.mensuel ?? false,
   })
   const [f, setF] = useState(partir)
@@ -414,12 +434,13 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     if (depense ? !change : !total || lit) return onClose()
     if (await (depense ? quitterQuandMeme('Tu n’as pas enregistré', 'Tes changements ne seront pas gardés.', 'Quitter sans enregistrer') : quitterQuandMeme('Ce n’est pas encore noté', `${euro(Math.abs(total!))} ne ${f.rembourse ? 'se retirera pas du' : 'sera pas dans le'} budget.`, 'Quitter sans noter'))) onClose()
   }
-  const titre = photo ? 'Ton ticket' : f.rembourse ? 'Un remboursement' : 'Une dépense'
+  const papier = lu?.papier ?? (depart?.facture && !lu ? 'facture' : 'ticket'), facture = papier !== 'ticket'
+  const titre = photo ? { ticket: 'Ton ticket', facture: 'Ta facture', avoir: 'Un remboursement', devis: 'Un devis' }[papier] : f.rembourse ? 'Un remboursement' : 'Une dépense'
   if (doublon) return (
-    <Sheet title={titre} onClose={onClose} footer={<><Btn onClick={() => (tap(), onClose())}>Ne pas le remettre</Btn><Btn kind="teinte" className="mt-2" onClick={() => (tap(), (touche.current.autre = true), setDoublon(null))}>{photo ? 'C’est un autre ticket' : 'C’est une autre dépense'}</Btn></>}>
+    <Sheet title={titre} onClose={onClose} footer={<><Btn onClick={() => (tap(), onClose())}>{facture ? 'Ne pas la remettre' : 'Ne pas le remettre'}</Btn><Btn kind="teinte" className="mt-2" onClick={() => (tap(), (touche.current.autre = true), setDoublon(null))}>{photo && !facture ? 'C’est un autre ticket' : facture ? 'C’est une autre facture' : 'C’est une autre dépense'}</Btn></>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
         {depart?.vue ? <Papier vue={depart.vue} /> : <ImagePoste poste={doublon.poste} taille={84} />}
-        <h2 className="mt-5 font-rond text-titre2">{doublon.par === moi ? 'Tu l’as déjà noté' : `Déjà noté par ${state.members.find((m) => m.id === doublon.par)?.display_name ?? 'quelqu’un'}`}</h2>
+        <h2 className="mt-5 font-rond text-titre2">{doublon.par === moi ? `Tu l’as déjà noté${facture ? 'e' : ''}` : `Déjà noté${facture ? 'e' : ''} par ${state.members.find((m) => m.id === doublon.par)?.display_name ?? 'quelqu’un'}`}</h2>
         <p className="mt-1.5 text-sous text-brume">{[doublon.ou, jourDit(doublon.jour).toLowerCase(), euro(doublon.total)].filter(Boolean).join(', ')}</p>
       </div>
     </Sheet>
@@ -428,17 +449,17 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     <Sheet title={titre} onClose={onClose} footer={<Btn disabled neutreDesactive>Noter</Btn>}>
       <div className="flex flex-col items-center pb-6 pt-8 text-center" role="status">
         <div className="budget-lecture" aria-hidden="true"><i /><i /><i /><i /><i /><b /></div>
-        <h2 className="mt-6 font-rond text-titre2">Mochi lit ton ticket</h2>
+        <h2 className="mt-6 font-rond text-titre2">Mochi lit {depart?.facture ? 'ta facture' : 'ton ticket'}</h2>
         <p className="mt-1.5 text-sous text-brume">Il reste sur ton iPhone.</p>
       </div>
     </Sheet>
   )
   // le magasin tient lieu de titre : il se corrige sur place
-  const magasin = photo && <label className="mx-auto flex min-h-11 w-fit max-w-full items-center gap-1.5 pl-[54px] text-corps font-semibold max-[359px]:pl-0"><span className="budget-montant budget-magasin" data-v={f.ou || 'Le magasin'}>{champOu()}</span><PenLine size={15} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /></label>
+  const magasin = photo && <label className="mx-auto flex min-h-11 w-fit max-w-full items-center gap-1.5 pl-[54px] text-corps font-semibold max-[359px]:pl-0"><span className="budget-montant budget-magasin" data-v={f.ou || (facture ? 'De qui' : 'Le magasin')}>{champOu()}</span><PenLine size={15} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /></label>
   const choixSens = !depense && !photo && <Segments value={f.rembourse ? 'plus' : 'moins'} onChange={(v) => (select(), changer({ rembourse: v === 'plus', ...(v === 'plus' ? { mensuel: false } : {}) }))} options={[{ key: 'moins', label: 'Dépense' }, { key: 'plus', label: <><span className="max-[359px]:hidden">Remboursement</span><span className="hidden max-[359px]:inline">Remboursé</span></> }]} />
-  const aVerifier = illisible ? 'Mochi n’arrive pas à lire le total' : doute ? 'Difficile à lire, vérifie le total' : 'Total'
+  const aVerifier = illisible ? depart?.souci ?? 'Mochi n’arrive pas à lire le total' : doute ? 'Difficile à lire, vérifie le total' : papier === 'devis' ? 'Un devis, pas encore une dépense' : papier === 'avoir' ? 'Un remboursement' : 'Total'
   function champOu() { return (
-    <input value={f.ou} maxLength={60} placeholder={photo ? 'Le magasin' : f.rembourse ? 'Ex. : mutuelle, retour' : 'Ex. : cantine, essence'} aria-label={photo ? 'Le magasin' : undefined} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+    <input value={f.ou} maxLength={60} placeholder={photo ? (facture ? 'De qui' : 'Le magasin') : f.rembourse ? 'Ex. : mutuelle, retour' : 'Ex. : cantine, essence'} aria-label={photo ? (facture ? 'De qui vient la facture' : 'Le magasin') : undefined} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       onChange={(e) => { const ou = e.target.value; changer({ ou, ...(touche.current.poste ? {} : { poste: posteHabituel(ou, depenses) ?? posteDit(ou) ?? (photo ? f.poste : 'autres') }) }) }}
       className={photo ? '' : 'min-w-0 flex-1 bg-transparent text-right text-corps font-semibold outline-none placeholder:font-normal placeholder:text-pale'} />
   ) }
@@ -462,10 +483,10 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
     }>
       {photo ? (
         <div className="flex items-center gap-4">
-          <button type="button" aria-label="Voir le ticket en grand" disabled={!depart?.vue} onClick={() => (tap(), setGrand(true))} className="presse shrink-0"><Papier vue={depart?.vue ?? null} /></button>
+          <button type="button" aria-label={facture ? 'Voir la facture en grand' : 'Voir le ticket en grand'} disabled={!depart?.vue} onClick={() => (tap(), setGrand(true))} className="presse shrink-0"><Papier vue={depart?.vue ?? null} /></button>
           <div className="min-w-0 flex-1">
-            <p id="budget-total-dit" className={illisible || doute ? 'text-balance text-sous font-semibold leading-snug text-peche-fonce' : 'sr-only'}>{aVerifier}</p>
-            <p role="alert" className="sr-only">{lu?.total ? `Ticket lu : ${euro(lu.total)}. ${doute ? aVerifier : ''}` : aVerifier}</p>
+            <p id="budget-total-dit" className={illisible || doute || papier === 'devis' ? 'text-balance text-sous font-semibold leading-snug text-peche-fonce' : papier === 'avoir' ? 'text-sous font-semibold leading-snug text-vert-fonce' : 'sr-only'}>{aVerifier}</p>
+            <p role="alert" className="sr-only">{lu?.total ? `${facture ? 'Facture lue' : 'Ticket lu'} : ${euro(Math.abs(lu.total))}. ${doute || papier === 'devis' ? aVerifier : ''}` : aVerifier}</p>
             {montant}
             {onReprendre && <button type="button" onClick={onReprendre} className="presse flex min-h-11 items-center gap-1.5 text-sous font-semibold text-teinte-fonce"><Camera size={16} strokeWidth={2.4} aria-hidden="true" /> Reprendre</button>}
           </div>
@@ -474,12 +495,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         <div className="flex flex-col items-center pt-1">
           {montant}
           {depense && (depense.par !== moi || depense.modif) && <p className="budget-dit mt-1 text-center">{[depense.par !== moi && `Ajouté par ${depense.par ? nomDe(depense.par, state.members) : 'quelqu’un qui a quitté la maison'}`, depense.modif && `${depense.par !== moi ? 'corrigé' : 'Corrigé'} par ${depense.modif === moi ? 'toi' : nomDe(depense.modif, state.members)}`].filter(Boolean).join(', ')}</p>}
-          {onFichiers && !depense && !f.rembourse && !f.texte && pontSait('ticketLire') && (
-            <label className="presse mt-1 flex min-h-11 cursor-pointer items-center gap-1.5 px-3 text-sous font-semibold text-teinte-fonce">
-              <Images size={17} strokeWidth={2.3} aria-hidden="true" /> Lire une photo ou un PDF
-              <input type="file" accept="image/*,application/pdf" multiple className="sr-only" onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l) }} />
-            </label>
-          )}
+          {onFichiers && !depense && !f.rembourse && !f.texte && <ChoisirFacture onFichiers={onFichiers} className="mt-1" />}
         </div>
       )}
       <div className="budget-carte mt-4 overflow-hidden">
@@ -499,11 +515,11 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
         {/* les articles, et où va chacun : les couches comptent dans « Enfants », pas dans « Courses » */}
         {lus.length > 0 && (
           <button type="button" onClick={async () => { tap(); await clavierRange(); setRepartir(true) }} className="presse-ligne -mt-1.5 flex min-h-11 w-full items-center justify-end gap-1 px-4 pb-1 text-sous font-semibold text-teinte-fonce">
-            {combien(lus) > 1 ? `Répartir ${combien(lus)} articles` : 'Répartir 1 article'} <ChevronRight size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
+            {facture ? `Répartir ${lus.length > 1 ? `${lus.length} lignes` : 'cette ligne'}` : combien(lus) > 1 ? `Répartir ${combien(lus)} articles` : 'Répartir 1 article'} <ChevronRight size={16} strokeWidth={2.5} className="shrink-0" aria-hidden="true" />
           </button>
         )}
         {/* loyer, cantine, électricité : les ressaisir chaque mois, c'est ce qui fait abandonner un budget */}
-        {!photo && !lus.length && !f.rembourse && (
+        {(!photo || papier === 'facture') && !lus.length && !f.rembourse && (
           <div className="budget-ligne">
             <div className="flex min-h-[54px] items-center justify-between gap-3 px-4"><button type="button" tabIndex={-1} aria-hidden="true" onClick={() => mensualiser(!f.mensuel)} className="min-h-[54px] flex-1 text-left text-corps text-brume">Chaque mois</button><Switch on={f.mensuel} onChange={mensualiser} label="Chaque mois" /></div>
             <Etage ouvert={f.mensuel}><p className="budget-dit px-4 pb-3">Elle se remet toute seule, dès le 1er du mois.</p></Etage>
@@ -534,7 +550,7 @@ function DepenseSheet({ b, depense, depart, onClose, onNote, onReprendre, onFich
       </Etage>
       {repartir && !!total && <Repartir total={total} poste={f.poste} articles={articles} onGarder={(l, poste) => { if (poste !== f.poste) touche.current.poste = true; changer({ articles: l, poste }); setRepartir(false) }} onClose={() => setRepartir(false)} />}
       {date && <ChoixDate titre="Quand" value={f.jour} min={`${moisPlus(todayKey().slice(0, 7), -MOIS_MAX)}-01`} max={daysAgoKey(-31)} onChoisir={(jour) => changer({ jour })} onClose={() => setDate(false)} />}
-      {grand && depart?.vue && <Sheet title="Ton ticket" onClose={() => setGrand(false)} tall><img src={depart.vue} alt="Ton ticket" className="mx-auto w-full max-w-[460px] rounded-[14px]" /><p className="pt-3 text-center text-note text-brume">Nidoo ne garde pas cette photo. Pour un échange ou une garantie, garde ton ticket.</p></Sheet>}
+      {grand && depart?.vue && <Sheet title={titre} onClose={() => setGrand(false)} tall><img src={depart.vue} alt={titre} className="mx-auto w-full max-w-[460px] rounded-[14px]" /><p className="pt-3 text-center text-note text-brume">Nidoo ne garde pas cette photo. {facture ? 'Garde ta facture, elle peut servir.' : 'Pour un échange ou une garantie, garde ton ticket.'}</p></Sheet>}
     </Sheet>
   )
 }

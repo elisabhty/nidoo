@@ -56,6 +56,7 @@ export async function preparerDocument(f: File, cote = 1600): Promise<DocumentPr
 export const SOUCIS_DOCUMENT: Record<string, string> = {
   document: 'Impossible de lire ce fichier. Essaie une photo ou une capture d’écran.',
   gros: 'Ce PDF dépasse 7 Mo. Essaie une capture d’écran.',
+  verrou: 'Ce PDF est fermé par un mot de passe. Fais une capture d’écran.',
   reseau: 'Il faut un peu de réseau la première fois. Réessaie dans un instant.',
   indisponible: 'Lecture indisponible pour le moment. Réessaie ou saisis les informations manuellement.',
 }

@@ -2371,3 +2371,41 @@ Front	Forehead	Frente	Testa	Fronte	Stirn
 Ailleurs	Elsewhere	Otro sitio	Outro lugar	Altrove	Woanders
 Grain de{0}beauté	Beauty{0}mark	Lunar{0}	Pinta{0}	Neo{0}	Mutter-{0}mal
 Activer le son|bouton	Sound on	Con sonido	Ativar som	Audio attivo	Ton an
+{0} Une facture, PDF ou photo{1}	{0} An invoice, PDF or photo{1}	{0} Una factura, PDF o foto{1}	{0} Uma fatura, PDF ou foto{1}	{0} Una fattura, PDF o foto{1}	{0} Eine Rechnung, PDF oder Foto{1}
+Une facture, PDF ou photo	An invoice, PDF or photo	Una factura, PDF o foto	Uma fatura, PDF ou foto	Una fattura, PDF o foto	Eine Rechnung, PDF oder Foto
+Ta facture	Your invoice	Tu factura	Sua fatura	La tua fattura	Deine Rechnung
+ta facture	your invoice	tu factura	sua fatura	la tua fattura	deine Rechnung
+Un devis	A quote	Un presupuesto	Um orçamento	Un preventivo	Ein Kostenvoranschlag
+Ne pas la remettre	Don’t add it again	No añadirla otra vez	Não adicionar de novo	Non aggiungerla di nuovo	Nicht noch einmal hinzufügen
+C’est une autre facture	It’s another invoice	Es otra factura	É outra fatura	È un’altra fattura	Das ist eine andere Rechnung
+Tu l’as déjà notée	You’ve already added it	Ya la has anotado	Você já anotou	L’hai già annotata	Du hast sie schon eingetragen
+Déjà notée par {0}	Already added by {0}	Ya anotada por {0}	Já anotada por {0}	Già annotata da {0}	Schon eingetragen von {0}
+Mochi lit ta facture	Mochi is reading your invoice	Mochi lee tu factura	Mochi está lendo sua fatura	Mochi legge la tua fattura	Mochi liest deine Rechnung
+De qui	From whom	De quién	De quem	Da chi	Von wem
+De qui vient la facture	Who the invoice is from	De quién es la factura	De quem é a fatura	Da chi arriva la fattura	Von wem die Rechnung ist
+Un devis, pas encore une dépense	A quote, not an expense yet	Un presupuesto, todavía no es un gasto	Um orçamento, ainda não é uma despesa	Un preventivo, non ancora una spesa	Ein Kostenvoranschlag, noch keine Ausgabe
+Voir la facture en grand	View the invoice full size	Ver la factura en grande	Ver a fatura em tamanho grande	Vedi la fattura in grande	Rechnung groß ansehen
+Facture lue : {0}. {1}	Invoice read: {0}. {1}	Factura leída: {0}. {1}	Fatura lida: {0}. {1}	Fattura letta: {0}. {1}	Rechnung gelesen: {0}. {1}
+Facture lue : {0}.	Invoice read: {0}.	Factura leída: {0}.	Fatura lida: {0}.	Fattura letta: {0}.	Rechnung gelesen: {0}.
+Facture lue	Invoice read	Factura leída	Fatura lida	Fattura letta	Rechnung gelesen
+Répartir {0} lignes {1}	Split {0} lines {1}	Repartir {0} líneas {1}	Dividir {0} linhas {1}	Dividi {0} righe {1}	{0} Zeilen aufteilen {1}
+Répartir {0} lignes	Split {0} lines	Repartir {0} líneas	Dividir {0} linhas	Dividi {0} righe	{0} Zeilen aufteilen
+Répartir cette ligne {0}	Split this line {0}	Repartir esta línea {0}	Dividir esta linha {0}	Dividi questa riga {0}	Diese Zeile aufteilen {0}
+Répartir cette ligne	Split this line	Repartir esta línea	Dividir esta linha	Dividi questa riga	Diese Zeile aufteilen
+Nidoo ne garde pas cette photo. Garde ta facture, elle peut servir.	Nidoo doesn’t keep this photo. Keep your invoice, you may need it.	Nidoo no guarda esta foto. Conserva tu factura, puede servirte.	O Nidoo não guarda esta foto. Guarde sua fatura, ela pode ser útil.	Nidoo non conserva questa foto. Conserva la fattura, può servirti.	Nidoo behält dieses Foto nicht. Heb deine Rechnung auf, du kannst sie noch brauchen.
+Garde ta facture, elle peut servir.	Keep your invoice, you may need it.	Conserva tu factura, puede servirte.	Guarde sua fatura, ela pode ser útil.	Conserva la fattura, può servirti.	Heb deine Rechnung auf, du kannst sie noch brauchen.
+La feuille en photo, une capture d’écran, ou le PDF reçu.	A photo of the sheet, a screenshot, or the PDF you received.	La hoja en foto, una captura de pantalla o el PDF recibido.	A folha em foto, uma captura de tela ou o PDF recebido.	Il foglio in foto, uno screenshot o il PDF ricevuto.	Ein Foto vom Blatt, ein Screenshot oder das erhaltene PDF.
+Ce PDF est fermé par un mot de passe. Fais une capture d’écran.	This PDF is locked with a password. Take a screenshot.	Este PDF está protegido con contraseña. Haz una captura de pantalla.	Este PDF está protegido por senha. Faça uma captura de tela.	Questo PDF è protetto da una password. Fai uno screenshot.	Dieses PDF ist mit einem Passwort geschützt. Mach einen Screenshot.
+Ce PDF est fermé par un mot de passe. Essaie avec une capture.	This PDF is locked with a password. Try with a screenshot.	Este PDF está protegido con contraseña. Prueba con una captura.	Este PDF está protegido por senha. Tente com uma captura.	Questo PDF è protetto da una password. Prova con uno screenshot.	Dieses PDF ist mit einem Passwort geschützt. Versuch es mit einem Screenshot.
+{0} Un autre fichier	{0} Another file	{0} Otro archivo	{0} Outro arquivo	{0} Un altro file	{0} Andere Datei
+Un autre fichier	Another file	Otro archivo	Outro arquivo	Un altro file	Andere Datei
+{0} Choisir la photo ou le PDF	{0} Choose the photo or PDF	{0} Elegir la foto o el PDF	{0} Escolher a foto ou o PDF	{0} Scegli la foto o il PDF	{0} Foto oder PDF auswählen
+Choisir la photo ou le PDF	Choose the photo or PDF	Elegir la foto o el PDF	Escolher a foto ou o PDF	Scegli la foto o il PDF	Foto oder PDF auswählen
+Tout reste sur ton téléphone : on n’y lit que les horaires.	Everything stays on your phone: only the times are read.	Todo se queda en tu móvil: solo se leen los horarios.	Tudo fica no seu celular: só os horários são lidos.	Resta tutto sul tuo telefono: si leggono solo gli orari.	Alles bleibt auf deinem Handy: Gelesen werden nur die Zeiten.
+C’est une facture	This is an invoice	Es una factura	É uma fatura	È una fattura	Das ist eine Rechnung
+C’est un ticket de caisse	This is a receipt	Es un tique de compra	É uma nota de compra	È uno scontrino	Das ist ein Kassenbon
+Ajoute-la dans Budget, Mochi lira le montant.	Add it in Budget, Mochi will read the amount.	Añádela en Gastos, Mochi leerá el importe.	Adicione em Gastos, o Mochi vai ler o valor.	Aggiungila in Budget, Mochi leggerà l’importo.	Füg sie im Budget hinzu, Mochi liest den Betrag.
+Ajoute-le dans Budget, Mochi lira le montant.	Add it in Budget, Mochi will read the amount.	Añádelo en Gastos, Mochi leerá el importe.	Adicione em Gastos, o Mochi vai ler o valor.	Aggiungilo in Budget, Mochi leggerà l’importo.	Füg ihn im Budget hinzu, Mochi liest den Betrag.
+C’est le jour où payer. Personne d’autre ne le voit.	This is the day to pay. Nobody else can see it.	Es el día de pago. Nadie más lo ve.	É o dia de pagar. Ninguém mais vê.	È il giorno in cui pagare. Nessun altro lo vede.	An diesem Tag wird bezahlt. Sonst sieht es niemand.
+Ce PDF est fermé	This PDF is locked	Este PDF está protegido	Este PDF está protegido	Questo PDF è protetto	Dieses PDF ist geschützt
+Il a un mot de passe : fais une capture.	It has a password: take a screenshot.	Tiene contraseña: haz una captura.	Ele tem senha: faça uma captura.	Ha una password: fai uno screenshot.	Es hat ein Passwort: Mach einen Screenshot.

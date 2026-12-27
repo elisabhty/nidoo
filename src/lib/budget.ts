@@ -82,9 +82,10 @@ export function parPoste(l: readonly Depense[], mois: string) {
 }
 
 const jours = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00Z`) - Date.parse(`${b}T12:00Z`)) / 864e5
-/** Le même ticket, déjà là : le même total, à un jour près (la date d'un ticket se lit parfois mal). */
+/** Le même ticket, déjà là : le même total, à un jour près (la date d'un ticket se lit parfois mal) ; ou ce qui se remet chaque mois, et dont
+ *  la facture arrive ensuite (le loyer noté le 5, sa quittance du 7). */
 export const dejaNote = (d: Pick<SaisieDepense, 'id' | 'total' | 'jour'>, l: readonly Depense[]) =>
-  l.find((x) => x.id !== d.id && x.total === d.total && jours(x.jour, d.jour) <= 1)
+  l.find((x) => x.id !== d.id && x.total === d.total && (jours(x.jour, d.jour) <= 1 || (!!x.mensuel && x.jour.slice(0, 7) === d.jour.slice(0, 7))))
 
 /** Rangé la dernière fois : le même endroit va au même poste. */
 export function posteHabituel(ou: string, l: readonly Depense[]): Poste | null {

@@ -63,3 +63,9 @@ test('l’heure de fin lue se garde dans les notes', () => {
   assert.equal(lu({ date_fin: '2027-01-18' }), null)
   assert.equal(lu({ heure: '' }), null)
 })
+
+test('une facture à payer : le jour, et pour soi d’abord', () => {
+  const { modele, aVerifier } = evenementLu({ genre: 'evenement', titre: 'Facture Rivoire Plomberie', date: '2027-01-13', argent: 'facture', note: '292,50 €' }, 'f', new Date(2026, 11, 27))
+  assert.equal(modele.visibilite, 'prive')
+  assert.equal(aVerifier.mot, 'C’est le jour où payer. Personne d’autre ne le voit.')
+})

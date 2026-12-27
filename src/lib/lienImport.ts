@@ -7,6 +7,8 @@ export type PourLien = 'courses' | 'wishlist'
 /** Un événement lu dans un lien (src/lib/lecture/lien.ts) : ce qui n'est pas écrit reste vide. */
 export type EvenementLu = {
   genre: 'sortie' | 'repas' | 'activite' | 'vacances' | 'evenement' | 'rdv' | 'rien'
+  /** c'est une facture ou un ticket : rien pour l'agenda (le budget, lui, sait les lire), ou le jour où il faut la payer */
+  argent?: 'facture' | 'ticket'
   titre: string
   /** AAAA-MM-JJ */
   date: string

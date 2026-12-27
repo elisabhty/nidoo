@@ -2,12 +2,13 @@
 // tutoiement (« Épluchez », « Éplucher » → « Épluche »), son temps. Rien ne s'invente : ce qui n'est pas écrit n'y est pas.
 import './ancien'
 import { corrigerArticle } from '../courses'
+import { dArgent } from '../facture'
 import type { IngredientEcrit, RecetteEcrite } from '../types'
 import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, sansPossessif, suivies, type Ligne, type Morceau } from './texte'
 
 const UNITE: [RegExp, string][] = [
   [/^(?:kilos?|kilogrammes?|kgs?)\b/i, 'kg'], [/^(?:grammes?|gr?)\b\.?/i, 'g'], [/^(?:millilitres?|ml)\b/i, 'ml'], [/^(?:centilitres?|cl)\b/i, 'cl'], [/^(?:litres?|l)\b/i, 'l'],
-  [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:à|a)?\.?\s*s(?:oupe)?\.?|cs|càs|cas)(?=\s|$)/i, 'cas'], [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:à|a)?\.?\s*c(?:af[ée])?\.?|cc|càc|cac)(?=\s|$)/i, 'cac'],
+  [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:(?:à|a)\.?\s*s(?:oupe)?|soupe)\.?|c\.\s?s\.?|cs|càs|cas)(?=\s|$)/i, 'cas'], [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:à|a)?\.?\s*c(?:af[ée])?\.?|cc|càc|cac)(?=\s|$)/i, 'cac'],
   [/^gousses?\b/i, 'gousse'], [/^tranches?\b/i, 'tranche'], [/^(?:bottes?|bouquets?)\b/i, 'botte'], [/^rouleaux?\b/i, 'rouleau'], [/^boules?\b/i, 'boule'], [/^pots?\b/i, 'pot'],
 ]
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.33, '⅔': 0.67 }
@@ -82,11 +83,14 @@ export function auTutoiement(brute: string): string {
   return majuscule(sansPossessif(t, true).replace(/\b[Ee]nfourne (?:pour |pendant |environ )*(\d+\s*(?:h|heures?|min(?:utes?)?|mn)(?:\s*\d+)?(?:\s*min)?)/g, 'fais cuire $1 au four').replace(/^E(?=(?:minc|pluch|cras|goutt|tal|queut|paissi|vid|mietti|cum|bouillant)e)/, 'É').replace(/\bune? (?=1 \p{L})/gu, '').replace(/\bne (\p{L}+er) pas\b/gu, (m, v: string) => (tutoyer(v) ? `ne ${tutoyer(v)} pas` : m)).replace(/\bvotre\b/g, 'ton').replace(/\bvos\b/g, 'tes').replace(/\bvous (aid|assur|serv|munis)(?=ant\b|sant\b)/g, (_, v: string) => `${/^a/.test(v) ? "t'" : 'te '}${v}`).replace(/\ben vous (?=\p{L}+ant\b)/gu, 'en te ').replace(/\bvous\b/g, 'tu').replace(/(\d+)\s*(?:minutes?|mn|min\.)(?![\p{L}])/giu, '$1 min').replace(/\b(\d+)\s*heures?\b/gi, '$1 h').replace(/\b(\d+)\s?h\s(\d{2})\b/g, '$1h$2').replace(/(\d)\s?°\s?C?(?!\p{L})/gu, '$1 °C').replace(/(\d{2,3})\s?C(?![\p{L}\d])/gu, '$1 °C').replace(/°C(?=\d)/g, '°C, ').replace(/(^|[.!]\s)[Ff]our (?:à )?(\d+ °C),? /g, '$1Fais cuire au four à $2, ')).trim()
 }
 
-const ING = /^(?:les )?ingr[ée]dients?\b|^il (?:vous |te )?faut\b|^liste des ingr/i
-const PREP = /^(?:la )?(?:c['’]est parti|on y va|[àa] (?:toi|vous) de jouer|en cuisine|pr[ée]paration|recette|[ée]tapes?|r[ée]alisation|instructions?|m[ée]thode|progression|d[ée]roul[ée])\b(?!\s*:?\s*\d+\s*(?:min|h))/i
+/** « Gateau », « Creme » : l'accent que l'écriture à la main perd. */
+const accents = (t: string) => t.replace(/\bGateau/g, 'Gâteau').replace(/\bgateau/g, 'gâteau').replace(/\b([Cc])repe/g, '$1rêpe').replace(/\b([Cc])reme/g, '$1rème').replace(/\b([Pp])ates\b/g, '$1âtes')
+const EN_CUISINE = /melang|\bajout(?!\S* au panier)|\bvers(?:e|er|ez)\b|\bcui(?:re|s|t|sson|sez)\b|\bfour\b|enfourn|\bmix(?:e|er|ez)\b|fouett|mijot|\bserv(?:ir|ez)\b|petri|incorpor/
+const ING = /^(?:les )?ingr[ée]dients?\b|^(?:ce qu['’])?il (?:vous |te |nous )?faut\b|^liste des ingr/i
+const PREP = /^(?:la )?(?:comment (?:faire|on fait|proc[ée]der)|c['’]est parti|on y va|[àa] (?:toi|vous) de jouer|en cuisine|pr[ée]paration|recette|[ée]tapes?|r[ée]alisation|instructions?|m[ée]thode|progression|d[ée]roul[ée])\b(?!\s*:?\s*\d+\s*(?:min|h))/i
 const FIN = /^(?:conseils?|astuces?|le conseil|bon app[ée]tit|note[sz]?\b|le petit plus|variantes?|valeurs? nutri|imprimer|partager|commentaires?|vous aimerez)/i
-const INFOS = /\b(?:pour \d+|\d+\s*pers|personnes?|parts?\b|pr[ée]paration\s*:|cuisson\s*:|repos\s*:|temps|difficult|facile|moyen|co[ûu]t)\b/i
-const compte = (t: string) => { const m = PUCE.exec(t); const x = m ? t.slice(m[0].length) : t; return /^(?:\d|[½¼¾⅓⅔]|une? )/i.test(x) && x.length < 70 && !/^\d+\s*[.)]\s/.test(x) && !/^\d+\s*(?:min|h\b|pers)/i.test(x) && !/[.!]$/.test(x) && !debutEtape(x) }
+const INFOS = /\b(?:pour \d+|\d+\s*pers|personnes?|parts?\b|\d\s?portions?\b|pr[ée]paration\s*:|cuisson\s*:|repos\s*:|temps|difficult|facile|moyen|co[ûu]t)\b/i
+const compte = (t: string) => { const m = PUCE.exec(t); const x = m ? t.slice(m[0].length) : t; return /^(?:\d|[½¼¾⅓⅔]|une? )/i.test(x) && x.length < 70 && !/^\d+\s*[.)]\s/.test(x) && !/^\d+\s*(?:min|h\b|pers|parts?\b|portions?\b)/i.test(x) && !/€|^\d{1,3}\s+[–—-]\s|\b\d{5}\b/.test(x) && !/[.!]$/.test(x) && !debutEtape(x) }
 const etapeNo = (t: string) => /^(?:[ée]tape\s*)?\d{1,2}\s*[.)°:/-]?\s*$/i.test(t) || /^[ée]tape\s*\d+/i.test(t)
 // « 1. Éplucher », « 2) Verser », et « 1 Éplucher et émincer » (le chiffre est en gras, sans point)
 const debutEtape = (t: string) => /^\d{1,2}\s*[.)-]\s*[^\d\s]/.test(t) || (/^\d{1,2}\s+\p{Lu}/u.test(t) && verbe(t.replace(/^\d{1,2}\s+/, '')))
@@ -159,6 +163,8 @@ export function finirRecette(nom: string, ingredients: IngredientEcrit[], etapes
 export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite | null {
   const l: Ligne[] = listes(typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source, true)), t = l.map((x) => x.t).join('\n')
   // où l'on est : l'en-tête, les ingrédients, la préparation. Sans titre, une ligne qui commence par une quantité est un ingrédient.
+  if (dArgent(l.map((x) => x.t))) return null
+  let dite = false
   let ou: 'debut' | 'ingredients' | 'etapes' | 'fin' = 'debut'
   const ing: string[] = [], pas: string[] = [], tete: Ligne[] = []
   // un blanc plus grand que d'habitude entre deux lignes : un nouveau paragraphe
@@ -166,12 +172,14 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
   let neuve = true
   l.forEach((x, i) => {
     const s = x.t.trim(), nu = s.replace(PUCE, '')
-    if (ING.test(nu) && nu.length < 60) return void (ou = 'ingredients')
+    if (ING.test(nu) && nu.length < 60) return void ((ou = 'ingredients'), (dite = true))
     if (PREP.test(nu) && nu.length < 34 && !etapeNo(nu)) return void ((ou = 'etapes'), (neuve = true))
     if (FIN.test(nu) && ou === 'etapes') return void (ou = 'fin')
     if (etapeNo(nu) && (ou === 'etapes' || pas.length || ing.length > 1)) return void ((ou = 'etapes'), (neuve = true))
     if (ou === 'debut' && compte(s) && !INFOS.test(nu)) ou = 'ingredients'
     else if (ou === 'ingredients' && !compte(s) && !PUCE.test(s) && ing.length > 1 && (debutEtape(nu) || (verbe(nu) && nu.split(' ').length > 2) || (nu.split(' ').length > 7 && nu.split(/[\s,]+/).some((w) => /(?:ez|er)$/.test(w) && tutoyer(w))))) (ou = 'etapes'), (neuve = true)
+    // (« 112 – Plats d'été » : le bas de la page du livre)
+    if (/^\d{1,3}\s*[–—-]\s+\p{L}/u.test(nu) && nu.length < 40 && (ou === 'ingredients' || i > l.length - 3) && !debutEtape(nu)) return
     if (ou === 'debut') return void tete.push(x)
     if (ou === 'ingredients') {
       if (INFOS.test(nu) && !compte(s)) return void tete.push(x)
@@ -181,7 +189,8 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
       const suite = ing.length && !compte(s) && !PUCE.test(s) && /^[\p{Ll}(]/u.test(nu) && (SUITE.test(nu) || ATTEND.test(ing[ing.length - 1]) || nu.split(' ').length > 3)
       if (suite) ing[ing.length - 1] += ` ${nu}`
       // « 20 cl crème + 20 cl lait »
-      else for (const y of compte(s) ? nu.split(/\s\+\s(?=\d)/) : nu.split(/,\s+(?=\p{L})/u)) ing.push(y)
+      // (deux colonnes d'ingrédients : « 1 oignon   20 g de gingembre »)
+      else for (const y of compte(s) ? nu.split(/\s\+\s(?=\d)|\s{2,}(?=(?:\d|[½¼¾⅓⅔]|une? )\S*\s?\S)/) : nu.split(/,\s+(?=\p{L})/u)) ing.push(y)
       return
     }
     if (ou === 'etapes') {
@@ -195,12 +204,18 @@ export function lireRecette(source: readonly Morceau[] | string): RecetteEcrite 
   const ingredients = ing.map(ingredientDe).filter((x) => x.nom.length > 1 && !/^(?:et|ou|pour)\b/i.test(x.nom)).slice(0, 40)
   // une étape longue de plusieurs phrases reste entière (« c'est ainsi que la recette l'a écrite »), sauf si c'est tout un pavé
   const etapes = pas.flatMap(pave).map((x) => auTutoiement(sansCris(x.replace(/\s+/g, ' ').trim()))).filter((x) => x.length > 7).map((x) => (/[.!…]$/.test(x) ? x : `${x}.`))
-  if (ingredients.length < 2 || !etapes.length) return null
-  const candidats = tete.filter((x) => !(INFOS.test(x.t) && /\d|:|^\S+$/.test(x.t)) && !/^@?[a-z0-9]+(?:[._][a-z0-9]+)*$|^[a-z0-9._]{7,}$/.test(x.t) && /\p{L}{3}/u.test(x.t) && x.t.length < 80), h = Math.max(0, ...candidats.map((x) => x.h))
+  // (une lettre, une page de boutique : rien n'y dit « ingrédients », et personne n'y coupe ni n'y mélange quoi que ce soit)
+  if (ingredients.length < 2 || !etapes.length || (!dite && !pas.some((x) => verbe(x) || EN_CUISINE.test(plat(x))))) return null
+  // (« Curry de pois chiches » puis « express », aussi gros : c'est la suite du titre, pas un pseudo)
+  const suiteDuTitre = (x: Ligne, i: number) => i > 0 && x.h > 1.15 && Math.abs(x.h / tete[i - 1].h - 1) < 0.2 && /^\p{Ll}{3,}$/u.test(x.t)
+  const candidats = tete.filter((x, i) => suiteDuTitre(x, i) || (!(INFOS.test(x.t) && /\d|:|^\S+$/.test(x.t)) && !/^@?[a-z0-9]+(?:[._][a-z0-9]+)*$|^[a-z0-9._]{7,}$/.test(x.t) && /\p{L}{3}/u.test(x.t) && x.t.length < 80)), h = Math.max(0, ...candidats.map((x) => x.h))
   const k = candidats.findIndex((x) => x.h > h * 0.85), titre: string[] = k < 0 ? [] : [candidats[k].t]
   if (k >= 0 && candidats[k + 1] && candidats[k + 1].y - candidats[k].y < candidats[k].c * candidats[k].h * 2.4 && Math.abs(candidats[k + 1].h / candidats[k].h - 1) < (/^\p{Ll}/u.test(candidats[k + 1].t) || ATTEND.test(candidats[k].t) ? 0.4 : 0.15) && h > 1.15) titre.push(candidats[k + 1].t)
-  const nom = majuscule(sansCrier(sansCris(titre.join(' ')).replace(PUCE, '').replace(/^recette\s*(?:du |de la |des |de |d['’]|:)?\s*/i, '').trim())).slice(0, 50) || 'Ma recette'
-  const pers = Number(t.match(/(\d{1,2})\s*(?:à \d+\s*)?(?:pers|personnes|parts|portions|convives|gourmands)/i)?.[1] ?? t.match(/pour\s+(\d{1,2})\b(?!\s+\p{L}{4})/iu)?.[1] ?? 4)
+  const nom = accents(majuscule(sansCrier(sansCris(titre.join(' ')).replace(PUCE, '').replace(/^recette\s*(?:du |de la |des |de |d['’]|:)?\s*/i, '').trim())).slice(0, 50)) || 'Ma recette'
+  const dites = Number(t.match(/(\d{1,2})\s*(?:à \d+\s*)?(?:pers|personnes|parts|portions|convives|gourmands)/i)?.[1] ?? t.match(/pour\s+(\d{1,2})\b(?!\s+\p{L}{4})/iu)?.[1] ?? 4)
+  // (« 👥 4 personnes » lu « 24 » : 800 g de pois chiches n'en nourrissent pas tant)
+  const poids = ingredients.reduce((x, i) => x + (i.unit === 'g' || i.unit === 'ml' ? i.qty : i.unit === 'kg' || i.unit === 'l' ? i.qty * 1000 : i.unit === 'cl' ? i.qty * 10 : 0), 0)
+  const pers = dites > 12 && dites % 10 > 0 && poids > 0 && poids / dites < 110 && poids / (dites % 10) < 1200 ? dites % 10 : dites
   const dit = (r: RegExp) => { const m = t.match(r); return m ? duree(m[0].replace(/^[^\d]*/, '')) : 0 }
   // (« poursuis la cuisson 5 min », dans une étape, n'est pas le temps de la recette)
   const annonce = dit(/temps total\s*:?\s*[\dh min]+/i) || dit(/pr[ée]p(?:aration)?\.?\s*:\s*\d[\dh min]*/i) + dit(/cuisson\s*:\s*\d[\dh min]*/i) + dit(/repos\s*:\s*\d[\dh min]*/i) ||

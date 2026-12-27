@@ -25,7 +25,7 @@ type Brouillon = {
   etapes: { cle: number; texte: string }[]
   site: string; image: string | null; lien: string
 }
-type Souci = 'lien' | 'page' | 'pas-assez' | 'photo' | 'document' | 'gros' | 'limite' | 'indisponible' | 'reseau'
+type Souci = 'verrou' | 'lien' | 'page' | 'pas-assez' | 'photo' | 'document' | 'gros' | 'limite' | 'indisponible' | 'reseau'
 /** Une page donnée à lire : une photo (réduite sur le téléphone) ou un PDF. */
 type Page = { cle: number; fichier: { type: string; donnees: string }; apercu: string | null; nom: string }
 /** Une recette tient sur une page ou deux ; quatre au plus. */
@@ -39,13 +39,14 @@ const MOTS: Record<Souci, string> = {
   photo: 'La photo doit montrer les ingrédients et les étapes. Ajoute la page manquante ou reprends la photo de plus près.',
   document: 'Impossible de lire ce fichier. Essaie avec une photo de la recette.',
   gros: 'Ce fichier dépasse 7 Mo. Essaie avec des photos des pages.',
+  verrou: 'Ce PDF est fermé par un mot de passe. Essaie avec une capture.',
   limite: 'Limite d’import atteinte. Réessaie plus tard.',
   indisponible: 'L’import des recettes est indisponible pour le moment. Réessaie plus tard.',
   reseau: 'Vérifie ta connexion et réessaie.',
 }
 const souciDe = (e: unknown): Souci => {
   const m = e instanceof Error ? e.message : String(e)
-  return (['lien', 'page', 'pas-assez', 'document', 'gros', 'limite', 'indisponible'] as const).find((k) => k === m) ?? 'reseau'
+  return (['lien', 'page', 'pas-assez', 'document', 'gros', 'verrou', 'limite', 'indisponible'] as const).find((k) => k === m) ?? 'reseau'
 }
 const ATTENTE = ['Ouverture de la recette…', 'Lecture des ingrédients…', 'Préparation des étapes et des minuteurs…', 'Presque prête…']
 const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [

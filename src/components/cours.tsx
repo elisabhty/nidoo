@@ -17,6 +17,7 @@
 // téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { enBase64 } from '../lib/documentALire'
 import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
@@ -1300,7 +1301,7 @@ export type Mode = 'menu' | 'photo' | 'lien' | 'type' | 'cours'
 
 // les mots d'Elisa (19 déc.) : les mêmes quatre façons pour tout le monde, l'école comme le travail
 const OPTIONS_AJOUT: { k: Exclude<Mode, 'menu'>; icone: LucideIcon; titre: string; texte: string }[] = [
-  { k: 'photo', icone: Camera, titre: 'Importer une photo', texte: 'À partir d’une photo ou d’une capture d’écran.' },
+  { k: 'photo', icone: Camera, titre: 'Photo ou PDF', texte: 'La feuille en photo, une capture d’écran, ou le PDF reçu.' },
   { k: 'lien', icone: Link2, titre: 'Synchroniser un emploi du temps', texte: 'Depuis PRONOTE, ÉcoleDirecte ou un calendrier compatible.' },
   { k: 'type', icone: CalendarDays, titre: 'Créer une semaine type', texte: 'Pour les horaires qui se répètent chaque semaine.' },
   { k: 'cours', icone: Pencil, titre: 'Ajouter un créneau', texte: 'Un cours, une activité ou un horaire de travail.' },
@@ -1438,6 +1439,9 @@ async function garder(api: ReturnType<typeof useHome>['api'], state: ReturnType<
 const ERREURS_PHOTO: Record<string, string> = {
   'pas-emploi': 'Aucun emploi du temps détecté. Reprends la photo de plus près, bien à plat et sans reflet.',
   photo: 'Impossible de lire cette image. Essaie une autre photo.',
+  document: 'Impossible de lire ce fichier. Essaie une photo ou une capture d’écran.',
+  gros: 'Ce PDF dépasse 7 Mo. Essaie une capture d’écran.',
+  verrou: 'Ce PDF est fermé par un mot de passe. Fais une capture d’écran.',
   indisponible: 'Import de photos indisponible. Réessaie plus tard ou ajoute les cours manuellement.',
 }
 
@@ -1455,7 +1459,9 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
     setErreur(null)
     setLit(true)
     try {
-      const image = await photoEnJpeg(f, 1600)
+      const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+      if (pdf && f.size > 7_000_000) throw new Error('gros')
+      const image = pdf ? `data:application/pdf;base64,${await enBase64(f)}` : await photoEnJpeg(f, 1600)
       const l = await api.lireEmploiDuTemps(image)
       success()
       setLus(l.map((x) => ({ ...x, garde: true })))
@@ -1522,7 +1528,7 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
     )
   }
   return (
-    <Sheet title="Importer une photo" onClose={onClose} retour={onRetour}>
+    <Sheet title="Photo ou PDF" onClose={onClose} retour={onRetour}>
       <div className="flex flex-col items-center text-center">
         <Art name="picto-photo" size={84} className={lit ? 'animate-pulse' : 'anim-pop'} />
         <p className="mt-3 max-w-[320px] text-sous text-brume text-pretty">
@@ -1532,10 +1538,10 @@ function AjoutPhoto({ enfant, onClose, onRetour }: { enfant: Member; onClose: ()
         </p>
         {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
         <div className="mt-5 w-full">
-          <Btn onClick={() => (tap(), champ.current?.click())} disabled={lit}><Camera size={18} strokeWidth={2.4} /> {lit ? 'Lecture…' : erreur ? 'Une autre photo' : 'Choisir la photo'}</Btn>
+          <Btn onClick={() => (tap(), champ.current?.click())} disabled={lit}><Camera size={18} strokeWidth={2.4} /> {lit ? 'Lecture…' : erreur ? 'Un autre fichier' : 'Choisir la photo ou le PDF'}</Btn>
         </div>
-        <p className="mt-3 text-note text-pale">La photo reste sur ton téléphone : elle sert seulement à lire les horaires.</p>
-        <input ref={champ} type="file" accept="image/*" hidden onChange={(e) => (void lire(e.target.files?.[0]), (e.target.value = ''))} />
+        <p className="mt-3 text-note text-pale">Tout reste sur ton téléphone : on n’y lit que les horaires.</p>
+        <input ref={champ} type="file" accept="image/*,application/pdf" hidden onChange={(e) => (void lire(e.target.files?.[0]), (e.target.value = ''))} />
       </div>
     </Sheet>
   )

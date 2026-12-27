@@ -93,24 +93,34 @@ async function vueDe(donnees: string, type: string, max: number): Promise<Vue> {
 }
 
 /** Un PDF : ses mots et leur place, s'il a du texte ; sinon ses pages, dessinées pour être lues. Quatre pages au plus. */
-async function motsDuPdf(donnees: string): Promise<Morceau[]> {
+async function ouvrirPdf(donnees: string) {
   const pdf = await import('pdfjs-dist/legacy/build/pdf.min.js')
   const travail = (await import('pdfjs-dist/legacy/build/pdf.worker.min.js?url')).default
   pdf.GlobalWorkerOptions.workerSrc = travail
-  const doc = await pdf.getDocument({ data: Uint8Array.from(atob(donnees), (c) => c.charCodeAt(0)), isEvalSupported: false }).promise.catch(() => { throw new Error('document') })
+  return pdf.getDocument({ data: Uint8Array.from(atob(donnees), (c) => c.charCodeAt(0)), isEvalSupported: false }).promise.catch((e: Error) => { throw new Error(e?.name === 'PasswordException' ? 'verrou' : 'document') })
+}
+async function motsDuPdf(donnees: string): Promise<Morceau[]>
+async function motsDuPdf(donnees: string, texteSeul: boolean): Promise<Morceau[] | null>
+async function motsDuPdf(donnees: string, texteSeul = false): Promise<Morceau[] | null> {
+  const doc = await ouvrirPdf(donnees)
   const mots: Morceau[] = []
   try {
     for (let n = 1; n <= Math.min(4, doc.numPages); n++) {
       const page = await doc.getPage(n), v = page.getViewport({ scale: 2 }), ici: Morceau[] = []
+      let ecarte = false
       for (const m of (await page.getTextContent()).items) {
         if (!('str' in m) || !m.str.trim()) continue
         const [x, y] = v.convertToViewportPoint(m.transform[4], m.transform[5]), h = Math.hypot(m.transform[2], m.transform[3]) * 2
+        // « H Ô T E L », « D U » : des lettres écartées pour faire joli, pas des mots
+        ecarte = /^(?:\S ){2,}\S$/.test(m.str.trim()) || (ecarte && /^\S(?: \S)?$/.test(m.str.trim()))
+        const str = ecarte ? m.str.replace(/ /g, '') : m.str
         const d = ici[ici.length - 1]
         // les morceaux qui se touchent, sur la même ligne, ne font qu'un
-        if (d && Math.abs(d.y - (y - h * 0.35)) < h * 0.3 && x - (d.x + d.w) < h * 0.9 && x >= d.x + d.w - h * 0.5) { d.t += (x - (d.x + d.w) > h * 0.12 && !/\s$/.test(d.t) && !/^\s/.test(m.str) ? ' ' : '') + m.str; d.w = x + m.width * 2 - d.x }
-        else ici.push({ t: m.str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1 })
+        if (d && Math.abs(d.y - (y - h * 0.35)) < h * 0.3 && x - (d.x + d.w) < h * 0.9 && x >= d.x + d.w - h * 0.5) { d.t += (x - (d.x + d.w) > h * 0.12 && !/\s$/.test(d.t) && !/^\s/.test(str) ? ' ' : '') + str; d.w = x + m.width * 2 - d.x }
+        else ici.push({ t: str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1 })
       }
       if (ici.reduce((s, m) => s + m.t.length, 0) > 40) mots.push(...ici)
+      else if (texteSeul) return null
       else {
         const vue = page.getViewport({ scale: Math.min(3, 1600 / Math.max(v.width / 2, v.height / 2)) }), c = document.createElement('canvas')
         c.width = Math.round(vue.width)
@@ -155,6 +165,50 @@ export async function lireEvenementIci(doc: DocumentALire): Promise<EvenementLu>
 export async function lireEnvieIci(doc: DocumentALire): Promise<EnvieLue> {
   return lireEnvie(doc.fichier ? (await pose(1100, motsDe([doc.fichier]))).mots : doc.texte ?? '')
 }
+/** Un ticket ou une facture pour le budget : ses mots (src/lib/ticket.ts en fait le total), et une petite vue pour relire à côté. Un PDF reçu
+ *  par e-mail a son vrai texte : on le prend tel quel, sans le deviner sur une image. `null` : ce PDF n'a que des images. */
+export async function lireDepenseIci(fichiers: readonly Fichier[], texteSeul = false): Promise<{ mots: Morceau[]; vue: string | null } | null> {
+  const f = fichiers[0]
+  if (f?.type === 'application/pdf') {
+    const [r, vue] = await pose(1100, Promise.all([motsDuPdf(f.donnees, texteSeul), vueDuPdf(f.donnees)]))
+    return r && { mots: r, vue }
+  }
+  const { mots } = await pose(1100, motsDe(fichiers))
+  return { mots, vue: f ? await petiteVue(f) : null }
+}
+const COTE = 520
+function enVue(source: CanvasImageSource, w: number, h: number): string {
+  const e = Math.min(1, COTE / w), c = document.createElement('canvas')
+  c.width = Math.round(w * e)
+  c.height = Math.min(1400, Math.round(h * e))
+  const g = c.getContext('2d')
+  if (!g) return ''
+  g.fillStyle = '#fff'
+  g.fillRect(0, 0, c.width, c.height)
+  g.drawImage(source, 0, 0, c.width, Math.round(h * e))
+  return c.toDataURL('image/jpeg', 0.7)
+}
+async function petiteVue(f: Fichier): Promise<string | null> {
+  const i = new Image()
+  i.src = `data:${f.type};base64,${f.donnees}`
+  return i.decode().then(() => enVue(i, i.naturalWidth, i.naturalHeight) || null, () => null)
+}
+/** La première page, dessinée en petit. */
+async function vueDuPdf(donnees: string): Promise<string | null> {
+  const doc = await ouvrirPdf(donnees).catch(() => null)
+  if (!doc) return null
+  try {
+    const page = await doc.getPage(1), vue = page.getViewport({ scale: Math.min(2, COTE / page.getViewport({ scale: 1 }).width) }), c = document.createElement('canvas')
+    c.width = Math.round(vue.width)
+    c.height = Math.round(vue.height)
+    await page.render({ canvasContext: c.getContext('2d')!, viewport: vue }).promise
+    return enVue(c, c.width, c.height) || null
+  } catch {
+    return null
+  } finally {
+    void doc.destroy()
+  }
+}
 export async function lireRecetteIci(fichiers: readonly Fichier[]): Promise<RecetteDocumentLue> {
   const { mots, vues } = await pose(1100, motsDe(fichiers)), recette = lireRecette(mots)
   if (!recette) throw new Error('pas-assez')
@@ -165,8 +219,22 @@ export function lireRecetteTexte(texte: string): RecetteEcrite {
   if (!r) throw new Error('pas-assez')
   return r
 }
+async function emploiDuPdf(donnees: string): Promise<Pick<Rendu, 'mots' | 'vue'>> {
+  const mots = (await motsDuPdf(donnees, true))?.filter((m) => !m.page), doc = await ouvrirPdf(donnees)
+  try {
+    const page = await doc.getPage(1), un = page.getViewport({ scale: 1 }), vue = page.getViewport({ scale: mots ? 2 : Math.min(3, 1800 / Math.max(un.width, un.height)) }), c = document.createElement('canvas')
+    c.width = Math.round(vue.width)
+    c.height = Math.round(vue.height)
+    await page.render({ canvasContext: c.getContext('2d')!, viewport: vue }).promise
+    const points = enPoints(c, c.width, c.height)
+    return mots ? { mots, vue: points } : await demander({ quoi: 'mots', page: 0 }, points)
+  } finally {
+    void doc.destroy()
+  }
+}
 export async function lireEmploiIci(image: string): Promise<CoursLu[]> {
-  const r = await pose(1100, demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800))), l = lireEmploi(r.mots ?? [], r.vue)
+  // (Pronote donne aussi un PDF : ses mots sont écrits dedans, et la page dessinée dit où s'arrête chaque cours)
+  const pdf = /^data:application\/pdf[^,]*,/.exec(image), r = await pose<Pick<Rendu, 'mots' | 'vue'>>(1100, pdf ? emploiDuPdf(image.slice(pdf[0].length)) : demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800))), l = lireEmploi(r.mots ?? [], r.vue)
   if (l.length < 2) throw new Error('pas-emploi')
   return l
 }
@@ -177,4 +245,4 @@ export async function lirePhotoIci(image: string): Promise<PhotoLue> {
   return r
 }
 /** Pour les essais : ce que le lecteur a vu, avant les règles. */
-export const lireBrut = { mots: async (image: string) => (await demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800))).mots, visage: async (image: string) => (await demander({ quoi: 'visage' }, await vueDe(image, 'image/jpeg', 1024))).visage }
+export const lireBrut = { tous: async (f: Fichier) => (await motsDe([f])).mots, mots: async (image: string) => (await demander({ quoi: 'mots', page: 0 }, await vueDe(image, 'image/jpeg', 1800))).mots, visage: async (image: string) => (await demander({ quoi: 'visage' }, await vueDe(image, 'image/jpeg', 1024))).visage }

@@ -18,7 +18,7 @@ const long = (j: string, ici: Date) => {
 
 export function evenementLu(l: Partial<EvenementLu>, familyId: string, maintenant = new Date()): { modele: FamEvent; aVerifier: AVerifier } {
   const x = { ...VIDE, ...l }, auj = iso(maintenant)
-  const kind: EventKind = x.genre === 'rien' ? 'sortie' : x.genre
+  const kind: EventKind = x.argent ? 'autre' : x.genre === 'rien' ? 'sortie' : x.genre
   const demain = new Date(maintenant)
   demain.setDate(demain.getDate() + 1)
   const [a, m, j] = (x.date || iso(demain)).split('-').map(Number)
@@ -32,6 +32,7 @@ export function evenementLu(l: Partial<EvenementLu>, familyId: string, maintenan
     : jusqua ? `C’est jusqu’au ${long(jusqua, maintenant)}. Choisis le jour où tu y vas.`
     : !x.date ? `${x.heure ? 'Date non trouvée' : 'Date et heure non trouvées'}. Choisis le jour.`
     : (fin ?? x.date) < auj ? 'Cette date est déjà passée. Vérifie-la.'
+    : x.argent ? 'C’est le jour où payer. Personne d’autre ne le voit.'
     : !x.heure && !fin && kind !== 'vacances' ? 'Heure non trouvée. Ajoute-la si tu la connais.'
     : null
   return {
@@ -48,6 +49,8 @@ export function evenementLu(l: Partial<EvenementLu>, familyId: string, maintenan
       description: [jusqua && `Jusqu’au ${long(jusqua, maintenant)}`, finit && `Jusqu’à ${finit}`, x.note, x.lien].filter(Boolean).join('\n') || null,
       members: [],
       ends_on: fin,
+      // (une facture, son montant, sa pièce jointe : pour soi d'abord ; on l'ouvre aux autres d'un toucher)
+      ...(x.argent ? { visibilite: 'prive' as const } : {}),
     },
     aVerifier: { sansDate: !x.date, mot },
   }
@@ -77,6 +80,7 @@ export const SOUCIS: Record<string, { titre: string; conseil: string }> = {
   page: { titre: 'Cette page ne se laisse pas lire', conseil: 'Une capture marche souvent mieux.' },
   document: { titre: 'Ce fichier ne se lit pas', conseil: 'Essaie une photo ou une capture.' },
   gros: { titre: 'Ce PDF est trop lourd', conseil: 'Une capture du billet ira très bien.' },
+  verrou: { titre: 'Ce PDF est fermé', conseil: 'Il a un mot de passe : fais une capture.' },
   limite: { titre: 'C’est tout pour aujourd’hui', conseil: 'La limite d’imports du jour est atteinte.' },
   indisponible: { titre: 'La lecture est en pause', conseil: 'Réessaie dans un petit moment.' },
 }

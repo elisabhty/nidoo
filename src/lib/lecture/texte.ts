@@ -14,7 +14,10 @@ export const milieu = (l: number[]) => [...l].sort((a, b) => a - b)[Math.floor(l
 export const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 /** Les petites fautes de lecture qu'on connaît : « oœufs », « eœufs », « Eufs », « I'école », « Dim.10/01 ». */
-const propre = (t: string) => t.replace(/\s+/g, ' ').replace(/[eoO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').replace(/(?<=\p{Ll}{2}\.)(?=\d)/gu, ' ')
+const propre = (t: string) => t
+  // « de 14h à 77h30 », « S allée des Merles », « qu yaourt » : l'écriture à la main
+  .replace(/(?<!\d)([2-9])(\d)(?=\s?h(?:\d\d|\s|$|[,.]))/g, (x, _, u: string) => (Number(x) > 24 ? `1${u}` : x)).replace(/(\d\s?h(?:\d\d)?)\s?à\s?(?=\d)/g, '$1 à ').replace(/(?<![\p{L}\d])S(?=\s(?:rue|all[ée]e|avenue|place|chemin|impasse|boulevard|quai|route)\s)/giu, '5').replace(/(?<=\p{L}\s)qu(?=\s[^aeiouhàâéèêîôûœ\s])/giu, 'au')
+  .replace(/\s+/g, ' ').replace(/[eoOcC]œ(?=u)|[eoO]œ/g, 'œ').replace(/œe/g, 'œ').replace(/(?<!\p{L})[EŒ]uf(s?)\b/gu, 'Œuf$1').replace(/(?<!\p{L})(?:euf|[cC]euf|ceuf)(s?)(?!\p{L})/gu, 'œuf$1').replace(/\b([oO])euf(s?)\b/g, (_, o, s) => (o === 'O' ? 'Œuf' : 'œuf') + s).replace(/(?<=^|[\s'’])I(?=['’]\p{L})/gu, 'l').replace(/(\d\s?h)(\d\d:\d\d)/g, '$1 $2').replace(/(?<=\p{Ll}{2}\.)(?=\d)/gu, ' ')
   // « S février », « l2 mars » : un chiffre écrit à la main
   .replace(/(?<![\p{L}\d])([SsIlOo]\d?|\d[SsIlOo])(?= ?(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre)\b)/gu, (x) => x.replace(/[Ss]/, '5').replace(/[Il]/, '1').replace(/[Oo]/, '0')).trim()
 

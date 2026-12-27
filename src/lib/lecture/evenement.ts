@@ -2,6 +2,9 @@
 // s'invente ; une date, une heure ou un lieu qui ne sont pas écrits restent vides).
 import './ancien'
 import type { EvenementLu } from '../lienImport'
+import { dArgent } from '../facture'
+import { euro } from '../budget'
+import { lireTicket } from '../ticket'
 import { enNom, lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
@@ -74,7 +77,9 @@ function heures(t: string): HeureLue[] {
     if (/(billetterie|prevente|vente generale|mise en vente)[^\n]{0,40}$/.test(t.slice(Math.max(0, m.index! - 64), m.index))) note -= 5
     if (/(coup d'envoi)[^\n]{0,10}$/.test(ligne)) note -= 1
     if (/(rdv|rendez-vous|a|des|debut|heure)\s*:?\s*$/.test(ligne)) note += 1
-    l.push({ h: `${deux(Number(m[2]))}:${m[3] ?? '00'}`, fin: m[5] && (m[4] !== 'et' || m[1] === 'entre ') ? `${deux(Number(m[5]))}:${m[6] ?? '00'}` : '', de: m.index!, note })
+    // la pesée finit, le tournoi commence
+    const avantTout = /(pesee|echauffement|enregistrement|pointage)[^\n]{0,12}$/.test(ligne)
+    l.push({ h: `${deux(Number(m[2]))}:${m[3] ?? '00'}`, fin: m[5] && !avantTout && (m[4] !== 'et' || m[1] === 'entre ') ? `${deux(Number(m[5]))}:${m[6] ?? '00'}` : '', de: m.index!, note })
   }
   for (const m of t.matchAll(new RegExp(`(?:\\ba |, |^)(${[...HEURES_EN_LETTRES].reverse().join('|')}) heures?(?: (trente|quinze))?`, 'gm'))) l.push({ h: `${deux(HEURES_EN_LETTRES.indexOf(m[1]))}:${m[2] === 'trente' ? '30' : m[2] ? '15' : '00'}`, fin: '', de: m.index!, note: 1 })
   if (/\ba midi\b/.test(t)) l.push({ h: '12:00', fin: '', de: t.search(/\ba midi\b/), note: 0 })
@@ -131,6 +136,8 @@ function grosTitre(l: readonly Ligne[], sauf: RegExp = BRUIT): string {
   if (h > 1.15) for (let k = i + 1; k < l.length && k < i + 3 && l[k].h > l[i].h * 0.82 && l[k].h < l[i].h * 1.25 && !sauf.test(l[k].t) && !/\d{1,2}\s?[h:]\s?\d\d|\d{4}/.test(l[k].t); k++) t.push(l[k].t)
   return sansCrier(sansBout(t.join(' ')))
 }
+/** La signature d'une invitation : « Bisous, Manon ». */
+const SIGNE = /(?:[Bb]isous?|[Bb]iz|[Àà] bient[ôo]t|[Jj]e t['’]embrasse|[Oo]n t['’]attend)[\s,!:.]*(\p{Lu}\p{Ll}{2,})\s*$/mu
 const de = (n: string) => (/^[aeiouyhàâéèêëîïôûü]/i.test(n) ? `d’${n}` : `de ${n}`)
 const court = (t: string) => { const x = sansBout(t.replace(/\s+/g, ' ')); return x.length <= 50 ? x : x.slice(0, 51).replace(/\s+\S*$/, '').replace(/[\s,;:–-]+$/, '') }
 const nomPropre = enNom
@@ -171,6 +178,9 @@ function reconnaitre({ t, p, l, h }: Contexte): Reponse | null {
   }
   const mariage = /\bmariage\b/.test(p) && t.match(/(\p{Lu}[\p{L}-]+)\s*(?:&|et)\s*(\p{Lu}[\p{L}-]+)/u)
   if (mariage) return { genre: 'evenement', titre: `Mariage ${de(nomPropre(mariage[1]))} et ${nomPropre(mariage[2])}` }
+  // « je fête mes 7 ans… Bisous, Jade »
+  const signe = /\b(?:je fete mes \d|mon anniversaire|mes \d{1,2} ans)\b/.test(p) && SIGNE.exec(t)?.[1]
+  if (signe) return { genre: 'evenement', titre: `Anniversaire ${de(nomPropre(signe))}` }
   const fete = t.match(/(\p{Lu}[\p{L}-]+)\s+(?:f[êe]te|va avoir|souffle)\s+(?:ses\s+)?(\d{1,2})/u) ?? t.match(/anniversaire (?:de |d['’])(\p{Lu}[\p{L}-]+)/u)
   if (fete) return { genre: 'evenement', titre: `Anniversaire ${de(nomPropre(fete[1]))}` }
   const dr = t.match(/\b(?:Dr|Docteur|DR)\.?[ \t]+((?:\p{Lu}[\p{L}'-]+[ \t]?){1,3})/u), soin = SOINS.find(([r]) => r.test(p))
@@ -205,7 +215,8 @@ function reconnaitre({ t, p, l, h }: Contexte): Reponse | null {
   if (/\bexpo(sition)?\b/.test(p)) return { genre: 'sortie', titre: `Expo ${grosTitre(l, new RegExp(`${BRUIT.source}|^(mus[ée]e|exposition|expo\\b|du |galerie)`, 'i'))}` }
   if (/ticketmaster|fnac spectacles|\bconcert\b|\btour\b|\btournee\b|ouverture des portes/.test(p)) {
     const a = grosTitre(l)
-    return { genre: 'sortie', titre: /concert/i.test(a) || !a ? a || 'Concert' : `Concert ${de(nomPropre(a))}` }
+    // (« Spectacle musical » : son nom suffit ; « Concert de Le Petit Prince » ne se dit pas)
+    return { genre: 'sortie', titre: /concert/i.test(a) || !a ? a || 'Concert' : /\bspectacle\b|\btheatre\b|\bcirque\b|\bballet\b/.test(p) && !/\bconcert\b/.test(p) ? nomPropre(a) : /^(?:le|la|les|l['’])\b/i.test(a) ? `Concert : ${nomPropre(a)}` : `Concert ${de(nomPropre(a))}` }
   }
   return null
 }
@@ -220,7 +231,7 @@ function phrase(t: string): { titre: string; lieu?: string; genre?: EvenementLu[
   // « Je t'invite à ma pyjama party », et la signature : « Bisous, Manon »
   const i = t.match(/(?:t['’]?\s?|vous\s)invit\S*\s(?:tous?\s|toutes?\s)?(?:à|au|pour)\s(?:mon|ma|notre|la|le|un|une|l['’])?\s?([^\n.,!:]{4,44}?)(?=\s(?:le|ce|du|qui|à \d|chez|samedi|dimanche|vendredi|mercredi)\b|[\n.,!:]|$)/iu)
   if (i && !/anniversaire|mariage|bapt[êe]me/i.test(i[1])) {
-    const de = t.match(/(?:[Bb]isous?|[Bb]iz|[Àà] bient[ôo]t|[Jj]e t['’]embrasse|[Oo]n t['’]attend)[\s,!:.]*(\p{Lu}\p{Ll}{2,})\s*$/mu)?.[1]
+    const de = SIGNE.exec(t)?.[1]
     return { titre: majuscule(sansBout(i[1])) + (de ? ` ${/^[aeiouyhàâéèêëîïôûü]/i.test(de) ? 'd’' : 'de '}${de}` : ''), genre: 'evenement' }
   }
   const n = t.match(/(?:^|[\s'’])((?:r[ée]union|f[êe]te|kermesse|spectacle|assembl[ée]e|conseil|go[ûu]ter|repas|match|cours|stage|visite|sortie|concert|entretien|atelier|ap[ée]ro|barbecue|soir[ée]e|anniversaire|d[îi]ner|d[ée]jeuner|brunch|inventaire|formation|r[ée]p[ée]tition|audition|rentr[ée]e|remise|journ[ée]e|c[ée]r[ée]monie|gala|loto|carnaval|bourse|collecte|r[ée]vision|contr[ôo]le technique|livraison|intervention|[ée]tat des lieux|signature|d[ée]m[ée]nagement|ramonage|don du sang|vide-grenier|brocante)\b(?! r[ée]serv)[^.,;:!\n]{0,60}?)(?=\s(?:est|sont|aura|auront|se |sera|seront|qui|que|le \d|du \d|à \d|de \d|d[èe]s|ce|cette|pr[ée]vu|fix[ée]|commence|chez|(?:le |ce )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))|\s?[.,;:!\n(]|$)/iu)
@@ -246,6 +257,15 @@ export function lireEvenement(source: readonly Morceau[] | string, maintenant = 
   const lues = dates(p.replace(/\n/g, ' '), maintenant).length > dates(p, maintenant).length ? dates(p.replace(/\n/g, ' '), maintenant) : dates(p, maintenant)
   const d = [...lues].sort((a, b) => b.note - a.note)[0], bon = d && d.note > -3 ? d : undefined
   const r = reconnaitre({ t, p, l, h })
+  // une facture, un ticket (sauf un billet de train ou un séjour, qui sont aussi un moment) : ce qui compte dans l'agenda, c'est le jour où
+  // il faut la payer, s'il est encore devant nous
+  const auj = iso(maintenant), argent = dArgent(l.map((x) => x.t))
+  if (argent && !(r && (r.genre === 'vacances' || r.genre === 'sortie') && bon && bon.jour >= auj)) {
+    const lu = lireTicket(source.length && typeof source !== 'string' ? source : l.map((x) => x.t), auj)
+    const payer = argent === 'facture' && lu.papier === 'facture' && lues.map((x) => ({ x, avant: p.slice(Math.max(0, x.de - 46), x.de).replace(/\n/g, ' ') })).find(({ x, avant }) => x.jour >= auj && (Date.parse(x.jour) - Date.parse(auj)) / 864e5 < 120 && !/(prochain|controle|garantie|valable)/.test(avant) && /(avant le|echeance|prelev|au plus tard|limite|exigible)[^.;]{0,30}$/.test(avant))
+    if (!payer || !lu.ou) return { genre: 'rien', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: '', site: '', argent }
+    return { genre: 'evenement', titre: court(`${/prelev/.test(payer.avant) ? 'Prélèvement' : 'Facture'} ${lu.ou}`), date: payer.x.jour, heure: '', date_fin: '', heure_fin: '', lieu: '', note: lu.total && lu.total > 0 ? euro(lu.total) : '', image: null, lien: '', site: '', argent }
+  }
   let fin = bon?.fin ?? ''
   // une arrivée et un départ : un séjour
   if (bon && !fin && r?.genre === 'vacances' && /\bdepart\b/.test(p) && /\barrivee\b/.test(p) && !r.heure) fin = lues.filter((x) => x.jour > bon.jour && x.note > -3).sort((a, b) => a.de - b.de)[0]?.jour ?? ''

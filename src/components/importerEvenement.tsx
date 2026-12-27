@@ -148,7 +148,7 @@ export function ImporterEvenementSheet({ onClose, onLu }: { onClose: () => void;
     partiel.current = r
     if (r.genre === 'rien' && !r.date) {
       warn()
-      return setEtape({ e: 'rate', titre: 'Mochi n’a pas trouvé d’événement', conseil: RIEN[source].conseil })
+      return setEtape(r.argent ? { e: 'rate', titre: r.argent === 'facture' ? 'C’est une facture' : 'C’est un ticket de caisse', conseil: r.argent === 'facture' ? 'Ajoute-la dans Budget, Mochi lira le montant.' : 'Ajoute-le dans Budget, Mochi lira le montant.' } : { e: 'rate', titre: 'Mochi n’a pas trouvé d’événement', conseil: RIEN[source].conseil })
     }
     success()
     if (r.image) setPiece((p) => (p.image ? p : { ...p, image: r.image }))
