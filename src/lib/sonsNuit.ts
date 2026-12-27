@@ -4,7 +4,7 @@
 // installée avant lui, la page joue elle-même, tant qu'elle reste ouverte.
 import { useSyncExternalStore } from 'react'
 import { pont, pontSait } from './pont'
-import { quandDiaporama } from './sons'
+import { quandDiaporama, taireLesTouches } from './sons'
 import { FONDU, MARGE, MINUTES, duree, sonNuit, volumeA, type IdSonNuit, type Minutes, type SonNuit } from './sonsDoux'
 
 // ───── Ce qui joue ─────
@@ -21,8 +21,12 @@ export type Lecture = {
 }
 let lecture: Lecture | null = null
 const abonnes = new Set<() => void>()
+/** Bébé s'endort avec un son doux : les boutons de toute l'appli se taisent jusqu'à la fin. */
+let rendreLesTouches: (() => void) | null = null
 function poser(l: Lecture | null) {
   lecture = l
+  if (l && !l.pause) rendreLesTouches ??= taireLesTouches()
+  else { rendreLesTouches?.(); rendreLesTouches = null }
   abonnes.forEach((f) => f())
 }
 /** Ce qu'il reste à jouer, en secondes. */

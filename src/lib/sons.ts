@@ -2,7 +2,10 @@
 // Web Audio plutôt que <audio> : départ immédiat, plusieurs sons à la fois,
 // et sur iPhone le bouton silencieux coupe les sons, comme pour les autres apps.
 
+import { PRISES, RANG, SONS, SUITE_MS, attaque, cranDeSuite, type Prise, type Touche } from './touchesSons'
+
 const PREF = 'nidoo.sons'
+const PREF_TOUCHES = 'nidoo.sons-boutons'
 
 export type Son =
   | 'geste-calin' | 'geste-bisou' | 'geste-coeur' | 'geste-courage' | 'geste-mot'
@@ -51,8 +54,17 @@ export function activerSons(on: boolean) {
   }
 }
 
+// Avec un son sous chaque bouton, la sortie audio resterait allumée tout le temps : elle s'endort quand plus rien ne joue
+// (le son le plus long fait 4 s), et le prochain toucher la réveille.
+let sommeil: ReturnType<typeof setTimeout> | undefined
+function bientotDormir() {
+  clearTimeout(sommeil)
+  sommeil = setTimeout(() => { if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined) }, 30_000)
+}
+
 function audio(): Ctx | null {
   if (lecteurs) return null
+  bientotDormir()
   if (ctx) return ctx
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AC) return null
@@ -109,6 +121,7 @@ export function jouer(name: Son, volume = 0.9) {
   last.set(name, now)
   const c = audio()
   if (!c) return
+  laisserLaPlace()
   // Sur iPhone, demander la lecture dans le geste, avant d'attendre le fichier.
   if (c.state !== 'running') void c.resume().catch(() => undefined)
   void load(name, c).then((buf) => {
@@ -133,6 +146,7 @@ export function note(degre: number, dans = 0, volume = 0.14) {
   if (!sonsActives()) return
   const c = audio()
   if (!c) return
+  laisserLaPlace()
   try {
     if (c.state !== 'running') void c.resume().catch(() => undefined)
     const t = c.currentTime + dans
@@ -159,6 +173,7 @@ export function sonBiscuit(etape: 1 | 2 | 3) {
   if (!sonsActives()) return
   const c = audio()
   if (!c) return
+  laisserLaPlace()
   try {
     if (c.state !== 'running') void c.resume().catch(() => undefined)
     const taille = Math.floor(c.sampleRate * (etape === 3 ? 0.22 : 0.12))
@@ -210,6 +225,7 @@ export function bulle(sens: 'envoi' | 'arrive') {
   if (!sonsActives()) return
   const c = audio()
   if (!c) return
+  laisserLaPlace()
   try {
     if (c.state !== 'running') void c.resume().catch(() => undefined)
     const t = c.currentTime + 0.01
@@ -235,6 +251,7 @@ export function envol() {
   if (!sonsActives()) return
   const c = audio()
   if (!c) return
+  laisserLaPlace()
   try {
     if (c.state !== 'running') void c.resume().catch(() => undefined)
     const t = c.currentTime + 0.18 // après l'élan
@@ -259,6 +276,7 @@ export function toc(dans = 0, volume = 0.5) {
   if (!sonsActives()) return
   const c = audio()
   if (!c) return
+  laisserLaPlace()
   try {
     if (c.state !== 'running') void c.resume().catch(() => undefined)
     const t = c.currentTime + dans
@@ -278,4 +296,149 @@ export function toc(dans = 0, volume = 0.5) {
   } catch {
     /* pas de son, pas grave */
   }
+}
+
+// ───────── Les sons des boutons (Elisa, 27 déc.) ─────────
+// haptic.ts les demande, au même endroit que les vibrations : chaque bouton a le sien sans rien ajouter dans les écrans.
+
+/** On peut garder les câlins et le compagnon, et couper seulement les boutons (Compte, « Sons des boutons »). */
+export function touchesActives() {
+  try {
+    return localStorage.getItem(PREF_TOUCHES) !== 'off'
+  } catch {
+    return true
+  }
+}
+export function activerTouches(on: boolean) {
+  try {
+    localStorage.setItem(PREF_TOUCHES, on ? 'on' : 'off')
+  } catch {
+    /* tant pis : le réglage ne sera pas retenu */
+  }
+}
+
+// Le micro enregistre, ou bébé s'endort avec un son doux : les boutons se taisent.
+let silences = 0
+export function taireLesTouches() {
+  silences++
+  let rendu = false
+  return () => { if (!rendu) { rendu = true; silences-- } }
+}
+
+/** Les prises, prêtes à partir (`debut` : en secondes, là où le son commence vraiment). */
+type Prete = { b: AudioBuffer; debut: number }
+const fichiersTouches = new Map<Prise, Promise<ArrayBuffer | null>>()
+const pretes = new Map<Prise, Prete>()
+const enPreparation = new Map<Prise, Promise<Prete | null>>()
+function fichierTouche(n: Prise) {
+  let p = fichiersTouches.get(n)
+  if (!p) {
+    p = fetch(`./sons/boutons/${n}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => { fichiersTouches.delete(n); return null })
+    fichiersTouches.set(n, p)
+  }
+  return p
+}
+function preparer(n: Prise, c: Ctx) {
+  let p = enPreparation.get(n)
+  if (!p) {
+    p = fichierTouche(n)
+      .then((f) => (f ? new Promise<AudioBuffer>((ok, ko) => c.decodeAudioData(f.slice(0), ok, ko)) : null))
+      .then((b) => {
+        if (!b) return null
+        const x = { b, debut: attaque(b.getChannelData(0)) / b.sampleRate }
+        pretes.set(n, x)
+        return x
+      })
+      .catch(() => null)
+    enPreparation.set(n, p)
+    void p.then((x) => { if (!x) enPreparation.delete(n) })
+  }
+  return p
+}
+/** Au lancement, une fois l'appli affichée : les huit petits fichiers (50 Ko), sans allumer la sortie audio. */
+export function chargerTouches() {
+  if (sonsActives() && touchesActives()) PRISES.forEach((n) => void fichierTouche(n))
+}
+/** Le doigt se pose : la sortie audio se réveille et les sons se préparent, pour partir quand il se lève. */
+export function preparerTouches() {
+  if (silences || lecteurs || !sonsActives() || !touchesActives()) return
+  if (ctx && ctx.state !== 'suspended' && pretes.size === PRISES.length) return
+  const c = audio()
+  if (!c) return
+  if (c.state === 'suspended') void c.resume().catch(() => undefined)
+  PRISES.forEach((n) => { if (!pretes.has(n)) void preparer(n, c) })
+}
+let derniere: { t: number; rang: number; joue?: { gain: GainNode; src: AudioBufferSourceNode } } | null = null
+let suite = { t: 0, n: 0 }
+/** Un même geste : ce qui arrive juste après le toucher (ce que le bouton déclenche tout de suite). */
+const GESTE_MS = 70
+
+function couper() {
+  const j = derniere?.joue
+  const depuis = derniere ? performance.now() - derniere.t : 0
+  derniere = null
+  if (!j || !ctx) return
+  try {
+    // il n'a pas encore sonné (le même toucher en demande un plus parlant) : on ne l'entend pas du tout
+    if (depuis < 12) return j.gain.disconnect()
+    j.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.004)
+    j.src.stop(ctx.currentTime + 0.03)
+  } catch {
+    /* déjà fini */
+  }
+}
+/** Un son plus parlant part dans le même geste (un câlin, le « plop » d'un message) : celui du bouton s'efface. */
+let place = 0
+function laisserLaPlace() {
+  const t = performance.now()
+  place = t
+  if (derniere && t - derniere.t < GESTE_MS) couper()
+}
+
+/** Le son d'un bouton. Dans un même geste, un seul : le plus parlant. */
+export function touche(nom: Touche) {
+  if (silences || lecteurs || !sonsActives() || !touchesActives()) return
+  const t = performance.now()
+  if (t - place < GESTE_MS) return
+  // cinq articles cochés d'affilée ne font pas cinq fois la petite fanfare : après la première, une bulle qui monte la gamme
+  if (nom === 'reussi') {
+    if (t - suite.t < SUITE_MS) nom = 'pris'
+    else suite = { t, n: 0 }
+  }
+  if (derniere && t - derniere.t < GESTE_MS) {
+    if (RANG[nom] <= derniere.rang) return
+    couper()
+  }
+  const c = audio()
+  if (!c) return
+  if (c.state !== 'running') void c.resume().catch(() => undefined)
+  const { prise, hauteur, volume } = SONS[nom]
+  let cran = 1
+  if (nom === 'pris') {
+    suite = { t, n: t - suite.t < SUITE_MS ? suite.n + 1 : 0 }
+    cran = cranDeSuite(suite.n)
+  }
+  const celui: NonNullable<typeof derniere> = { t, rang: RANG[nom] }
+  derniere = celui
+  const partir = (x: Prete | null) => {
+    // (il a pu être remplacé, ou arriver trop tard : un son en retard gêne plus qu'un silence)
+    if (!x || c !== ctx || derniere !== celui || performance.now() - t > 250) return
+    try {
+      const src = c.createBufferSource()
+      const gain = c.createGain()
+      gain.gain.value = volume
+      src.buffer = x.b
+      src.playbackRate.value = hauteur * cran
+      src.connect(gain).connect(c.destination)
+      src.start(0, x.debut)
+      celui.joue = { gain, src }
+    } catch {
+      /* pas de son, pas grave */
+    }
+  }
+  const x = pretes.get(prise)
+  if (x) partir(x)
+  else void preparer(prise, c).then(partir)
 }

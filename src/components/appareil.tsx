@@ -10,6 +10,8 @@
 import { Check, ChevronDown, ChevronUp, Images, RotateCcw, SwitchCamera, Timer, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
+import { petille } from '../lib/fete'
+import { taireLesTouches, touche } from '../lib/sons'
 import { rectangleCadre } from '../lib/cadre'
 import { prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
 import { cq } from '../lib/vieilIphone'
@@ -116,6 +118,12 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   // est ce qui est enregistré, et la vidéo se rejoue sans bords noirs (Elisa, 29 nov.)
   const [forme, setForme] = useState(9 / 16)
   const pris = photo ?? clip
+  // la photo qu'on garde fait un petit bond avant de partir, celle qu'on reprend retombe (Elisa, 27 déc.)
+  const [depart, setDepart] = useState<'garde' | 'reprise' | null>(null)
+  const boutonGarder = useRef<HTMLButtonElement>(null)
+  // on filme avec le micro : les boutons se taisent, sinon on les entendrait dans la vidéo
+  const sansBruit = filmer && !clip
+  useEffect(() => (sansBruit ? taireLesTouches() : undefined), [sansBruit])
   const minuteur = useRef<number | null>(null)
   const demandeFlux = useRef(0)
   const focusMinuteur = useRef<number | null>(null)
@@ -333,6 +341,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     }
     try {
       ctx.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch)
+      touche('declic')
       choc()
       setEclair((x) => x + 1)
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92))
@@ -421,14 +430,28 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         annulerCompte()
         partir()
       } else {
+        touche(reste === 1 ? 'souriez' : 'compte')
         tap()
         setCompte(reste)
       }
     }, 100)
   }
 
+  /** Le temps de voir la photo bondir, ou retomber ; tout de suite si l'iPhone demande moins d'animations. */
+  const apresDepart = (sens: 'garde' | 'reprise', ms: number, puis: () => void) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return puis()
+    setDepart(sens)
+    window.setTimeout(() => { if (vivant.current) puis() }, ms)
+  }
+
   const reprendre = () => {
+    if (depart) return
     tap()
+    if (photo) apresDepart('reprise', 190, revenir)
+    else revenir()
+  }
+  const revenir = () => {
+    setDepart(null)
     setEclair(0)
     setPhoto(null)
     setClip(null)
@@ -443,10 +466,13 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       const ext = clip.type.includes('webm') ? 'webm' : 'mp4'
       return fin(new File([clip.blob], `nidoo-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`, { type: clip.type.split(';')[0] }))
     }
-    if (!photo) return
+    if (!photo || depart) return
     success()
+    // (les étincelles partent du bouton, pas des visages)
+    petille(boutonGarder.current)
     const nom = `nidoo-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`
-    fin(new File([photo.blob], nom, { type: 'image/jpeg' }))
+    const fichier = new File([photo.blob], nom, { type: 'image/jpeg' })
+    apresDepart('garde', 420, () => fin(fichier))
   }
 
   const dateDuJour = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -627,7 +653,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         {/* la photo prise : un Polaroid qui se pose, net, avec l’éclair du déclic */}
         {photo && (
           <div className="absolute inset-0 flex items-center justify-center">
-          <figure className="polaroid bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]" style={{ width: 'calc(var(--cadre) - 44px)' }}>
+          <figure className={`polaroid ${depart ? `polaroid-${depart}` : ''} bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]`} style={{ width: 'calc(var(--cadre) - 44px)' }}>
             <img src={photo.url} alt="La photo que tu viens de prendre" className="polaroid-image block aspect-3/4 w-full object-cover" />
             <figcaption className="flex h-[46px] items-center justify-center truncate px-2 text-center font-rond text-sous font-bold text-brume">{consigne ?? dateDuJour}</figcaption>
           </figure>
@@ -638,17 +664,18 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       </div>
 
       {/* en bas : la photothèque, le déclencheur, la caméra de face ; ou, la photo prise, la garder ou la reprendre */}
+      {/* (deux rangées bien distinctes : sinon le déclencheur glissait à gauche en s'effaçant) */}
       {pris ? (
-        <div className="flex min-h-0 flex-1 items-center gap-3 px-5 py-3">
+        <div key="prise" className="flex min-h-0 flex-1 items-center gap-3 px-5 py-3">
           <button onClick={reprendre} className="presse flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-carte text-corps font-bold text-encre shadow-carte">
             <RotateCcw size={19} strokeWidth={2.5} /> {clip ? 'Refaire' : 'Reprendre'}
           </button>
-          <button onClick={garder} className="presse ios-primary flex min-h-[56px] flex-[1.35] items-center justify-center gap-2 rounded-full text-corps font-bold text-white">
+          <button ref={boutonGarder} onClick={garder} className="presse ios-primary flex min-h-[56px] flex-[1.35] items-center justify-center gap-2 rounded-full text-corps font-bold text-white">
             <Check size={20} strokeWidth={2.8} /> {clip ? 'Utiliser la vidéo' : 'Utiliser la photo'}
           </button>
         </div>
       ) : (
-        <div className={`grid min-h-0 flex-1 grid-cols-3 items-center px-6 py-3 ${fautVoirAilleurs ? 'invisible' : ''}`}>
+        <div key="visee" className={`grid min-h-0 flex-1 grid-cols-3 items-center px-6 py-3 ${fautVoirAilleurs ? 'invisible' : ''}`}>
           <div className="flex justify-start">
             {galerie && (
               <button onClick={() => (tap(), fin('galerie'))} disabled={compte !== null || enregistre || captureEnCours} className="presse flex w-[76px] flex-col items-center gap-1.5 disabled:opacity-40">
