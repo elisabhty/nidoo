@@ -126,11 +126,12 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
         return t
       }
       if (i.quoi === 'danse' || !qui) {
-        // tout le monde danse, chacun avec un petit décalage
+        // tout le monde danse, chacun part quand il veut (Elisa, 27 déc. : pas tous en même temps, pas en cascade régulière) :
+        // décalage tiré au hasard, côté au hasard, et l'un ou l'autre applaudit ou saute de joie au lieu de danser
         const joyeux = gens.filter((g) => !g.triste && !g.retenu)
         joyeux.forEach((g) => pr.set(g.id, id))
         plusTard(() => joyeux.forEach((g) => libre(g.id, id)), 4.6)
-        setOrdres(Object.fromEntries(joyeux.map((g, k): [string, Ordre] => [g.id, { geste: g.ou === 'fenetre' ? 'applaudit' : 'danse', cote: k % 2 ? 1 : -1, n: `${id}-${g.id}`, attente: k * 170 }])))
+        setOrdres(Object.fromEntries(joyeux.map((g): [string, Ordre] => [g.id, { geste: g.ou === 'fenetre' ? 'applaudit' : Math.random() < 0.22 ? (Math.random() < 0.5 ? 'applaudit' : 'joie') : 'danse', cote: Math.random() < 0.5 ? 1 : -1, n: `${id}-${g.id}`, attente: Math.random() * 900 }])))
         return plusTard(tour, 5.2 + Math.random() * 1.6)
       }
       const court = i.quoi === 'course', s = trajet(qui, i.vers, court)

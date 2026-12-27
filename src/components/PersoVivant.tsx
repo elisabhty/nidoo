@@ -139,6 +139,20 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
   const mood = humeur ? VISAGE_PROCHE[humeur] ?? humeur : humeur
   const boite = useRef<HTMLSpanElement>(null)
   const largeur = useLargeur(boite)
+  // son tempo à lui, tiré une fois au montage (Elisa, 27 déc. : « les personnages font les gestes tous en même temps ») :
+  // premier geste étalé, repos personnel, réessai étalé, respiration à son rythme et à sa phase. Stable pour cette
+  // instance, donc deux proches avec le même modèle ne se recalent plus.
+  const tempo = useRef<{ premier: number; repos: number; reessai: number; souffle: number; phase: number } | null>(null)
+  if (!tempo.current) {
+    const souffle = 3 + Math.random() * 1.4
+    tempo.current = {
+      premier: 800 + Math.random() * 5200,
+      repos: 2500 + Math.random() * 3500,
+      reessai: 700 + Math.random() * 2500,
+      souffle,
+      phase: -Math.random() * souffle,
+    }
+  }
 
   // ───── les membres
   const promener = useRef<HTMLSpanElement>(null)
@@ -257,7 +271,7 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
     const suite = (attente: number) => {
       t = window.setTimeout(() => {
         relacher()
-        if (!visible() || performance.now() < occupe.current || (!premier && enScene >= (vif ? 3 : 2))) return suite(vif ? 500 + Math.random() * 900 : 900 + Math.random() * 1600)
+        if (!visible() || performance.now() < occupe.current || (!premier && enScene >= (vif ? 3 : 2))) return suite(tempo.current!.reessai * (0.7 + Math.random() * 0.6))
         enScene++
         tenu = true
         let duree: number
@@ -270,11 +284,11 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
         // un peu de calme entre deux gestes
         t = window.setTimeout(() => {
           relacher()
-          suite(vif ? 900 + Math.random() * 2500 : 2600 + Math.random() * 5200)
+          suite(vif ? tempo.current!.repos * (0.75 + Math.random() * 0.7) : tempo.current!.repos * (1.4 + Math.random()))
         }, duree)
       }, attente)
     }
-    suite(debut + (premier ? 0 : Math.random() * 900))
+    suite(premier ? debut : vif ? tempo.current!.premier : debut + tempo.current!.premier * 0.5)
     return () => {
       window.clearTimeout(t)
       relacher()
@@ -288,12 +302,12 @@ function Vivant({ look, m, mood: humeur = null, bust = false, extras = false, bl
     return { transformOrigin: q ? `${q.px * 100}% ${q.py * 100}%` : '50% 50%' }
   }
   const M = (nom: NomMembre, refer?: RefObject<HTMLCanvasElement>, cl?: string) => <Morceau planche={m.planche} piece={m.pieces[nom]} largeur={largeur} refer={refer} className={cl} />
-  // chacun respire à son rythme ; triste ou fatigué, plus lentement
+  // chacun respire à son rythme et à sa phase (par instance, pas par modèle) ; triste ou fatigué, plus lentement
   const lent = !!mood && ['triste', 'fatigue', 'nostalgique', 'bof'].includes(mood)
-  const rythme = ((p.id.charCodeAt(0) * 7 + p.id.charCodeAt(p.id.length - 1) * 13) % 10) / 10
+  const souffle = tempo.current!.souffle * (lent ? 1.35 : 1)
   const calque = 'absolute inset-0 block'
   const corps = (
-    <span ref={boite} className={calque} style={{ ['--mv' as string]: `${(lent ? 4.6 : 3.2) + rythme}s`, ['--mvd' as string]: `${-rythme * 3}s` }}>
+    <span ref={boite} className={calque} style={{ ['--mv' as string]: `${souffle}s`, ['--mvd' as string]: `${tempo.current!.phase * (lent ? 1.35 : 1)}s` }}>
       <span ref={tout} className={calque} style={{ transformOrigin: `${(m.pieces.buste?.px ?? 0.5) * 100}% 99%`, willChange: 'transform' }}>
         {/* (à sa fenêtre, on ne voit pas ses jambes) */}
         {!bust && <span ref={jambeG} className={calque} style={pivot('jambeG')}>{M('jambeG')}</span>}
