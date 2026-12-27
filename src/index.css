@@ -1713,7 +1713,7 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-rien { display: block; }
 .rdv-evt { position: relative; }
 /* le trait est au-dessus de chacun sauf du premier, et ne prend pas de place : il s'efface quand le premier s'en va */
-.rdv-evt::before { content: ''; position: absolute; z-index: 1; inset: 0 4px auto 58px; height: 1px; background: rgba(150, 122, 235, 0.16); opacity: 0; transition: opacity 0.24s ease; }
+.rdv-evt::before { content: ''; position: absolute; z-index: 1; inset: 0 4px auto 64px; height: 1px; background: rgba(150, 122, 235, 0.16); opacity: 0; transition: opacity 0.24s ease; }
 .rdv-evt[data-trait]::before { opacity: 1; }
 /* toujours le même gabarit : l'image, le nom, l'heure et une seule chose, puis à qui c'est */
 .rdv-ligne { position: relative; display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 9px 4px; border-radius: 16px; }
@@ -1725,6 +1725,10 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 /* (passé : l'image pâlit, le texte reste lisible) */
 .rdv-ligne[data-passe] > .rdv-image { opacity: 0.5; }
 .rdv-ligne[data-passe] .rdv-titre { font-weight: 600; color: var(--color-brume); }
+/* la pastille date : ce qui distingue un événement de l'autre, la même ouverte ou repliée (Elisa, 27 déc.) */
+.rdv-date { position: relative; display: flex; width: 48px; height: 52px; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 15px; background: var(--color-teinte-doux); color: var(--color-encre); }
+.rdv-date b { font-size: 19px; font-weight: 850; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rdv-date > span:not(.rdv-coin) { font-size: 11px; font-weight: 750; line-height: 1.1; text-transform: lowercase; color: var(--color-teinte-fonce); }
 .rdv-image { flex: none; transition: transform 0.28s cubic-bezier(0.3, 1.45, 0.5, 1); }
 .rdv-ouvre:active ~ .rdv-image { transform: scale(1.08); transition-duration: 0.1s; }
 .rdv-corps { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
@@ -1764,7 +1768,7 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-flotte { animation: rdvFlotte 3.6s ease-in-out 0.9s infinite; }
 @keyframes rdvFlotte { 50% { translate: 0 -2px; rotate: -2deg; } }
 /* les journées suivantes, repliées : leur image, leur jour, leur nom */
-.rdv-replie { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 56px; padding: 7px 4px; border-radius: 16px; text-align: left; }
+.rdv-replie { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 66px; padding: 9px 4px; border-radius: 16px; text-align: left; }
 .rdv-petites { display: flex; width: 42px; flex: none; align-items: center; justify-content: center; }
 .rdv-petites > span + span { margin-left: -12px; }
 .rdv-replie-quand { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-mini); font-weight: 600; line-height: 1.35; color: var(--color-brume); }
