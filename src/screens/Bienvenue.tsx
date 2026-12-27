@@ -3,7 +3,7 @@ import { ArrowRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-reac
 import { Character } from '../components/Character'
 import { PuceLangue } from '../components/langueSheet'
 import { Titre } from '../components/parcours'
-import { tr } from '../langues/parole'
+import { langue, sens, tr } from '../langues/parole'
 import { Avatar } from '../components/ui'
 import { MOODS } from '../lib/data'
 import { elideDe } from '../lib/elision'
@@ -215,7 +215,7 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
         <img className={phase === 'debut' ? 'cinema-logo' : 'cinema-logo compact'} src="./art/accueil/nidoo.svg" alt="Nidoo"/>
         {!indisponible && <button type="button" className={sonBloque && !son ? 'cinema-son' : undefined} onClick={basculerSon} aria-pressed={son} aria-label={son ? 'Couper le son du film' : 'Activer le son du film'}>
           {son ? <Volume2/> : <VolumeX/>}
-          {sonBloque && !son && <span>Activer<span> le son</span></span>}
+          {sonBloque && !son && <span>{langue() === 'fr' ? <>Activer<span> le son</span></> : /* (court : il touchait le logo) */ sens('Activer le son', 'bouton')}</span>}
         </button>}
       </header>
       <section className="entree-actions">
