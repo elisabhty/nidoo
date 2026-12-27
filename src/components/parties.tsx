@@ -1,4 +1,4 @@
-import { RegleDuJeu } from './regleDuJeu'
+import { RegleDuJeu, RegleFilmee, regleFilmee } from './regleDuJeu'
 import { enMotFrancais, motDessine } from '../langues/dessin'
 import { AvecQui } from './avecQui'
 import { bandeauBataille, bandeauDessin, bandeauMoitie, boutonJeu } from '../lib/tourDeJeu'
@@ -174,12 +174,17 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
     if (f.invite_code !== state.family.invite_code) void reload().catch(() => undefined)
     if ((await shareInvite(state.family.name, f.invite_code, state.me.display_name)) === 'copie') toast('Invitation copiée')
   }
+  /** la partie filmée, dans la même feuille ; la flèche ramène au jeu, avec le proche déjà choisi */
+  const [regle, setRegle] = useState(false)
   return (
     <Sheet
-      title={meta.name}
+      title={regle ? 'Comment on joue' : meta.name}
+      guide={!regle && regleFilmee(kind) ? () => setRegle(true) : undefined}
+      retour={regle ? () => setRegle(false) : undefined}
       onClose={onClose}
       tall={annee}
       footer={
+        regle ? <Btn onClick={() => setRegle(false)}>C’est compris</Btn> : (
         pasAssez ? (
           // inviter : pour les responsables, les seuls à voir le code de la maison
           voitLeCode(state.me, state.family) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
@@ -188,8 +193,10 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           {busy ? 'Un instant…' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}
         </Btn>
         )
+        )
       }
     >
+      {regle ? <RegleFilmee jeu={kind} /> : (<>
       {pasAssez && proches.length > 0 && (
         <p className="mb-4 rounded-[18px] bg-teinte-doux px-4 py-3 text-center text-sous text-teinte-fonce">
           Ce jeu se joue à {meta.min} ou plus, toi compris. Il manque encore {meta.min - 1 - proches.length} proche{meta.min - 1 - proches.length > 1 ? 's' : ''} dans la maison : {voitLeCode(state.me) ? 'invite-les' : 'demande à un responsable de les inviter'}, puis revenez jouer !
@@ -293,6 +300,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           />
         </>
       )}
+      </>)}
     </Sheet>
   )
 }

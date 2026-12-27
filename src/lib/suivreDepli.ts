@@ -3,7 +3,7 @@
 // rythme, jusqu'à montrer tout ce qui vient d'arriver, sans jamais cacher le titre qu'on a touché. Un seul mécanisme pour toute
 // l'appli : il écoute les boutons qui disent ce qu'ils font (aria-expanded, les interrupteurs) et mesure ce qui a grandi autour.
 // Avant, chaque écran le faisait à sa façon, souvent après coup, ou pas du tout. Un doigt qui fait défiler l'arrête.
-import { defilePilote, piloter } from './defilementVolet'
+import { defilePilote, piloter, rythmeDepli } from './defilementVolet'
 
 /** Ce qu'on voit vraiment d'une zone qui défile : sous la barre du haut, au-dessus des onglets du bas. */
 export function bornesVisibles(zone: HTMLElement): { haut: number; bas: number } {
@@ -38,6 +38,39 @@ const DEPLIENT = '[aria-expanded="false"]:not([aria-haspopup]):not(input), [role
 const RAIDEUR = 15
 const LIMITE = 1300
 let enCours: (() => void) | null = null
+
+/** Un guide qu'on ouvre (« Comment ça fonctionne ») : l'autre se referme au-dessus, et la page monte jusqu'au titre touché,
+ *  qui se pose tout en haut, avec la vidéo et la première étape dessous (Elisa, 27 déc. : « aller exactement où on ouvre, tout
+ *  au début, pas à la fin »). Le titre fait un seul trajet, de là où il est jusqu'en haut : ce qui se referme au-dessus ne le
+ *  fait pas sauter. Son bouton porte `data-au-debut` (la page ne le suit plus comme les autres). Un doigt l'arrête. */
+export const MONTEE = 440
+export const placeDuTitre = (depart: number, haut: number, ms: number) => depart + (haut - depart) * rythmeDepli(ms / MONTEE)
+export function allerAuDebut(titre: HTMLElement | null | undefined) {
+  const zone = titre && zoneQuiDefile(titre)
+  if (!titre || !zone || !zone.clientHeight) return
+  enCours?.()
+  const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches, depart = titre.getBoundingClientRect().top
+  let image = 0, debut = 0
+  const gestes = ['touchmove', 'wheel', 'pointerdown'] as const
+  const arreter = () => {
+    cancelAnimationFrame(image)
+    gestes.forEach((g) => window.removeEventListener(g, arreter))
+    if (enCours === arreter) (enCours = null, piloter(0))
+  }
+  const pas = (t: number) => {
+    debut ||= t
+    if (!titre.isConnected) return arreter()
+    piloter(200)
+    const haut = bornesVisibles(zone).haut + 14
+    zone.scrollTop += titre.getBoundingClientRect().top - (calme ? haut : placeDuTitre(depart, haut, t - debut))
+    // (encore un instant après l'arrivée : l'autre guide finit de se refermer)
+    if (t - debut > MONTEE + 160) return arreter()
+    image = requestAnimationFrame(pas)
+  }
+  enCours = arreter
+  image = requestAnimationFrame(pas)
+  gestes.forEach((g) => window.addEventListener(g, arreter, { passive: true }))
+}
 
 function suivre(b: HTMLElement) {
   const zone = zoneQuiDefile(b)
@@ -116,6 +149,6 @@ export function suivreLesDeplis() {
   document.addEventListener('click', (e) => {
     // (avant React : on mesure la page telle qu'elle est encore)
     const b = e.target instanceof Element ? e.target.closest<HTMLElement>('button, summary, [role="button"], [role="switch"], [aria-expanded]') : null
-    if (b && !document.querySelector('[data-keyboard]')) suivre(b)
+    if (b && !b.matches('[data-au-debut]') && !document.querySelector('[data-keyboard]')) suivre(b)
   }, { capture: true, passive: true })
 }

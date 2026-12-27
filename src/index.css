@@ -3719,3 +3719,7 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 @keyframes ligneNeuve { 0% { opacity: 0; transform: scale(0.97); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes cocheTrace { from { stroke-dashoffset: 1; } }
 @media (prefers-reduced-motion: reduce) { .coche-tracee, .tremble { animation: none; } @keyframes ligneNeuve { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* le « ? » d'une page qui a son guide, en haut à droite (components/boutonGuide.tsx) : rond, à la hauteur de « Retour » */
+.bouton-guide { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--color-teinte-fonce); }
+.bouton-guide[data-vert] { color: #1f6b46; }

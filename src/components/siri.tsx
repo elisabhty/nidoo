@@ -15,6 +15,7 @@ import { apprendreSiri, instruireSiri, ramasserSiri, siriPossible } from '../lib
 import { useHome } from '../lib/store'
 import { useTablee } from '../lib/useTablee'
 import { Demo } from './demo'
+import { allerAuDebut } from '../lib/suivreDepli'
 import { useAilleurs } from './fuseau'
 import { IconeArticle } from './iconeArticle'
 import { Btn, Sheet, Switch, Volet } from './ui'
@@ -166,18 +167,17 @@ function Scene({ e, onFini, main }: { e: Exemple; onFini: () => void; /** choisi
   )
 }
 
-/** Une ligne qui se déplie ; ce qu'elle contient n'est monté qu'à la première ouverture, et reste le temps de se replier. */
-function Repli({ titre, children }: { titre: string; children: ReactNode }) {
-  const [ouvert, setOuvert] = useState(false)
-  const vu = useRef(false)
-  if (ouvert) vu.current = true
+/** Une ligne qui se déplie ; ce qu'elle contient n'est monté qu'en l'ouvrant (son film repart du début), et reste le temps de
+ *  se replier. */
+function Repli({ titre, ouvert, onOuvrir, children }: { titre: string; ouvert: boolean; onOuvrir: (oui: boolean) => void; children: ReactNode }) {
+  const [vu, setVu] = useState(0)
   return (
     <div className="mt-3 overflow-hidden rounded-[20px] bg-carte shadow-carte first-of-type:mt-4">
-      <button type="button" aria-expanded={ouvert} onClick={() => (select(), setOuvert((x) => !x))} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left active:bg-doux">
+      <button type="button" data-au-debut="" aria-expanded={ouvert} onClick={(e) => { select(); onOuvrir(!ouvert); if (!ouvert) { setVu((x) => x + 1); allerAuDebut(e.currentTarget) } }} className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left active:bg-doux">
         <span className="min-w-0 flex-1 text-corps font-semibold text-encre">{titre}</span>
         <ChevronDown size={18} className={`shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      <Volet ouvert={ouvert} guider="contenu"><div className="px-4">{vu.current && children}</div></Volet>
+      <Volet ouvert={ouvert}><div key={vu} className="px-4">{vu > 0 && children}</div></Volet>
     </div>
   )
 }
@@ -243,6 +243,8 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
   const [etat, setEtat] = useState<'oui' | 'non' | 'demander' | null>(null)
   const [attend, setAttend] = useState(false)
   const scene = useRef<HTMLDivElement>(null)
+  /** la ligne ouverte tout en bas : une seule à la fois, on en voit le début (Elisa, 27 déc.) */
+  const [deplie, setDeplie] = useState<'sans' | 'phrase' | null>(null)
   const montrer = (i: number) => {
     select()
     setSeul(false)
@@ -303,7 +305,7 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
         <p className="mt-2 text-note leading-snug text-brume">Siri n’est pas autorisé pour Nidoo. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les réglages</a></p>
       )}
       {rappelsPossibles() && (
-        <Repli titre="Sans dire « Nidoo »">
+        <Repli titre="Sans dire « Nidoo »" ouvert={deplie === 'sans'} onOuvrir={(oui) => setDeplie(oui ? 'sans' : null)}>
           <RappelsCourses />
           {onAgenda && agendaPossible() && (
             <button type="button" onClick={() => (select(), onAgenda())} className="flex min-h-[64px] w-full items-center gap-3 border-t border-trait py-3 text-left active:opacity-70">
@@ -316,7 +318,7 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
           )}
         </Repli>
       )}
-      <Repli titre="Ma phrase à moi">
+      <Repli titre="Ma phrase à moi" ouvert={deplie === 'phrase'} onOuvrir={(oui) => setDeplie(oui ? 'phrase' : null)}>
         <div style={{ ['--demo-h' as string]: 'clamp(200px, 36vh, 340px)' }}><Demo nom="siri-raccourci" /></div>
         <p className="mt-3 text-sous text-encre">Ensuite, dis juste « Dis Siri, note maison ».</p>
         <a href="shortcuts://" onClick={() => tap()} className="presse mb-4 mt-3.5 inline-flex min-h-11 items-center rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce">Ouvrir Raccourcis</a>

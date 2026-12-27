@@ -8,6 +8,7 @@ import { tr } from '../langues/parole'
 import { DEMOS, filmee, FRANCAISES, planDe, type NomDemo, type Plan, type Prises } from '../lib/demos'
 import { usePrises } from '../lib/demosLangue'
 import { select } from '../lib/haptic'
+import { allerAuDebut } from '../lib/suivreDepli'
 import { Repli } from './gestes'
 import './demo.css'
 
@@ -112,18 +113,18 @@ function Film({ nom, vert, des = 0, dits, prises, onRate }: Quoi & { prises: Pri
   )
 }
 
-/** Une fois dépliée, la démonstration vient se mettre en entier sous les yeux. */
+/** Une fois déplié, ce qu'on vient d'ouvrir vient se mettre en entier sous les yeux. */
 export const enVue = (e: HTMLElement | null) => void window.setTimeout(() => e?.scrollIntoView({ behavior: calme() ? 'auto' : 'smooth', block: 'nearest' }), 460)
 
 /** « Voir comment faire » : la démonstration se déplie là où on en a besoin, et se replie. */
 export function VoirComment({ nom, vert, des, titre = 'Voir comment faire', className = '' }: { nom: NomDemo; vert?: boolean; des?: number; titre?: string; className?: string }) {
-  const [ouvert, setOuvert] = useState(false), [monte, setMonte] = useState(false), boite = useRef<HTMLDivElement>(null)
+  const [ouvert, setOuvert] = useState(false), [tour, setTour] = useState(0)
   return (
     <div className={className}>
-      <button type="button" aria-expanded={ouvert} onClick={() => { select(); setMonte(true); setOuvert((v) => !v); if (!ouvert) enVue(boite.current) }} className="demo-ouvre presse" data-vert={vert || undefined}>
+      <button type="button" data-au-debut="" aria-expanded={ouvert} onClick={(e) => { select(); setOuvert((v) => !v); if (!ouvert) { setTour((n) => n + 1); allerAuDebut(e.currentTarget) } }} className="demo-ouvre presse" data-vert={vert || undefined}>
         <span aria-hidden="true">{ouvert ? <ChevronUp size={16} strokeWidth={2.8} className="!ml-0" /> : <Play size={12} strokeWidth={2.6} fill="currentColor" />}</span>{ouvert ? 'Masquer la démonstration' : titre}
       </button>
-      <Repli ferme={!ouvert}><div ref={boite} className="scroll-mb-4 scroll-mt-20 pt-3">{monte && <Demo nom={nom} vert={vert} des={des} />}</div></Repli>
+      <Repli ferme={!ouvert}><div className="pt-3">{tour > 0 && <Demo key={tour} nom={nom} vert={vert} des={des} />}</div></Repli>
     </div>
   )
 }

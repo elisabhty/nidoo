@@ -10,7 +10,8 @@ import './enfant.css'
 import { Bandeau, Bascule, Bouton, Carte, Code, Entree, Img, Lequel, Paysage, Tete, TeteDe, Titre3, useDecompte, type Regard } from '../components/deuxBase'
 import { Abonner, Attente, Chemin, dire, direDemande, Echanger, Mois, Passages, Regler, Repondre, Traces, VoirHistorique, useMinute, useVacances } from '../components/deuxEcrans'
 import { Copies, Document, sourceDe } from '../components/deuxDocument'
-import { AideDeux } from '../components/deuxAide'
+import { AideDeux, type SujetAide } from '../components/deuxAide'
+import { BoutonGuide } from '../components/boutonGuide'
 import { Histoire } from '../components/deuxHistoire'
 import { active, BoutonGarder, Coche, IconeReconnaitre, MochiCle, Porte, Retrouver, SouciGarder, direGarder, useGarder, type Garder } from '../components/garderAcces'
 import { appareilDit, moyenDeReconnaitre } from '../lib/accesGarde'
@@ -148,7 +149,9 @@ function PageGarder({ g }: { g: Garder }) {
 /** « Ce soir, Noé dort chez Maman » (ailleurs, la phrase d'origine : « Noé is sleeping at Mom’s tonight ») */
 const ceSoir = (t: string) => (langue() === 'fr' && t.endsWith(' ce soir') ? `Ce soir, ${t.slice(0, -8)}` : t)
 // ───── Tous les jours ─────
-type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda' | 'histoire' | 'aide'
+type Vue = 'echanger' | 'repondre' | 'regler' | 'traces' | 'document' | 'copies' | 'agenda'
+/** Le guide de chaque écran (les autres n'en ont pas). */
+const SUJET: Partial<Record<Vue, SujetAide>> = { echanger: 'changer', repondre: 'repondre', agenda: 'agenda', traces: 'document', document: 'document', copies: 'document' }
 /** Un document écrit par la base, pour un planning en cours ou pour ma copie d'un planning supprimé. */
 const documentDe = (jeton: string) => async (enfant: string, du: string | null, au: string | null): Promise<Piece | null> => { const v = await appelerPage(jeton, cleAppareil, 'document', { enfant, du, au }); return ((v.etat === 'oui' || v.etat === 'fini') && v.document) || null }
 function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relire }: { garder: Garder; enfants: Deux[]; copies?: CopieDeux[]; jeton: string; lu: Date | null; horsLigne: boolean; recevoir: (v: VuePage) => void; relire: () => Promise<void> }) {
@@ -168,7 +171,10 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
   const retour = useRef<(() => boolean) | null>(null)
   const demander = (j: string | null) => { setNuitVoulue(j); setVue('echanger') }
   const setVue = (v: Vue | null) => { if (v && !vue) history.pushState({ v }, ''); if (!v && vue) history.back(); else setVueBrut(v) }
-  useEffect(() => { const f = () => setVueBrut(null); window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f) }, [])
+  /** « Comment ça fonctionne », par-dessus l'écran où l'on est : « retour » ne referme que lui */
+  const [aide, setAide] = useState<SujetAide | null>(null), [histoireVue, setHistoireVue] = useState(false), aideLa = useRef(false)
+  const aider = (s: SujetAide) => { history.pushState({ aide: s }, ''); aideLa.current = true; setAide(s) }
+  useEffect(() => { const f = () => { if (aideLa.current) { aideLa.current = false; setAide(null); setHistoireVue(false) } else setVueBrut(null) }; window.addEventListener('popstate', f); return () => window.removeEventListener('popstate', f) }, [])
   useEffect(() => { if (!dit) return; const t = window.setTimeout(() => setDit(null), 4600); return () => window.clearTimeout(t) }, [dit])
   const r: Regard = {
     x, g, auj: jourDe(maintenant), maintenant, maisons: MAISONS, moi: persoDe(x.moi), lui: persoDe(a), invite: true, fratrie: enfants.filter((e) => e.id !== x.id),
@@ -192,9 +198,9 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
     <Cadre>
       <main className="pe-jour">
         <Lequel liste={enfants} v={x.id} onChange={setQui} />
-        {premier ? <div className="pt-3"><Repondre r={r} d={attendue} vert onAutre={() => setVue('regler')} onFini={(oui) => setDit(oui ? 'Planning accepté' : 'Demande déclinée')} /></div> : (
+        {premier ? <div className="pt-3"><div className="mb-3 flex justify-end px-4"><BoutonGuide vert onClick={() => aider('repondre')} /></div><Repondre r={r} d={attendue} vert onAutre={() => setVue('regler')} onFini={(oui) => setDit(oui ? 'Planning accepté' : 'Demande déclinée')} /></div> : (
           <>
-            <header><p>{maintenant.getHours() < 5 || maintenant.getHours() >= 18 ? 'Bonsoir' : 'Bonjour'} {x.moi} <span aria-hidden="true">👋</span></p><h1>{g ? ceSoir(d.titre) : mienne ? `Proposition envoyée à ${a}` : `${a} prépare le planning ${elideDe(p)}`}</h1><p className="pe-frais" data-hors={horsLigne || undefined}>{horsLigne ? 'Pas de connexion : ce que tu vois peut avoir changé' : heure ? <><RefreshCw size={14} strokeWidth={2.4} />À jour à {heure}</> : 'On vérifie…'}</p></header>
+            <header><div className="pe-haut"><p>{maintenant.getHours() < 5 || maintenant.getHours() >= 18 ? 'Bonsoir' : 'Bonjour'} {x.moi} <span aria-hidden="true">👋</span></p><BoutonGuide vert onClick={() => aider(attendue ? 'repondre' : 'lire')} /></div><h1>{g ? ceSoir(d.titre) : mienne ? `Proposition envoyée à ${a}` : `${a} prépare le planning ${elideDe(p)}`}</h1><p className="pe-frais" data-hors={horsLigne || undefined}>{horsLigne ? 'Pas de connexion : ce que tu vois peut avoir changé' : heure ? <><RefreshCw size={14} strokeWidth={2.4} />À jour à {heure}</> : 'On vérifie…'}</p></header>
             {attendues.map((d) => <Bandeau key={d.id} x={x} d={d} lui={r.lui} maison={MAISONS[1]} dit={direDemande(r, d)} onClick={() => (setLaquelle(d.id), setVue('repondre'))} />)}
             {g ? (
               <>
@@ -217,15 +223,13 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
               {g && <Bascule vert icone={<Moon size={18} strokeWidth={2.3} />} titre="Compter les nuits" dit={compte ? 'Le décompte s’affiche en haut' : 'Seule la date s’affiche'} oui={compte} onChange={setCompte} />}
               {!!copies?.length && <Entree vert icone={<FileText size={19} strokeWidth={2.3} />} titre="Historique gardé" dit="D’un planning supprimé" onClick={() => setVue('copies')} />}
               {garder.aFaire && <Entree vert icone={active(garder) ? <Coche taille={19} /> : <IconeReconnaitre size={19} />} titre={active(garder) ? 'C’est activé' : `Activer ${moyenDeReconnaitre()}`} dit={direGarder(garder, 'Pour rouvrir cette page sans code')} onClick={() => void garder.garder()} />}
-              <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => setVue('aide')} />
+              <Entree vert icone={<CircleHelp size={19} strokeWidth={2.3} />} titre="Comment ça fonctionne" onClick={() => aider('lire')} />
             </Carte>
             {g && <section className="pe-maison"><div><Img n="autre-maison" size={118} /><span className="-ml-4"><Tete m={x.fiche} size={52} ring /></span></div><h2>Une maison Nidoo pour {nomsDe(enfants.map((e) => e.fiche))} chez toi</h2><p>Tes photos, tes repas, vos jeux en famille. Cette maison reste privée, {a} n’y a pas accès.</p><button type="button" className="presse" onClick={() => ouvrir(IPHONE ? `nidoo://ouvrir/enfant/${jeton}` : `./index.html#enfant=${jeton}`)}>{IPHONE ? 'Ouvrir dans l’application Nidoo' : 'Créer ma maison Nidoo'}</button>{IPHONE && <a href={`./index.html#enfant=${jeton}`}>Je n’ai pas encore l’application</a>}</section>}
           </>
         )}
       </main>
-      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda', aide: 'Comment ça fonctionne', histoire: 'La présentation' }[vue]} plein={vue === 'histoire'} key={vue === 'document' || vue === 'histoire' ? vue : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : vue === 'histoire' ? setVueBrut('aide') : vue === 'regler' && retour.current?.() ? undefined : setVue(null))}>
-        {vue === 'aide' && <AideDeux vert onHistoire={() => setVueBrut('histoire')} />}
-        {vue === 'histoire' && <Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setVue(null)} />}
+      {vue && <Panneau titre={{ echanger: attendue?.genre === 'echange' ? 'Proposer une autre date' : 'Proposer un changement', repondre: 'Ta réponse', regler: 'Votre planning de garde', traces: 'Historique des demandes', document: 'Ton document', copies: 'Historique gardé', agenda: 'Ajouter à mon agenda' }[vue]} onAide={SUJET[vue] && (() => aider(SUJET[vue]!))} key={vue === 'document' ? vue : 'vue'} onClose={() => (vue === 'document' ? setVueBrut('traces') : vue === 'regler' && retour.current?.() ? undefined : setVue(null))}>
         {vue === 'echanger' && g && <Echanger r={r} g={g} vert depart={nuitVoulue ?? undefined} onPlanning={() => setVueBrut('regler')} onFini={() => { setVue(null); setDit(`Demande envoyée à ${a}`) }} />}
         {vue === 'repondre' && (attendue ? <Repondre r={r} d={attendue} vert onAutre={() => (setNuitVoulue(null), setVueBrut(attendue.genre === 'rythme' ? 'regler' : 'echanger'))} onFini={(oui, noms) => { setVue(null); setDit(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée') }} /> : <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>)}
         {vue === 'regler' && <Regler r={r} zoneConnue={(enAttente(x, 'rythme')?.contenu.zone as 'A' | undefined) ?? null} vert retour={retour} onFini={() => { setVue(null); setDit(`Proposition envoyée à ${a}`) }} />}
@@ -234,20 +238,25 @@ function Chaque({ garder, enfants, copies, jeton, lu, horsLigne, recevoir, relir
         {vue === 'copies' && copies && <Copies vert copies={copies} editer={documentDe(jeton)} />}
         {vue === 'agenda' && x.agenda && <Abonner r={r} g={g} vert ouvrir={ouvrir} />}
       </Panneau>}
+      {aide && <Panneau titre="Comment ça fonctionne" onClose={() => history.back()}><AideDeux vert sujet={aide} onHistoire={() => setHistoireVue(true)} /></Panneau>}
+      {histoireVue && <Panneau titre="La présentation" plein onClose={() => setHistoireVue(false)}><Histoire pour={{ enfant: x.fiche, autre: a, moi: r.moi, lui: r.lui, invite: true, maisons: MAISONS }} fin="C’est compris" onFin={() => setHistoireVue(false)} /></Panneau>}
       {dit && <p role="status" className="pe-dit" key={dit}>{dit}</p>}
     </Cadre>
   )
 }
-function Panneau({ titre, plein, onClose, children }: { titre: string; plein?: boolean; onClose: () => void; children: ReactNode }) {
+let panneaux = 0
+function Panneau({ titre, plein, onAide, onClose, children }: { titre: string; plein?: boolean; /** cet écran a son guide */ onAide?: () => void; onClose: () => void; children: ReactNode }) {
   const boite = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const avant = document.activeElement as HTMLElement | null
     boite.current?.focus({ preventScroll: true })
+    // (deux l'un sur l'autre : la page dessous reste fixe tant qu'il en reste un)
+    panneaux++
     document.documentElement.classList.add('pe-fixe')
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape' && [...document.querySelectorAll('.pe-panneau')].pop() === boite.current) onClose() }
     window.addEventListener('keydown', f)
-    return () => { document.documentElement.classList.remove('pe-fixe'); window.removeEventListener('keydown', f); avant?.focus({ preventScroll: true }) }
+    return () => { if (!--panneaux) document.documentElement.classList.remove('pe-fixe'); window.removeEventListener('keydown', f); avant?.focus({ preventScroll: true }) }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return <div ref={boite} tabIndex={-1} className="pe-panneau" role="dialog" aria-modal="true" aria-label={titre}><div className="pe-barre"><button type="button" onClick={onClose} className="presse" aria-label="Retour"><ChevronLeft size={24} strokeWidth={2.4} /></button><h1>{titre}</h1></div><div className={plein ? 'pe-plein' : 'pe-dedans'}>{children}</div></div>
+  return <div ref={boite} tabIndex={-1} className="pe-panneau" role="dialog" aria-modal="true" aria-label={titre}><div className="pe-barre"><button type="button" onClick={onClose} className="presse" aria-label="Retour"><ChevronLeft size={24} strokeWidth={2.4} /></button><h1 data-aide={onAide ? '' : undefined}>{titre}</h1>{onAide && <BoutonGuide vert onClick={onAide} />}</div><div className={plein ? 'pe-plein' : 'pe-dedans'}>{children}</div></div>
 }
 void preparerLangue().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Pret ensuite={['./art/accueil/mochi-assis.webp']}><BandeauAppli /><Page /></Pret></StrictMode>))

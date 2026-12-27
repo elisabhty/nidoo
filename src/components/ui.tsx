@@ -12,6 +12,7 @@ import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
 import { defilePilote, deltaVolet, glisserZone } from '../lib/defilementVolet'
+import { BoutonGuide } from './boutonGuide'
 import { bornesVisibles, zoneQuiDefile } from '../lib/suivreDepli'
 import { Character } from './Character'
 import { ouvrirChoixPhoto, photothequeDirecte } from '../lib/phototheque'
@@ -356,7 +357,7 @@ function CorpsDePage({ ciel, compact, children }: { ciel: boolean; compact: bool
   return <div className={`ciel-corps ${compact ? 'flex min-h-0 flex-1 flex-col' : ''}`}>{children}</div>
 }
 
-export function Page({ title, back = 'Retour', onClose, trailing, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+export function Page({ title, back = 'Retour', onClose, trailing, guide, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** cette page a son guide : le « ? », en haut à droite */ guide?: () => void; /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const [bouge, setBouge] = useState(false)
   // le haut reste lavande quand on descend, et sur une page sans grand titre : pas de blanc qui arrive d'un coup
@@ -481,8 +482,8 @@ export function Page({ title, back = 'Retour', onClose, trailing, children, tete
             <ChevronLeft size={22} strokeWidth={jeu ? 3 : 2.6} className="-mr-0.5" aria-hidden="true" /> {back}
           </button>
           {pastille && <h1 aria-hidden={scrolled || undefined} className={`verre absolute left-1/2 max-w-[46%] max-[359px]:hidden -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 font-rond text-corps font-bold transition-opacity duration-200 ${scrolled ? 'opacity-0' : ''}`}>{title}</h1>}
-          <p className={`${soleil && trailing ? 'page-jeu-titre min-w-0 flex-1 px-1.5' : soleil ? 'absolute inset-x-[100px]' : compact && !jeu ? 'absolute inset-x-[88px]' : trailing || title.length <= 16 ? 'barre-titre absolute inset-x-28 max-[359px]:inset-x-[90px]' : 'absolute left-[114px] right-4' /* rien à droite : un long titre s'y étend, au lieu d'être coupé */} truncate text-center ${soleil ? `jeu-titre font-rond font-extrabold ${trailing ? 'text-[16px]' : 'text-[18px]'}` : jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold max-[359px]:text-[14px]'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
-          <div className="relative z-10 flex items-center gap-2">{trailing}</div>
+          <p className={`${soleil && trailing ? 'page-jeu-titre min-w-0 flex-1 px-1.5' : soleil ? 'absolute inset-x-[100px]' : compact && !jeu ? 'absolute inset-x-[88px]' : guide && !trailing ? 'absolute left-[114px] right-[62px]' : trailing || title.length <= 16 ? 'barre-titre absolute inset-x-28 max-[359px]:inset-x-[90px]' : 'absolute left-[114px] right-4' /* rien à droite : un long titre s'y étend, au lieu d'être coupé */} truncate text-center ${soleil ? `jeu-titre font-rond font-extrabold ${trailing ? 'text-[16px]' : 'text-[18px]'}` : jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold max-[359px]:text-[14px]'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`}>{title}</p>
+          <div className="relative z-10 flex items-center gap-2">{guide && <BoutonGuide onClick={guide} />}{trailing}</div>
         </div>
       </div>
       <div
@@ -595,13 +596,15 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, enTete, sansFilet = false, sombre = false, aCote, lieu, hors, onglet }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
   onglet: Element | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
+  /** Ce qu'elle montre a son guide : le « ? », à côté de la croix. */
+  guide?: () => void
   /** À la place du titre écrit : un choix qui le dit déjà (« Dépense | Remboursement »). `title` reste lu à voix haute. */
   enTete?: ReactNode
   /** Une étape dans la même feuille (Elisa, 3 déc. : « éviter les deux fenêtres superposées ») : la flèche, à gauche du
@@ -849,7 +852,8 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
                 <h2 key={title} className={`min-w-0 truncate text-center text-corps font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''}`}>{title}</h2>
                 <span className="contents" onPointerDown={(e) => e.stopPropagation()}>{aCote}</span>
               </div>
-            ) : <h2 key={title} className={`text-center font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''} ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : 'px-12 text-corps'}`}>{title}</h2>}
+            ) : <h2 key={title} className={`text-center font-semibold leading-snug ${etapes.current ? 'anim-fondu' : ''} ${action ? 'truncate px-20 text-corps max-[359px]:px-[68px] max-[359px]:text-[14.5px]' : guide ? 'px-[98px] text-corps max-[359px]:px-[92px]' : 'px-12 text-corps'}`}>{title}</h2>}
+            {guide && !action && <div className="absolute right-[66px] flex items-center" onPointerDown={(e) => e.stopPropagation()}><BoutonGuide onClick={guide} /></div>}
             <button
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}
