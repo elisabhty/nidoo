@@ -82,3 +82,18 @@ export function jourOuvert<T extends object>(jours: Journee<T>[], choisi: string
   const la = jours.filter((d) => d.lignes.some((y) => !y.part))
   return la.find((d) => d.cle === choisi) ?? la.find((d) => d.lignes.some((y) => !y.part && !y.passe)) ?? la[0]
 }
+/** Ce que la carte « À venir » montre d'elle-même : trois lignes en tout, jamais plus (Elisa, 28 déc. : « à venir, il y a max 3
+ *  événements »). La journée ouverte d'abord, ses rendez-vous un par un ; puis les suivantes, une ligne chacune, s'il reste de la
+ *  place. Le reste est dans « Voir tout ». Rend, par journée, son nombre de lignes. Déplier une autre journée n'en enlève aucune. */
+export function lignesDeLaCarte<T extends object>(jours: Journee<T>[], combien: (d: Journee<T>) => number, max = 3): Map<string, number> {
+  const ouverte = jourOuvert(jours, null), carte = new Map<string, number>()
+  let reste = max
+  for (const d of jours) {
+    if (reste <= 0) break
+    if (!d.lignes.some((y) => !y.part)) continue
+    const n = d === ouverte ? Math.min(Math.max(1, combien(d)), reste) : 1
+    carte.set(d.cle, n)
+    reste -= n
+  }
+  return carte
+}

@@ -1707,9 +1707,6 @@ html.grand-texte .pile-onglet { font-size: 14.5px; }
 .rdv-entete { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 2px 0 4px; }
 .rdv-entete .pile-lien { position: relative; z-index: 2; margin: -5px 0; padding: 0 2px 0 8px; }
 .rdv-jour { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 7px; font-size: var(--t-note); font-weight: 600; line-height: 24px; letter-spacing: 0; white-space: nowrap; color: var(--color-brume); }
-.rdv-jour span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.rdv-jour .rdv-courte { display: none; }
-@media (max-width: 359px) { .rdv-jour .rdv-courte { display: inline; } .rdv-jour .rdv-longue { display: none; } }
 .rdv-jour b, .rdv-rien { flex: none; font-size: 18px; font-weight: 800; line-height: 24px; letter-spacing: -0.025em; color: var(--color-encre); }
 .rdv-rien { display: block; }
 .rdv-evt { position: relative; }

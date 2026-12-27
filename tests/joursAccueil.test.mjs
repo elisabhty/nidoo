@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { heureDite, jourOuvert, jourTitre, jourVu, moment, placeDe, rangerJours } = await loadTs('src/lib/joursAccueil.ts')
+const { heureDite, jourOuvert, jourTitre, jourVu, lignesDeLaCarte, moment, placeDe, rangerJours } = await loadTs('src/lib/joursAccueil.ts')
 // (heures d'ici, quel que soit le fuseau de la machine)
 const a = (j, h = 0, m = 0) => new Date(2026, 11, j, h, m)
 const now = a(25, 14, 7)
@@ -33,6 +33,23 @@ test('une journée, une carte ; la première où il reste quelque chose à vivre
   // celui qu'on retire garde sa place le temps de se replier, mais n'ouvre plus sa journée
   assert.equal(jourOuvert(rangerJours([l('film', a(25, 20), {}, true), l('judo', a(26, 10))], now), null).cle, '2026-12-26')
   assert.equal(jourOuvert([], null), undefined)
+})
+
+test('la carte « À venir » : trois lignes en tout, jamais plus', () => {
+  const l = (nom, at, plus = {}, part = false) => ({ e: { ...ev(at, plus), nom }, at, part })
+  const carte = (liste, quand = now) => [...lignesDeLaCarte(rangerJours(liste, quand), (d) => d.lignes.filter((y) => !y.part).length)]
+  const un = (j, h = 18) => l(`j${j}`, a(j, h))
+  assert.deepEqual(carte([un(26), un(27), un(28), un(29), un(30)]), [['2026-12-26', 1], ['2026-12-27', 1], ['2026-12-28', 1]])
+  assert.deepEqual(carte([un(26, 10), un(26, 18), un(27), un(28)]), [['2026-12-26', 2], ['2026-12-27', 1]])
+  // une grosse journée prend toute la place : la suite est dans « Voir tout »
+  assert.deepEqual(carte([un(26, 9), un(26, 12), un(26, 15), un(26, 18), un(27)]), [['2026-12-26', 3]])
+  // une journée suivante bien remplie reste une seule ligne
+  assert.deepEqual(carte([un(26), un(27, 9), un(27, 18), un(28)]), [['2026-12-26', 1], ['2026-12-27', 1], ['2026-12-28', 1]])
+  // le soir, la journée passée garde sa ligne, et demain a les deux autres
+  assert.deepEqual(carte([un(25, 9), un(26, 9), un(26, 12), un(26, 15), un(27)], a(25, 21)), [['2026-12-25', 1], ['2026-12-26', 2]])
+  // celui qui s'en va ne compte plus : le suivant prend sa place
+  assert.deepEqual(carte([l('film', a(25, 20), {}, true), un(26), un(27), un(28), un(29)]), [['2026-12-26', 1], ['2026-12-27', 1], ['2026-12-28', 1]])
+  assert.deepEqual(carte([]), [])
 })
 
 test('un séjour commencé avant-hier se vit aujourd\'hui', () => {

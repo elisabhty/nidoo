@@ -9,7 +9,7 @@ import { select, tap } from '../lib/haptic'
 import { estFete } from '../lib/fetes'
 import { homeStories } from '../lib/homeStories'
 import { aussiMaison } from '../lib/fuseau'
-import { dansJours, heureDite, jourTitre, joursEntre, jourVu, moment, motDuRepas, type Journee } from '../lib/joursAccueil'
+import { dansJours, heureDite, jourOuvert, jourTitre, joursEntre, jourVu, lignesDeLaCarte, moment, motDuRepas, type Journee } from '../lib/joursAccueil'
 import { ferie } from '../lib/joursSpeciaux'
 import { motsPreparatifs, progressionParEvenement, resteAPreparer, textePreparatifs } from '../lib/lienTaches'
 import { useRetraits } from '../lib/repentirs'
@@ -31,8 +31,8 @@ import { Art, Nombre } from './ui'
 type Contenu = { e: FamEvent; c: null } | { e: null; c: Changement }
 export type JourneeAgenda = Journee<Contenu>
 type Ligne = JourneeAgenda['lignes'][number]
-/** Sur la journée ouverte ; et en tout, avec les journées suivantes repliées dessous. */
-const LIGNES = 3, EN_TOUT = 4
+/** En tout sur la carte, et sur une journée qu'on déplie. */
+const LIGNES = 3
 
 /** Relire la maison, d'un toucher : la flèche tourne tant qu'on ne sait pas. */
 function BoutonReessayer() {
@@ -85,7 +85,6 @@ function ResteAPreparer({ nom, p, onClick }: { nom: string; p: { faites: number;
   )
 }
 
-const jourCourt = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 const nomDe = (l: Ligne) => l.e?.title ?? l.c?.titre ?? ''
 
 /** Le jour, à gauche : la même pastille que dans Organiser. Rien ne passe dessus (la maison cachait « jeu », « ven » ; Elisa,
@@ -158,8 +157,8 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
     return suite.length ? suite : la
   }
   const vivants = jours.filter((d) => d.lignes.some((y) => !y.part))
-  const suivantes = Math.max(1, EN_TOUT - (ouvert ? Math.min(LIGNES, aVoir(ouvert).length) : 0))
-  const montres = jours.filter((d) => !vivants.includes(d) || vivants.indexOf(d) < Math.max(suivantes + 1, vivants.indexOf(ouvert!) + 1))
+  const carte = lignesDeLaCarte(jours, (d) => aVoir(d).length, LIGNES), dOffice = jourOuvert(jours, null)
+  const montres = jours.filter((d) => !vivants.includes(d) || d === ouvert || carte.has(d.cle))
   const dansLaCarte = new Set(montres.flatMap((d) => d.lignes.map((y) => y.e?.id)))
   const loin = state.events.find((e) => neufs.includes(e.id) && e.created_by === state.me.id && !dansLaCarte.has(e.id))
   const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -260,16 +259,17 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
   }
   return (
     <>
+      {/* (le titre de la carte, pas celui d'une journée : il ne bouge pas quand on en déplie une autre) */}
+      <div className="rdv-entete"><h3 className="rdv-jour"><b>À venir</b></h3>{voirTout}</div>
       <div className="rdv-jours">
         {montres.map((d) => {
           const finie = !vivants.includes(d), la = d === ouvert || finie
           const [nom, date] = jourTitre(d.jour, maintenant)
-          const gardees = aVoir(d), vues = new Set(gardees.slice(0, LIGNES)), reste = gardees.length - vues.size
+          const gardees = aVoir(d), vues = new Set(gardees.slice(0, (d === dOffice && carte.get(d.cle)) || LIGNES)), reste = gardees.length - vues.size
           return (
             <Repli key={d.cle} ferme={finie} depart className="rdv-journee">
               {la ? (
                 <section aria-label={`${nom} ${date}`} data-journee="ouverte">
-                  <div className="rdv-entete"><h3 className="rdv-jour"><b>{finie ? nom : 'À venir'}</b>{finie && <><span className="rdv-longue">{date}</span><span className="rdv-courte" aria-hidden="true">{jourCourt(d.jour)}</span></>}</h3>{(d === ouvert || (finie && !ouvert)) && voirTout}</div>
                   {d.lignes.map((y, i) => (vues.has(y) || y.part) && (
                     <Repli key={y.e?.id ?? y.c?.cle} retire={y.e ? cleEvenement(y.e.id) : undefined} ferme={y.part && !finie}>
                       <div className="rdv-evt" data-trait={d.lignes.slice(0, i).some((x) => !x.part) || undefined}>{rendre(y, i)}</div>
