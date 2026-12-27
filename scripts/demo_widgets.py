@@ -1,6 +1,6 @@
 """Les widgets des démonstrations (src/lib/demos.ts), avant et après le toucher.
 
-La galerie (ci/galerie, pages 60 à 71, 75 pour les nuits, 83 et 84 pour les deux maisons, 87 et 90 pour « avec qui partager ») les dessine sur un iPhone simulé ; ici, on les découpe dans ses captures en pleine
+La galerie (ci/galerie, pages 60 à 71, 75 pour les nuits, 83 et 84 pour les deux maisons, 119 et 127 pour le budget, 87 et 90 pour « avec qui partager ») les dessine sur un iPhone simulé ; ici, on les découpe dans ses captures en pleine
 taille, et on note où se pose le doigt. À refaire quand un widget change d'allure :
     1. .github/workflows/ios.yml, lancé sur ces pages (« 60 61 … 71 ») ;
     2. son artefact « widgets », déplié : les captures en pleine taille sont dans captures-hd ;
@@ -17,7 +17,7 @@ SORTIE = os.path.join(RACINE, 'public/art/demo')
 PLANS = os.path.join(RACINE, 'src/lib/demosPlans.json')
 HAUT = {'p': 510, 'm': 510, 'g': 1146}  # petit, moyen, grand, en pixels
 # chaque page, de haut en bas (« pp » : deux petits côte à côte)
-PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g', 75: 'pp pp m m', 83: 'pp pp m m', 84: 'm m m m', 87: 'g g', 90: 'g g'}
+PAGES = {60: 'm m pp', 61: 'm m pp', 62: 'g g', 63: 'g g', 64: 'pp pp m m', 65: 'm m m m', 66: 'g g', 67: 'm m m m', 68: 'g g', 69: 'pp m m pp', 70: 'm m pp pp', 71: 'g g', 75: 'pp pp m m', 83: 'pp pp m m', 84: 'm m m m', 119: 'pp pp m m', 127: 'pp m m', 87: 'g g', 90: 'g g'}
 # le widget : ses images (page, rang), et le doigt (de 0 à 1) sur chacune
 FILMS = {
     'NidooMaison-moyen': [((60, 0), (.735, .74)), ((60, 1), None)], 'NidooMaison-petit': [((60, 2), (.33, .84)), ((60, 3), None)],
@@ -32,6 +32,8 @@ FILMS = {
     'NidooDates-petit': [((69, 0), None), ((69, 1), (.5, .82))], 'NidooDates-moyen': [((67, 2), None), ((67, 3), (.208, .82))],
     'NidooNuits-petit': [((75, 0), (.5, .82)), ((75, 1), None)], 'NidooNuits-moyen': [((75, 4), (.38, .8)), ((75, 5), None)],
     'NidooDeux-petit': [((83, 0), None), ((83, 2), None), ((83, 1), None)], 'NidooDeux-moyen': [((83, 4), None), ((84, 0), None), ((83, 5), None)],
+    'NidooBudget-petit': [((119, 0), None), ((119, 1), None), ((119, 2), None)], 'NidooBudget-moyen': [((127, 2), None), ((127, 3), None)],
+    'NidooBudgetMochi-petit': [((119, 3), None), ((127, 0), None)], 'NidooBudgetNoter-moyen': [((119, 4), (.908, .21)), ((119, 5), None)],
     'NidooUrgences-petit': [((69, 4), (.5, .36))], 'NidooUrgences-moyen': [((69, 3), (.265, .58))],
 }
 

@@ -1,5 +1,6 @@
 // Le budget vivant (budgetVivant.ts), pour les écrans : le même partout, à part pour chaque membre de chaque maison.
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { direBudget } from './budgetDirect'
 import { creerBudget } from './budgetVivant'
 import type { Backend } from './types'
 
@@ -15,7 +16,7 @@ export function useBudget(api: Backend, fid: string, moi: string) {
     if (!x) {
       // (quelqu'un d'autre s'est connecté sur ce téléphone : rien du précédent ne reste en mémoire)
       if ([...l.keys()].some((k) => k.startsWith(`${fid}|`))) l.clear()
-      l.set(cle, (x = creerBudget(api, fid, moi)))
+      l.set(cle, (x = creerBudget(api, fid, moi, direBudget)))
     }
     return x
   }, [api, fid, moi])

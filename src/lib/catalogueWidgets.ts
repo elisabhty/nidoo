@@ -36,6 +36,10 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'] },
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
   { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours. En grand, les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
+  // (Elisa, 27 déc. : « Création de widget pour budget ? Propose 4 », puis « Parfait les 4 »)
+  { kind: 'NidooBudget', nom: 'Budget du mois', court: 'Ce qu’il reste, et où va l’argent', long: 'En petit, le niveau descend au fil du mois. En moyen, où va l’argent. Seuls ceux qui voient déjà le budget y lisent les montants.', art: 'courses/sac-courses', tailles: ['petit', 'moyen'] },
+  { kind: 'NidooBudgetMochi', nom: 'Mochi et le budget', court: 'Comment va le mois, sans chiffres', long: 'Mochi te dit si tout va bien ou s’il faut y aller doucement. Aucun montant : personne ne lit rien par-dessus ton épaule.', art: 'stickers/panda-serein', tailles: ['petit'] },
+  { kind: 'NidooBudgetNoter', nom: 'Noter une dépense', court: 'Un ticket, ou une habitude', long: 'Scanne un ticket, ou touche + pour noter ce que tu achètes souvent. Une dépense notée deux fois vient ici toute seule.', art: 'mochi-photo', tailles: ['moyen'] },
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
   { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Une friandise d’un toucher', long: 'En moyen, il prend toute la place.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
 ]

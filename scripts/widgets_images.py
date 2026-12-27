@@ -25,6 +25,9 @@ for n in ['chat', 'chien', 'lapin', 'renard', 'panda', 'koala', 'pingouin', 'hib
     IMAGES[f'pet-{n}'] = (f'pet-{n}', 300)
 for n in ['morpion', 'puissance4']:
     IMAGES[f'jeu-{n}'] = (f'jeu-{n}', 150)
+# les widgets du budget : la boulangerie, la pharmacie
+for n in ['baguette', 'pansements']:
+    IMAGES[f'courses-{n}'] = (f'courses/{n}', 150)
 IMAGES['friandises'] = ('shop-friandises', 120)
 IMAGES['panda'] = ('../panda', 300)
 IMAGES['panda-photo'] = ('mochi-photo', 400)

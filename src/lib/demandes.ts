@@ -6,7 +6,9 @@ import type { ModeUrgences } from './urgences'
 // affiché quand la demande arrive : elle attend qu'il la prenne.
 
 export type DemandeOrganiser = {
-  seg: 'agenda' | 'tache' | 'course' | 'repas'; evt?: string; tache?: string; recette?: string
+  seg: 'agenda' | 'tache' | 'course' | 'repas' | 'budget'; evt?: string; tache?: string; recette?: string
+  /** le widget « Noter une dépense » (Elisa, 27 déc.) : le scanner de tickets s'ouvre tout de suite, ou la dépense à écrire */
+  depense?: 'ticket' | 'main'
   /** le widget « Prochaines dates » (Elisa, 18 déc.) : rejoindre la visio de l'événement, ou y aller, tout de suite */
   faire?: 'rejoindre' | 'aller' | 'billet'
   /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
@@ -56,6 +58,8 @@ export function demandeDuChemin(chemin: string): DemandeOrganiser | null {
   if (quoi === 'courses') return { seg: 'course' }
   // le widget « Repas de la semaine » : l'onglet Repas (sur un jour, s'il le dit)
   if (quoi === 'repas') return id ? { seg: 'repas', jour: id } : { seg: 'repas' }
+  // les widgets du budget : la page, et parfois un ticket à scanner ou une dépense à écrire
+  if (quoi === 'budget') return id === 'ticket' || id === 'main' ? { seg: 'budget', depense: id } : { seg: 'budget' }
   return null
 }
 

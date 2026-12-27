@@ -7,6 +7,7 @@ import { combien, dejaNote, duMois, ecrireMontant, estimerListe, euro, euroSigne
 import { enBase64, reduire, SOUCIS_DOCUMENT } from '../lib/documentALire'
 import { animationsCalmes } from '../lib/fete'
 import { useLecteurPret } from '../lib/lecture/preparer'
+import type { DemandeOrganiser } from '../lib/demandes'
 import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
 import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -134,7 +135,7 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
 }
 
 // ───── La page ─────
-export function Budget() {
+export function Budget({ demande, onDemande }: { /** le widget « Noter une dépense » : scanner un ticket, ou écrire la dépense */ demande?: DemandeOrganiser; onDemande?: () => void } = {}) {
   const { state, api } = useHome()
   const moi = state.me.id
   const b = useBudget(api, state.family.id, moi)
@@ -150,6 +151,14 @@ export function Budget() {
   useEffect(() => { if (!noteId) return; setNeuve(noteId); const t = window.setTimeout(() => setNeuve(null), 2200); return () => window.clearTimeout(t) }, [ajout.note, noteId])
   const fiche = b.etat?.depenses.find((d) => d.id === ouverte)
   const budget = b.etat?.budget ?? null
+  // (une seule fois, dès que le budget est lu : revenir sur la page ne rouvre pas le scanner)
+  const pret = !!b.etat
+  useEffect(() => {
+    if (!demande?.depense || !pret) return
+    onDemande?.()
+    if (demande.depense === 'ticket') ajout.ticket()
+    else ajout.main()
+  }, [demande, pret]) // eslint-disable-line react-hooks/exhaustive-deps
   const courant = todayKey().slice(0, 7), loin = moisPlus(courant, -MOIS_MAX)
   // rien de récent : on regarde plus loin (sinon, revenue après trois mois, elle verrait une page vide)
   const recent = !b.etat || b.etat.depenses.some((d) => d.jour < `${courant}-01`)

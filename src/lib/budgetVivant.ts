@@ -15,7 +15,7 @@ export const moisPlus = (mois: string, n: number) => {
 export const MOIS_MAX = 24
 
 type Vue = { etat: EtatBudget | null; erreur: boolean; /** le premier mois lu */ depuis: string }
-export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'retirerDepense' | 'reglerRepere' | 'reglerAccesBudget' | 'ecouterBudget'>, fid: string, moi: string) {
+export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'retirerDepense' | 'reglerRepere' | 'reglerAccesBudget' | 'ecouterBudget'>, fid: string, moi: string, /** quelque chose a changé pour de bon (ici, ou chez un autre) : les widgets de ce téléphone relisent */ change: () => void = () => undefined) {
   let vue: Vue = { etat: null, erreur: false, depuis: moisPlus(todayKey().slice(0, 7), -2) }
   let enVol = 0, ecrits = 0, aRelire = false, arreter: (() => void) | null = null
   const ecoutes = new Set<() => void>()
@@ -49,6 +49,7 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
     }
     enVol--
     ecrits++
+    if (ok) change()
     // (les personnes ont changé, une série s'arrête : d'autres dépenses en dépendent)
     if (!enVol && (aRelire || !ok || !apres || relireApres)) {
       aRelire = false
@@ -64,7 +65,7 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
       ecoutes.add(f)
       if (!arreter) {
         void relire()
-        const stop = api.ecouterBudget(fid, () => void relire())
+        const stop = api.ecouterBudget(fid, () => { void relire(); change() })
         document.addEventListener('visibilitychange', visible)
         arreter = () => {
           stop()

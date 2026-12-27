@@ -564,6 +564,14 @@ struct Planche: View {
         return EntreeDeux(date: d, etat: x)
     }
 
+    /// Les widgets du budget : le 16 décembre, sauf si on dit un autre jour.
+    private func budget(_ jour: Int = 16, reste: Int = 64000, repere: Int? = 180000, moment: String? = nil, devise: String? = "EUR", mois: Int = 12, note: Bool = false, rate: Bool = false, _ autrement: (inout BudgetEtat) -> Void = { _ in }) -> EntreeBudget {
+        let d = Calendar.current.date(from: DateComponents(year: 2026, month: mois, day: jour, hour: 18)) ?? Date()
+        var x = BudgetEtat.exemple(d, reste: reste, repere: repere, moment: moment, devise: devise)
+        autrement(&x)
+        return EntreeBudget(date: d, etat: x, note: note || rate ? BudgetMemoire.Note(id: "n", h: x.habitudes[0], at: d.timeIntervalSince1970 - 2, rate: rate) : nil)
+    }
+
     /// Ma garde en direct : il y a tant de minutes, vraiment (l'île compte toute seule).
     private func garde(_ repas: String = "sein", jumeaux: Bool = false, note: Bool = false, releve: String? = nil) -> GardeNuit.ContentState {
         let d = Date()
@@ -1248,6 +1256,90 @@ struct Planche: View {
             ileRdv("ecole", rdvLong("Sortie au musée", nil, min: 38, apres: "billet", piece: "pdf", gens: ["exemple:ex-4"]))
             ileRdv("vacances", rdvLong("Départ en vacances", nil, min: 95, apres: "billet", piece: "fichiers", gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"]))
             ileRdv("ecole", rdvLong("Réunion parents-professeurs de Tom au collège", nil, min: 41, apres: "billet", piece: "image", gens: ["exemple:ex-4", "exemple:ex-3"]))
+        case 113:
+            // Les quatre widgets du budget (Elisa, 27 déc. : « Parfait les 4 »)
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget(note: true), f: .systemMedium) }
+        case 114:
+            // … le niveau au fil du mois : le 1er, le 10, presque rien, au-delà, le dernier jour, sans budget fixé
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(1, reste: 180000), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(10, reste: 124500), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(27, reste: 21000, moment: "doucement"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(24, reste: -4200), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(31, reste: 4300), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(repere: nil), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(9, reste: 31250000, repere: 60000000, devise: "XOF"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(20, reste: 38000, devise: "GBP"), f: .systemSmall) }
+            }
+        case 115:
+            // … Mochi, et quand il n'y a rien à compter
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(27, reste: 16200, moment: "doucement"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(24, reste: -4200, mois: 8), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(repere: nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget { $0.budget = nil }, f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget { $0.budget = nil; $0.ouvert = false }, f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(1) { $0.jour = "2026-11-30" }, f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueBudget(e: budget { $0.budget = nil }, f: .systemMedium) }
+        case 116:
+            // … où va l'argent : au-delà, rien de noté, sans budget fixé, en francs CFA
+            Cadre(f: .systemMedium) { VueBudget(e: budget(24, reste: -4200) { $0.budget?.postes = [.init(k: "logement", t: 78000), .init(k: "courses", t: 61240), .init(k: "transports", t: 23800), .init(k: "sante", t: 12100), .init(k: "autres", t: 9060)] }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(1, reste: 180000) { $0.budget?.postes = [] }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(31, repere: nil) { $0.budget?.postes = [.init(k: "courses", t: 21400), .init(k: "cadeaux", t: 9600)] }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(9, reste: 31250000, repere: 60000000, devise: "XOF") { $0.budget?.postes = [.init(k: "logement", t: 15000000), .init(k: "courses", t: 9250000), .init(k: "transports", t: 3000000), .init(k: "autres", t: 1500000)] }, f: .systemMedium) }
+        case 117:
+            // … noter : aucune habitude, une, un raté, des noms longs
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget { $0.habitudes = [] }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget { $0.habitudes = [.init(ou: "Pharmacie du Marché", t: 1249, k: "sante")] }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget(rate: true), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget(devise: "XOF", note: true) { $0.habitudes = [.init(ou: "Boulangerie Patisserie du Vieux Moulin", t: 125000, k: "courses"), .init(ou: "Station du rond-point", t: 1500000, k: "transports"), .init(ou: "Cantine de Tom et Léa", t: 2500000, k: "enfants")] }, f: .systemMedium) }
+        case 118:
+            // … sur un iPhone SE, et pas encore branchés
+            HStack(spacing: 24) {
+                reduit(148, 148) { VueBudget(e: budget(), f: .systemSmall) }
+                reduit(148, 148) { VueBudgetMochi(e: budget(27, reste: 16200, moment: "doucement"), f: .systemSmall) }
+            }
+            reduit(322, 148) { VueBudget(e: budget(), f: .systemMedium) }
+            reduit(322, 148) { VueBudgetNoter(e: budget(note: true), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: EntreeBudget(date: Date(), branche: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: EntreeBudget(date: Date()), f: .systemSmall) }
+            }
+        case 119:
+            // Les démonstrations de « Mes widgets » (scripts/demo_widgets.py) : le niveau qui baisse, Mochi, et une dépense notée
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(4, reste: 162000), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudget(e: budget(), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudget(e: budget(27, reste: 16500), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget(), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudgetNoter(e: budget(note: true), f: .systemMedium) }
+        case 127:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(27, reste: 16200, moment: "doucement"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: budget(), f: .systemSmall) }
+            }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(9, reste: 82400) { $0.budget?.postes = [.init(k: "logement", t: 78000), .init(k: "courses", t: 11200), .init(k: "enfants", t: 5400), .init(k: "sorties", t: 3000)] }, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(), f: .systemMedium) }
         case 11, 55:
             // L'île dynamique et l'écran verrouillé (25 déc.) : le rendez-vous et ses heures, à plat (la vraie île : ci/galerie/Ile)
             VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())

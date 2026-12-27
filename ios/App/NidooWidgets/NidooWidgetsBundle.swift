@@ -40,6 +40,9 @@ struct Organisation: WidgetBundle {
         AFaireWidget()
         SondageWidget()
         RepasWidget()
+        BudgetWidget()
+        BudgetMochiWidget()
+        BudgetNoterWidget()
     }
 }
 

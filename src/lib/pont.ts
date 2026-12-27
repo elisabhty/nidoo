@@ -46,6 +46,8 @@ export type Pont = {
   nuits(): Promise<void>
   /** Le planning d'un enfant et de ses deux maisons a changé : le widget « Ses deux maisons » le relit (src/lib/deuxDirect.ts). */
   deux(): Promise<void>
+  /** Une dépense notée, le budget réglé, la monnaie changée : les widgets du budget le relisent (src/lib/budgetDirect.ts). */
+  budget(): Promise<void>
   /** Le jeton d'Apple qui ouvre l'île dynamique à distance (iOS 17.2 ; absent avant). */
   jetonDirect(): Promise<{ jeton?: string }>
   /** « Choisir dans mes contacts » (contacts d'urgence) : la fiche Contacts d'Apple, sans autorisation à demander ; on

@@ -3,6 +3,7 @@
 // chiffres (la monnaie trouvée était la mauvaise). La même liste sert à dire dans quelle monnaie est un ticket de vacances.
 import { ArrowRight, Check, Coins, RefreshCw } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
+import { direBudget } from '../lib/budgetDirect'
 import { convertir, jourDuTaux, sansCentimes, taux } from '../lib/change'
 import { decimales, devise, DEVISES, deviseDuTelephone, nomDevise, prix, signe } from '../lib/devise'
 import { select, tap } from '../lib/haptic'
@@ -58,7 +59,7 @@ export function MonnaieSheet({ onClose }: { onClose: () => void }) {
   const montants = b.etat?.depenses ?? [], notes = !b.etat || b.etat.ouvert || montants.length > 0
   const changer = (d: string, avec: boolean) => {
     onClose()
-    void run(() => api.reglerDevise(state.family.id, d, avec ? { de: ici, taux: taux(ici, d) ?? undefined, rond: sansCentimes(d) } : {}), 'C’est changé pour toute la maison', (s) => ({ ...s, family: { ...s.family, devise: d } })).then(() => b.relire())
+    void run(() => api.reglerDevise(state.family.id, d, avec ? { de: ici, taux: taux(ici, d) ?? undefined, rond: sansCentimes(d) } : {}), 'C’est changé pour toute la maison', (s) => ({ ...s, family: { ...s.family, devise: d } })).then(() => { direBudget(); return b.relire() })
   }
   // l'exemple : sa dernière dépense, sinon 12 €
   const exemple = Math.abs([...montants].sort((x, y) => y.jour.localeCompare(x.jour))[0]?.total ?? (DEVISES[ici]?.pas ?? 50) * 24)
