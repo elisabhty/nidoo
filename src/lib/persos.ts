@@ -113,6 +113,22 @@ export const PERSOS: Perso[] = [
   { id: 'fi8', g: 'fille', a: 2, t: 1, c: 'brun', label: 'Deux tresses', m: [0.0091, 0.4506, 0.4994, 0.5433, 0.58, 0.0698, -0.0143, 0.8591] },
   { id: 'fa7', g: 'fille', a: 1, t: 1, c: 'brun', label: 'Longues tresses châtain', m: [0.0091, 0.431, 0.4977, 0.47, 0.49, 0.0868, -0.0133, 0.8218] },
   { id: 'f20', g: 'femme', a: 0, t: 1, c: 'brun', label: 'Deux tresses châtain', m: [0.0091, 0.4124, 0.5002, 0.4867, 0.5133, 0.1071, -0.0124, 0.7862] },
+  { id: 'f21', g: 'femme', a: 0, t: 3, c: 'noir', label: 'Longs cheveux noirs', m: [0.0091, 0.4114, 0.5112, 0.4667, 0.5633, 0.119, -0.0123, 0.7844] },
+  { id: 'h20', g: 'homme', a: 0, t: 3, c: 'noir', label: 'Cheveux noirs, mèche sur le côté', m: [0.0091, 0.4114, 0.4957, 0.4933, 0.5, 0.1035, -0.0123, 0.7844] },
+  { id: 'fa8', g: 'fille', a: 1, t: 3, c: 'noir', label: 'Cheveux noirs à frange légère', m: [0.0091, 0.431, 0.5013, 0.4567, 0.55, 0.0904, -0.0133, 0.8218] },
+  { id: 'fi9', g: 'fille', a: 2, t: 3, c: 'noir', label: 'Queue de cheval haute', m: [0.0091, 0.4506, 0.5656, 0.44, 0.5133, 0.1361, -0.0143, 0.8591] },
+  { id: 'gi8', g: 'garcon', a: 2, t: 3, c: 'noir', label: 'Cheveux noirs en bataille', m: [0.0091, 0.4506, 0.4961, 0.5733, 0.6, 0.0665, -0.0143, 0.8591] },
+  { id: 'gf7', g: 'femme', a: 0, t: 3, c: 'gris', s: true, label: 'Mamie au chignon bas', m: [0.0091, 0.4114, 0.4997, 0.5267, 0.5767, 0.1075, -0.0123, 0.7844] },
+  { id: 'gm7', g: 'homme', a: 0, t: 3, c: 'gris', s: true, label: 'Papi à la mèche blanche', m: [0.0091, 0.4114, 0.4966, 0.55, 0.5833, 0.1044, -0.0123, 0.7844] },
+  { id: 'b7', g: 'bebe', a: 3, t: 3, c: 'noir', label: 'Petit épi noir', m: [0.0091, 0.4898, 0.4972, 0.5567, 0.68, 0.0303, -0.0164, 0.9338] },
+  { id: 'fi10', g: 'fille', a: 2, t: 3, c: 'noir', label: 'Longues boucles, barrettes', m: [0.0091, 0.4506, 0.4996, 0.56, 0.6867, 0.0701, -0.0143, 0.8591] },
+  { id: 'gi9', g: 'garcon', a: 2, t: 3, c: 'noir', label: 'Cheveux noirs ondulés', m: [0.0091, 0.4506, 0.4951, 0.5667, 0.5833, 0.0655, -0.0143, 0.8591] },
+  { id: 'gf8', g: 'femme', a: 0, t: 3, c: 'gris', s: true, label: 'Mamie à la tunique rose', m: [0.0091, 0.4114, 0.5039, 0.53, 0.5833, 0.1117, -0.0123, 0.7844] },
+  { id: 'gm8', g: 'homme', a: 0, t: 3, c: 'gris', b: true, s: true, label: 'Papi à la moustache blanche', m: [0.0091, 0.4114, 0.497, 0.52, 0.55, 0.1048, -0.0123, 0.7844] },
+  { id: 'b8', g: 'bebe', a: 3, t: 2, c: 'noir', label: 'Mèches noires ondulées', m: [0.0091, 0.4898, 0.5031, 0.64, 0.69, 0.0362, -0.0164, 0.9338] },
+  { id: 'ga7', g: 'garcon', a: 1, t: 1, c: 'noir', label: 'Raie au milieu', m: [0.0091, 0.431, 0.4976, 0.5633, 0.5867, 0.0867, -0.0133, 0.8218] },
+  { id: 'gf9', g: 'femme', a: 0, t: 1, c: 'gris', s: true, label: 'Mamie aux boucles argentées', m: [0.0091, 0.4114, 0.4924, 0.5633, 0.6567, 0.1002, -0.0123, 0.7844] },
+  { id: 'gm9', g: 'homme', a: 0, t: 1, c: 'gris', s: true, label: 'Papi aux cheveux gris', m: [0.0091, 0.4114, 0.4964, 0.5267, 0.5733, 0.1042, -0.0123, 0.7844] },
 ]
 
 export const GROUPS: { key: Group; label: string }[] = [
@@ -142,6 +158,10 @@ const HAIR_OF = (c: number) => {
 }
 const memo = new Map<string, Perso>()
 
+/** Les figurines qui existaient quand les personnages dessinés ont disparu : un ancien profil garde la sienne, même si une plus
+ *  ressemblante arrive après. */
+const PREMIERES = 82
+
 /** L'ancien personnage (dessiné) devient la figurine qui lui ressemble le plus. */
 export function nearest(look: Look): Perso {
   const key = `${look.s}.${look.h}.${look.c}.${look.a}.${look.g}.${look.b}.${look.o}.${look.l}`
@@ -155,7 +175,7 @@ export function nearest(look: Look): Perso {
   const senior = look.a === 0 && hair === 'gris'
   let best = PERSOS[0]
   let score = -1e9
-  for (const p of PERSOS) {
+  for (const p of PERSOS.slice(0, PREMIERES)) {
     if (p.g !== group || p.v) continue
     let s = 0
     s -= Math.abs(p.t - tone) * 3

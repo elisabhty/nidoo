@@ -9,7 +9,7 @@ if not os.path.isdir(M0):
     os.makedirs(M0)
     for i in IDS: shutil.copy(A+f'{i}-m.webp',M0)
 # des « non » qui sont de la peau (les autres sont un habit)
-PEAU={'b2':[0,1],'h05':[0],'f05':[0],'f14':[0],'f19':[0,1],'f07':[0],'f18':[0,1],'fi7':[0],'fa1':[0,1],'fa6':[0,1],'h10':[0],'ga1':[0,1],'gm4':[0],'fi8':[0,1]}
+PEAU={'b2':[0,1],'h05':[0],'f05':[0],'f14':[0],'f19':[0,1],'f07':[0],'f18':[0,1],'fi7':[0],'fa1':[0,1],'fa6':[0,1],'h10':[0],'ga1':[0,1],'gm4':[0],'fi8':[0,1],'fa8':[0],'fi9':[0],'b8':[0],'ga7':[0,1,2,3]}
 # un peu de peau entre la moustache et la bouche, posé en « net »
 PEAU_NET={'h09':[1],'h11':[1]}
 BOUCHE={'h02','h03','h09','h11','h12','h15'}

@@ -47,7 +47,7 @@ def trimap(i,f,m,X,R=7,r=3):
     prox=di(Hp,3)&di(brow,2); bg&=~prox; fg&=~(di(brow,1)&~oui)
     t=np.full(H0.shape,.5); t[bg]=0; t[fg]=1
     return t,L,ext,ix,c
-TESTS={'rouge':lambda L:(L[...,1]>26)&(L[...,0]>20),'jaune':lambda L:(L[...,2]>24)&(L[...,0]>38),'rose':lambda L:(L[...,1]>9)&(L[...,0]>38),'vif':lambda L:(np.hypot(L[...,1],L[...,2])>12)&(L[...,0]>32)|(L[...,0]>62)}
+TESTS={'rouge':lambda L:(L[...,1]>26)&(L[...,0]>20),'jaune':lambda L:(L[...,2]>24)&(L[...,0]>38),'rose':lambda L:(L[...,1]>9)&(L[...,0]>38),'vif':lambda L:(np.hypot(L[...,1],L[...,2])>12)&(L[...,0]>32)|(L[...,0]>62),'noir':lambda L:L[...,0]<33,'front':lambda L:(L[...,0]>47)&(L[...,2]>16),'front clair':lambda L:(L[...,0]>62)&(L[...,2]>10)}
 def dessin(P,L=None):
     q=np.zeros((H,W),np.uint8); z=lambda p: np.int32(np.round((np.array(p,float)+0)*16))
     if isinstance(P,dict):
@@ -57,8 +57,8 @@ def dessin(P,L=None):
         cv2.fillPoly(q,[z(P['p'])],1,cv2.LINE_8,4); q=q>0
         if 'test' in P:
             Ls=np.dstack([cv2.GaussianBlur(L[...,c],(0,0),1.) for c in range(3)]); q&=TESTS[P['test']](Ls); lb,n=ndimage.label(q); 
-            if n: s=ndimage.sum(q,lb,range(1,n+1)); q=np.isin(lb,[k+1 for k in range(n) if s[k]>=30])
-            q=ndimage.binary_fill_holes(q)
+            if n: s=ndimage.sum(q,lb,range(1,n+1)); q=np.isin(lb,[k+1 for k in range(n) if s[k]>=(6 if P['test'][:5]=='front' else 30)])
+            if P['test'] not in ('noir','front','front clair'): q=ndimage.binary_fill_holes(q)   # (entre deux mèches d'une frange noire, le front reste le front)
         return q
     cv2.fillPoly(q,[z(P)],1,cv2.LINE_8,4); return q>0
 def couvert(P):

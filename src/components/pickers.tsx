@@ -188,11 +188,11 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
   // La première sélection montre d’emblée plusieurs teints, générations et styles.
   // On trie la galerie sans déplacer PERSOS, dont les indices sont enregistrés dans les profils.
   const premieres: Record<Group, string[]> = {
-    femme: ['f01', 'f14', 'f20', 'f19', 'f06', 'f04', 'gf2'],
-    homme: ['h01', 'h03', 'h19', 'h12', 'gm1', 'h06'],
-    fille: ['fi1', 'fi3', 'fi8', 'fi7', 'fi5', 'fi6', 'fa2', 'fa7'],
-    garcon: ['gi1', 'gi3', 'gi7', 'gi5', 'gi6', 'ga2'],
-    bebe: ['b1', 'b3', 'b5', 'b2', 'b4'],
+    femme: ['f01', 'f14', 'f21', 'f20', 'f19', 'f06', 'f04', 'gf2', 'gf8'],
+    homme: ['h01', 'h03', 'h20', 'h19', 'h12', 'gm1', 'h06', 'gm8'],
+    fille: ['fi1', 'fi3', 'fi10', 'fi8', 'fi7', 'fi9', 'fi5', 'fi6', 'fa2', 'fa8', 'fa7'],
+    garcon: ['gi1', 'gi3', 'gi9', 'gi7', 'gi5', 'gi8', 'gi6', 'ga2', 'ga7'],
+    bebe: ['b1', 'b3', 'b5', 'b7', 'b2', 'b4', 'b8'],
   }
   const priorite = (p: Perso) => {
     const i = premieres[group].indexOf(p.id)

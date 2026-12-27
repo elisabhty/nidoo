@@ -4,7 +4,7 @@ Tout ce qui sert à vérifier — et à fabriquer — ce dont les figurines ont 
 d'habits sans défaut. Rien de tout ça n'est dans l'appli : ce sont des outils de travail (Python 3, `pip install
 numpy scipy pillow opencv-contrib-python-headless rembg onnxruntime playwright`).
 
-## Voir les 85 figurines avec le vrai code de l'appli
+## Voir les 101 figurines avec le vrai code de l'appli
 
 `banc.html` (à la racine) et `src/banc.tsx` affichent une grille de `<Character>` décrite dans l'adresse de la page.
 `banc.py` la construit (`vite build -c vite.banc.config.ts`), la sert et la photographie :
@@ -38,6 +38,11 @@ Après avoir ajouté ou redessiné une figurine : `python3 sam.py <id>` puis `ma
 Les trois « Deux tresses » (fi8 enfant, fa7 ado, f20 adulte) viennent d'une seule planche : `tresses/tout.sh` les refait de bout en
 bout (détourage, masques, calques, visages). Leurs tresses tombent DEVANT le haut (`DEVANT`, `parts_ecrire.py`) ; derrière elles, la
 manche ou le bras est reconstitué dans le calque du haut. Un modèle à suivre pour d'autres coiffures posées devant l'épaule.
+
+Les seize figurines d'Asie du Sud-Est, d'Inde et d'Extrême-Orient (f21, h20, fa8, fi9, gi8, gf7, gm7, b7, fi10, gi9, gf8, gm8, b8, ga7,
+gf9, gm9) viennent de quatre planches : `seize/tout.sh` les refait. À savoir pour des cheveux noirs : le blanc du papier reste
+dans les boucles et dans la fente entre le bras et le corps (`soin.py`), les sourcils se confondent avec la frange (`SOURCIL`,
+`masques.py`), et les mèches fines d'une frange se déclarent dans `zones_cheveux.py` (`'test':'noir'`, et `'front'` entre elles).
 
 Les figurines avec du vitiligo (`v: true` dans `persos.ts` : f19, h19, fi7, gi7) : leurs taches claires ne ressemblent
 pas à leur peau, l'anatomie les range dans les habits (mains, cou, bras). `vitiligo_peau.py`, une seule fois juste après
@@ -120,7 +125,7 @@ claires.
 `masques_cheveux.py --ecrire` — les « cheveux » du masque qui sont en fait le haut de la figurine (le haut de la capuche
 de fa1, un trait en travers du pull de gm2) : rangés dans les cheveux, ils repassaient devant tous les habits.
 
-Pour vérifier un habit sur les 85 figurines, une planche sur fond sombre (un trou ou un liseré s'y voit tout de suite) :
+Pour vérifier un habit sur les 101 figurines, une planche sur fond sombre (un trou ou un liseré s'y voit tout de suite) :
 `b.rendre(cases, sortie, transparent=True)` puis composer chaque case sur un fond foncé. Et toujours un gros plan à la
 taille de la toile ou plus (`Banc(echelle=3)`) autour du col, des épaules et des mains : à 150 px de large, un trou de
 trois pixels, un bord en escalier ou une ailette au-dessus d'une épaule ne se voient pas.
