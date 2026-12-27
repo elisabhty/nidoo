@@ -21,6 +21,7 @@ export type PhotoLue = {
   style: Genre; age: Age; cheveux: Cheveux; teint: number; lunettes: boolean
   // (la lecture plus fine du 22 déc. : absents si le serveur est plus ancien)
   longueur?: Longueur; texture?: Texture; coiffure?: Coiffure; barbe?: Barbe
+  /** son grain de beauté (src/lib/lecture/grain.ts) : en écarts entre les yeux, puis des yeux (0) à la bouche (1) */ grain?: { u: number; w: number }
   yeux?: string; rousseur?: boolean; forme?: string; monture?: string; voile?: string; nuance?: 'clair' | 'moyen' | 'fonce'
 }
 import type { GameKind, GameState } from './jeux'

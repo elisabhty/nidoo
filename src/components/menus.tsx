@@ -13,7 +13,7 @@ import { isoJour, plusJours } from '../lib/cours'
 import { lireArticle, memeArticle } from '../lib/courses'
 import { duree } from '../lib/etapes'
 import { desAge } from '../lib/regimes'
-import { LES_RECETTES, photoDe, type Recette } from '../lib/recettes'
+import { LES_RECETTES, photoDe, platDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
 import {
   estBebe, nomBebe, nbPortions, nombreAuRepas, portionsDe, portionsRemplacement, pourLaFamille, PREFIXE_BEBE,
@@ -57,13 +57,14 @@ const GESTE = 'presse flex min-h-11 min-w-0 flex-auto max-[374px]:[&>svg]:hidden
 /** Le jour, comme on le dit : « aujourd'hui », « demain », sinon « lundi 14 ». */
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
 
-/** La vignette d'un plat : sa photo, sinon son emoji sur la couleur de son genre. */
+/** La vignette d'un plat : en feutrine sur la couleur de son genre ; une recette de la famille, sa photo, sinon son emoji. */
 export function Vignette({ r, taille = 46, titre, batch = false, pret = false, grand = false, aSavoir = false }: { r: Recette | null; taille?: number; titre?: string | null; /** l'emoji remplit mieux sa case (la carte de l'accueil) */ grand?: boolean; batch?: boolean; /** un plat du batch déjà cuisiné : la cocotte devient une coche verte */ pret?: boolean; /** un « à savoir » sur ce plat (il faut un four…) : un petit point d'exclamation sur le coin */ aSavoir?: boolean }) {
   const photo = r ? photoDe(r) : null
+  const plat = r ? platDe(r) : null
   return (
     <span className="relative block shrink-0" style={{ width: taille, height: taille }} aria-hidden="true">
       <span className="absolute inset-0 grid place-items-center overflow-hidden" style={{ borderRadius: taille >= 76 ? 20 : taille >= 64 ? 18 : taille >= 54 ? 15 : 13, background: r ? FONDS[r.cat] : 'linear-gradient(160deg,#F6F4FB,#E5E0F1)' }}>
-        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <span style={{ fontSize: taille * (grand ? 0.62 : 0.5) }} className="leading-none">{r?.emoji ?? (titre ? emojiDuMot(titre) : '')}</span>}
+        {photo ? <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : plat ? <img src={plat} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-[5%] h-[90%] w-[90%] object-contain" /> : <span style={{ fontSize: taille * (grand ? 0.62 : 0.5) }} className="leading-none">{r?.emoji ?? (titre ? emojiDuMot(titre) : '')}</span>}
       </span>
       {/* un plat du batch cooking : une petite cocotte posée sur le coin de sa vignette (Elisa, 14 déc. : l'étiquette
           « Batch » était collée sous le temps) */}

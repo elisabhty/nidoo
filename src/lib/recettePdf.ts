@@ -6,7 +6,7 @@
 import type { jsPDF as JsPDF } from 'jspdf'
 import { duree, preparationDe, ustensilesDe } from './etapes'
 import { astucesPour } from './etapes/astuces'
-import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, qteAcote, type Ligne, type Recette } from './recettes'
+import { CATEGORIES, FONDS_PLATS, PAYS, photoDe, platDe, qteAcote, type Ligne, type Recette } from './recettes'
 import { desAge } from './regimes'
 import { DIFFICULTES, difficulteDe, euros, reperesSurs } from './reperesRecettes'
 import { choisir } from '../components/ui'
@@ -47,10 +47,10 @@ function emojiAuCentre(x: CanvasRenderingContext2D, emoji: string, cx: number, c
   const m = x.measureText(emoji)
   x.fillText(emoji, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2)
 }
-/** Le plat, comme sur sa vignette dans l'appli (sa photo, ou son emoji sur la couleur de sa catégorie), en image. */
+/** Le plat, comme sur sa vignette dans l'appli (en feutrine ou en emoji sur la couleur de sa catégorie, ou la photo de la famille). */
 async function vignettePdf(r: Recette): Promise<string | null> {
   const cote = 620
-  const dessiner = (photo: HTMLImageElement | null) => {
+  const dessiner = (photo: HTMLImageElement | null, plat: HTMLImageElement | null = null) => {
     const c = document.createElement('canvas')
     c.width = c.height = cote
     const x = c.getContext('2d')
@@ -65,14 +65,19 @@ async function vignettePdf(r: Recette): Promise<string | null> {
       g.addColorStop(1, FONDS_PLATS[r.cat][1])
       x.fillStyle = g
       x.fillRect(0, 0, cote, cote)
-      emojiAuCentre(x, r.emoji, cote / 2, cote / 2, cote * 0.6)
+      if (plat) {
+        const k = Math.min((cote * 0.86) / plat.naturalWidth, (cote * 0.86) / plat.naturalHeight)
+        const [l, h] = [plat.naturalWidth * k, plat.naturalHeight * k]
+        x.drawImage(plat, (cote - l) / 2, (cote - h) / 2, l, h)
+      } else emojiAuCentre(x, r.emoji, cote / 2, cote / 2, cote * 0.6)
     }
     return c.toDataURL('image/jpeg', 0.92)
   }
-  const src = photoDe(r)
+  const [src, dessin] = [photoDe(r), platDe(r)]
   const photo = src ? await chargerImage(src) : null
+  const plat = dessin ? await chargerImage(dessin) : null
   try {
-    return dessiner(photo)
+    return dessiner(photo, plat)
   } catch {
     // une photo venue d'un autre site ne se laisse pas recopier : l'emoji la remplace
     return photo ? dessiner(null) : null

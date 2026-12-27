@@ -4,6 +4,7 @@
 // règles apprises (scripts/lecteur) disent ce qu'il a vu. Il ne sait pas qui c'est, et ne le cherche pas.
 import type { PhotoLue } from '../types'
 import { decoupe, plans, reduire, type Vue } from './pixels'
+import { grainDe } from './grain'
 import type { Reseau } from './lettres'
 
 /** Une question et ses réponses : une note par réponse, faite des nombres du réseau (`p` : le visage de près, `g` : la tête et les épaules). */
@@ -119,6 +120,7 @@ export async function lireVisage(o: Outils, v: Vue): Promise<Visage | null> {
     longueur: coiffure === 'attache' || coiffure === 'queue' ? 'long' : si('longueur', 0.4), texture: si('texture', 0.4), coiffure,
     barbe: style === 'femme' || !grand ? 'non' : barbe,
     // (des yeux clairs sur une peau foncée, ou derrière des verres teintés : c'est presque toujours la lumière)
-    yeux: part('lunettes', 'soleil') > 0.25 || Number(r.teint.mot) > 2 ? undefined : yeuxDe(v, b), voile: voile ? tissuDe(v, b) : undefined, sur,
+    yeux: part('lunettes', 'soleil') > 0.25 || Number(r.teint.mot) > 2 ? undefined : yeuxDe(v, b), voile: voile ? tissuDe(v, b) : undefined,
+    grain: grainDe(v, b.p, { barbe: barbe !== 'non' && style !== 'femme' && grand, lunettes, senior: age === 'senior' }) ?? undefined, sur,
   }
 }

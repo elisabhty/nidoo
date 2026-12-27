@@ -175,3 +175,4 @@ Après avoir changé une image de compagnon : `animaux.py --ecrire`, une planche
 changement natif seulement, car toucher à `ios/` demande de refaire l'appli — `python3 scripts/widgets_images.py`
 pour que les widgets reprennent la nouvelle image.
 
+Toute nouvelle figurine : `python3 scripts/grains_personnages.py` ensuite, pour savoir où un grain de beauté peut se poser sur son visage.

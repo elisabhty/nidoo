@@ -4,7 +4,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { choc, select, success, tap } from '../lib/haptic'
 import { lookOf } from '../lib/look'
 import { memeArticle, moinsUn, plusUn, qteLisible } from '../lib/courses'
-import { CATEGORIES, chercherRecettes, estAjoutee, FONDS_PLATS, photoDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
+import { CATEGORIES, chercherRecettes, estAjoutee, FONDS_PLATS, photoDe, platDe, trouverRecette, qteAcote, OCCASIONS, LES_RECETTES, PAYS, preparons, recettesDuMonde, recettesRapides, REGIONS, lignesDe, occasionsAVenir, portionsFamille, recettesDe, recettesDuMoment, service, type Categorie, type Ligne, type Occasion, type Recette } from '../lib/recettes'
 import { useSauvegardees } from '../lib/recettesSauvegardees'
 import { ajouteeDe, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { lienDans, nomDuSite } from '../lib/lienImport'
@@ -1354,7 +1354,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
                 {/* Panda met sa toque, goûte et se régale (Elisa, 5 déc. : « Bon appétit ») ; le plat reste en pastille */}
                 <span className="relative block w-[min(46vw,176px)]" aria-hidden="true">
                   <PandaAnime nom="regal" dessin="./art/porte-panda.webp" w={316} h={386} attente={450} imgClassName="anim-pop drop-shadow-[0_10px_14px_rgba(57,38,87,0.22)]" />
-                  <span className="anim-pop absolute -right-3 bottom-1 flex h-14 w-14 items-center justify-center rounded-full bg-carte text-[30px] shadow-carte">{recette.emoji}</span>
+                  <span className="anim-pop absolute -right-3 bottom-1 flex h-14 w-14 items-center justify-center rounded-full bg-carte text-[30px] shadow-carte">{platDe(recette) ? <img src={platDe(recette)!} alt="" className="h-11 w-11 object-contain" /> : recette.emoji}</span>
                 </span>
                 <p className="mt-5 font-rond text-[34px] font-bold leading-tight">Bon appétit !</p>
                 <p className="mt-2 text-sous text-brume">Toutes les étapes sont faites. {recette.nom}, c’est prêt.</p>
@@ -1985,10 +1985,15 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         )
       }
     >
-      {/* sa photo, quand elle en a une : en grand, en haut de la fiche */}
+      {/* le plat en grand, en haut de la fiche : en feutrine sur la couleur de sa catégorie, ou la photo de la famille */}
       {photoDe(recette) && <img src={photoDe(recette)!} alt="" className="anim-entre mb-3.5 block aspect-video w-full rounded-groupe object-cover shadow-carte" />}
+      {platDe(recette) && (
+        <span className="anim-entre relative mb-3.5 block aspect-video w-full overflow-hidden rounded-groupe shadow-carte" style={{ background: FONDS[recette.cat] }} aria-hidden="true">
+          <img src={platDe(recette)!} alt="" draggable={false} className="absolute inset-x-0 inset-y-[5%] h-[90%] w-full object-contain" />
+        </span>
+      )}
       <div className="flex items-center gap-3.5 pt-1">
-        {!photoDe(recette) && <span className="anim-pop flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[22px] bg-peche-doux text-[38px]" aria-hidden="true">{recette.emoji}</span>}
+        {!photoDe(recette) && !platDe(recette) && <span className="anim-pop flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-[22px] bg-peche-doux text-[38px]" aria-hidden="true">{recette.emoji}</span>}
         <div className="min-w-0 flex-1">
           <p className="font-rond text-titre2 leading-tight">{recette.nom}</p>
           <p className="mt-0.5 text-note text-brume">
@@ -2628,6 +2633,8 @@ export function RecettesPage({ onClose, onChoisir, occasion: occasionDepart, ret
           <span className="relative flex aspect-4/3 w-full items-center justify-center" style={{ background: FONDS[r.cat] }}>
             {photoDe(r) ? (
               <img src={photoDe(r)!} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+            ) : platDe(r) ? (
+              <img src={platDe(r)!} alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-x-[9%] inset-y-[7%] h-[86%] w-[82%] object-contain" />
             ) : (
               <span className="text-[50px] leading-none drop-shadow-[0_6px_8px_rgba(29,26,43,0.16)]" aria-hidden="true">{r.emoji}</span>
             )}

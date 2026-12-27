@@ -5,16 +5,17 @@ import { COLOR_KEYS, COLORS, HOUSES, shopItem } from '../lib/data'
 import { select, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { petille } from '../lib/fete'
-import { ACCESSORIES, AGE_SCALE, echelleTaille, encodeLook, enlever, lookOf, mettre, porteA, portes, toutEnlever, type Look } from '../lib/look'
+import { ACCESSORIES, AGE_SCALE, echelleCarrure, echelleTaille, encodeLook, enlever, lookOf, mettre, porteA, portes, toutEnlever, type Look } from '../lib/look'
 import { BLUSH, BOUCHES, CHEVEUX, labHex, LUNETTES, MONTURES, NEZ, nomPeau, peauOf, peauProche, peauxDe, persoImg, skinLab, VOILES, YEUX } from '../lib/personnalise'
 import { COULEURS_MONTURE, FORMES_LUNETTES } from '../lib/lunettes'
+import { grainEn, placeChoisie, placeGrain, placesDe, poserGrain, SANS_GRAIN, type Pose } from '../lib/grains'
 import { accPlace, accTop, CH, CW, GROUPS, PERSOS, persoOf, type Group, type Perso } from '../lib/persos'
 import { VISAGES } from '../lib/visages'
 import { PEAUX } from '../lib/peaux'
 import { noterFigurine, type Presentation } from '../lib/presentation'
 import type { HouseType } from '../lib/types'
 import type { NomGeste } from '../lib/gestesPersos'
-import { Character } from './Character'
+import { Character, Grain } from './Character'
 import { PersoVivant } from './PersoVivant'
 import { DepuisPhoto } from './ressemblance'
 import House from './House'
@@ -48,7 +49,9 @@ function usePerso(avatar: string, setAvatar: (v: string) => void) {
     set({ k: PERSOS.indexOf(p) + 1, a: p.a, p: 0, q })
     setZoom(false)
   }
-  return { look, mine, group, setGroup, zoom, setZoom, set, tune, corps, pick }
+  // on règle son grain de beauté : sur le portrait, il se prend au doigt
+  const [poser, setPoser] = useState(false)
+  return { look, mine, group, setGroup, zoom, setZoom, set, tune, corps, pick, poser, setPoser }
 }
 type Perso_ = ReturnType<typeof usePerso>
 
@@ -98,6 +101,9 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
   // à sa taille finale, nette, au lieu d'agrandir l'image de la petite (Elisa, 12 déc. : « quand on zoome, c'est flou »)
   const cadre = zoom ? { left: D / 2 - ox * k, top: D * 0.53 - oy * k, width: wf * k } : { left, top, width: wf }
   const doux = 'cubic-bezier(0.22, 0.8, 0.24, 1)'
+  // son grain de beauté se pose au doigt : le portrait se tient tranquille, et c'est la pastille qui le montre
+  const pose = ed.poser && zoom ? placeGrain(mine, look) : null
+  const e = cadre.width / CW, carrure = echelleCarrure(look), axe = mine.m[2] * CW, x0 = size * 0.05 + cadre.left, y0 = size * 0.05 + cadre.top + cadre.width * R * over
   return (
     <div className="relative mx-auto shrink-0" style={{ width: size, height: size }}>
       <button
@@ -115,7 +121,7 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
           className="absolute block"
           style={{ ...cadre, transition: `left 0.42s ${doux}, top 0.42s ${doux}, width 0.42s ${doux}` }}
         >
-          <PersoVivant look={look} className="block h-auto w-full" echelle={1} essayage vit gestes={zoom ? DE_PRES : FACE_A_SOI} debut={900} />
+          <PersoVivant look={pose ? { ...look, ...SANS_GRAIN } : look} className={`block h-auto w-full ${pose ? 'fige' : ''}`} echelle={1} essayage vit={!pose} gestes={zoom ? DE_PRES : FACE_A_SOI} debut={900} />
         </span>
       </button>
       <button
@@ -126,7 +132,50 @@ function Portrait({ ed, color, size = 206, enfant = false }: { ed: Perso_; color
       >
         {zoom ? <ZoomOut size={20} /> : <ZoomIn size={20} />}
       </button>
+      {pose && (
+        <GrainAuDoigt
+          x={x0 + (axe + (pose.x - axe) * carrure) * e} y={y0 + pose.y * e} r={pose.r * e} D={[size * 0.05, D]} peau={skinLab(mine, look)}
+          vers={(x, y) => { const q = grainEn(mine, axe + ((x - x0) / e - axe) / carrure, (y - y0) / e), la = placeGrain(mine, q)!; return { q, x: x0 + (axe + (la.x - axe) * carrure) * e, y: y0 + la.y * e } }}
+          poser={(q) => ed.set(q)}
+        />
+      )}
     </div>
+  )
+}
+
+/** Le grain de beauté se pose au doigt sur le portrait : on touche là où on le veut, ou on le fait glisser. Il reste sur la peau, et
+ *  se pose quand on lâche. (Le portrait est petit : le doigt n'a pas besoin d'être dessus, il le suit à distance.) */
+function GrainAuDoigt({ x, y, r, D, peau, vers, poser }: { x: number; y: number; r: number; /** le rond du portrait : son bord, son diamètre */ D: [number, number]; peau: [number, number, number]; vers: (x: number, y: number) => { q: Pose; x: number; y: number }; poser: (q: Pose) => void }) {
+  const [tenu, setTenu] = useState<{ q: Pose; x: number; y: number } | null>(null)
+  const prise = useRef<{ dx: number; dy: number } | null>(null)
+  const ici = tenu ?? { x, y }
+  const T = 44, [bord, large] = D
+  return (
+    <span
+      className="absolute z-10 block touch-none rounded-full"
+      style={{ left: bord, top: bord, width: large, height: large }}
+      aria-hidden="true"
+      onPointerDown={(ev) => {
+        ev.currentTarget.setPointerCapture(ev.pointerId)
+        const o = ev.currentTarget.getBoundingClientRect(), px = ev.clientX - o.left + bord, py = ev.clientY - o.top + bord
+        // sur lui : on le prend ; ailleurs : il y vient
+        const dessus = Math.hypot(px - x, py - y) < 20
+        prise.current = dessus ? { dx: x - ev.clientX, dy: y - ev.clientY } : { dx: px - ev.clientX, dy: py - ev.clientY }
+        setTenu(dessus ? null : vers(px, py))
+        tap()
+      }}
+      onPointerMove={(ev) => prise.current && setTenu(vers(ev.clientX + prise.current.dx, ev.clientY + prise.current.dy))}
+      onPointerUp={() => {
+        prise.current = null
+        if (tenu) poser(tenu.q)
+        setTenu(null)
+      }}
+      onPointerCancel={() => { prise.current = null; setTenu(null) }}
+    >
+      <span className={`grain-doigt pointer-events-none absolute grid place-items-center ${tenu ? 'tenu' : ''}`} style={{ width: T, height: T, left: ici.x - bord - T / 2, top: ici.y - bord - T / 2 }}>
+        <svg width={T} height={T} viewBox={`0 0 ${T} ${T}`}><Grain x={T / 2} y={T / 2} r={r} peau={peau} /></svg>
+      </span>
+    </span>
   )
 }
 
@@ -182,6 +231,12 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
   const [section, setSection] = useState<'personnage'|'details'|'fond'>('personnage')
   const [tab, setTab] = useState<'cheveux' | 'visage' | 'lunettes' | 'maquillage'>('cheveux')
   const vis = VISAGES[mine.id]
+  const grain = placeChoisie(mine, look), places = placesDe(mine)
+  const poser = section === 'details' && tab === 'visage' && grain !== 0
+  useEffect(() => {
+    ed.setPoser(poser)
+    return () => ed.setPoser(false)
+  }, [poser]) // eslint-disable-line react-hooks/exhaustive-deps
   const chooseSkin = (q: number) => {
     set({q})
   }
@@ -368,6 +423,9 @@ function PersoOptions({ ed, color, setColor, owned = [], pres, enfant = false, a
           <>
             {teinte('Couleur des yeux', nomTeinte(YEUX.map((t) => t.label), look.y ?? 0))}
             {nuancier(YEUX.map((t) => t.label), YEUX.map((t) => labHex(t.lab)), look.y ?? 0, (i) => tune({ y: i }), '#2B2224', 'D’origine')}
+            <p className="mb-2 mt-4 text-note font-semibold text-brume">Grain de beauté</p>
+            {puces(['Sans', ...places.map((q) => q.label), ...(grain < 0 ? ['Ailleurs'] : [])], grain < 0 ? places.length + 1 : grain, (i) => i <= places.length && tune(i ? poserGrain(mine, places[i - 1].u, places[i - 1].w) : SANS_GRAIN))}
+            {grain !== 0 && <p className="anim-fondu mt-2 text-note text-brume">Ou touche le visage, là où tu le veux.</p>}
             {vis?.bouche ? (
               <>
                 <p className="mb-2 mt-4 text-note font-semibold text-brume">Nez</p>

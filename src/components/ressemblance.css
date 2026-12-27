@@ -22,6 +22,7 @@
 .rs-lunettes[aria-pressed=true] { opacity:1; box-shadow:0 0 0 2.5px #23124f,0 0 0 5px #fff }
 .rs-lunettes img { height:21px }
 .rs-trait { flex:none; width:1px; height:34px; background:#ffffff33 }
+.rs-mot { flex:none; color:#d9cbff; font-size:13px; font-weight:700; line-height:1.2 }
 @media (max-width:350px) { .rs-onglets button { padding:0 8px; font-size:13.5px } .rs-photo { width:50px; height:50px } .rs-perso { width:64px; height:64px } .rs-choix { gap:8px; padding:0 12px } }
 @media (max-height:700px) { .rs { padding:7px 0 9px } .rs-choix { height:74px; margin-top:2px } .rs-perso { width:66px; height:66px } }
 @media (max-height:600px) { .rs-choix { height:64px } .rs-perso { width:58px; height:58px; border-radius:18px } .rs-photo { width:48px; height:48px } }

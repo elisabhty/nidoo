@@ -522,9 +522,6 @@ export function preparons(o: { key: Occasion; label: string }): string {
 
 // ───────── Rapides ─────────
 
-/** Les recettes qui ont leur photo (public/art/recettes/<id>.webp) ; les autres gardent leur dessin sur fond pastel.
- *  La première, en essai (Elisa, 30 nov. : « pour une recette en exemple, génère le plat de couverture ») : la tartiflette. */
-const PHOTOS = new Set(['W07', 'Q09', 'Q29'])
 // les recettes ajoutées par la famille (recettesAjoutees.ts les inscrit ici) : leur photo, et de quoi les retrouver
 // par leur id (un minuteur qui sonne, une recette choisie depuis la Maison)
 const AJOUTEES = new Map<string, { recette: Recette; image: string | null }>()
@@ -534,7 +531,11 @@ export const inscrireAjoutees = (rs: { recette: Recette; image: string | null }[
 }
 export const estAjoutee = (r: Recette) => r.id.startsWith('ajout-')
 export const trouverRecette = (id: string): Recette | undefined => AJOUTEES.get(id)?.recette ?? LES_RECETTES.find((r) => r.id === id)
-export const photoDe = (r: Recette) => (estAjoutee(r) ? AJOUTEES.get(r.id)?.image ?? null : PHOTOS.has(r.id) ? `./art/recettes/${r.id}.webp` : null)
+/** La photo d'une recette ajoutée par la famille (null : elle n'en a pas, ou c'est une des nôtres). */
+export const photoDe = (r: Recette) => (estAjoutee(r) ? AJOUTEES.get(r.id)?.image ?? null : null)
+/** Le plat en feutrine (Elisa, 27 déc. : « l'image des plats dans recette mais en mode nidoo »), détouré avec son ombre, à
+ *  poser sur la couleur de sa catégorie : chacune de nos recettes a le sien (scripts/plats). */
+export const platDe = (r: Recette) => (estAjoutee(r) ? null : `./art/plats/${r.id}.webp`)
 
 /** Les recettes prêtes en 30 minutes environ (la revue des recettes, 30 nov. : un filtre « Rapide »). */
 // rapide : prête en 30 min au plus, sans repos obligé (au frais, marinade, trempage), d'après sa préparation

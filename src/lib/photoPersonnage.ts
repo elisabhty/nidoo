@@ -29,7 +29,7 @@ export function presentationDePhoto(l: PhotoLue, avant: Presentation): Presentat
     barbe: (avant.genre ?? l.style) === 'femme' || (avant.age ?? l.age) === 'enfant' ? undefined : l.barbe,
     // les yeux très foncés d'une figurine vont déjà avec des yeux marron ou noirs
     yeux: yeux >= 1 && yeux <= 4 ? yeux + 1 : undefined,
-    rousseur: l.rousseur,
+    rousseur: l.rousseur, grain: l.grain,
     monture: l.lunettes ? [Math.max(0, forme) + 1, Math.max(0, monture)] : undefined,
     voile: voile >= 0 ? voile + 1 : undefined,
     vue: true,

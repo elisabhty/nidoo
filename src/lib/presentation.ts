@@ -17,7 +17,7 @@ export type Presentation = {
   /** la nuance de ses cheveux (châtain clair ou brun foncé, blond clair, gris ou blancs) */
   nuance?: 'clair' | 'moyen' | 'fonce'
   /** la couleur des yeux (YEUX de personnalise.ts, à partir de 1), des taches de rousseur, la monture (forme, couleur), le voile */
-  yeux?: number; rousseur?: boolean; monture?: [number, number]; voile?: number
+  yeux?: number; rousseur?: boolean; /** son grain de beauté, là où la photo le montre (grains.ts) */ grain?: { u: number; w: number }; monture?: [number, number]; voile?: number
   /** lu sur une photo (elle seule dit la coupe) : on propose alors les plus ressemblants */
   vue?: boolean
 }
@@ -246,6 +246,7 @@ export function decrire(pr: Presentation, autre = false): string {
   else if (pr.barbe === 'courte' || pr.barbe === 'longue') mots.push('ta barbe')
   if (pr.lunettes) mots.push('tes lunettes')
   if (pr.rousseur) mots.push('tes taches de rousseur')
+  if (pr.grain) mots.push('ton grain de beauté')
   if (!mots.length) return ''
   const m = mots.slice(0, 3)
   const dit = `J’ai reconnu ${m.length === 1 ? m[0] : `${m.slice(0, -1).join(', ')} et ${m[m.length - 1]}`}\u00a0!`

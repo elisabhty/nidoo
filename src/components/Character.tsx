@@ -1,5 +1,6 @@
 import { VISAGE_PROCHE } from '../lib/data'
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { placeGrain } from '../lib/grains'
 import { ACCESSORIES, echelleCarrure, encodeLook, EYES, HAIR_COLORS, HAIRSTYLES, porteA, portes, SKINS, TOPS, type Look } from '../lib/look'
 import { COULEURS_MONTURE, FORMES_LUNETTES, LUNETTES_IMG } from '../lib/lunettes'
 import { labHex, skinLab } from '../lib/personnalise'
@@ -145,6 +146,18 @@ const OMBRES: Record<string, { dy: number; force: number }> = {
 /** De combien les lunettes de soleil sont agrandies sur une figurine qui porte déjà des lunettes. */
 const AGRANDIES = 1.14
 
+/** Un grain de beauté : une petite boule de laine brune piquée dans la feutrine, un peu plus foncée que la peau la plus foncée. */
+export function Grain({ x, y, r, peau }: { x: number; y: number; r: number; peau: [number, number, number] }) {
+  const fond = labHex([Math.max(5, Math.min(26, peau[0] * 0.36)), 13, 14]), clair = labHex([Math.max(12, Math.min(40, peau[0] * 0.52)), 16, 20])
+  return (
+    <g>
+      <circle cx={x} cy={y + r * 0.22} r={r * 1.35} fill={fond} opacity={0.16} />
+      <circle cx={x} cy={y} r={r} fill={fond} opacity={0.95} />
+      <ellipse cx={x - r * 0.24} cy={y - r * 0.3} rx={r * 0.5} ry={r * 0.4} fill={clair} opacity={0.8} />
+    </g>
+  )
+}
+
 /** Ce qui se dessine sur le visage : nez, bouche, taches de rousseur, blush, lunettes (toile 300x440). */
 export function FaceExtras({ p, look }: { p: Perso; look: Look }) {
   const v = VISAGES[p.id]
@@ -157,7 +170,8 @@ export function FaceExtras({ p, look }: { p: Perso; look: Look }) {
   const dd = v.bouche ? look.d ?? 0 : 0
   // les lunettes de soleil de la boutique : la même monture que ses lunettes (ou des rondes noires), verres teintés
   const soleil = porteA(look, 'Y') === 'lunettes'
-  if (!n && !u && !j && !z && !f && !dd && !soleil) return null
+  const grain = placeGrain(p, look)
+  if (!n && !u && !j && !z && !f && !dd && !soleil && !grain) return null
   const [lx0, ly0, rx0, ry0, r0] = v.e
   const lx = lx0 * CW, ly = ly0 * CH, rx = rx0 * CW, ry = ry0 * CH, r = r0 * CW
   const d = rx - lx
@@ -231,6 +245,7 @@ export function FaceExtras({ p, look }: { p: Perso; look: Look }) {
             <circle key={`${side}${i}`} cx={(side < 0 ? lx : rx) + side * d * 0.02 + dx * d * side} cy={ey + d * 0.36 + dy * d} r={d * 0.016} fill="#9A5A3A" opacity={0.55} />
           )),
         )}
+      {grain && <Grain {...grain} peau={skin} />}
       {dd > 0 &&
         // les fossettes : sur les joues, à hauteur du sourire, à égale distance du milieu du visage ;
         // pas de trait de crayon : un creux flouté en forme de parenthèse et un rebord plus clair côté joue

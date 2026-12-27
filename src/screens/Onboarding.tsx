@@ -492,7 +492,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // il garde la peau et la couleur de cheveux qu'on avait corrigées
     if (retouche.peau) look.q = peauProche(p, skinLab(persoOf(avant), avant))
     if (retouche.x !== undefined && p.c !== 'voile' && p.c !== 'chauve') look.x = retouche.x
-    return encodeLook({ ...look, y: avant.y, f: avant.f })
+    return encodeLook({ ...look, y: avant.y, f: avant.f, M: avant.M, N: avant.N })
   })
   const reglerPerso = (r: Partial<Look>) => {
     setAvatar((v) => encodeLook({ ...lookOf(v), ...r }))

@@ -8,6 +8,7 @@ import { useLecteurPret } from '../lib/lecture/preparer'
 import { habiller } from '../lib/habille'
 import { select, success, tap, warn } from '../lib/haptic'
 import { COULEURS_MONTURE, FORMES_LUNETTES } from '../lib/lunettes'
+import { grainDePhoto, placeChoisie, placesDe, poserGrain, SANS_GRAIN } from '../lib/grains'
 import { encodeLook, lookOf, type Look } from '../lib/look'
 import { PEAUX } from '../lib/peaux'
 import { PERSOS, persoOf } from '../lib/persos'
@@ -20,7 +21,19 @@ import { Character } from './Character'
 import './ressemblance.css'
 
 /** Une figurine proposée, sur ce qu'on avait déjà (ses habits de la boutique restent), avec ses petites touches. */
-export const lookPropose = (base: Look, f: Proposee, p: Presentation): Look => ({ ...base, k: f.k, a: f.a, q: f.q, x: f.x, p: 0, n: 0, u: 0, ...touches(p, !!PERSOS[f.k - 1].l) })
+export const lookPropose = (base: Look, f: Proposee, p: Presentation): Look => ({ ...base, k: f.k, a: f.a, q: f.q, x: f.x, p: 0, n: 0, u: 0, ...touches(p, !!PERSOS[f.k - 1].l), ...(p.grain ? grainDePhoto(PERSOS[f.k - 1], p.grain) : SANS_GRAIN) })
+
+/** Un petit visage, et le grain de beauté là où il ira. */
+function MiniVisage({ u, w }: { u?: number; w?: number }) {
+  return (
+    <svg viewBox="0 0 40 40" width={38} height={38} aria-hidden="true">
+      <circle cx={20} cy={20} r={17} fill="#EFE8FF" />
+      <circle cx={12.8} cy={18} r={2.5} fill="#3a2673" /><circle cx={27.2} cy={18} r={2.5} fill="#3a2673" />
+      <path d="M16.6 25.6 Q20 28.6 23.4 25.6" fill="none" stroke="#3a2673" strokeWidth={1.9} strokeLinecap="round" />
+      {u !== undefined && w !== undefined && <circle cx={20 + u * 15.4} cy={18 + w * 7.4} r={2.1} fill="#B4532A" />}
+    </svg>
+  )
+}
 
 export type Onglet = 'moi' | 'cheveux' | 'peau' | 'yeux' | 'lunettes'
 
@@ -73,6 +86,7 @@ export function Ressemblance({ avatar, propositions, photo, depuis, onglet, ouvr
     ))
   const teintes = voile ? VOILES : CHEVEUX
   const j = look.j ?? 0, w = look.w ?? 0
+  const grain = placeChoisie(p, look)
 
   return (
     <div className="rs" data-onglet={vu}>
@@ -101,6 +115,15 @@ export function Ressemblance({ avatar, propositions, photo, depuis, onglet, ouvr
         </>}
         {vu === 'cheveux' && pastilles([{ n: 0, label: 'D’origine', hex: labHex(vis!.ha!) }, ...teintes.map((t, i) => ({ n: i + 1, label: t.label, hex: labHex(t.lab) }))], look.x ?? 0, (x) => regler({ x }))}
         {vu === 'peau' && pastilles([...peauxDe(p)].sort((a, b) => b.lab[0] - a.lab[0]).map((s) => ({ n: s.t, label: nomPeau(s.lab[0]), hex: labHex(s.lab) })), peauOf(p, look), (q) => regler({ q }))}
+        {vu === 'peau' && <>
+          <span className="rs-trait" />
+          <span className="rs-mot">Grain de<br />beauté</span>
+          {[{ label: 'Sans grain de beauté' }, ...placesDe(p).map((q) => ({ ...q, label: `Grain de beauté : ${q.label.toLowerCase()}` }))].map((q: { label: string; u?: number; w?: number }, i) => (
+            <button key={q.label} type="button" className="rs-lunettes" aria-label={q.label} aria-pressed={grain === i} onClick={() => (select(), regler(q.u === undefined ? SANS_GRAIN : poserGrain(p, q.u, q.w!)))}>
+              <MiniVisage u={q.u} w={q.w} />
+            </button>
+          ))}
+        </>}
         {vu === 'yeux' && pastilles([{ n: 0, label: 'D’origine', hex: '#17100f' }, ...YEUX.slice(0, 5).map((t, i) => ({ n: i + 1, label: t.label, hex: labHex(t.lab) }))], look.y ?? 0, (y) => regler({ y }))}
         {vu === 'lunettes' && <>
           {p.l && <button type="button" className="rs-lunettes" aria-pressed="true">Les siennes</button>}
