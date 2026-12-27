@@ -152,21 +152,20 @@ final class Gestes: XCTestCase {
         toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(9)
         toucher(m("ok"), "ok", types: [.button]); attendre(3)
     }
-    private func voirBudget(_ nom: String, _ touche: String, _ fois: Int) {
+    private func voirBudget(_ nom: String, _ touche: String, _ fois: Int, bas: CGFloat = 2000) {
         let b = sb.descendants(matching: .any).matching(NSPredicate(format: touche))
         note(b.firstMatch.waitForExistence(timeout: 60) ? "\(nom) est là" : "RATÉ \(nom)"); attendre(5); photo("\(nom)-0")
         for k in 1...fois {
             guard b.firstMatch.exists else { note("RATÉ touche \(nom)"); return }
             // (le plus bas ou le plus à droite : la flèche « d'après »)
-            let l = b.allElementsBoundByIndex.filter { $0.frame.width > 4 }, e = l.max { $0.frame.midX + $0.frame.midY < $1.frame.midX + $1.frame.midY } ?? b.firstMatch
+            let l = b.allElementsBoundByIndex.filter { $0.frame.width > 4 && $0.frame.minY < bas }, e = l.max { $0.frame.midX + $0.frame.midY < $1.frame.midX + $1.frame.midY } ?? b.firstMatch
             note("touche \(nom) \(k) \(e.frame) \(e.label)"); e.tap()
-            for i in 0..<5 { attendre(0.12); photo("\(nom)-\(k)-\(i)", arbre: false) }
-            attendre(3); photo("\(nom)-\(k)-fin", arbre: k == 1)
+            attendre(12); photo("\(nom)-\(k)-fin", arbre: k == 1)
         }
     }
     func testBudgetPetit() { rodage(); poserBudget(0); voirBudget("petit", "label BEGINSWITH 'Voir le budget'", 3) }
     func testBudgetMoyen() { poserBudget(1); voirBudget("moyen", "label BEGINSWITH 'Voir les budgets d'", 2) }
-    func testBudgetGrand() { poserBudget(2); voirBudget("grand", "label BEGINSWITH 'Vacances au ski' OR label BEGINSWITH 'Noël' OR label BEGINSWITH 'Travaux'", 2) }
+    func testBudgetGrand() { poserBudget(2); voirBudget("grand", "label BEGINSWITH 'Vacances au ski' OR label BEGINSWITH 'Noël' OR label BEGINSWITH 'Travaux'", 2, bas: 420) }
 
     /// Comme `toucher`, dans une autre appli.
     @discardableResult func dans(_ a: XCUIApplication, _ noms: [String], _ quoi: String, attente: Double = 5, contient: Bool = true) -> Bool {
