@@ -11,6 +11,7 @@
 // Animations réduites : tout change tout de suite.
 import { animationsCalmes } from './fete'
 import { glisserZone } from './defilementVolet'
+import { neResteraPas } from './hauteurFeuille'
 import { copier, estEnMain, finirEntrees, poserCopie, type Copie } from './mouvement'
 
 const COURBE = 'cubic-bezier(0.32, 0.72, 0, 1)'
@@ -293,7 +294,7 @@ function animer({ boite, o0, h0, h1, avant, voisins, dedans, partis, ajoutes, zo
   }
   // la page ne remonte pas d'un coup quand elle raccourcit : la hauteur suit
   if (Math.abs(h1 - h0) > 1) {
-    boite.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: DUREE, easing: COURBE, fill: 'backwards', id: NOM })
+    neResteraPas(boite.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: DUREE, easing: COURBE, fill: 'backwards', id: NOM }), DUREE + 180)
     // (seulement si c'est la page trop courte qui l'a remontée : un retour en haut voulu reste un retour en haut)
     // elle remonte au même rythme que le bloc se replie. (Avant, on la laissait buter contre le bas de la page : elle
     // restait sur place, puis sautait d'un coup à la fin : le carnet des biscuits, Elisa, 23 déc.)

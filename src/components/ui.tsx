@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { cadreHorsDefilement } from '../lib/cadreFeuille'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
+import { glisserHauteur, neResteraPas, type Glisse } from '../lib/hauteurFeuille'
 import { passerContenu, redessiner } from '../lib/mouvement'
 import { animationsCalmes, etincelles } from '../lib/fete'
 import { useStore } from '../lib/store'
@@ -663,7 +664,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   // la dernière hauteur vue, et le suivi lui-même : il dure autant que la feuille (le bas qui apparaît ou disparaît s'y
   // ajoute ou s'en retire sans tout recommencer, sinon le glissé en cours s'arrêterait net)
   const hauteurVue = useRef(-1)
-  const animHauteur = useRef<Animation | null>(null)
+  const animHauteur = useRef<Glisse | null>(null)
   const suivi = useRef<ResizeObserver | null>(null)
   const bas = useRef<HTMLDivElement | null>(null)
   const basSuivi = useCallback((el: HTMLDivElement | null) => {
@@ -677,24 +678,25 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
     if (!p || !c || typeof ResizeObserver === 'undefined') return
     const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const ro = new ResizeObserver((entrees) => {
-      const anim = animHauteur.current
+      const glisse = animHauteur.current
       const duContenu = entrees.some((e) => e.target !== p)
-      const enCours = anim && anim.playState === 'running'
+      const enCours = glisse?.anim.playState === 'running'
+      if (enCours && !duContenu) return
       // la hauteur affichée à l'instant (pendant un glissé, celle du glissé), puis la nouvelle, naturelle
       const avant = enCours ? p.getBoundingClientRect().height : hauteurVue.current
-      if (enCours && duContenu) anim!.cancel()
-      if (enCours && !duContenu) return
+      const temps = Number(glisse?.anim.currentTime ?? 0)
+      if (enCours) glisse!.anim.cancel()
       const apres = p.getBoundingClientRect().height
       hauteurVue.current = apres
       if (performance.now() < feuilleSuitJusqua) return
       if (!duContenu || avant < 0 || reduit || Math.abs(apres - avant) < 2) return
-      animHauteur.current = p.animate([{ height: `${avant}px` }, { height: `${apres}px` }], { duration: 280, easing: SORTIE, fill: 'backwards' })
+      animHauteur.current = glisserHauteur(p, avant, apres, enCours ? { glisse: glisse!, temps } : null)
     })
     ro.observe(p)
     ro.observe(c)
     if (bas.current) ro.observe(bas.current)
     suivi.current = ro
-    return () => { ro.disconnect(); suivi.current = null; animHauteur.current?.cancel() }
+    return () => { ro.disconnect(); suivi.current = null; animHauteur.current?.anim.cancel() }
   }, [])
   // le relais : la feuille d'avant s'efface sans redescendre ; celle-ci, déjà là, glisse seulement de sa hauteur à la sienne.
   // Un vrai fondu entre les deux (Elisa, 26 déc. : « quand on clique sur modifier et sur la croix, ça saute ») : l'image de
@@ -721,7 +723,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
     if (!p) return
     hauteurVue.current = h
     if (reduit || Math.abs(h - relais.hauteur) < 2) return
-    animHauteur.current = p.animate([{ height: `${relais.hauteur}px` }, { height: `${h}px` }], { duration: 280, easing: SORTIE, fill: 'backwards' })
+    animHauteur.current = glisserHauteur(p, relais.hauteur, h)
   }, [relais])
   // on revient où on en était (pendant le glissé d'une hauteur à l'autre, la place change : on y reste)
   useLayoutEffect(() => {
@@ -1722,7 +1724,7 @@ export function HauteurDouce({ children, className = '' }: { children: ReactNode
     const h = el.offsetHeight
     avant.current = h
     if (!vue || !h || Math.abs(vue - h) < 2 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    anim.current = el.animate([{ height: `${vue}px` }, { height: `${h}px` }], { duration: 260, easing: SORTIE, fill: 'backwards' })
+    anim.current = neResteraPas(el.animate([{ height: `${vue}px` }, { height: `${h}px` }], { duration: 260, easing: SORTIE, fill: 'backwards' }), 440)
   })
   return <div ref={ref} className={`overflow-hidden ${className}`}>{children}</div>
 }
