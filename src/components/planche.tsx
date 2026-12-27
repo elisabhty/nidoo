@@ -1,4 +1,4 @@
-import { Brush, Check, ChevronLeft, Eraser, Frame, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
+import { ArrowLeftRight, Brush, Check, ChevronLeft, Eraser, Frame, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound } from 'lucide-react'
 import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
@@ -487,8 +487,16 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }, [draftKey, strokes, stickers, pic, bg, py, to, sent, fr, col, live, H])
 
   const recipient = to ? members.find((m) => m.id === to) : null
-  // un signe part d'un toucher : leur scène est déjà prête
-  useEffect(() => { if (recipient) prechaufferScene(me, recipient) }, [recipient?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // un signe part d'un toucher : leur scène est déjà prête. Repoussé après l'ouverture de la feuille : lancé tout de
+  // suite, il concurrençait la montée et la feuille semblait lente (Elisa, 27 déc.).
+  useEffect(() => {
+    if (!recipient) return
+    let annule = false
+    const lancer = () => { if (!annule) prechaufferScene(me, recipient) }
+    const idle = window.requestIdleCallback?.(lancer, { timeout: 900 })
+    const minuteur = idle === undefined ? window.setTimeout(lancer, 650) : undefined
+    return () => { annule = true; if (idle !== undefined) window.cancelIdleCallback?.(idle); if (minuteur !== undefined) window.clearTimeout(minuteur) }
+  }, [recipient?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const empty = !strokes.length && !stickers.length && !pic
   // à toute la famille : une seule question avant de partir, la garder dans le fil ou non ; à une seule personne, aucune, ça
   // reste entre vous (Elisa, 25 déc. : « il faut un toggle, est-ce que tu veux publier ça dans le fil ? […] si c'est que à
@@ -533,7 +541,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   if (phase === 'destinataire')
     return (
-      <Sheet title="À qui penses-tu ?" onClose={onClose}>
+      <Sheet title="À qui penses-tu ?" onClose={onClose} rapide>
         <p className="mb-5 text-corps text-brume">Choisis à qui laisser une petite attention.</p>
         <div className="space-y-2">
           {others.map((m) => (
@@ -576,7 +584,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   // le destinataire est choisi : « Changer », en petit à côté de son nom, laisse respirer le titre (Elisa, 18 déc.)
   const changer = (
     <button type="button" onClick={() => (tap(), setPhase('destinataire'))} aria-label="Changer de destinataire" className="presse -my-2 flex min-h-11 shrink-0 items-center">
-      <span className="rounded-full bg-teinte-doux px-2.5 py-1 text-note font-bold text-teinte-fonce">Changer</span>
+      <span className="flex items-center gap-1 rounded-full border border-teinte/35 bg-white px-3 py-1.5 text-note font-extrabold text-teinte-fonce shadow-[0_2px_8px_-4px_rgba(87,55,182,0.45)]"><ArrowLeftRight size={13} strokeWidth={2.6} aria-hidden="true" />Changer</span>
     </button>
   )
   const prenomCarte = recipient ? prenom(recipient.display_name) : undefined
@@ -625,7 +633,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
     return (
-      <Sheet title={titre} onClose={onClose} aCote={changer}>
+      <Sheet title={titre} onClose={onClose} aCote={changer} rapide>
         <h3 className="mb-2 mt-1 font-rond text-titre1">Une petite <span className="whitespace-nowrap">attention <Art name="geste-mot" size={34} className="-mt-1 ml-0.5 inline-block align-middle" /></span></h3>
         {humeur ? (
           <div className="mb-5 flex items-center gap-3">

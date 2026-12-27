@@ -24,7 +24,7 @@ import { reprendre, useRetraits } from '../lib/repentirs'
 
 /** Illustration 3D de la bibliothèque NIDOO (public/art). */
 export function Art({ name, size, className = '', alt = '' }: { name: string; size?: number; className?: string; alt?: string }) {
-  return <img src={`./art/${name}.webp`} alt={alt} width={size} height={size} draggable={false} className={`select-none object-contain ${className}`} style={size ? { width: size, height: size } : undefined} />
+  return <img src={`./art/${name}.webp`} alt={alt} width={size} height={size} draggable={false} decoding="async" className={`select-none object-contain ${className}`} style={size ? { width: size, height: size } : undefined} />
 }
 
 /** Le personnage d'un proche en pastille ronde ; avec mood, son visage prend son humeur du jour. */
@@ -597,7 +597,7 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, hors, onglet }: {
+function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
@@ -623,7 +623,10 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
   /** En petit, juste à côté du titre (« Pour Lou · Changer ») */
   aCote?: ReactNode
   /** Où on en était dans la feuille : quand elle revient (on a fermé « Modifier »), on la retrouve au même endroit. */
-  lieu?: MutableRefObject<number> }) {
+  lieu?: MutableRefObject<number>
+  /** Ouverture rapide : montée plus courte et pas de fondu en cascade des blocs par-dessus (Elisa, 27 déc. :
+   *  la feuille « Une petite attention » semblait lente, dernier bloc visible à ~0,62 s). */
+  rapide?: boolean }) {
   const nuit = useContext(DansLeParcours)
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
@@ -820,7 +823,7 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
       <div
         ref={panel}
         tabIndex={-1}
-        className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
+        className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} ${rapide ? 'feuille-rapide' : ''} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
         style={{ paddingBottom: footer ? 'calc(var(--sab) + 14px)' : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
