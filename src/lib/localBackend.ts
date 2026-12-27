@@ -1962,11 +1962,19 @@ export function createLocalBackend(): Backend {
       return null
     },
     async garderNaissance() {},
-    async reglerDevise(fid, devise, detectee) {
-      const f = fam(fid)
+    async reglerDevise(fid, devise, { detectee, de, taux, rond } = {}) {
+      const f = budgetDemo(fid), avant = f.family.devise ?? null, u = rond ? 100 : 1
       if (!/^[A-Z]{3}$/.test(devise)) throw new Error('Monnaie inconnue')
       if (f.members.find((m) => m.id === myId(f))?.role !== 'responsable') { if (detectee) return; throw new Error('Non autorisé') }
-      if (!detectee || !f.family.devise) f.family = { ...f.family, devise }
+      if (avant === devise || (detectee && avant)) return
+      if (taux) {
+        if (avant && avant !== de) throw new Error('La monnaie vient de changer')
+        const c = (x: number) => Math.round((x * taux) / u) * u, plein = (x: number) => Math.sign(x) * Math.max(u, c(Math.abs(x)))
+        f.depenses = f.depenses?.map((d) => ({ ...d, total: plein(d.total), articles: d.articles.map((x) => ({ ...x, p: c(x.p) })) }))
+        f.mensuelles = f.mensuelles?.map((m) => ({ ...m, total: plein(m.total) }))
+        if (f.budget?.repere) f.budget = { ...f.budget, repere: Math.max(100, Math.round((f.budget.repere * taux) / 100) * 100) }
+      }
+      f.family = { ...f.family, devise }
       save()
     },
     async updateFamily(familyId, patch) {

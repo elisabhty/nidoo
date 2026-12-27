@@ -3,6 +3,8 @@
 // deviné : sans une ligne qui le dit, il reste à écrire ; et s'il n'est confirmé par rien d'autre, on demande de le vérifier.
 import type { ArticleTicket, Poste } from './budget'
 import { bouts, cleDe, enClair, papierDe, plat, pourQuoi, quiEnvoie, SUITE, type Bout, type Cle, type Papier } from './facture'
+import { DEVISES } from './devises'
+import { deviseDuLieu } from './ticketPays'
 import { deviseDu, enMotsDeCaisse, moisDe, montantsEntiers, type LangueTicket } from './ticketLangues'
 
 /** Un morceau de texte : `x`, `y` (son milieu), `h` sa hauteur, en points ; `a` : sa pente (une photo prise de travers). */
@@ -260,10 +262,12 @@ function presque(a: number, b: number): boolean {
 }
 /** « 36,87 » peut être 36,07 : tout ce qu'un montant peut vouloir dire si ses zéros se lisent comme des 8. */
 const possibles8 = (n: number) => [...String(n)].reduce<string[]>((l, c, i) => l.flatMap((d) => (c === '8' && i ? [`${d}8`, `${d}0`] : [d + c])), ['']).map(Number)
-export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string, appli: LangueTicket = 'fr', maison = 'EUR'): TicketLu {
+export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string, appli: LangueTicket = 'fr', maison = 'EUR', /** celle qu'on a choisie pour ce ticket */ choisie: string | null = null): TicketLu {
   const lignes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]).map(enClair) : enLignes(morceaux as readonly Morceau[]).map(enClair)
   // (le taux de TVA, au milieu des colonnes, n'aide pas à compter)
-  const cle = cleDe(lignes, appli), genre = papierDe(lignes, cle), ecrit = lignes.map(plat).join('\n'), devise = deviseDu(ecrit, maison)
+  const cle = cleDe(lignes, appli), genre = papierDe(lignes, cle), ecrit = lignes.map(plat).join('\n'), dite = deviseDu(ecrit, maison), lieu = deviseDuLieu(lignes)
+  // (« $ » à Mexico est un peso : le même signe, et le pays le précise ; à Londres, « £ » se lit souvent « € »)
+  const devise = choisie ?? (dite && lieu && DEVISES[dite]?.s === DEVISES[lieu]?.s ? lieu : dite === 'EUR' && lieu === 'GBP' ? lieu : dite ?? lieu)
   // (« TOTAL  12 500 » : le franc CFA, le yen n'ont pas de centimes)
   lignes.forEach((l, i) => { lignes[i] = montantsEntiers(l, devise ?? maison) })
   if (genre !== 'ticket') lignes.forEach((l, i) => { lignes[i] = l.replace(/(\s{2,})\d{1,2}(?:[.,]\d{1,2})?\s?%(?=\s{2,}\S)/, '') })

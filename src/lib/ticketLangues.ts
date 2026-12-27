@@ -501,15 +501,15 @@ const MOIS: Record<LangueTicket, string> = {
 export const moisDe = (l: LangueTicket) => MOIS[l].split(' ')
 
 /** Les signes en lettres ne comptent que collés à un nombre, et le « $ » de Mexico est un peso dans une maison à Mexico. */
-const EN_LETTRES: [string, RegExp][] = [['XOF', /\bF\s{0,3}\.?CFA\b|\bCFA\b|\bXOF\b/g], ['XPF', /\bXPF\b|\bF?\s?CFP\b/g], ['MAD', /\d ?(?:DHS?|MAD)\b|\bDIRHAMS?\b/g], ['DZD', /\d ?(?:DA|DZD)\b/g], ['TND', /\d ?(?:DT|TND)\b/g], ['CHF', /\bCHF\b|\bFR\.\s?\d/g],
-  ['MGA', /\d ?(?:AR|MGA|ARIARY)\b/g], ['HTG', /\bHTG\b|\bGOURDES?\b/g], ['PLN', /\d ?(?:ZL|PLN)\b|\bPLN\b/g], ['RON', /\bRON\b|\bLEI\b/g], ['TRY', /₺|\bTRY\b|\d ?TL\b/g], ['INR', /₹|\bINR\b|\bRS\.?\s?\d[\d,]*\.\d{2}\b/g], ['ILS', /₪|\bILS\b|\bNIS\b/g], ['VND', /₫|\bVND\b/g], ['RUB', /₽|\bRUB\b/g], ['JPY', /[¥円]|\bJPY\b/g], ['UAH', /₴|\bUAH\b/g]]
+const EN_LETTRES: [string, RegExp][] = [['XOF', /\bF\s{0,3}\.?CFA\b|\bCFA\b|\bXOF\b/g], ['XPF', /\bXPF\b|\bF?\s?CFP\b/g], ['MAD', /\d ?(?:DHS?|MAD)\b|\bDIRHAMS?\b/g], ['DZD', /(?:[.,]\d{2}|\d{3}) ?DA\b|\bDZD\b/g], ['TND', /[.,]\d{2,3} ?DT\b|\bTND\b/g], ['CHF', /\bCHF\b|\bFR\.\s?\d/g],
+  ['MGA', /\d{3} ?AR\b|\bMGA\b|\bARIARY\b/g], ['HTG', /\bHTG\b/g], ['PLN', /[.,]\d{2} ?ZL\b|\bPLN\b/g], ['RON', /[.,]\d{2} ?(?:RON|LEI)\b|\bTOTAL (?:RON|LEI)\b/g], ['TRY', /₺|[.,]\d{2} ?(?:TL|TRY)\b/g], ['INR', /₹|\bINR\b|\bRS\.?\s?\d[\d,]*\.\d{2}\b/g], ['ILS', /₪|\bILS\b|\bNIS\b/g], ['VND', /₫|\bVND\b/g], ['RUB', /₽|\bRUB\b/g], ['JPY', /[¥円]|\bJPY\b/g], ['UAH', /₴|\bUAH\b/g]]
 const MEMES: Record<string, string> = { USD: '$', XOF: 'F CFA', JPY: '¥', PLN: 'zł' }
 /** La monnaie écrite sur le papier ; null : rien ne la dit (c'est donc celle de la maison). */
 export function deviseDu(tout: string, maison = 'EUR'): string | null {
   const n = (r: RegExp) => (tout.match(r) ?? []).length
   // (un « £ » se lit souvent « € » ou « E » ; l'inverse, jamais)
   if (n(/£|\bGBP\b/g) > 0) return maison === 'EGP' ? 'EGP' : 'GBP'
-  const l: [string, number][] = [['EUR', n(/€|\bEUR(?:OS?)?\b/g)], ['BRL', n(/R\s?\$|\bBRL\b|\bRS\s?\d[\d.]*,\d{2}\b/g) + (/\bCNPJ\b/.test(tout) ? 1 : 0)], ['USD', n(/\$\s?\d|\bUSD\b/g) - n(/R\s?\$\s?\d/g)], ...EN_LETTRES.map(([d, r]): [string, number] => [d, n(r)])]
+  const l: [string, number][] = [['EUR', n(/€|\bEUR(?:OS?)?\b/g)], ['BRL', n(/R\s?\$|\bBRL\b|\bRS\s?\d[\d.]*,\d{2}\b/g) + (/\bCNPJ\b/.test(tout) ? 1 : 0)], ['USD', n(/\$\s?\d|\d\s?\$|\bUSD\b/g) - n(/R\s?\$\s?\d/g)], ...EN_LETTRES.map(([d, r]): [string, number] => [d, n(r)])]
   const [d, combien] = l.reduce((a, b) => (b[1] > a[1] ? b : a))
   if (!combien) return null
   // (le même signe sert à plusieurs pays : « $ », « F CFA », « ¥ »)

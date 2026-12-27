@@ -14,6 +14,7 @@ import { COLLECTIONS, recettesDeCollection, titreCollection, type CleCollection 
 import { AGES_BEBE, convient, desAge, grossesseDe, OBJECTIFS, PAS_POUR_BEBE, pastillesFiche, pourAge, REGIMES, type Objectif, type Regime } from '../lib/regimes'
 import { pastillesRepliees } from '../lib/pastilles'
 import { useHome } from '../lib/store'
+import { devise } from '../lib/devise'
 import { BUDGETS, DIFFICULTES, difficulteDe, euros, minutesDe, reperesSurs, TEMPS, type Budget, type Difficulte, type Temps } from '../lib/reperesRecettes'
 import { Avatar, Btn, Confettis, Page, Segments, Sheet, Volet, Etage } from './ui'
 import { Rangee } from './rangee'
@@ -2428,7 +2429,7 @@ function FiltresSheet({ depart, compter, onClose, onAppliquer }: { depart: Filtr
         <div className="flex flex-wrap gap-2">
           {BUDGETS.map((b) => (
             <button key={b.key} type="button" aria-pressed={f.budget === b.key} onClick={() => (select(), setF((x) => ({ ...x, budget: x.budget === b.key ? null : b.key })))} className={pastille(f.budget === b.key)}>
-              <span aria-hidden="true">{b.key === 'petit' ? '🪙' : b.key === 'moyen' ? '💶' : '✨'}</span>{b.label}
+              <span aria-hidden="true">{b.key === 'petit' ? '🪙' : b.key === 'moyen' ? (devise() === 'EUR' ? '💶' : '💵') : '✨'}</span>{b.label}
             </button>
           ))}
         </div>

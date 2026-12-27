@@ -14,7 +14,7 @@ import { lireArticle, memeArticle } from '../lib/courses'
 import { duree } from '../lib/etapes'
 import { desAge } from '../lib/regimes'
 import { LES_RECETTES, photoDe, platDe, type Recette } from '../lib/recettes'
-import { euros, minutesDe, reperesSurs } from '../lib/reperesRecettes'
+import { euros, minutesDe, moinsDe, reperesSurs } from '../lib/reperesRecettes'
 import {
   estBebe, nomBebe, nbPortions, nombreAuRepas, portionsDe, portionsRemplacement, pourLaFamille, PREFIXE_BEBE,
   autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
@@ -38,7 +38,7 @@ const QUESTIONS_VUES = (fid: string) => `nidoo.cuisine.vu.${fid}`
 const STYLES_COMPOSER: { key: Style; label: string; emoji: string; aide: string }[] = [
   { key: 'equilibre', label: 'Repas équilibrés', emoji: '🥗', aide: 'Poisson 2 fois, légumineuses, viande rouge sans excès (repères du PNNS)' },
   { key: 'rapide', label: 'Rapide en semaine', emoji: '⚡', aide: '30 min au plus du lundi au vendredi' },
-  { key: 'budget', label: 'Petit budget', emoji: '🪙', aide: 'Moins de 2 € par personne' },
+  { key: 'budget', label: 'Petit budget', emoji: '🪙', get aide() { return `${moinsDe(2)} par personne` } },
   { key: 'enfants', label: 'Les enfants adorent', emoji: '🧒', aide: 'Rien de piquant, des plats simples' },
 ]
 
@@ -869,7 +869,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
             </div>
             <div className="min-w-0 border-l border-trait px-3">
               {/* (« ≈ 15 € » reste sur une ligne : sur un petit écran le € passait seul dessous) */}
-              <span className="block whitespace-nowrap font-rond text-[22px] font-bold leading-tight max-[359px]:text-[19px]">{bilan.budget ? <>≈&nbsp;{bilan.budget}&nbsp;€</> : '—'}</span>
+              <span className="block whitespace-nowrap font-rond text-[22px] font-bold leading-tight max-[359px]:text-[19px]">{bilan.budget ? <>≈&nbsp;{euros(bilan.budget, true)}</> : '—'}</span>
               <span className="mt-0.5 block text-mini font-semibold text-brume">estimés</span>
             </div>
             <div className="min-w-0 border-l border-trait pl-3">

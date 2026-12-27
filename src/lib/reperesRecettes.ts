@@ -2,13 +2,15 @@
 // de calories, g de protéines, glucides, lipides, le prix moyen par personne ») : calculés à partir des ingrédients,
 // pour une part d'adulte. Rien n'est écrit à la main recette par recette : chaque ingrédient a ses valeurs pour 100 g
 // (ou 100 ml), tirées des valeurs moyennes de la table Ciqual (Anses), et un prix moyen en grande surface (2026).
-// Ce sont des repères indicatifs, comme les étiquettes de régime.
+// Ce sont des repères indicatifs, comme les étiquettes de régime. Les prix d'ici sont ceux de France ; ailleurs, ils s'affichent dans la monnaie de
+// la maison, au niveau des prix du pays (change.ts, Elisa, 27 déc.).
 //
 // Une ligne : nom | kcal | protéines | glucides | lipides (pour 100 g ou 100 ml, tel qu'on le pèse dans la recette :
 // sec pour les pâtes et le riz, égoutté pour les conserves, avec les os pour un poulet entier) | prix au kilo (ou au
 // litre) | poids d'une pièce, d'une tranche, d'une gousse, d'une botte, d'un rouleau, d'une boule ou d'un pot (g)
 
-import { prixLocal } from '../langues/dates'
+import { plafondIci, prixIci } from './change'
+import { devise, prix } from './devise'
 import { cle, fiche } from './courses'
 import { preparationDe, tempsDe } from './etapes'
 import type { Ingredient, Recette } from './recettes'
@@ -444,7 +446,7 @@ export const TEMPS: { key: Temps; label: string }[] = [
 export type Budget = 'petit' | 'moyen' | 'plaisir'
 export const BUDGETS: { key: Budget; label: string; max: number }[] = [
   { key: 'petit', label: 'Petit budget', max: 2 },
-  { key: 'moyen', label: 'Moins de 4 €', max: 4 },
+  { key: 'moyen', get label() { return moinsDe(4) }, max: 4 },
   { key: 'plaisir', label: 'Pour se faire plaisir', max: Infinity },
 ]
 /** Le budget d'une part : petit (moins de 2 €), moyen (moins de 4 €), plaisir. */
@@ -454,5 +456,7 @@ export function budgetDe(r: Recette): Budget | null {
   return x.prix < 2 ? 'petit' : x.prix < 4 ? 'moyen' : 'plaisir'
 }
 
-/** « 2,40 € » */
-export const euros = (n: number) => prixLocal(`${n.toFixed(2).replace('.', ',')} €`)
+/** « 2,40 € » ; ailleurs, ce que ça coûte là-bas : « £1.95 », « 1 100 F CFA ». `rond` : une semaine de courses, sans les centimes. */
+export const euros = (n: number, rond = false) => { const c = prixIci(n); return prix(c, rond || (devise() !== 'EUR' && c >= 10000)) }
+/** « Moins de 2 € », « Moins de 900 F CFA » */
+export const moinsDe = (n: number) => { const c = plafondIci(n); return `Moins de ${prix(c, c % 100 === 0)}` }

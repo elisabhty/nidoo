@@ -329,7 +329,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // pays ; ensuite, elle ne change que dans les réglages. (Une base qui ne la connaît pas encore ne dit rien : `undefined`.)
   const sansDevise = state && state.family.devise === null && state.me.role === 'responsable' ? state.family.id : null, numero = state?.me.telephone
   useEffect(() => {
-    if (sansDevise) void backend.reglerDevise(sansDevise, deviseDuTelephone(numero), true).then(() => reload()).catch(() => undefined)
+    if (sansDevise) void backend.reglerDevise(sansDevise, deviseDuTelephone(numero), { detectee: true }).then(() => reload()).catch(() => undefined)
   }, [sansDevise])
 
   // En attendant qu'un responsable accepte : on regarde régulièrement si la porte s'est ouverte.

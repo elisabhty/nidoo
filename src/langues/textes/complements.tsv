@@ -2527,14 +2527,23 @@ Glucides	Carbs	Hidratos	Carboidr.	Carboidr.	KH
 Historique du planning de garde	Custody schedule history	Historial del calendario de custodia	Histórico do calendário de guarda	Cronologia del calendario di affidamento	Verlauf des Betreuungsplans
 Je lis les photos…	Reading the photos…	Leyendo las fotos…	Lendo as fotos…	Leggo le foto…	Ich lese die Fotos…
 Écris un prix en chiffres, ou laisse ce champ vide.	Enter a price in figures, or leave this field empty.	Escribe un precio con cifras o deja este campo vacío.	Digite um preço em números ou deixe este campo vazio.	Scrivi un prezzo in cifre o lascia vuoto questo campo.	Gib einen Preis in Ziffern ein oder lass das Feld leer.
-{0} sur le ticket. Écris ce que ça fait en {1}.	{0} on the receipt. Enter what that comes to in {1}.	{0} en el tique. Escribe cuánto es en {1}.	{0} no recibo. Escreva quanto dá em {1}.	{0} sullo scontrino. Scrivi quanto fa in {1}.	{0} auf dem Bon. Gib ein, wie viel das in {1} ist.
 Budget du mois	This month’s budget	Presupuesto del mes	Orçamento do mês	Budget del mese	Monatsbudget
 C’est changé pour toute la maison	Changed for the whole home	Cambiado para toda la casa	Alterado para toda a casa	Cambiata per tutta la casa	Für das ganze Zuhause geändert
 La monnaie de la maison	Your home’s currency	La moneda de la casa	A moeda da casa	La valuta della casa	Die Währung eures Zuhauses
-Les montants déjà notés ne sont pas convertis.	Amounts already added aren’t converted.	Los importes ya anotados no se convierten.	Os valores já anotados não são convertidos.	Gli importi già segnati non vengono convertiti.	Schon eingetragene Beträge werden nicht umgerechnet.
 Chercher une monnaie	Search for a currency	Buscar una moneda	Buscar uma moeda	Cerca una valuta	Währung suchen
 Cette monnaie n’est pas dans la liste.	This currency isn’t in the list.	Esta moneda no está en la lista.	Esta moeda não está na lista.	Questa valuta non è nell’elenco.	Diese Währung ist nicht in der Liste.
 Monnaie	Currency	Moneda	Moeda	Valuta	Währung
 {0} de moins	{0} less	{0} menos	{0} a menos	{0} in meno	{0} weniger
 {0} de plus	{0} more	{0} más	{0} a mais	{0} in più	{0} mehr
 Montant pour {0}	Amount for {0}	Importe para {0}	Valor para {0}	Importo per {0}	Betrag für {0}
+Une autre monnaie ? Touche {0}	Another currency? Tap {0}	¿Otra moneda? Toca {0}	Outra moeda? Toque em {0}	Un’altra valuta? Tocca {0}	Andere Währung? Tippe auf {0}
+Payé en {0}. Changer de monnaie	Paid in {0}. Change currency	Pagado en {0}. Cambiar de moneda	Pago em {0}. Mudar de moeda	Pagato in {0}. Cambia valuta	Bezahlt in {0}. Währung ändern
+Les montants déjà notés	Amounts already added	Los importes ya anotados	Os valores já anotados	Gli importi già segnati	Bereits eingetragene Beträge
+Les convertir	Convert them	Convertirlos	Converter	Convertirli	Umrechnen
+Garder les mêmes chiffres	Keep the same figures	Conservar las mismas cifras	Manter os mesmos números	Mantenere le stesse cifre	Dieselben Zahlen behalten
+{0}, au taux du {1}	{0}, at the rate of {1}	{0}, al cambio del {1}	{0}, na cotação de {1}	{0}, al cambio del {1}	{0}, zum Kurs vom {1}
+Tu as payé en	You paid in	Has pagado en	Você pagou em	Hai pagato in	Du hast bezahlt in
+{0} deviennent {1}	{0} becomes {1}	{0} pasan a ser {1}	{0} viram {1}	{0} diventano {1}	{0} werden zu {1}
+soit {0}	that’s {0}	o sea, {0}	ou seja, {0}	cioè {0}	also {0}
+Moins de {0}	Under {0}	Menos de {0}	Menos de {0}	Meno di {0}	Unter {0}
+Moins de {0} par personne	Under {0} per person	Menos de {0} por persona	Menos de {0} por pessoa	Meno di {0} a persona	Unter {0} pro Person

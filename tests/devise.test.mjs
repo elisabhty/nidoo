@@ -63,3 +63,40 @@ test('un ticket dans la monnaie de la maison', () => {
   // et rien ne change à Paris
   assert.deepEqual(lire(['MONOPRIX', '26/12/2026 17:20', 'LAIT     1,45 €', 'PAIN     1,20 €', 'TOTAL     2,65 €', 'CB     2,65 €'], 'EUR'), [265, 'EUR'])
 })
+
+// ───── « Rien n'est converti… Corrige » (Elisa, 27 déc.) ─────
+const C = await loadTs('src/lib/change.ts'), { deviseDuLieu } = await loadTs('src/lib/ticketPays.ts')
+test('convertir au taux du jour : sans centimes, jamais zéro, et l’aller-retour tombe juste au centime', () => {
+  assert.equal(C.convertir(1475, 'EUR', 'EUR'), 1475)
+  assert.equal(C.convertir(65595700, 'XOF', 'EUR'), 100000, 'le franc CFA est fixe : 655,957 pour un euro')
+  assert.equal(C.convertir(1000, 'EUR', 'XOF') % 100, 0)
+  assert.equal(C.convertir(100, 'VND', 'EUR'), 1, 'une dépense ne disparaît pas')
+  assert.equal(C.convertir(-2500, 'EUR', 'GBP'), -C.convertir(2500, 'EUR', 'GBP'))
+  assert.ok(Math.abs(C.convertir(C.convertir(6245, 'EUR', 'GBP'), 'GBP', 'EUR') - 6245) <= 1)
+  for (const d of Object.keys(D.DEVISES)) assert.ok(C.taux('EUR', d) > 0, d)
+})
+test('le prix des recettes : à la française en euros, au niveau du pays ailleurs', () => {
+  assert.equal(C.prixIci(2.4, 'EUR'), 240)
+  assert.equal(C.plafondIci(2, 'EUR'), 200)
+  assert.equal(C.prixIci(2.4, 'XOF') % 10000, 0, 'deux chiffres suffisent : 1 100 F CFA')
+  for (const d of Object.keys(D.DEVISES)) assert.ok(C.plafondIci(2, d) >= C.prixIci(1.99, d) * 0.97, `« moins de » dit vrai : ${d}`)
+  // (moins cher à Dakar et à Casablanca qu'à Paris, plus cher à Genève et à Nouméa)
+  for (const [d, moins] of [['XOF', true], ['MAD', true], ['CHF', false], ['XPF', false]]) assert.equal(C.convertir(C.prixIci(10, d), d, 'EUR') < 1000, moins, d)
+})
+test('un ticket sans signe : le pays se lit ailleurs', () => {
+  const v = [
+    ['GBP', ['GREENHAY FOODS', 'Unit 4, Mill Road', 'Leeds LS1 4AP', 'TOTAL 14.75']], ['GBP', ['THE CROWN', '12 High Street', 'LONDON', 'TOTAL 24.50']], ['GBP', ['CAFE', 'Tel +44 20 7946 0958', 'TOTAL 5.20']], ['USD', ['JOE S DINER', '245 W 45th St', 'New York, NY 10036', 'TOTAL 24.50']],
+    ['CAD', ['DEPANNEUR', 'TPS 5% 0,50', 'TVQ 1,00', 'TOTAL 11,50']], ['CHF', ['BOULANGERIE', 'Rue du Rhône 12', '1204 Genève', 'TOTAL 12.40']], ['MAD', ['EPICERIE', '20 bd Zerktouni', '20000 CASABLANCA', 'TOTAL 24,50']], ['TND', ['SUPERETTE', 'Av Bourguiba', 'TUNIS', 'TOTAL 12,400']], ['XOF', ['BOUTIQUE', 'DAKAR PLATEAU', 'TOTAL 5 500']], ['MXN', ['OXXO TULUM', 'TOTAL 52.00']],
+    // à Paris, un nom qui voyage ne suffit pas
+    [null, ['RESTAURANT CASABLANCA', 'Tel 01 45 67 89 10', 'TAJINE 12,00']], [null, ['LITTLE TOKYO', 'SUSHI 12,00']], [null, ['CAFE DE GENEVE', 'CAFE 2,00']], [null, ['EPICERIE DU MONDE', 'VIN SUISSE', 'AVOCAT PEROU 1,20']], [null, ['ISTANBUL KEBAB', '4 BD DE STRASBOURG', 'TOTAL 8,50']], [null, ['PNEUS SERVICE 91', 'OR 77120', 'MONTAGE 30,00']],
+    ['EUR', ['LE MARRAKECH', '12 rue des Lilas', '69003 LYON', 'COUSCOUS 14,50']], ['EUR', ['BOULANGERIE DUPONT', '14 RUE DE LONDRES', '75009 PARIS']], ['EUR', ['PIZZERIA NAPOLI', '8 PLACE D’ALGER', '30000 NIMES']], ['EUR', ['LONDRES COIFFURE', '3 AVENUE DE NEW YORK', 'PARIS']],
+  ]
+  for (const [d, l] of v) assert.equal(deviseDuLieu(l), d, l.join(' / '))
+  // « $ » à Mexico est un peso ; et une gourde n'est pas une monnaie
+  assert.equal(lire(['ABARROTES LUPITA', 'PUEBLA', '26/12/2026', 'LECHE     28.50', 'PAN     22.00', 'TOTAL     $50.50', 'EFECTIVO     $50.50'], 'EUR')[1], 'MXN')
+  assert.equal(lireTicket(['DECATHLON', '26/12/2026', 'GOURDE INOX     12,00', 'TOTAL     12,00', 'CB     12,00'], '2026-12-27', 'fr', 'EUR').devise, null)
+  // la monnaie choisie à la main l'emporte, et « 12 500 » devient un total
+  const t = ['CHEZ AWA', '26/12/2026', 'THIEBOUDIENNE     3 500', 'BISSAP     1 000', 'TOTAL     4 500', 'ESPECES     5 000', 'RENDU     500']
+  assert.equal(lireTicket(t, '2026-12-27', 'fr', 'EUR').total, null)
+  assert.equal(lireTicket(t, '2026-12-27', 'fr', 'EUR', 'XOF').total, 450000)
+})

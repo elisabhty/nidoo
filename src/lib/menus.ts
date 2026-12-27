@@ -9,7 +9,7 @@ import { preparationDe, tempsDe } from './etapes'
 import { estDeSaison, ideesDuSoir, LES_RECETTES, ligneDe, portionsFamille, trouverRecette, type Ingredient, type Ligne, type Recette, type Unite } from './recettes'
 import { convient } from './regimes'
 import { conflitsDe, convientALaMaison, type PrefsCuisine } from './cuisine'
-import { minutesDe, poidsPiece, reperesSurs } from './reperesRecettes'
+import { minutesDe, moinsDe, poidsPiece, reperesSurs } from './reperesRecettes'
 import type { Backend } from './types'
 
 export type Repas = 'midi' | 'soir'
@@ -380,7 +380,7 @@ export const PROFILS: { key: Profil; label: string; emoji: string; aide: string 
   { key: 'enfants', label: 'Avec des enfants', emoji: '🧒', aide: 'Rien de piquant, des plats simples qu’ils aiment' },
   { key: 'grossesse', label: 'Grossesse', emoji: '🤰', aide: 'Sans aliments à éviter enceinte' },
   { key: 'vegetarien', label: 'Végétarien', emoji: '🌱', aide: 'Sans viande ni poisson' },
-  { key: 'budget', label: 'Petit budget', emoji: '🪙', aide: 'Moins de 2 € par personne' },
+  { key: 'budget', label: 'Petit budget', emoji: '🪙', get aide() { return `${moinsDe(2)} par personne` } },
   { key: 'rapide', label: 'Rapide en semaine', emoji: '⚡', aide: '30 min au plus du lundi au vendredi' },
 ]
 const PLATS: Recette['cat'][] = ['quotidien', 'weekend']

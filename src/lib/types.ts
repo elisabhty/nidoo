@@ -676,8 +676,9 @@ export interface Backend {
    *  appareils). Moi seul le lis : il n'est ni dans ma fiche ni dans l'agenda tant que je ne l'y mets pas. */
   naissanceGardee(): Promise<string | null>
   garderNaissance(mmjj: string | null): Promise<void>
-  /** La monnaie de la maison. `detectee` : celle du pays de ce téléphone, seulement si elle n'en a pas encore. Un responsable seulement. */
-  reglerDevise(familyId: string, devise: string, detectee?: boolean): Promise<void>
+  /** La monnaie de la maison, un responsable seulement. `detectee` : celle du pays de ce téléphone, seulement si elle n'en a pas encore ; `de` et `taux` :
+   *  les montants déjà notés se convertissent (« 1 € = 0,84 £ »), une seule fois. */
+  reglerDevise(familyId: string, devise: string, o?: { detectee?: boolean; de?: string; taux?: number; rond?: boolean }): Promise<void>
   updateFamily(familyId: string, patch: Partial<Pick<Family, 'name' | 'house_type' | 'house_photo_ids'>>): Promise<void>
   leave(memberId: string): Promise<void>
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */

@@ -2,6 +2,7 @@
 // avance, de grandes réponses à cocher, un seul bouton en bas dont le texte suit la réponse (« Aucune allergie » tant
 // que rien n'est coché, « Continuer » ensuite). Pour qui on cuisine, les régimes, les allergies, les aliments à éviter,
 // les appareils, le style (dont le batch cooking). Les réponses sont partagées avec la famille (lib/cuisine.ts).
+import { moinsDe } from '../lib/reperesRecettes'
 import { Baby, Blend, Carrot, Check, ChevronDown, ChevronLeft, CookingPot, Fish, Flame, Ham, MilkOff, Minus, PiggyBank, Plus, Salad, Scale, Search, Smile, Sprout, Users, WheatOff, Wind, X, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { animationsCalmes } from '../lib/fete'
@@ -22,7 +23,7 @@ const ICONE_APPAREIL: Record<Appareil, ReactNode> = { four: <Flame />, mixeur: <
 const STYLES: { key: Style | 'batch'; label: string; aide: string; icone: ReactNode }[] = [
   { key: 'equilibre', label: 'Repas équilibrés', aide: 'Poisson 2 fois, légumineuses, viande rouge sans excès', icone: <Salad /> },
   { key: 'rapide', label: 'Rapide en semaine', aide: '30 min au plus du lundi au vendredi', icone: <Zap /> },
-  { key: 'budget', label: 'Petit budget', aide: 'Moins de 2 € par personne', icone: <PiggyBank /> },
+  { key: 'budget', label: 'Petit budget', get aide() { return `${moinsDe(2)} par personne` }, icone: <PiggyBank /> },
   { key: 'enfants', label: 'Les enfants adorent', aide: 'Rien de piquant, des plats simples', icone: <Smile /> },
   { key: 'batch', label: 'Batch cooking', aide: 'Cuisiner le dimanche pour toute la semaine', icone: <CookingPot /> },
 ]
