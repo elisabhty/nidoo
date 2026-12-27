@@ -18,10 +18,11 @@ function nomsDesJeux() {
 export async function notifier() {
   const phrases = readFileSync(`${RACINE}/src/langues/notifications.tsv`, 'utf8').split('\n').filter((x) => x && !x.startsWith('#')).map((x) => x.split('\t'))
   const jeux = nomsDesJeux(), noms = lignes().map(({ c }) => c).filter((c) => jeux.has(c[0].replace(/\s+/g, ' ')) && !c[0].includes('{'))
-  const dicos = Object.fromEntries(COLONNES.map((l, i) => [l, Object.fromEntries([...noms, ...phrases].map((c) => [c[0], c[i + 1]]))]))
+  // (le français une seule fois, et en compact : la fonction s'envoie d'un bloc)
+  const table = [...noms, ...phrases].map((c) => c.slice(0, COLONNES.length + 1))
   const r = await build({
-    stdin: { contents: `import { dire as d } from './src/langues/notifier.ts'\nconst DICOS = ${JSON.stringify(dicos)}\nexport const dire = (t, ou) => d(DICOS, t, ou)\n`, resolveDir: RACINE, loader: 'ts' },
-    bundle: true, format: 'esm', write: false, target: 'es2022', charset: 'utf8', legalComments: 'none',
+    stdin: { contents: `import { dire as d } from './src/langues/notifier.ts'\nconst TABLE = ${JSON.stringify(table)}\nconst DICOS = Object.fromEntries(${JSON.stringify(COLONNES)}.map((l, i) => [l, Object.fromEntries(TABLE.map((c) => [c[0], c[i + 1]]))]))\nexport const dire = (t, ou) => d(DICOS, t, ou)\n`, resolveDir: RACINE, loader: 'ts' },
+    bundle: true, format: 'esm', write: false, target: 'es2022', minify: true, charset: 'utf8', legalComments: 'none',
   })
   return `// Fait par scripts/langues-notifier.mjs : ne pas modifier à la main.\n${r.outputFiles[0].text}`
 }
