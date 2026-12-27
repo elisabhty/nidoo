@@ -19,9 +19,10 @@ export type Semaine = {
   total: number
 }
 
-/** Du dimanche (toute la journée) au lundi midi : le moment de regarder la semaine. */
-export function momentDeLaSemaine(now = new Date()): boolean {
-  return now.getDay() === 0 || (now.getDay() === 1 && now.getHours() < 12)
+/** « Notre semaine », sur l'accueil : tout le dimanche, jusqu'à 23 h 59, même quand on l'a déjà regardée (Elisa, 27 déc. : fermée
+ *  à 18 h 04, on ne la retrouvait plus). Le lundi, jusqu'à midi, seulement pour qui ne l'a pas encore vue. */
+export function semaineALAccueil(vue: boolean, now = new Date()): boolean {
+  return now.getDay() === 0 || (now.getDay() === 1 && now.getHours() < 12 && !vue)
 }
 
 /** La clé de la semaine qu'on regarde (le lundi qui l'ouvre), pour ne la montrer qu'une fois. */

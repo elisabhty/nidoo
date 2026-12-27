@@ -21,12 +21,12 @@ import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet } from
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
-import { CarteDuMoment, type ActionMoment } from '../components/carteDuMoment'
+import { CarteDuMoment, momentVu, type ActionMoment } from '../components/carteDuMoment'
 import { BilanSemaine, useArriveeDuDimanche, useBilan } from '../components/bilanSemaine'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Art, Avatar, choisir, Etoiles, montrerDans } from '../components/ui'
+import { Art, Avatar, choisir, Etoiles, montrerDans, Volet } from '../components/ui'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, nextStage, petStage } from '../lib/data'
@@ -48,6 +48,7 @@ import type { Drawing, FamEvent, Member } from '../lib/types'
 import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
 import type { Go } from '../App'
 import { SCENES_JOUEES } from '../lib/scenes'
+import { cleSemaine, laSemaine, resumeSemaine, semaineALAccueil } from '../lib/semaine'
 
 type Open =
   | null
@@ -306,6 +307,14 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // le dimanche soir, en arrivant : la petite carte de la semaine (Elisa, 26 déc.)
   const bilan = useBilan()
   useArriveeDuDimanche({ pret: bilan.pages.length > 0, libre: active && jourRegle && !scene, occupe: !!sheet || !!moment || !!gone || lieux.isOpen, ouvrir: () => setSheet({ k: 'semaine' }) })
+  // fermée, elle reste sur l'accueil jusqu'au dimanche 23 h 59 (Elisa, 27 déc.) ; sa ligne s'éclaire : c'est là qu'on la retrouve
+  const semaineIci = bilan.pages.length > 0 && semaineALAccueil(momentVu('semaine') === cleSemaine(instant), instant)
+  const [semaineRangee, setSemaineRangee] = useState(false)
+  useEffect(() => {
+    if (!semaineRangee) return
+    const t = window.setTimeout(() => setSemaineRangee(false), 1900)
+    return () => window.clearTimeout(t)
+  }, [semaineRangee])
   // Un câlin envoyé ou reçu se joue dans le jardin : l'un va voir l'autre et le fait vraiment.
   useEffect(() => {
     if (!active || scene || sheet) return
@@ -451,6 +460,10 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
               <CarteDeux onOpen={(enfant) => setSheet({ k: 'deux', enfant })} onAttente={(jeton) => setSheet({ k: 'enfantRecu', jeton })} />
               {/* la nuit, la tétée de 3 h ne se cherche pas sous l'agenda : la ligne passe devant (regard UI UX, 26 déc.) */}
               {bebes.length > 0 && <LignesNuits place="nuit" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
+              {/* « Notre semaine », le dimanche : juste sous la maison, on la retrouve sans descendre dès que sa carte se referme */}
+              <Volet ouvert={semaineIci} className={`semaine-accueil ${semaineRangee ? 'semaine-rangee' : ''}`}>
+                <LigneMaison titre={seul ? 'Ma semaine' : 'Notre semaine'} detail={resumeSemaine(laSemaine(state, instant)) || 'Ce qu’il reste à faire, et la semaine qui vient'} icone={<Art name="mochi-photo" size={38} />} teinte="lavande" onClick={() => setSheet({ k: 'semaine' })} accueil />
+              </Volet>
             </div>
           </section>
 
@@ -460,7 +473,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           </div>
 
           <section className={`maison-pour-toi mx-4 mt-3.5 min-w-0 ${cascade(3).className}`} style={cascade(3).style} aria-label="Pour toi">
-            <CarteDuMoment place="bas" onAction={surMoment} bilan={bilan.pages.length > 0} />
+            <CarteDuMoment place="bas" onAction={surMoment} />
             {bebes.length > 0 && <LignesNuits place="jour" bebes={bebes} onOpen={(bebe) => setSheet({ k: 'nuits', bebe })} />}
             {/* d'autres proches sont là : « Créer une attention », et au bout un cœur avec un petit + (Elisa, 25 déc. : l'ajout
                 d'une personne n'avait rien à faire sur cette ligne ; on invite depuis Compte). Personne n'a encore l'appli :
@@ -542,7 +555,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       {sheet?.k === 'semaine' && (
         <BilanSemaine
           {...bilan}
-          onClose={() => setSheet(null)}
+          onClose={() => (setSheet(null), setSemaineRangee(true))}
           onFil={() => (setSheet(null), go('fil'))}
           onTaches={(tache) => (setSheet(null), organiser('tache', tache))}
           onAgenda={() => (setSheet(null), organiser('agenda'))}
