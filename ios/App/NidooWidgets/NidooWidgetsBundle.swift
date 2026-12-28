@@ -54,8 +54,8 @@ struct RepasWidget: Widget {
             Selon { f in VueRepas(e: e, f: f) }
         }
         .configurationDisplayName("Repas de la semaine")
-        .description("Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .description("Les repas prévus cette semaine, directement sur ton écran d’accueil.")
+        .supportedFamilies([.systemMedium])
     }
 }
 
@@ -123,7 +123,7 @@ struct SondageWidget: Widget {
         }
         .configurationDisplayName("Sondage")
         .description("Le sondage du moment : vote d’un toucher.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemMedium])
     }
 }
 
