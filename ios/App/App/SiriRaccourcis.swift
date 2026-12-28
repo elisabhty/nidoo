@@ -280,7 +280,9 @@ struct AjouterAuxCourses: AppIntent {
     @Parameter(title: "Et avec ça")
     var suite: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$articles) aux courses") }
+    // (depuis iOS 18, Siri ne pose une question que pour ce qui est dans ce résumé ; essayé sur iOS 26.2 le 28 déc. : « C'est lequel ? »
+    // ne s'affichait pas, et la demande s'arrêtait sans un mot. Donc tout ce qui se demande y est, dans chaque raccourci.)
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$articles) aux courses") { \.$suite } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let confirmer: Confirmer = { try await requestConfirmation(result: .result(dialog: $0), confirmationActionName: $1) }
@@ -320,7 +322,7 @@ struct AjouterUnArticle: AppIntent {
     @Parameter(title: "Et avec ça")
     var suite: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$article) aux courses") }
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$article) aux courses") { \.$suite } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: await SiriReponse.panier(SiriReponse.articles(article.id), demander: { try await $suite.requestValue($0) }, confirmer: { try await requestConfirmation(result: .result(dialog: $0), confirmationActionName: $1) }))
@@ -396,7 +398,7 @@ struct DemanderANidoo: AppIntent {
     @Parameter(title: "Lequel")
     var quand: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Demander \(\.$question) à Nidoo") }
+    static var parameterSummary: some ParameterSummary { Summary("Demander \(\.$question) à Nidoo") { \.$quand } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let geste = QuestionCourante.gestes.first { $0.dit == courante?.id }
@@ -442,7 +444,7 @@ struct NoterDansNidoo: AppIntent {
     @Parameter(title: "Pour combien de personnes")
     var combien: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Noter \(\.$quoi) dans Nidoo") }
+    static var parameterSummary: some ParameterSummary { Summary("Noter \(\.$quoi) dans Nidoo") { \.$ou; \.$quand; \.$heure; \.$combien } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         var c = try await SiriReponse.comprendre(ou?.rawValue ?? "auto", quoi, quand: quand, heure: heure, combien: combien, demander: true)
@@ -480,7 +482,7 @@ struct AjouterUnRendezVous: AppIntent {
     @Parameter(title: "Heure")
     var heure: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) à l’agenda") }
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) à l’agenda") { \.$quand; \.$heure } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         guard let dit = quoi ?? chez.map({ RendezVousCourant.phrase($0.id) }) else { throw $quoi.needsValueError(.dit("Quoi, et quand ?")) }
@@ -511,10 +513,10 @@ struct AjouterUneTache: AppIntent {
 
     @Parameter(title: "Quoi", requestValueDialog: "Qu’est-ce qu’il y a à faire ?")
     var quoi: String
-    @Parameter(title: "Précision")
+    @Parameter(title: "Lequel")
     var suite: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) aux tâches") }
+    static var parameterSummary: some ParameterSummary { Summary("Ajouter \(\.$quoi) aux tâches") { \.$suite } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try await SiriReponse.completer("tache", quoi) { try await $suite.requestValue($0) }
@@ -580,7 +582,7 @@ struct AjouterUnRepas: AppIntent {
     @Parameter(title: "Pour combien de personnes")
     var combien: String?
 
-    static var parameterSummary: some ParameterSummary { Summary("Mettre \(\.$quoi) au menu") }
+    static var parameterSummary: some ParameterSummary { Summary("Mettre \(\.$quoi) au menu") { \.$quand; \.$combien } }
 
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let c = try await SiriReponse.comprendre("repas", quoi, quand: quand, combien: combien, demander: true)
