@@ -17,10 +17,13 @@ s = s.replace(a, a + """        let j = (try? JSONSerialization.data(withJSONObj
         // (les œufs, c2, sont toujours refuses ; Lea, m3, ne recoit jamais rien)
         if fonction == "widget_changer" { let ids = (corps["p_changements"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }; return .oui(["faits": ids.filter { $0 != "c2" }, "refus": ids.filter { $0 == "c2" }]) }
         if fonction == "widget_agir", (corps["p_args"] as? [String: Any])?["a"] as? String == "m3" { return .rien }
+        if fonction == "widget_deux" { return .oui(["enfants": [["id": "t", "n": "Tom", "cote": "a", "autre": "Papa", "decide": true, "rythme": ["modele": "semaine", "cycle": "aaaabbbbbbbaaa", "ref": "2026-12-28", "heure": "18:00", "lieu": "maison"], "vacances": [Any](), "echanges": [Any]()] as [String: Any]]]) }
+        if fonction == "widget_nuits" { return .oui(["moi": "m1", "bebes": [["id": "b", "n": "Lou", "debut": 1320, "releve": 180, "fin": 480, "premier": "m1", "ref": "2026-12-28", "repas": "biberon", "fuseau": "Europe/Paris", "parents": [["id": "m1", "n": "Elisa", "la": true] as [String: Any], ["id": "m2", "n": "Papa", "la": true] as [String: Any]], "changements": [Any](), "reveils": [Any]()] as [String: Any]]]) }
+        if fonction == "widget_budgets" { return .oui(["jour": "2026-12-28", "devise": "EUR", "budgets": [["id": "maison", "n": NSNull(), "m": 80000, "mois": true, "d": 42350, "p": [["k": "courses", "t": 31000] as [String: Any]], "l": ["ou": "Lidl", "k": "courses", "t": 3520, "j": "2026-12-27"] as [String: Any]] as [String: Any]]]) }
         if fonction == "widget_siri_etat" {
             let jour = { (n: Int, h: Int) -> String in ISO8601DateFormatter().string(from: Calendar.current.date(bySettingHour: h, minute: 0, second: 0, of: Date().addingTimeInterval(Double(n) * 86_400))!).replacingOccurrences(of: "Z", with: ".000Z") }
             let court = { (n: Int) -> String in let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: Date().addingTimeInterval(Double(n) * 86_400)) }
-            return .oui(["evenements": [["id": "e1", "title": "Dentiste", "kind": "rdv", "starts_at": jour(1, 14), "all_day": false, "members": [String](), "par": "m1", "modifiable": true] as [String: Any]],
+            return .oui(["evenements": [["id": "e1", "title": "Dentiste", "kind": "rdv", "starts_at": jour(1, 14), "all_day": false, "members": [String](), "par": "m1", "modifiable": true] as [String: Any], ["id": "e2", "title": "Coiffeur", "kind": "rdv", "starts_at": jour(2, 10), "all_day": false, "members": [String](), "par": "m1", "modifiable": true] as [String: Any]],
                     "taches": [["id": "t1", "titre": "Sortir les poubelles", "echeance": court(1), "heure": "18:00", "qui": [String](), "par": "m1", "modifiable": true] as [String: Any]],
                     "courses": [["id": "c1", "titre": "Lait"], ["id": "c2", "titre": "Œufs · 6"]],
                     "menus": [["id": "r1", "jour": court(0), "repas": "soir", "nom": "Carbonara", "bebe": false] as [String: Any]], "derniers": [[String: Any]]()])
@@ -67,4 +70,21 @@ s = open(f).read()
 a = "        var d: [String: Any] = [\"genre\": genre, \"texte\": texte, "
 assert s.count(a) == 1
 s = s.replace(a, '        Journal.dit("ESSAI-LU genre=\\(genre) texte=\\(texte) quand=\\(quand ?? "-") heure=\\(heure ?? "-")")\n' + a)
+open(f, 'w').write(s)
+# ce que les raccourcis disent et demandent
+f = '../../ios/App/App/SiriRaccourcis.swift'
+s = open(f).read()
+a = "    private static func dire(_ tout: String, _ court: String) -> IntentDialog {\n"
+assert s.count(a) == 1
+s = s.replace(a, a + '        Journal.dit("ESSAI-DIT \\(tout)")\n        return dire0(tout, court)\n    }\n    private static func dire0(_ tout: String, _ court: String) -> IntentDialog {\n')
+a = "            let r = try await question(IntentDialog(stringLiteral: c.question))\n"
+assert s.count(a) == 1
+s = s.replace(a, '            Journal.dit("ESSAI-DEMANDE \\(c.question)")\n' + a + '            Journal.dit("ESSAI-REPONSE \\(r)")\n')
+a = "            do { try await confirmer(IntentDialog(stringLiteral: question), .continue) }"
+assert s.count(a) == 1 or s.count(a) == 2
+b = "                do { try await confirmer(IntentDialog(stringLiteral: question), .continue) }"
+s = s.replace(b, '                Journal.dit("ESSAI-CONFIRME \\(question)")\n' + b)
+a = '            guard var dit = try? await demander('
+assert s.count(a) == 1
+s = s.replace(a, '            Journal.dit("ESSAI-DIT \\(fait) Et avec ça ?")\n' + a)
 open(f, 'w').write(s)

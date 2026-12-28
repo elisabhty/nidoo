@@ -78,6 +78,27 @@ final class Gestes: XCTestCase {
     }
     // 26 déc. au soir : un rappel à une heure sonne ; Siri lit, coche, supprime, répond
     // 28 déc., l'audit : « demain » et « demain à 7 heures » arrivent-ils différemment ?
+    func testJ1() {
+        try? "1".write(toFile: "/tmp/essai-intents", atomically: true, encoding: .utf8)
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { b.tap(); attendre(2) } }
+        attendre(60); app.activate(); attendre(10)
+    }
+    func testJ2() {
+        pretSansTemoin(); activer3()
+        parle("k0", ["Demande à Nidoo", "Chez qui dort Tom ce soir"], 8)
+        parle("k00", ["Demande à Nidoo", "Supprime mon rendez-vous", "Le dentiste", "Oui"], 9)
+        parle("k1", ["Note dans Nidoo", "Dentiste demain à 14 heures non à 16 heures"], 6)
+        parle("k2", ["Courses Nidoo", "Du lait mais pas de beurre", "Euh attends", "Encore deux pommes", "C’est tout"], 6)
+        parle("k3", ["Ajoute un rendez-vous dans Nidoo", "Un rendez-vous demain à 7 heures", "Le coiffeur"], 7)
+        parle("k4", ["Note dans Nidoo", "Note un biberon"], 6)
+        parle("k5", ["Note dans Nidoo", "Dis à Papa que je rentre à 19 heures"], 6)
+        parle("k6", ["Note dans Nidoo", "Note une dépense de 35 euros pour les courses"], 6)
+        XCUIApplication().activate(); attendre(6)
+    }
+    func testJ3() {
+        sur(["Ajoute du lait mais pas de beurre à ma liste de courses dans Nidoo", "Ajoute encore deux pommes à ma liste de courses dans Nidoo", "Supprime le lait et les œufs de ma liste de courses dans Nidoo", "Ajoute du pain et supprime le lait dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures non à 16 heures dans Nidoo", "Chez qui dort Tom ce soir dans Nidoo"])
+    }
     func testH1() {
         sur(["Rappelle-moi demain de sortir le linge dans Nidoo", "Rappelle-moi demain à 7 heures de sortir le linge dans Nidoo", "Rappelle-moi demain à 7 heures du matin de sortir le linge dans Nidoo", "Rappelle-moi demain matin de sortir le linge dans Nidoo", "Rappelle-moi le dentiste demain à 7 heures dans Nidoo", "Rappelle-moi le dentiste demain dans Nidoo", "Rappelle-moi demain à 8 heures de sortir le linge dans Nidoo", "Rappelle-moi ce soir à 7 heures de sortir le linge dans Nidoo"])
     }

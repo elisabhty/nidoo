@@ -17,15 +17,38 @@ import UserNotifications
     static func essayer() async {
         guard FileManager.default.fileExists(atPath: "/tmp/essai-intents") else { return }
         try? FileManager.default.removeItem(atPath: "/tmp/essai-intents")
-        for (dit, oui) in [("C’est quand le dentiste", true), ("Supprime le dentiste", false), ("Supprime le dentiste", true), ("Déplace le dentiste à jeudi", true), ("J’ai acheté le lait", true), ("Enlève les œufs des courses", true), ("Supprime le concert", true), ("Rappelle-moi demain à 18 heures de sortir la voiture", true), ("Reporte les poubelles à lundi 19 heures", true), ("Annule", true), ("Qu’est-ce que je dois faire demain", true)] {
+        // (genre, ce qu'on dit, ce qu'on répond à chaque question ; « OUI », « NON » : à une confirmation)
+        let conversations: [(String, String, [String])] = [
+            ("auto", "Chez qui dort Tom ce soir", []), ("auto", "Quand est le prochain changement de maison", []), ("auto", "Qui veille cette nuit", []), ("auto", "Combien on a dépensé ce mois-ci", []),
+            ("auto", "Supprime mon rendez-vous", ["le dentiste", "OUI"]), ("auto", "Supprime mon rendez-vous", ["le coiffeur", "NON"]), ("auto", "Décale mon rendez-vous de demain à vendredi", []),
+            ("auto", "Ajoute du pain et supprime le lait", ["OUI"]), ("auto", "Ajoute du pain et supprime le lait", ["NON"]), ("auto", "Enlève le lait et le beurre", ["OUI"]),
+            ("auto", "Dentiste demain à 14 heures non à 16 heures", []), ("auto", "Un rendez-vous demain à 7 heures", ["le garagiste"]), ("auto", "Coiffeur", ["samedi", "10 heures"]),
+            ("auto", "Ajoute du lait mais pas de beurre", []), ("auto", "Ajoute encore deux pommes", []), ("auto", "Euh attends", ["du sel"]),
+            ("auto", "Note un biberon de 120 millilitres", []), ("auto", "Dis à Papa que je rentre à 19 heures", []), ("auto", "Dis à Zoé que je rentre", []), ("auto", "Note une dépense de 35 euros pour les courses", []),
+            ("auto", "Envoie un câlin à Papa et ajoute du pain", []), ("auto", "Un câlin à Papa et Léa", []), ("auto", "Enlève les œufs des courses", ["OUI"]),
+            ("tache", "Reporte ma tâche à demain", []), ("auto", "Quels restaurants on a notés", []), ("auto", "Quel temps fait-il demain", []), ("auto", "Ajoute les ingrédients de cette recette", []),
+        ]
+        for (genre, dit, reponses) in conversations {
+            var reste = reponses, recit: [String] = []
+            struct Silence: Error {}
+            func prochaine(_ q: String) -> String? { guard !reste.isEmpty else { return nil }; return reste.removeFirst() }
             do {
-                let c = try await SiriReponse.comprendre("auto", dit)
-                var question = "-"
-                struct Non: Error {}
-                let r = await SiriReponse.finir(c) { d, _ in question = "posee"; if !oui { throw Non() } }
-                Journal.dit("CHEMIN \(dit) [\(oui ? "oui" : "non")] manque=\(c.manque ?? "-") confirmer=\(c.confirmer ?? "-") question=\(question) → \(r.tout)")
-            } catch { Journal.dit("CHEMIN \(dit) erreur \(error)") }
+                let c = try await SiriReponse.completer(genre, dit, demander: false) { _ in
+                    guard let r = prochaine("") else { throw Silence() }
+                    recit.append("« \(r) »")
+                    return r
+                }
+                let r = await SiriReponse.terminer(c) { _, _ in
+                    let r = prochaine("")
+                    recit.append(r ?? "(silence)")
+                    if r != "OUI" { throw Silence() }
+                }
+                Journal.dit("CHEMIN [\(genre)] \(dit) \(recit.joined(separator: " puis ")) → carte : \(r.carte.titre) / \(r.carte.detail)")
+            } catch { Journal.dit("CHEMIN [\(genre)] \(dit) \(recit.joined(separator: " puis ")) → rien (\(error))") }
         }
+        // « Et avec ça ? » jusqu'à « c'est tout »
+        var suite = ["euh attends", "encore deux pommes", "du beurre mais pas de sel", "enlève le lait", "c’est tout"]
+        _ = await SiriReponse.panier(SiriReponse.articles("du lait"), demander: { _ in let r = suite.removeFirst(); Journal.dit("CHEMIN panier « \(r) »"); return r }, confirmer: { _, _ in })
         Journal.dit("CHEMIN fini")
     }
     static func lire() {
