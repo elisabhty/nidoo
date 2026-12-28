@@ -436,7 +436,9 @@ function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tach
     for (const e of [...(ctx.endroits ?? [])].sort((a, b) => b.nom.length - a.nom.length)) {
       const nom = aplatir(e.nom).trim()
       if (nom.length < 3) continue
+      const cibleRdv = nom.replace(/^(?:chez|a|au|aux) /, '').replace(/^(?:le |la |les |l')/, '')
       const x = chercher(/^(?:chez|a|au|a la) /.test(nom) ? echappe(nom) : `(?:a la|a l'|a|au|aux|chez|dans) ?${echappe(nom)}`)
+        ?? (/^(?:un |mon )?(?:rendez[- ]vous|rdv) /.test(p) ? chercher(`(?:rendez[- ]vous|rdv) ${echappe(cibleRdv)}`) : null)
       if (!x) continue
       r.lieu = e
       occupes.push({ de: x.index, a: x.index + x[0].length })
@@ -526,6 +528,7 @@ function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tach
   // une demande confiée n'est plus une question : « Papa, tu peux acheter du pain stp ? » → « Acheter du pain »
   if (tache && debut) t = t.replace(/[\s,]*(?:stp|svp|s['’]il te pla[iî]t|merci)?[\s?!]*$/i, '')
   r.titre = propre(devant + t)
+  if (!tache) r.titre = titreCourtRdv(r.titre, ctx.membres.filter(m => r.qui.includes(m.id)).map(m => m.display_name))
   return r
 }
 
@@ -541,6 +544,25 @@ function propre(t: string): string {
       .trim()
   }
   return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''
+}
+
+/** Titres d'agenda courts, sans changer l'heure, les personnes ou le lieu compris.
+ *  On ne touche qu'au préfixe d'un rendez-vous explicite : « Dîner chez Mamie » et les tâches restent entiers. */
+export function titreCourtRdv(titre: string, participants: readonly string[] = []): string {
+  const match = /^(?:(?:un|mon|le)\s+)?(?:rendez[- ]vous|rdv)\s+(chez\s+|à\s+|au\s+|aux\s+)?(.+)$/i.exec(titre)
+  if (!match) return titre
+  const sansArticle = match[2].replace(/^(?:le\s+|la\s+|les\s+|l['’])/i, '').trim()
+  if (!sansArticle || /^(?:chez|à|au|aux|le|la|les|l['’])$/i.test(sansArticle)) return titre
+  // Pour les consultations, le métier suffit. On ne supprime pas un nom de lieu ou un nom commercial interne.
+  if (/^(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage[- ]femme|orthophoniste|infirmiere?|podologue|allergologue|radiologue|veterinaire|veto|coiffeu(?:r|se)|barbier|estheticienne?|garagiste|notaire|avocat(?:e)?|psy(?:chologue)?|vaccin|prise de sang)(?:\s|$)/.test(aplatir(sansArticle))) {
+    let court = sansArticle
+    for (const nom of participants) {
+      const fin = new RegExp(`\\s+pour\\s+(${echappe(nom)})$`, 'i')
+      court = court.replace(fin, ' $1')
+    }
+    return propre(court)
+  }
+  return match[1] ? `RDV ${sansArticle}` : titre
 }
 
 // ───────── Comme la dernière fois ─────────
