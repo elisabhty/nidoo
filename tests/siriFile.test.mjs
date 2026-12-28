@@ -154,3 +154,12 @@ test('une dépense, un petit mot, un câlin : écrits à l’ouverture, à la bo
   assert.deepEqual(faits, [['depense', 'f', 'd1', 'Café', 300, 'sorties'], ['depense', 'f', 'd2', 'Café', 300, 'sorties'], ['mot', 'paul', 'Je rentre'], ['mot', 'lea', 'Je rentre'], ['calin', 'lea', '']])
   assert.equal(file.length, 0)
 })
+test('tout ce que Siri redemande est dans le résumé du raccourci : sinon iOS ne pose pas la question', () => {
+  const swift = readFileSync('ios/App/App/SiriRaccourcis.swift', 'utf8')
+  let vus = 0
+  for (const bloc of swift.split(/\nstruct /).slice(1).filter((x) => /^\w+: AppIntent \{/.test(x))) {
+    const nom = bloc.match(/^\w+/)[0], resume = bloc.match(/parameterSummary: some ParameterSummary \{(.*)\}/)?.[1] ?? ''
+    for (const [, p] of bloc.matchAll(/\$(\w+)\.(?:requestValue|needsValueError)\(/g)) { vus++; assert.ok(resume.includes(`$${p}`), `${nom} : $${p}`) }
+  }
+  assert.ok(vus > 12, `${vus}`)
+})
