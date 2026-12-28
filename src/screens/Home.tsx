@@ -58,7 +58,7 @@ type Open =
   /** la mienne, ou celle d'un proche sans téléphone (`de`) */
   | { k: 'humeur'; de?: Member }
   /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
-  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean }
+  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean; mot?: boolean }
   /** absente : celle qu'on a touchée n'est plus là */
   | { k: 'dessins'; start?: Drawing; absente?: boolean }
   | { k: 'etoiles' }
@@ -281,6 +281,10 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   useDemandePhoto((d) => {
     lieux.closeAll()
     setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id, relever: d.relever ? Date.now() : undefined }
+      : d.k === 'envoyer' && d.format ? {
+          k: 'dessin', mot: d.format === 'mot', tous: d.pour === 'tous' && others.length > 0,
+          to: others.some((m) => m.id === d.pour) ? d.pour : null,
+        }
       : d.k === 'envoyer' ? (d.pour === 'tous' && others.length ? { k: 'dessin', tous: true, photo: true } : { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true })
       : state.drawings.length ? { k: 'dessins', start: state.drawings.find((x) => x.id === d.id), absente: !state.drawings.some((x) => x.id === d.id) } : null)
   })
@@ -537,6 +541,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           carte={sheet.carte}
           pourTous={sheet.tous}
           photo={sheet.photo}
+          mot={sheet.mot}
           onClose={() => setSheet(null)}
           onInvite={sheet.depuisAccueil && actifs > 0 && actifs < 3 ? () => (setSheet(null), void inviter()) : undefined}
         />

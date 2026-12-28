@@ -137,6 +137,13 @@ struct Etat: Codable {
         /// Ce qu'il a envoyé : « photo », « dessin » (ou un coloriage), « carte ». Absent d'un ancien serveur : une photo.
         var s: String? = nil
 
+        var ephemere: Bool? = nil
+        var billet: Bool { ["mot", "bisou", "calin", "coeur", "courage", "biscuit"].contains(s ?? "") }
+        var fin: Date? {
+            guard recue || ephemere == true else { return nil }
+            return Temps.date(q)?.addingTimeInterval(86400) ?? .distantPast
+        }
+
         var recue: Bool { pour != nil }
 
         /// Envoyé à toute la famille : le même mot que dans l'appli, à la place du défi (src/lib/defisFil.ts, POUR_TOUS).
@@ -175,6 +182,7 @@ struct Etat: Codable {
     var photo: Photo?
     /// toutes les photos à feuilleter, la plus récente d'abord (25 déc.) ; absentes d'un ancien serveur : `photo` seule
     var photos: [Photo]? = nil
+    var courrier: [Photo]? = nil
     /// ai-je déjà relevé le défi photo du jour ? (absent d'un ancien serveur)
     var defi_fait: Bool? = nil
     /// absent des états gardés avant « Repas de la semaine » (20 déc.)

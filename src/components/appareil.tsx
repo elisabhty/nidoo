@@ -653,9 +653,9 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         {/* la photo prise : un Polaroid qui se pose, net, avec l’éclair du déclic */}
         {photo && (
           <div className="absolute inset-0 flex items-center justify-center">
-          <figure className={`polaroid ${depart ? `polaroid-${depart}` : ''} bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]`} style={{ width: 'calc(var(--cadre) - 44px)' }}>
-            <img src={photo.url} alt="La photo que tu viens de prendre" className="polaroid-image block aspect-3/4 w-full object-cover" />
-            <figcaption className="flex h-[46px] items-center justify-center truncate px-2 text-center font-rond text-sous font-bold text-brume">{consigne ?? dateDuJour}</figcaption>
+          <figure className={`polaroid ${depart ? `polaroid-${depart}` : ''} flex max-h-full min-w-0 flex-col bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]`} style={{ width: 'calc(var(--cadre) - 44px)' }}>
+            <img src={photo.url} alt="La photo que tu viens de prendre" className="polaroid-image block min-h-0 aspect-3/4 w-full object-contain" />
+            <figcaption className="grid min-h-[46px] shrink-0 place-items-center whitespace-normal px-1 py-1.5 text-center font-rond text-sous font-bold leading-snug text-brume [overflow-wrap:anywhere]">{consigne ?? dateDuJour}</figcaption>
           </figure>
           </div>
         )}

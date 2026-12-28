@@ -172,9 +172,9 @@ enum PhotoWidget {
     }
 
     /// Celle du dessus en grand, les deux suivantes en petit : un widget n'a que 30 Mo de mémoire.
-    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool, nouvelles: [String] = []) async -> [String: UIImage] {
-        guard let etat, !Pile.photos(etat).isEmpty else { return [:] }
-        await charger(Pile.photos(etat))
+    static func pour(_ etat: Etat?, _ local: Local, _ date: Date, grand: Bool, nouvelles: [String] = [], preparer: Bool = true) async -> [String: UIImage] {
+        guard let etat else { return [:] }
+        if preparer { await charger(Pile.photos(etat).filter { !$0.billet }) }
         guard let tete = Pile.tete(etat, local, date, grand: grand, nouvelles: nouvelles) else { return [:] }
         let tirages = Set(Pile.photos(etat).filter(\.tirage).map(\.id))
         var images: [String: UIImage] = [:]
@@ -252,7 +252,15 @@ struct FournisseurPhoto: TimelineProvider {
     private func entree(_ f: WidgetFamily) async -> Entree {
         var e = await Source.entree()
         guard let etat = e.etat else { return e }
-        await remplir(&e, etat, f)
+        var contenu = etat
+        var cartes = Pile.photos(etat)
+        if f == .systemLarge { cartes += etat.courrier ?? [] }
+        contenu.courrier = nil
+        contenu.photos = cartes.filter { ($0.fin ?? .distantFuture) > e.date }
+            .sorted { (Temps.date($0.q) ?? .distantPast) > (Temps.date($1.q) ?? .distantPast) }
+        contenu.photo = nil
+        e.etat = contenu
+        await remplir(&e, contenu, f)
         return e
     }
 
@@ -281,34 +289,49 @@ struct FournisseurPhoto: TimelineProvider {
             guard let etat = base.etat else { return completion(t) }
             // celle qui passe devant n'est plus une nouveauté
             defer { if case .photo(let id)? = Pile.tete(etat, base.local, base.date, grand: context.family != .systemSmall)?.page { PhotosVues.marquer(id) } }
-            var entrees = t.entries
-            // la pile tourne d'elle-même : la suivante, avec ses images (elles sont déjà dans le téléphone)
-            if let d = Pile.prochain(etat, base.local, base.date, grand: context.family != .systemSmall) {
-                var e = base
-                e.date = d
-                await remplir(&e, etat, context.family)
-                entrees = entrees.filter { $0.date <= d } + [e] + entrees.filter { $0.date > d }.map { apres -> Entree in
-                    var x = e
-                    x.date = apres.date
-                    return x
-                }
-            }
-            // on vient de choisir un proche : Mochi fait un clin d'œil, puis rouvre l'œil ; deux minutes après, la question revient
+            let grand = context.family != .systemSmall
+            var dates = Set(t.entries.map(\.date))
+            if let d = Pile.prochain(etat, base.local, base.date, grand: grand) { dates.insert(d) }
+            // Même hors ligne, chaque échéance retire la carte et son avatar.
+            let cartes = Pile.photos(etat)
+            dates.formUnion(cartes.compactMap(\.fin))
+            var politique = t.policy
+            var clin: Date?
             if let choix = base.local.avecQui, base.local.partageAvec(base.date) != nil {
                 let fin = Date(timeIntervalSince1970: choix.le + Local.dureeAvecQui + 0.5)
-                var suite = [base]
+                dates.insert(fin)
+                politique = .after(fin.addingTimeInterval(1))
                 if base.date.timeIntervalSince1970 - choix.le < 4 {
-                    suite[0].battement = 1
-                    var apres = base
-                    apres.date = base.date.addingTimeInterval(2.4)
-                    suite.append(apres)
+                    clin = base.date.addingTimeInterval(2.4)
+                    if let clin { dates.insert(clin) }
                 }
-                var plus = base
-                plus.date = fin
-                suite.append(plus)
-                return completion(Timeline(entries: suite, policy: .after(fin.addingTimeInterval(1))))
             }
-            completion(Timeline(entries: entrees, policy: t.policy))
+            var entrees: [Entree] = []
+            // Réutiliser les mêmes images tant que les trois tirages visibles ne changent pas.
+            func ids(_ e: Entree) -> [String] {
+                guard let etat = e.etat, let tete = Pile.tete(etat, e.local, e.date, grand: grand, nouvelles: e.nouvelles) else { return [] }
+                return [tete.page.id, tete.suivante?.id, tete.apres?.id].compactMap { $0 }
+            }
+            var cache = [ids(base): base.images]
+            for date in dates.sorted() where date >= base.date {
+                var e = base
+                e.date = date
+                if let clin, date < clin { e.battement = 1 }
+                var visible = etat
+                visible.photos = cartes.filter { ($0.fin ?? .distantFuture) > date }
+                e.etat = visible
+                if date != base.date {
+                    e.nouvelles = e.nouvelles.filter { id in visible.photos?.contains { $0.id == id } == true }
+                    let cle = ids(e)
+                    if let images = cache[cle] { e.images = images }
+                    else {
+                        e.images = await PhotoWidget.pour(visible, e.local, date, grand: grand, nouvelles: e.nouvelles, preparer: false)
+                        cache[cle] = e.images
+                    }
+                }
+                entrees.append(e)
+            }
+            completion(Timeline(entries: entrees, policy: politique))
         }
     }
 }
