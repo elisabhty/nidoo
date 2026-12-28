@@ -1,7 +1,7 @@
 import Foundation
 
 // « Ses deux maisons » (Elisa, 25 déc.) : ce que ce téléphone garde du planning, et comment il le relit. Le planning est privé :
-// il ne quitte pas les réglages de l'appli, il s'efface quand on change de maison ou de compte, et dès que le serveur dit qu'il
+// il ne quitte pas les réglages de l'appli, dans le tiroir de sa maison (Maisons.swift) : il s'efface quand on la quitte, qu'on change de compte, et dès que le serveur dit qu'il
 // n'est plus partagé. Les règles sont dans DeuxRegles.swift, le dessin dans NidooWidgets/VuesDeux.swift.
 
 enum DeuxMemoire {

@@ -11,6 +11,7 @@
 		A1D0AA5E0000000000000004 /* LienPartage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000003 /* LienPartage.swift */; };
 		A1D0AA5E0000000000000005 /* Coffre.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0209D5173F3E74168C9B2 /* Coffre.swift */; };
 		A1D0AA5E0000000000000006 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D0AA280000000000000010 /* Maisons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA280000000000000001 /* Maisons.swift */; };
 		A1D049E58A0F64ABD8354508 /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D0AA5E0000000000000008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000007 /* PrivacyInfo.xcprivacy */; };
 		A1D0AA5E000000000000000A /* mochi.png in Resources */ = {isa = PBXBuildFile; fileRef = A1D0AA5E0000000000000009 /* mochi.png */; };
@@ -39,8 +40,10 @@
 		A1D0E1B24C7D42F6A3905D13 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
 		A1D0E1B34C7D42F6A3905D14 /* RappelTache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */; };
 		A1D071564B0E84EB5C545655 /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D0AA280000000000000011 /* Maisons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA280000000000000001 /* Maisons.swift */; };
 		A1D04C06017F21ED83BCE462 /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D0AA280000000000000012 /* Maisons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA280000000000000001 /* Maisons.swift */; };
 		A1D0398BF3063A929E10ED72 /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D0202838289660956C26ED /* Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0299355CD9E4327738429 /* Actions.swift */; };
 		A1D09950D36C44537ACFA771 /* Donnees.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0E84873BE85B6BDE6B80E /* Donnees.swift */; };
@@ -62,6 +65,7 @@
 		A1D06A4491CE4A71D020722D /* DitSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09A6879C255F3EC4766AC /* DitSiri.swift */; };
 		A1D0F38823F12F642AF9BE7D /* DitSiri.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09A6879C255F3EC4766AC /* DitSiri.swift */; };
 		A1D05275579242A4536C973A /* Partage.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0651E5753A09CCA810AD8 /* Partage.swift */; };
+		A1D0AA280000000000000013 /* Maisons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AA280000000000000001 /* Maisons.swift */; };
 		A1D062EAEA1FB7966C8823EB /* Langue.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */; };
 		A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AE105815B91BD101B6C6 /* IntentHandler.swift */; };
 		A1D080E8A26FCD6BED5C66E2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1D09AEE093F185DB440A95A /* PrivacyInfo.xcprivacy */; };
@@ -209,6 +213,7 @@
 		A1D0F9469105D442FF5638E5 /* NidooViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NidooViewController.swift; sourceTree = "<group>"; };
 		A1D0E1B04C7D42F6A3905D11 /* RappelTache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RappelTache.swift; sourceTree = "<group>"; };
 		A1D0651E5753A09CCA810AD8 /* Partage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Partage.swift; sourceTree = "<group>"; };
+		A1D0AA280000000000000001 /* Maisons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Maisons.swift; sourceTree = "<group>"; };
 		A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Langue.swift; sourceTree = "<group>"; };
 		A1D0299355CD9E4327738429 /* Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Actions.swift; sourceTree = "<group>"; };
 		A1D0E84873BE85B6BDE6B80E /* Donnees.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Donnees.swift; sourceTree = "<group>"; };
@@ -417,6 +422,7 @@
 			isa = PBXGroup;
 			children = (
 				A1D0651E5753A09CCA810AD8 /* Partage.swift */,
+				A1D0AA280000000000000001 /* Maisons.swift */,
 				A1D0EFE24AE118B7CEF31AE6 /* Langue.swift */,
 				A1D03D4F5AF96A5D21DDAFF6 /* GesteDirect.swift */,
 				A1D08787819AFD8D2047C684 /* Fraicheur.swift */,
@@ -710,6 +716,7 @@
 				B2E1D9E6A7182930415B6C8E /* NidooNuit.swift in Sources */,
 				A1D06FDE67DEF3161A37EC74 /* NidooViewController.swift in Sources */,
 				A1D071564B0E84EB5C545655 /* Partage.swift in Sources */,
+				A1D0AA280000000000000011 /* Maisons.swift in Sources */,
 				A1D04C06017F21ED83BCE462 /* Langue.swift in Sources */,
 				A1D0E1B14C7D42F6A3905D12 /* RappelTache.swift in Sources */,
 				A1D06C371FAB949C420DFDCA /* GesteDirect.swift in Sources */,
@@ -735,6 +742,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1D0F3FD73115023D5E4FDDA /* Partage.swift in Sources */,
+				A1D0AA280000000000000012 /* Maisons.swift in Sources */,
 				A1D0398BF3063A929E10ED72 /* Langue.swift in Sources */,
 				A1D0E1B24C7D42F6A3905D13 /* RappelTache.swift in Sources */,
 				A1D022E5F572951C5FD89141 /* GesteDirect.swift in Sources */,
@@ -779,6 +787,7 @@
 			files = (
 				A1D08745DA8706DFB10AFC2C /* IntentHandler.swift in Sources */,
 				A1D05275579242A4536C973A /* Partage.swift in Sources */,
+				A1D0AA280000000000000013 /* Maisons.swift in Sources */,
 				A1D062EAEA1FB7966C8823EB /* Langue.swift in Sources */,
 				A1D0E1B34C7D42F6A3905D14 /* RappelTache.swift in Sources */,
 				A1D091C2429A4C6A0D87EAEE /* SiriListe.swift in Sources */,
@@ -796,6 +805,7 @@
 				A1D0AA5E0000000000000004 /* LienPartage.swift in Sources */,
 				A1D0AA5E0000000000000005 /* Coffre.swift in Sources */,
 				A1D0AA5E0000000000000006 /* Partage.swift in Sources */,
+				A1D0AA280000000000000010 /* Maisons.swift in Sources */,
 				A1D049E58A0F64ABD8354508 /* Langue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

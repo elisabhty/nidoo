@@ -2,7 +2,7 @@ import Foundation
 
 // « Budget du mois », « Mochi et le budget », « Noter une dépense » (Elisa, 27 déc. : « Parfait les 4 »). Les montants sont ceux du widget
 // « Budget » (BudgetDirect.swift, BudgetRegles.swift) : ici, ce qu'il ne dit pas, et noter une dépense habituelle d'un toucher. Tout
-// s'efface quand on change de maison ou de compte. La base : 20261227233000_widget_habitudes.sql ; le dessin : NidooWidgets/VuesMois.swift.
+// s'efface quand on quitte la maison, ou qu'on change de compte (Maisons.swift). La base : 20261227233000_widget_habitudes.sql ; le dessin : NidooWidgets/VuesMois.swift.
 
 struct MoisEtat: Codable, Equatable {
     /// Le même endroit, le même montant, déjà noté au moins deux fois.

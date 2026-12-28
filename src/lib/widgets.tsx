@@ -15,9 +15,10 @@ import { photographier } from './bustes'
 import { cleDePose, imagesDe, imagesDesAutres, posesAFaire, posesVoulues, scenesPressees, scenesVoulues, type PoseVoulue } from './posesVoulues'
 import { AGE_SCALE, echelleTaille, lookOf } from './look'
 import type { PoseGeste } from './posesGestes'
-import type { Backend, FamilyState, Member } from './types'
+import type { Backend, Circle, FamilyState, Member } from './types'
 import { fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
 import { maisonDuCiel } from './soleil'
+import { fichesDesMaisons } from './maisonsWidgets'
 
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */
 export const WIDGETS = NATIF_IOS
@@ -144,7 +145,9 @@ export async function enPied(avatar: string, graine: string): Promise<string | n
 
 const deposer = fileWidgets()
 type Actif = () => boolean
-let session: { api: Backend; famille: string; moi: string; branche: boolean; occupe: boolean; verifier: boolean } | null = null
+let session: { api: Backend; famille: string; moi: string; branche: boolean; occupe: boolean; verifier: boolean; /** ce que l'iPhone sait de mes maisons */ maisons?: string } | null = null
+/** Toutes mes maisons, telles que l'appli les connaît. */
+let mesMaisons: readonly Circle[] = []
 
 /** La clé widget de ce téléphone pour cette maison : demandée une fois, puis gardée. */
 async function brancher(api: Backend, famille: string, moi: string, actif: Actif): Promise<boolean> {
@@ -165,6 +168,37 @@ async function brancher(api: Backend, famille: string, moi: string, actif: Actif
     cle = ''
   }
   return false
+}
+
+/** Mes autres maisons (Elisa, 28 déc.) : un widget peut en montrer une précise. Chacune a sa clé, demandée une fois ; avec une seule
+ *  maison, l'iPhone oublie les autres et rien ne change. */
+async function donnerMaisons(api: Backend, famille: string, actif: Actif, verifier: boolean): Promise<void> {
+  if (!pont || !pontSait('maisons') || !session || !mesMaisons.some((c) => c.family.id === famille)) return
+  const fiches = fichesDesMaisons(mesMaisons), dit = JSON.stringify(fiches)
+  if (session.maisons === dit && !verifier) return
+  for (let essai = 0; essai < 2; essai++) {
+    const maisons: Parameters<typeof pont.maisons>[0]['maisons'] = []
+    let manque = false
+    for (const f of fiches) {
+      const ou = `cle.${f.id}.${f.moi}`
+      // (celle qui est ouverte a la sienne : brancher)
+      let cle = f.id === famille ? '' : lire(ou) ?? ''
+      if (f.id !== famille && !cle) {
+        cle = await api.widgetCle(f.id).catch(() => '')
+        if (!actif()) return
+        if (cle) ecrire(ou, cle)
+        else manque = true
+      }
+      maisons.push(cle ? { ...f, cle } : f)
+    }
+    const r = await deposer(actif, () => pont!.maisons({ maisons }))
+    if (!actif()) return
+    // (sans réseau : on redemandera sa clé la prochaine fois)
+    session.maisons = manque ? undefined : dit
+    if (!r?.refusees?.length) return
+    // le serveur ne connaît plus ces clés-là : d'autres
+    for (const f of fiches) if (r.refusees.includes(f.id)) ecrire(`cle.${f.id}.${f.moi}`, '')
+  }
 }
 
 /** L'heure des widgets : celle de ce téléphone (en voyage, ou une famille à Tokyo : elle change avec lui). Dite une fois par
@@ -345,8 +379,9 @@ let minuit: number | undefined
 /**
  * À appeler chaque fois que la maison change : branche les widgets s'il le faut et refait les bustes qui ont changé.
  */
-export function synchroniserWidgets(api: Backend, state: FamilyState) {
+export function synchroniserWidgets(api: Backend, state: FamilyState, circles: readonly Circle[] = mesMaisons) {
   if (!pont || api.mode !== 'supabase') return
+  mesMaisons = circles
   const famille = state.family.id, moi = state.me.id
   const changement = !session || session.famille !== famille || session.moi !== moi || session.api !== api
   if (changement) {
@@ -370,6 +405,8 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
         if (!(await brancher(api, famille, moi, actif)) || !actif()) return
         ici.branche = true
       }
+      await donnerMaisons(api, famille, actif, verifier)
+      if (!actif()) return
       await donnerFuseau(api, famille, moi, actif)
       if (!actif()) return
       const date = new Date()
@@ -434,6 +471,7 @@ export function oublierWidgets() {
   if (!pont) return
   dernier = null
   session = null
+  mesMaisons = []
   window.clearTimeout(minuit)
   window.clearTimeout(minuteur)
   window.clearTimeout(plusTard)

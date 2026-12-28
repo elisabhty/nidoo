@@ -628,7 +628,7 @@ struct Planche: View {
     private static let martin = Chez(id: "a", fiche: .init(id: "a", n: "Les Martin", m: "maison", t: 0))
     private static let mamie = Chez(id: "b", fiche: .init(id: "b", n: "Chez Mamie", m: "maison", t: 1))
     private static let longue = Chez(id: "c", fiche: .init(id: "c", n: "Famille Blanchart-Rousseau", m: "chalet", t: 1))
-    private func chez<V: View>(_ c: Chez, _ f: WidgetFamily, @ViewBuilder _ vue: () -> V) -> some View { Cadre(f: f) { vue().environment(\.chez, c) } }
+    private func chez<V: View>(_ c: Chez, _ f: WidgetFamily, @ViewBuilder _ vue: @escaping () -> V) -> some View { Cadre(f: f) { vue().environment(\.chez, c) } }
     private func trois(_ t: [(String, String?)]) -> Entree {
         var x = Entree.exemple()
         x.etat?.liste = t.enumerated().map { Etat.Chose(id: "t\($0.offset)", k: "tache", t: Langue.tr($0.element.0), p: $0.element.1) }

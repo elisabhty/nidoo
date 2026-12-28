@@ -53,6 +53,8 @@ jobs:
         run: swiftc ios/App/Partage/DeuxRegles.swift ci/deux/essais.swift -parse-as-library -o "$RUNNER_TEMP/deux" && TZ=Europe/Paris "$RUNNER_TEMP/deux" ci/deux/cas.json
       - name: Le widget et l'appli disent la même chose des budgets
         run: swiftc ios/App/Partage/BudgetRegles.swift ci/budget/essais.swift -parse-as-library -o "$RUNNER_TEMP/budget" && TZ=Europe/Paris "$RUNNER_TEMP/budget" ci/budget/cas.json
+      - name: Deux maisons ne se mélangent jamais dans l'iPhone
+        run: swiftc ios/App/Partage/Maisons.swift ci/maisons/essais.swift -parse-as-library -o "$RUNNER_TEMP/maisons" && "$RUNNER_TEMP/maisons"
       - name: « Partager › NIDOO » trouve le bon lien
         run: swiftc ios/App/NidooPartager/LienPartage.swift ci/partager/essais.swift -parse-as-library -o "$RUNNER_TEMP/partager" && "$RUNNER_TEMP/partager"
       - name: Compiler (simulateur, sans signature)

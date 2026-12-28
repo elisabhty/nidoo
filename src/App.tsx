@@ -25,6 +25,7 @@ import { useStore } from './lib/store'
 import { deuxDuChemin, enfantDuChemin, recevoirEnfant } from './lib/enfantRecu'
 import { useDemandesDeux } from './lib/useDeux'
 import { invitationDuChemin, recevoirInvitation, useInvitationRecue } from './lib/invitationRecue'
+import { cheminChez } from './lib/maisonsWidgets'
 import { ecouterWidgets, oublierWidgets, synchroniserWidgets } from './lib/widgets'
 import { relireNotifications, useNotifications } from './lib/notifications'
 import { rangerRappels } from './lib/rangerRappels'
@@ -455,9 +456,9 @@ export default function App() {
   }, [state?.thoughts, state?.members, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // Les widgets de l'écran d'accueil (iPhone) : ils suivent la maison, et ouvrent l'appli au bon endroit.
   useEffect(() => {
-    if (state) synchroniserWidgets(api, state)
+    if (state) synchroniserWidgets(api, state, circles)
     else if (status === 'ready') oublierWidgets()
-  }, [api, state, status])
+  }, [api, state, status, circles])
   // l'île propose la pièce jointe s'il y en a une (un billet, une image, un PDF) : la liste de la maison, lue au besoin (gardée une
   // minute, relue dès qu'un fichier est ajouté ou retiré)
   useEffect(() => {
@@ -535,6 +536,7 @@ export default function App() {
   // toucher ouvre « À faire », ou la publication commentée (lib/push.ts)
   const ouvrirPush = useRef<(o: OuvrirPush) => void>(() => undefined)
   const suiteDuPush = (o: OuvrirPush) => {
+    if (o.chemin) return ouvrirWidget(o.chemin)
     autreChose.current()
     if (o.ecran === 'afaire') {
       demanderOrganiser({ seg: 'tache' })
@@ -639,7 +641,11 @@ export default function App() {
   // le widget « Urgences » : le prénom de mon contact principal (gardé sur ce téléphone)
   useEffect(() => partagerAuWidgetUrgences(), [])
   // Un seul abonnement natif, avec l'onglet et les retours du rendu courant.
-  const ouvrirWidget = useFixe((chemin: string) => {
+  const ouvrirWidget: (chemin: string) => void = useFixe((chemin: string) => {
+    // le widget d'une maison précise (28 déc.) : elle s'ouvre d'abord, puis l'endroit demandé
+    const chez = cheminChez(chemin)
+    if (chez) return state?.family.id === chez.maison ? ouvrirWidget(chez.chemin) : setAOuvrir({ o: { maison: chez.maison, chemin: chez.chemin } })
+    setAOuvrir(null)
     setAVoir(null)
     if (chemin !== 'maison') autreChose.current()
     // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend

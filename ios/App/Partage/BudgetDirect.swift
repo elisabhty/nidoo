@@ -1,7 +1,7 @@
 import Foundation
 
 // « Budget » : ce que ce téléphone garde des budgets, et comment il les relit. L'argent d'une famille ne regarde qu'elle : il ne
-// quitte pas les réglages de l'appli, il s'efface quand on change de maison ou de compte. Les règles sont dans BudgetRegles.swift,
+// quitte pas les réglages de l'appli, dans le tiroir de sa maison (Maisons.swift) : il s'efface quand on la quitte, ou qu'on change de compte. Les règles sont dans BudgetRegles.swift,
 // le dessin dans NidooWidgets/VuesBudget.swift.
 
 enum BudgetMemoire {
