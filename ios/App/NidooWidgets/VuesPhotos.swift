@@ -762,7 +762,7 @@ struct VuePhoto: View {
         let choisi = e.local.partageAvec(e.date).flatMap { id in cibles(etat).first { $0.id == id } }
         return VStack(alignment: .leading, spacing: 2 * u) {
             HStack {
-                Text(choisi.map { "Pour " + ($0.id == "tous" ? "toute la maison" : $0.nom) } ?? "Envoyer")
+                Text(choisi.map { $0.id == "tous" ? "Pour toute la maison" : "Pour \($0.nom)" } ?? "Envoyer")
                     .font(rond(11 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1)
                 MarqueMaison(.nue, 10.5 * u)
             }
