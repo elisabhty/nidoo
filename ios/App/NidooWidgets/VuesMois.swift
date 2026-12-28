@@ -45,21 +45,32 @@ extension VuBudget {
     var deLaMaison: Bool { b.id == "maison" }
 }
 
+/// Un seul budget, celui de la maison pour commencer. (sa propre liste : dans le widget « Budget », ne rien choisir veut dire « tous » ;
+/// et une valeur de départ donnée par une liste d'options reprenait la place du choix, essayé sur l'iPhone simulé le 28 déc.)
+struct UnBudget: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Budget"
+    static var defaultQuery = LequelBudget()
+
+    let id: String
+    let nom: String
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(nom)") }
+}
+
+struct LequelBudget: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [UnBudget] { try await suggestedEntities().filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> [UnBudget] { try await QuelsBudgets().suggestedEntities().map { UnBudget(id: $0.id, nom: $0.nom) } }
+    func defaultResult() async -> UnBudget? {
+        let l = (try? await suggestedEntities()) ?? []
+        return l.first { $0.id == "maison" } ?? l.first
+    }
+}
+
 struct ChoixUnBudget: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Choisir le budget"
     static var description = IntentDescription("Le budget que ce widget montre. Sans choix, celui de la maison.")
 
-    @Parameter(title: "Budget", optionsProvider: MesBudgets())
-    var budget: BudgetChoisi?
-
-    /// Les réglages s'ouvrent sur « La maison » : un simple « Budget » n'y disait pas ce que le widget montre.
-    struct MesBudgets: DynamicOptionsProvider {
-        func results() async throws -> [BudgetChoisi] { try await QuelsBudgets().suggestedEntities() }
-        func defaultResult() async -> BudgetChoisi? {
-            let l = (try? await QuelsBudgets().suggestedEntities()) ?? []
-            return l.first { $0.id == "maison" } ?? l.first
-        }
-    }
+    @Parameter(title: "Budget")
+    var budget: UnBudget?
 }
 
 /// « Budget du mois » et « Mochi et le budget » : le budget choisi en restant appuyé sur le widget, « Modifier le widget ».

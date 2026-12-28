@@ -233,7 +233,9 @@ final class Gestes: XCTestCase {
         let v = sb.buttons.matching(NSPredicate(format: "label IN %@", ["La maison", "Budget", "Choisir"])).allElementsBoundByIndex.last { $0.frame.minX > 180 && $0.frame.width > 4 }
         note(v.map { "valeur \($0.label) \($0.frame)" } ?? "RATÉ valeur"); v?.tap(); attendre(6); photo("mochi-budgets")
         toucher(["Vacances au ski"], "ski", types: [.button, .staticText, .cell, .other]); attendre(4); photo("mochi-choisi")
-        XCUIDevice.shared.press(.home); attendre(10); photo("mochi-ski")
+        // (on touche à côté : la fiche se referme et le choix se garde)
+        point(0.5, 0.93).tap(); attendre(4); photo("mochi-ferme"); attendre(10); photo("mochi-ski")
+        XCUIDevice.shared.press(.home); attendre(20); photo("mochi-apres")
     }
     func testDeco() {
         poser(["Notre maison"], 1); attendre(18); photo("deco")

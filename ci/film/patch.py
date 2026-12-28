@@ -75,6 +75,9 @@ s=s[:i]+"""    static func lire() async -> EntreeMois {
     }
 
 """+s[j:]
+a='        e.choisi = c.budget?.id\n'; assert a in s; s=s.replace(a,a+'        NSLog("NIDOOESSAI budget choisi : %@", c.budget?.id ?? "rien")\n')
+a='    func entities(for identifiers: [String]) async throws -> [UnBudget] {'; assert a in s; s=s.replace(a,a+' NSLog("NIDOOESSAI budget cherche : %@", identifiers.joined(separator: ","));')
+a='try await suggestedEntities().filter { identifiers'; assert a in s; s=s.replace(a,'return '+a)
 open(p,'w').write(s)
 # les flèches : dix tâches et cinq choix
 if any(t in os.environ.get('TESTS','') for t in ('testPages','testSondage')):
