@@ -21,10 +21,11 @@ jobs:
       - run: python3 ci/film/patch.py && cd ci/film && xcodegen generate
       - name: L'iPhone, dans la langue
         run: |
+          xcrun simctl list runtimes; xcodebuild -version
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
           d = json.load(sys.stdin)['devices']
-          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS-18' in k or 'iOS-26-0' in k or 'iOS-26-1' in k or 'iOS-26-2' in k for x in v if x['name'].startswith('iPhone')]
           c = [x for k, x in t if x['name'].endswith(' Pro')] or [x for k, x in t]
           print(c[0]['udid'])")
           echo "UDID=$UDID" >> $GITHUB_ENV
@@ -63,6 +64,6 @@ jobs:
           mkdir -p ~/film && cd ~/film
           cp "$RUNNER_TEMP/film.log" . || true; mkdir -p ~/lourd; mv ./*.mov ~/lourd/ 2>/dev/null || true
           for f in *.log; do tail -c 200000 "$f" > "x$f" && mv "x$f" "$f"; done
-          git init -q -b "tmp-film-$LANGUE"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git init -q -b "tmp-film-x3"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -q -m "Film ($GITHUB_SHA)"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "tmp-film-$LANGUE"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "tmp-film-x3"
