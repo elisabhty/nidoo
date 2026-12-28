@@ -111,7 +111,13 @@ struct SceneGeste: View {
 
     /// Les cœurs qui s'envolent quand le geste est parti.
     private var envol: some View {
-        let art = s.k == "coeur" ? "geste-coeur" : "picto-coeur"
+        let art: String
+        switch s.k {
+        case "bisou": art = "geste-bisou"
+        case "courage": art = "picto-etoile"
+        case "coeur": art = "geste-coeur"
+        default: art = "picto-coeur"
+        }
         // (« je pense à toi » : le nuage prend le haut à droite)
         let places: [(CGFloat, CGFloat, CGFloat, Double)] = s.k == "coeur"
             ? [(-70, -46, 13, -20), (-66, -84, 18, 12), (-44, -110, 12, -8), (30, -34, 13, 14), (54, -20, 18, -12), (68, -46, 12, 18)]
@@ -411,6 +417,7 @@ struct VueGestes: View {
             .bandeau(e)
             .fondPlein(f) { fond(s.montre) }
             // toucher la scène : le geste reçu, dans l'appli ; sinon la maison, où l'on touche ses proches
+            .privacySensitive()
             .ouvre(etat.autres.isEmpty ? "inviter" : s.montre?.etape == .recu ? "recus" : "maison")
         } else {
             VueVide(e: e, f: f, titre: "Câlins et bisous")
@@ -674,7 +681,7 @@ struct VueGestes: View {
             if let m = s.montre, m.etape == .recu {
                 VStack(spacing: 0) {
                     Image(systemName: Geste.symbole(m.k)).font(.system(size: 20, weight: .semibold))
-                    Text(Mots.prenomCourt(m.de.n)).font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, 5)
             } else {
@@ -696,7 +703,7 @@ struct VueGestes: View {
                     image.resizable().scaledToFit().frame(width: 50)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(Mots.prenomCourt(m.de.n)).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
                     Text(verbatim: (m.k == "mot" ? m.mot : nil) ?? Langue.tr(Geste.fait(m.k))).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
                 }
             } else {

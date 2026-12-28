@@ -24,6 +24,7 @@ struct VueFamille: View {
                 }
             }
             .bandeau(e)
+            .privacySensitive()
             .fond(f) { Theme.lavande }
             // toucher à côté d'un proche : la maison (avant, sur l'écran d'accueil, l'appli s'ouvrait là où on l'avait
             // laissée) ; seul sur l'écran verrouillé : l'invitation
@@ -127,7 +128,7 @@ struct VueFamille: View {
                 .foregroundStyle(Theme.violetFonce)
                 .frame(width: taille, height: taille)
                 .socle(Circle(), .white.opacity(0.85))
-            Text(n > 1 ? "autres" : "autre").font(rond(serre ? 10 : 11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
+            Text(n > 1 ? "autres" : "autre").font(rond(serre ? 10.5 : 12, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
     }
@@ -170,13 +171,15 @@ struct VueFamille: View {
                         Art("geste-coeur").frame(width: taille * 0.42, height: taille * 0.42).offset(x: 4, y: -4)
                     }
                 }
-            Text(m.id == etat.moi ? "Moi" : m.n)
-                .font(rond(serre ? 10 : 11, .semibold))
+            Text(verbatim: m.id == etat.moi ? Langue.tr("Moi") : m.n)
+                .font(rond(serre ? 10.5 : 12, .semibold))
                 .foregroundStyle(Theme.encre)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [m.n, Mots.nomHumeur(m.h).map { Langue.tr($0) }].compactMap { $0 }.joined(separator: ", ")))
         // soi-même, ou un proche sans téléphone (il ne verrait pas le « je pense à toi ») : juste sa tête
         if m.id == etat.moi || !m.tel {
             dessin
@@ -196,7 +199,7 @@ struct VueFamille: View {
             if places <= 5 {
                 // des têtes aussi grandes que la hauteur le permet (elles laissaient du vide, 25 déc.)
                 ViewThatFits(in: .vertical) {
-                    rangee(etat, gens, taille: places <= 4 ? 66 : 59)
+                    rangee(etat, gens, taille: places <= 3 ? 74 : places == 4 ? 68 : 59)
                     rangee(etat, gens, taille: places <= 4 ? 60 : 55)
                     rangee(etat, gens, taille: 52)
                     rangee(etat, gens, taille: 46)
@@ -398,6 +401,7 @@ struct VueHumeur: View {
                 }
             }
             .bandeau(e)
+            .privacySensitive()
             .fond(f) { Theme.miel }
             // à côté des humeurs : la maison (avant, l'appli s'ouvrait là où on l'avait laissée)
             .ouvre("maison")
@@ -478,9 +482,9 @@ struct VueHumeur: View {
         let active = choisie == h.cle
         return BoutonChez(intent: ChoisirHumeur(h: h.cle)) {
             VStack(spacing: 1) {
-                Art("humeur-\(h.cle)").frame(height: petit ? 27 : 29)
+                Art("humeur-\(h.cle)").frame(height: petit ? 26 : 28)
                 Text(h.nom)
-                    .font(rond(petit ? 8.5 : 9.5, .bold))
+                    .font(rond(petit ? 9.5 : 10.5, .bold))
                     .foregroundStyle(Theme.encre)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -509,5 +513,7 @@ struct VueHumeur: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(h.nom)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }

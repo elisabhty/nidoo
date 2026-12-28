@@ -80,9 +80,11 @@ struct NoterDepense: AppIntent, IntentChez {
     /// en centimes
     @Parameter(title: "Montant") var total: Int
     @Parameter(title: "Catégorie") var poste: String
+    @Parameter(title: "Place", default: 0) var position: Int
 
     init() {}
-    init(_ h: MoisEtat.Habitude) {
+    init(_ h: MoisEtat.Habitude, position: Int) {
+        self.position = position
         ou = h.ou
         total = h.t
         poste = h.k
@@ -97,7 +99,7 @@ struct NoterDepense: AppIntent, IntentChez {
         let h = MoisEtat.Habitude(ou: ou, t: total, k: poste)
         // touché deux fois de suite : une seule dépense
         if let n = MoisMemoire.note, !n.rate, n.h == h, Date().timeIntervalSince1970 - n.at < 5 { return }
-        await MoisMemoire.noter(h)
+        await MoisMemoire.noter(h, position: position)
         redessiner()
     }
 }
@@ -286,10 +288,13 @@ struct VueMois: View {
                     Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
                 }
                 VStack(alignment: .leading, spacing: 1 * u) {
-                    HStack(spacing: 6 * u) {
+                    HStack(spacing: 5 * u) {
                         Text(titre).font(rond(14 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                         Spacer(minLength: 0)
-                        MarqueMaison(.nue, 10.5 * u).padding(.trailing, 3 * u)
+                        // (plusieurs maisons : son nom compte plus que la somme prévue)
+                        if chez.fiche != nil { MarqueMaison(.nue, 10.5 * u).padding(.trailing, 3 * u) } else if let limite = b.donne {
+                            Text(verbatim: "/ " + e.mots.court(limite)).font(rond(12 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.75)
+                        }
                     }
                     Text(verbatim: e.mots.prix(b.montre)).font(rond(43 * u, .heavy)).tracking(-1.5 * u).foregroundStyle(Theme.encre)
                         .lineLimit(1).minimumScaleFactor(0.4).contentTransition(.numericText()).privacySensitive()
@@ -308,7 +313,8 @@ struct VueMois: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [chez.fiche.map { $0.n + "." }, Langue.tr(titre), e.mots.prix(b.montre) + ".", mot].compactMap { $0 }.joined(separator: " ")))
+        .accessibilityLabel(Text(verbatim: [chez.fiche?.n, Langue.tr(titre), e.mots.prix(b.montre), b.donne.map { Langue.tr("Budget") + " " + e.mots.prix($0) }, mot].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")))
+        .privacySensitive()
     }
 
     private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
@@ -455,6 +461,13 @@ struct VueBudgetMochi: View {
             CadreMois(f: f, lien: "budget/maison", fond: bien ? Sous.bien : Sous.doucement) { u in
                 VStack(spacing: 0) {
                     Art(bien ? "humeur-heureux" : "humeur-serein").frame(width: 86 * u, height: 86 * u)
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: bien ? "sparkles" : "leaf.fill")
+                                .font(.system(size: 17 * u, weight: .semibold))
+                                .foregroundStyle(bien ? Theme.or : Theme.vert)
+                                .offset(x: 8 * u, y: 5 * u)
+                                .accessibilityHidden(true)
+                        }
                     Text(titre).font(rond(15.5 * u)).tracking(-0.35 * u).foregroundStyle(fondVisible ? Theme.encre : .white).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 2 * u)
                     if chez.fiche != nil { MarqueMaison(.nue, 12 * u, fondVisible ? Theme.brume : CouleurNuit.doux).padding(.top, 2 * u) } else {
                         Text(verbatim: Sous.mois("Budget de MOIS", e.date)).font(rond(12.5 * u, .semibold)).foregroundStyle(fondVisible ? Theme.brume : CouleurNuit.doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
@@ -485,7 +498,11 @@ struct VueBudgetNoter: View {
     private var habitudes: [MoisEtat.Habitude] {
         var l = Array((e.mois?.habitudes ?? []).prefix(3))
         // (elle vient de changer de place dans mes habitudes : « Annuler » reste sous le doigt)
-        if let n = note, !l.contains(n.h) { l = [n.h] + l.prefix(2) }
+        if let n = note {
+            l.removeAll { $0 == n.h }
+            l.insert(n.h, at: min(max(0, n.position ?? 0), l.count))
+            l = Array(l.prefix(3))
+        }
         return l
     }
 
@@ -509,7 +526,7 @@ struct VueBudgetNoter: View {
                         .socle(RoundedRectangle(cornerRadius: 19 * u, style: .continuous), Color(hex: 0x6B45CF), ombre: Color(hex: 0x6441C8, opacite: 0.28), flou: 6, y: 4)
                     }
                     VStack(spacing: 6 * u) {
-                        ForEach(l, id: \.self) { h in habitude(h, u) }
+                        ForEach(Array(l.enumerated()), id: \.element) { index, h in habitude(h, u, index) }
                         if l.count < 3 { raccourci("À la main", "budget/maison/saisir", "square.and.pencil", u) }
                         if l.count < 2 { raccourci("Voir le budget", "budget/maison", "chart.pie", u) }
                         if l.isEmpty {
@@ -544,7 +561,7 @@ struct VueBudgetNoter: View {
             .frame(width: 28 * u, height: 28 * u).socle(Circle(), fond)
     }
 
-    @ViewBuilder private func habitude(_ h: MoisEtat.Habitude, _ u: CGFloat) -> some View {
+    @ViewBuilder private func habitude(_ h: MoisEtat.Habitude, _ u: CGFloat, _ index: Int) -> some View {
         let prix = e.mots.court(h.t, rond: h.t % 100 == 0), nom = Text(verbatim: h.ou)
         if let n = note, n.h == h, !n.rate {
             BoutonChez(intent: AnnulerDepense(id: n.id)) {
@@ -554,10 +571,11 @@ struct VueBudgetNoter: View {
                 }
             }
             .buttonStyle(.plain)
+            .privacySensitive()
             .accessibilityLabel(Text(verbatim: "\(h.ou) \(prix). \(Langue.tr("Noté. Annuler"))"))
         } else {
             let rate = note?.h == h
-            BoutonChez(intent: NoterDepense(h)) {
+            BoutonChez(intent: NoterDepense(h, position: index)) {
                 ligne(u, Art(Sous.image(h)), rate ? Text("Pas noté, réessaie") : nom) {
                     if !rate {
                         Text(verbatim: prix).font(rond(14 * u)).foregroundStyle(Theme.encre).lineLimit(1).fixedSize().privacySensitive()
@@ -566,6 +584,7 @@ struct VueBudgetNoter: View {
                 }
             }
             .buttonStyle(.plain)
+            .privacySensitive()
             .accessibilityLabel(Text(verbatim: "\(Langue.tr("Noter une dépense")), \(h.ou), \(prix)"))
         }
     }

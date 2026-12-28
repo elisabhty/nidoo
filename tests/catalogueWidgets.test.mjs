@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { CATALOGUE, widgetsDe, taillesTexte } = await loadTs('src/lib/catalogueWidgets.ts')
+const { CATALOGUE, widgetsDe, taillesTexte, catalogueDe } = await loadTs('src/lib/catalogueWidgets.ts')
 
-test('les 14 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l’écran verrouillé', () => {
+test('les 17 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l’écran verrouillé', () => {
   assert.equal(CATALOGUE.length, 17)
   assert.equal(new Set(CATALOGUE.map((w) => w.kind)).size, 17)
   for (const w of CATALOGUE) assert.ok(w.tailles.length > 0 || w.verrouille, w.kind)
@@ -60,4 +60,31 @@ test('chaque taille a sa démonstration : le vrai widget, pris sur un iPhone', a
   }
   // une seule fenêtre : la fiche et la marche à suivre sont des étapes de la même feuille
   assert.equal([...s.matchAll(/<Sheet\b/g)].length, 1)
+})
+
+test('écran verrouillé, selon la version installée, sans modifier le catalogue partagé', () => {
+  for (const recente of [true, false, true]) {
+    const tous = catalogueDe('tous', recente)
+    const verrou = catalogueDe('verrouille', recente)
+    assert.equal(tous.length, 17)
+    assert.equal(verrou.length, recente ? 10 : 6)
+    assert.deepEqual(tous.filter((w) => w.verrouille), verrou)
+    assert.ok(!verrou.some((w) => w.kind === 'NidooDeux'))
+    assert.deepEqual(tous.map((w) => w.tailles), CATALOGUE.map((w) => w.tailles))
+  }
+})
+
+test('les formats du catalogue correspondent exactement aux tailles activées dans WidgetKit', () => {
+  const dossier = 'ios/App/NidooWidgets'
+  const swift = readdirSync(dossier).filter((f) => f.endsWith('.swift')).map((f) => readFileSync(dossier + '/' + f, 'utf8')).join('\n')
+  const formats = new Map([...swift.matchAll(/Configuration\(kind: "(Nidoo\w+)"[^]*?\.supportedFamilies\(\[([^\]]+)\]/g)].map(([, kind, tailles]) => [kind, tailles]))
+  assert.equal(formats.size, CATALOGUE.length)
+  for (const w of CATALOGUE) {
+    const tailles = formats.get(w.kind)
+    assert.ok(tailles, w.kind)
+    assert.equal(tailles.includes('.accessory'), !!w.verrouille, w.kind)
+    for (const [taille, famille] of Object.entries({ petit: '.systemSmall', moyen: '.systemMedium', grand: '.systemLarge' })) {
+      assert.equal(tailles.includes(famille), w.tailles.includes(taille), w.kind + ' ' + taille)
+    }
+  }
 })

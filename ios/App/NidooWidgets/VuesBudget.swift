@@ -40,7 +40,8 @@ struct QuelsBudgets: EntityQuery {
         for m in Maison.toutes where trouves.count < identifiers.count {
             trouves += await tous(m.id).filter { b in identifiers.contains(b.id) && !trouves.contains { $0.id == b.id } }
         }
-        return trouves
+        // Garder le choix même sans réseau, ou si le budget a disparu : un autre ne prend pas sa place. Le nom reste privé.
+        return identifiers.map { id in trouves.first { $0.id == id } ?? BudgetChoisi(id: id, nom: Langue.tr("Budget")) }
     }
 
     func suggestedEntities() async throws -> [BudgetChoisi] { await tous(choix?.maison.choisie) }
@@ -55,6 +56,9 @@ struct ChoixBudget: WidgetConfigurationIntent {
 
     @Parameter(title: "Budget")
     var budget: BudgetChoisi?
+
+    @Parameter(title: "Mode discret", default: false)
+    var discret: Bool
 }
 
 // ───────── Les flèches ─────────
@@ -97,6 +101,7 @@ struct EntreeBudget: EntreeChez {
     var rebrancher = false
     /// celui qu'on a choisi dans les réglages du widget (rien : tous)
     var choisi: String?
+    var discret = false
     /// celui qu'on regarde, et la page du moyen
     var vu: String?
     var page = 0
@@ -144,7 +149,7 @@ struct FournisseurBudget: AppIntentTimelineProvider {
         }
         let memoire = BudgetMemoire.etat
         let etat = memoire != nil && (BudgetMemoire.touche || BudgetMemoire.age < 15) ? memoire : await BudgetMemoire.actualiser()
-        return EntreeBudget(date: Date(), etat: etat, choisi: c.budget?.id, vu: BudgetMemoire.vu(f == .systemLarge ? "grand" : "petit"), page: BudgetMemoire.page, sens: BudgetMemoire.sens)
+        return EntreeBudget(date: Date(), etat: etat, choisi: c.budget?.id, discret: c.discret, vu: BudgetMemoire.vu(f == .systemLarge ? "grand" : "petit"), page: BudgetMemoire.page, sens: BudgetMemoire.sens)
     }
 }
 
@@ -305,9 +310,11 @@ struct VueBudget: View {
     var body: some View {
         if let etat = e.etat, e.branche {
             let tous = BudgetRegles.vus(etat, e.date).map(chezElle)
-            // celui des réglages du widget, s'il existe encore ; sinon, tous
-            let l = tous.first { $0.b.id == e.choisi }.map { [$0] } ?? tous
-            if let premier = l.first {
+            // Un budget retiré ne doit pas dévoiler un autre budget à sa place.
+            let l = tous.filter { e.choisi == nil || $0.b.id == e.choisi }
+            if e.discret || (e.choisi != nil && l.isEmpty) {
+                discret(l.first)
+            } else if let premier = l.first {
                 let i = l.firstIndex { $0.b.id == e.vu } ?? 0
                 Group {
                     switch f {
@@ -335,6 +342,36 @@ struct VueBudget: View {
         x.b.n = f.n
         x.b.i = "toit:" + f.image
         return x
+    }
+
+    /// Ni nom, ni montant dans le rendu ou la description VoiceOver.
+    private func discret(_ v: VuBudget?) -> some View {
+        let lien = v.map { "budget/\($0.b.id)" } ?? "budget"
+        let part: Double? = v.flatMap { $0.donne == nil ? nil : $0.part }
+        return Group {
+            if f == .accessoryCircular {
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "lock.fill") }
+            } else {
+                VStack(spacing: f.surEcranVerrouille ? 3 : 9) {
+                    if !f.surEcranVerrouille {
+                        Art("budget-tirelire").frame(height: f == .systemLarge ? 98 : 46)
+                    }
+                    Label { Text("Budget") } icon: { Image(systemName: "lock.fill") }
+                        .font(.headline)
+                    if let part {
+                        ProgressView(value: part).progressViewStyle(.linear)
+                            .tint(f.surEcranVerrouille ? Color.primary : Theme.violetFonce)
+                            .frame(maxWidth: 180).accessibilityHidden(true)
+                    }
+                }
+                .padding(.horizontal, f.surEcranVerrouille ? 0 : 16)
+                .foregroundStyle(f.surEcranVerrouille ? Color.primary : encre)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Budget")
+        .fondPlein(f) { Opaline() }
+        .ouvre(lien)
     }
 
     /// Le widget d'un bord à l'autre ; `u` : sa taille, 1 sur un grand iPhone, 0,87 sur un petit.

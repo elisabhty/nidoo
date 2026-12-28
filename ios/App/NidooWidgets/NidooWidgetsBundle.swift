@@ -55,7 +55,7 @@ struct RepasWidget: Widget {
         }
         .configurationDisplayName("Repas de la semaine")
         .description("Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemMedium, .systemLarge, .accessoryRectangular])
     }
 }
 
@@ -112,7 +112,7 @@ struct AFaireWidget: Widget {
         }
         .configurationDisplayName("À faire")
         .description("Les tâches ou les courses de la maison, à cocher sans ouvrir l’appli.")
-        .supportedFamilies([.systemMedium])
+        .supportedFamilies([.systemMedium, .accessoryRectangular])
     }
 }
 
@@ -134,7 +134,7 @@ struct CompagnonWidget: Widget {
         }
         .configurationDisplayName("Notre compagnon")
         .description("Caresse-le, nourris-le, joue avec lui : il te répond.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }
 

@@ -515,7 +515,7 @@ struct NuitsWidget: Widget {
         }
         .configurationDisplayName("Nos nuits")
         .description("Qui veille sur bébé, et depuis quand il a mangé. Note une tétée, un biberon ou une couche d’un toucher, sans ouvrir l’appli.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
         .contentMarginsDisabled()
     }
 }
@@ -529,7 +529,17 @@ struct VueNuits: View {
     private var petit: Bool { f == .systemSmall }
 
     var body: some View {
-        if let etat = e.etat, e.branche {
+        if f == .accessoryCircular {
+            // Le raccourci reste neutre, même en dehors d’un tour de veille.
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "moon.stars.fill").font(.title2)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Nos nuits")
+            .fond(f) { Color.clear }
+            .ouvre("nuits")
+        } else if let etat = e.etat, e.branche {
             switch MomentNuit.de(etat, e.date) {
             case .jeVeille(let bebes, seul: let seul):
                 cadre(nuit: true, "nuits/\(bebes[0].id)") { u in jeVeille(bebes, etat.moi, seul, u, .nuit) }
@@ -556,6 +566,7 @@ struct VueNuits: View {
         .fondPlein(f) {
             if nuit { CielNuit() } else { Theme.lavande }
         }
+        .privacySensitive()
         .ouvre(lien)
     }
 
@@ -716,7 +727,16 @@ struct VueNuits: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Appuie pour noter")
         } else {
-            Text("Appuie pour noter").font(rond(12 * u, .semibold)).foregroundStyle(c.brume).lineLimit(1)
+            HStack(spacing: 4 * u) {
+                Image(systemName: "plus.circle.fill").accessibilityHidden(true)
+                Text("Appuie pour noter").lineLimit(1).minimumScaleFactor(0.82)
+                Spacer(minLength: 2)
+                if let cible = tous.first(where: { BoutonsNuit.suggere($0, repas, suivant) }), cible.k == "tetee" {
+                    Image(systemName: "drop.fill").accessibilityHidden(true)
+                    Text(cible.noter).lineLimit(1).minimumScaleFactor(0.82)
+                }
+            }
+                .font(rond(12 * u, .semibold)).foregroundStyle(c.appui)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: 16 * u)
         }

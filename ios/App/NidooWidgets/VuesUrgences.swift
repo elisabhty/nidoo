@@ -80,8 +80,8 @@ struct VueUrgences: View {
         // tout au milieu, un gyrophare plus grand (en haut et en bas, il laissait un trou ; Elisa, 25 déc.)
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(Urgence.rouge)
-                Image(systemName: Urgence.gyrophare).font(.system(size: 31, weight: .semibold)).foregroundStyle(.white)
+                Circle().fill(Urgence.rose)
+                Image(systemName: "phone.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Urgence.rougeFonce)
             }
             .frame(width: 68, height: 68)
             .padding(.bottom, 8)
@@ -103,7 +103,8 @@ struct VueUrgences: View {
                 Text("Urgences").font(rond(15, .heavy))
                 Spacer(minLength: 6)
                 Text(nom.map { "\($0) · contact principal" } ?? "Pas encore de contact d’urgence")
-                    .font(rond(11.5, .semibold))
+                    .font(rond(12, .semibold))
+                    .privacySensitive()
                     .foregroundStyle(Theme.brume)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -116,6 +117,7 @@ struct VueUrgences: View {
                 if let nom {
                     Link(destination: Partage.lien("urgences/prevenir")) {
                         bouton(icone: "message.fill", titre: "Prévenir", sous: "\(nom) + ma position", sinon: "Avec ma position", fond: Urgence.rose, texte: Urgence.rougeFonce, detail: Urgence.rougeFonce)
+                            .privacySensitive()
                     }
                 } else {
                     Link(destination: Partage.lien("urgences/contact")) {

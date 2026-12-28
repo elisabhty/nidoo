@@ -79,6 +79,15 @@ enum Pile {
         photos(etat).map { Page.photo($0.id) } + (!defiFait(etat, date) ? [Page.defi] : grand ? [] : [Page.envoyer])
     }
 
+    /// Une photo du fil déjà accessible au foyer, prise à la même date l’année précédente.
+    static func souvenir(_ p: Etat.Photo, _ date: Date) -> Bool {
+        guard !p.recue, let prise = Temps.date(p.q) else { return false }
+        let calendrier = Calendar(identifier: .gregorian)
+        let a = calendrier.dateComponents([.year, .month, .day], from: prise)
+        let b = calendrier.dateComponents([.year, .month, .day], from: date)
+        return a.month == b.month && a.day == b.day && (a.year ?? 0) + 1 == b.year
+    }
+
     /// Celle du dessus : celle qu'on a choisie tout à l'heure ; sinon la dernière arrivée, puis une autre toutes les trois
     /// heures, pour revoir les précédentes (en grand, le défi du jour passe à son tour).
     static func rang(_ etat: Etat, _ local: Local, _ date: Date, grand: Bool) -> Int {
@@ -88,6 +97,8 @@ enum Pile {
         let n = grand ? toutes.count : ps.count
         guard !ps.isEmpty, n > 1 else { return 0 }
         if let q = Temps.date(ps[0].q), date.timeIntervalSince(q) < 6 * 3600 { return 0 }
+        if (9..<12).contains(Calendar.current.component(.hour, from: date)),
+           let i = ps.firstIndex(where: { souvenir($0, date) }) { return i }
         return Int(date.timeIntervalSince1970 / (3 * 3600)) % n
     }
 

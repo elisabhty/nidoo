@@ -1,6 +1,6 @@
 // Dans « Mes widgets », ceux de l'écran verrouillé, dessinés comme le vrai (ios/App/NidooWidgets), avec la vraie famille.
 // (Ceux de l'écran d'accueil sont montrés pour de vrai depuis le 25 déc. : voir demo.tsx.)
-import { BicepsFlexed, CalendarDays, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Heart, HeartHandshake, Leaf, Mail, Moon, PartyPopper, Siren, Sparkles, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
+import { BicepsFlexed, CalendarDays, CheckCheck, ListChecks, Utensils, CircleMinus, CloudDrizzle, CloudLightning, CloudRain, Heart, HeartHandshake, Leaf, Mail, Moon, PartyPopper, Siren, Sparkles, Sun, Thermometer, Tornado, Zap, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { euro, totalDuMois } from '../lib/budget'
 import { depenseDans } from '../lib/enveloppes'
@@ -10,7 +10,7 @@ import type { Member, ThoughtKind } from '../lib/types'
 import { isToday, todayKey } from '../lib/util'
 import { upcoming } from '../screens/Home'
 import { GESTE_DIT, useGeste } from './scenesGestes'
-import { Avatar } from './ui'
+import { Art, Avatar } from './ui'
 
 /** Les humeurs du widget « Mon humeur » (Mots.humeurs), dans son ordre. */
 const HUMEURS = [
@@ -74,6 +74,17 @@ function BudgetVerrou() {
 /** Les versions d'écran verrouillé d'un widget (null : il n'en a pas). */
 export function ApercuVerrouille({ kind }: { kind: string }) {
   const { state } = useHome()
+  if (kind === 'NidooNuits') return <Verrouille><Rond label="Nos nuits"><Moon size={26} fill="currentColor" /></Rond></Verrouille>
+  if (kind === 'NidooCompagnon') return <Verrouille><Rond label="Notre compagnon"><span className="opacity-95 [filter:grayscale(1)_brightness(1.3)]"><Art name={state.pet ? 'pet-' + state.pet.species : 'pet-panda'} size={52} /></span></Rond></Verrouille>
+  if (kind === 'NidooAFaire') {
+    const n = state.items.filter((item) => item.kind === 'tache' && !item.done).length
+    const Icone = n ? ListChecks : CheckCheck
+    return <Verrouille><Rect><span className="flex items-center gap-2 font-bold"><Icone size={21} />À faire<span className="ms-auto text-[24px]">{n}</span></span></Rect></Verrouille>
+  }
+  if (kind === 'NidooRepas') {
+    // Une démonstration, comme sur l’écran d’accueil, sans lire les menus de la maison.
+    return <Verrouille><Rect><span className="flex items-center gap-1 text-[13px] font-semibold"><Utensils size={13} />Ce soir</span><span className="truncate text-[16px] font-bold">Pâtes bolognaise</span></Rect></Verrouille>
+  }
   if (kind === 'NidooFamille') {
     const autres = state.members.filter((m) => m.id !== state.me.id)
     const aujourdhui = (m: Member) => (isToday(m.mood_at) ? m.mood : null)

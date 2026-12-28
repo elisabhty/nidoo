@@ -67,6 +67,8 @@ struct Entree: EntreeChez {
     var proche: String?
     /// taches, courses ou tout
     var liste = "taches"
+    var nuance = NuanceListe.menthe
+    var discret = false
     /// l'appli a-t-elle donné sa clé ?
     var branche = true
     /// la clé a été refusée (proche retiré de la maison, autre compte) : l'appli doit en redonner une
@@ -111,6 +113,7 @@ enum Source {
         var instants: [Date] = []
         // la confirmation « envoyé » et le message d'erreur s'effacent
         if let envoi = base.local.envoi { instants.append(Date(timeIntervalSince1970: envoi.le + Local.dureeConfirmation)) }
+        if let v = base.local.validation { instants.append(Date(timeIntervalSince1970: v.le + Local.dureeConfirmation)) }
         if let le = base.local.erreurLe { instants.append(Date(timeIntervalSince1970: le + Local.dureeErreur)) }
         // à minuit, « demain » devient « aujourd'hui »
         if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
@@ -213,6 +216,8 @@ struct FournisseurListe: AppIntentTimelineProvider {
         return await Maison.dans(configuration.maison?.choisie) {
             var e = await Source.entree()
             e.liste = configuration.liste.rawValue
+            e.nuance = configuration.nuance
+            e.discret = configuration.discret
             e.chez = .ici()
             return e
         }
@@ -223,6 +228,8 @@ struct FournisseurListe: AppIntentTimelineProvider {
             if configuration.maison?.choisie != nil { Maison.epingler() }
             var e = await Source.entree()
             e.liste = configuration.liste.rawValue
+            e.nuance = configuration.nuance
+            e.discret = configuration.discret
             return chezElle(Source.chronologie(e))
         }
     }

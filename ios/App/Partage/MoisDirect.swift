@@ -31,6 +31,8 @@ enum MoisMemoire {
         var h: MoisEtat.Habitude
         var at: Double
         var rate = false
+        // Une ancienne note, enregistrée avant ce champ, se décode encore.
+        var position: Int? = nil
 
         var fin: Date { Date(timeIntervalSince1970: at + (rate ? Self.dureeErreur : Self.duree)) }
         func visible(_ ici: Date) -> Bool { ici < fin }
@@ -57,11 +59,13 @@ enum MoisMemoire {
     }
 
     /// Notée d'un toucher. Rejouée (le réseau a coupé après l'envoi), elle garde son numéro : la base ne la compte qu'une fois.
-    static func noter(_ h: MoisEtat.Habitude) async {
+    static func noter(_ h: MoisEtat.Habitude, position: Int = 0) async {
         let ici = Date().timeIntervalSince1970, avant = note, cle = Partage.cle
         var n = Note(id: UUID().uuidString.lowercased(), h: h, at: ici)
         if let avant, avant.rate, avant.h == h, ici - avant.at < 600 { n.id = avant.id }
         let r = await NuitsServeur.demander("widget_depense", ["p_id": n.id, "p_ou": h.ou, "p_total": h.t, "p_poste": h.k])
+        guard Partage.cle == cle, cle != nil else { return }
+        n.position = position
         n.at = Date().timeIntervalSince1970
         n.rate = !garder(r.data, cle)
         note = n

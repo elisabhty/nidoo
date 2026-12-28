@@ -13,6 +13,7 @@ enum Action {
 
     static func envoyer(_ fonction: String, _ corps: [String: Any], reussi: ((inout Local) -> Void)? = nil) async {
         var local = Memoire.local
+        local.validation = nil
         do {
             let etat = try await API.appeler(fonction, corps)
             Memoire.garder(etat)
@@ -46,12 +47,26 @@ enum QuelleListe: String, AppEnum {
     ]
 }
 
+enum NuanceListe: String, AppEnum {
+    case menthe, lavande, aurore, miel
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Fond"
+    static var caseDisplayRepresentations: [NuanceListe: DisplayRepresentation] = [
+        .menthe: "Menthe", .lavande: "Lavande", .aurore: "Aurore", .miel: "Miel"
+    ]
+}
+
 struct ChoixListe: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Choisir la liste"
     static var description = IntentDescription("Ce que ce widget montre : les tâches, les courses, ou tout.")
 
     @Parameter(title: "Liste", default: .taches)
     var liste: QuelleListe
+
+    @Parameter(title: "Fond", default: .menthe)
+    var nuance: NuanceListe
+
+    @Parameter(title: "Mode discret", default: false)
+    var discret: Bool
 
     @Parameter(title: "Maison")
     var maison: MaisonChoisie?
@@ -163,7 +178,8 @@ struct ChoisirHumeur: AppIntent, IntentChez {
     }
 
     private func faire() async {
-        await Action.faire("humeur", ["h": h])
+        // (tous les formats reviennent à la page de l'humeur choisie)
+        await Action.faire("humeur", ["h": h]) { local in local.pageHumeur = nil }
     }
 }
 
@@ -239,7 +255,11 @@ struct CocherTache: AppIntent, IntentChez {
     private func faire() async {
         let id = self.id
         // faite : elle ne sonne plus à son heure
-        await Action.faire("tache", ["id": id, "fait": true]) { _ in RappelTache.retirer([id], maison: Maison.ici) }
+        let type = Memoire.etat()?.liste.first { $0.id == id }?.k
+        await Action.faire("tache", ["id": id, "fait": true]) { local in
+            if let type { local.validation = .init(liste: type == "course" ? "courses" : "taches", le: Date().timeIntervalSince1970) }
+            RappelTache.retirer([id], maison: Maison.ici)
+        }
     }
 }
 
