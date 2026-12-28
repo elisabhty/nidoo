@@ -181,7 +181,7 @@ function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer,
           <input enterKeyHint="done" className="champ mt-1.5" value={nom} maxLength={38} disabled={busy} onChange={(e) => setNom(e.target.value)} required />
         </label>
         <div>
-          <p className="mb-1.5 text-sous font-bold">Son image</p>
+          <p className="mb-1.5 text-sous font-bold">Image de la liste</p>
           <ChoixIconeListe valeur={icone} choisir={setIcone} disabled={busy} />
         </div>
         <button type="button" disabled={busy} onClick={() => { tap(); onSupprimer() }} className="presse mx-auto flex min-h-11 items-center gap-2 px-4 text-sous font-bold text-[#C0392B] disabled:opacity-50">
@@ -594,7 +594,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
       <div data-glisse="recus"><TitreDeja titre="Déjà reçus" nombre={recus.length} ouvert={recusOuvert} basculer={() => { tap(); enGlissant(racine.current, () => setRecusOuverts((o) => ({ ...o, [owner.id + occasion]: !recusOuvert }))) }} /></div>
       {recusOuvert && <div className="anim-fondu">
         {/* à quoi ça sert, dit une fois */}
-        {perso && <p data-glisse="recus-mot" className="px-1 text-note text-brume">Tes proches le voient, pour ne pas te les offrir deux fois.</p>}
+        {perso && <p data-glisse="recus-mot" className="px-1 text-note text-brume">Tes proches voient les cadeaux déjà reçus pour éviter les doublons.</p>}
         <div className="mt-2 space-y-2">
           {recus.map((w) => retraitDe(w) ? <Repli key={w.id} glisse={w.id} retire={retraitDe(w)!.cle} ferme={retraitDe(w)!.phase === 'part'}><LigneRetiree nom={w.title} retrait={retraitDe(w)!} className="groupe min-h-[60px] py-2 pl-4 pr-3 shadow-carte" /></Repli> : <article key={w.id} data-glisse={w.id} data-retire={`envie:${w.id}`} className="groupe agenda-entre p-3 shadow-carte">
             <div className="flex items-center gap-3">
@@ -662,7 +662,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
           <input enterKeyHint="done" className="champ mt-1.5" placeholder="Ex. Crémaillère" value={customTitle} maxLength={38} onChange={(e) => setCustomTitle(e.target.value)} required />
         </label>
         <div>
-          <p className="mb-1.5 text-sous font-bold">Son image</p>
+          <p className="mb-1.5 text-sous font-bold">Image de la liste</p>
           <ChoixIconeListe valeur={customIcone} choisir={setCustomIcone} />
         </div>
       </form>
@@ -699,7 +699,7 @@ export function ListesEnvies({ vue, ajoutee, onDemande }: { vue: boolean; ajoute
           const pourQui = state.members.find((m) => m.id === wish.owner_id) ?? owner
           if (pourQui.id !== owner.id) setOwnerId(pourQui.id)
           // (la feuille est déjà fermée : la publication part derrière)
-          if (partager) void publierEnvie(api, fid, me, { ...envieAPartager(wish, pourQui, me), mot }).then(() => toast('Envie ajoutée à la wishlist et partagée dans le fil'), () => toast('Envie enregistrée. Le partage dans le fil a échoué.', 'err'))
+          if (partager) void publierEnvie(api, fid, me, { ...envieAPartager(wish, pourQui, me), mot }).then(() => toast('Envie ajoutée à la wishlist et partagée dans le fil'), () => toast('Ton envie est enregistrée, mais elle n’a pas pu être publiée dans le fil.', 'err'))
           else toast(pourQui.id === me ? 'Envie ajoutée' : 'Envie ajoutée pour ' + pourQui.display_name)
         }
       }
@@ -784,7 +784,7 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
         success()
         // pas de bandeau : des étoiles là où on a touché « Ajouter » (Elisa, 12 déc.)
         const pourQui = wish.owner_id === state.me.id ? null : state.members.find((m) => m.id === wish.owner_id)
-        const partagee = partager && await publierEnvie(api, fid, state.me.id, { ...envieAPartager(wish, pourQui ?? state.me, state.me.id), mot }).then(() => true, () => (toast('Envie enregistrée. Le partage dans le fil a échoué.', 'err'), false))
+        const partagee = partager && await publierEnvie(api, fid, state.me.id, { ...envieAPartager(wish, pourQui ?? state.me, state.me.id), mot }).then(() => true, () => (toast('Ton envie est enregistrée, mais elle n’a pas pu être publiée dans le fil.', 'err'), false))
         if (partagee) toast('Envie ajoutée à la wishlist et partagée dans le fil')
         else if (!partager) toast(pourQui ? `Ajouté pour ${pourQui.display_name} · ${labelOccasion(wish.occasion)}` : 'Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
         onAjoute(wish.title, wish.occasion)
@@ -1289,7 +1289,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           </button>
         </div>
         {favorite && <p className="pret-arrive mt-1.5 ml-auto w-fit text-note font-semibold text-[#B04B73]"><Art name="picto-coeur" size={14} className="picto-texte inline-block" /> Coup de cœur</p>}
-        {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Écris un prix en chiffres, ou laisse ce champ vide.</p>}
+        {prixInvalide && <p role="alert" id={formId + '-prix'} className="mt-1.5 px-1 text-note text-[#A53F65]">Saisis un montant ou laisse ce champ vide.</p>}
       </div>
 
       {/* la source : le lien qu'on a donné, en carte (on l'ouvre, on le retire) ; puis ce que la lecture a trouvé */}
@@ -1315,8 +1315,8 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
           {remplis.length ? <><span className={`grid size-[18px] shrink-0 place-items-center rounded-full bg-vert-doux ${trouve ? 'coche-trouvee' : ''}`}><Check size={12} strokeWidth={3.4} aria-hidden="true"/></span><span className={trouve ? 'pret-arrive' : ''}>Champs remplis · {dire(['le nom', 'le prix', 'la photo'].filter((x) => remplis.includes(x)).map((x) => x.replace(/^(le|la) /, '')))}</span></> : 'Lecture du lien…'}
           {lecture && <span className="ml-1 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent opacity-70 motion-safe:animate-spin" aria-hidden="true"/>}
         </p>}
-        {echec && <p role="status" className="mt-1 px-1 text-note text-brume">Impossible de récupérer les informations de ce lien. Tu peux décrire le cadeau toi-même.</p>}
-        {duplicate && <p role="status" className="mt-1 rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien figure déjà dans cette liste.</p>}
+        {echec && <p role="status" className="mt-1 px-1 text-note text-brume">Les informations du lien n’ont pas pu être récupérées. Tu peux les renseigner toi-même.</p>}
+        {duplicate && <p role="status" className="mt-1 rounded-xl bg-peche-doux px-3 py-2 text-note text-peche-fonce">Ce lien est déjà dans cette liste.</p>}
       </div>}
       {/* la même bascule que pour un resto ou une sortie (Elisa, 17 déc.) ; après coup, c'est « Partager » sur la carte */}
       {!initial && <div className="rounded-2xl bg-carte px-3.5 shadow-carte [&>button]:border-t-0">
