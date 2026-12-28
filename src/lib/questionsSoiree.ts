@@ -892,7 +892,7 @@ export const PROBABLE: Theme<string>[] = [
       'dire « je ne sors pas ce soir » et finir sur la piste de danse ?',
       'espérer en secret que quelqu’un annule la sortie ?',
       'rire tellement en racontant une blague qu’on n’entend jamais la fin ?',
-      'revenir d’une simple course avec un nouvel ami et toute son histoire ?',
+      'revenir d’une simple course avec un nouvel ami et toute son histoire de vie ?',
       'répondre le lendemain quand on lui demande où se retrouver ?',
       'dire « je vous raconte vite fait » et envoyer un vocal de huit minutes ?',
       'demander qu’on refasse la photo de groupe pour la sixième fois ?',
