@@ -259,7 +259,12 @@ final class Gestes: XCTestCase {
         toucher(["Modifier le widget", "Edit Widget"], "reglage", types: [.button, .menuItem, .cell, .staticText]); attendre(5); photo("maison-reglage")
         toucher(["La dernière ouverte"], "valeur", types: [.button, .staticText, .cell, .other]); attendre(4); photo("maison-liste")
         toucher(["Chez Mamie"], "mamie", types: [.button, .menuItem, .cell, .staticText, .other]); attendre(3); photo("maison-choisie")
-        XCUIDevice.shared.press(.home); attendre(2); XCUIDevice.shared.press(.home); attendre(8); photo("maison-fin")
+        // (on touche à côté, comme on le fait : iOS garde le réglage et redemande le widget)
+        point(0.5, 0.86).tap(); attendre(3); photo("maison-fin-3s"); attendre(9); photo("maison-fin-12s")
+        let chez = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Chez Mamie'")).firstMatch
+        note(chez.waitForExistence(timeout: 60) ? "le widget montre Chez Mamie" : "RATÉ : toujours l'autre maison"); attendre(2); photo("maison-fin")
+        ou.press(forDuration: 1.6); attendre(2.5)
+        toucher(["Modifier le widget", "Edit Widget"], "reglage-2", types: [.button, .menuItem, .cell, .staticText]); attendre(5); photo("maison-reglage-2")
     }
 
     /// Comme `toucher`, dans une autre appli.
