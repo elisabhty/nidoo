@@ -34,7 +34,7 @@ final class T: XCTestCase {
     func widget(_ n: String) -> XCUICoordinate? {
         sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", n)).allElementsBoundByIndex.first { $0.frame.width > 40 && $0.frame.minY > 40 && $0.frame.maxY < 800 }?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
-    func poserBeta() { for (k, n) in ["beta", "gamma", "delta"].enumerated() { poser(n, k + 1) } ; w(5); p("a9-avant") }
+    func poserBeta() { for (k, n) in ["beta", "gamma"].enumerated() { poser(n, k + 1) } ; w(5); p("a9-avant") }
     func poser(_ n: String, _ k: Int) {
         for _ in 0..<4 where !sb.buttons["Edit"].exists { pt(0.5, 0.68).press(forDuration: 1.8); w(2.5) }
         t(["Edit"]); w(3); t(["Add Widget"]); w(8)
