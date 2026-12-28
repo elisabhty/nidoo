@@ -18,6 +18,7 @@
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { MochiVide } from './mochiVide'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { sens } from '../langues/parole'
 import { enBase64 } from '../lib/documentALire'
 import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
@@ -1792,7 +1793,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
           <input type="time" className="rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte" value={entree} onChange={(e) => e.target.value && setEntree(e.target.value)} />
         </label>
         <label className={ligne}>
-          <span className="min-w-0 flex-1 text-corps">Sortie</span>
+          <span className="min-w-0 flex-1 text-corps">{sens('Sortie', 'cours')}</span>
           <input type="time" className="rounded-[10px] bg-carte px-2.5 py-1.5 text-corps shadow-carte" value={sortie} onChange={(e) => e.target.value && setSortie(e.target.value)} />
         </label>
       </div>

@@ -12,5 +12,8 @@ self.addEventListener('fetch', function (e) {
     var o = new Uint8Array(b.length)
     for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i)
     e.respondWith(new Response(o, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } }))
-  } catch (err) {}
+  } catch (err) {
+    // illisible : on répond ici même, pour que la demande (l'événement est dans son adresse) ne parte jamais sur le réseau
+    e.respondWith(new Response('', { status: 400 }))
+  }
 })

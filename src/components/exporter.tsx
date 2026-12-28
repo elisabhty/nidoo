@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { familial } from '../lib/accesAgenda'
 import { lireSync } from '../lib/agendaTelephone'
+import { tr, useLangue } from '../langues'
 import { baseDuSite, surIos } from '../lib/calendrier'
 import { aExporter, fichierAgenda, pageAgenda } from '../lib/exportAgenda'
 import { tap } from '../lib/haptic'
@@ -47,7 +48,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
   const courses = state.items.filter((i) => i.kind === 'course' && !i.done)
   const taches = state.items.filter((i) => i.kind === 'tache' && !i.done && !dort(i))
   const affichables = taches.filter(familial)
-  const iphone = Capacitor.isNativePlatform() || surIos()
+  const iphone = Capacitor.isNativePlatform() || surIos(), parlee = useLangue()
 
   // l'adresse se prépare d'avance : au toucher, Safari s'ouvre tout de suite
   const [page, setPage] = useState<Awaited<ReturnType<typeof pageAgenda>> | null>(null)
@@ -55,9 +56,9 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
     void prechargerPdf().catch(() => {})
     if (!iphone || !aVenir.length) return
     let la = true
-    void pageAgenda(baseDuSite(), aVenir, { membres: members, nom: family.name }).then((p) => la && setPage(p), () => {})
+    void pageAgenda(baseDuSite(), aVenir, { membres: members, nom: family.name, dire: tr, langue: parlee }).then((p) => la && setPage(p), () => {})
     return () => void (la = false)
-  }, [aVenir, members, family.name, iphone])
+  }, [aVenir, members, family.name, iphone, parlee])
 
   const faire = async (quoi: string, dit: string, f: () => Promise<File>) => {
     if (occupe) return
@@ -106,7 +107,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
         )}
         <Choix icone={<Printer size={21} strokeWidth={2.2} aria-hidden="true" />} teinte="#F0764A" nom="À imprimer pour le frigo" dit="Un mois sur une page, en PDF" occupe={dit('mois')} onClick={() => void imprimer()} />
         <Choix icone={<FileDown size={21} strokeWidth={2.2} aria-hidden="true" />} teinte="#4F9A73" nom="Pour Google Agenda ou Outlook" dit="Tout l’agenda dans un fichier, à ouvrir sur un ordinateur" occupe={dit('ics')} dernier
-          onClick={() => void faire('ics', 'Un instant…', async () => fichierAgenda(events, { membres: members, nom: family.name }))} />
+          onClick={() => void faire('ics', 'Un instant…', async () => fichierAgenda(events, { membres: members, nom: family.name, dire: tr }))} />
       </div>
       <p className="mx-1 mt-3 text-note text-brume">
         C’est une copie d’aujourd’hui : ce que tu changes ensuite dans Nidoo ne change pas dans l’autre agenda.

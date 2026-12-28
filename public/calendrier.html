@@ -10,6 +10,8 @@
     <!-- les mêmes polices que l'appli, déjà sur le site pour les documents : la page parle comme Nidoo -->
     <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Bricolage_800.ttf" />
     <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Jakarta_700.ttf" />
+    <!-- la page dans la langue de l'appli, dite dans l'adresse (?l=en) -->
+    <script src="./pages-langues.js"></script>
     <style>
       /* Une seule action principale, avec navigation et alternative en liens discrets. */
       @font-face { font-family: 'Bricolage Nidoo'; src: url('./fonts/pdf/Bricolage_800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
@@ -160,8 +162,8 @@
       </a>
       <ol class="etapes" id="etapes">
         <li><span class="pas" aria-hidden="true">1</span><span>Safari ouvre ton calendrier tout seul.</span></li>
-        <li><span class="pas" aria-hidden="true">2</span><span>Si on te demande, touche <b>« Autoriser »</b>.</span></li>
-        <li><span class="pas" aria-hidden="true">3</span><span>Touche <b>« Ajouter »</b>.</span></li>
+        <li><span class="pas" aria-hidden="true">2</span><span>Si on te demande, touche <b data-apple="Autoriser">« Autoriser »</b>.</span></li>
+        <li><span class="pas" aria-hidden="true">3</span><span>Touche <b data-apple="Ajouter">« Ajouter »</b>.</span></li>
       </ol>
       <footer class="pied">
         <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg><span>L’ajout se fait directement sur ton téléphone.<br />Aucune donnée n’est envoyée à un serveur.</span></p>
@@ -171,7 +173,8 @@
     <script>
       // L'événement voyage après le # de l'adresse : il reste sur le téléphone (rien n'est envoyé à un serveur).
       ;(function () {
-        var $ = function (id) { return document.getElementById(id) }
+        var $ = function (id) { return document.getElementById(id) }, N = window.NidooPage
+        N.page()
         var brut = location.hash.slice(1)
         var ics = ''
         try {
@@ -202,27 +205,27 @@
         var d = debut && enDate(debut.valeur)
         var journee = debut && /VALUE=DATE/.test(debut.params)
         var maj = function (s) { return s.charAt(0).toUpperCase() + s.slice(1) }
-        var heure = function (x) { return x.getHours() + 'h' + String(x.getMinutes()).padStart(2, '0') }
+        var heure = function (x) { return N.heure(x, x.getHours() + 'h' + String(x.getMinutes()).padStart(2, '0')) }
         if (titre && d) {
           $('titre').textContent = titre.valeur
-          document.title = titre.valeur + ' · Ajouter au calendrier'
-          $('mois').textContent = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
+          document.title = titre.valeur + ' · ' + N.tr('Ajouter au calendrier')
+          $('mois').textContent = N.date(d, { month: 'short' }).replace('.', '')
           $('num').textContent = d.getDate()
-          $('sem').textContent = d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')
+          $('sem').textContent = N.date(d, { weekday: 'short' }).replace('.', '')
           // le jour (ou les jours), puis l'heure
-          var quand = maj(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))
+          var quand = maj(N.date(d, { weekday: 'long', day: 'numeric', month: 'long' }))
           var f = fin && enDate(fin.valeur)
           if (journee && f) {
             var dernier = new Date(f.getFullYear(), f.getMonth(), f.getDate() - 1, 12) // la fin d'une journée entière est exclue
-            if (dernier > d) quand = 'Du ' + d.toLocaleDateString('fr-FR', dernier.getMonth() === d.getMonth() ? { day: 'numeric' } : { day: 'numeric', month: 'long' }) + ' au ' + dernier.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+            if (dernier > d) quand = N.duAu(d, dernier)
           }
-          quand += journee ? ' · toute la journée' : ' · ' + heure(d)
+          quand += journee ? ' · ' + N.tr('Toute la journée').toLowerCase().replace(/ /g, '\u00a0') : ' · ' + heure(d)
           $('quand').textContent = quand
           // le genre, avec son image
           var genres = { evenement: ['Événement', 'picto-fete'], rdv: ['Rendez-vous', 'picto-rdv'], anniversaire: ['Anniversaire', 'picto-gateau'], repas: ['Repas en famille', 'picto-repas'], sortie: ['Sortie', 'picto-sortie'], vacances: ['Vacances', 'picto-vacances'], autre: ['Autre', 'picto-autre'] }
           var g = genre && genres[genre.valeur.trim()]
           if (g) {
-            $('genre-nom').textContent = g[0]
+            $('genre-nom').textContent = N.tr(g[0])
             $('picto').src = './art/' + g[1] + '.webp'
             $('genre').hidden = false
           }
@@ -235,13 +238,7 @@
           }
           // le rythme
           if (regle) {
-            var r = regle.valeur, jourSem = d.toLocaleDateString('fr-FR', { weekday: 'long' })
-            var rep = /FREQ=DAILY/.test(r) ? 'Tous les jours'
-              : /FREQ=WEEKLY/.test(r) && /INTERVAL=2/.test(r) ? 'Un ' + jourSem + ' sur deux'
-              : /FREQ=WEEKLY/.test(r) ? 'Tous les ' + jourSem + 's'
-              : /FREQ=MONTHLY/.test(r) ? 'Tous les mois, le ' + (d.getDate() === 1 ? '1er' : d.getDate())
-              : /FREQ=YEARLY/.test(r) ? 'Chaque année, le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
-              : ''
+            var rep = N.rythme(regle.valeur, d, true)
             if (rep) { $('rep').textContent = rep; $('l-rep').hidden = false }
           }
           if (/BEGIN:VALARM/.test(ics)) $('l-rappel').hidden = false
@@ -252,7 +249,7 @@
         // Google Agenda, pour celles et ceux qui l'utilisent
         if (debut && fin) {
           var lienG = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
-          lienG += '&text=' + encodeURIComponent(titre ? titre.valeur : 'Événement')
+          lienG += '&text=' + encodeURIComponent(titre ? titre.valeur : N.tr('Événement'))
           lienG += '&dates=' + debut.valeur + '/' + fin.valeur
           if (details) lienG += '&details=' + encodeURIComponent(details.valeur)
           if (lieu) lienG += '&location=' + encodeURIComponent(lieu.valeur)
@@ -286,11 +283,11 @@
         var ajouter = function () {
           if (enCours) return
           enCours = true
-          txt.innerHTML = 'Ouverture <span class="points" aria-hidden="true"><i></i><i></i><i></i></span>'
+          txt.innerHTML = N.tr('Ouverture') + ' <span class="points" aria-hidden="true"><i></i><i></i><i></i></span>'
           parFichier().catch(function () { ouvrir(donnees) })
           setTimeout(function () {
             enCours = false
-            txt.textContent = 'Ajouter à mon calendrier'
+            txt.textContent = N.tr('Ajouter à mon calendrier')
           }, 1600)
         }
         $('ajouter').addEventListener('click', ajouter)

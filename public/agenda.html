@@ -10,6 +10,8 @@
     <!-- les mêmes polices que l'appli, déjà sur le site pour les documents : la page parle comme Nidoo -->
     <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Bricolage_800.ttf" />
     <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/pdf/Jakarta_700.ttf" />
+    <!-- la page dans la langue de l'appli, dite dans l'adresse (?l=en) -->
+    <script src="./pages-langues.js"></script>
     <style>
       /* Une seule action principale, avec navigation et alternative en liens discrets. */
       @font-face { font-family: 'Bricolage Nidoo'; src: url('./fonts/pdf/Bricolage_800.ttf') format('truetype'); font-weight: 800; font-display: swap; }
@@ -127,8 +129,8 @@
       <section class="comment" id="etapes" aria-labelledby="comment">
         <h2 class="rond" id="comment">Comment faire ?</h2>
         <ol class="etapes">
-          <li><span class="pas" aria-hidden="true">1</span><span>Si Safari te demande ton autorisation, appuie sur <b>« Autoriser »</b>.</span></li>
-          <li><span class="pas" aria-hidden="true">2</span><span>Appuie ensuite sur <b id="dernier-pas">« Tout ajouter »</b> pour confirmer.</span></li>
+          <li><span class="pas" aria-hidden="true">1</span><span>Si Safari te demande ton autorisation, appuie sur <b data-apple="Autoriser">« Autoriser »</b>.</span></li>
+          <li><span class="pas" aria-hidden="true">2</span><span>Appuie ensuite sur <b id="dernier-pas" data-apple="Tout ajouter">« Tout ajouter »</b> pour confirmer.</span></li>
         </ol>
       </section>
       <p class="aide" id="aide" hidden>Rien ne s’ouvre ? Copie l’adresse de cette page dans Safari.</p>
@@ -147,7 +149,8 @@
     <script>
       // L'agenda voyage après le # de l'adresse, compressé : il reste sur le téléphone (rien n'est envoyé à un serveur).
       ;(function () {
-        var $ = function (id) { return document.getElementById(id) }
+        var $ = function (id) { return document.getElementById(id) }, N = window.NidooPage
+        N.page()
         var brut = location.hash.slice(1)
         var perdu = function () {
           $('sous').hidden = true
@@ -171,9 +174,9 @@
           var ajouter = function () {
             if (enCours) return
             enCours = true
-            txts.forEach(function (t) { t.innerHTML = 'Ouverture <span class="points" aria-hidden="true"><i></i><i></i><i></i></span>' })
+            txts.forEach(function (t) { t.innerHTML = N.tr('Ouverture') + ' <span class="points" aria-hidden="true"><i></i><i></i><i></i></span>' })
             parFichier().catch(function () { location.href = donnees })
-            setTimeout(function () { enCours = false; txts.forEach(function (t) { t.textContent = 'Ajouter à mon calendrier' }) }, 1600)
+            setTimeout(function () { enCours = false; txts.forEach(function (t) { t.textContent = N.tr('Ajouter à mon calendrier') }) }, 1600)
           }
           $('ajouter').addEventListener('click', ajouter)
           $('ajouter-bas').addEventListener('click', ajouter)
@@ -204,21 +207,20 @@
         function montrer(ics) {
           var evts = ics.replace(/\r?\n /g, '').split('BEGIN:VEVENT').slice(1).map(function (bloc) {
             var champ = function (nom) { var m = bloc.match(new RegExp('^' + nom + '(;[^:]*)?:(.*)$', 'm')); return m ? m[2].replace(/\r$/, '').replace(/\\n/g, ' ').replace(/\\([,;\\])/g, '$1') : '' }
-            var jour = function (v) { var m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); return m ? { d: new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0)), h: m[4] ? +m[4] + ' h' + (+m[5] ? ' ' + m[5] : '') : '' } : null }
-            return { titre: champ('SUMMARY'), debut: jour(champ('DTSTART')), fin: jour(champ('DTEND')), regle: champ('RRULE'), categorie: champ('CATEGORIES'), lieu: champ('LOCATION') }
+            var jour = function (v) { var m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/); return m ? { d: new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0)), h: m[4] ? N.heure(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), +m[4] + ' h' + (+m[5] ? ' ' + m[5] : '')) : '' } : null }
+            return { titre: champ('SUMMARY'), debut: jour(champ('DTSTART')), fin: jour(champ('DTEND')), regle: champ('RRULE'), categorie: champ('X-NIDOO-GENRE') || champ('CATEGORIES'), lieu: champ('LOCATION') }
           }).filter(function (e) { return e.debut }).sort(function (a, b) { return a.debut.d - b.debut.d })
           var n = evts.length
-          var tel = /iPhone/.test(navigator.userAgent) ? 'le calendrier de ton iPhone' : /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'le calendrier de ton iPad' : 'ton calendrier'
-          $('sous').textContent = 'Retrouve ' + (n > 1 ? 'tes ' + n + ' prochains événements' : 'ton prochain événement') + ' dans ' + tel + '.'
-          $('liste').appendChild(Object.assign(document.createElement('h2'), { className: 'prochains rond', textContent: n > 1 ? 'Tes prochains événements' : 'Ton prochain événement' }))
+          $('sous').textContent = N.retrouve(n, /iPhone/.test(navigator.userAgent) ? 'iPhone' : /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iPad' : '')
+          $('liste').appendChild(Object.assign(document.createElement('h2'), { className: 'prochains rond', textContent: N.prochains(n) }))
           // seul Safari sait ouvrir l'écran « Tout ajouter »
           if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(navigator.userAgent)) { $('etapes').hidden = true; $('aide').hidden = false }
-          else if (n < 2) $('dernier-pas').textContent = '« Ajouter »'
+          else if (n < 2) $('dernier-pas').textContent = N.bouton('Ajouter')
           // le picto de la catégorie, le même que dans l'appli (lib/categories.ts)
-          var pictos = { 'Anniversaire': 'picto-gateau', 'Fête': 'picto-fete', 'Rendez-vous': 'picto-rdv', 'Sport': 'picto-activite', 'Repas en famille': 'picto-repas', 'Sortie': 'picto-sortie', 'Vacances': 'picto-vacances', 'École': 'picto-ecole', 'Autre': 'picto-autre' }
+          var pictos = { anniversaire: 'picto-gateau', evenement: 'picto-fete', rdv: 'picto-rdv', activite: 'picto-activite', repas: 'picto-repas', sortie: 'picto-sortie', vacances: 'picto-vacances', ecole: 'picto-ecole', autre: 'picto-autre', /* (une adresse d'avant : son nom) */ 'Anniversaire': 'picto-gateau', 'Fête': 'picto-fete', 'Rendez-vous': 'picto-rdv', 'Sport': 'picto-activite', 'Repas en famille': 'picto-repas', 'Sortie': 'picto-sortie', 'Vacances': 'picto-vacances', 'École': 'picto-ecole', 'Autre': 'picto-autre' }
           var mois = '', ul = null, el = function (nom, classe, texte) { var x = document.createElement(nom); if (classe) x.className = classe; if (texte) x.textContent = texte; return x }
           evts.forEach(function (e) {
-            var d = e.debut.d, m = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+            var d = e.debut.d, m = N.date(d, { month: 'long', year: 'numeric' })
             if (m !== mois) {
               mois = m
               $('liste').appendChild(el('h3', 'mois', m.charAt(0).toUpperCase() + m.slice(1)))
@@ -226,15 +228,14 @@
             }
             var li = ul.appendChild(el('li')), jour = li.appendChild(el('span', 'jour rond')), txt = li.appendChild(el('span', 'txt'))
             jour.appendChild(el('span', 'num', String(d.getDate())))
-            jour.appendChild(el('span', 'sem', d.toLocaleDateString('fr-FR', { weekday: 'short' })))
+            jour.appendChild(el('span', 'sem', N.date(d, { weekday: 'short' })))
             txt.appendChild(el('b', '', e.titre))
             var dernier = !e.debut.h && e.fin ? new Date(e.fin.d.getFullYear(), e.fin.d.getMonth(), e.fin.d.getDate() - 1, 12) : null
-            var r = e.regle, jourSem = d.toLocaleDateString('fr-FR', { weekday: 'long' })
             // (« Tous les ans » passe à la ligne en entier)
             var infos = txt.appendChild(el('span'))
             ;[
-              dernier && dernier > d ? 'Jusqu’au ' + dernier.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : e.debut.h || 'Toute la journée',
-              /DAILY/.test(r) ? 'Tous les jours' : /WEEKLY/.test(r) ? (/INTERVAL=2/.test(r) ? 'Un ' + jourSem + ' sur deux' : 'Tous les ' + jourSem + 's') : /MONTHLY/.test(r) ? 'Tous les mois' : /YEARLY/.test(r) ? 'Tous les ans' : ''
+              dernier && dernier > d ? N.jusquau(dernier) : e.debut.h || N.tr('Toute la journée'),
+              N.rythme(e.regle, d),
             ].filter(Boolean).forEach(function (b, i, t) { infos.appendChild(el('span', 'bout', b + (i < t.length - 1 ? ' ·' : ''))); infos.append(' ') })
             // (une adresse passe à la ligne après sa virgule, jamais au milieu du nom de la ville)
             if (e.lieu) { var ou = txt.appendChild(el('span')); e.lieu.replace(/^(\d+(?: ?(?:bis|ter|[A-D]))?,? )(Rue|Avenue|Boulevard|Place|Allée|Chemin|Impasse|Route|Quai|Square|Cours|Passage) /, function (_, n, v) { return n + v.toLowerCase() + ' ' }).split(/, */).forEach(function (b, i, t) { ou.appendChild(el('span', 'bout', b + (i < t.length - 1 ? ',' : ''))); ou.append(' ') }) }

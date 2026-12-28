@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
+import { langue, tr } from '../langues/parole'
 import { titreCalendrier } from './calendrierMots'
-import { fuseauIci, heureIci, regleIcs, reglesFuseau } from './exportAgenda'
+import { fuseauIci, heureIci, pageEn, regleIcs, reglesFuseau, visioDite } from './exportAgenda'
 import { pont } from './pont'
 import { lieuUneLigne } from './lieuEvenement'
 import type { FamEvent } from './types'
@@ -23,7 +24,7 @@ const heureUtc = (d: Date) => `${d.getUTCFullYear()}${deux(d.getUTCMonth() + 1)}
 const texte = (s: string) => s.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n')
 
 /** Les notes du calendrier : le lien de la visio d'abord, puis les détails. */
-const notesCalendrier = (e: FamEvent) => [e.visio ? `Visio : ${e.visio}` : '', e.description ?? ''].filter(Boolean).join('\n\n')
+const notesCalendrier = (e: FamEvent) => [e.visio ? visioDite(e.visio, tr) : '', e.description ?? ''].filter(Boolean).join('\n\n')
 
 export function fichierIcs(e: FamEvent): string {
   const r = repeteDe(e)
@@ -43,7 +44,7 @@ export function fichierIcs(e: FamEvent): string {
   }
   const regle = regleIcs(e)
   if (regle) lignes.push(`RRULE:${regle}`)
-  lignes.push(`SUMMARY:${texte(titreCalendrier(e))}`)
+  lignes.push(`SUMMARY:${texte(tr(titreCalendrier(e)))}`)
   // le genre, pour la page « Ajouter au calendrier » (son image) ; les calendriers ignorent les lignes X-
   lignes.push(`X-NIDOO-GENRE:${e.kind}`)
   if (e.lieu) lignes.push(`LOCATION:${texte(lieuUneLigne(e.lieu))}`)
@@ -70,7 +71,7 @@ export const baseDuSite = () => (Capacitor.isNativePlatform() ? SITE : new URL('
 export const surIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 /** L'adresse de la page qui ajoute l'événement (ouverte dans Safari). */
-export const pageCalendrier = (e: FamEvent) => `${baseDuSite()}calendrier.html#${versB64(fichierIcs(e))}`
+export const pageCalendrier = (e: FamEvent) => `${baseDuSite()}calendrier.html${pageEn(langue())}#${versB64(fichierIcs(e))}`
 
 /** La fiche du calendrier de l'iPhone, déjà remplie ; null si elle n'est pas disponible (on passe alors par la page). */
 async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {
@@ -80,7 +81,7 @@ async function ficheNative(e: FamEvent): Promise<'ajoute' | 'annule' | null> {
   const fin = e.all_day ? finDe(e, debut) : new Date(debut.getTime() + 60 * 60000)
   try {
     const res = await pont.calendrier({
-      titre: titreCalendrier(e),
+      titre: tr(titreCalendrier(e)),
       debut: debut.getTime(),
       fin: fin.getTime(),
       journee: e.all_day,

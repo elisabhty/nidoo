@@ -73,7 +73,10 @@ function plier(l: string): string {
   return sortie
 }
 
-type Options = { membres?: Pick<Member, 'id' | 'display_name'>[]; /** seulement ce qui vient (sinon tout, passé compris) */ aVenir?: boolean; /** ceux qui viennent déjà du calendrier de ce téléphone */ sauf?: ReadonlySet<string>; maintenant?: Date }
+type Options = { membres?: Pick<Member, 'id' | 'display_name'>[]; /** seulement ce qui vient (sinon tout, passé compris) */ aVenir?: boolean; /** ceux qui viennent déjà du calendrier de ce téléphone */ sauf?: ReadonlySet<string>; maintenant?: Date; /** ce que Nidoo écrit lui-même (« Anniversaire de Léa », « Avec Tom »), dans la langue de l'appli ; sinon en français */ dire?: (t: string) => string }
+
+/** « Visio : https://… » : le mot se traduit, l'adresse jamais. */
+export const visioDite = (url: string, dire: (t: string) => string) => { const m = dire('Visio'); return m === 'Visio' ? `Visio : ${url}` : `${m}: ${url}` }
 
 /** Les événements à mettre dans le fichier. */
 export function aExporter(events: readonly FamEvent[], { aVenir, sauf, maintenant = new Date() }: Options = {}): FamEvent[] {
@@ -84,7 +87,7 @@ export function aExporter(events: readonly FamEvent[], { aVenir, sauf, maintenan
 }
 
 export function agendaIcs(events: readonly FamEvent[], o: Options & { nom?: string } = {}): string {
-  const maintenant = o.maintenant ?? new Date(), tz = fuseauIci()
+  const maintenant = o.maintenant ?? new Date(), tz = fuseauIci(), dire = o.dire ?? ((t: string) => t)
   const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NIDOO//Agenda de la famille//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${texte(o.nom ?? 'Nidoo')}`, `X-WR-TIMEZONE:${tz}`, ...reglesFuseau(maintenant.getFullYear(), tz)]
   for (const e of aExporter(events, o)) {
     const r = repeteDe(e), debut = r && o.aVenir ? nextOccurrence(e, false, maintenant) : new Date(e.starts_at)
@@ -100,11 +103,11 @@ export function agendaIcs(events: readonly FamEvent[], o: Options & { nom?: stri
     }
     const regle = regleIcs(e)
     if (regle) l.push(`RRULE:${regle}`)
-    l.push(`SUMMARY:${texte(titreCalendrier(e))}`, `CATEGORIES:${texte(categorieDe(e.kind).label)}`)
+    l.push(`SUMMARY:${texte(dire(titreCalendrier(e)))}`, `CATEGORIES:${texte(dire(categorieDe(e.kind).label))}`, /* (pour son image, sur la page agenda.html) */ `X-NIDOO-GENRE:${e.kind}`)
     if (e.lieu) l.push(`LOCATION:${texte(lieuUneLigne(e.lieu))}`)
     if (e.visio) l.push(`URL:${e.visio}`)
     const avec = (e.members ?? []).map((id) => o.membres?.find((m) => m.id === id)?.display_name).filter((x): x is string => !!x)
-    const notes = [avec.length ? `Avec ${avec.length > 1 ? `${avec.slice(0, -1).join(', ')} et ${avec[avec.length - 1]}` : avec[0]}` : '', e.visio ? `Visio : ${e.visio}` : '', e.description ?? ''].filter(Boolean).join('\n\n')
+    const notes = [avec.length ? dire(`Avec ${avec.length > 1 ? `${avec.slice(0, -1).join(', ')} et ${avec[avec.length - 1]}` : avec[0]}`) : '', e.visio ? visioDite(e.visio, dire) : '', e.description ?? ''].filter(Boolean).join('\n\n')
     if (notes) l.push(`DESCRIPTION:${texte(notes)}`)
     l.push('END:VEVENT')
   }
@@ -128,12 +131,14 @@ async function compresser(s: string): Promise<string> {
   for (let i = 0; i < octets.length; i += 0x8000) bin += String.fromCharCode(...octets.subarray(i, i + 0x8000))
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
+/** La langue de la page, dans son adresse (public/pages-langues.js) ; rien : en français. */
+export const pageEn = (langue?: string) => (langue && langue !== 'fr' ? `?l=${langue}` : '')
 /** Au-delà, l'adresse serait trop longue pour Safari : on garde ce qui vient en premier. */
 const ADRESSE_MAX = 60_000
-export async function pageAgenda(base: string, events: readonly FamEvent[], o: Options & { nom?: string } = {}): Promise<{ url: string; nombre: number; reste: number }> {
+export async function pageAgenda(base: string, events: readonly FamEvent[], o: Options & { nom?: string; /** celle de l'appli : la page la parle aussi */ langue?: string } = {}): Promise<{ url: string; nombre: number; reste: number }> {
   const tous = aExporter(events, { ...o, aVenir: true }).sort((a, b) => +nextOccurrence(a, false, o.maintenant) - +nextOccurrence(b, false, o.maintenant))
   for (let n = tous.length; ; n = Math.floor(n * 0.7)) {
     const d = await compresser(agendaIcs(tous.slice(0, n), { ...o, aVenir: true }))
-    if (d.length < ADRESSE_MAX || n < 2) return { url: `${base}agenda.html#${d}`, nombre: n, reste: tous.length - n }
+    if (d.length < ADRESSE_MAX || n < 2) return { url: `${base}agenda.html${pageEn(o.langue)}#${d}`, nombre: n, reste: tous.length - n }
   }
 }

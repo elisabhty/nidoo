@@ -31,16 +31,16 @@ for (const [nom, page] of [['agenda', agenda], ['calendrier', calendrier]]) {
 
 test('agenda : les mots d’Elisa (28 déc.), un titre pour les pas et un pour la liste', () => {
   assert.match(agenda, /<h2 class="rond" id="comment">Comment faire \?<\/h2>/)
-  assert.match(agenda, /Si Safari te demande ton autorisation, appuie sur <b>« Autoriser »<\/b>\./)
-  assert.match(agenda, /Appuie ensuite sur <b id="dernier-pas">« Tout ajouter »<\/b> pour confirmer\./)
-  assert.match(agenda, /'Tes prochains événements' : 'Ton prochain événement'/)
-  assert.match(agenda, /le calendrier de ton iPhone/)
-  assert.match(agenda, /'Tous les ans'/)
+  assert.match(agenda, /Si Safari te demande ton autorisation, appuie sur <b data-apple="Autoriser">« Autoriser »<\/b>\./)
+  assert.match(agenda, /Appuie ensuite sur <b id="dernier-pas" data-apple="Tout ajouter">« Tout ajouter »<\/b> pour confirmer\./)
+  // (« Tes prochains événements », « Tous les ans », « le calendrier de ton iPhone » : tests/pagesLangues.test.mjs)
+  assert.match(agenda, /N\.prochains\(n\)/)
 })
 
 test('agenda : la demande du fichier ne part jamais sur le réseau', () => {
   const sw = lire('public/agenda-sw.js')
   assert.match(sw, /catch \(err\) \{[^}]*e\.respondWith/)
+  assert.match(lire('public/calendrier-sw.js'), /catch \(err\) \{[^}]*e\.respondWith/)
 })
 
 test('agenda : bouton sous le pouce quand la liste défile, picto par catégorie', () => {
