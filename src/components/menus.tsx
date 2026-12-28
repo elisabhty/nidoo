@@ -459,6 +459,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     </div>
   )
 
+  const semaineProchaine = isoJour(plusJours(lundiDe(), 7)) === jours[0]
   return (
     <div ref={racine} className="pb-6">
       {/* la semaine qu'on regarde */}
@@ -467,8 +468,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           <ChevronLeft size={22} strokeWidth={2.4} />
         </button>
         <div className="min-w-0 flex-1 text-center">
-          <p className="font-rond text-titre3 leading-tight">{titreSemaine(debut)}</p>
-          <p className="text-note text-brume">{cetteSemaine ? 'Cette semaine' : isoJour(plusJours(lundiDe(), 7)) === jours[0] ? 'La semaine prochaine' : jours[0] < aujourdHui ? 'Semaine passée' : 'Plus tard'}</p>
+          {/* « Cette semaine » en grand, sa date dessous : c'est ce qu'on cherche, et ça tient sur une ligne */}
+          <p className="font-rond text-titre3 leading-tight">{cetteSemaine ? 'Cette semaine' : semaineProchaine ? 'La semaine prochaine' : titreSemaine(debut)}</p>
+          <p className="text-note text-brume">{cetteSemaine || semaineProchaine ? titreSemaine(debut) : jours[0] < aujourdHui ? 'Semaine passée' : 'Plus tard'}</p>
         </div>
         <button type="button" onClick={(e) => (select(), passerContenu(e.currentTarget.parentElement, () => setDebut((d) => plusJours(d, 7)), { incluse: true }))} aria-label="Semaine suivante" className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-encre">
           <ChevronRight size={22} strokeWidth={2.4} />
@@ -500,8 +502,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           qu'on peut filtrer tous les choix de Nidoo », puis « le moins chargé possible ») : pour qui, les régimes (la
           grossesse), les allergies, ce qu'on évite, le style, les repas qu'on planifie. Chaque pastille ouvre sa
           question ; ce qui n'est pas encore dit se propose en pointillés. */}
-      <div className="no-bar -mx-5 mt-3 flex items-center gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Les choix de Nidoo">
-        <button type="button" onClick={() => (tap(), setQuestions('qui'))} aria-label="Préférences des repas : tout modifier" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte pl-3 pr-3.5 text-note font-bold text-white">
+      <div className="no-bar -mx-4 mt-3 flex items-center gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label="Les choix de Nidoo">
+        <button type="button" onClick={() => (tap(), setQuestions('qui'))} aria-label="Préférences des repas : tout modifier" className="presse flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux pl-3 pr-3.5 text-note font-bold text-teinte-fonce">
           <SlidersHorizontal size={15} strokeWidth={2.6} aria-hidden="true" /> Préférences
         </button>
         {filtres.filter((f) => !f.vide).map((f) => f.sans ? (
@@ -533,8 +535,8 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         ].map((t) => (
           <button key={t.k} type="button" disabled={t.k === 'courses' ? !menus.some((m) => m.recette) : /* une semaine passée ne se compose plus */ jours[6] < aujourdHui} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
             aria-label={t.k === 'batch' ? 'Batch cooking' : t.k === 'courses' ? 'Les courses de la semaine' : t.label}
-            className="presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-[18px] bg-carte px-1.5 text-center text-[13.5px] font-bold leading-tight text-encre shadow-carte disabled:opacity-45 max-[359px]:min-h-[58px] max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:text-[12px]">
-            <span className={`shrink-0 ${t.couleur}`}>{t.icone}</span>
+            className={`presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-[18px] px-1.5 text-center text-[13.5px] font-bold leading-tight ${t.k === 'composer' && !menus.length ? 'ios-primary text-white' : 'bg-carte text-encre shadow-carte'} disabled:opacity-45 max-[359px]:min-h-[58px] max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:text-[12px]`}>
+            <span className={`shrink-0 ${t.k === 'composer' && !menus.length ? '' : t.couleur}`}>{t.icone}</span>
             <span className="min-w-0 truncate">{t.label}</span>
           </button>
         ))}

@@ -246,14 +246,14 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
               <div className="min-w-0 flex-1">
                 <p className="text-sous font-extrabold leading-snug">{montree.titre}</p>
                 <p className="mt-0.5 text-note leading-snug text-brume">{montree.texte}</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2">
+                <div className="-mb-1 mt-2 flex flex-wrap items-center gap-x-1.5">
                   {montree.cta && (
-                    <button type="button" onClick={() => (tap(), montree.cta?.go())} className="presse min-h-11 rounded-lg text-note font-bold text-teinte-fonce">
+                    <button type="button" onClick={() => (tap(), montree.cta?.go())} className="presse cible min-h-9 rounded-full bg-teinte px-4 text-note font-bold text-white">
                       {montree.cta.label}
                     </button>
                   )}
                   {montree.plusTard && (
-                    <button type="button" onClick={() => (tap(), montree.plusTard?.())} className="presse min-h-11 rounded-lg px-1 text-note font-semibold text-brume">
+                    <button type="button" onClick={() => (tap(), montree.plusTard?.())} className="presse min-h-11 rounded-lg px-2.5 text-note font-semibold text-brume">
                       Plus tard
                     </button>
                   )}

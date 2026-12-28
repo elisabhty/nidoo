@@ -1521,7 +1521,7 @@ function AjoutAlbum({ a, onAlbum, onPhoto }: { a: Ajout; onAlbum: () => void; on
           {premier?.kind === 'audio' && (premier.media_url ? <audio src={premier.media_url} controls preload="metadata" className="w-full" /> : <p className="text-sous text-brume">Un souvenir vocal</p>)}
           {premier?.kind === 'video' && premier.media_url && <video src={premier.media_url} controls playsInline preload="metadata" className="max-h-[340px] w-full rounded-[16px] bg-black" />}
           {dits.map((d, n) => (
-            <p key={d.id} className={`line-clamp-6 wrap-break-word px-1 text-corps ${n || premier ? 'mt-2' : ''}`}>
+            <p key={d.id} className={`line-clamp-6 wrap-break-word text-corps ${n || premier ? 'mt-2' : ''}`}>
               {plusieurs && <span className="font-bold">{nomAuteur(d.author_id)} : </span>}« {d.body} »
             </p>
           ))}

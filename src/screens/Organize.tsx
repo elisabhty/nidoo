@@ -532,15 +532,17 @@ function Quantite({ qte, nom, attente = false, onChange }: { qte: string; nom: s
   const plus = plusUn(nom, qte)
   return (
     <span className={`ml-2.5 mr-2.5 flex shrink-0 items-center rounded-full bg-[#F3EEFB] p-0.5 ${attente ? 'pointer-events-none' : ''}`} role="group" aria-label={`Quantité ${elideDe(nom)}`}>
+      {/* au plus bas, il se replie : la place revient au nom (« Bougies d'anniversaire » tenait sur trois lignes) */}
       <button
         type="button"
         onPointerDown={garderLeClavier}
         onClick={() => moins !== null && (select(), onChange(moins))}
         disabled={moins === null}
+        aria-hidden={moins === null || undefined}
         aria-label={`Moins ${elideDe(nom)}`}
-        className="presse cible flex h-8 w-8 items-center justify-center rounded-full text-teinte-fonce disabled:opacity-30"
+        className={`presse cible flex h-8 items-center justify-center overflow-hidden rounded-full text-teinte-fonce transition-[width,opacity] duration-200 motion-reduce:transition-none ${moins === null ? 'w-0 opacity-0' : 'w-8'}`}
       >
-        <Minus size={16} strokeWidth={3} />
+        <Minus size={16} strokeWidth={3} className="shrink-0" />
       </button>
       {/* de l'air de chaque côté de la quantité (Elisa, 29 nov. : « le kg est trop rapproché du + ») */}
       <span key={qte} className="anim-pop min-w-[30px] whitespace-nowrap px-2 text-center text-sous font-extrabold text-encre" aria-live="polite">{qteCourte(q)}</span>
@@ -1824,7 +1826,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             <button ref={i.id === raccourci?.tache ? ligneVisee : undefined} onClick={(e) => basculer(i, e.currentTarget)} className={`presse-ligne flex min-w-0 flex-1 items-center gap-3 pl-4 pr-3 text-left ${evenement ? 'min-h-[44px] pb-0 pt-2' : 'min-h-[54px] py-2'} ${i.id === raccourci?.tache ? 'focus:bg-teinte-doux' : ''} ${!tache && !editing ? 'rounded-r-[16px]' : ''}`} aria-label={`Cocher ${i.title}${auteur ? `, ajouté par ${auteur.display_name}` : ''}`}>
               {barres.includes(i.id) ? <span className="coche-saut flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-teinte text-white"><Check size={17} strokeWidth={3.2} /></span> : <Coche fait={false} />}
               {/* son icône, comme dans le mode courses : maintenant chaque article a la sienne (Elisa, 23 déc.) */}
-              {!tache && <IconeArticle tout nom={art.nom} taille={34} className="-mx-0.5 max-[350px]:hidden" />}
+              {!tache && <span className="relative -mx-0.5 shrink-0"><IconeArticle tout nom={art.nom} taille={34} />{auteur && <span className="absolute -bottom-1 -right-1.5 rounded-full shadow-[0_0_0_2px_#fff]" aria-hidden="true"><Avatar m={auteur} size={18} /></span>}</span>}
               <span className="min-w-0 flex-1">
                 {/* (un long mot se coupe avec un tiret, à la française, plutôt que de passer sous la tête d'à côté) */}
                 <span className="block text-corps hyphens-auto"><span data-nom="" data-titre-ligne={cleDe(i)} className={barres.includes(i.id) ? 'barre-lente' : ''}>{tache ? i.title : art.nom}</span></span>
@@ -1833,7 +1835,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 {!tache && !editing && estVague(art.nom) && <span className="mt-0.5 block text-note font-semibold text-peche-fonce">{decomposes.includes(i.id) ? 'D’autres ?' : 'Lesquels ?'}</span>}
               </span>
               {who && <Avatar m={who} size={28} />}
-              {auteur && <span className="shrink-0 opacity-90" aria-hidden="true"><Avatar m={auteur} size={24} /></span>}
             </button>
           )}
           {/* au bout de la tâche (Elisa, 14 déc.) : le cadenas gris d'une tâche privée, la maison, ou les têtes des personnes
@@ -1910,7 +1911,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       {/* l'onglet « Repas » : les repas de la semaine, ici même ; la fiche d'un plat et la liste de courses sont celles
           de ce volet (les ingrédients de la semaine y partent, et on va les voir arriver) */}
       {repas && (
-        <div className="px-5">
+        <div className="px-4">
           <MenusSemaine
             demande={raccourci?.seg === 'repas' ? raccourci : undefined}
             ouvrirRecette={(r, pour) => (setRecette(r), setPourRecette(pour))}
@@ -2250,9 +2251,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         const tout = pris === total
         const pct = total ? Math.round((pris / total) * 100) : 0
         return (
-          <div className="mx-4 mt-3 rounded-groupe bg-carte px-3.5 pb-1.5 pt-3 shadow-carte">
+          // une seule carte, comme le budget (Elisa, 28 déc. : « on peut fusionner avec le haut ») : où on en est, puis les rayons
+          <div className="groupe mx-4 mt-3 overflow-hidden shadow-carte">
+            <div className="px-3.5 pb-1.5 pt-3.5">
             <div className="flex min-h-10 items-center justify-between gap-3">
-              <div className="min-w-0"><h2 className="font-rond text-titre3">Liste de courses</h2><EstimeListe titres={todo.filter((i) => !ranges.includes(i.id)).map((i) => i.title)} /></div>
+              <div className="min-w-0"><h2 className="font-rond text-titre3 hyphens-auto">Liste de courses</h2><EstimeListe titres={todo.filter((i) => !ranges.includes(i.id)).map((i) => i.title)} /></div>
               {/* (tout est pris : le bouton s'efface à sa place, la carte ne change pas de hauteur) */}
               <button onClick={() => (tap(), setEnMagasin(true))} disabled={tout} aria-hidden={tout || undefined} className="presse cible bouton-efface flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-note font-bold text-white">
                 <ShoppingCart size={15} strokeWidth={2.6} aria-hidden="true" /> Mode courses
@@ -2289,6 +2292,23 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                 <span key={rien} className={rien ? 'adieu inline-block' : 'inline-block'}>{editing ? 'Terminé' : rien ? 'Rien à modifier pour le moment' : 'Modifier'}</span>
               </button>
             </div>
+            </div>
+            {/* par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
+            {rayons.map(({ r, items: dans }) => {
+              const ferme = replies.includes(r.key)
+              return (
+                // le rayon se referme avec son dernier article (Elisa, 17 déc. : « c'est brutal »)
+                <Pli key={r.key} ferme={dans.every((i) => quitte(i.id))}>
+                  <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse-ligne flex min-h-12 w-full items-center gap-2.5 border-t border-trait bg-[#faf8ff] px-3.5 text-left">
+                    <PastilleRayon rayon={r.key} taille={28} />
+                    <span className="flex-1 text-sous font-bold">{r.label}</span>
+                    <span className="text-note font-semibold text-brume"><Nombre n={dans.filter((i) => !retraitDe(i) && (!quitte(i.id) || dans.every((x) => quitte(x.id)))).length} /></span>
+                    <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
+                  </button>
+                  <Volet ouvert={!ferme} guider="cadre">{dans.map((i, k) => ligne(i, derniereVue(dans, k)))}</Volet>
+                </Pli>
+              )
+            })}
           </div>
         )
       })()}
@@ -2300,27 +2320,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       ) : filtre === 'moi' ? <MochiVide key="moi" className="anim-entre" pose="repos" titre="Rien pour toi !" texte="Aucune tâche pour toi ou pour toute la maison." />
         : filtre === 'terminees' ? <MochiVide key="terminees" className="anim-entre" pose="note" titre="Rien de terminé pour l’instant" texte="Les tâches cochées apparaîtront ici." />
           : <MochiVide key="fait" className="anim-entre" pose="fait" titre="Tout est fait !" texte="Plus rien à faire à la maison. Profites-en !" />)}
-      {/* courses : par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
-      {!tache &&
-        rayons.map(({ r, items: dans }) => {
-          const ferme = replies.includes(r.key)
-          return (
-            // le rayon se referme avec son dernier article (Elisa, 17 déc. : « c'est brutal »)
-            <Pli key={r.key} ferme={dans.every((i) => quitte(i.id))}>
-              <button type="button" onClick={() => basculerRayon(r.key)} aria-expanded={!ferme} className="presse mb-1 mt-3 flex min-h-11 w-full items-center gap-2 px-5 text-left">
-                <PastilleRayon rayon={r.key} />
-                <span className="flex-1 text-sous font-bold">{r.label}</span>
-                <span className="text-note font-semibold text-brume"><Nombre n={dans.filter((i) => !retraitDe(i) && (!quitte(i.id) || dans.every((x) => quitte(x.id)))).length} /></span>
-                <ChevronDown size={17} strokeWidth={2.4} className={`text-brume transition-transform duration-300 ${ferme ? '-rotate-90' : ''}`} aria-hidden="true" />
-              </button>
-              <Volet ouvert={!ferme} guider="cadre" className="-mb-2">
-                <div className="pb-2">
-                  <div className="groupe mx-4 overflow-hidden shadow-carte">{dans.map((i, k) => ligne(i, derniereVue(dans, k)))}</div>
-                </div>
-              </Volet>
-            </Pli>
-          )
-        })}
       {/* les tâches : d'abord les libres, dans une carte ; puis celles des événements, une carte par événement sous son
           nom (un toucher l'ouvre), du plus proche au plus lointain (la relecture du 6 déc.) */}
       {tache &&
@@ -3177,7 +3176,7 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
                                     </span>
                                   )}
                                   {/* la note, en entier quand elle est courte ; plus longue, elle reste dans la fiche */}
-                                  {notes.texte && notes.texte.length <= 140 && <span className="mt-0.5 block wrap-break-word text-note text-brume text-pretty"><TexteNotes morceaux={notes.morceaux} /></span>}
+                                  {notes.texte && notes.texte.length <= 140 && <span className={`block wrap-break-word ${e.lieu || visio || prep ? 'mt-2' : 'mt-0.5'} text-note text-brume text-pretty`}><TexteNotes morceaux={notes.morceaux} /></span>}
                                 </span>
                                 {/* un anniversaire : sa tête, et le gâteau dans le coin ; sinon les têtes, puis l'image avec sa maison ou son
                                     cadenas dans le coin, comme sur l'accueil et dans le calendrier (Elisa, 25 déc.) */}

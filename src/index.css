@@ -69,7 +69,7 @@
   --text-mini--line-height: var(--l-mini);
   --text-mini--letter-spacing: 0.02px;
 
-  --radius-groupe: 20px;
+  --radius-groupe: 24px; /* la même rondeur partout : l'accueil, le budget, les jeux (le tour des pages, 29 déc.) */
   --radius-feuille: 34px;
 
   --shadow-carte:
@@ -670,7 +670,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
   box-shadow: 0 -16px 64px -20px rgba(29,26,43,.22), inset 0 1px 1px #fff;
 }
 @supports (corner-shape: squircle) {
-  .groupe, .ios-sheet, .sheet-header { corner-shape: squircle; }
+  .ios-sheet, .sheet-header { corner-shape: squircle; }
 }
 input, textarea { caret-color: #7050D5; }
 ::selection { background: #DDD2FA; color: #28174C; }
