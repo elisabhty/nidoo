@@ -3,7 +3,7 @@ import { ArrowRight, KeyRound, Pause, Play, Volume2, VolumeX } from 'lucide-reac
 import { Character } from '../components/Character'
 import { PuceLangue } from '../components/langueSheet'
 import { Titre } from '../components/parcours'
-import { langue, sens, tr } from '../langues/parole'
+import { langue, sens, suivre, tr, type Langue } from '../langues/parole'
 import { Avatar } from '../components/ui'
 import { MOODS } from '../lib/data'
 import { elideDe } from '../lib/elision'
@@ -105,7 +105,10 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
   /** l'autre parent d'un enfant l'a envoyé ici : on le lui dit tout de suite (Elisa, 24 déc.) */
   const invite = useInvitationEnfant()
   const [lecture, lire] = useState(false)
-  const langueAuDepart = useRef(langue())
+  // Le film reste monté. Dès le premier changement, afficher les mots en entier,
+  // y compris si on revient à la langue de départ pendant la pause.
+  const [traduction, traduire] = useState<Langue | null>(null)
+  useLayoutEffect(() => suivre(() => traduire(langue())), [])
   const [son, entendre] = useState(sonDuFilm)
   const [sonBloque, indiquerBlocage] = useState(false)
   const enAttente = useRef(attendre > 0)
@@ -224,7 +227,7 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
       </header>
       <section className="entree-actions">
         <div className="cinema-message">
-          <div className="cinema-slogan"><Slogan key={`${langue()}-${tour}`} fixe={calme || indisponible || langueAuDepart.current !== langue()}/></div>
+          <div className="cinema-slogan"><Slogan key={`${langue()}-${tour}`} fixe={calme || indisponible || traduction !== null}/></div>
           <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
         </div>
         {invite && <div className="cinema-invite" role="status">

@@ -1,5 +1,5 @@
 import './lib/veille'
-import { StrictMode, useState } from 'react'
+import { StrictMode, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
@@ -18,7 +18,7 @@ import { aiderLesVieuxIphone } from './lib/vieilIphone'
 import { ouvrirAtelier } from './lib/atelier'
 
 aiderLesVieuxIphone()
-import { preparerLangue, useLangue } from './langues'
+import { preparerLangue, suivre } from './langues'
 import './langues/comprendre'
 import { languesDuTelephone, suivreLaLangue } from './lib/langueIphone'
 
@@ -35,11 +35,12 @@ ouvrirAtelier()
 // Dans les réglages, on reconstruit les pages traduites. À l'accueil on garde le même
 // lecteur vidéo (image, pause et son) et on renouvelle uniquement les mots.
 function DansSaLangue() {
-  const langue = useLangue()
-  const { state } = useStore()
-  const [vue, actualiser] = useState({ langue, cle: 0 })
-  if (langue !== vue.langue) actualiser({ langue, cle: state ? vue.cle + 1 : vue.cle })
-  return <App key={vue.cle} />
+  const dansLaMaison = !!useStore().state
+  const [cle, reconstruire] = useState(0)
+  useLayoutEffect(() => {
+    if (dansLaMaison) return suivre(() => reconstruire(n => n + 1))
+  }, [dansLaMaison])
+  return <App key={cle} />
 }
 
 let affichee = false
