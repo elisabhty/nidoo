@@ -509,6 +509,7 @@ struct VueSondage: View {
 struct VueRepas: View {
     let e: Entree
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
 
     private var grand: Bool { f == .systemLarge }
 
@@ -618,7 +619,8 @@ struct VueRepas: View {
     private func entete(_ etat: Etat) -> some View {
         let n = etat.choses("courses").count
         return HStack(spacing: 6) {
-            Art("picto-repas").frame(width: 22, height: 22)
+            // (plusieurs maisons, en moyen : la sienne prend la place du couvert, et son nom tient en entier)
+            if chez.fiche == nil || grand { Art("picto-repas").frame(width: 22, height: 22) }
             Text("Repas de la semaine").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
             MarqueMaison()
             Spacer(minLength: 2)

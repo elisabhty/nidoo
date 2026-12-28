@@ -370,7 +370,6 @@ struct VueFamille: View {
 struct VueHumeur: View {
     let e: Entree
     let f: WidgetFamily
-    @Environment(\.chez) private var chez
 
     var body: some View {
         if let etat = e.etat {
@@ -418,9 +417,8 @@ struct VueHumeur: View {
         return VStack(alignment: .leading, spacing: Esp.s) {
             HStack(spacing: Esp.xs) {
                 // (« Ton humeur » était coupé, « Ton hume… », sur tous les iPhone sauf le Pro Max)
-                if chez.fiche != nil { MarqueMaison(.nue, 11.5) } else {
-                    Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
-                }
+                MarqueMaison(.dessin, 11.5)
+                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 2)
                 if pages > 1 {
                     fleche("chevron.left", vers: (page - 1 + pages) % pages)

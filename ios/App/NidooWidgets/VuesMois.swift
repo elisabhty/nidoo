@@ -289,7 +289,7 @@ struct VueMois: View {
                     HStack(spacing: 6 * u) {
                         Text(titre).font(rond(14 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                         Spacer(minLength: 0)
-                        MarqueMaison(.nue, 11 * u)
+                        MarqueMaison(.nue, 10.5 * u).padding(.trailing, 3 * u)
                     }
                     Text(verbatim: e.mots.prix(b.montre)).font(rond(43 * u, .heavy)).tracking(-1.5 * u).foregroundStyle(Theme.encre)
                         .lineLimit(1).minimumScaleFactor(0.4).contentTransition(.numericText()).privacySensitive()

@@ -233,6 +233,35 @@ final class Gestes: XCTestCase {
         }
     }
 
+    /// « Modifier le widget » : la maison que ce widget montre (Elisa, 28 déc.).
+    func testMaison() {
+        rodage()
+        point(0.5, 0.62).press(forDuration: 1.8); attendre(2.5)
+        for _ in 0..<3 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("modifier"))).firstMatch.exists { XCUIDevice.shared.press(.home); attendre(2); point(0.5, 0.62).press(forDuration: 1.8); attendre(2.5) }
+        toucher(m("modifier"), "modifier"); attendre(3)
+        for t in m("continuer") { let cc = sb.buttons[t].firstMatch; if cc.exists { cc.tap(); attendre(2); break } }
+        toucher(m("ajouter"), "ajouter"); attendre(9)
+        let c = sb.searchFields.firstMatch
+        if c.waitForExistence(timeout: 3) { c.tap(); attendre(2); for t in m("continuer") { let k = sb.buttons[t].firstMatch; if k.exists { k.tap(); attendre(1.5); break } }; c.typeText("Nidoo") } else { note("RATÉ champ") }
+        attendre(5); toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(8)
+        for k in 1...40 {
+            if let t = sb.staticTexts.matching(NSPredicate(format: "label ==[c] 'À faire'")).allElementsBoundByIndex.first(where: { $0.frame.midX > 60 && $0.frame.midX < 342 && $0.frame.minY < 300 }) { note("à faire après \(k) \(t.frame)"); break }
+            sb.swipeLeft(); attendre(1.6)
+        }
+        attendre(2); photo("maison-choix", arbre: false)
+        toucher(m("poser"), "poser", types: [.button, .staticText]); attendre(10)
+        toucher(m("ok"), "ok", types: [.button]); attendre(3)
+        let w = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Sortir les poubelles'")).firstMatch
+        note(w.waitForExistence(timeout: 60) ? "le widget est là" : "RATÉ widget gris"); attendre(4); photo("maison-posee")
+        // (le titre du widget : ni une case à cocher, ni un lien)
+        let ou = w.exists ? sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 300, dy: w.frame.midY)) : point(0.7, 0.2)
+        ou.press(forDuration: 1.6); attendre(2.5); photo("maison-appui")
+        toucher(["Modifier le widget", "Edit Widget"], "reglage", types: [.button, .menuItem, .cell, .staticText]); attendre(5); photo("maison-reglage")
+        toucher(["La dernière ouverte"], "valeur", types: [.button, .staticText, .cell, .other]); attendre(4); photo("maison-liste")
+        toucher(["Chez Mamie"], "mamie", types: [.button, .menuItem, .cell, .staticText, .other]); attendre(3); photo("maison-choisie")
+        XCUIDevice.shared.press(.home); attendre(2); XCUIDevice.shared.press(.home); attendre(8); photo("maison-fin")
+    }
+
     /// Comme `toucher`, dans une autre appli.
     @discardableResult func dans(_ a: XCUIApplication, _ noms: [String], _ quoi: String, attente: Double = 5, contient: Bool = true) -> Bool {
         let fin = Date().addingTimeInterval(attente)
