@@ -28,7 +28,7 @@ jobs:
           for r in racines[-1:]:
               fs = []
               for d, _, n in os.walk(r):
-                  if not re.search(r'EventKit|Calendar|Safari|WebUI|WebKit|MobileCal', d): continue
+                  if '/lproj' in d: continue
                   fs += [f'{d}/{x}' for x in n if x.endswith('.loctable') or (x.endswith('.strings') and '/fr.lproj' in d)]
               print(len(fs), 'fichiers')
               for f in fs:
@@ -37,8 +37,8 @@ jobs:
                   fr = t.get('fr') or {}
                   for k, v in fr.items():
                       if not isinstance(v, str): continue
-                      if v in ('Tout ajouter', 'Autoriser', 'Ajouter', 'Ajouter au calendrier') or re.search(r'invitation|(afficher|montrer).*calendrier', v) or 'ADD_ALL' in k.upper():
+                      if re.search(r'^(Tout ajouter|Ajouter tou[ts]|Ajouter tous les .v.nements|Ouvrir dans Plans)', v) or (re.search(r'^add.?all', k, re.I) and re.search(r'Calendar|EventKit|Safari|QuickLook|Mail', f)):
                           ligne = ' | '.join(f"{l}={t[l].get(k)}" for l in L if isinstance(t.get(l), dict) and t[l].get(k))
-                          if ligne not in vus: vus.add(ligne); print('MOT', f.split('RuntimeRoot')[1].split('/')[-2], '::', k[:60], '::', ligne[:900])
+                          if ligne not in vus: vus.add(ligne); print('MOT', f.split('RuntimeRoot')[1][:110], '::', k[:60], '::', ligne[:900])
           P
           python3 /tmp/m.py
