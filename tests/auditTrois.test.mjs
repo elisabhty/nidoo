@@ -96,11 +96,11 @@ test('chaque humeur a son idée à elle', () => {
 })
 
 const { cleHabille } = await loadTs('src/lib/habille.ts'), { lookOf, mettre } = await loadTs('src/lib/look.ts'), { PERSOS } = await loadTs('src/lib/persos.ts'), { TENUES } = await loadTs('src/lib/tenues.ts')
-test('un chapeau se dessine avec la tête qu’il couvre ; une couronne ou un nœud ne changent pas la figurine', () => {
+test('des cheveux en épis s’aplatissent sous un bonnet ou une casquette ; le reste se pose par-dessus, sans refaire la figurine', () => {
   const nu = lookOf('perso:k61')
   assert.equal(cleHabille(nu), '')
-  for (const a of ['bonnet', 'casquette', 'paille']) assert.ok(cleHabille(mettre(nu, a)).endsWith(`|${a}`), a)
-  for (const a of ['couronne', 'fleurs', 'noeud', 'lunettes', 'boucles']) assert.equal(cleHabille(mettre(nu, a)), '', a)
+  for (const a of ['bonnet', 'casquette']) assert.ok(cleHabille(mettre(nu, a)).endsWith(`|${a}`), a)
+  for (const a of ['paille', 'couronne', 'fleurs', 'noeud', 'lunettes', 'boucles']) assert.equal(cleHabille(mettre(nu, a)), '', a)
 })
 test('des jambes nues ont la couleur de la peau, pas celle de collants', () => {
   assert.equal(TENUES.fi7.jl, null)
