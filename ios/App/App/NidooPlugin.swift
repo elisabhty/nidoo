@@ -65,6 +65,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "gestesRendus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "scenes", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ciel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deco", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "coucou", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "jetonDirect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
@@ -291,6 +292,26 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 // (elles arrivent une par une : un seul dessin, une fois qu'elles sont toutes là)
                 if neuf { Fraicheur.bientot() }
                 call.resolve()
+            }
+        }
+    }
+
+    /// La déco de « Notre maison » (Elisa, 28 déc. : Noël sans TestFlight) : le mode d'emploi (`json`), et les images { nom : base64 }.
+    /// Rend celles qui manquent encore : l'appli ne les envoie qu'une fois.
+    @objc func deco(_ call: CAPPluginCall) {
+        let json = call.getString("json") ?? "[]", donnees = call.getObject("images") ?? [:]
+        DispatchQueue.global(qos: .utility).async {
+            var images: [String: Data] = [:]
+            for (nom, valeur) in donnees {
+                guard var texte = valeur as? String else { continue }
+                if let i = texte.range(of: "base64,") { texte = String(texte[i.upperBound...]) }
+                images[nom] = Data(base64Encoded: texte)
+            }
+            let r = Decos.garder(json, images)
+            DispatchQueue.main.async {
+                // (la maison, et l'herbe de Mochi)
+                if r.change { for k in ["NidooMaison", "NidooCompagnon"] { WidgetCenter.shared.reloadTimelines(ofKind: k) } }
+                call.resolve(["manquent": r.manquent])
             }
         }
     }

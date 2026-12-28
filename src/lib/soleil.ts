@@ -52,6 +52,11 @@ export function lieuDuCiel(endroits: { nom: string; lat: number; lon: number }[]
   return ville
 }
 
+/** La maison est-elle au sud de l'équateur ? (là-bas, Noël est en été) : son adresse, sinon la ville du téléphone. */
+export function auSud(endroits: { nom: string; lat: number; lon: number }[] = [], zone = fuseauDuTelephone()): boolean {
+  return ((endroits.find((e) => cle(e.nom) === 'maison') ?? lieuDuFuseau(zone))?.lat ?? 0) < 0
+}
+
 /** Les moments du soleil autour d'un instant (à une ou deux minutes près) : l'aube et la tombée de la nuit (soleil
  *  6° sous l'horizon), son lever, le milieu du jour, son coucher. Près des pôles, un soleil qui ne se couche pas (ou ne
  *  se lève pas) ramène ces moments au milieu de la nuit (ou du jour) : la suite n'a pas de cas à part. */

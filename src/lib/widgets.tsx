@@ -17,7 +17,7 @@ import { AGE_SCALE, echelleTaille, lookOf } from './look'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, FamilyState, Member } from './types'
 import { fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
-import { maisonDuCiel } from './soleil'
+import { auSud, maisonDuCiel } from './soleil'
 
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */
 export const WIDGETS = NATIF_IOS
@@ -386,6 +386,8 @@ export function synchroniserWidgets(api: Backend, state: FamilyState) {
         ecrire(cleJour, jour)
       }
       await donnerMaison(s, actif)
+      if (!actif()) return
+      if (pontSait('deco')) await import('./decoWidget').then((m) => m.donnerDeco(auSud(s.endroits), (f) => deposer(actif, f))).catch(() => undefined)
       if (!actif()) return
       const fichiers = verifier && coqueAScenes() ? await pont!.scenes().then(r => new Set(r.noms), () => null) : null
       if (!actif()) return

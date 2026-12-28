@@ -165,7 +165,8 @@ final class Gestes: XCTestCase {
     // ───── « Budget » (27 déc.) : le vrai widget, ses flèches, dans les trois tailles ─────
 
     /// Pose « Budget » : `taille` 0, 1 ou 2 (petit, moyen, grand).
-    private func poserBudget(_ taille: Int) {
+    private func poserBudget(_ taille: Int) { poser(["Budget", "Budgets"], taille) }
+    private func poser(_ noms: [String], _ taille: Int) {
         XCUIDevice.shared.press(.home); attendre(1.5); XCUIDevice.shared.press(.home); attendre(1.5)
         point(0.5, 0.72).press(forDuration: 1.8); attendre(2.5)
         for _ in 0..<3 where !sb.buttons.matching(NSPredicate(format: "label IN %@", m("modifier"))).firstMatch.exists { note("on rappuie"); XCUIDevice.shared.press(.home); attendre(2); point(0.5, 0.74).press(forDuration: 2.4); attendre(3) }
@@ -176,7 +177,7 @@ final class Gestes: XCTestCase {
         if c.waitForExistence(timeout: 4) { c.tap(); attendre(2); for t in m("continuer") { let k = sb.buttons[t].firstMatch; if k.exists { k.tap(); attendre(1.5); break } }; c.typeText("Nidoo") } else { note("RATÉ champ") }
         attendre(5); toucher(["Nidoo"], "nidoo", types: [.cell, .staticText, .button, .other]); attendre(7)
         for k in 1...34 {
-            if let t = sb.staticTexts.matching(NSPredicate(format: "label ==[c] 'Budget' OR label ==[c] 'Budgets'")).allElementsBoundByIndex.first(where: { $0.frame.midX > 60 && $0.frame.midX < 342 }) { note("budget après \(k) \(t.frame)"); break }
+            if let t = sb.staticTexts.matching(NSPredicate(format: "label IN %@", noms)).allElementsBoundByIndex.first(where: { $0.frame.midX > 60 && $0.frame.midX < 342 }) { note("budget après \(k) \(t.frame)"); break }
             sb.swipeLeft(); attendre(1.4)
         }
         for _ in 0..<taille { sb.swipeLeft(); attendre(2) }
@@ -198,6 +199,45 @@ final class Gestes: XCTestCase {
     func testBudgetPetit() { rodage(); poserBudget(0); voirBudget("petit", "label BEGINSWITH 'Voir le budget'", 3) }
     func testBudgetMoyen() { poserBudget(1); voirBudget("moyen", "label BEGINSWITH 'Voir les budgets d'", 2) }
     func testBudgetGrand() { poserBudget(2); voirBudget("grand", "label BEGINSWITH 'Vacances au ski' OR label BEGINSWITH 'Noël' OR label BEGINSWITH 'Travaux'", 2, bas: 420) }
+
+    // ───── 28 déc. : les flèches de « À faire » et de « Sondage », le budget de Mochi, la déco de « Notre maison » ─────
+
+    /// Touche ce bouton du widget, et regarde.
+    private func presser(_ nom: String, _ photoDe: String) {
+        let b = sb.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", nom)).firstMatch
+        guard b.waitForExistence(timeout: 40) else { note("RATÉ \(nom)"); photo("rate-\(photoDe)"); return }
+        note("touche \(nom) \(b.frame)")
+        b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        for i in 0..<4 { photo("\(photoDe)-\(i)", arbre: false); attendre(0.2) }
+        attendre(6); photo("\(photoDe)-fin")
+    }
+    func testPages() {
+        rodage(); poser(["À faire"], 0); attendre(6); photo("afaire")
+        presser("Page suivante", "afaire-page2"); presser("Réserver le train", "afaire-coche"); presser("Page suivante", "afaire-page3")
+        presser("Page précédente", "afaire-retour")
+    }
+    func testSondage() {
+        poser(["Sondage"], 0); attendre(6); photo("sondage")
+        presser("Page suivante", "sondage-page2")
+        let b = sb.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cinéma'")).firstMatch
+        if b.waitForExistence(timeout: 10) { b.tap(); attendre(7); photo("sondage-vote") } else { note("RATÉ vote") }
+    }
+    func testMochiBudget() {
+        rodage(); poser(["Mochi et le budget"], 0); attendre(8); photo("mochi")
+        let w = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Tout va bien'")).firstMatch
+        note(w.waitForExistence(timeout: 30) ? "Mochi est là \(w.frame)" : "RATÉ Mochi")
+        let ou = w.exists ? w.frame : CGRect(x: 40, y: 100, width: 150, height: 150)
+        sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ou.midX, dy: ou.midY)).press(forDuration: 1.6); attendre(2.5); photo("mochi-menu")
+        toucher(["Modifier le widget", "Edit Widget"], "modifier le widget"); attendre(5); photo("mochi-reglages")
+        // (la valeur, à droite de « Budget » : « La maison »)
+        let v = sb.buttons.matching(NSPredicate(format: "label IN %@", ["La maison", "Budget", "Choisir"])).allElementsBoundByIndex.last { $0.frame.minX > 180 && $0.frame.width > 4 }
+        note(v.map { "valeur \($0.label) \($0.frame)" } ?? "RATÉ valeur"); v?.tap(); attendre(6); photo("mochi-budgets")
+        toucher(["Vacances au ski"], "ski", types: [.button, .staticText, .cell, .other]); attendre(4); photo("mochi-choisi")
+        XCUIDevice.shared.press(.home); attendre(10); photo("mochi-ski")
+    }
+    func testDeco() {
+        poser(["Notre maison"], 1); attendre(18); photo("deco")
+    }
 
     /// « Notre maison » posée sur l'écran d'accueil : la famille fait coucou, puis ne bouge plus (27 déc.). C'est le premier widget de Nidoo
     /// dans la galerie d'Apple. Les photos se suivent de près : on y voit les bras aller et venir.

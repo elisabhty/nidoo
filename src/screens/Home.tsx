@@ -1,5 +1,5 @@
 import { ChevronRight, HeartPlus, Moon, Sun, Sunrise, Sunset, UserRoundPlus } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, useMemo } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
 import { BoiteFortuneCookies } from '../components/BoiteFortuneCookies'
 import { autreMaison, CarteDeux, DeuxPage, RejoindreDeux, useLoin } from '../components/deuxMaisons'
@@ -46,7 +46,9 @@ import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { fetesDuCalendrier } from '../lib/fetes'
-import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, season, todayKey } from '../lib/util'
+import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, todayKey } from '../lib/util'
+import { decoDuJour, entre, herbeDuBas } from '../lib/decos'
+import { auSud } from '../lib/soleil'
 import type { Go } from '../App'
 import { SCENES_JOUEES } from '../lib/scenes'
 import { cleSemaine, laSemaine, resumeSemaine, semaineALAccueil } from '../lib/semaine'
@@ -162,6 +164,10 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // le ciel suit le vrai soleil là où on habite, tout seul (Elisa, 15 déc. : plus de « Journée / Crépuscule / Nuit »)
   const phase = dayPhase(instant, state.endroits)
   const jour = todayKey(instant)
+  // la déco du moment, la même que dans le widget (Elisa, 28 déc.)
+  const sud = useMemo(() => auSud(state.endroits), [state.endroits])
+  const deco = useMemo(() => decoDuJour(new Date(`${jour}T12:00`), sud), [jour, sud])
+  const bas = deco && herbeDuBas(deco, phase === 'nuit')
   useEffect(() => {
     const cle = `nidoo.jour.${me.id}`
     try {
@@ -441,7 +447,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
                   setSheet(i < places.length ? { k: 'photosMaison', mode: 'replace', index: i } : { k: 'photosMaison', mode: 'add' })
                 }}
                 phase={phase}
-                season={season(instant)}
+                deco={deco}
                 people={members.map((m) => ({ m, mood: isToday(m.mood_at) ? m.mood : null, label: m.id === me.id ? 'Moi' : m.display_name, me: m.id === me.id, attention: pensent.has(m.id), loin: loin.has(m.id) ? autreMaison(family.house_type) : undefined }))}
                 onPerson={(m) => (m.id !== me.id && pensent.has(m.id) ? go('recus') : setSheet(m.id === me.id ? { k: 'humeur' } : loin.has(m.id) ? { k: 'deux', enfant: m.id } : m.user_id ? { k: 'dessin', to: m.id } : { k: 'humeur', de: m }))}
                 scene={scene}
@@ -460,7 +466,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
               />
             </div>
             {/* l'herbe se fond dans la page */}
-            <div className="maison-fondu" data-phase={phase} aria-hidden="true" />
+            <div className="maison-fondu" data-phase={phase} style={bas ? { ['--herbe' as string]: bas, ['--herbe-claire' as string]: entre(bas, '#F6F3FC', 0.46) } : undefined} aria-hidden="true" />
             <div className={`maison-actions mx-4 ${cascade(1).className}`} style={cascade(1).style}>
               {/* ce qui ne peut pas attendre, tout en haut (Elisa, 2 déc. : « l'accueil, plus pratique ») : un proche pense à
                   toi, un anniversaire aujourd'hui. */}

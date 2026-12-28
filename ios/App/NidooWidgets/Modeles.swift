@@ -281,6 +281,24 @@ struct Local: Codable {
     }
     static let dureeAvecQui: Double = 120
 
+    /// « À faire » et « Sondage » : la page qu'on regarde, liste par liste (Elisa, 28 déc. : « passer la page s'il y a plus de
+    /// cases à cocher ») ; une demi-heure après, on repart du début. `avance` : le sens du glissé.
+    var pages: [String: Choix]?
+    var avance: Bool?
+
+    /// La page à montrer, parmi `n` : la dernière case d'une page cochée, on revient sur celle d'avant.
+    func page(_ cle: String, sur n: Int, _ date: Date) -> Int {
+        guard let c = pages?[cle], c.valable(date), let p = Int(c.id) else { return 0 }
+        return max(0, min(p, n - 1))
+    }
+
+    mutating func tourner(_ cle: String, vers page: Int, _ date: Date) {
+        var l = (pages ?? [:]).filter { $0.value.valable(date) }
+        avance = page >= (l[cle].flatMap { Int($0.id) } ?? 0)
+        l[cle] = Choix(id: String(max(0, page)), le: date.timeIntervalSince1970)
+        pages = l
+    }
+
     /// Ce qu'on a choisi de regarder dans un widget, et quand : un moment après, il reprend la main.
     struct Choix: Codable {
         var id: String

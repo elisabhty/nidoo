@@ -89,6 +89,7 @@
 		A1D05012B3CFFB65123A147C /* DeuxDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */; };
 		A1D0740164FC3E6D9BD29503 /* BudgetDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D097830DA2A9068ADD65DB /* BudgetDirect.swift */; };
 		A1D02E5E1C0C09E4C226953C /* MoisDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0174109F3C3A2DC5A185E /* MoisDirect.swift */; };
+		A1D0DEC05A0000000000B001 /* Decos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0DEC05A0000000000F001 /* Decos.swift */; };
 		A1D02310811F42B2A546A610 /* DeuxRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */; };
 		A1D028A34947AF67C0DF8DCA /* BudgetRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09B0F3B6E463E9FFCF467 /* BudgetRegles.swift */; };
 		A1D0561D8AE897623F52FAEC /* NuitsDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */; };
@@ -99,6 +100,7 @@
 		A1D048CCCB849674296B7070 /* DeuxDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */; };
 		A1D09331C55D869A289A2C2E /* BudgetDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D097830DA2A9068ADD65DB /* BudgetDirect.swift */; };
 		A1D01675F959EF783E8CAAD0 /* MoisDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0174109F3C3A2DC5A185E /* MoisDirect.swift */; };
+		A1D0DEC05A0000000000B002 /* Decos.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0DEC05A0000000000F001 /* Decos.swift */; };
 		A1D033118BB5406F5D48AA70 /* DeuxRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */; };
 		A1D0DBDBE715B0953564625C /* BudgetRegles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D09B0F3B6E463E9FFCF467 /* BudgetRegles.swift */; };
 		A1D0CE0A2AD413350836EDA5 /* NuitsDirect.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */; };
@@ -255,6 +257,7 @@
 		A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeuxDirect.swift; sourceTree = "<group>"; };
 		A1D097830DA2A9068ADD65DB /* BudgetDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetDirect.swift; sourceTree = "<group>"; };
 		A1D0174109F3C3A2DC5A185E /* MoisDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoisDirect.swift; sourceTree = "<group>"; };
+		A1D0DEC05A0000000000F001 /* Decos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Decos.swift; sourceTree = "<group>"; };
 		A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeuxRegles.swift; sourceTree = "<group>"; };
 		A1D09B0F3B6E463E9FFCF467 /* BudgetRegles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetRegles.swift; sourceTree = "<group>"; };
 		A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuitsDirect.swift; sourceTree = "<group>"; };
@@ -423,6 +426,7 @@
 				A1D06A87D90C42C2AD2284D2 /* DeuxDirect.swift */,
 				A1D097830DA2A9068ADD65DB /* BudgetDirect.swift */,
 				A1D0174109F3C3A2DC5A185E /* MoisDirect.swift */,
+				A1D0DEC05A0000000000F001 /* Decos.swift */,
 				A1D0FB1B71285655AF275C5B /* DeuxRegles.swift */,
 				A1D09B0F3B6E463E9FFCF467 /* BudgetRegles.swift */,
 				A1D023718297B9C7C2E8D53C /* NuitsDirect.swift */,
@@ -717,6 +721,7 @@
 				A1D05012B3CFFB65123A147C /* DeuxDirect.swift in Sources */,
 				A1D0740164FC3E6D9BD29503 /* BudgetDirect.swift in Sources */,
 				A1D02E5E1C0C09E4C226953C /* MoisDirect.swift in Sources */,
+				A1D0DEC05A0000000000B001 /* Decos.swift in Sources */,
 				A1D02310811F42B2A546A610 /* DeuxRegles.swift in Sources */,
 				A1D028A34947AF67C0DF8DCA /* BudgetRegles.swift in Sources */,
 				A1D0561D8AE897623F52FAEC /* NuitsDirect.swift in Sources */,
@@ -742,6 +747,7 @@
 				A1D048CCCB849674296B7070 /* DeuxDirect.swift in Sources */,
 				A1D09331C55D869A289A2C2E /* BudgetDirect.swift in Sources */,
 				A1D01675F959EF783E8CAAD0 /* MoisDirect.swift in Sources */,
+				A1D0DEC05A0000000000B002 /* Decos.swift in Sources */,
 				A1D033118BB5406F5D48AA70 /* DeuxRegles.swift in Sources */,
 				A1D0DBDBE715B0953564625C /* BudgetRegles.swift in Sources */,
 				A1D0CE0A2AD413350836EDA5 /* NuitsDirect.swift in Sources */,

@@ -1191,6 +1191,47 @@
         }
       }
     },
+    "Le budget que ce widget montre. Sans choix, celui de la maison.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The budget this widget shows. Leave it empty to see the home budget."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El presupuesto que muestra este widget. Si no eliges, el de la casa."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O orçamento que este widget mostra. Sem escolha, o da casa."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O orçamento que este widget mostra. Sem escolha, o da casa."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il budget mostrato da questo widget. Senza scelta, quello di casa."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Budget, das dieses Widget zeigt. Ohne Auswahl das vom Zuhause."
+          }
+        }
+      }
+    },
     "Le budget que ce widget montre. Sans choix, tous.": {
       "extractionState": "manual",
       "localizations": {
@@ -2622,6 +2663,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sich um das Haustier kümmern"
+          }
+        }
+      }
+    },
+    "Tourner la page": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasar la página"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virar a página"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virar a página"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volta pagina"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umblättern"
           }
         }
       }

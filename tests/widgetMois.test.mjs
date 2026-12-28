@@ -24,7 +24,7 @@ test('les trois widgets du mois vivent à côté du widget « Budget », sans pr
 test('les liens des widgets sont ceux que l’appli connaît', async () => {
   const { demandeDuChemin } = await loadTs('src/lib/demandes.ts', { sansReact: true })
   const l = [...VUES.matchAll(/(?:lien\(|lien: |raccourci\("[^"]+", )"([^"]+)"/g)].map((m) => m[1])
-  assert.deepEqual([...new Set(l)].sort(), ['budget/maison', 'budget/maison/photo', 'budget/maison/saisir'])
+  assert.deepEqual([...new Set(l)].sort(), ['budget/\\(b.b.id)', 'budget/\\(e.vu?.b.id ?? ', 'budget/maison', 'budget/maison/photo', 'budget/maison/saisir'])
   assert.deepEqual(demandeDuChemin('budget/maison'), { seg: 'budget', budget: null })
   assert.deepEqual(demandeDuChemin('budget/maison/photo'), { seg: 'budget', budget: null, noter: 'photo' })
   assert.deepEqual(demandeDuChemin('budget/maison/saisir'), { seg: 'budget', budget: null, noter: 'saisir' })
@@ -68,7 +68,7 @@ test('chaque phrase des widgets existe dans les cinq autres langues', () => {
     const n = t.replace(/\\u\{00A0\}/g, ' ').replace(/'/g, '’')
     for (const d of connus) assert.ok(d[n], n)
   }
-  assert.ok(/let mot = b\.donne == nil \? Langue\.tr/.test(VUES))
+  assert.ok(/let mot = !maison \? Langue\.tr\(e\.mots\.suite\(b, \.petit\)\) : b\.donne == nil \? Langue\.tr/.test(VUES))
 })
 
 test('leurs fichiers sont dans le projet', () => {

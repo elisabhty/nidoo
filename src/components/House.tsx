@@ -15,7 +15,9 @@ import { Marcheur } from './marcheur'
 import { COIN, couloir, GAMELLE, JARDIN, PLACES, SPOTS } from '../lib/placesMaison'
 import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
-import { dayPhase, season as seasonOf, todayKey, type Season } from '../lib/util'
+import { dayPhase, todayKey } from '../lib/util'
+import { collines, type Deco } from '../lib/decos'
+import { ArbreDeSaison, AuFond, Chute, DansLeCoin, FRUIT, SurLaMaison } from './DecoMaison'
 import { animalMood, careFor, CareIcon, HandIcon, hungerOf, NoteIcon, RainCloud } from './care'
 import { PetFigure } from './pet'
 import { pose } from './jeuCompagnon'
@@ -101,19 +103,17 @@ const MOVES: Record<string, string> = {
   agace: 'oscille 1.2s ease-in-out infinite',
 }
 
-const LEAVES = ['#E8833A', '#D9572B', '#F2B33D', '#B5532A', '#E9A23B']
-const PETALS = ['#F9C4D5', '#FDE6EE', '#F4A9C2', '#FFFFFF']
 
 export default function House({
-  type, items, className = '', phase = dayPhase(), bare = false, season = seasonOf(), photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, gold = false, fete = false, onInviter, ciels = false, enPause = false,
+  type, items, className = '', phase = dayPhase(), bare = false, deco: saison = null, photos = [], photoAccrochee, onPhoto, onAddPhoto, tombe = null, appel = false, people = [], onPerson, scene = null, onSceneEnd, ratio, cares, onCare, since, petted = true, onPet, pet = null, gold = false, fete = false, onInviter, ciels = false, enPause = false,
 }: {
   type: HouseType
   items: string[]
   className?: string
   phase?: Phase
   bare?: boolean
-  /** La maison suit les saisons : feuilles, neige, pétales, papillons. */
-  season?: Season
+  /** La déco du moment (lib/decos.ts) : l'herbe, l'arbre, la guirlande et ce qui tombe du ciel ; la même que dans le widget. */
+  deco?: Deco | null
   /** Les dernières photos partagées, accrochées au fil avec des pinces à linge. */
   photos?: (string | null)[]
   photoAccrochee?: string
@@ -158,6 +158,7 @@ export default function House({
   enPause?: boolean
 }) {
   const night = phase === 'nuit'
+  const herbe = saison ? collines(saison, night) : night ? ['#82A668', '#749B5D', '#638F55', '#57824C'] : ['#CDE9CC', '#B5DCB9', '#BFE3C0', '#A3D2AB']
   // un identifiant par maison : plusieurs maisons sur la page (vignettes, choix du type), et une cachée prenait les
   // dégradés des autres (les collines disparaissaient)
   const uid = useId().replace(/:/g, '')
@@ -360,6 +361,8 @@ export default function House({
                   style={{ width: `${ANIM[key].frames * 100}%`, animation: `sprite ${ANIM[key].dur * (sad ? 2.4 : 1)}s steps(${ANIM[key].frames}) infinite` }}
                 />
               </span>
+            ) : key === 'arbre' && saison ? (
+              <ArbreDeSaison nom={saison.arbre} style={{ animation: sp.anim, transformOrigin: '50% 100%', filter: look }} />
             ) : (
               <img src={`./art/deco-${key}.webp`} alt="" className="block w-full transition-[filter] duration-700" style={{ animation: sp.anim, transformOrigin: '50% 100%', filter: look }} />
             )}
@@ -376,7 +379,7 @@ export default function House({
         {key === 'arbre' && poked && (
           <span key={`o${poke.n}`} className="pointer-events-none absolute inset-0">
             {[[30, 0], [62, 0.12]].map(([x, d]) => (
-              <span key={x} className="absolute top-[38%] aspect-square w-[11%] rounded-full" style={{ left: `${x}%`, background: 'radial-gradient(circle at 35% 30%, #FFC27A, #F08A2C 70%)', animation: `chute 0.9s ease-in ${d}s both` }} />
+              <span key={x} className="absolute top-[38%] aspect-square w-[11%] rounded-full" style={{ left: `${x}%`, background: `radial-gradient(circle at 35% 30%, #FFFFFF88, transparent 60%) ${FRUIT[saison?.arbre ?? 'oranger'] ?? '#F08A2C'}`, animation: `chute 0.9s ease-in ${d}s both` }} />
             ))}
           </span>
         )}
@@ -577,12 +580,12 @@ export default function House({
       <svg viewBox="0 0 320 220" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" style={{ transform: 'translateY(calc(var(--par, 0) * 0.05px))' }} aria-hidden>
         <defs>
           <linearGradient id={`c1-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: night ? '#82A668' : '#CDE9CC', transition: 'stop-color 0.85s ease' }} />
-            <stop offset="1" style={{ stopColor: night ? '#749B5D' : '#B5DCB9', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="0" style={{ stopColor: herbe[0], transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: herbe[1], transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
           <linearGradient id={`c2-${phase}-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: night ? '#638F55' : '#BFE3C0', transition: 'stop-color 0.85s ease' }} />
-            <stop offset="1" style={{ stopColor: night ? '#57824C' : '#A3D2AB', transition: 'stop-color 0.85s ease' }} />
+            <stop offset="0" style={{ stopColor: herbe[2], transition: 'stop-color 0.85s ease' }} />
+            <stop offset="1" style={{ stopColor: herbe[3], transition: 'stop-color 0.85s ease' }} />
           </linearGradient>
         </defs>
         <ellipse cx="60" cy="190" rx="170" ry="52" fill={`url(#c1-${phase}-${uid})`} />
@@ -590,6 +593,7 @@ export default function House({
         <ellipse cx="160" cy="240" rx="260" ry="70" fill={`url(#c2-${phase}-${uid})`} />
       </svg>
 
+      {!bare && saison && <AuFond deco={saison} a={has} s={s} filtre={dim} />}
       {!bare && ORDER.filter((k) => k !== 'montgolfiere' && has(k) && SPOTS[k].z < 4).map((k) => deco(k))}
 
       {/* en vignette : la maison entière, bien cadrée, quelle que soit la forme du cadre (Elisa, 21 novembre :
@@ -641,7 +645,11 @@ export default function House({
         style={{ width: `${h.w}%`, bottom: `${h.bottom}%`, zIndex: 4 }}
       >
         <span key={bounce} className="block" style={{ animation: bounce ? 'rebond 0.7s var(--ressort)' : 'pousse 0.7s var(--ressort) both', transformOrigin: '50% 100%' }}>
-          <img src={`./art/maison-${type}.webp`} alt="" className="block w-full" style={{ animation: bare ? undefined : 'respire 5.5s ease-in-out infinite', transformOrigin: '50% 100%', filter: night ? 'brightness(0.96)' : 'brightness(1)', transition: 'filter 0.85s ease' }} />
+          {/* (ce qui est accroché dessus respire avec elle) */}
+          <span className="relative block" style={{ animation: 'respire 5.5s ease-in-out infinite', transformOrigin: '50% 100%' }}>
+            <img src={`./art/maison-${type}.webp`} alt="" className="block w-full" style={{ filter: night ? 'brightness(0.96)' : 'brightness(1)', transition: 'filter 0.85s ease' }} />
+            {saison && <SurLaMaison deco={saison} type={type} seuil={!has('boite')} filtre={night ? 'brightness(0.96)' : undefined} />}
+          </span>
         </span>
         {bounce > 0 && !bare && (
           <span key={`c${bounce}`} className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
@@ -659,6 +667,7 @@ export default function House({
         ))}
 
       {!bare && ORDER.filter((k) => has(k) && SPOTS[k].z >= 4).map((k) => deco(k))}
+      {!bare && saison && !has('fontaine') && <DansLeCoin deco={saison} s={s} filtre={dim} />}
 
       {/* le coin du compagnon (panier, coussin, niche, arbre) et sa gamelle dorée */}
       {!bare && pet?.bed && (
@@ -682,31 +691,8 @@ export default function House({
         [[12, 20], [36, 34], [58, 16], [74, 30], [90, 22]].map(([x, y], i) => (
           <span key={i} className="pointer-events-none absolute h-[3px] w-[3px] rounded-full bg-white opacity-0" style={{ left: `${x}%`, bottom: `${y}%`, zIndex: 9, animation: `luciole ${9 + i * 1.5}s ease-in-out ${i * 1.3}s infinite`, ['--lx' as string]: `${i % 2 ? 30 : -24}px`, ['--ly' as string]: '-46px' }} />
         ))}
-      {/* la saison */}
-      {!bare && season === 'automne' &&
-        Array.from({ length: 11 }).map((_, i) => (
-          <span key={`f${i}`} className="pointer-events-none absolute top-[-6%]" style={{ left: `${(i * 29 + 7) % 96}%`, zIndex: 9, animation: `feuille ${8 + (i % 4) * 1.7}s linear ${-i * 1.3}s infinite`, ['--fx' as string]: `${i % 2 ? 46 : -38}px`, ['--fr' as string]: `${i % 2 ? 520 : -460}deg` }}>
-            <span className="block h-[9px] w-[9px]" style={{ background: LEAVES[i % LEAVES.length], borderRadius: '0 80% 0 80%' }} />
-          </span>
-        ))}
-      {!bare && season === 'printemps' &&
-        Array.from({ length: 10 }).map((_, i) => (
-          <span key={`p${i}`} className="pointer-events-none absolute top-[-6%]" style={{ left: `${(i * 31 + 3) % 96}%`, zIndex: 9, animation: `feuille ${9 + (i % 4) * 1.5}s linear ${-i * 1.4}s infinite`, ['--fx' as string]: `${i % 2 ? 40 : -34}px`, ['--fr' as string]: `${i % 2 ? 300 : -280}deg` }}>
-            <span className="block h-[7px] w-[6px] rounded-[60%_60%_60%_10%]" style={{ background: PETALS[i % PETALS.length] }} />
-          </span>
-        ))}
-      {!bare && season === 'ete' && !night &&
-        [[18, 30, '#F76B15'], [70, 40, '#6E56CF']].map(([x, y, c], i) => (
-          <span key={`b${i}`} className="pointer-events-none absolute flex" style={{ left: `${x}%`, bottom: `${y}%`, zIndex: 9, animation: `papillon ${11 + i * 3}s ease-in-out ${-i * 4}s infinite` }}>
-            {[0, 1].map((w) => (
-              <span key={w} className="block h-[9px] w-[8px] rounded-full" style={{ background: c as string, opacity: 0.9, transformOrigin: w ? '0 50%' : '100% 50%', animation: 'aile 0.35s ease-in-out infinite' }} />
-            ))}
-          </span>
-        ))}
-      {!bare && (season === 'hiver' || season === 'noel') && type !== 'chalet' &&
-        Array.from({ length: 14 }).map((_, i) => (
-          <span key={`n${i}`} className="pointer-events-none absolute top-[-4%] rounded-full bg-white" style={{ left: `${(i * 41 + 9) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
-        ))}
+      {/* la saison : des feuilles, de la neige, des pétales… (il neige toujours un peu autour du chalet, plus bas : pas deux fois) */}
+      {!bare && saison && !(saison.chute === 'neige' && type === 'chalet') && !(saison.chute === 'confettis' && fete) && <Chute quoi={saison.chute} nuit={night} />}
 
       {/* un anniversaire : des confettis de toutes les couleurs tombent doucement */}
       {!bare && fete &&
@@ -838,7 +824,7 @@ export default function House({
       {/* les soins du jour, par-dessus tout le monde */}
       {!bare && cares && Object.keys(CARE).filter(has).map(careLayer)}
 
-      {!bare && type === 'chalet' &&
+      {!bare && type === 'chalet' && (!saison || saison.chute === 'neige') &&
         Array.from({ length: 16 }).map((_, i) => (
           <span key={i} className="pointer-events-none absolute top-[-4%] rounded-full bg-white" style={{ left: `${(i * 37 + 5) % 100}%`, width: 3 + (i % 3), height: 3 + (i % 3), opacity: 0.85, zIndex: 9, animation: `neige ${7 + (i % 5) * 1.6}s linear ${-i * 0.9}s infinite`, ['--nx' as string]: `${i % 2 ? 22 : -18}px` }} />
         ))}

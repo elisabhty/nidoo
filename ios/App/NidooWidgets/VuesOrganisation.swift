@@ -316,6 +316,48 @@ struct CaseACocher: ToggleStyle {
     }
 }
 
+/// ‹ › : la page d'avant, celle d'après. Au bout, la flèche pâlit et ne répond plus ; à deux pages, une seule flèche, toujours sous le
+/// même doigt.
+struct FlechesPage: View {
+    let cle: String
+    let page: Int
+    let pages: Int
+
+    var body: some View {
+        HStack(spacing: 7) {
+            if pages > 2 || page > 0 { fleche("chevron.left", vers: page - 1, "Page précédente") }
+            if pages > 2 || page == 0 { fleche("chevron.right", vers: page + 1, "Page suivante") }
+        }
+    }
+
+    private func fleche(_ symbole: String, vers p: Int, _ dit: LocalizedStringKey) -> some View {
+        let va = p >= 0 && p < pages
+        return Button(intent: TournerPage(cle: cle, page: p)) {
+            Image(systemName: symbole)
+                .font(.system(size: 11, weight: .heavy))
+                .foregroundStyle(Theme.violetFonce)
+                .frame(width: 25, height: 25)
+                .socle(Circle(), .white.opacity(0.92), ombre: Theme.violetFonce.opacity(0.16), flou: 2, y: 1)
+                // (le doigt est plus large que le rond)
+                .padding(EdgeInsets(top: 10, leading: 3.5, bottom: 6, trailing: 3.5)).contentShape(Rectangle())
+                .padding(EdgeInsets(top: -10, leading: -3.5, bottom: -6, trailing: -3.5))
+                .opacity(va ? 1 : 0.4)
+        }
+        .buttonStyle(.plain)
+        .disabled(!va)
+        // (une rangée de 20 de haut : le rond dépasse un peu, il ne la grandit pas)
+        .padding(.vertical, -2.5)
+        .accessibilityLabel(Text(dit))
+    }
+}
+
+private extension View {
+    /// La page suivante arrive de la droite, celle d'avant de la gauche.
+    func pageQuiGlisse(_ page: Int, _ local: Local) -> some View {
+        id(page).transition(.push(from: local.avance == false ? .leading : .trailing))
+    }
+}
+
 /// À faire : la liste de la maison, à cocher sans ouvrir l'appli.
 struct VueAFaire: View {
     let e: Entree
@@ -326,10 +368,11 @@ struct VueAFaire: View {
     var body: some View {
         if let etat = e.etat {
             let choses = etat.choses(e.liste)
-            // trop de choses (18 tâches, par exemple) : la place qu'il faut, puis « Voir les 15 autres dans NIDOO », en
-            // violet (on touche) ; avant, le moyen s'arrêtait sans rien dire (Elisa, 20 déc.)
+            // trop de choses (18 tâches, par exemple) : quatre par page, et deux flèches (Elisa, 28 déc. : « passer la page s'il y a
+            // plus de cases à cocher ») ; avant, il fallait ouvrir Nidoo pour voir les autres
             let place = f == .systemLarge ? 10 : 4
-            let trop = choses.count > place
+            let pages = max(1, (choses.count + place - 1) / place), cle = "liste-\(e.liste)"
+            let page = e.local.page(cle, sur: pages, e.date)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
@@ -345,6 +388,7 @@ struct VueAFaire: View {
                             .contentTransition(.numericText())
                             .invalidatableContent()
                     }
+                    if pages > 1 { FlechesPage(cle: cle, page: page, pages: pages) }
                 }
                 .padding(.bottom, Esp.s)
                 if choses.isEmpty {
@@ -356,28 +400,29 @@ struct VueAFaire: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     // les lignes se répartissent dans la hauteur (4 à 12 points entre deux), au lieu d'un vide en bas
-                    let montrees = Array(choses.prefix(trop ? place - 1 : place))
-                    if montrees.count <= 2 {
-                        // une ou deux seulement : chacune sur sa carte, et elles remplissent le widget
-                        VStack(spacing: Esp.s) {
-                            ForEach(montrees) { c in
-                                ligne(etat, c)
-                                    .padding(.horizontal, 12)
-                                    .frame(maxHeight: montrees.count == 1 ? 86 : 50)
-                                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.8))
+                    let montrees = Array(choses.dropFirst(page * place).prefix(place))
+                    Group {
+                        if montrees.count <= 2 {
+                            // une ou deux seulement : chacune sur sa carte, et elles remplissent le widget
+                            VStack(spacing: Esp.s) {
+                                ForEach(montrees) { c in
+                                    ligne(etat, c)
+                                        .padding(.horizontal, 12)
+                                        .frame(maxHeight: montrees.count == 1 ? 86 : 50)
+                                        .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.8))
+                                }
+                            }
+                            .frame(maxHeight: .infinity)
+                        } else {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
+                                    ligne(etat, c).ecartDessous(i == montrees.count - 1)
+                                }
+                                Spacer(minLength: 0)
                             }
                         }
-                        .frame(maxHeight: .infinity)
-                    } else {
-                        ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
-                            ligne(etat, c).ecartDessous(i == montrees.count - 1 && !trop)
-                        }
-                        if trop {
-                            VoirPlus(texte: "Voir les \(choses.count - place + 1) autres dans NIDOO",
-                                     chemin: e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
-                        }
-                        Spacer(minLength: 0)
                     }
+                    .pageQuiGlisse(page, e.local)
                 }
             }
             .bandeau(e)
@@ -428,30 +473,38 @@ struct VueSondage: View {
     }
 
     private func sondage(_ etat: Etat, _ s: Etat.Sondage) -> some View {
-        // jusqu'à 4 choix tiennent ; au-delà, les 3 premiers et un renvoi vers l'appli ; le grand (20 déc.) : jusqu'à 6,
-        // au-delà les 5 premiers et le renvoi (même sur le plus petit iPhone, rien ne dépasse)
-        let grand = f == .systemLarge
-        let place = grand ? (s.choix.count <= 6 ? s.choix.count : 5) : s.choix.count <= 4 ? s.choix.count : 3
-        let serre = !grand && s.choix.count >= 4
+        // en moyen, jusqu'à 4 choix tiennent, en grand jusqu'à 6 (même sur le plus petit iPhone) ; au-delà, des pages de même
+        // longueur, 3 et 2 plutôt que 4 et 1, et deux flèches (Elisa, 28 déc.)
+        let grand = f == .systemLarge, n = s.choix.count
+        let pages = max(1, (n + (grand ? 5 : 3)) / (grand ? 6 : 4)), place = max(1, (n + pages - 1) / pages)
+        let cle = "sondage-\(grand ? "grand" : "moyen")-\(s.id)", page = e.local.page(cle, sur: pages, e.date)
+        let montres = Array(Array(s.choix.enumerated()).dropFirst(page * place).prefix(place))
+        let serre = !grand && place >= 4
         let total = max(1, s.voix.reduce(0, +))
-        let montres = Array(s.choix.prefix(place).enumerated())
-        let plus = s.choix.count > place
-        // en grand, peu de choix : des barres plus hautes (à trois, la moitié du widget restait vide ; Elisa, 25 déc.)
-        let haut: CGFloat = !grand ? (serre ? 23 : 26) : place <= 3 ? 74 : place == 4 ? 52 : place == 5 && !plus ? 42 : 36
+        // peu de choix : des barres plus hautes (en grand, à trois, la moitié du widget restait vide ; Elisa, 25 déc.)
+        // (en moyen, elles prennent la hauteur qu'il y a, d'un petit iPhone à un grand)
+        let hauts: ClosedRange<CGFloat> = serre ? 18...24 : montres.count <= 2 ? 32...46 : 20...31
+        let haut: CGFloat = !grand ? hauts.upperBound : place <= 3 ? 74 : place == 4 ? 52 : place == 5 ? 42 : 36
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 Pastille(m: etat.membre(s.de), taille: grand ? 34 : serre ? 20 : 24, humeur: false)
                 Text(s.q?.isEmpty == false ? s.q! : "Sondage").font(rond(grand ? 17 : 14)).foregroundStyle(Theme.encre).lineLimit(grand ? 2 : 1).minimumScaleFactor(0.8)
+                if pages > 1 {
+                    Spacer(minLength: 0)
+                    FlechesPage(cle: cle, page: page, pages: pages)
+                }
             }
             .padding(.bottom, Esp.s)
             // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
-            ForEach(montres, id: \.offset) { i, choix in
-                barre(s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
-                    .ecartDessous(i == montres.count - 1 && !plus, min: serre ? 4 : 5, max: grand ? (montres.count <= 3 ? 26 : 14) : 10)
+            VStack(alignment: .leading, spacing: grand ? 0 : serre ? 5 : 9) {
+                ForEach(montres, id: \.offset) { i, choix in
+                    barre(s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
+                        .frame(minHeight: grand ? haut : hauts.lowerBound, maxHeight: haut)
+                        .ecartDessous(!grand || i == montres.last?.offset, min: 5, max: montres.count <= 3 ? 26 : 14)
+                }
             }
-            if plus {
-                VoirPlus(texte: "Voir les \(s.choix.count - place) autres choix dans NIDOO", chemin: "fil")
-            }
+            .pageQuiGlisse(page, e.local)
+            .layoutPriority(grand ? 0 : 1)
             Spacer(minLength: 0)
             if grand {
                 let votes = s.voix.reduce(0, +)
@@ -464,7 +517,7 @@ struct VueSondage: View {
     private func barre(_ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
         let voix = s.voix[sur: i] ?? 0
         let part = CGFloat(voix) / CGFloat(total)
-        let coin: CGFloat = haut > 45 ? 17 : 11
+        let coin: CGFloat = haut > 45 ? (grand ? 17 : 14) : 11
         let taille: CGFloat = haut > 45 ? 17 : 14.5
         return Button(intent: Voter(id: s.id, c: i)) {
             ZStack(alignment: .leading) {
@@ -480,9 +533,8 @@ struct VueSondage: View {
                     Spacer(minLength: 2)
                     Text("\(voix)").font(grand ? rond(taille) : rond(13)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
                 }
-                .padding(.horizontal, haut > 45 ? 16 : grand ? 12 : 10)
+                .padding(.horizontal, grand ? (haut > 45 ? 16 : 12) : 10)
             }
-            .frame(height: haut)
         }
         .buttonStyle(.plain)
     }

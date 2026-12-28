@@ -12,6 +12,8 @@ struct GalerieApp: App {
         if let l = UserDefaults.standard.string(forKey: "langue"), !l.isEmpty { Partage.reglages.set(l, forKey: "langue") } else { Partage.reglages.set("fr", forKey: "langue") }
         Contexte.galerie = true
         Coucou.coudesExemple = NidooCoudes.tous
+        // les vraies décos ; chacune a son jour, en janvier 2001 (scripts/decos_json.mjs)
+        if let u = Bundle.main.url(forResource: "decos", withExtension: "json"), let json = try? String(contentsOf: u, encoding: .utf8) { Contexte.decos = Decos.lire(json) }
         Memoire.connaitre(["Léa", "Tom", "Noé", "Lou", "Sam", "Elisa", "Jean-Christophe"])
         // les polices des widgets (dans l'appli, c'est l'Info.plist de l'extension qui les déclare)
         for u in Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [] { CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil) }
@@ -610,6 +612,50 @@ struct Planche: View {
         let choses = base.etat?.liste ?? []
         x.etat?.liste = Array(choses.prefix(n))
         return x
+    }
+
+    /// « À faire » et « Sondage », sur telle page (28 déc.)
+    private func tourne(_ base: Entree, _ cle: String, _ page: Int) -> Entree {
+        var x = base
+        x.local.tourner(cle, vers: page, x.date)
+        return x
+    }
+    private func sondageA(_ n: Int, _ page: Int = 0, moi: Int? = 1) -> Entree {
+        var x = Entree.exemple()
+        x.etat?.sondage?.id = "s"
+        x.etat?.sondage?.q = "On fait quoi dimanche, tous ensemble ?"
+        x.etat?.sondage?.choix = Array(["La patinoire", "Un gâteau", "Le marché de Noël", "Une balade en forêt", "Cinéma", "Rester au chaud"].prefix(n))
+        x.etat?.sondage?.voix = Array([1, 3, 0, 2, 1, 0].prefix(n))
+        x.etat?.sondage?.moi = moi
+        return tourne(x, "sondage-moyen-s", page)
+    }
+    /// Le budget choisi dans « Modifier le widget » (28 déc.)
+    private func unBudget(_ id: String?, _ change: (inout EntreeMois) -> Void = { _ in }) -> EntreeMois {
+        let b = budget(7)
+        var x = EntreeMois.exemple(b.date)
+        x.etat = b.etat
+        x.choisi = id
+        change(&x)
+        return x
+    }
+    /// Tant de personnes, devant telle maison, à telle heure (28 déc. : « agrandir les personnages »)
+    private func maisonA(_ n: Int, _ m: String = "maison", _ heure: Int = 11) -> Entree {
+        var x = sixA(heure)
+        let tous = x.etat?.membres ?? []
+        x.etat?.membres = Array(tous.prefix(n))
+        x.etat?.famille.m = m
+        return x
+    }
+
+    /// La même, avec telle déco
+    private func saison(_ id: String, _ n: Int = 4, _ m: String = "maison", _ heure: Int = 11) -> Entree {
+        var x = maisonA(n, m, heure)
+        let k = Contexte.decos.firstIndex { $0.id == id } ?? 20
+        x.date = Calendar.current.date(from: DateComponents(year: 2001, month: 1, day: k + 1, hour: heure)) ?? x.date
+        return x
+    }
+    @ViewBuilder private func quatre(_ l: [(String, Int, String, Int)]) -> some View {
+        ForEach(l.indices, id: \.self) { i in Cadre(f: .systemMedium) { VueMaison(e: saison(l[i].0, l[i].1, l[i].2, l[i].3), f: .systemMedium) } }
     }
 
     /// « Nos nuits » : à telle heure, avec ce qu'on vient de noter.
@@ -1480,6 +1526,74 @@ struct Planche: View {
             ileRdv("ecole", rdvLong("Sortie au musée", nil, min: 38, apres: "billet", piece: "pdf", gens: ["exemple:ex-4"]))
             ileRdv("vacances", rdvLong("Départ en vacances", nil, min: 95, apres: "billet", piece: "fichiers", gens: ["exemple:ex-2", "exemple:ex-3", "exemple:ex-4"]))
             ileRdv("ecole", rdvLong("Réunion parents-professeurs de Tom au collège", nil, min: 41, apres: "billet", piece: "image", gens: ["exemple:ex-4", "exemple:ex-3"]))
+        case 170:
+            Cadre(f: .systemMedium) { VueAFaire(e: dixHuit, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: tourne(dixHuit, "liste-taches", 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: tourne(dixHuit, "liste-taches", 4), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: e, f: .systemMedium) }
+        case 171:
+            Cadre(f: .systemMedium) { VueSondage(e: sondageA(5), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueSondage(e: sondageA(5, 1), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueSondage(e: sondageA(6, 1, moi: 4), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueSondage(e: sondageA(4), f: .systemMedium) }
+        case 172:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: unBudget(nil), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: unBudget("ski"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: unBudget("noel"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: unBudget("poche"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueBudgetMochi(e: unBudget("tom"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMois(e: unBudget("ski"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMois(e: unBudget("noel"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMois(e: unBudget("poche"), f: .systemSmall) }
+            }
+        case 173:
+            Cadre(f: .systemMedium) { VueMois(e: unBudget(nil), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMois(e: unBudget("ski"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMois(e: unBudget("poche"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMois(e: unBudget("rentree"), f: .systemMedium) }
+        case 174:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: maisonA(1), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: maisonA(3), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: maisonA(4), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: maisonA(5), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: maisonA(6, "chalet"), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: dix, f: .systemSmall) }
+            }
+        case 179:
+            Cadre(f: .systemMedium) { VueMaison(e: maisonA(2), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: maisonA(4, "appartement"), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: maisonA(5), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: dix, f: .systemMedium) }
+        case 176: quatre([("noel", 4, "maison", 11), ("nouvel-an", 4, "maison", 22), ("hiver", 6, "chalet", 8), ("amour", 3, "appartement", 11)])
+        case 177: quatre([("paques", 4, "maison", 11), ("cerisiers", 5, "maison", 19), ("jardin", 2, "chalet", 11), ("ete", 4, "maison", 11)])
+        case 180: quatre([("bal", 4, "maison", 22), ("plage", 4, "maison", 11), ("rentree", 3, "maison", 8), ("automne", 4, "maison", 11)])
+        case 181: quatre([("halloween", 4, "maison", 22), ("foret", 4, "appartement", 11), ("noel", 6, "maison", 22), ("cerisiers", 1, "maison", 11)])
+        case 182:
+            ForEach([["noel", "amour"], ["cerisiers", "plage"], ["halloween", "automne"]], id: \.self) { l in
+                HStack(spacing: 24) { ForEach(l, id: \.self) { d in Cadre(f: .systemSmall) { VueMaison(e: saison(d, d == "amour" ? 2 : d == "plage" ? 1 : d == "automne" ? 5 : 3), f: .systemSmall) } } }
+            }
+        case 178:
+            // les plus petits iPhone : tout tient aussi
+            HStack(spacing: 24) {
+                reduit(148, 148) { VueMaison(e: saison("noel", 6), f: .systemSmall) }
+                reduit(148, 148) { VueBudgetMochi(e: unBudget("poche"), f: .systemSmall) }
+            }
+            reduit(321, 148) { VueMaison(e: saison("noel", 6), f: .systemMedium) }
+            reduit(321, 148) { VueAFaire(e: dixHuit, f: .systemMedium) }
+            reduit(321, 148) { VueSondage(e: sondageA(5), f: .systemMedium) }
+            reduit(321, 148) { VueSondage(e: sondageA(4), f: .systemMedium) }
         case 160:
             // Le mois de la maison (Elisa, 27 déc. : « Parfait les 4 »)
             HStack(spacing: 24) {

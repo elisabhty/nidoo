@@ -21,14 +21,61 @@ struct EntreeMois: TimelineEntry {
     var branche = true
     var rebrancher = false
 
-    /// Le budget de la maison, vu ce jour-là : le 1er à minuit, il repart tout seul. nil : je ne le vois pas, ou il n'y en a pas.
-    var maison: VuBudget? { etat.flatMap { BudgetRegles.vus($0, date).first { $0.b.id == "maison" } } }
+    /// celui qu'on a choisi dans les réglages du widget (rien : la maison)
+    var choisi: String?
+
+    /// Le budget de ce widget, vu ce jour-là : le 1er à minuit, il repart tout seul. Celui qu'on a choisi (Elisa, 28 déc. : « pouvoir
+    /// choisir le budget, car on peut en avoir plusieurs »), sinon celui de la maison. nil : je ne le vois pas, ou il n'y en a pas.
+    var vu: VuBudget? {
+        guard let etat else { return nil }
+        let l = BudgetRegles.vus(etat, date)
+        return l.first { $0.b.id == choisi } ?? l.first { $0.b.id == "maison" }
+    }
     var mots: MotsBudget { MotsBudget(devise: etat?.devise ?? "EUR") }
 
     /// « bien » ou « doucement » ; ce que la base a dit vaut pour le mois où on l'a lu.
     func bien(_ v: VuBudget) -> Bool {
-        guard let m = mois, let mot = m.moment, m.jour.hasPrefix(BudgetRegles.cle(v.jour)) else { return !v.trop && v.part < 0.9 }
+        // (elle ne parle que du mois de la maison)
+        guard v.deLaMaison, let m = mois, let mot = m.moment, m.jour.hasPrefix(BudgetRegles.cle(v.jour)) else { return !v.trop && v.part < 0.9 }
         return !v.trop && mot != "doucement"
+    }
+}
+
+extension VuBudget {
+    var deLaMaison: Bool { b.id == "maison" }
+}
+
+struct ChoixUnBudget: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Choisir le budget"
+    static var description = IntentDescription("Le budget que ce widget montre. Sans choix, celui de la maison.")
+
+    @Parameter(title: "Budget", optionsProvider: MesBudgets())
+    var budget: BudgetChoisi?
+
+    /// Les réglages s'ouvrent sur « La maison » : un simple « Budget » n'y disait pas ce que le widget montre.
+    struct MesBudgets: DynamicOptionsProvider {
+        func results() async throws -> [BudgetChoisi] { try await QuelsBudgets().suggestedEntities() }
+        func defaultResult() async -> BudgetChoisi? {
+            let l = (try? await QuelsBudgets().suggestedEntities()) ?? []
+            return l.first { $0.id == "maison" } ?? l.first
+        }
+    }
+}
+
+/// « Budget du mois » et « Mochi et le budget » : le budget choisi en restant appuyé sur le widget, « Modifier le widget ».
+struct FournisseurUnBudget: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> EntreeMois { .exemple }
+
+    func snapshot(for c: ChoixUnBudget, in context: Context) async -> EntreeMois {
+        context.isPreview ? .exemple : await Self.lire(c)
+    }
+
+    func timeline(for c: ChoixUnBudget, in context: Context) async -> Timeline<EntreeMois> { FournisseurMois.suite(await Self.lire(c)) }
+
+    private static func lire(_ c: ChoixUnBudget) async -> EntreeMois {
+        var e = await FournisseurMois.lire()
+        e.choisi = c.budget?.id
+        return e
     }
 }
 
@@ -44,7 +91,7 @@ struct FournisseurMois: TimelineProvider {
         Task { completion(Self.suite(await Self.lire())) }
     }
 
-    private static func lire() async -> EntreeMois {
+    static func lire() async -> EntreeMois {
         guard Partage.branche else { return EntreeMois(date: Date(), branche: false) }
         if let refusee = Partage.reglages.string(forKey: "cle_refusee"), refusee == Partage.cle {
             return EntreeMois(date: Date(), branche: false, rebrancher: true)
@@ -150,7 +197,7 @@ enum Sous {
 
 struct BudgetMoisWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooBudgetMois", provider: FournisseurMois()) { e in
+        AppIntentConfiguration(kind: "NidooBudgetMois", intent: ChoixUnBudget.self, provider: FournisseurUnBudget()) { e in
             Selon { f in VueMois(e: e, f: f) }
         }
         .configurationDisplayName("Budget du mois")
@@ -162,7 +209,7 @@ struct BudgetMoisWidget: Widget {
 
 struct BudgetMochiWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooBudgetMochi", provider: FournisseurMois()) { e in
+        AppIntentConfiguration(kind: "NidooBudgetMochi", intent: ChoixUnBudget.self, provider: FournisseurUnBudget()) { e in
             Selon { f in VueBudgetMochi(e: e, f: f) }
         }
         .configurationDisplayName("Mochi et le budget")
@@ -200,6 +247,26 @@ private struct CadreMois<C: View, F: View>: View {
     }
 }
 
+/// Un budget à part, par son image et son nom : « Vacances ».
+private struct NomBudget: View {
+    let b: VuBudget
+    let taille: CGFloat
+    var couleur = Theme.brume
+    /// un nom trop long pour une ligne a droit à deux (« Argent de poche de Léa »)
+    var lignes = 1
+
+    var body: some View {
+        HStack(spacing: taille * 0.32) {
+            Art(b.image).frame(width: taille * 1.3, height: taille * 1.3)
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: b.nom).font(rond(taille, .semibold)).lineLimit(1).fixedSize()
+                Text(verbatim: b.nom).font(rond(taille * (lignes > 1 ? 0.88 : 1), .semibold)).lineLimit(lignes).minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(couleur)
+        }
+    }
+}
+
 /// Rien à compter : pas encore de budget, un budget que je ne vois pas, ou un mois qui commence.
 private struct InviteMois: View {
     let e: EntreeMois
@@ -208,7 +275,7 @@ private struct InviteMois: View {
 
     var body: some View {
         let petit = f == .systemSmall, x = mots
-        CadreMois(f: f, lien: "budget/maison", fond: Theme.lavande) { u in
+        CadreMois(f: f, lien: "budget/\(e.vu?.b.id ?? "maison")", fond: Theme.lavande) { u in
             let mise = petit ? AnyLayout(VStackLayout(spacing: 7 * u)) : AnyLayout(HStackLayout(spacing: 16 * u))
             mise {
                 Art("humeur-serein").frame(width: 78 * u, height: 78 * u)
@@ -224,7 +291,7 @@ private struct InviteMois: View {
 
     private var mots: (String, String) {
         let titre = Sous.mois("Budget de MOIS", e.date)
-        if e.maison != nil { return (titre, Langue.tr("Touche pour te fixer un montant")) }
+        if let b = e.vu { return (b.deLaMaison ? titre : b.nom, Langue.tr("Touche pour te fixer un montant")) }
         guard e.etat != nil, let m = e.mois else { return (titre, Langue.tr("Pas de réseau pour l’instant")) }
         return m.ouvert ? (Langue.tr("Ce budget est privé"), Langue.tr("Seuls certains proches le voient")) : (titre, Langue.tr("Touche pour le commencer"))
     }
@@ -241,7 +308,7 @@ struct VueMois: View {
     var body: some View {
         if !e.branche {
             VueVide(e: Entree(date: e.date, etat: nil, branche: false, rebrancher: e.rebrancher), f: f, titre: "Budget du mois")
-        } else if let b = e.maison {
+        } else if let b = e.vu {
             if f == .systemSmall {
                 // en veille sur la table, on voit de loin : Mochi, et aucun montant
                 if fondVisible { niveau(b) } else { VueBudgetMochi(e: e, f: f) }
@@ -257,12 +324,13 @@ struct VueMois: View {
 
     private func niveau(_ b: VuBudget) -> some View {
         let part = b.donne.map { max(0, min(1, Double(b.reste) / Double($0))) } ?? 0
-        let plein = part >= 0.2, trop = b.trop
+        let plein = part >= 0.2, trop = b.trop, maison = b.deLaMaison
         let titre = b.donne == nil ? "Dépensé" : trop ? "De plus que prévu" : "Il reste"
-        let mot = b.donne == nil ? Langue.tr("Fixer un budget") : trop ? Langue.tr("Ça repart le 1er") : cadence(b)
+        // (un budget à part prend la place du titre : son nom, puis « restants · 58 €/semaine », comme dans le widget « Budget »)
+        let mot = !maison ? Langue.tr(e.mots.suite(b, .petit)) : b.donne == nil ? Langue.tr("Fixer un budget") : trop ? Langue.tr("Ça repart le 1er") : cadence(b)
         // le haut de l'eau : juste sous le montant quand le mois commence, un fond de verre à la fin
         let y = plein ? 123 - 21 * pow((part - 0.2) / 0.8, 1.2) : 166 - 26 * part / 0.2
-        return CadreMois(f: f, lien: "budget/maison", fond: Sous.niveau) { u in
+        return CadreMois(f: f, lien: "budget/\(b.b.id)", fond: Sous.niveau) { u in
             ZStack(alignment: .topLeading) {
                 if b.donne == nil || trop {
                     // rien à remplir : Mochi, calme, tient compagnie au montant
@@ -274,17 +342,21 @@ struct VueMois: View {
                     Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
                 }
                 VStack(alignment: .leading, spacing: 1 * u) {
-                    Text(titre).font(rond(14 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                    if maison {
+                        Text(titre).font(rond(14 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                    } else {
+                        NomBudget(b: b, taille: 14 * u, lignes: 2)
+                    }
                     Text(verbatim: e.mots.prix(b.montre)).font(rond(43 * u, .heavy)).tracking(-1.5 * u).foregroundStyle(Theme.encre)
                         .lineLimit(1).minimumScaleFactor(0.4).contentTransition(.numericText()).privacySensitive()
                     if !plein {
-                        Text(verbatim: mot).font(rond(14 * u, b.donne == nil ? .bold : .semibold)).foregroundStyle(b.donne == nil ? Theme.violetFonce : Theme.brume)
-                            .lineLimit(1).minimumScaleFactor(0.7).padding(.top, 2 * u).privacySensitive(!trop && b.donne != nil)
+                        Text(verbatim: mot).font(rond(14 * u, maison && b.donne == nil ? .bold : .semibold)).foregroundStyle(maison && b.donne == nil ? Theme.violetFonce : Theme.brume)
+                            .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 2 * u).privacySensitive(!trop && b.donne != nil)
                     }
                 }
                 .padding(.leading, 17 * u).padding(.trailing, 12 * u).padding(.top, 14 * u)
                 if plein {
-                    Text(verbatim: mot).font(rond(14 * u)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).privacySensitive()
+                    Text(verbatim: mot).font(rond(14 * u)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).privacySensitive()
                         .padding(.leading, 17 * u).padding(.trailing, 12 * u).padding(.bottom, 14 * u)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 }
@@ -292,7 +364,7 @@ struct VueMois: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [Langue.tr(titre), e.mots.prix(b.montre) + ".", mot].joined(separator: " ")))
+        .accessibilityLabel(Text(verbatim: [maison ? Langue.tr(titre) : b.nom, e.mots.prix(b.montre) + ".", mot].joined(separator: " ")))
     }
 
     private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
@@ -312,13 +384,13 @@ struct VueMois: View {
     // ── Où va l'argent ──
 
     private func large(_ b: VuBudget) -> some View {
-        let trop = b.trop, j = Sous.jours(e.date)
+        let trop = b.trop, j = Sous.jours(e.date), maison = b.deLaMaison
         let montant = e.mots.prix(b.montre)
         // (« 1 € reste », « 0 € restent »)
         let un = b.montre < 200 && b.montre >= 50
-        let suite = trop ? Langue.tr("de plus que prévu") : Sous.mois(b.donne == nil ? (un ? "dépensé en MOIS" : "dépensés en MOIS") : un ? "reste en MOIS" : "restent en MOIS", e.date)
+        let suite = !maison ? Langue.tr(e.mots.suite(b, .court)) : trop ? Langue.tr("de plus que prévu") : Sous.mois(b.donne == nil ? (un ? "dépensé en MOIS" : "dépensés en MOIS") : un ? "reste en MOIS" : "restent en MOIS", e.date)
         let l = Array(b.parts.filter { $0.t > 0 }.prefix(4))
-        return CadreMois(f: f, lien: "budget/maison", fond: Theme.aurore) { u in
+        return CadreMois(f: f, lien: "budget/\(b.b.id)", fond: Theme.aurore) { u in
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 7 * u) {
                     // (un très gros montant : tout se resserre un peu, rien ne finit par « … »)
@@ -327,7 +399,13 @@ struct VueMois: View {
                     }
                     .layoutPriority(1)
                     Spacer(minLength: 4 * u)
-                    Text(j == 1 ? "1 jour" : "\(j) jours").font(rond(12.5 * u)).foregroundStyle(Theme.encre).lineLimit(1).fixedSize()
+                    Group {
+                        if maison {
+                            Text(j == 1 ? "1 jour" : "\(j) jours").font(rond(12.5 * u)).foregroundStyle(Theme.encre).lineLimit(1).fixedSize()
+                        } else {
+                            NomBudget(b: b, taille: 12.5 * u, couleur: Theme.encre)
+                        }
+                    }
                         .padding(.horizontal, 10 * u).padding(.vertical, 4 * u).socle(RoundedRectangle(cornerRadius: 12 * u, style: .continuous), Sous.blanc)
                         .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] + 3 * u }
                 }
@@ -339,7 +417,7 @@ struct VueMois: View {
                 if l.isEmpty {
                     HStack(spacing: 10 * u) {
                         Art("humeur-serein").frame(width: 42 * u, height: 42 * u)
-                        Text(verbatim: Sous.mois("Rien de noté en MOIS", e.date)).font(rond(14 * u, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(verbatim: b.b.mois ? Sous.mois("Rien de noté en MOIS", e.date) : Langue.tr("Rien de noté pour l’instant")).font(rond(14 * u, .semibold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity).frame(height: 84 * u)
                     .socle(RoundedRectangle(cornerRadius: 17 * u, style: .continuous), Sous.blanc)
@@ -354,7 +432,7 @@ struct VueMois: View {
             .padding(.horizontal, 17 * u).padding(.top, 13 * u).padding(.bottom, 13 * u)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: (["\(montant) \(suite)"] + l.map { "\(Langue.tr(BudgetRegles.poste($0.k).nom)) \(e.mots.prix($0.t))" }).joined(separator: ". ")))
+        .accessibilityLabel(Text(verbatim: ((maison ? [] : [b.nom]) + ["\(montant) \(suite)"] + l.map { "\(Langue.tr(BudgetRegles.poste($0.k).nom)) \(e.mots.prix($0.t))" }).joined(separator: ". ")))
     }
 
     private func dit(_ montant: String, _ suite: String, _ u: CGFloat) -> some View {
@@ -431,21 +509,30 @@ struct VueBudgetMochi: View {
     var body: some View {
         if !e.branche {
             VueVide(e: Entree(date: e.date, etat: nil, branche: false, rebrancher: e.rebrancher), f: f, titre: "Mochi et le budget")
-        } else if let b = e.maison, b.donne != nil {
+        } else if let b = e.vu, b.donne != nil {
             let bien = e.bien(b)
-            let titre = bien ? "Tout va bien" : b.trop ? "Ça repart le 1er" : "On y va doucement"
-            CadreMois(f: f, lien: "budget/maison", fond: bien ? Sous.bien : Sous.doucement) { u in
+            // (un budget « en tout », des vacances par exemple, ne repart pas le 1er)
+            let titre = bien ? "Tout va bien" : !b.trop ? "On y va doucement" : b.b.mois ? "Ça repart le 1er" : "Un peu plus que prévu"
+            let nom = b.deLaMaison ? Sous.mois("Budget de MOIS", e.date) : b.nom
+            CadreMois(f: f, lien: "budget/\(b.b.id)", fond: bien ? Sous.bien : Sous.doucement) { u in
                 VStack(spacing: 0) {
                     Art(bien ? "humeur-heureux" : "humeur-serein").frame(width: 86 * u, height: 86 * u)
                     Text(titre).font(rond(15.5 * u)).tracking(-0.35 * u).foregroundStyle(fondVisible ? Theme.encre : .white).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 2 * u)
-                    Text(verbatim: Sous.mois("Budget de MOIS", e.date)).font(rond(12.5 * u, .semibold)).foregroundStyle(fondVisible ? Theme.brume : CouleurNuit.doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+                    Group {
+                        if b.deLaMaison {
+                            Text(verbatim: nom).font(rond(12.5 * u, .semibold)).foregroundStyle(fondVisible ? Theme.brume : CouleurNuit.doux).lineLimit(1).minimumScaleFactor(0.75)
+                        } else {
+                            NomBudget(b: b, taille: 12.5 * u, couleur: fondVisible ? Theme.brume : CouleurNuit.doux)
+                        }
+                    }
+                    .padding(.top, 1 * u)
                     Spacer(minLength: 0)
                     Jauge(part: b.part, couleur: Color(hex: bien ? 0x4FAE74 : 0xF0A04B), haut: 8 * u).padding(.horizontal, 10 * u)
                 }
                 .padding(.horizontal, 12 * u).padding(.top, 11 * u).padding(.bottom, 14 * u)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(Sous.mois("Budget de MOIS", e.date)). \(Langue.tr(titre))"))
+            .accessibilityLabel(Text(verbatim: "\(nom). \(Langue.tr(titre))"))
         } else {
             InviteMois(e: e, f: f)
         }
