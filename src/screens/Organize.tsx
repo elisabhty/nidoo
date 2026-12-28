@@ -71,7 +71,7 @@ import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } 
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
-import { demanderAlbum, demanderEnvies, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
+import { demanderAlbum, demanderEnvies, segmentDemande, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member, Repete } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
@@ -2848,7 +2848,8 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
     return () => window.clearTimeout(timer)
   }, [actionDate, open, actif, seg])
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
-  useDemandeOrganiser((d) => {
+  useDemandeOrganiser((recue) => {
+    const d = { ...recue, seg: segmentDemande(recue, state.items) }
     choisirSegment(d.seg)
     setBilletVu(null)
     setOpen(null)

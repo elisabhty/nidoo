@@ -9,6 +9,8 @@ export type DemandeOrganiser = {
   seg: 'agenda' | 'tache' | 'course' | 'repas' | 'budget'; evt?: string; tache?: string; recette?: string
   /** le widget « Prochaines dates » (Elisa, 18 déc.) : rejoindre la visio de l'événement, ou y aller, tout de suite */
   faire?: 'rejoindre' | 'aller' | 'billet'
+  /** le widget « À faire » réglé sur « Tout » : les tâches, ou les courses quand il n'y a plus qu'elles (28 déc.) */
+  tout?: boolean
   /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
   saisir?: boolean
   /** Un lien partagé par le système, gardé jusqu'à la fermeture de sa feuille. */
@@ -55,6 +57,8 @@ export function demandeDuChemin(chemin: string): DemandeOrganiser | null {
   const faire = geste === 'rejoindre' ? 'rejoindre' : geste === 'y-aller' ? 'aller' : geste === 'billet' ? 'billet' : undefined
   if (quoi === 'agenda') return { seg: 'agenda', evt: id || undefined, ...(id && faire ? { faire } : {}) }
   if (quoi === 'afaire') return { seg: 'tache' }
+  // « À faire » réglé sur « Tout » (« Voir les 5 autres dans NIDOO ») : c'était l'onglet tel quel, donc l'agenda
+  if (quoi === 'organiser') return { seg: 'tache', tout: true }
   if (quoi === 'courses') return { seg: 'course' }
   // le widget « Repas de la semaine » : l'onglet Repas (sur un jour, s'il le dit)
   if (quoi === 'repas') return id ? { seg: 'repas', jour: id } : { seg: 'repas' }
@@ -104,6 +108,12 @@ export function useDemandeEnvies(f: (d: DemandeEnvies) => void) {
       ecoutesEnvies.delete(prendre)
     }
   }, [])
+}
+
+/** Où va la demande : « Tout » ouvre les tâches, sauf s'il ne reste que des courses. */
+export const segmentDemande = (d: DemandeOrganiser, items: readonly { kind: string; done?: boolean }[]) => {
+  const reste = (kind: string) => items.some((x) => x.kind === kind && !x.done)
+  return d.tout && !reste('tache') && reste('course') ? 'course' : d.seg
 }
 
 // L'album d'un événement, ouvert depuis sa fiche (Elisa, 15 déc. : « faire lien album -> événement ») : l'onglet Fil
