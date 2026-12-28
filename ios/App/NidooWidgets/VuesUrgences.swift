@@ -86,7 +86,7 @@ struct VueUrgences: View {
             .frame(width: 68, height: 68)
             .padding(.bottom, 8)
             Text("Urgences").font(rond(20, .heavy)).foregroundStyle(Urgence.rouge).lineLimit(1).minimumScaleFactor(0.8)
-            Text("Qui appeler ?").font(rond(13, .semibold)).foregroundStyle(Theme.brume).lineLimit(1)
+            Text("Qui appeler ?").font(rond(13, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)

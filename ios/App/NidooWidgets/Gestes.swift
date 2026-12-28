@@ -32,6 +32,8 @@ enum Geste {
         let bas: Color
         let encre: Color
         let bouton: Color
+        /// ce mot-là, posé sur le fond du widget
+        var texte: TexteDuFond { TexteDuFond(clair: encre, noir: bas) }
         var fond: LinearGradient { LinearGradient(colors: [haut, bas], startPoint: .top, endPoint: .bottom) }
     }
 

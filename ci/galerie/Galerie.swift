@@ -127,6 +127,24 @@ struct Planche: View {
         Entree.exemple(Calendar.current.date(bySettingHour: heure, minute: 0, second: 0, of: Date()) ?? Date())
     }
     private var soir: Entree { vers(19) }
+    /// StandBy : un petit widget sans son fond, sur du noir (28 déc.)
+    private func surNoir<V: View>(@ViewBuilder _ vue: () -> V) -> some View {
+        vue().frame(width: 170, height: 170).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous)).environment(\.surNoir, true)
+    }
+    /// Un rendez-vous aujourd'hui à 9 h 30, avec un endroit où aller ; vu à telle heure.
+    private func jourPasse(_ heure: Int) -> Entree {
+        var x = Entree.exemple(Calendar.current.date(bySettingHour: heure, minute: 30, second: 0, of: Date())?.addingTimeInterval(heure == 9 ? -1800 : 0) ?? Date())
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date()), j = String(format: "%04d-%02d-%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1)
+        x.etat?.dates.insert(Etat.Jour(id: "d0", t: "Pédiatre de Lou", k: "rdv", s: nil, j: j, f: j, h: "09:30", l: "Cabinet", v: nil, ya: true, an: false), at: 0)
+        return x
+    }
+    private var rdvAuj: Entree { jourPasse(9) }
+    private var sansGeste: Entree {
+        var x = Entree.exemple()
+        x.etat?.recues = []
+        x.etat?.envoyees = []
+        return x
+    }
     /// La famille qui fait coucou, à tel battement (27 déc.)
     private func coucou(_ b: Int, _ heure: Int, six: Bool = false) -> Entree {
         var x = six ? sixA(heure) : vers(heure)
@@ -1534,6 +1552,25 @@ struct Planche: View {
             }
             Cadre(f: .systemMedium) { VueMois(e: duMois(9, reste: 82400, parts: [("logement", 78000), ("courses", 11200), ("enfants", 5400), ("sorties", 3000)]), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueMois(e: duMois(), f: .systemMedium) }
+        case 170, 171:
+            // L'iPhone posé en charge (StandBy, 28 déc.) : le petit widget sur du noir, sans son fond
+            VStack(spacing: 18) {
+                if page == 170 {
+                    HStack(spacing: 18) { surNoir { VueDates(e: e, f: .systemSmall) }; surNoir { VueDates(e: rdvAuj, f: .systemSmall) } }
+                    HStack(spacing: 18) { surNoir { VueGestes(e: geste("calin", de: "mamie"), f: .systemSmall) }; surNoir { VueGestes(e: sansGeste, f: .systemSmall) } }
+                    HStack(spacing: 18) { surNoir { VueHumeur(e: e, f: .systemSmall) }; surNoir { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .systemSmall) } }
+                } else {
+                    HStack(spacing: 18) { surNoir { VueMaison(e: vers(21), f: .systemSmall) }; surNoir { VueCompagnon(e: vers(21), f: .systemSmall) } }
+                    HStack(spacing: 18) { surNoir { VuePhoto(e: e, f: .systemSmall) }; surNoir { VueVide(e: Entree(date: Date(), etat: nil), f: .systemSmall, titre: "Mon humeur") } }
+                    HStack(spacing: 18) { surNoir { VueGestes(e: geste("courage", de: "papa", autres: 2, n: 2), f: .systemSmall) }; surNoir { VueGestes(e: geste("mot", de: "tom", mot: "Je t’aime fort", n: 1), f: .systemSmall) } }
+                }
+            }
+            .padding(18).background(Color.black)
+        case 175:
+            // Un rendez-vous et un repas passés (28 déc.) : à 9 h, puis le soir à 22 h 30, avec les mêmes données
+            HStack(spacing: 24) { Cadre(f: .systemSmall) { VueDates(e: jourPasse(9), f: .systemSmall) }; Cadre(f: .systemSmall) { VueDates(e: jourPasse(22), f: .systemSmall) } }
+            Cadre(f: .systemMedium) { VueRepas(e: jourPasse(9), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueRepas(e: jourPasse(22), f: .systemMedium) }
         case 11, 55:
             // L'île dynamique et l'écran verrouillé (25 déc.) : le rendez-vous et ses heures, à plat (la vraie île : ci/galerie/Ile)
             VueRdvVerrou(id: "e1", genre: "rdv", s: rdv).modifier(Bandeau())

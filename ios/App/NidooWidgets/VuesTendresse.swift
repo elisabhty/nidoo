@@ -368,6 +368,7 @@ struct VueFamille: View {
 struct VueHumeur: View {
     let e: Entree
     let f: WidgetFamily
+    @Environment(\.surNoir) private var surNoir
 
     var body: some View {
         if let etat = e.etat {
@@ -411,7 +412,7 @@ struct VueHumeur: View {
         return VStack(alignment: .leading, spacing: Esp.s) {
             HStack(spacing: Esp.xs) {
                 // (« Ton humeur » était coupé, « Ton hume… », sur tous les iPhone sauf le Pro Max)
-                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 2)
                 if pages > 1 {
                     fleche("chevron.left", vers: (page - 1 + pages) % pages)
@@ -482,7 +483,7 @@ struct VueHumeur: View {
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(active ? Theme.vert.opacity(0.16) : Color.white.opacity(0.82))
+                    .fill(active ? (surNoir ? Color(hex: 0xDCF2E3) : Theme.vert.opacity(0.16)) : Color.white.opacity(0.82))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)

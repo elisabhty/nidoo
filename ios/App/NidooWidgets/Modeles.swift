@@ -53,6 +53,14 @@ struct Etat: Codable {
         var v: String?
         var ya: Bool?
         var an: Bool
+
+        /// Un rendez-vous d'un seul jour, trois heures après son heure : il est passé (on ne connaît pas son heure de fin).
+        var fini: Date? {
+            guard let h, j == f, let jour = Temps.jour(j) else { return nil }
+            let p = h.split(separator: ":").compactMap { Int($0) }
+            guard p.count >= 2, let debut = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: jour) else { return nil }
+            return debut.addingTimeInterval(3 * 3600)
+        }
     }
 
     struct Chose: Codable, Identifiable {
@@ -198,9 +206,21 @@ struct Etat: Codable {
     }
 
     /// Les dates qui ne sont pas encore finies ce jour-là (un état gardé d'hier, ou minuit passé, ne doit pas annoncer
-    /// « C'est aujourd'hui » pour un rendez-vous déjà passé).
+    /// « C'est aujourd'hui » pour un rendez-vous déjà passé), ni celui de ce matin (28 déc. : il restait « auj. » jusqu'à minuit).
     func datesAVenir(_ date: Date) -> [Jour] {
-        dates.filter { Temps.dans($0.f, depuis: date) >= 0 }
+        dates.filter { d in Temps.dans(d.f, depuis: date) >= 0 && (d.fini.map { date < $0 } ?? true) }
+    }
+
+    /// Ce midi est passé à partir de 14 h, ce soir à partir de 22 h (28 déc. : « Ce soir » restait jusqu'à minuit).
+    static let repasPasse = ["midi": 14, "soir": 22]
+
+    /// Les heures où ce qu'on montre change tout seul : la fin d'un rendez-vous d'aujourd'hui, et celle des repas s'il y en a.
+    func passages(_ date: Date) -> [Date] {
+        let cal = Calendar.current
+        let repas = (menus ?? []).filter { Temps.dans($0.j, depuis: date) == 0 }.compactMap { m in
+            Self.repasPasse[m.r].flatMap { cal.date(bySettingHour: $0, minute: 0, second: 1, of: date) }
+        }
+        return Set(dates.compactMap(\.fini) + repas).filter { $0 > date && cal.isDate($0, inSameDayAs: date) }.sorted()
     }
 
     /// Les proches qui ont NIDOO sur leur téléphone (ils reçoivent les cœurs).

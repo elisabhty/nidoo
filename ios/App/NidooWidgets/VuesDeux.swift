@@ -65,7 +65,7 @@ struct FournisseurDeux: TimelineProvider {
             entrees.append(e)
         }
         // (une demande de l'autre parent, un changement accepté : l'appli le dit tout de suite ; sinon, on relit)
-        return Timeline(entries: entrees, policy: .after(ici.addingTimeInterval(4 * 3600)))
+        return Timeline(entries: entrees, policy: .after(ici.addingTimeInterval(2 * 3600)))
     }
 }
 

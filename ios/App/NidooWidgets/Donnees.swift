@@ -109,6 +109,8 @@ enum Source {
         if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
             instants.append(demain.addingTimeInterval(2))
         }
+        // un rendez-vous ou un repas est passé
+        instants += base.etat?.passages(maintenant) ?? []
         if ciel { instants += Soleil.changements(maintenant, Soleil.ici) }
         let suite = maintenant.addingTimeInterval(15 * 60)
         var entrees = [base]

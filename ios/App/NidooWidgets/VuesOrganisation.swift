@@ -60,12 +60,7 @@ struct VueDates: View {
         return nil
     }
 
-    private func finie(_ d: Etat.Jour) -> Bool {
-        guard let h = d.h, d.j == d.f else { return false }
-        let p = h.split(separator: ":").compactMap { Int($0) }
-        guard p.count == 2, let debut = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: e.date) else { return false }
-        return e.date.timeIntervalSince(debut) > 3 * 3600
-    }
+    private func finie(_ d: Etat.Jour) -> Bool { d.fini.map { e.date >= $0 } ?? false }
 
     private func cheminPrincipal(_ etat: Etat) -> String {
         guard let d = etat.datesAVenir(e.date).first else { return "agenda" }
@@ -110,8 +105,8 @@ struct VueDates: View {
         default:
             VStack(spacing: 6) {
                 Art("picto-agenda").frame(width: 52, height: 52)
-                Text("Rien de prévu").font(rond(15)).foregroundStyle(Theme.encre)
-                Text("Ajoute une date dans NIDOO").font(rond(11.5, .medium)).foregroundStyle(Theme.brume).multilineTextAlignment(.center)
+                Text("Rien de prévu").font(rond(15)).foregroundStyle(Theme.texte)
+                Text("Ajoute une date dans NIDOO").font(rond(11.5, .medium)).foregroundStyle(Theme.texteDoux).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -125,11 +120,11 @@ struct VueDates: View {
         let taille = cote * (n > 99 ? 0.36 : n == 0 ? 0.33 : 0.46)
         return VStack(spacing: n == 0 ? -1 : -cote * 0.055) {
             if n == 0 {
-                Text("C’est").font(rond(cote * 0.18, .semibold)).foregroundStyle(Theme.brume)
-                Text("auj.").font(rond(taille, .heavy)).foregroundStyle(Theme.violetFonce)
+                Text("C’est").font(rond(cote * 0.18, .semibold)).foregroundStyle(Theme.texteDoux)
+                Text("auj.").font(rond(taille, .heavy)).foregroundStyle(Theme.texteViolet)
             } else {
-                Text("\(n)").font(rond(taille, .heavy)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText())
-                Text(n == 1 ? "jour" : "jours").font(rond(cote * 0.18, .bold)).foregroundStyle(Theme.brume)
+                Text("\(n)").font(rond(taille, .heavy)).foregroundStyle(Theme.texteViolet).contentTransition(.numericText())
+                Text(n == 1 ? "jour" : "jours").font(rond(cote * 0.18, .bold)).foregroundStyle(Theme.texteDoux)
             }
         }
         .lineLimit(1)
@@ -151,8 +146,8 @@ struct VueDates: View {
                 compte(d, rond: rondeur)
             }
             .padding(.bottom, g == nil ? 7 : 4)
-            Text(d.t).font(rond(d.t.count > 26 || (long && g != nil) ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(d.t.count > 34 && g == nil ? 3 : 2).minimumScaleFactor(0.75)
-            Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
+            Text(d.t).font(rond(d.t.count > 26 || (long && g != nil) ? 13.5 : 15)).foregroundStyle(Theme.texte).lineLimit(d.t.count > 34 && g == nil ? 3 : 2).minimumScaleFactor(0.75)
+            Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1).minimumScaleFactor(0.8)
             if let g {
                 Group {
                     if lien {
@@ -172,8 +167,8 @@ struct VueDates: View {
         HStack(spacing: 14) {
             Art(Mots.art(date: d.k)).frame(width: 104, height: 104)
             VStack(alignment: .leading, spacing: 3) {
-                Text(d.t).font(rond(19)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75)
-                Text(quand(d)).font(rond(13, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
+                Text(d.t).font(rond(19)).foregroundStyle(Theme.texte).lineLimit(2).minimumScaleFactor(0.75)
+                Text(quand(d)).font(rond(13, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1).minimumScaleFactor(0.8)
                 if let g = geste(d) {
                     Link(destination: Partage.lien("agenda/\(d.id)/\(g.chemin)")) { bouton(g) }.padding(.top, 6)
                 }
@@ -656,8 +651,8 @@ struct VueRepas: View {
     private func prochains(_ plats: [Etat.Plat], _ n: Int) -> some View {
         let maintenant = Calendar.current.component(.hour, from: e.date)
         let auj = cleDe(e.date)
-        // ce midi est passé à partir de 14 h
-        let restants = plats.filter { !($0.j == auj && $0.r == "midi" && maintenant >= 14) }
+        // ce midi est passé à partir de 14 h, ce soir à partir de 22 h
+        let restants = plats.filter { !($0.j == auj && maintenant >= Etat.repasPasse[$0.r] ?? 24) }
         var groupes: [(j: String, r: String, plats: [Etat.Plat])] = []
         for p in restants {
             if let i = groupes.firstIndex(where: { $0.j == p.j && $0.r == p.r }) { groupes[i].plats.append(p) } else { groupes.append((p.j, p.r, [p])) }
@@ -667,7 +662,7 @@ struct VueRepas: View {
             ForEach(montres, id: \.offset) { i, g in
                 ligne(moment(g.j, g.r), g.plats).ecartDessous(i == montres.count - 1, min: Esp.xs, max: Esp.s)
             }
-            // seul ce midi était prévu, et il est passé : la carte ne reste pas vide
+            // seuls les repas d'aujourd'hui étaient prévus, et ils sont passés : la carte ne reste pas vide
             if montres.isEmpty {
                 Text("Plus rien de prévu cette semaine").font(Txt.ligne).foregroundStyle(Theme.brume).lineLimit(1)
                 Text("Planifie la suite dans NIDOO").font(Txt.detail).foregroundStyle(Theme.brume).lineLimit(1)

@@ -61,6 +61,8 @@ struct SceneGeste: View {
     var signe: String? = nil
     /// la largeur de l'image d'une scène, en points
     var large: CGFloat = 0
+    /// (sur du noir, les rayons éblouissaient)
+    @Environment(\.surNoir) private var surNoir
 
     private var fete: Bool { s.etape != .recu }
     private var serre: Bool { battement % 2 == 1 }
@@ -137,9 +139,9 @@ struct SceneGeste: View {
             case "calin", "bisou":
                 Art("picto-coeur").frame(width: 860 * p, height: 860 * p).opacity(0.38).scaleEffect(serre ? 1.05 : 1).position(x: cx, y: y0 + 300 * p)
             case "courage":
-                Rayons().fill(Color.white.opacity(0.36)).frame(width: 3200 * p, height: 3200 * p).position(x: cx, y: y0 + 350 * p)
+                Rayons().fill(Color.white.opacity(surNoir ? 0.1 : 0.36)).frame(width: 3200 * p, height: 3200 * p).position(x: cx, y: y0 + 350 * p)
             case "coeur" where n == 1:
-                Rayons().fill(Color.white.opacity(0.36)).frame(width: 3200 * p, height: 3200 * p).position(x: cx, y: y0 + 350 * p)
+                Rayons().fill(Color.white.opacity(surNoir ? 0.1 : 0.36)).frame(width: 3200 * p, height: 3200 * p).position(x: cx, y: y0 + 350 * p)
             case "coeur" where n == 2:
                 Art("geste-coeur").frame(width: 640 * p, height: 640 * p).opacity(0.2).position(x: cx, y: y0 + 330 * p)
             default: EmptyView()
@@ -319,7 +321,7 @@ struct SceneGeste: View {
         // en moyen, il a plus de place
         let k = lignes > 2 ? e * 1.08 : e
         return ZStack {
-            Rayons().fill(Color.white.opacity(0.36)).frame(width: 460 * k, height: 460 * k).position(x: cx, y: bas - 62 * k)
+            Rayons().fill(Color.white.opacity(surNoir ? 0.1 : 0.36)).frame(width: 460 * k, height: 460 * k).position(x: cx, y: bas - 62 * k)
             tient(haut: 50, large: 130, angle: -2, k: k, papier: Color(hex: 0xFFFDF6), ombre: Color(hex: 0x8A4F00, opacite: 0.28), couture: Color(hex: 0xF2B34B)) {
                 Text(verbatim: allez)
                     .font(rond((allez.contains("\n") ? 17 : 20) * k, .heavy))
@@ -469,8 +471,8 @@ struct VueGestes: View {
     }
 
     private func ligne(_ s: Attention, _ nom: String, _ taille: CGFloat) -> some View {
-        let qui = Text(s.etape == .recu ? nom : "Toi et \(nom)").font(rond(taille, .heavy)).foregroundStyle(Theme.encre)
-        let quoi = Text(s.etape == .recu ? " " + Geste.fait(s.k) : "").font(rond(taille)).foregroundStyle(Geste.teinte(s.k).encre)
+        let qui = Text(s.etape == .recu ? nom : "Toi et \(nom)").font(rond(taille, .heavy)).foregroundStyle(Theme.texte)
+        let quoi = Text(s.etape == .recu ? " " + Geste.fait(s.k) : "").font(rond(taille)).foregroundStyle(Geste.teinte(s.k).texte)
         return (qui + quoi).lineLimit(1)
     }
 
@@ -592,7 +594,7 @@ struct VueGestes: View {
                 .position(x: t.width - (moyen ? 26 : 20) * u, y: (moyen ? 150 : 158) * u)
             VStack(alignment: .leading, spacing: 0) {
                 Text(moyen ? Geste.question(k) : Geste.questionCourte(k))
-                    .font(rond((moyen ? 15.5 : 13.5) * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(rond((moyen ? 15.5 : 13.5) * u, .heavy)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8)
                 if moyen { choix(k, u).padding(.top, 8 * u) }
                 Spacer(minLength: 0)
                 if moyen || vus.count < 3 {
@@ -635,7 +637,7 @@ struct VueGestes: View {
         Button(intent: EnvoyerAttention(a: m.id, k: k)) {
             VStack(spacing: 2 * u) {
                 Pastille(m: m, taille: taille * u, humeur: false).shadow(color: Geste.teinte(k).encre.opacity(0.22), radius: 3 * u, y: 2 * u)
-                Text(Mots.prenomCourt(m.n)).font(rond(10.5 * u)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+                Text(Mots.prenomCourt(m.n)).font(rond(10.5 * u)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
@@ -649,8 +651,8 @@ struct VueGestes: View {
         let u = t.height / 170
         return VStack(spacing: 4 * u) {
             Art("geste-calin").frame(height: 58 * u)
-            Text("Les câlins arrivent ici").font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.encre)
-            Text("Invite ta famille dans NIDOO").font(rond(11 * u, .semibold)).foregroundStyle(Geste.teinte("calin").encre).multilineTextAlignment(.center)
+            Text("Les câlins arrivent ici").font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.texte)
+            Text("Invite ta famille dans NIDOO").font(rond(11 * u, .semibold)).foregroundStyle(Geste.teinte("calin").texte).multilineTextAlignment(.center)
         }
         .padding(.horizontal, 10 * u)
         .frame(width: t.width, height: t.height)

@@ -32,6 +32,11 @@ enum Theme {
         }
     }
 
+    // Les mêmes, pour un texte posé directement sur le fond du widget : clairs quand l'iPhone a retiré ce fond (TexteDuFond).
+    static let texte = TexteDuFond(clair: encre, noir: .white)
+    static let texteDoux = TexteDuFond(clair: brume, noir: Color(hex: 0xD9D2EC))
+    static let texteViolet = TexteDuFond(clair: violetFonce, noir: Color(hex: 0xCDBDFF))
+
     static func degrade(_ haut: UInt32, _ bas: UInt32) -> LinearGradient {
         LinearGradient(colors: [Color(hex: haut), Color(hex: bas)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
@@ -193,6 +198,30 @@ extension WidgetFamily {
     }
 }
 
+// ───────── Sans son fond ─────────
+// L'iPhone posé en charge (StandBy) et la voiture (CarPlay) montrent le petit widget sur du noir, sans son fond : « Prochaines
+// dates », « Câlins et bisous », « Mon humeur » et « Urgences » y écrivaient en foncé, illisibles (28 déc.).
+
+private struct CleSurNoir: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Le fond est parti, on écrit sur du noir (faux dans une carte claire : Socle).
+    var surNoir: Bool { get { self[CleSurNoir.self] } set { self[CleSurNoir.self] = newValue } }
+}
+
+/// Une couleur de texte qui s'éclaircit d'elle-même sur du noir.
+struct TexteDuFond: ShapeStyle {
+    let clair: Color
+    let noir: Color
+    func resolve(in e: EnvironmentValues) -> Color { e.surNoir ? noir : clair }
+}
+
+/// Le fond, dans la galerie d'aperçus : rien quand on y imite StandBy.
+private struct FondGalerie<F: View>: ViewModifier {
+    @Environment(\.surNoir) private var surNoir
+    let dessin: F
+    func body(content: Content) -> some View { content.background { if !surNoir { dessin } } }
+}
+
 extension View {
     /// Le fond du widget (rien sur l'écran verrouillé, où iOS dessine le sien).
     @ViewBuilder
@@ -201,7 +230,7 @@ extension View {
             if famille.surEcranVerrouille {
                 self
             } else {
-                self.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).background(dessin())
+                self.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity).modifier(FondGalerie(dessin: dessin()))
             }
         } else if famille.surEcranVerrouille {
             self.containerBackground(for: .widget) { Color.clear }
@@ -214,7 +243,7 @@ extension View {
     @ViewBuilder
     func fondPlein<F: View>(_ famille: WidgetFamily, @ViewBuilder _ dessin: () -> F) -> some View {
         if Contexte.galerie {
-            if famille.surEcranVerrouille { self } else { self.frame(maxWidth: .infinity, maxHeight: .infinity).background(dessin()) }
+            if famille.surEcranVerrouille { self } else { self.frame(maxWidth: .infinity, maxHeight: .infinity).modifier(FondGalerie(dessin: dessin())) }
         } else if famille.surEcranVerrouille {
             self.containerBackground(for: .widget) { Color.clear }
         } else {
@@ -255,7 +284,8 @@ struct Socle<S: Shape>: ViewModifier {
     let y: CGFloat
 
     func body(content: Content) -> some View {
-        content.background(forme.fill(rendu == .accented ? couleur.opacity(0.2) : couleur).shadow(color: rendu == .accented ? .clear : ombre, radius: flou, y: y))
+        // (sur une carte claire, on écrit en foncé comme d'habitude)
+        content.environment(\.surNoir, false).background(forme.fill(rendu == .accented ? couleur.opacity(0.2) : couleur).shadow(color: rendu == .accented ? .clear : ombre, radius: flou, y: y))
     }
 }
 
@@ -278,10 +308,11 @@ struct Opaline: View {
 /// widget ne peut pas flouter ce qu'il y a derrière lui : le verre est dessiné.)
 struct RondDeVerre: ViewModifier {
     @Environment(\.widgetRenderingMode) private var rendu
+    @Environment(\.surNoir) private var surNoir
 
     func body(content: Content) -> some View {
         content.background {
-            if rendu == .accented {
+            if rendu == .accented || surNoir {
                 Circle().fill(Color.white.opacity(0.16)).overlay(Circle().strokeBorder(Color.white.opacity(0.4), lineWidth: 1))
             } else {
                 let ombre = Color(hex: 0x4A3A78, opacite: 1)
@@ -466,10 +497,10 @@ struct VueVide: View {
                     Image("panda").resizable().couleurs().scaledToFit()
                         .frame(width: f == .systemSmall ? 54 : 64, height: f == .systemSmall ? 54 : 64)
                         .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    Text(titre).font(rond(15)).foregroundStyle(Theme.encre)
+                    Text(titre).font(rond(15)).foregroundStyle(Theme.texte)
                     Text(e.rebrancher ? "Ouvre NIDOO pour rebrancher ce widget" : e.branche ? "Pas de réseau pour l’instant" : "Ouvre NIDOO pour brancher ce widget")
                         .font(rond(11.5, .medium))
-                        .foregroundStyle(Theme.brume)
+                        .foregroundStyle(Theme.texteDoux)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
                 }
@@ -484,6 +515,8 @@ struct VueVide: View {
 /// Lit la taille du widget et la donne à la vue (les vues la reçoivent en clair : la galerie d'aperçus peut ainsi les dessiner).
 struct Selon<Contenu: View>: View {
     @Environment(\.widgetFamily) private var famille
+    @Environment(\.widgetRenderingMode) private var rendu
+    @Environment(\.showsWidgetContainerBackground) private var fondVisible
     private let contenu: (WidgetFamily) -> Contenu
 
     init(@ViewBuilder _ contenu: @escaping (WidgetFamily) -> Contenu) {
@@ -491,5 +524,10 @@ struct Selon<Contenu: View>: View {
     }
 
     // (les durées et les minuteurs qu'iOS écrit lui-même suivent la même langue)
-    var body: some View { contenu(famille).environment(\.locale, Langue.locale) }
+    var body: some View {
+        contenu(famille)
+            .environment(\.locale, Langue.locale)
+            // (teinté, iOS retire aussi le fond, mais il choisit lui-même la couleur des textes)
+            .environment(\.surNoir, !fondVisible && rendu == .fullColor && !famille.surEcranVerrouille)
+    }
 }
