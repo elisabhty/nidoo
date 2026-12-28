@@ -5,7 +5,7 @@ s = open(P + 'Partage.swift').read()
 a = "    static func texte(_ k: String) -> String? {\n"
 assert s.count(a) == 1
 s = s.replace(a, a + """        if let f = ["url": "https://essai.invalid", "apikey": "essai", "cle": "essai", "famille": "f1", "moi": "m1",
-                    "siri_contexte": #"{"moi":"m1","membres":[{"id":"m1","nom":"Elisa","compte":true},{"id":"m2","nom":"Papa","compte":true},{"id":"m3","nom":"Léa","compte":true}],"endroits":[],"evenements":[],"enfants":[],"maison":"Europe/Paris"}"#][k] { return f }
+                    "siri_contexte": #"{"moi":"m1","membres":[{"id":"m1","nom":"Elisa","compte":true},{"id":"m2","nom":"Papa","compte":true},{"id":"m3","nom":"Léa","compte":true}],"endroits":[],"evenements":[],"enfants":["Tom"],"maison":"Europe/Paris"}"#][k] { return f }
 """)
 open(P + 'Partage.swift', 'w').write(s)
 s = open(P + 'SiriListe.swift').read()

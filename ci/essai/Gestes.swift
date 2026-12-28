@@ -97,7 +97,8 @@ final class Gestes: XCTestCase {
         XCUIApplication().activate(); attendre(6)
     }
     func testJ3() {
-        sur(["Ajoute du lait mais pas de beurre à ma liste de courses dans Nidoo", "Ajoute encore deux pommes à ma liste de courses dans Nidoo", "Supprime le lait et les œufs de ma liste de courses dans Nidoo", "Ajoute du pain et supprime le lait dans Nidoo", "Rappelle-moi le dentiste demain à 14 heures non à 16 heures dans Nidoo", "Chez qui dort Tom ce soir dans Nidoo"])
+        sur(["Chez qui dort Tom ce soir dans Nidoo", "Qui veille cette nuit dans Nidoo", "Combien on a dépensé ce mois-ci dans Nidoo", "C’est quand le prochain changement de maison dans Nidoo", "Quelles sont mes tâches en retard dans Nidoo",
+             "Ajoute encore deux pommes à ma liste de courses dans Nidoo", "Rappelle-moi le dentiste demain dans Nidoo", "Ajoute deux bouteilles de lait et 500 grammes de farine à ma liste de courses dans Nidoo"])
     }
     func testH1() {
         sur(["Rappelle-moi demain de sortir le linge dans Nidoo", "Rappelle-moi demain à 7 heures de sortir le linge dans Nidoo", "Rappelle-moi demain à 7 heures du matin de sortir le linge dans Nidoo", "Rappelle-moi demain matin de sortir le linge dans Nidoo", "Rappelle-moi le dentiste demain à 7 heures dans Nidoo", "Rappelle-moi le dentiste demain dans Nidoo", "Rappelle-moi demain à 8 heures de sortir le linge dans Nidoo", "Rappelle-moi ce soir à 7 heures de sortir le linge dans Nidoo"])
