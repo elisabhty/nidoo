@@ -339,7 +339,11 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       /* tant pis : la scène pourra se rejouer */
     }
     const r = houseRef.current?.getBoundingClientRect()
-    if (r && (r.top < 60 || r.bottom > window.innerHeight - 90)) montrerDans(houseRef.current, 'center')
+    // la mienne, je viens de la voir partir : la page reste où elle est (Elisa, 28 déc. : « ça monte en haut, ça descend en
+    // bas », la feuille descendait pendant que la page remontait) ; la maison la joue si on la voit
+    if (r && t.from_member === me.id) {
+      if (r.bottom < 200 || r.top > window.innerHeight - 200) return
+    } else if (r && (r.top < 60 || r.bottom > window.innerHeight - 90)) montrerDans(houseRef.current, 'center')
     setScene({ id: t.id, from: t.from_member, to: t.to_member, kind: t.kind })
   }, [state.thoughts, sheet, scene, me.id, active])
   // Le geste se sent (et s'entend) au moment où il se fait, chez les deux.

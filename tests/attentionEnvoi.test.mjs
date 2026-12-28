@@ -59,3 +59,9 @@ test('« Merci » ferme l’attention reçue sans attendre le serveur', () => {
   assert.doesNotMatch(merci, /await/)
   assert.match(merci, /onClose\?\.\(\)/)
 })
+
+test('après l’envoi, la page de la maison ne remonte pas toute seule', () => {
+  const home = lire('src/screens/Home.tsx')
+  const scene = home.slice(home.indexOf('Un câlin envoyé ou reçu se joue dans le jardin'), home.indexOf('setScene({ id: t.id'))
+  assert.match(scene, /if \(r && t\.from_member === me\.id\) \{\s+if \(r\.bottom < 200 \|\| r\.top > window\.innerHeight - 200\) return\s+\} else if/)
+})
