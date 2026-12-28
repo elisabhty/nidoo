@@ -171,7 +171,7 @@ export async function pdfAgenda(events: readonly FamEvent[], o: { annee: number;
       if (reste.length) {
         // page 2, ce jour-là en entier : ce qui dure aussi
         deborde.push({ ...c, faits: [...s.rubans.filter((r) => r.de <= i && i <= r.a).map((r) => r.fait), ...c.faits] })
-        police('Gras', 7.4, VIOLET); doc.text(`+ ${reste.length}, page 2`, x + LARGE - 1.8, y + HAUTE - 1.5, { align: 'right' })
+        police('Gras', 7.4, VIOLET); doc.text(`+ ${reste.length} (voir suite)`, x + LARGE - 1.8, y + HAUTE - 1.5, { align: 'right' })
       }
     })
   })
@@ -179,13 +179,13 @@ export async function pdfAgenda(events: readonly FamEvent[], o: { annee: number;
   // ───── les jours trop pleins, en entier, page 2 ─────
   if (deborde.length) {
     doc.addPage()
-    entete('Les jours bien remplis')
+    entete('Détail des journées chargées')
     const col = (L - 2 * M - 16) / 3
     let x = M, y = HAUT + 6
     for (const c of deborde) {
       const jour = c.jour.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })
       const titre = () => { police('Titre', 13); doc.text(propre(`${jour[0].toUpperCase()}${jour.slice(1)}`), x, y); y += 6.4 }
-      const suite = (h: number) => { if (y + h <= BAS) return false; x += col + 8; y = HAUT + 6; if (x > L - M - col / 2) { doc.addPage(); entete('Les jours bien remplis'); x = M; y = HAUT + 6 } return true }
+      const suite = (h: number) => { if (y + h <= BAS) return false; x += col + 8; y = HAUT + 6; if (x > L - M - col / 2) { doc.addPage(); entete('Détail des journées chargées'); x = M; y = HAUT + 6 } return true }
       suite(18); titre()
       for (const f of c.faits) {
         police('Gras', 9.6)
