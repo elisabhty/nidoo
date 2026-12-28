@@ -47,7 +47,7 @@ import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Budget, EstimeListe, TicketDesCourses } from '../components/budget'
 import { dicteNette } from '../lib/demande'
-import { Dictee, dicteeDansLAppli, entendu, suiteDictee, suiteListe, type Reconnaissance } from '../lib/dictee'
+import { Dictee, dicteeDansLAppli, ecrireEnParlant, entendu, suiteDictee, suiteListe, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { passerContenu, prendreEnMain } from '../lib/mouvement'
 import { noterDessous } from '../lib/sousLaFeuille'
@@ -68,7 +68,7 @@ import { useChangements, type Changement } from '../lib/useDeux'
 import { quand as quandChange } from '../lib/garde'
 import { evenementDont, lirePhrase, phraseComprise } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
-import { annulerApresValidation, assignes, correspondAjout, doublonTache, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
+import { annulerApresValidation, assignes, correspondAjout, doublonTache, jourDeLHeure, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
 import { demanderAlbum, demanderEnvies, segmentDemande, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
@@ -802,6 +802,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [replies, setReplies] = useState<string[]>(lireReplies)
   const [dicte, setDicte] = useState<'clavier' | 'ecoute' | null>(null)
   const ecoute = useRef<Reconnaissance | null>(null)
+  /** ce qu'on dit, écrit dans le champ sans effacer ce qu'on y corrige */
+  const voixEcrite = useRef<{ fin: () => void } | null>(null)
   const basculerRayon = (k: string) => {
     select()
     setReplies((r) => {
@@ -857,7 +859,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const rythmeVu = rythmeAjout ?? rythmeLu
   const heureLue = !corrige.heure && !corrige.jour && !heureAjout ? phrase?.heure ?? null : null
   // une heure sans jour : aujourd'hui, ou demain si elle est passée
-  const echeanceVue = echeanceAjout ?? jourLu ?? (heureLue ? isoDe(new Date(Date.now() + (heureLue <= `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}` ? 86400000 : 0))) : rythmeVu ? isoDe(new Date()) : null)
+  const echeanceVue = echeanceAjout ?? jourLu ?? (heureLue ? jourDeLHeure(heureLue) : rythmeVu ? isoDe(new Date()) : null)
   const heureVue = echeanceVue ? heureAjout ?? heureLue : null
   const evtLu = phrase && !corrige.evt && !evtGarde ? evenementDont(phrase.titre || title, aVenir.map(({ e }) => e)) : null
   const evenementChoisi = evtGarde ?? evtLu?.id ?? null
@@ -1060,7 +1062,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const saisie = !tache && title.trim() && !lienTape ? completer(comprendre(title)) : null
   /** « 2 kg de carottes, du lait et des yaourts » : l'aperçu montre chaque article, comme ils arriveront (Elisa, 24 déc.) */
   const morceaux = saisie ? articlesEcrits(title, dicte === 'clavier') : []
-  const saisies = morceaux.length > 1 ? morceaux.slice(0, 15).map((m) => completer(comprendre(m))) : null
+  const saisies = morceaux.length > 1 ? morceaux.map((m) => completer(comprendre(m))) : null
   // les recettes : tapées (« bolognaise »), de saison, ou celles qu'on a presque avec ce qu'il y a dans la liste
   const [recette, setRecette] = useState<Recette | null>(null)
   const [toutesRecettes, setToutesRecettes] = useState(false)
@@ -1248,7 +1250,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     passerContenu(zonePlus.current, () => {
       setTitle('')
       setDicte(null)
-      morceaux.slice(0, 15).forEach((m, n) => ajouter(m, { discret: true, enPlace: true, apres: n * 60 }))
+      // (tous : au-delà du quinzième, ils se perdaient sans un mot ; l'audit du 28 déc.)
+      morceaux.forEach((m, n) => ajouter(m, { discret: true, enPlace: true, apres: n * 60 }))
     })
     return true
   }
@@ -1268,8 +1271,8 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       r.lang = locale()
       r.interimResults = true
       r.continuous = false
-      let dit = ''
-      const avant = champ.current?.value ?? ''
+      voixEcrite.current?.fin()
+      const s = voixEcrite.current = ecrireEnParlant(champ.current, tache ? suiteDictee : suiteListe)
       // dans l'appli iPhone : si l'écoute n'a pas démarré au bout de 15 s (le temps de répondre aux autorisations
       // d'iOS), on revient au micro du clavier plutôt que de laisser « Dis-moi… » sans personne qui écoute
       let partie = false
@@ -1284,10 +1287,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       r.onresult = (e) => {
         if (ecoute.current !== r) return
         partie = true
-        // (ce qui est déjà écrit reste : on continue sa phrase)
-        dit = tache ? suiteDictee(avant, entendu(e)) : suiteListe(avant, entendu(e))
+        // (ce qui est déjà écrit reste, et ce qu'on corrige à la main aussi : on continue sa phrase)
+        const dit = s.entendre(entendu(e))
         // dans le champ, sans le point final de la dictée
-        setTitle(dicteNette(dit.replace(/\.$/, ''), !tache))
+        if (dit !== null) setTitle(dicteNette(dit.replace(/\.$/, ''), !tache))
       }
       r.onerror = (e) => {
         if (ecoute.current !== r) return
@@ -1299,8 +1302,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
       r.onend = () => {
         if (ecoute.current !== r) return
         ecoute.current = null
+        s.fin()
         setDicte((d) => (d === 'ecoute' ? null : d))
-        if (dit.trim() && !ajouterPlusieurs(dicteNette(dit, !tache))) champ.current?.focus({ preventScroll: true })
+        // (corrigé à la main : on est en train d'écrire, rien ne part tout seul)
+        if (s.texte.trim() && (s.corrige || !ajouterPlusieurs(dicteNette(s.texte, !tache)))) champ.current?.focus({ preventScroll: true })
       }
       ecoute.current = r
       setDicte('ecoute')

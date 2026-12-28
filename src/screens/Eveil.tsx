@@ -24,13 +24,14 @@ import { dicteNette } from '../lib/demande'
 import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
 import { nomLangue } from '../components/langueSheet'
 import { langue, tr, locale } from '../langues/parole'
-import { select, success, tap } from '../lib/haptic'
+import { select, success, tap, warn } from '../lib/haptic'
 import type { Installation } from '../lib/installation'
 import { demanderNotifications, premierSigne } from '../lib/notifications'
-import { premierMot } from '../lib/premierMot'
+import { heureDe, premierMot } from '../lib/premierMot'
 import { dansLePays, paysDuTelephone } from '../lib/pays'
 import { lirePhrase, phraseComprise } from '../lib/phrase'
 import { isoDe } from '../lib/moisGrille'
+import { jourDeLHeure } from '../lib/ajoutTache'
 import { useTachesRepetees } from '../lib/repeter'
 import { NATIF_IOS } from '../lib/pont'
 import { planifierRappelsTaches } from '../lib/rappelsTaches'
@@ -89,8 +90,15 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   const souffle = useRef(0)
   // « Sortir les poubelles tous les lundis » : elle s'en souvient chaque lundi (Elisa, 22 déc.)
   const repeteOk = useTachesRepetees(api, state.items)
-  const phrase = useMemo(() => (mots.trim() ? lirePhrase(dicteNette(mots), { membres: state.members, moi: moi.id, repete: repeteOk }, 'tache') : null), [mots, state.members, moi.id, repeteOk])
-  const compris = phrase ? phraseComprise(phrase, (id) => (id === moi.id ? 'toi' : state.members.find((m) => m.id === id)?.display_name ?? ''), 'tache') : ''
+  const phrase = useMemo(() => (mots.trim() ? lirePhrase(dicteNette(mots), { membres: state.members, moi: moi.id, repete: repeteOk, heures: 'dites' }, 'tache') : null), [mots, state.members, moi.id, repeteOk])
+  // « demain à 18 h » : son heure aussi (l'audit du 28 déc. : elle se perdait, et la tâche sonnait à 9 h)
+  const heure = phrase?.heure ?? null
+  const jour = phrase?.jour ?? (heure ? jourDeLHeure(heure) : phrase?.repete ? isoDe(new Date()) : null)
+  const compris = phrase ? phraseComprise(heure ? { ...phrase, jour } : phrase, (id) => (id === moi.id ? 'toi' : state.members.find((m) => m.id === id)?.display_name ?? ''), 'tache', new Date(), true) : ''
+  /** la tâche s'écrit : la maison ne fête que ce qui est vraiment noté */
+  const enCours = useRef(false)
+  const [patience, setPatience] = useState(false)
+  const [souci, setSouci] = useState('')
   const parole = useRef<HTMLParagraphElement>(null)
 
   // ───── de loin (Siri) ─────
@@ -209,8 +217,10 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     try { x?.stop() } catch { /* déjà arrêtée */ }
   }
   const parler = () => {
+    if (enCours.current) return
     tap()
     setRien(false)
+    setSouci('')
     setMots('')
     const R = Dictee()
     if (!R) return (setSansMicro(false), setVoix('ecrire'))
@@ -266,24 +276,37 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     return () => window.clearTimeout(t)
   }, [voix, mots])
   const ecrire = () => {
+    if (enCours.current) return
     tap()
     oublierEcoute()
+    setSouci('')
     setMots('')
     setSansMicro(false)
     setVoix('ecrire')
   }
   const garder = async () => {
     const titre = (phrase?.titre || mots).trim().slice(0, 80)
-    if (!titre || voix === 'envol') return
+    if (!titre || voix === 'envol' || enCours.current) return
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    // d'abord l'écrire, puis fêter (l'audit du 28 déc. : l'étoile s'envolait même sans réseau, et la tâche n'existait pas)
+    enCours.current = true
+    tap()
+    setSouci('')
+    const lent = window.setTimeout(() => vivant.current && setPatience(true), 500)
+    const ecrite = await run((a) => a.addItem(state.family.id, moi.id, 'tache', titre, phrase?.qui.length ? phrase.qui : null, null, undefined, jour, devinerCategorie(titre), phrase?.repete, jour ? heure : null),
+      undefined, undefined, { relireApres: true, erreur: (x) => vivant.current && setSouci(x) })
+    window.clearTimeout(lent)
+    enCours.current = false
+    if (!vivant.current) return
+    setPatience(false)
+    // (ce qu'on a dit reste là : on réessaie d'un geste)
+    if (!ecrite) return warn()
     const r = parole.current?.getBoundingClientRect()
     const de = r ? dansLeCiel({ x: r.left + r.width / 2, y: r.top + r.height / 2 }) : place()
     setVoix('envol')
     success()
-    const jour = phrase?.jour ?? (phrase?.repete ? isoDe(new Date()) : null)
-    void run((a) => a.addItem(state.family.id, moi.id, 'tache', titre, phrase?.qui.length ? phrase.qui : null, null, undefined, jour, devinerCategorie(titre), phrase?.repete))
     const autre = !!phrase?.qui.length && !phrase.qui.includes(moi.id)
-    onDite({ titre, jour, ...(autre ? { autre } : {}) })
+    onDite({ titre, jour, ...(jour && heure ? { heure } : {}), ...(autre ? { autre } : {}) })
     // la phrase se ramasse en un point de lumière, qui monte prendre sa place
     await attendre(calme() ? 0 : 430)
     if (!vivant.current) return
@@ -391,11 +414,11 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   }
 
   // ═════ 4. le signe ═════
-  // Ce qu'elle rappellera vraiment (rappelsRegles.ts) : ma tâche, le matin de son jour, à 9 h. Sans jour, pour un autre,
+  // Ce qu'elle rappellera vraiment (rappelsRegles.ts) : ma tâche, à son heure, sinon le matin de son jour, à 9 h. Sans jour, pour un autre,
   // ou passé 9 h aujourd'hui, le premier signe à venir est la question du jour, à 19 h (rituels.ts).
   const quandDite = dite?.jour ? phraseComprise({ ...lirePhrase('', { membres: [], moi: '' }, 'tache'), jour: dite.jour }, () => '', 'tache') : ''
-  const sonnera = !!dite?.jour && !dite.autre && new Date(`${dite.jour.slice(0, 10)}T09:00:00`) > new Date()
-  const promis = sonnera ? { titre: dite!.titre, texte: `${quandDite}, à 9${NB}h` } : { titre: 'La question du jour', texte: `${new Date().getHours() < 19 ? 'Ce soir' : 'Demain'}, à 19${NB}h` }
+  const sonnera = !!dite?.jour && !dite.autre && new Date(`${dite.jour.slice(0, 10)}T${dite.heure ?? '09:00'}:00`) > new Date()
+  const promis = sonnera ? { titre: dite!.titre, texte: `${quandDite}, à ${heureDe(dite!.heure ?? '09:00')}` } : { titre: 'La question du jour', texte: `${new Date().getHours() < 19 ? 'Ce soir' : 'Demain'}, à 19${NB}h` }
   // la première notification redit ce qu'on vient de lui confier, et quand elle le rappellera (lib/premierMot.ts)
   const premiere = dite && premierMot(dite)
   const faireSigne = async () => {
@@ -434,7 +457,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     const t = window.setInterval(() => setEx((i) => i + 1), 3200)
     return () => window.clearInterval(t)
   }, [scene, voix])
-  const heure = (d: Date) => `${d.getHours()}${' '}h`
+  const heureDuCiel = (d: Date) => `${d.getHours()}${' '}h`
   const accord = scene === 'voix' ? `${NATIF_IOS ? 'Ton iPhone te demandera ton accord. ' : ''}Elle n’écoute que quand tu touches le bouton.` : NATIF_IOS || (scene === 'siri' && siriPossible()) ? 'Ton iPhone te demandera ton accord.' : null
 
   const texte = ((): { cle: string; titre: ReactNode; sous?: ReactNode } => {
@@ -444,8 +467,8 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
         : { cle: 'v', titre: 'Parle à ta maison', sous: 'Dis-lui une chose à ne pas oublier. Elle t’écoute, et elle s’en souviendra.' }
       case 'demande': return { cle: 'v-demande', titre: 'Elle tend l’oreille…', sous: NATIF_IOS ? 'Ton iPhone te demande d’abord ton accord.' : 'Accepte le micro, puis parle.' }
       case 'ecoute': return { cle: 'v-ecoute', titre: '', sous: mots ? '' : 'Elle t’écoute…' }
-      case 'compris': case 'envol': return { cle: 'v-ecoute', titre: '', sous: voix === 'compris' ? [compris, !phrase?.qui.length && (compris ? 'pour toute la maison' : 'Pour toute la maison')].filter(Boolean).join(' · ') : '' }
-      case 'ecrire': return { cle: 'v-ecrire', titre: 'Quel rappel veux-tu créer ?', sous: sansMicro ? `Sans le micro, elle lit très bien aussi.${NATIF_IOS ? ' Tu pourras l’autoriser dans les Réglages de l’iPhone.' : ''}` : 'Une chose à ne pas oublier : elle s’en souviendra.' }
+      case 'compris': case 'envol': return { cle: 'v-ecoute', titre: '', sous: voix === 'compris' ? souci || [compris, !phrase?.qui.length && (compris ? 'pour toute la maison' : 'Pour toute la maison')].filter(Boolean).join(' · ') : '' }
+      case 'ecrire': return { cle: 'v-ecrire', titre: 'Quel rappel veux-tu créer ?', sous: souci ? souci : sansMicro ? `Sans le micro, elle lit très bien aussi.${NATIF_IOS ? ' Tu pourras l’autoriser dans les Réglages de l’iPhone.' : ''}` : 'Une chose à ne pas oublier : elle s’en souviendra.' }
       case 'gardee': return { cle: 'v-gardee', titre: 'Elle s’en souviendra', sous: dite ? `« ${dite.titre} »` : '' }
     }
     if (scene === 'siri') {
@@ -461,7 +484,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       return {
         cle: 'c-pose',
         titre: <>Le ciel <em>{dansLePays(pays)}</em></>,
-        sous: <>{p && nom ? <>{p.enDirect ? 'En ce moment' : `Ce soir vers ${heure(p.quand)}`}, <strong>{nom}</strong> {/^(les) /.test(nom) ? 'brillent' : 'brille'} {direction(p.vers)}.</> : 'Voilà tes étoiles.'}{!touche && ' Fais-le glisser.'}</>,
+        sous: <>{p && nom ? <>{p.enDirect ? 'En ce moment' : `Ce soir vers ${heureDuCiel(p.quand)}`}, <strong>{nom}</strong> {/^(les) /.test(nom) ? 'brillent' : 'brille'} {direction(p.vers)}.</> : 'Voilà tes étoiles.'}{!touche && ' Fais-le glisser.'}</>,
       }
     }
     switch (signe) {
@@ -473,6 +496,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   })()
 
   const pied: Pied | null = ((): Pied | null => {
+    if (scene === 'voix' && patience) return { label: 'Un instant…', attente: true, icone: null, go: () => undefined }
     if (scene === 'voix') switch (voix) {
       case 'repos': return { label: rien ? 'Réessayer' : 'Parler à ma maison', icone: <Mic aria-hidden="true" />, go: parler, second: { label: 'Je préfère écrire', icone: <PenLine aria-hidden="true" />, go: ecrire } }
       case 'demande': return { label: 'Un instant…', attente: true, icone: null, go: () => undefined, second: { label: 'Je préfère écrire', icone: <PenLine aria-hidden="true" />, go: ecrire } }
@@ -496,8 +520,8 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
   const avecAccord = !!accord && ((scene === 'voix' && voix === 'repos') || (scene === 'siri' && loin === 'repos' && accordSiri === 'demander') || (scene === 'notifs' && signe === 'repos'))
   const parlee = voix === 'ecoute' || voix === 'compris' || voix === 'envol'
   return (
-    <Parcours parDessus="direct" label="La maison s’éveille" etape="eveil" pas={pas} part={part} partTexte={partTexte} retour={() => { oublierEcoute(); if (scene === 'voix' && (voix === 'ecoute' || voix === 'compris' || voix === 'demande' || (voix === 'ecrire' && !sansMicro))) return (tap(), setMots(''), setVoix('repos')); retour() }}
-      retourLabel={seul ? 'Fermer' : 'Étape précédente'} retourIcone={seul ? <X aria-hidden="true" /> : undefined} retourOff={voix === 'envol' || (scene === 'position' && ciel !== 'pose') || signe === 'tombe'} pied={pied} feuilles={feuilles}
+    <Parcours parDessus="direct" label="La maison s’éveille" etape="eveil" pas={pas} part={part} partTexte={partTexte} retour={() => { if (enCours.current) return; oublierEcoute(); if (scene === 'voix' && (voix === 'ecoute' || voix === 'compris' || voix === 'demande' || (voix === 'ecrire' && !sansMicro))) return (tap(), setMots(''), setVoix('repos')); retour() }}
+      retourLabel={seul ? 'Fermer' : 'Étape précédente'} retourIcone={seul ? <X aria-hidden="true" /> : undefined} retourOff={voix === 'envol' || patience || (scene === 'position' && ciel !== 'pose') || signe === 'tombe'} pied={pied} feuilles={feuilles}
       fond={
         <div className="ev-fond" data-bande={reveillee ? '#4528a6' : '#1a0d4e'} data-scene={scene} data-ciel={ciel} data-reveillee={reveillee || undefined} data-pret={pret || undefined} data-accord={avecAccord || undefined} aria-hidden="true">
           <span className="ev-nuit" />
@@ -514,7 +538,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
               <p ref={parole} className="ev-parole" data-part={voix === 'envol' || undefined} aria-live="polite">
                 {mots ? mots.split(/\s+/).map((m, i) => <span key={i}>{m} </span>) : <span className="ev-points" aria-label="Elle t’écoute"><i /><i /><i /></span>}
               </p>
-              {texte.sous && <p className="pc-sous ev-compris" key={voix}>{voix === 'compris' && <Check aria-hidden="true" />}{texte.sous}</p>}
+              {texte.sous && <p className="pc-sous ev-compris" key={`${voix}${souci}`} role={souci ? 'alert' : undefined}>{voix === 'compris' && !souci && <Check aria-hidden="true" />}{texte.sous}</p>}
             </>
           ) : texte.titre ? <Titre sous={texte.sous}>{texte.titre}</Titre> : null}
         </div>
@@ -523,7 +547,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
         {scene === 'voix' && voix === 'ecrire' && (
           <div className="ev-ecrire">
             <input className="pc-champ" style={mots.length > 18 ? { fontSize: Math.min(23, Math.max(16, (Math.min(window.innerWidth, 460) - 82) / (mots.length * 0.47))) } : undefined} aria-label="Une chose à ne pas oublier" placeholder="Appeler le dentiste demain" maxLength={80} autoComplete="off" autoCapitalize="sentences" enterKeyHint="done" value={mots}
-              onChange={(e) => { souffle.current = Math.min(1, souffle.current + 0.4); setMots(e.target.value) }}
+              onChange={(e) => { souffle.current = Math.min(1, souffle.current + 0.4); setSouci(''); setMots(e.target.value) }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) (e.preventDefault(), mots.trim() ? void garder() : e.currentTarget.blur()) }} />
             <p ref={parole} className="ev-lu" role="status">{compris ? <><Check aria-hidden="true" /> {compris}</> : ' '}</p>
           </div>

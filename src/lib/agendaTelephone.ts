@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { pont, pontSait } from './pont'
 import type { Acces } from './accesTaches'
 import { accesCreation } from './accesAgenda'
-import { comparer, datesSynchronisables, nouvelImport, trace, versEvenement, type Suivi } from './agendaRegles'
+import { comparer, datesDesProches, datesSynchronisables, nouvelImport, trace, versEvenement, type Suivi } from './agendaRegles'
 import type { Backend } from './types'
 
 export type Calendrier = { id: string; nom: string; compte: string; couleur: string }
@@ -102,7 +102,7 @@ async function lireEtRanger(api: Backend, fid: string, moi: string, calendriers?
   const etat = await api.load(fid)
   if (etat.me.id !== moi) return rien
   const events = datesSynchronisables(etat.events, g.suivis, moi, acces)
-  const { ajouter, changer, retirer, suite } = comparer(evenements, g.suivis, events)
+  const { ajouter, changer, retirer, suite } = comparer(evenements, g.suivis, events, Date.now(), datesDesProches(etat.events, moi))
   const suivis: Record<string, Suivi> = { ...g.suivis, ...suite }
   // gardé au fur et à mesure : coupé en route (réseau, appli fermée), rien n'est ajouté deux fois
   const noter = (lu = g.lu) => garder(fid, moi, { acces, calendriers: choix, suivis, lu })

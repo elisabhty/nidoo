@@ -1,5 +1,5 @@
 // La toute première notification (Elisa, 26 déc.) : « C'est noté ! Je te rappellerai d'appeler le dentiste demain. » Elle ne promet que
-// ce que l'iPhone fera vraiment : le matin du jour dit, à 9 h (lib/rappelsRegles.ts). Sans jour, ou confiée à un proche, elle dit où
+// ce que l'iPhone fera vraiment : à l'heure dite, sinon le matin du jour, à 9 h (lib/rappelsRegles.ts). Sans jour, ou confiée à un proche, elle dit où
 // retrouver la tâche. Sans le téléphone : testé à part.
 import { aplatir, JOUR_DIT, SONT_INFINITIFS, verbeJe } from './phrase'
 
@@ -13,11 +13,14 @@ const ELIDE = /^(?:[aeiouyœæ]|h(?!ach|iss|eurt|url|a[iï]|auss|arcel|arnach|al
 const aToi = (t: string) =>
   t.replace(/(^|[\s’'])(mon|ma|mes|moi|notre|nos)(?![a-zà-ÿ])/gi, (_, a: string, m: string) => a + ({ mon: 'ton', ma: 'ta', mes: 'tes', moi: 'toi', notre: 'votre', nos: 'vos' } as Record<string, string>)[m.toLowerCase()])
 
-export function premierMot(dite: { titre: string; jour: string | null; autre?: boolean }, maintenant = new Date()): { titre: string; texte: string } {
+/** « 18 h », « 18 h 30 » */
+export const heureDe = (h: string) => `${Number(h.slice(0, 2))}\u00a0h${h.slice(3) === '00' ? '' : `\u00a0${h.slice(3)}`}`
+
+export function premierMot(dite: { titre: string; jour: string | null; heure?: string; autre?: boolean }, maintenant = new Date()): { titre: string; texte: string } {
   const titre = 'C’est noté\u00a0!', dit0 = dite.titre.trim().replace(/[\s.!?…]+$/, '')
   const jour = dite.jour?.slice(0, 10)
-  if (!jour || dite.autre || new Date(`${jour}T09:00:00`) <= maintenant) return { titre, texte: `Tu retrouveras «\u00a0${dit0}\u00a0» dans ${dite.autre ? 'les tâches de la maison' : 'tes tâches'}.` }
-  const quand = JOUR_DIT(jour, maintenant)
+  if (!jour || dite.autre || new Date(`${jour}T${dite.heure ?? '09:00'}:00`) <= maintenant) return { titre, texte: `Tu retrouveras «\u00a0${dit0}\u00a0» dans ${dite.autre ? 'les tâches de la maison' : 'tes tâches'}.` }
+  const quand = `${JOUR_DIT(jour, maintenant)}${dite.heure ? ` à ${heureDe(dite.heure)}` : ''}`
   // « Appelle le dentiste », dit à voix haute : un ordre, si un « le », un « ma »… suit (« Commande Drive » reste ses mots)
   const ordre = /^([a-zà-ÿœ]+)(?= (?:l[’']|(?:le|la|les|un|une|des|du|mon|ma|mes|notre|nos)\s))/i.exec(dit0)
   const dit = ordre && verbeJe(aplatir(ordre[1])) ? verbeJe(aplatir(ordre[1])) + dit0.slice(ordre[1].length) : dit0

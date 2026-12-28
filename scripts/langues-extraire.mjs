@@ -17,6 +17,8 @@ const PAS_DU_TEXTE = new Set(['className', 'class', 'd', 'viewBox', 'fill', 'str
 const CSS = /(^|\s)-?(flex|grid|text-|bg-|p[xytblr]?-|m[xytblr]?-|rounded|absolute|relative|shrink-|[wh]-|items-|font-|border|opacity|anim-|translate|scale|z-|inset|top-|left-|right-|bottom-|justify|truncate|sr-only|overflow|leading-|gap-|min-|max-|shadow|transition|duration|ease|cubic|drop-|hover:|active:|motion|pointer|select-|space-|divide|outline|ring|animate|rotate|origin|sticky|fixed)/
 export function humain(s) {
   const t = s.replace(/\{\d+\}/g, ' ').trim()
+  // une clé de rangement (« jour.{0}.{1} », lib/widgets.tsx) n'est pas une phrase
+  if (/^[a-z]+(\.\{\d+\})+$/.test(s.trim())) return false
   if (!/[a-zA-ZÀ-ÿ]{2}/.test(t) && !/^[àÀ]$/.test(t)) return false
   if (/^(https?:|\.\/|\.\.\/|data:|#|\/|nidoo:|\w+:\/\/)/.test(t) || /^[a-z0-9_\-:./@+$]+$/.test(t) && !/^[a-z]{3,}$/.test(t)) return false
   if (/^[a-z]+[A-Z]\w*$/.test(t) || /^[A-Z0-9_]{3,}$/.test(t) && !/[À-Ÿ]/.test(t) || /^[MmLlHhVvCcSsQqTtAaZz0-9\s.,-]+$/.test(t) && /\d/.test(t)) return false

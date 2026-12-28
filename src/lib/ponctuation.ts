@@ -96,3 +96,36 @@ export const suiteListe = (avant: string, dit: string): string => {
   const a = avant.replace(/[\s,]+$/, '')
   return a && dit ? `${a}${/(?:^|\s)(?:de|des|du|un|une|le|la|les|et|deux|trois|quatre|\d+)$|[’']$/i.test(a) ? ' ' : ', '}${dit[0].toLowerCase()}${dit.slice(1)}` : a || dit
 }
+
+// ───── Parler et corriger en même temps ─────
+const MOT = /\S*[\p{L}\d]\S*/gu
+/** Ce qui a été dit après les `n` premiers mots. */
+const apresLesMots = (dit: string, n: number): string => {
+  const m = [...dit.matchAll(MOT)]
+  return n < m.length ? dit.slice(m[n].index).trim() : ''
+}
+type ChampTexte = { value: string; addEventListener: (quoi: 'input', f: () => void) => void; removeEventListener: (quoi: 'input', f: () => void) => void }
+/** Écrit ce qu'on dit dans un champ sans effacer ce qu'on y corrige (l'audit du 28 déc. : « Dentiste de Léa », corrigé à la main,
+ *  redevenait « Dentiste demain »). La reconnaissance redonne toute la phrase à chaque mot : tant qu'on ne touche pas au champ, elle le
+ *  remplit ; dès qu'on corrige, la correction reste, et seuls les mots dits ensuite s'y ajoutent. `joindre` : comment ce qu'on dit suit
+ *  ce qui était déjà écrit (une phrase, ou une liste). */
+export function ecrireEnParlant(champ: ChampTexte | null | undefined, joindre = suiteDictee) {
+  const avant = champ?.value ?? ''
+  let texte = '', base: string | null = null, entendus = 0, passes = 0
+  // (l'évènement du clavier : une valeur posée par l'appli ne le déclenche pas)
+  const corriger = () => { texte = base = champ!.value; passes = entendus }
+  champ?.addEventListener('input', corriger)
+  return {
+    /** Toute la phrase entendue jusqu'ici → ce qu'il faut écrire ; null : rien de neuf, on ne touche pas au champ. */
+    entendre(dit: string): string | null {
+      entendus = dit.match(MOT)?.length ?? 0
+      if (base === null) return (texte = joindre(avant, dit))
+      const suite = apresLesMots(dit, passes)
+      return suite ? (texte = suiteDictee(base, suite)) : null
+    },
+    get corrige() { return base !== null },
+    /** le champ, tel qu'il doit être */
+    get texte() { return texte },
+    fin: () => champ?.removeEventListener('input', corriger),
+  }
+}

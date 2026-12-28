@@ -4,10 +4,10 @@
 import { locale } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
-import { suiteDictee, texteDicte } from './ponctuation'
+import { ecrireEnParlant, texteDicte } from './ponctuation'
 import { pontSait } from './pont'
 
-export { suiteDictee, suiteListe } from './ponctuation'
+export { ecrireEnParlant, suiteDictee, suiteListe } from './ponctuation'
 
 export type Reconnaissance = {
   lang: string
@@ -46,8 +46,9 @@ export function useDictee(onTexte: (t: string) => void, champ?: () => HTMLInputE
   const demarrer = () => {
     if (etat === 'ecoute') return r.current?.stop()
     champ?.()?.focus({ preventScroll: true })
-    const R = Dictee(), avant = champ?.()?.value ?? ''
+    const R = Dictee()
     if (!R) return setEtat('clavier')
+    const s = ecrireEnParlant(champ?.())
     try {
       const x = new R()
       x.lang = locale()
@@ -60,14 +61,24 @@ export function useDictee(onTexte: (t: string) => void, champ?: () => HTMLInputE
       if (dicteeDansLAppli()) window.setTimeout(() => {
         if (partie || r.current !== x) return
         r.current = null
+        s.fin()
         try { x.stop() } catch { /* déjà arrêtée */ }
         setEtat('clavier')
       }, 15000)
-      x.onresult = (e) => (partie = true, onTexte(suiteDictee(avant, entendu(e).replace(/\.$/, ''))))
+      // (une écoute remplacée ou refermée ne dit plus rien : sa fin coupait le lien avec la nouvelle, qui écoutait encore)
+      x.onresult = (e) => {
+        if (r.current !== x) return
+        partie = true
+        const dit = s.entendre(entendu(e).replace(/\.$/, ''))
+        if (dit !== null) onTexte(dit)
+      }
       x.onerror = (e) => {
+        if (r.current !== x) return
         if (e.error !== 'aborted' && e.error !== 'no-speech') setEtat('clavier')
       }
       x.onend = () => {
+        s.fin()
+        if (r.current !== x) return
         r.current = null
         setEtat((d) => (d === 'ecoute' ? null : d))
       }
@@ -75,11 +86,15 @@ export function useDictee(onTexte: (t: string) => void, champ?: () => HTMLInputE
       setEtat('ecoute')
       x.start()
     } catch {
+      r.current = null
+      s.fin()
       setEtat('clavier')
     }
   }
   const fermer = () => {
-    r.current?.stop()
+    const x = r.current
+    r.current = null
+    x?.stop()
     setEtat(null)
   }
   return { etat, demarrer, fermer }

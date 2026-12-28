@@ -590,7 +590,7 @@ export const JOUR_DIT = (v: string, now: Date) => {
 const RYTHMES: Record<Repete, string> = { jour: 'chaque jour', semaine: 'chaque semaine', '2semaines': 'toutes les 2 semaines', mois: 'chaque mois', annee: 'chaque année' }
 
 /** « Demain à 14h30, avec Léa, à l’école » : ce que l'appli a compris, en une phrase. `nomDe` : le prénom de chacun. */
-export function phraseComprise(x: Phrase, nomDe: (id: string) => string, genre: 'evenement' | 'tache', now = new Date()): string {
+export function phraseComprise(x: Phrase, nomDe: (id: string) => string, genre: 'evenement' | 'tache', now = new Date(), /** une tâche qui a pris son heure la redit aussi */ avecHeure = genre === 'evenement'): string {
   const h = x.heure ? `${Number(x.heure.slice(0, 2))}h${x.heure.slice(3)}` : ''
   const noms = x.qui.map(nomDe).filter(Boolean)
   const liste = noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}` : noms[0] ?? ''
@@ -599,7 +599,7 @@ export function phraseComprise(x: Phrase, nomDe: (id: string) => string, genre: 
   const jm = (v: string, mois: boolean) => `${dateDe(v).getDate() === 1 ? '1er' : dateDe(v).getDate()}${mois ? ` ${dateDe(v).toLocaleDateString('fr-FR', { month: 'long' })}` : ''}`
   const quand = x.jour && x.fin ? `du ${jm(x.jour, x.jour.slice(0, 7) !== x.fin.slice(0, 7))} au ${jm(x.fin, true)}` : x.jour ? `${JOUR_DIT(x.jour, now)}${x.pasLe ? ` (pas un ${x.pasLe})` : ''}` : ''
   const t = [
-    [quand, genre === 'evenement' && h ? `à ${h}` : ''].filter(Boolean).join(' '),
+    [quand, avecHeure && h ? `à ${h}` : ''].filter(Boolean).join(' '),
     x.repete ? RYTHMES[x.repete] : '',
     liste ? (genre === 'tache' ? `pour ${liste}` : liste) : '',
     x.lieu ? x.lieu.nom : '',

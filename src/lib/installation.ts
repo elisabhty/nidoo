@@ -35,7 +35,7 @@ export type Installation = {
   /** la page « On personnalise ton expérience » est passée : en reprenant, on revient droit à la question */
   commence?: boolean
   /** ce qu'on a dit à sa maison (« La maison s'éveille ») : sa première tâche, et le jour s'il y en a un */
-  dite?: { titre: string; jour: string | null; /** confiée à un autre que moi : c'est à lui qu'elle sera rappelée */ autre?: boolean }
+  dite?: { titre: string; jour: string | null; /** « 18:00 », si on l'a dite */ heure?: string; /** confiée à un autre que moi : c'est à lui qu'elle sera rappelée */ autre?: boolean }
   /** « Finir plus tard » : elle ne se rouvre plus toute seule, on la retrouve sur la carte de l’accueil */
   pause?: boolean
 }
@@ -164,7 +164,7 @@ export function lireInstallation(fid: string): Installation | null {
       attendus: Array.isArray(v.attendus) ? v.attendus.filter((a) => !!a && typeof a.prenom === 'string') : [],
       journees: Array.isArray(v.journees) ? v.journees : [],
       ...(v.commence ? { commence: true } : {}),
-      ...(v.dite && typeof v.dite.titre === 'string' ? { dite: { titre: v.dite.titre, jour: v.dite.jour ?? null, ...(v.dite.autre ? { autre: true } : {}) } } : {}),
+      ...(v.dite && typeof v.dite.titre === 'string' ? { dite: { titre: v.dite.titre, jour: v.dite.jour ?? null, ...(/^\d{2}:\d{2}$/.test(v.dite.heure ?? '') ? { heure: v.dite.heure } : {}), ...(v.dite.autre ? { autre: true } : {}) } } : {}),
       ...(v.pause ? { pause: true } : {}),
     }
   } catch {

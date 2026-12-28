@@ -1,3 +1,4 @@
+import { isoDe } from './moisGrille'
 import type { ListItem } from './types'
 import { plat, presqueMeme } from './orthographe'
 
@@ -26,6 +27,10 @@ export function pourMoiParDefaut(phrase: string, categorie: string | null): bool
   if (/ (?:on|nous|notre|nos|ensemble) /.test(t) || / tous (?!les )/.test(t) || / (?:la|en) famille /.test(t)) return false
   return !categorie || (!A_TOUS.has(categorie) && !categorie.startsWith('perso:'))
 }
+
+/** Une heure sans jour (« à 20 h ») : aujourd'hui, ou demain si elle est passée. */
+export const jourDeLHeure = (heure: string, now = new Date()): string =>
+  isoDe(new Date(now.getTime() + (heure <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` ? 864e5 : 0)))
 
 /** Une même tâche ouverte pour les mêmes personnes (ou pour tous), même avant sa confirmation. */
 export function doublonTache<T extends Tache>(items: readonly T[], titre: string, pour: string | readonly string[] | null): T | undefined {
