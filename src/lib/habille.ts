@@ -794,20 +794,24 @@ export function cleHabille(look: Look): string {
   const x = v.ha ? look.x ?? 0 : 0, y = look.y ?? 0
   const nez = v.bouche ? +((look.n ?? 0) > 0) : 0, bouche = v.bouche ? +((look.u ?? 0) > 0) : 0
   const porte = [h.haut, h.robe, h.veste, h.bas, h.pieds, h.cou]
-  const chapeau = porteA(look, 'T'), couvre = COUVRENT.includes(chapeau) ? `|${chapeau}` : ''
+  const chapeau = porteA(look, 'T'), couvre = DEPASSENT[chapeau]?.includes(p.id) ? `|${chapeau}` : ''
   if (!t && !x && !y && !nez && !bouche && !couvre && !porte.some(Boolean)) return ''
   return `${p.id}${REFAITES[p.id] ?? ''}.${t}.${x}.${y}.${nez}${bouche}|${porte.join(',')}${couvre}`
 }
 
 // ───────── les cheveux sous un chapeau ─────────
 
-/** Ce qui couvre toute la tête : dessous, les cheveux s'aplatissent. */
-const COUVRENT = ['bonnet', 'casquette', 'paille']
+/** Les figurines dont les cheveux dépassent vraiment d'un chapeau (mesuré sur les 105) : elles seules se redessinent avec lui ; sur les
+ *  autres, il se pose par-dessus, tout de suite. */
+const DEPASSENT: Record<string, string[]> = {
+  bonnet: 'b3 b4 f06 f13 f14 fi9 ga1 ga2 ga3 ga4 gf1 gf5 gf6 gi1 gi2 gi3 gi4 h01 h03 h04 h10'.split(' '),
+  casquette: 'b2 b3 b4 b8 f01 f02 f03 f07 f08 fa6 ga1 ga2 ga3 ga4 ga5 ga6 ga7 gf1 gf5 gf6 gi1 gi2 gi3 gi4 gi6 gi8 gi9 h01 h03 h04 h07 h10 h13 h14 h15'.split(' '),
+}
 /** Des mèches dépassaient au-dessus du bonnet, à côté de la casquette (la planche de contrôle du 28 déc. : cheveux en épis, coupe au
  *  carré, foulard) : tout ce qui est plus haut que le chapeau, colonne par colonne, s'efface ; à côté de lui, ce qui est plus haut que
  *  son bord. Une vraie masse de cheveux (une coupe afro, deux chignons, une queue-de-cheval) reste : coupée net, elle ferait faux. */
 async function sousLeChapeau(calques: Uint8ClampedArray[], p: Perso, look: Look): Promise<void> {
-  const acc = porteA(look, 'T'), pl = COUVRENT.includes(acc) ? accPlace(p, acc) : null
+  const acc = porteA(look, 'T'), pl = DEPASSENT[acc]?.includes(p.id) ? accPlace(p, acc) : null
   if (!pl) return
   const im = await charger(`./art/persos/acc-${acc}.webp`).catch(() => null)
   if (!im) return
