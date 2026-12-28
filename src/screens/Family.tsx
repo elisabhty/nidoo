@@ -216,9 +216,9 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
     const boss = m.role === 'responsable'
     const i = await choisir({
       title: m.display_name,
-      message: boss ? 'Responsable : accepte les nouveaux venus et gère le code d’invitation.' : 'Membre de la maison.',
+      message: boss ? 'Un responsable gère les invitations et les demandes pour rejoindre la maison.' : 'Membre de la maison.',
       // (Elisa, 27 déc. : « pouvoir retirer et bloquer aussi ») : ceux qui répondent aux demandes ; jamais la personne qui l'a créée
-      actions: [{ label: boss ? 'Retirer le rôle de responsable' : 'Nommer responsable' }, { label: 'Retirer de la maison', destructive: true },
+      actions: [{ label: boss ? 'Retirer le rôle de responsable' : 'Donner le rôle de responsable' }, { label: 'Retirer de la maison', destructive: true },
         ...(reponds && m.user_id !== family.created_by ? [{ label: 'Retirer et bloquer', destructive: true }] : [])],
     })
     if (i === 2) (setProcheId(null), setABloquer(m))
@@ -289,7 +289,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
             <button type="button" onClick={() => (select(), setSheet('invitation'))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <UserRoundPlus size={18} className="shrink-0" aria-hidden="true" />
               {/* deux lignes chacun, l'icône contre les mots (27 déc.) : « Proche sans téléphone » ne tenait pas sur une */}
-              <span className="min-w-0 text-left">{admin ? <>Inviter<br />un proche</> : <>Comment<br />inviter ?</>}</span>
+              <span className="min-w-0 text-left">{admin ? <>Inviter<br />un proche</> : <>Comment inviter<br />un proche ?</>}</span>
             </button>
             <button type="button" onClick={() => (select(), setPetit(nouveauProche()))} className="presse fil-outil flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-neutre px-2 py-2 text-center text-sous font-bold leading-tight text-teinte-fonce">
               <Baby size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
@@ -433,7 +433,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
         {admin && (
           <GroupeReglages titre="Ma maison">
             {reponds && <Row icon={<UserRoundPlus size={17} strokeWidth={2.4} />} tint="#E0892B" label="Demandes en attente" value={state.requests.length ? String(state.requests.length) : 'Aucune'} onClick={() => setSheet('demandes')} />}
-            <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité et sécurité" hint="Les responsables, le code, les demandes" onClick={() => setSheet('securite')} last />
+            <Row icon={<ShieldCheck size={17} strokeWidth={2.4} />} tint="#7A5AE0" label="Confidentialité et sécurité" hint="Rôles, invitations et demandes d’accès" onClick={() => setSheet('securite')} last />
           </GroupeReglages>
         )}
         <GroupeReglages titre="Mon profil">
@@ -945,12 +945,12 @@ function InvitationFamille({ places, onClose, onContacter }: { places: number; o
           {/* (l'icône dans la phrase : sur deux lignes, elle reste devant le premier mot) */}
           <p className="mt-3 px-2 text-center text-note text-brume">
             <ShieldCheck size={16} strokeWidth={2.3} className="mr-1.5 inline-block -translate-y-px align-middle" aria-hidden="true" />
-            Personne n’entre sans l’accord d’un responsable.
+            Chaque nouveau membre doit être accepté par un responsable.
           </p>
         </>
       ) : (
         <>
-          <p className="mt-3 px-1 text-sous text-brume">Un responsable peut envoyer le lien ou le code et valider la demande.</p>
+          <p className="mt-3 px-1 text-sous text-brume">Un responsable peut partager une invitation et accepter les demandes d’accès.</p>
           {responsables.length > 0 && (
             <div className="groupe mt-3">
               {responsables.map((m, i) => (

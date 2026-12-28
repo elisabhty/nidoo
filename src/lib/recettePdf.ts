@@ -177,7 +177,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   const hl = tailleTitre * PT * 1.08
   // où c'est cuisiné, quel genre de plat, pour combien : de petites pastilles blanches
   const lePays = recette.pays[0] ? PAYS[recette.pays[0]] : undefined
-  const pour = pourBebe ? `${o.personnes} portion${s(o.personnes)}` : recette.parts ? `${recette.parts} parts` : `${o.personnes} personne${s(o.personnes)}`
+  const pour = pourBebe ? `${o.personnes} portion${s(o.personnes)}` : recette.parts ? `${recette.parts} part${s(recette.parts)}` : `${o.personnes} personne${s(o.personnes)}`
   const pastilles = [
     lePays && { t: lePays.label, drapeau: lePays.drapeau },
     { t: pourBebe ? (recette.age ? `Bébé, ${desAge(recette.age)}` : 'Pour bébé') : CATEGORIES.find((c) => c.key === recette.cat)?.label ?? 'Recette' },
@@ -236,9 +236,9 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
     },
   }
   const cartes: { icone: keyof typeof icones; valeur: string; mot: string }[] = []
-  if (prep) cartes.push({ icone: 'temps', valeur: dureeVue(prep.minutes), mot: 'en tout' })
+  if (prep) cartes.push({ icone: 'temps', valeur: dureeVue(prep.minutes), mot: 'temps total' })
   if (diff) cartes.push({ icone: 'difficulte', valeur: DIFFICULTES.find((d) => d.key === diff)!.label, mot: 'difficulté' })
-  if (rep) cartes.push({ icone: 'prix', valeur: euros(rep.prix), mot: pourBebe ? 'la portion' : 'par personne' })
+  if (rep) cartes.push({ icone: 'prix', valeur: euros(rep.prix), mot: pourBebe ? 'par portion' : 'par personne' })
   if (rep && !pourBebe) cartes.push({ icone: 'kcal', valeur: `${rep.kcal} kcal`, mot: 'par personne' })
   const yc = hautBandeau - 10
   if (cartes.length) {
@@ -385,7 +385,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
     const ye = y0 + hIng + 5
     carte(MARGE, ye, gl, equilibre, 6, LAVANDE_PALE, TRAIT)
     police('Titre', 11.5, VIOLET)
-    doc.text('Dans une part', gx, ye + 8)
+    doc.text('Par portion', gx, ye + 8)
     const total = MACROS.reduce((n, m) => n + rep[m.k] * m.kcal, 0) || 1
     MACROS.forEach((m, i) => {
       const yy = ye + 14.6 + i * 6.2
@@ -404,7 +404,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   const pied = () => {
     logo(doc, MARGE, 285.6, 14)
     police('Texte', 7.4, BRUME)
-    if (rep) doc.text('Prix et valeurs indicatifs, calculés d’après les ingrédients.', A4.l - MARGE, 289.6, { align: 'right' })
+    if (rep) doc.text('Prix et valeurs nutritionnelles estimés d’après les ingrédients.', A4.l - MARGE, 289.6, { align: 'right' })
   }
   police('Titre', 14.5, VIOLET)
   doc.text('Préparation', dx, y0 + 9)
@@ -421,7 +421,7 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
     tenir(nom, 'Titre', 14.5, LARGE - 24, VIOLET)
     doc.text(nom, MARGE, 21)
     police('Texte', 8.8, BRUME)
-    doc.text('La suite', A4.l - MARGE, 21, { align: 'right' })
+    doc.text('Suite', A4.l - MARGE, 21, { align: 'right' })
     yd = 34
   }
   etapes.forEach((e, i) => {
@@ -440,8 +440,8 @@ export async function pdfDeRecette(recette: Recette, o: { personnes: number; lig
   })
   if (!etapes.length) {
     police('Texte', 10.5, BRUME)
-    doc.text('Les étapes de cette recette sont dans Nidoo.', dx, yd)
-    yd += 6
+    doc.text(doc.splitTextToSize('Les étapes de préparation ne sont pas disponibles.', dl), dx, yd)
+    yd += 12
   }
   // « le petit + Nidoo », sous les étapes
   if (plan.hAstuces) {
@@ -507,6 +507,6 @@ export async function exporterRecettePdf(recette: Recette, o: { personnes: numbe
   try {
     await partagerFichier(await pdfDeRecette(recette, o))
   } catch {
-    await choisir({ title: 'Le PDF n’a pas pu être préparé', message: 'Vérifie ta connexion et réessaie.', actions: [] }).catch(() => {})
+    await choisir({ title: 'Impossible de créer le PDF', message: 'Réessaie dans un instant.', actions: [] }).catch(() => {})
   }
 }

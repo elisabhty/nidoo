@@ -270,10 +270,10 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
       // est l'arrêt définitif, dont le titre et la conséquence dépendent du jeu.
       const effet = sansGagnant ? {
         title: 'Fermer la partie ?',
-        message: `Si tu fermes cette partie de « ${meta(partie.kind).name} », elle s’arrête sans gagnant.`,
+        message: `Si tu abandonnes cette partie de « ${meta(partie.kind).name} », elle s’arrête sans gagnant.`,
       } : duel ? {
         title: 'Abandonner la partie ?',
-        message: `Si tu fermes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`,
+        message: `Si tu abandonnes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`,
       } : {
         title: 'Sortir de la partie ?',
         message: `Cette partie de « ${meta(partie.kind).name} » sera terminée pour tout le monde.`,
@@ -540,7 +540,7 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
       {players.length || avecCompagnon ? (
         <AvecQui choisi={who} onChoix={setWho} compagnon={avecCompagnon} proches={players} commencee={commencee} />
       ) : (
-        <p className="mt-3 text-center text-note text-brume">Invite d’abord un proche dans la maison (Compte › Mes proches) : il faut l’appli sur son téléphone pour jouer.</p>
+        <p className="mt-3 text-center text-note text-brume">Pour jouer ensemble, invite un proche dans ta maison depuis Compte › Mes proches. Il devra avoir Nidoo sur son téléphone.</p>
       )}
 
     </Sheet>
@@ -717,7 +717,7 @@ function GameView({ game: g, autresJeux, onClose, onRematch, onOpen }: { game: G
     <PagePartie title={GAMES[g.kind].name} onClose={onClose} scrollKey={g.id} compact jeu soleil={soleilDe(g.kind)}
       trailing={<CompteurEtoiles jeu />}
       sortie={g.status === 'en_cours' && playing ? {
-        message: 'Tu peux reprendre plus tard. Si tu quittes, l’autre joueur gagne.',
+        message: 'Tu peux revenir plus tard. Si tu abandonnes la partie, l’autre joueur gagne.',
         garder: () => true, occupe: busy, quitter: () => run(a => a.quitGame(g.id)),
       } : undefined}>
       <style>{JEUX_CSS}</style>
@@ -733,7 +733,7 @@ function GameView({ game: g, autresJeux, onClose, onRematch, onOpen }: { game: G
           {attendre && (
             <div className="salle-attente" role="status">
               <span className="salle-attente-points" aria-hidden="true"><i /><i /><i /></span>
-              <p className="font-rond text-titre3">On attend {nomAutre}</p>
+              <p className="font-rond text-titre3">En attendant {nomAutre}</p>
               <p className="text-note">La partie commence dès {elideQue(nomAutre)} te rejoint.</p>
               <button type="button" className="presse mt-1 min-h-11 px-3 text-note font-bold underline underline-offset-2" onClick={() => { tap(); setSansAttendre(true) }}>
                 Jouer mon coup sans attendre

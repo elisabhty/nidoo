@@ -98,7 +98,7 @@ const NEUFS = (proche: string | null): Exemple[] => [
   { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un casque à ma wishlist dans Nidoo', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
   { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute Chez Marcel à ma liste de restos dans Nidoo', ligne: { nom: 'Chez Marcel', detail: 'Tes restos' } },
   { cle: 'repas', titre: 'Repas', art: 'picto-repas', dit: 'ajoute des lasagnes samedi soir à ma liste de repas dans Nidoo', ligne: { nom: 'Lasagnes bolognaise', detail: 'Repas · samedi soir' } },
-  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'note pour la famille je rentre tard dans Nidoo', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
+  { cle: 'mot', titre: 'Message à la famille', art: 'geste-mot', dit: 'note pour la famille je rentre tard dans Nidoo', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
   ...(proche ? [{ cle: 'calin', titre: 'Câlin', art: 'geste-calin', dit: `envoie un câlin à ${proche} dans Nidoo`, ligne: { nom: `Un câlin à ${proche}`, detail: 'Ses attentions' } }] : []),
   { cle: 'tout', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans Nidoo', siri: 'Je t’écoute.', suite: pontSait('siriCerveau') ? 'Est-ce que tu peux m’ajouter du lait et des œufs' : 'Du lait et des œufs', ligne: { nom: 'Lait et œufs', detail: 'Liste de courses', art: 'picto-courses' } },
 ]
@@ -115,7 +115,7 @@ const AVANT: Exemple[] = [
   { cle: 'tache', titre: 'Tâche', art: 'picto-missions', dit: 'ajoute sortir les poubelles à ma liste de tâches dans\u00a0Nidoo', ligne: { nom: 'Sortir les poubelles', detail: 'À faire' } },
   { cle: 'envie', titre: 'Wishlist', art: 'picto-cadeau', dit: 'ajoute un casque à ma wishlist dans\u00a0Nidoo', ligne: { nom: 'Casque', detail: 'Ta wishlist' } },
   { cle: 'lieu', titre: 'Resto, sortie', art: 'picto-sortie', dit: 'ajoute Chez Marcel à ma liste de restos dans\u00a0Nidoo', ligne: { nom: 'Chez Marcel', detail: 'Tes restos' } },
-  { cle: 'mot', titre: 'Mot au fil', art: 'geste-mot', dit: 'écris à ma famille dans\u00a0Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre tard', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
+  { cle: 'mot', titre: 'Message à la famille', art: 'geste-mot', dit: 'écris à ma famille dans\u00a0Nidoo', siri: 'Qu’est-ce que tu veux leur dire ?', suite: 'Je rentre tard', ligne: { nom: 'Je rentre tard', detail: 'Fil de la famille' } },
   { cle: 'rdv', titre: 'Tout-en-un', art: 'picto-etoile', dit: 'note dans\u00a0Nidoo', siri: 'Je t’écoute.', suite: 'Dentiste demain à 14\u00a0heures', ligne: { nom: 'Dentiste', detail: 'Agenda · demain à 14\u00a0h', art: 'picto-rdv' } },
 ]
 const PAR_MOT = 130
@@ -226,11 +226,11 @@ function RappelsCourses() {
       <div className="flex min-h-[64px] items-center gap-3">
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-semibold leading-snug text-encre">« Dis Siri, ajoute un avocat à ma liste de courses »</span>
-          <span className="mt-0.5 block text-note leading-snug text-brume">Siri le met dans Rappels. Nidoo le reprend quand tu l’ouvres, et le coche là-bas.</span>
+          <span className="mt-0.5 block text-note leading-snug text-brume">Siri ajoute les articles dans Rappels. À l’ouverture de Nidoo, ils sont importés puis cochés dans Rappels.</span>
         </span>
         <Switch on={actif} disabled={attend} onChange={(v) => void changer(v)} label="Reprendre ma liste Courses des Rappels" />
       </div>
-      {souci === 'refuse' && <p className="mt-2 text-note leading-snug text-brume">L’iPhone n’a pas donné l’accès aux Rappels. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les réglages</a></p>}
+      {souci === 'refuse' && <p className="mt-2 text-note leading-snug text-brume">Nidoo n’a pas accès à tes Rappels. <a href="app-settings:" onClick={() => tap()} className="font-semibold text-teinte-fonce">Ouvrir les réglages</a></p>}
       {souci === 'liste' && <p className="mt-2 text-note leading-snug text-brume">Crée une liste « Courses Nidoo » dans l’app Rappels, et c’est prêt.</p>}
     </div>
   )
@@ -288,7 +288,7 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
   return (
     <Sheet title="Dis Siri" onClose={onClose} footer={etat === 'demander' ? <Btn disabled={attend} onClick={() => void autoriser()}>Autoriser Siri</Btn> : <Btn onClick={onClose}>{etat === 'oui' ? 'C’est prêt' : 'Compris'}</Btn>}>
       <h3 className="font-rond text-titre3">Exemples à dire à Siri</h3>
-      <p className="mt-1 text-sous text-brume">Touche une image pour voir quoi dire.</p>
+      <p className="mt-1 text-sous text-brume">Touche une image pour découvrir ce que tu peux demander à Siri.</p>
       <div ref={scene} className="mt-4 flex min-h-[256px] scroll-mt-3 flex-col rounded-[24px] bg-teinte-doux p-4" role="img" aria-label={`Exemple : « Dis Siri, ${EXEMPLES[n].dit} »`}>
         <Scene key={`${n}-${tour}`} e={EXEMPLES[n]} onFini={suivant} main={!seul} />
       </div>
@@ -317,7 +317,7 @@ export function SiriSheet({ onClose, onAgenda }: { onClose: () => void; /** ouvr
             <button type="button" onClick={() => (select(), onAgenda())} className="flex min-h-[64px] w-full items-center gap-3 border-t border-trait py-3 text-left active:opacity-70">
               <span className="min-w-0 flex-1">
                 <span className="block text-sous font-semibold leading-snug text-encre">« Dis Siri, ajoute dentiste demain à 14 h »</span>
-                <span className="mt-0.5 block text-note leading-snug text-brume">Siri le met dans Calendrier, Nidoo le reprend.</span>
+                <span className="mt-0.5 block text-note leading-snug text-brume">Siri ajoute le rendez-vous dans Calendrier. Nidoo l’importe ensuite.</span>
               </span>
               <span className="shrink-0 text-sous font-semibold text-teinte-fonce">{etatAgenda ?? 'Activer'}</span>
             </button>

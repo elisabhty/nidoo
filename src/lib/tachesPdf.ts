@@ -46,7 +46,7 @@ export async function pdfTaches(taches: readonly Tache[], o: { membres: readonly
   }
   const date = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   // le nom de la maison, même long, s'écrit en entier : un peu plus petit s'il le faut
-  const sous = [`${nb} tâche${nb > 1 ? 's' : ''}`, `${date[0].toUpperCase()}${date.slice(1)}`, propre(o.famille ?? '')].filter(Boolean).join('  ·  ')
+  const sous = [`${nb} tâche${nb > 1 ? 's' : ''} à faire`, `${date[0].toUpperCase()}${date.slice(1)}`, propre(o.famille ?? '')].filter(Boolean).join('  ·  ')
   for (let t = 11; police('Texte', t, BRUME), t > 7 && doc.getTextWidth(sous) > L - 34; t -= 0.4);
   doc.text(sous, M, 35.6)
 
@@ -87,7 +87,7 @@ export async function pdfTaches(taches: readonly Tache[], o: { membres: readonly
   // de quoi ajouter à la main, sous la colonne la plus courte
   const bas = Math.max(...fonds) + 6, pas = 10.4, n = Math.min(8, Math.floor((BAS - bas - 6) / pas))
   if (n >= 1) {
-    police('Titre', 12.5); doc.text('À ajouter', M, bas)
+    police('Titre', 12.5); doc.text('Autres tâches à ajouter', M, bas)
     for (let i = 0; i < n; i++) [0, 1].forEach((c) => { const x = M + c * (COL + ENTRE), yy = bas + 2.6 + (i + 1) * pas; caseA(x + 0.3, yy - 3); doc.setDrawColor('#CFC5EA'); doc.setLineWidth(0.25); doc.line(x + 8.4, yy, x + COL, yy) })
   }
   if (page > 1) for (let p = 1; p <= page; p++) { doc.setPage(p); police('Texte', 9, BRUME); doc.text(`${p} / ${page}`, 210 - M, 291, { align: 'right' }) }

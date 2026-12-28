@@ -82,7 +82,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
       footer={etat === 'refuse' ? undefined : (
         <Btn disabled={etat === 'lecture' || etat === 'envoi' || !choix.length} onClick={() => etat === 'choix' && void valider()}>
           {etat === 'fait' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> {arrives > 1 ? `${arrives} rendez-vous ajoutés` : arrives === 1 ? 'Un rendez-vous ajouté' : 'Ton agenda est à jour'}</>
-            : etat === 'envoi' ? 'Un instant…' : 'Synchroniser'}
+            : etat === 'envoi' ? 'Synchronisation en cours…' : 'Synchroniser'}
         </Btn>
       )}
     >
@@ -93,7 +93,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
         </>
       ) : (
         <>
-          <p className="text-sous text-brume">Coche les calendriers à suivre pour les trois prochains mois. Les changements sur ton iPhone se répercutent ici.</p>
+          <p className="text-sous text-brume">Choisis les calendriers à synchroniser. Les événements des trois prochains mois et leurs modifications seront importés dans Nidoo.</p>
           {!!liste.length && (
             <section className="mt-4">
               <h3 className="text-sous font-semibold">Qui verra les nouveaux rendez-vous ?</h3>
@@ -101,7 +101,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
               <p className="mt-1 text-note text-brume">Les rendez-vous déjà importés gardent leur visibilité.</p>
             </section>
           )}
-          {etat === 'lecture' && <p className="py-8 text-center text-sous text-brume" role="status">Lecture de tes calendriers…</p>}
+          {etat === 'lecture' && <p className="py-8 text-center text-sous text-brume" role="status">Recherche de tes calendriers…</p>}
           {comptes.map((compte) => (
             <section key={compte} className="mt-4" aria-label={compte}>
               <h3 className="mb-1.5 px-1 text-note font-semibold text-brume">{compte || 'Sur cet iPhone'}</h3>
@@ -122,16 +122,16 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
               </div>
             </section>
           ))}
-          {etat === 'choix' && !liste.length && <MochiVide petit pose="ici" texte="Aucun calendrier sur cet iPhone." />}
+          {etat === 'choix' && !liste.length && <MochiVide petit pose="ici" texte="Aucun calendrier disponible sur cet iPhone." />}
           {etat !== 'lecture' && (
             <p className="mt-4 flex gap-2.5 px-1 text-note leading-snug text-brume">
               <CalendarSync size={17} strokeWidth={2.3} className="mt-px shrink-0" aria-hidden="true" />
               <span>Ton Google Agenda n’est pas là ? Ajoute ton compte dans les Réglages de l’iPhone (Calendrier, puis Comptes), et reviens.</span>
             </p>
           )}
-          {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">La synchronisation s’est arrêtée en route. Réessaie : rien ne sera ajouté en double.</p>}
+          {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">La synchronisation n’a pas abouti. Réessaie.</p>}
           {suivi && etat === 'choix' && (
-            <button type="button" onClick={() => (tap(), arreterSync(fid, state.me.id), onClose())} className="presse mt-3 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Ne plus synchroniser</button>
+            <button type="button" onClick={() => (tap(), arreterSync(fid, state.me.id), onClose())} className="presse mt-3 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Arrêter la synchronisation</button>
           )}
         </>
       )}

@@ -895,7 +895,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const validerMaison = () => {
     if (busy) return
     setNameError('')
-    if (family.trim().length < 2) return setNameError('Choisis un nom d’au moins deux caractères.')
+    if (family.trim().length < 2) return setNameError('Le nom de ta maison doit contenir au moins deux caractères.')
     if (nameTooLong) return setNameError(T.create.name_too_long)
     if (onCancel) void create()
     else suivant()
@@ -1047,9 +1047,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       case 'moments':
         return { label: 'Continuer', go: avecTap(suivant) }
       case 'widget':
-        return { label: 'Continuer', go: avecTap(suivant), second: AVEC_WIDGETS ? { label: 'Comment les ajouter', icone: <Info aria-hidden="true" />, go: avecTap(() => setWidgetsAide(true)) } : null }
+        return { label: 'Continuer', go: avecTap(suivant), second: AVEC_WIDGETS ? { label: 'Comment ajouter les widgets', icone: <Info aria-hidden="true" />, go: avecTap(() => setWidgetsAide(true)) } : null }
       case 'nid':
-        return { label: 'Allumer la lumière', icone: <Sparkles aria-hidden="true" />, go: avecTap(() => { setPath('creer'); aller('prenom') }), second: codeInvitation }
+        return { label: 'Créer ma maison', icone: <Sparkles aria-hidden="true" />, go: avecTap(() => { setPath('creer'); aller('prenom') }), second: codeInvitation }
       case 'prenom':
         return { label: suite, ok: !!prenom, go: avecTap(suivant) }
       case 'qui':
@@ -1070,7 +1070,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         // il est là : plus de galerie ici, on dit qu'il changera de look dans la maison (Elisa, 23 déc.) ; la flèche du haut
         // revient au choix, et en relisant ses réponses, le lien le fait. Pas encore de personnage : le bouton ouvre les photos
         return persoPret
-          ? { label: suite, ok: !lit, go: avecTap(suivant), ...(correction ? { second: { label: 'Prendre un autre personnage', icone: <Sparkles aria-hidden="true" />, off: lit, go: avecTap(() => { setLecture(null); setPersoPret(false) }) } } : { mot: 'Tu pourras changer de look dans la maison.' }) }
+          ? { label: suite, ok: !lit, go: avecTap(suivant), ...(correction ? { second: { label: 'Choisir un autre personnage', icone: <Sparkles aria-hidden="true" />, off: lit, go: avecTap(() => { setLecture(null); setPersoPret(false) }) } } : { mot: 'Tu pourras personnaliser ton personnage plus tard.' }) }
           : { label: lit ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: !lit, icone: lit ? null : <Camera aria-hidden="true" />, go: avecTap(() => champPhoto.current?.click()), second: choisir }
       }
       case 'choix':
@@ -1131,9 +1131,9 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           }
           case 'demande': return {
             label: busy ? 'Un instant…' : 'Voir ma demande', ok: !busy, go: avecTap(() => void voirDemande()),
-            second: cle.but === 'creer' ? { label: 'Créer ma maison quand même', off: busy, go: avecTap(() => aller('connexion')) } : null,
+            second: cle.but === 'creer' ? { label: 'Créer une nouvelle maison', off: busy, go: avecTap(() => aller('connexion')) } : null,
           }
-          case 'pas-ici': return { ...(cle.autre ? avec(cle.autre) : { label: 'Demander à entrer', go: avecTap(() => { setHabite(false); aller('prenom') }) }), second: cle.autre ? { label: 'Demander à entrer', off: !!chez, go: avecTap(() => { setHabite(false); aller('prenom') }) } : { label: 'Essayer un autre compte', go: avecTap(() => setCle({ la: 'choix' })) } }
+          case 'pas-ici': return { ...(cle.autre ? avec(cle.autre) : { label: 'Demander à rejoindre', go: avecTap(() => { setHabite(false); aller('prenom') }) }), second: cle.autre ? { label: 'Demander à rejoindre', off: !!chez, go: avecTap(() => { setHabite(false); aller('prenom') }) } : { label: 'Essayer un autre compte', go: avecTap(() => setCle({ la: 'choix' })) } }
           case 'sans': return cle.autre ? { ...avec(cle.autre), second: { ...creer, off: !!chez } } : { ...creer, second: codeInvitation }
         }
         return {
@@ -1348,7 +1348,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         </>} />}
 
       {step === 'perso' && <>
-        <Titre sous={rejoint && preview ? `Pour « ${familyLabel(preview.nom)} ». Un responsable acceptera ta demande.` : 'Pour cette maison. Tu pourras le changer quand tu veux.'}>Ton personnage</Titre>
+        <Titre sous={rejoint && preview ? `Pour « ${familyLabel(preview.nom)} ». Un responsable devra accepter ta demande.` : 'Pour cette maison. Tu pourras le changer quand tu veux.'}>Ton personnage</Titre>
         <div className="my-auto py-4"><ProfileStep name={name} setName={setName} avatar={avatar} setAvatar={setAvatar} color={color} setColor={setColor} sansNom pres={pres} /></div>
         <input id="ob-prenom" className="pc-champ" aria-label="Ton prénom ou ton surnom" placeholder="Ton prénom ou ton surnom" autoComplete="given-name" enterKeyHint="done" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} />
       </>}
@@ -1407,7 +1407,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
 
       {step === 'connexion' && (rejoint
         ? <>
-          <Titre sous="Un responsable de la maison t’ouvrira.">{preview ? <>Toque à la porte<br /><em>{familyLabel(preview.nom)}</em></> : 'Toque à la porte'}</Titre>
+          <Titre sous="Un responsable de la maison devra accepter ta demande.">{preview ? <>Toque à la porte<br /><em>{familyLabel(preview.nom)}</em></> : 'Toque à la porte'}</Titre>
           <div className="pc-scene" data-vue="" />
         </>
         : <>
