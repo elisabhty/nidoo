@@ -14,6 +14,7 @@ import { COINS, ICONES_ARTICLES, ICONES_RAYONS } from './coursesIcones'
 import { MARQUES } from './coursesMarques'
 import { sansBesoin } from './besoin'
 import { autreMot, fautes, fautesMot, plat, plusProche, Vocabulaire } from './orthographe'
+import { recollerQuantites } from './ponctuation'
 import { VRAIS_MOTS } from './vraisMots'
 
 export type Article = { nom: string; qte: string }
@@ -788,7 +789,9 @@ export function decouperListe(texte: string): string[] {
 }
 /** Ce qu'on a écrit ou dicté dans le champ des courses, article par article, comme ils arriveront. Au micro du clavier, on ne dit
  *  pas les virgules : « et » suffit, si chaque morceau est un produit qu'on connaît (« cadeau Tom et Léa » reste entier). */
-export function articlesEcrits(texte: string, dicte = false): string[] {
+export function articlesEcrits(ecrit: string, dicte = false): string[] {
+  // (« Deux kilos », une pause, « de pommes » : un seul article)
+  const texte = recollerQuantites(ecrit)
   const l = decouperParle(texte)
   return l.length < 2 || dicte || /;|,(?!\d)|\n/.test(texte) || l.every((x) => rayonDe(comprendre(x).nom).key !== 'autres') ? l : [texte.trim()]
 }

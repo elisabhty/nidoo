@@ -1,13 +1,13 @@
 // La dictée : sur le site, la reconnaissance vocale du navigateur. Dans l'appli iPhone, la même, quand la coque la
 // déclare (NSSpeechRecognitionUsageDescription dans Info.plist : sans elle, iOS refuse d'écouter) ; elle le dit par sa
 // méthode `ecouteDirecte`. Une appli plus ancienne ne l'a pas : c'est alors le micro du clavier d'iOS qui dicte.
-import { locale } from '../langues/parole'
+import { langue, locale } from '../langues/parole'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
-import { ecrireEnParlant, texteDicte } from './ponctuation'
+import { ecrireEnParlant, texteDicte, uneSeuleChose } from './ponctuation'
 import { pontSait } from './pont'
 
-export { ecrireEnParlant, suiteDictee, suiteListe } from './ponctuation'
+export { ecrireEnParlant, enSuspens, suiteDictee, suiteListe } from './ponctuation'
 
 export type Reconnaissance = {
   lang: string
@@ -33,8 +33,11 @@ export const dicteeDansLAppli = () => Capacitor.isNativePlatform()
 
 /** Le texte entendu jusqu'ici (les morceaux sûrs et celui en cours), ponctué : la ponctuation dite (« virgule »,
  *  « point »…), une majuscule et un point à chaque pause (src/lib/ponctuation.ts). */
-export const entendu = (e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) =>
-  texteDicte(Array.from(e.results).map((x) => ({ texte: x[0].transcript.trim(), fini: x.isFinal })))
+type Entendu = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }
+const morceaux = (e: Entendu) => Array.from(e.results).map((x) => ({ texte: x[0].transcript.trim(), fini: x.isFinal }))
+export const entendu = (e: Entendu) => texteDicte(morceaux(e), langue())
+/** La même, pour une seule chose à dire (un nom, une tâche) : une pause n'y met pas de point. */
+export const entenduDUneTraite = (e: Entendu) => uneSeuleChose(morceaux(e), langue())
 
 /** La dictée d'un champ (le nom d'un événement…) : sur le site, le texte s'écrit pendant qu'on parle ; dans l'appli,
  *  on ouvre le clavier et l'aide montre son micro (etat « clavier »). `longue` : une phrase entière, avec des pauses : on
@@ -69,7 +72,7 @@ export function useDictee(onTexte: (t: string) => void, champ?: () => HTMLInputE
       x.onresult = (e) => {
         if (r.current !== x) return
         partie = true
-        const dit = s.entendre(entendu(e).replace(/\.$/, ''))
+        const dit = s.entendre(longue ? entendu(e).replace(/\.$/, '') : entenduDUneTraite(e))
         if (dit !== null) onTexte(dit)
       }
       x.onerror = (e) => {

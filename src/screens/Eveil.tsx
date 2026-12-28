@@ -21,7 +21,7 @@ import { Moteur, type CielPose } from '../lib/ciel/moteur'
 import { CIEL_DU_PAYS, direction } from '../lib/ciel/voute'
 import { lireArticle } from '../lib/courses'
 import { dicteNette } from '../lib/demande'
-import { Dictee, entendu, type Reconnaissance } from '../lib/dictee'
+import { Dictee, enSuspens, entenduDUneTraite, type Reconnaissance } from '../lib/dictee'
 import { nomLangue } from '../components/langueSheet'
 import { langue, tr, locale } from '../langues/parole'
 import { select, success, tap, warn } from '../lib/haptic'
@@ -227,7 +227,9 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
     try {
       const x = new R() as Reconnaissance & { onspeechstart?: (() => void) | null }
       x.lang = locale()
-      x.continuous = false
+      // (l'écoute ne s'arrête pas à la première pause : c'est le silence, plus bas, qui y met fin. Android redonne tout à chaque
+      // morceau : une seule traite, là-bas)
+      x.continuous = !/Android/i.test(navigator.userAgent)
       x.interimResults = true
       const elle = () => { if (ecoute.current === x) setVoix((v) => (v === 'demande' ? 'ecoute' : v)) }
       x.onstart = elle
@@ -235,7 +237,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       x.onresult = (e) => {
         if (ecoute.current !== x) return
         elle()
-        const t = entendu(e).replace(/\.$/, '')
+        const t = entenduDUneTraite(e)
         souffle.current = Math.min(1, souffle.current + 0.34 + Math.max(0, t.length - motsVus.current.length) * 0.05)
         setMots(t)
       }
@@ -269,10 +271,11 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
       setVoix('ecrire')
     }
   }
-  // la phrase finie, un silence suffit : pas besoin de toucher « J'ai fini »
+  // la phrase finie, un silence suffit : pas besoin de toucher « J'ai fini ». Mais « Acheter… » attend sa suite (l'audit du
+  // 28 déc. : l'écoute coupait au milieu)
   useEffect(() => {
     if (voix !== 'ecoute' || !mots.trim()) return
-    const t = window.setTimeout(() => { try { ecoute.current?.stop() } catch { /* déjà arrêtée */ } }, 2400)
+    const t = window.setTimeout(() => { try { ecoute.current?.stop() } catch { /* déjà arrêtée */ } }, enSuspens(mots) ? 6000 : 2600)
     return () => window.clearTimeout(t)
   }, [voix, mots])
   const ecrire = () => {

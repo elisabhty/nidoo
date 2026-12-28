@@ -47,7 +47,7 @@ import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
 import { Budget, EstimeListe, TicketDesCourses } from '../components/budget'
 import { dicteNette } from '../lib/demande'
-import { Dictee, dicteeDansLAppli, ecrireEnParlant, entendu, suiteDictee, suiteListe, type Reconnaissance } from '../lib/dictee'
+import { Dictee, dicteeDansLAppli, ecrireEnParlant, entendu, entenduDUneTraite, suiteDictee, suiteListe, type Reconnaissance } from '../lib/dictee'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { passerContenu, prendreEnMain } from '../lib/mouvement'
 import { noterDessous } from '../lib/sousLaFeuille'
@@ -1288,7 +1288,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
         if (ecoute.current !== r) return
         partie = true
         // (ce qui est déjà écrit reste, et ce qu'on corrige à la main aussi : on continue sa phrase)
-        const dit = s.entendre(entendu(e))
+        const dit = s.entendre(tache ? entenduDUneTraite(e) : entendu(e))
         // dans le champ, sans le point final de la dictée
         if (dit !== null) setTitle(dicteNette(dit.replace(/\.$/, ''), !tache))
       }
@@ -1970,13 +1970,17 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             }}
           />
           {title.trim() && (tache || dicte !== 'ecoute') && (
-            <button type="submit" onPointerDown={garderLeClavier} className="presse anim-pop min-h-10 shrink-0 rounded-full bg-teinte px-3 text-sous font-semibold text-white">
-              {lienTape ? 'Lire' : 'Ajouter'}
+            <button type="submit" onPointerDown={garderLeClavier} aria-label={lienTape ? 'Lire' : 'Ajouter'} className="presse anim-pop grid min-h-10 shrink-0 place-items-center rounded-full bg-teinte px-3 text-sous font-semibold text-white max-[380px]:w-10 max-[380px]:px-0">
+              {/* sur un petit écran, une coche : ce qu'on écrit garde sa place à côté du micro */}
+              <span className="max-[380px]:hidden">{lienTape ? 'Lire' : 'Ajouter'}</span>
+              <Check size={19} strokeWidth={3} aria-hidden="true" className="hidden max-[380px]:block" />
             </button>
           )}
           {/* dicter sa liste (la revue des courses, 30 nov.) */}
           {/* le micro, pour les courses comme pour les tâches (Elisa, 30 nov.) */}
-          {(!title.trim() || dicte === 'ecoute') && (
+          {/* il reste là quand un mot est écrit : on continue sa phrase (l'audit du 28 déc.). Si c'est le clavier qui dicte, il a
+              déjà le sien */}
+          {(!title.trim() || dicte === 'ecoute' || !!Dictee()) && (
             <button
               type="button"
               onPointerDown={garderLeClavier}

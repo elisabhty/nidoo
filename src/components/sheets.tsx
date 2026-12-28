@@ -37,7 +37,7 @@ import { ChampsLieu } from './champLieu'
 import { ChampVisio } from './champVisio'
 import { lireVisio, nomVisio, visioDe, visioDuLieu } from '../lib/visio'
 import { dicteNette } from '../lib/demande'
-import { useDictee } from '../lib/dictee'
+import { Dictee, useDictee } from '../lib/dictee'
 import { IconeEndroit } from './iconeEndroit'
 import { lieuAffiche, lieuComplet } from '../lib/endroits'
 import { composerLieu, LIEU_VIDE, lieuCourt, lireLieu, type LieuSaisi } from '../lib/lieuEvenement'
@@ -1615,11 +1615,13 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             {/* un long nom (« Déjeuner du dimanche chez Teta Nawal ») passe à la ligne : on le lit en entier, même sur un
                 petit iPhone zoomé (les familles test, 10 déc.) */}
             <textarea ref={nom} id="event-name" required rows={1} aria-label={birthday ? 'Anniversaire de…' : 'Nom de l’événement'} className="block min-h-12 min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-[11px] font-rond text-[18px] font-extrabold leading-[26px] text-encre outline-hidden field-sizing-content placeholder:font-sans placeholder:text-[16px] placeholder:font-medium placeholder:text-pale max-[380px]:text-[17px]" placeholder={dictee.etat === 'ecoute' ? 'J’écoute…' : birthday ? 'Son prénom' : event ? 'Nom de l’événement' : 'Dentiste mardi 14h30'} maxLength={event || birthday ? 60 : 140} value={title} onChange={e => devinerDuNom(e.target.value.replace(/\n/g, ' '))} onBlur={rangerLeNom} enterKeyHint="done" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }} />
-            {title && dictee.etat !== 'ecoute' ? (
+            {title && dictee.etat !== 'ecoute' && (
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), devinerDuNom(''), nom.current?.focus())} aria-label="Effacer le nom" className="presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center">
                 <span className="flex h-[19px] w-[19px] items-center justify-center rounded-full bg-[rgba(60,56,82,0.32)] text-white"><X size={11} strokeWidth={3.4} /></span>
               </button>
-            ) : (
+            )}
+            {/* le micro reste, un mot écrit : on continue sa phrase (l'audit du 28 déc.) */}
+            {(!title || dictee.etat === 'ecoute' || !!Dictee()) && (
               <button type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), dictee.demarrer())} aria-label={dictee.etat === 'ecoute' ? 'Arrêter la dictée' : 'Dicter le nom'} aria-pressed={dictee.etat === 'ecoute'} className={`presse anim-pop flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${dictee.etat === 'ecoute' ? 'micro-ecoute bg-rouge text-white' : 'text-teinte-fonce'}`}>
                 <Mic size={18} strokeWidth={2.4} />
               </button>

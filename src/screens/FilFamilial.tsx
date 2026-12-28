@@ -19,7 +19,7 @@ import { challengeOfDay, questionOfDay } from '../lib/data'
 import { COULEURS_MOT, lireGrilleMot, sorteDeDefi, sortePourTous, type SorteDefi } from '../lib/defisFil'
 import { grilleDuJour, motFini } from '../lib/parties'
 import { StickerImg, StickerTray } from '../components/stickers'
-import { Dictee, entendu, suiteDictee, type Reconnaissance } from '../lib/dictee'
+import { Dictee, ecrireEnParlant, entendu, type Reconnaissance } from '../lib/dictee'
 import { Art, Avatar, Btn, choisir, clavierRange, confirmer, Etage, focusSansDefiler, nomDuRetour, Page, type Retour, Rond, Screen, SearchField, Sheet, Switch, useHauteurQuiTient, montrerDans, Eclat, Nombre, Volet } from '../components/ui'
 import { GuideMaison } from '../components/guideMaison'
 import { QuiAReagi, ReactionImg, ToutesReactions, useReagir } from '../components/reactions'
@@ -2263,16 +2263,21 @@ function NouvellePublication({ fichier, video: videoChoisie, brouillon, outil, d
       r.lang = locale()
       r.continuous = true
       r.interimResults = true
-      const avant = zone.current?.value.trim() ?? ''
+      // (ce qu'on corrige à la main pendant qu'on parle reste : src/lib/ponctuation.ts)
+      const s = ecrireEnParlant(zone.current)
       r.onresult = (e) => {
-        const dit = entendu(e)
-        setTexte(suiteDictee(avant, dit ? dit.charAt(0).toUpperCase() + dit.slice(1) : '').slice(0, 1000))
+        if (ecoute.current !== r) return
+        const dit = s.entendre(entendu(e))
+        if (dit !== null) setTexte(dit.slice(0, 1000))
       }
       r.onerror = (e) => {
+        if (ecoute.current !== r) return
         // refusée ou impossible (pas de réseau…) : le micro du clavier prend le relais
         if (e.error !== 'aborted' && e.error !== 'no-speech') aideClavier()
       }
       r.onend = () => {
+        s.fin()
+        if (ecoute.current !== r) return
         ecoute.current = null
         setDictee((d) => (d === 'ecoute' ? null : d))
       }
