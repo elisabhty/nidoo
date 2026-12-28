@@ -14,7 +14,7 @@ import { NOMBREUX } from './joueursNombreux'
 type Gens = Map<string, Member>
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
-const champ = 'w-full min-w-0 rounded-xl border-[2.5px] border-[#111] bg-white px-3 py-2.5 font-rond text-sous font-extrabold text-[#111] outline-hidden focus-visible:ring-2 focus-visible:ring-[#111]'
+const champ = 'w-full min-w-0 rounded-xl border-[2.5px] border-[#111] bg-white px-3 py-2.5 font-rond text-[length:max(17px,var(--t-corps))] font-extrabold text-[#111] outline-hidden focus-visible:ring-2 focus-visible:ring-[#111]'
 
 // ───────────── Étape 1 : écrire ─────────────
 export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gens: Gens; moi: string; repondre: (v: string) => void }) {
@@ -33,7 +33,7 @@ export function JouerConnait({ c, gens, moi, repondre }: { c: ContenuDirect; gen
         <span className="mb-1.5 block text-[11px] font-extrabold uppercase text-neutral-600">{jeSuis ? 'Ta vraie réponse secrète' : `Ce ${elideQue(nomDe(vedette, moi))} va répondre`}</span>
         <input className={champ} maxLength={45} value={t} onChange={(e) => setT(e.target.value)} placeholder="En 1 à 4 mots…" aria-label="Ta réponse" enterKeyHint="done" autoComplete="off" />
       </div>
-      <button type="submit" disabled={!ok} className={`${gros} ${ok ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
+      <button type="submit" data-garde-clavier="" disabled={!ok} className={`${gros} ${ok ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>{ok ? 'Envoyer ma réponse' : 'Écris ta réponse'}</button>
     </form>
   )
 }

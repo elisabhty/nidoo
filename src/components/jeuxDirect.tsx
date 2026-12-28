@@ -1,4 +1,5 @@
 import { AutresJeux, PagePartie } from './sortieJeu'
+import { choisirVedette, envoyerChoix, memeEtape, revelableSeul, vedetteIndisponible } from '../lib/mancheDirect'
 import { presenceSalon } from '../lib/sortieJeu'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { elideDe } from '../lib/elision'
@@ -91,8 +92,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
     if (jeu.id !== 'connait') return c
     const js = ref.current?.joueurs ?? [moi.id]
     const ved = ref.current?.contenu.vedette
-    const i = ved ? js.indexOf(ved) : -1
-    return { ...c, vedette: changer || i < 0 ? js[(i + 1) % js.length] ?? moi.id : ved }
+    return { ...c, vedette: choisirVedette(js, ved, changer, moi.id) }
   }
   const appliquer = useCallback((v: SalonDirect) => {
     if (sort.current) return
@@ -137,16 +137,21 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
 
   const agir = async (action: Exclude<ActionDirect, 'entrer' | 'lire' | 'quitter'>, valeur?: unknown, partenaireDemo?: string) => {
     const c = ref.current
-    if (!rpc || !c || verrou.current || sort.current) return
+    if (!rpc || !s || !memeEtape(s, c) || verrou.current || sort.current) return false
     verrou.current = true
     setEnAction(true)
     try {
-      appliquer(await rpc(fid, jeu.id, action, c.id, c.manche, valeur, partenaireDemo))
+      const resultat = await rpc(fid, jeu.id, action, c.id, c.manche, valeur, partenaireDemo)
+      if (!memeEtape(c, ref.current)) return false
+      appliquer(resultat)
       setErreur('')
+      return true
     } catch {
+      if (!memeEtape(c, ref.current)) return false
       setErreur(action === 'repondre' ? 'Impossible d’enregistrer ta réponse. Réessaie.'
         : action === 'reveler' ? 'Impossible d’afficher les résultats. Réessaie.'
           : 'Impossible de passer à la suite. Réessaie.')
+      return false
     } finally {
       verrou.current = false
       setEnAction(false)
@@ -154,8 +159,9 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
   }
   // entre le toucher et la suite, un temps pour voir son choix s'allumer (les autres boutons s'effacent) : le passage
   // n'est plus brutal (Elisa, 21 déc. : « j'appuie sur une réponse et ça met directement l'autre, c'est pas fluide »)
-  const [envoi, setEnvoi] = useState(false)
-  const enEnvoi = useRef(false)
+  const [envoiPour, setEnvoiPour] = useState<SalonDirect | null>(null)
+  const envoi = !!envoiPour && memeEtape(envoiPour, s) && !s.reponses
+  const enEnvoi = useRef<SalonDirect | null>(null)
   const dernierToucher = useRef<HTMLElement | null>(null)
   const noterToucher = (e: { target: EventTarget }) => { dernierToucher.current = (e.target as HTMLElement).closest('button') }
   // une réponse écrite, validée avec la touche « OK » du clavier : c'est son bouton d'envoi qui s'allume
@@ -164,7 +170,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
   // n'accepte que ceux qui jouent : mon choix reste sur ce téléphone (personne d'autre ne le verrait), elle reçoit le mien.
   const [essai, setEssai] = useState<{ manche: string; v: ReponseDirect } | null>(null)
   const repondre = (choix: ReponseDirect) => {
-    if (enEnvoi.current) return
+    if (!s || (enEnvoi.current && memeEtape(enEnvoi.current, s)) || !memeEtape(s, ref.current) || verrou.current || sort.current) return
     let v = choix
     const salon = ref.current
     if (salon && (jeu.id === 'probable' || jeu.id === 'roles')) {
@@ -178,23 +184,27 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
         return
       }
     }
-    enEnvoi.current = true
+    enEnvoi.current = s
     success()
     // le clavier se range : on voit son choix s'allumer, puis la suite
     const actif = document.activeElement
     if (actif instanceof HTMLElement && (actif.tagName === 'INPUT' || actif.tagName === 'TEXTAREA')) actif.blur()
-    dernierToucher.current?.setAttribute('data-choisi', '')
+    const bouton = dernierToucher.current
+    bouton?.setAttribute('data-choisi', '')
     dernierToucher.current = null
-    setEnvoi(true)
+    setEnvoiPour(s)
     void (async () => {
-      await new Promise((ok) => window.setTimeout(ok, animationsCalmes() ? 150 : 560))
-      await agir('repondre', v)
-      // seul dans le salon : pas de bouton « Révéler », ça se dévoile tout de suite (Elisa, 12 déc.). À plusieurs, la
-      // base le fait dès que tout le monde a répondu.
-      const c = ref.current
-      if (c && !c.reponses && c.joueurs.length < 2 && !(DEUX_TEMPS.includes(jeu.id) && (c.etape ?? 1) === 1)) await agir('reveler')
-      enEnvoi.current = false
-      setEnvoi(false)
+      try {
+        await new Promise((ok) => window.setTimeout(ok, animationsCalmes() ? 150 : 560))
+        await envoyerChoix(s, () => ref.current, moi.id, DEUX_TEMPS.includes(jeu.id),
+          () => agir('repondre', v), () => agir('reveler'))
+      } finally {
+        bouton?.removeAttribute('data-choisi')
+        if (enEnvoi.current === s) {
+          enEnvoi.current = null
+          setEnvoiPour(null)
+        }
+      }
     })()
   }
 
@@ -256,7 +266,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
         partenaireDemo = choix[i].id
       }
     }
-    await agir('suivante', avecVedette(demarrer(jeu.id, a, n), true), partenaireDemo)
+    await agir('suivante', avecVedette(demarrer(jeu.id, a, n), enPartie), partenaireDemo)
   }
   const reglages = () => { tap(); void agir('suivante', avecVedette(prochaine(jeu.id, null, s?.contenu.amb))) }
 
@@ -270,7 +280,16 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
     return () => window.clearTimeout(t)
   }, [phase, cleManche])
   const attendus = s ? joueurs.filter((j) => !s.ont_repondu.includes(j)) : []
-  const peutForcer = !!s && attendus.length > 0 && !(deux && etape === 1 && s.ont_repondu.length < 2)
+  const sansVedette = !!s && vedetteIndisponible(s)
+  const vedetteEnAttente = jeu.id === 'connait' && !!vedette && attendus.includes(vedette)
+  const nbReponses = joueurs.length - attendus.length
+  const peutForcer = !!s && attendus.length > 0 && !vedetteEnAttente && !(deux && etape === 1 && nbReponses < 2)
+  const relancerManche = () => {
+    if (!s || !memeEtape(s, ref.current) || ref.current.reponses || envoi) return
+    if (!vedetteIndisponible(ref.current) && (!vedette || !vedetteEnAttente || ref.current.ont_repondu.includes(vedette))) return
+    tap()
+    void agir('suivante', avecVedette(s.contenu, true))
+  }
 
   // le suspense (Elisa, 21 déc. : « c'est trop rapide ») : à plusieurs, quand la dernière réponse arrive, un 3, 2, 1
   // avant le verdict, pour que tout le monde le découvre ensemble. Seul (mode essai), le verdict vient tout de suite.
@@ -371,7 +390,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const cleVue = `${phase}:${suspense}:${s?.manche ?? 0}:${etape}`
+  const cleVue = `${sansVedette}:${phase}:${suspense}:${s?.manche ?? 0}:${etape}`
   useLayoutEffect(() => {
     const el = zone.current
     if (!el) return
@@ -379,11 +398,12 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
     const h = el.getBoundingClientRect().height
     hauteur.current = h
     if (!avant || Math.abs(avant - h) < 6 || animationsCalmes() || typeof el.animate !== 'function') return
-    el.animate([{ height: `${avant}px`, flexGrow: 0, flexShrink: 0 }, { height: `${h}px`, flexGrow: 0, flexShrink: 0 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' })
+    const mouvement = el.animate([{ height: `${avant}px`, flexGrow: 0, flexShrink: 0 }, { height: `${h}px`, flexGrow: 0, flexShrink: 0 }], { duration: 380, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' })
+    return () => mouvement.cancel()
   }, [cleVue])
   // ce que montre le bas de la carte : pendant l'envoi, on reste sur ses choix (le sien allumé) ; seul, on passe
   // directement au verdict, sans l'écran « Ta réponse est envoyée » entre les deux
-  const vue = envoi && phase === 'attente' ? 'jeu' : phase
+  const vue = envoi && phase === 'attente' && etape === 1 ? 'jeu' : phase
   // les réactions jaillissent aussi au-dessus du personnage de celui qui les envoie
   const [bulles, setBulles] = useState<Record<string, { e: string; k: number }>>({})
   const reagi = useCallback((qui: string, e: string) => {
@@ -426,6 +446,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
   let bulle: ReactNode = 'Préparation de la partie…'
   if (erreur && s) bulle = erreur
   else if (!rpc) bulle = 'Connecte-toi à ta maison pour jouer en direct.'
+  else if (sansVedette) bulle = 'Relance cette manche pour changer de vedette. Les réponses seront effacées.'
   else if (annonce && enPartie) bulle = annonce.texte
   else if (s && couple && seul && deux && (phase === 'jeu' || phase === 'attente')) {
     bulle = invitationEnCours
@@ -434,7 +455,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
   }
   else if (s && phase === 'reglages') bulle = seul ? 'Choisis le thème et le nombre de manches. Invite tes proches à jouer !' : 'Choisis le thème et le nombre de manches pour tout le monde.'
   else if (s && phase === 'jeu') bulle = seul && deux ? 'Il faut au moins deux joueurs. Invite tes proches !' : jeu.id === 'connait' && vedette !== moi.id ? `Mets-toi dans la tête ${elideDe(nomDe(gens.get(vedette ?? ''), moi.id))} et réponds comme elle ou lui !` : consigneDe(jeu.id, seul)
-  else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Un instant…'
+  else if (s && phase === 'attente' && seul) bulle = deux ? 'Réponse envoyée ! Invite un proche pour continuer.' : 'Ta réponse est envoyée !'
   else if (s && phase === 'attente') bulle = attendus.length > 3 ? `On attend ${listeNoms(attendus)}… Envoie-leur une réaction !` : `On attend ${listeNoms(attendus) || 'les autres'}… Envoie une réaction en attendant (en haut à droite) !`
   else if (s && phase === 'vote') bulle = jeu.id === 'connait' ? (vedette === moi.id ? 'Touche toutes les réponses proches de la tienne, même avec une faute !' : `Regarde ${nomDe(gens.get(vedette ?? ''), moi.id)} choisir les bonnes réponses…`) : ''
   else if (s && suspense) bulle = 'Roulement de tambour… 🥁'
@@ -478,7 +499,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
               </span>
             )}
             {/* seul, on joue pour essayer : le résultat vient tout de suite, sans attendre personne */}
-            {seul && !couple && <span className="ml-1 shrink-0 whitespace-nowrap font-rond text-[14px] font-extrabold text-white drop-shadow-[0_2px_0_#111]">En solo</span>}
+            {seul && !couple && !deux && <span className="ml-1 shrink-0 whitespace-nowrap font-rond text-[14px] font-extrabold text-white drop-shadow-[0_2px_0_#111]">En solo</span>}
             <span className="flex-1" />
             {jeu.id === 'connait' && phase === 'revele' && !suspense && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60">⭐<span className={couple ? 'ml-1 max-[360px]:hidden' : 'ml-1'}>Changer de vedette</span></button>}
             {seulAuJeu && absents.length > 0 && (
@@ -643,6 +664,12 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                 </div>
               )}
             </div>
+          ) : sansVedette ? (
+            <div className="soiree-grande flex grow flex-col items-center justify-center gap-4 rounded-3xl bg-[#FEF9EE] px-5 py-8 text-center">
+              <p role="status" className="font-rond text-titre3 font-extrabold text-[#111]">La vedette n’est plus disponible.</p>
+              <button type="button" disabled={enAction || envoi} onClick={relancerManche}
+                className="soiree-bouton min-h-12 w-full rounded-2xl bg-[#FDE047] px-3 py-3 font-rond text-sous font-extrabold text-[#111] disabled:opacity-60">Relancer cette manche</button>
+            </div>
           ) : (
             // Une seule carte pour toute la partie (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre,
             // pas trop brutal ») : elle ne se retourne plus et ne se vide plus. La question reste en haut, à sa place, et
@@ -688,14 +715,25 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                 // de la partie : qui a répondu, qui réfléchit encore (21 déc.)
                 <div key={`attente-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center">
                   <h3 className="font-rond text-titre3 font-extrabold text-[#111]">{etape === 2 ? 'Ton choix est envoyé !' : 'Ta réponse est envoyée !'}</h3>
-                  {!seul && etape !== 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{((n) => `${n} réponse${n > 1 ? 's' : ''} sur ${joueurs.length}`)(s.ont_repondu.filter((j) => joueurs.includes(j)).length)}</p>}
+                  {!seul && etape !== 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{((n) => `${n} réponse${n > 1 ? 's' : ''} sur ${joueurs.length}`)(nbReponses)}</p>}
                   {!seul && etape === 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">La vedette a choisi : le verdict arrive…</p>}
                   {!seul && (
                     <ToutesLesTetes n={joueurs.length} large={66} className="mt-4 w-full gap-y-3">
                       {devantMoi(joueurs, moi.id).map((j) => <Perso key={j} m={gens.get(j)} nom={nomDe(gens.get(j), moi.id)} etat={etape === 2 ? (j === vedette ? 'vote' : 'la') : s.ont_repondu.includes(j) ? 'fait' : 'pense'} bulle={bulles[j]} />)}
                     </ToutesLesTetes>
                   )}
-                  <p className="mt-4 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Le verdict s’affiche chez tout le monde en même temps, dès la dernière réponse.'}</p>
+                  {(!seul || deux) && <p className="mt-4 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Le verdict s’affiche chez tout le monde en même temps, dès la dernière réponse.'}</p>}
+                  {revelableSeul(s, moi.id, deux) && !envoi && (
+                    <button type="button" disabled={enAction} onClick={() => { tap(); void agir('reveler') }}
+                      className="soiree-bouton mt-3 min-h-11 rounded-2xl bg-[#FDE047] px-4 font-rond text-sous font-extrabold text-[#111]">Voir le résultat</button>
+                  )}
+                  {patience && vedetteEnAttente && (
+                    <div>
+                    <p className="mt-2 text-note font-bold text-neutral-600">Les réponses de cette manche seront effacées.</p>
+                    <button type="button" disabled={enAction} onClick={relancerManche}
+                      className="soiree-petit mt-3 min-h-11 rounded-full bg-white px-4 text-note font-extrabold text-[#111]">Relancer avec une autre vedette</button>
+                    </div>
+                  )}
                   {patience && peutForcer && (
                     <button type="button" onClick={() => { tap(); void agir('reveler') }} className="presse mt-2 min-h-11 px-2 text-note font-extrabold text-(--accent) underline underline-offset-2">
                       Ne plus attendre {attendus.length > 2 ? `les ${attendus.length} autres` : listeNoms(attendus)}
