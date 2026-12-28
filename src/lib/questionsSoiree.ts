@@ -9,7 +9,6 @@ export const AVOUES: Theme<string>[] = [
       'As-tu déjà rouvert le frigo en espérant que quelque chose ait changé depuis cinq minutes ?',
       'As-tu déjà baissé la musique pour mieux voir où tu allais ?',
       'As-tu déjà fait semblant de comprendre une blague parce que tout le monde riait ?',
-      'As-tu déjà gagné sous la douche une dispute qui était terminée depuis trois jours ?',
       'As-tu déjà laissé sonner ton téléphone avant d’envoyer « tu voulais quoi » ?',
       'As-tu déjà fait semblant de chercher quelque chose dans ton sac pour éviter un blanc ?',
       'As-tu déjà mis ton réveil plus tôt juste pour pouvoir dormir encore un peu ?',
