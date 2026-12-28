@@ -25,11 +25,11 @@ jobs:
         run: |
           mkdir -p ~/film
           xcrun simctl install "$UDID" "$RUNNER_TEMP/a/Build/Products/Debug-iphonesimulator/Zebulon.app"; xcrun simctl launch "$UDID" com.essai.zebulon; sleep 25
-          xcodebuild test-without-building -project Z.xcodeproj -scheme Z -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/a" -only-testing:T/T/test1Poser 2>&1 | grep -E "TOUCHE|RAT|passed|failed" || true
+          xcodebuild test-without-building -project Z.xcodeproj -scheme Z -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/a" -only-testing:T/T/test1Poser 2>&1 | grep -E "TOUCHE|BOUTON|RAT|passed|failed" || true
           xcrun simctl install "$UDID" "$RUNNER_TEMP/b/Build/Products/Debug-iphonesimulator/Zebulon.app"; sleep 5
           cp -R "$RUNNER_TEMP/b/Build/Products/Debug-iphonesimulator/Zebulon.app" /tmp/neuf.app
           rm -rf "$RUNNER_TEMP/a/Build/Products/Debug-iphonesimulator/Zebulon.app"; cp -R /tmp/neuf.app "$RUNNER_TEMP/a/Build/Products/Debug-iphonesimulator/Zebulon.app"
-          xcodebuild test-without-building -project Z.xcodeproj -scheme Z -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/a" -only-testing:T/T/test2Apres 2>&1 | grep -E "TOUCHE|RAT|passed|failed" || true
+          xcodebuild test-without-building -project Z.xcodeproj -scheme Z -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/a" -only-testing:T/T/test2Apres 2>&1 | grep -E "TOUCHE|BOUTON|RAT|passed|failed" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "essai-${{ matrix.os }}", path: ~/film }
