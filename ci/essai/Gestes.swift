@@ -96,6 +96,25 @@ final class Gestes: XCTestCase {
         parle("k6", ["Note dans Nidoo", "Note une dépense de 35 euros pour les courses"], 6)
         XCUIApplication().activate(); attendre(6)
     }
+    /// « Demander à Nidoo » lancé dans l'app Raccourcis : les vraies questions d'Apple, l'une après l'autre.
+    func testJ4() {
+        let app = XCUIApplication(); app.launch(); attendre(8)
+        for n in ["Autoriser", "OK"] { let b = sb.buttons[n].firstMatch; if b.exists { b.tap(); attendre(2) } }
+        attendre(6); XCUIDevice.shared.press(.home); attendre(60)
+        r.launch(); attendre(8)
+        for _ in 0..<3 { if touche(["Continuer", "Continue", "Plus tard", "OK"]) { attendre(3) } }
+        for (k, textes, oui) in [("a", ["Supprime mon rendez-vous", "Le dentiste"], true), ("b", ["Ajoute du pain et supprime le lait"], true), ("c", ["Chez qui dort Tom ce soir"], false), ("d", ["Un rendez-vous demain à 7 heures", "Le garagiste"], false)] {
+            r.activate(); attendre(2)
+            let q = NSPredicate(format: "label CONTAINS[c] %@", "Demander à N")
+            var t = r.descendants(matching: .any).matching(q).firstMatch
+            for _ in 0..<5 where !t.exists || !t.isHittable { r.swipeUp(); attendre(1); t = r.descendants(matching: .any).matching(q).firstMatch }
+            guard t.exists else { ecrire("PAS DE TUILE"); arbre("rac-\(k)-rien"); return }
+            ecrire("LANCE \(textes.joined(separator: " puis "))"); t.tap(); attendre(5)
+            for (n, x) in textes.enumerated() { _ = ecritDedans(x); arbre("rac-\(k)-\(n)a"); _ = touche(["Done", "Terminé", "Valider", "Envoyer"]); attendre(7); arbre("rac-\(k)-\(n)b") }
+            if oui { _ = touche(["Continue", "Confirmer", "Continuer", "Supprimer", "OK", "Oui", "Terminé"]); attendre(6); arbre("rac-\(k)-oui") }
+            _ = touche(["Done", "Terminé", "OK"]); attendre(3)
+        }
+    }
     func testJ3() {
         sur(["Chez qui dort Tom ce soir dans Nidoo", "Qui veille cette nuit dans Nidoo", "Combien on a dépensé ce mois-ci dans Nidoo", "C’est quand le prochain changement de maison dans Nidoo", "Quelles sont mes tâches en retard dans Nidoo",
              "Ajoute encore deux pommes à ma liste de courses dans Nidoo", "Rappelle-moi le dentiste demain dans Nidoo", "Ajoute deux bouteilles de lait et 500 grammes de farine à ma liste de courses dans Nidoo"])
