@@ -44,4 +44,33 @@ struct Alpha: Widget {
         #endif
     }
 }
-@main struct B: WidgetBundle { var body: some Widget { Alpha() } }
+enum QL: String, AppEnum {
+    case taches, courses
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Liste"
+    static var caseDisplayRepresentations: [QL: DisplayRepresentation] = [.taches: "Les taches", .courses: "Les courses"]
+}
+struct L: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Choisir la liste"
+    @Parameter(title: "Liste", default: .taches) var liste: QL
+    #if NOUVEAU
+    @Parameter(title: "Maison") var maison: M?
+    #endif
+}
+struct PL: AppIntentTimelineProvider {
+    func dit(_ x: L) -> String {
+        #if NOUVEAU
+        "\(v) beta \(x.liste.rawValue) \(x.maison?.id ?? "rien")"
+        #else
+        "\(v) beta \(x.liste.rawValue)"
+        #endif
+    }
+    func placeholder(in c: Context) -> E { E(t: "place") }
+    func snapshot(for x: L, in c: Context) async -> E { E(t: dit(x)) }
+    func timeline(for x: L, in c: Context) async -> Timeline<E> { Timeline(entries: [E(t: dit(x))], policy: .after(Date().addingTimeInterval(900))) }
+}
+struct Beta: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "beta", intent: L.self, provider: PL()) { V(e: $0) }.configurationDisplayName("Beta").description("b").supportedFamilies([.systemSmall])
+    }
+}
+@main struct B: WidgetBundle { var body: some Widget { Alpha(); Beta() } }
