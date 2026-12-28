@@ -1642,43 +1642,43 @@
         }
       }
     },
-    "Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.": {
+    "Les repas prévus cette semaine, directement sur ton écran d’accueil.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seven days of menus and what’s left to buy. In large, the whole week and groceries to tick off."
+            "value": "This week’s planned meals, right on your Home Screen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los menús de siete días y lo que falta por comprar. En grande, toda la semana y la compra para marcar."
+            "value": "Las comidas previstas esta semana, directamente en tu pantalla de inicio."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os cardápios de sete dias e o que falta comprar. No grande, a semana toda e as compras para marcar."
+            "value": "As refeições previstas para esta semana, direto na sua Tela de Início."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os cardápios de sete dias e o que falta comprar. No grande, a semana toda e as compras para marcar."
+            "value": "As refeições previstas para esta semana, direto na sua Tela de Início."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I menu dei sette giorni e cosa resta da comprare. In grande, tutta la settimana e la spesa da spuntare."
+            "value": "I pasti previsti questa settimana, direttamente nella schermata Home."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Menüs für sieben Tage und was noch zu kaufen ist. In groß: die ganze Woche und der Einkauf zum Abhaken."
+            "value": "Die geplanten Mahlzeiten dieser Woche, direkt auf deinem Home-Bildschirm."
           }
         }
       }

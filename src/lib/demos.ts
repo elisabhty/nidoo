@@ -139,9 +139,7 @@ const ETAPES = {
   'NidooBudgetMochi-petit': [{ dit: 'Mochi sourit, ou te dit d’y aller doucement. Sans un chiffre.', plans: ['1', '2'] }],
   'NidooBudgetNoter-moyen': [{ dit: 'Touche + : c’est noté, sans ouvrir Nidoo. « Annuler » reste deux minutes.', plans: ['1', '2'] }],
   'NidooRepas-moyen': [{ dit: 'Touche‑le pour ouvrir vos menus.', plans: ['1'] }],
-  'NidooRepas-grand': [{ dit: 'Coche ce que tu as acheté, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooSondage-moyen': [{ dit: 'Touche ta réponse : ton vote compte tout de suite.', plans: ['1', '2'] }],
-  'NidooSondage-grand': [{ dit: 'Touche ta réponse : ton vote compte tout de suite.', plans: ['1', '2'] }],
   'NidooCompagnon-petit': [{ dit: 'Touche un bouton : il réagit tout de suite.', plans: ['1', '2'] }],
   'NidooCompagnon-moyen': [{ dit: 'Touche « Nourrir » : il se régale.', plans: ['1', '2'] }],
 } satisfies Record<string, Etape[]>
