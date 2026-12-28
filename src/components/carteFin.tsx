@@ -1,3 +1,4 @@
+import { AutresJeux } from './sortieJeu'
 import { RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { tap } from '../lib/haptic'
@@ -41,7 +42,8 @@ export function CartePanda({ gagne, titre, texte, etoiles, note, children }: { g
 
 /** La carte au bas d'un jeu : elle se fait sa place en douceur (le plateau remonte un peu), et reste en vue si la page est
  *  plus longue que l'écran. */
-export function CarteFin({ issue, titre, texte, etoiles, note, revanche, reactions, serie = 0, genre }: Fin & {
+export function CarteFin({ autresJeux, issue, titre, texte, etoiles, note, revanche, reactions, serie = 0, genre }: Fin & {
+  autresJeux: () => void
   genre?: GenreSerie
   /** les victoires d'affilée, celle-ci comprise : la flamme (serie.tsx) dès la deuxième */
   serie?: number
@@ -63,6 +65,7 @@ export function CarteFin({ issue, titre, texte, etoiles, note, revanche, reactio
               {reactions}
             </div>
           )}
+          <AutresJeux ouvrir={autresJeux} disabled={revanche?.disabled} />
         </CartePanda>
       </div>
     </div>

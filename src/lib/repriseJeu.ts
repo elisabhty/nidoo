@@ -73,3 +73,17 @@ export function duelGarde<T>(jeu: string): T | null {
   const d = lire<{ jeu: string; etat: T }>(DUEL)
   return d?.jeu === jeu ? d.etat : null
 }
+
+// Une pause volontaire survit à la fermeture de Jeux, contrairement à la note
+// de reprise automatique. Chaque joueur a une place par maison et par jeu.
+type Joueur = { family: { id: string }; me: { id: string } }
+const clePause = (s: Joueur, jeu: string) => 'nidoo.pause.v1.' + JSON.stringify([s.family.id, s.me.id, jeu])
+export const pauseDuel = <T,>(s: Joueur, jeu: string): T | null => lire<T>(clePause(s, jeu))
+export function mettreEnPause(s: Joueur, jeu: string, etat: unknown): boolean {
+  const cle = clePause(s, jeu)
+  try {
+    if (etat == null) localStorage.removeItem(cle)
+    else localStorage.setItem(cle, JSON.stringify(etat))
+    return true
+  } catch { return false }
+}

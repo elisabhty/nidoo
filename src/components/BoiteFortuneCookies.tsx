@@ -1,3 +1,4 @@
+import { AutresJeux } from './sortieJeu'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { BookOpen, Check, ChevronDown, ChevronLeft, Clock, Hand, Lock, MessageCircleHeart, RotateCcw, Send, Sparkle, Sparkles } from 'lucide-react'
@@ -376,8 +377,8 @@ function Partie({ memberId, memberName, jour, dernier, simulation, rejouer, apre
   )
 }
 
-export function BoiteFortuneCookies({ memberId = 'famille', memberName, onClose }: {
-  memberId?: string; memberName?: string; onClose?: () => void
+export function BoiteFortuneCookies({ depuisJeux, memberId = 'famille', memberName, onClose }: {
+  depuisJeux?: boolean; memberId?: string; memberName?: string; onClose?: () => void
 }) {
   const { jour, dernier } = useRituel(memberId)
   const [essai, setEssai] = useState(0)
@@ -394,5 +395,5 @@ export function BoiteFortuneCookies({ memberId = 'famille', memberName, onClose 
       jour={jour} dernier={dernier} simulation={essai > 0}
       rejouer={import.meta.env.MODE === 'demo' ? () => setEssai(e => e + 1) : undefined} apresPartage={partir} />
   )
-  return onClose ? <Sheet title="Biscuit porte-bonheur" tall ferme={ferme} onClose={onClose}>{jeu}</Sheet> : jeu
+  return onClose ? <Sheet title="Biscuit porte-bonheur" croixJeu={depuisJeux} tall ferme={ferme} onClose={onClose}>{jeu}{depuisJeux && <AutresJeux ouvrir={onClose} />}</Sheet> : jeu
 }

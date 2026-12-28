@@ -1,3 +1,4 @@
+import { PagePartie } from './sortieJeu'
 import { MochiVide } from './mochiVide'
 import { JeuDirectPage, jeuxDirect } from './jeuxDirect'
 import { elideDe, elideQue, placePrenom } from '../lib/elision'
@@ -5,8 +6,8 @@ import { BoiteFortuneCookies, CarteBiscuits } from './BoiteFortuneCookies'
 import { AMBIANCES, GamePresentation, GameStatus, GameTile, placeNette, soleilDe, type Joueurs } from './gamePresentation'
 import { SeriePetite } from './serie'
 import { ListeEnPages } from './listNavigation'
-import { ChevronDown, Crown, Flag, Heart, Star, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ChevronDown, Crown, Heart, Star, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import { COLS, dropCell, GAMES, ROWS, type GameKind, type GridState } from '../lib/jeux'
 import { jouer } from '../lib/sons'
@@ -33,7 +34,7 @@ import { enVue } from './demo'
 import { Repli } from './gestes'
 import { CarteFin, PLUS_D_ETOILES, type Fin } from './carteFin'
 import { gainDeDuel, victoiresDAffilee, victoiresDuJour } from '../lib/gainDePartie'
-import { noterJeu, onSort } from '../lib/repriseJeu'
+import { noterJeu, onSort, pauseDuel } from '../lib/repriseJeu'
 
 // Jouer ensemble : Puissance 4 et morpion, avec un proche de la famille (le memory photos est retiré : Elisa, 21 déc.).
 // Chaque partie a sa salle (salle.tsx) : on y joue en direct, on voit qui est là, on prévient celui qui manque.
@@ -196,6 +197,9 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
   // seul contre le compagnon de la famille : Puissance 4, morpion ou bataille navale, sur ce téléphone
   const [contreCompagnon, setContreCompagnon] = useState<DuelSeul | null>(() => DUELS.find((k) => start === `duel:${k}`) ?? null)
   const duelRepris = useRef(reprise)
+  // Recalculé seulement quand on revient au catalogue ou que le joueur change.
+  const pauses = useMemo(() => DUELS.filter(k => pauseDuel(state, k) != null),
+    [state.family.id, me.id, contreCompagnon])
   const [combien, setCombien] = useState<Combien>('tous')
   const items: Item[] = [...state.games.map((g) => ({ t: 'g' as const, g })), ...state.parties.filter(partieVisible).map((p) => ({ t: 'p' as const, p }))].sort((a, b) =>
     (b.t === 'g' ? b.g.updated_at : b.p.updated_at).localeCompare(a.t === 'g' ? a.g.updated_at : a.p.updated_at),
@@ -263,13 +267,13 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     setFermeture(partie.id)
     try {
       const ok = await confirmer({
-        title: 'Fermer la partie ?',
+        title: 'Tu veux quitter la partie ?',
         message: sansGagnant
           ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », elle s’arrête sans gagnant.`
           : duel
             ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`
             : `Cette partie de « ${meta(partie.kind).name} » sera terminée pour tout le monde.`,
-        confirm: 'Fermer la partie',
+        confirm: 'Quitter la partie',
         destructive: true,
       })
       if (ok) await run((api) => x.t === 'g' ? api.quitGame(x.g.id) : api.quitPartie(x.p.id))
@@ -322,7 +326,7 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
         {enCours(x) && joue(x) && (
           <button
             type="button"
-            aria-label={`Fermer la partie « ${meta(kind).name} » avec ${autres.map((y) => nameOf(members, y, me.id)).join(', ')}`}
+            aria-label={`Quitter la partie « ${meta(kind).name} » avec ${autres.map((y) => nameOf(members, y, me.id)).join(', ')}`}
             disabled={fermeture !== null}
             onClick={() => void fermer(x)}
             className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full text-brume disabled:opacity-50"
@@ -380,6 +384,14 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     <>
       {!partieOuverteDepuisMaison && (
         <Page title="Jouer ensemble" onClose={onClose} trailing={<CompteurEtoiles />}>
+          {!!pauses.length && <section className="groupe mx-4 mb-3 shadow-carte">
+            <h2 className="px-4 pt-3 font-rond text-titre3">Reprendre une partie</h2>
+            {pauses.map(k => <button key={k} type="button" className="presse-ligne tour-ligne" onClick={() => { tap(); duelRepris.current = false; setContreCompagnon(k) }}>
+              <TeteCompagnon taille={44} />
+              <span className="min-w-0 flex-1 text-left font-rond text-corps font-extrabold">{meta(k).name}</span>
+              <span className="tour-jouer">Reprendre</span>
+            </button>)}
+          </section>}
           {/* les tours qui m'attendent, on y va d'un toucher ; sinon, une tour avec le compagnon. Le reste est replié dessous. */}
           <section aria-label={aJouer.length ? 'À toi de jouer' : 'Une partie'} className="groupe mx-4 shadow-carte">
             {aJouer.length > 0 ? (
@@ -431,10 +443,10 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
           {group('Dans la famille', famille)}
         </Page>
       )}
-      {game && <GameView key={game.kind} game={game} onClose={quitterPartie} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
-      {partie && <PartieView key={partie.kind} partie={partie} onClose={quitterPartie} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
+      {game && <GameView key={game.kind} game={game} onClose={quitterPartie} autresJeux={() => setOpen(null)} onRematch={(k, against) => setNouveau({ k, against })} onOpen={setOpen} />}
+      {partie && <PartieView key={partie.kind} partie={partie} onClose={quitterPartie} autresJeux={() => setOpen(null)} onOpen={setOpen} onNouvelle={(k, avec) => setNouvelle({ k, avec })} />}
       {mot && <MotPage onClose={() => setMot(false)} />}
-      {biscuits && <BoiteFortuneCookies key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
+      {biscuits && <BoiteFortuneCookies depuisJeux key={me.id} memberId={me.id} memberName={me.display_name} onClose={() => setBiscuits(false)} />}
       {porte && <PortePage repris={duelRepris.current} onClose={() => { duelRepris.current = false; setPorte(false) }} />}
       {(contreCompagnon === 'puissance4' || contreCompagnon === 'morpion') && <DuelCompagnon key={contreCompagnon} kind={contreCompagnon} repris={duelRepris.current} onClose={() => { duelRepris.current = false; setContreCompagnon(null) }} />}
       {contreCompagnon === 'bataille' && <BatailleCompagnon repris={duelRepris.current} onClose={() => { duelRepris.current = false; setContreCompagnon(null) }} />}
@@ -504,7 +516,7 @@ function NewGame({ kind, onClose, onStarted, against, onCompagnon }: { kind: Gam
   }
   const ready = !!who
   // (la base rend la partie en cours : public.start_game)
-  const commencee = who !== PANDA && state.games.some((g) => g.kind === kind && g.status === 'en_cours' && [g.p1, g.p2].includes(me.id) && [g.p1, g.p2].includes(who ?? ''))
+  const commencee = who === PANDA ? !!pauseDuel(state, kind) : state.games.some((g) => g.kind === kind && g.status === 'en_cours' && [g.p1, g.p2].includes(me.id) && [g.p1, g.p2].includes(who ?? ''))
 
   return (
     <Sheet
@@ -579,7 +591,7 @@ function finDeDuel(g: Game, me: string, members: Member[], gain: number | null):
   return { issue: 'perdu', titre: `${nomB} a gagné !`, texte: `${regle} alignés. Bien joué quand même !`, etoiles }
 }
 
-function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {
+function GameView({ game: g, autresJeux, onClose, onRematch, onOpen }: { game: Game; autresJeux: () => void; onClose: () => void; onRematch: (k: GameKind, against?: string) => void; onOpen: (id: string) => void }) {
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
   const [busy, setBusy] = useState(false)
@@ -694,16 +706,12 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
   }
 
   return (
-    <Page title={GAMES[g.kind].name} back="Jeux" onClose={onClose} scrollKey={g.id} compact jeu soleil={soleilDe(g.kind)}
-      // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
-      // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
-      trailing={<><CompteurEtoiles jeu />{g.status === 'en_cours' && playing ? (
-        // un drapeau (la question suit, en toutes lettres) : le nom du jeu tient dans la barre (« Puissanc… », 19 déc.)
-        <button type="button" aria-label="Abandonner la partie" className="jeu-barre-bouton w-10 justify-center" onClick={async () => {
-          tap()
-          if (await confirmer({ title: 'Abandonner la partie ?', message: 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> })) await run((a) => a.quitGame(g.id))
-        }}><Flag size={18} strokeWidth={2.6} /></button>
-      ) : null}</>}>
+    <PagePartie title={GAMES[g.kind].name} onClose={onClose} scrollKey={g.id} compact jeu soleil={soleilDe(g.kind)}
+      trailing={<CompteurEtoiles jeu />}
+      sortie={g.status === 'en_cours' && playing ? {
+        message: 'Tu peux reprendre plus tard. Si tu quittes, l’autre joueur gagne.',
+        garder: () => true, occupe: busy, quitter: () => run(a => a.quitGame(g.id)),
+      } : undefined}>
       <style>{JEUX_CSS}</style>
       <GamePresentation kind={g.kind} vide={vide}>
         <GameStatus art={GAMES[g.kind].art} status={statusLine(g, members, me.id)} detail={ligne} active={myTurn} finished={g.status === 'fini'} extra={playing && !(g.status === 'fini' && carte) ? <ReactionsJeu session={g.id} /> : undefined} />
@@ -732,11 +740,11 @@ function GameView({ game: g, onClose, onRematch, onOpen }: { game: Game; onClose
         </div>
 
         {g.status === 'fini' && carte && (
-          <CarteFin serie={suite(me.id)} {...finDeDuel(g, me.id, members, gainDeDuel(g, state.starLog))} revanche={playing ? { label: 'Revanche', onClick: () => void rematch(), disabled: busy } : undefined} reactions={<ReactionsJeu session={g.id} versLeHaut />} />
+          <CarteFin autresJeux={autresJeux} serie={suite(me.id)} {...finDeDuel(g, me.id, members, gainDeDuel(g, state.starLog))} revanche={playing ? { label: 'Rejouer', onClick: () => void rematch(), disabled: busy } : undefined} reactions={<ReactionsJeu session={g.id} versLeHaut />} />
         )}
         {!playing && <p className="mx-8 mt-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
-    </Page>
+    </PagePartie>
   )
 }
 

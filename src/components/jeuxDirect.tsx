@@ -1,3 +1,5 @@
+import { AutresJeux, PagePartie } from './sortieJeu'
+import { presenceSalon } from '../lib/sortieJeu'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { elideDe } from '../lib/elision'
 import { BellRing, Check, Plus, RotateCcw } from 'lucide-react'
@@ -11,7 +13,7 @@ import { animationsCalmes } from '../lib/fete'
 import { lookOf } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import type { Member } from '../lib/types'
-import { Avatar, Page, choisir } from './ui'
+import { Avatar, choisir } from './ui'
 import { usePrevenir } from './salle'
 import { ReactionsJeu } from './reactionsJeu'
 import { Serie, SeriePetite } from './serie'
@@ -45,16 +47,6 @@ type Def = (typeof jeuxDirect)[number]
 // « Qui de nous… ? » (Elisa, 21 déc. : à la place de « Le plus susceptible… », plus naturel) tient en entier
 const TITRE_COURT: Partial<Record<JeuDirect, string>> = {}
 
-export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
-  return (
-    <Page title={TITRE_COURT[jeu.id] ?? jeu.name} back="Jeux" onClose={fermer} compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]} trailing={<CompteurEtoiles jeu />}>
-      <div className="flex grow flex-col">
-        <Salon jeu={jeu} />
-      </div>
-    </Page>
-  )
-}
-
 /** « Steeve, Manman et toi » : moi à la fin, sans majuscule au milieu de la phrase */
 const enPhrase = (noms: string[]) => {
   const l = [...noms.filter((n) => n !== 'Toi'), ...(noms.includes('Toi') ? [noms.length > 1 ? 'toi' : 'Toi'] : [])]
@@ -63,8 +55,8 @@ const enPhrase = (noms: string[]) => {
 const nomDe = (m: Member | undefined, moi: string) => (!m ? 'Quelqu’un' : m.id === moi ? 'Toi' : m.display_name)
 const devantMoi = (ids: string[], moi: string) => [...ids.filter((j) => j === moi), ...ids.filter((j) => j !== moi)]
 
-function Salon({ jeu }: { jeu: Def }) {
-  const { state, api } = useHome()
+export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void }) {
+  const { state, api, toast } = useHome()
   const moi = state.me
   const fid = moi.family_id
   const rpc = api.soiree
@@ -73,6 +65,27 @@ function Salon({ jeu }: { jeu: Def }) {
   const [erreur, setErreur] = useState('')
   const ref = useRef<SalonDirect | null>(null)
   const verrou = useRef(false)
+  const [enAction, setEnAction] = useState(false)
+  const depart = useRef<(() => Promise<void>) | null>(null)
+  const sort = useRef(false)
+  const partir = async () => {
+    if (sort.current || verrou.current) return false
+    sort.current = true
+    try {
+      await depart.current?.()
+      depart.current = null
+      return true
+    } catch {
+      sort.current = false
+      return false
+    }
+  }
+  const sortir = async () => {
+    if (!ref.current || !depart.current) return fermer()
+    if (sort.current || verrou.current) return
+    if (await partir()) fermer()
+    else toast('Impossible de quitter la partie. Réessaie.', 'err')
+  }
   // « Qui me connaît ? » : la vedette tourne parmi les joueurs du salon
   const avecVedette = (c: ContenuDirect, changer = false): ContenuDirect => {
     if (jeu.id !== 'connait') return c
@@ -82,6 +95,7 @@ function Salon({ jeu }: { jeu: Def }) {
     return { ...c, vedette: changer || i < 0 ? js[(i + 1) % js.length] ?? moi.id : ved }
   }
   const appliquer = useCallback((v: SalonDirect) => {
+    if (sort.current) return
     const c = ref.current
     if (c && c.id === v.id && v.revision < c.revision) return
     ref.current = v
@@ -99,7 +113,11 @@ function Salon({ jeu }: { jeu: Def }) {
     let fini = false
     let arreter: (() => void) | undefined
     let minuteur = 0
-    rpc(fid, jeu.id, 'entrer', null, null, jeu.id === 'connait' ? { ...prochaine(jeu.id, null), vedette: moi.id } : prochaine(jeu.id, null))
+    const presence = presenceSalon(JSON.stringify([fid, moi.id, jeu.id]),
+      () => rpc(fid, jeu.id, 'entrer', null, null, jeu.id === 'connait' ? { ...prochaine(jeu.id, null), vedette: moi.id } : prochaine(jeu.id, null)),
+      id => rpc(fid, jeu.id, 'quitter', id))
+    depart.current = presence.partir
+    presence.entree
       .then((v) => {
         if (fini) return
         setErreur('')
@@ -107,20 +125,21 @@ function Salon({ jeu }: { jeu: Def }) {
         arreter = api.suivreSoiree?.(v.id, () => void lire())
         minuteur = window.setInterval(() => void lire(), 12000)
       })
-      .catch(() => setErreur('Impossible de rejoindre la partie. Vérifie ta connexion.'))
+      .catch(() => { if (!fini) setErreur('Impossible de rejoindre la partie. Vérifie ta connexion.') })
     return () => {
       fini = true
       arreter?.()
       window.clearInterval(minuteur)
-      const c = ref.current
-      if (c) void rpc(fid, jeu.id, 'quitter', c.id).catch(() => undefined)
+      ref.current = null
+      void presence.partir().catch(() => undefined)
     }
-  }, [rpc, api, fid, jeu.id, appliquer, lire, tentative])
+  }, [rpc, api, fid, moi.id, jeu.id, appliquer, lire, tentative])
 
   const agir = async (action: Exclude<ActionDirect, 'entrer' | 'lire' | 'quitter'>, valeur?: unknown, partenaireDemo?: string) => {
     const c = ref.current
-    if (!rpc || !c || verrou.current) return
+    if (!rpc || !c || verrou.current || sort.current) return
     verrou.current = true
+    setEnAction(true)
     try {
       appliquer(await rpc(fid, jeu.id, action, c.id, c.manche, valeur, partenaireDemo))
       setErreur('')
@@ -130,6 +149,7 @@ function Salon({ jeu }: { jeu: Def }) {
           : 'Impossible de passer à la suite. Réessaie.')
     } finally {
       verrou.current = false
+      setEnAction(false)
     }
   }
   // entre le toucher et la suite, un temps pour voir son choix s'allumer (les autres boutons s'effacent) : le passage
@@ -272,7 +292,7 @@ function Salon({ jeu }: { jeu: Def }) {
     setAnnonce({
       k: Date.now(),
       texte: partis.length
-        ? `${nomsEnsemble(partis)} ${partis.length > 1 ? 'ont' : 'a'} quitté la partie. ${s.joueurs.length < 2 ? 'Continue en solo, ou invite quelqu’un (en haut) !' : 'On continue sans attendre !'}`
+        ? `${nomsEnsemble(partis)} ${partis.length > 1 ? 'ont' : 'a'} quitté la partie. ${s.joueurs.length < 2 ? jeu.id === 'connait' ? 'Invite un proche pour continuer.' : 'Continue en solo, ou invite quelqu’un (en haut) !' : 'On continue sans attendre !'}`
         : `${nomsEnsemble(venus)} ${venus.length > 1 ? 'rejoignent' : 'rejoint'} la partie ! 👋`,
     })
   }, [cleJoueurs]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -426,7 +446,9 @@ function Salon({ jeu }: { jeu: Def }) {
     : verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
-    // la scène remplit l'écran, la carte prend la place qui reste (Elisa, 16 déc. : « tout ce qui reste en blanc »)
+    <PagePartie title={TITRE_COURT[jeu.id] ?? jeu.name} onClose={sortir} sortie={enPartie && !(derniere && devoile) ? { message: seul ? 'Tu vas quitter cette partie en direct.' : 'Tu quittes le salon. Les autres joueurs seront prévenus.', quitter: partir, occupe: envoi || enAction } : undefined} compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]} trailing={<CompteurEtoiles jeu />}>
+      <div className="flex grow flex-col">
+    {/* la scène remplit l'écran, la carte prend la place qui reste (Elisa, 16 déc. : « tout ce qui reste en blanc ») */}
     <section className="soiree-scene relative flex grow flex-col px-4 pb-1 pt-2" style={jeu.couleurs as CSSProperties}>
       <div className="relative z-10 flex grow flex-col items-center">
         {phase === 'reglages' || phase === 'charge' ? (
@@ -689,10 +711,10 @@ function Salon({ jeu }: { jeu: Def }) {
                     {!seul && serie.n >= 2 && serie.cle === `${s.id}:${s.manche}` && mancheReussie(s, moi.id) && <Serie n={serie.n} genre={jeu.id === 'connait' ? 'trouve' : 'accord'} place="page" />}
                     {derniere ? (
                       // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
-                      <div className="soiree-suite flex gap-2">
+                      <><div className="soiree-suite flex gap-2">
                         <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
                         <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
-                      </div>
+                      </div><AutresJeux ouvrir={sortir} disabled={enAction} /></>
                     ) : (
                       <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
                     )}
@@ -716,6 +738,8 @@ function Salon({ jeu }: { jeu: Def }) {
         </div>
       </div>
     </section>
+      </div>
+    </PagePartie>
   )
 }
 

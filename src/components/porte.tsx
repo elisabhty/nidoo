@@ -1,3 +1,4 @@
+import { useSortieJeu, AutresJeux } from './sortieJeu'
 // « À deux, on porte ! » : deux porteurs, une planche, un objet fragile et un parcours d'obstacles.
 // Trois façons de jouer : à deux sur le même téléphone (un pouce chacun), chacun sur son téléphone
 // (en direct, par le canal de « Dessiner à deux »), ou avec Mochi, le panda roux, quand on est seul
@@ -20,7 +21,7 @@ import { EN_LIGNE, useHome } from '../lib/store'
 import type { LiveEvent, LiveRoom, Member } from '../lib/types'
 import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
-import { Avatar, Btn, Confettis, Page } from './ui'
+import { Avatar, Btn, Confettis, encadrerFocus, Page } from './ui'
 import { Serie, SeriePetite } from './serie'
 import { duelGarde, garderDuel } from '../lib/repriseJeu'
 import { garderSerie, serieGardee } from '../lib/series'
@@ -194,7 +195,7 @@ function Decor({ n, base }: { n: Niveau; base: number }) {
 type Phase = 'attente' | 'decompte' | 'jeu' | 'chute' | 'fin' | 'parti'
 
 /** La partie elle-même, en plein écran. */
-export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }: { mode: ModePorte; niveau: number; onClose: () => void; onRecords?: (r: Records) => void; /** on passe à un autre niveau */ onNiveau?: (i: number) => void }) {
+export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, onRecords, onNiveau }: { mode: ModePorte; niveau: number; onClose: () => void; autresJeux?: () => void; onRecords?: (r: Records) => void; /** on passe à un autre niveau */ onNiveau?: (i: number) => void }) {
   const { state, api, reload } = useHome()
   const { me, family } = state
   const direct = mode.k === 'direct'
@@ -208,6 +209,11 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
   const n = NIVEAUX[idx]
   const [phase, setPhase] = useState<Phase>(direct ? 'attente' : 'decompte')
   const [compte, setCompte] = useState(3)
+  const sortie = useSortieJeu(onClose, phase === 'decompte' || phase === 'jeu' ? {
+    message: direct && !fictif ? 'La partie continue en direct. Si tu quittes, elle s’arrête pour vous deux.' : 'Si tu quittes, tu reprendras ce niveau depuis le début.',
+    quitter: () => true,
+  } : undefined)
+  const suspendu = sortie.visible && (!direct || fictif)
   // les livraisons réussies d'affilée (la flamme, serie.tsx)
   const [suite, setSuite] = useState(() => serieGardee(me.id, 'porte').n)
   const [bilan, setBilan] = useState<{
@@ -308,7 +314,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
 
   // le décompte
   useEffect(() => {
-    if (phase !== 'decompte') return
+    if (suspendu || phase !== 'decompte') return
     if (compte === 0) {
       const t = window.setTimeout(() => setPhase('jeu'), 450)
       return () => window.clearTimeout(t)
@@ -316,7 +322,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
     tap()
     const t = window.setTimeout(() => setCompte((c) => c - 1), 750)
     return () => window.clearTimeout(t)
-  }, [phase, compte])
+  }, [phase, compte, suspendu])
 
   // ───── chacun sur son téléphone : le canal ─────
   const etape = (): Etape => (ph.current === 'chute' ? 'fin' : ph.current)
@@ -380,7 +386,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
 
   // ───── la boucle : faire avancer, puis dessiner ─────
   useEffect(() => {
-    if (!dims) return
+    if (!dims || suspendu) return
     let raf = 0
     let avant = performance.now()
     let fige = false
@@ -529,7 +535,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
     raf = requestAnimationFrame(boucle)
     return () => cancelAnimationFrame(raf)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dims, ech, base, tA, tB])
+  }, [dims, ech, base, tA, tB, suspendu])
 
   // ───── les commandes : on appuie pour avancer, on lâche pour s'arrêter (Elisa, 27 déc. : toujours ; le réglage « Toucher »,
   // un toucher pour partir et un autre pour s'arrêter, la faisait marcher toute seule) ─────
@@ -551,6 +557,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
       return t === 'a' || t === 'q' || t === 'arrowleft' ? 'a' : t === 'l' || t === 'p' || t === 'arrowright' ? 'b' : null
     }
     const bas = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="alertdialog"]') || (e.key === ' ' && e.target instanceof HTMLButtonElement)) return
       const c = cote(e.key)
       if (!c) return
       e.preventDefault()
@@ -642,6 +649,13 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
     )
   }
 
+  const ecran = useRef<HTMLDivElement>(null)
+  const retourJeu = useRef(sortie.demander)
+  retourJeu.current = sortie.demander
+  useEffect(() => {
+    const el = ecran.current
+    if (el) return encadrerFocus(el, el, () => retourJeu.current())
+  }, [])
   const nomAutre = autre?.display_name ?? MOCHI
   const suivant = idx + 1 < NIVEAUX.length ? idx + 1 : null
   const rejouer = (i: number) => {
@@ -650,12 +664,13 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
   }
 
   return (
-    <div data-sortie="fondu" data-sans-place className="porte-page anim-fondu absolute inset-0 z-40 flex select-none flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={`À deux, on porte ! ${n.nom}`} style={{ ['--ciel-a' as string]: n.ciel[0], ['--ciel-b' as string]: n.ciel[1], touchAction: 'none' }}>
+    <>
+    <div ref={ecran} tabIndex={-1} data-sortie="fondu" data-sans-place className="porte-page outline-hidden anim-fondu absolute inset-0 z-40 flex select-none flex-col overflow-hidden" role="dialog" aria-modal="true" aria-label={`À deux, on porte ! ${n.nom}`} style={{ ['--ciel-a' as string]: n.ciel[0], ['--ciel-b' as string]: n.ciel[1], touchAction: 'none' }}>
       <style>{STYLE}</style>
       {/* en haut : quitter, le niveau, le temps ; l'équilibre ; le chemin parcouru */}
       <div className="relative z-10 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => { tap(); onClose() }} aria-label="Quitter la partie" className="presse grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/80 text-encre shadow-carte">
+          <button type="button" onClick={() => { tap(); presser('a', false); presser('b', false); sortie.demander() }} aria-label="Quitter la partie" className="jeu-barre-bouton min-h-11 w-11 shrink-0 justify-center">
             <X size={20} strokeWidth={2.4} />
           </button>
           <div className="min-w-0 flex-1">
@@ -781,7 +796,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
           <div className="anim-pop w-full max-w-[340px] rounded-[32px] bg-fond px-5 pb-5 pt-6 text-center shadow-[0_30px_80px_-20px_rgba(29,26,43,0.5)]">
             <p className="font-rond text-titre2">{nomAutre} n’est plus là</p>
             <p className="mt-1 text-sous text-brume">La planche est trop lourde pour une seule personne. On réessaie plus tard ?</p>
-            <Btn className="mt-5" onClick={onClose}>Fermer</Btn>
+            <Btn className="mt-5" onClick={autresJeux}>Voir les autres jeux</Btn>
           </div>
         </div>
       )}
@@ -856,19 +871,18 @@ export function PorteJeu({ mode, niveau: depart, onClose, onRecords, onNiveau }:
                 ) : (
                   <Btn onClick={() => rejouer(idx)}><RotateCcw size={18} strokeWidth={2.4} aria-hidden="true" /> {bilan.gagne ? 'Rejouer ce niveau' : 'Réessayer'}</Btn>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  {bilan.gagne && suivant !== null ? (
-                    <Btn kind="teinte" onClick={() => rejouer(idx)}><RotateCcw size={17} strokeWidth={2.4} aria-hidden="true" /> Rejouer</Btn>
-                  ) : null}
-                  <Btn kind="gris" className={bilan.gagne && suivant !== null ? '' : 'col-span-2'} onClick={onClose}>Quitter</Btn>
-                </div>
+                {bilan.gagne && suivant !== null && (
+                  <Btn kind="teinte" onClick={() => rejouer(idx)}><RotateCcw size={17} strokeWidth={2.4} aria-hidden="true" /> Rejouer</Btn>
+                )}
               </div>
             )}
-            {direct && !hote && !fictif && <Btn kind="gris" className="mt-2 w-full" onClick={onClose}>Quitter</Btn>}
+            <AutresJeux ouvrir={autresJeux} />
           </div>
         </div>
       )}
     </div>
+    {sortie.question}
+    </>
   )
 }
 
@@ -1048,7 +1062,7 @@ export function PortePage({ onClose, repris = false }: { onClose: () => void; /*
           <Btn disabled={occupe} onClick={() => void jouerNiveau(niveau)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : MOCHI}`}</Btn>
         </div>
       </Page>
-      {partie && <PorteJeu key={`${partie.mode.k}-${partie.niveau}-${'session' in partie.mode ? partie.mode.session : ''}`} mode={partie.mode} niveau={partie.niveau} onClose={() => setPartie(null)} onNiveau={garderNiveau} onRecords={setRecords} />}
+      {partie && <PorteJeu key={`${partie.mode.k}-${partie.niveau}-${'session' in partie.mode ? partie.mode.session : ''}`} mode={partie.mode} niveau={partie.niveau} onClose={() => setPartie(null)} autresJeux={onClose} onNiveau={garderNiveau} onRecords={setRecords} />}
     </>
   )
 }

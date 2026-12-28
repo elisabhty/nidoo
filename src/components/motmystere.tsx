@@ -1,3 +1,4 @@
+import { AutresJeux, PagePartie } from './sortieJeu'
 import type { Langue } from '../langues/moteur'
 import { langue as langueAppli, rangDe } from '../langues/parole'
 import { Check, Clock, Delete, HelpCircle, Share } from 'lucide-react'
@@ -233,7 +234,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   // le clavier de l'ordinateur marche aussi
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey) return
+      if (e.metaKey || e.ctrlKey || document.querySelector('[role="alertdialog"]') || (e.key === 'Enter' && e.target instanceof HTMLButtonElement)) return
       if (e.key === 'Enter') void valide()
       else if (e.key === 'Backspace') efface()
       else if (/^[a-zA-Z]$/.test(e.key)) tape(e.key.toUpperCase())
@@ -265,7 +266,11 @@ export function MotPage({ onClose }: { onClose: () => void }) {
 
   return (
     // les étoiles de la maison en haut à droite : celles du mot trouvé y volent (Elisa, 19 déc.)
-    <Page
+    <PagePartie
+      sortie={grilleFinie ? undefined : {
+        message: 'Les essais validés restent sur la grille du jour. Tu peux revenir avant minuit.',
+        garder: () => true, occupe: busy,
+      }}
       title="Mot mystère"
       onClose={onClose}
       compact
@@ -349,7 +354,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
       {/* le clavier ; mon mot posé, à qui le tour ; une fois fini, la carte du mot : à la même place (la grille ne bouge pas) */}
       <div className="flex shrink-0 flex-col justify-center gap-1.5 px-2" style={{ minHeight: 3 * touche + 2 * ECART + (fini ? LEGENDE_MIN : 0), marginTop: fini ? -LEGENDE_MIN : 0 }}>
         {fini && grille ? (
-          <CarteFinie grille={grille} seul={seul} partagee={partagee} partage={partage} onPartager={() => void partager()} />
+          <><CarteFinie grille={grille} seul={seul} partagee={partagee} partage={partage} onPartager={() => void partager()} /><AutresJeux ouvrir={onClose} /></>
         ) : etape === 'attente' ? (
           <CarteAttente autres={autres} dans={grille?.reprise ? Date.parse(grille.reprise) - maintenant : 0} />
         ) : CLAVIERS[langue].map((r, ri) => (
@@ -383,7 +388,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
           </div>
         ))}
       </div>
-    </Page>
+    </PagePartie>
   )
 }
 

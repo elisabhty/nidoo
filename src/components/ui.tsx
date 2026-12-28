@@ -314,7 +314,7 @@ function rendreFocus(avant: HTMLElement | null, cadre?: HTMLElement | null) {
   avant.focus({ preventScroll: true })
 }
 
-function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () => void) {
+export function encadrerFocus(dialogue: HTMLElement, contenu: HTMLElement, fermer: () => void) {
   const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const frame = requestAnimationFrame(() => {
     if (!contenu.contains(document.activeElement)) contenu.focus({ preventScroll: true })
@@ -361,7 +361,7 @@ function CorpsDePage({ ciel, compact, children }: { ciel: boolean; compact: bool
   return <div className={`ciel-corps ${compact ? 'flex min-h-0 flex-1 flex-col' : ''}`}>{children}</div>
 }
 
-export function Page({ title, back = 'Retour', onClose, trailing, guide, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** cette page a son guide : le « ? », en haut à droite */ guide?: () => void; /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guide, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** cette page a son guide : le « ? », en haut à droite */ guide?: () => void; /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; croixJeu?: boolean; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const [bouge, setBouge] = useState(false)
   // le haut reste lavande quand on descend, et sur une page sans grand titre : pas de blanc qui arrive d'un coup
@@ -484,9 +484,10 @@ export function Page({ title, back = 'Retour', onClose, trailing, guide, childre
               tap()
               onClose()
             }}
-            className={jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse verre cible relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce'}
+            type="button" aria-label={croixJeu ? 'Quitter la partie' : undefined}
+            className={croixJeu ? 'jeu-barre-bouton relative z-10 ml-2 min-h-11 w-11 justify-center' : jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse verre cible relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce'}
           >
-            <ChevronLeft size={22} strokeWidth={jeu ? 3 : 2.6} className="-mr-0.5" aria-hidden="true" /> {back}
+            {croixJeu ? <X size={21} strokeWidth={2.8} aria-hidden="true" /> : <><ChevronLeft size={22} strokeWidth={jeu ? 3 : 2.6} className="-mr-0.5" aria-hidden="true" /> {back}</>}
           </button>
           {pastille && <h1 aria-hidden={scrolled || undefined} className={`verre absolute left-1/2 max-w-[46%] max-[359px]:hidden -translate-x-1/2 truncate rounded-full px-3.5 py-1.5 font-rond text-corps font-bold transition-opacity duration-200 ${scrolled ? 'opacity-0' : ''}`}>{title}</h1>}
           <p className={`${soleil && trailing ? 'page-jeu-titre min-w-0 flex-1 px-1.5' : soleil ? 'absolute inset-x-[100px]' : compact && !jeu ? 'absolute inset-x-[88px]' : guide && !trailing ? 'titre-souple' : trailing || title.length <= 16 ? 'barre-titre absolute inset-x-28 max-[359px]:inset-x-[90px]' : 'titre-souple' /* rien à droite : au milieu de l'écran, et un long titre s'étend à droite au lieu d'être coupé */} truncate text-center ${soleil ? `jeu-titre font-rond font-extrabold ${trailing ? 'text-[16px]' : 'text-[18px]'}` : jeu ? 'font-rond text-[17px] font-extrabold text-[#111]' : 'text-corps font-semibold max-[359px]:text-[14px]'} transition-opacity duration-200 ${scrolled || compact ? 'opacity-100' : 'opacity-0'}`} data-guide={guide && !trailing ? '' : undefined}><span>{title}</span></p>
@@ -603,11 +604,11 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, hors, onglet }: {
+function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
-  onglet: Element | null; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
+  onglet: Element | null; croixJeu?: boolean; title: string; onClose: () => void; children: ReactNode; tall?: boolean; footer?: ReactNode
   /** Le bouton principal en haut à droite (« Publier ») : la croix passe alors à gauche, comme dans iOS. */
   action?: ReactNode
   /** Ce qu'elle montre a son guide : le « ? », à côté de la croix. */
@@ -868,10 +869,10 @@ function FeuilleIci({ title, onClose, children, tall = false, footer, cacherBasA
             <button
               onClick={onClose}
               onPointerDown={(e) => e.stopPropagation()}
-              className={`presse absolute ${action ? 'left-4' : 'right-4'} flex h-11 w-11 items-center justify-center rounded-full glass-control text-encre/70`}
+              className={croixJeu ? 'jeu-barre-bouton absolute left-4 min-h-11 w-11 justify-center' : `presse absolute ${action ? 'left-4' : 'right-4'} flex h-11 w-11 items-center justify-center rounded-full glass-control text-encre/70`}
               aria-label="Fermer"
             >
-              <X size={16} strokeWidth={2.8} />
+              <X size={croixJeu ? 21 : 16} strokeWidth={2.8} />
             </button>
             {action && <div className="absolute right-5 flex items-center" onPointerDown={(e) => e.stopPropagation()}>{action}</div>}
           </div>

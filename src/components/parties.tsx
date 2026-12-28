@@ -1,3 +1,6 @@
+import { pauseDuel } from '../lib/repriseJeu'
+import { gagnantPartie } from '../lib/sortieJeu'
+import { PagePartie } from './sortieJeu'
 import { RegleDuJeu, RegleFilmee, regleFilmee } from './regleDuJeu'
 import { enMotFrancais, motDessine } from '../langues/dessin'
 import { AvecQui } from './avecQui'
@@ -6,7 +9,7 @@ import { GamePresentation, GameStatus, placeNette, soleilDe } from './gamePresen
 import { SeriePetite } from './serie'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ReactionsJeu } from './reactionsJeu'
-import { Check, Crown, Flag, ImagePlus, Lightbulb, LogOut, RotateCcw } from 'lucide-react'
+import { Check, Crown, ImagePlus, Lightbulb, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { select, success, tap } from '../lib/haptic'
 import {
@@ -48,7 +51,7 @@ import { errorText } from '../lib/util'
 import { Ardoise, DessinVue, MoitiesVue } from './ardoise'
 import { souvenirsDeTous } from '../lib/accesAlbums'
 import { TourJeu } from './tourJeu'
-import { Art, Avatar, Btn, confirmer, Confettis, Page, Sheet } from './ui'
+import { Art, Avatar, Btn, Confettis, Sheet } from './ui'
 import { Rangee } from './rangee'
 import { inviterDansSalle, RelancerJoueur, useSalle } from './salle'
 import { CompteurEtoiles } from './stars'
@@ -169,6 +172,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
   }
 
   const manque = meta.min - nbJoueurs
+  const enPause = kind === 'bataille' && who[0] === PANDA && !!pauseDuel(state, kind)
   const commencee = kind === 'bataille' && who[0] === PANDA ? undefined : partieCommencee(state.parties, kind, [me.id, ...who])
   // pas assez de proches dans la maison pour ce jeu (le téléphone se joue à 3 ou plus)
   const pasAssez = !avecCompagnon && proches.length < meta.min - 1
@@ -195,7 +199,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
           voitLeCode(state.me, state.family) ? <Btn onClick={() => void inviter()}>Inviter mes proches</Btn> : <Btn kind="gris" onClick={onClose}>Fermer</Btn>
         ) : (
         <Btn onClick={() => void start()} disabled={!ready || busy}>
-          {busy ? 'Un instant…' : commencee ? 'Reprendre la partie' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}
+          {busy ? 'Un instant…' : commencee || enPause ? 'Reprendre la partie' : seul ? boutonJeu(who, (id) => nom(members, id, me.id)) : manque > 0 ? `Choisis encore ${manque} proche${manque > 1 ? 's' : ''}` : annee && !picks.length ? 'Choisis une photo' : 'Lancer la partie'}
         </Btn>
         )
         )
@@ -210,7 +214,7 @@ export function NewPartie({ kind, onClose, onStarted, avec, onCompagnon }: { kin
       <RegleDuJeu jeu={kind} />
       {!seul && <p className="text-center font-rond text-corps font-extrabold">{couple ? 'Avec qui veux-tu jouer ?' : `Qui joue ? (${meta.min} joueurs ou plus, toi compris)`}</p>}
       {seul && (proches.length || avecCompagnon) ? (
-        <AvecQui choisi={who[0] ?? null} onChoix={(id) => setGroupe([id])} compagnon={avecCompagnon} proches={proches} commencee={!!commencee} />
+        <AvecQui choisi={who[0] ?? null} onChoix={(id) => setGroupe([id])} compagnon={avecCompagnon} proches={proches} commencee={!!commencee || enPause} />
       ) : proches.length ? (
         <Rangee ecart={16} choisi={who.join()} className="rangee-persos -mx-5 mt-1.5 px-5">
           {proches.map((m) => {
@@ -374,7 +378,7 @@ function finDePartie(p: Partie, me: string, members: Member[], gain: number | nu
   return { issue: p.winner ? (gagne ? 'gagne' : 'perdu') : 'egal', titre: p.winner ? (gagne ? (joue ? 'Bravo, gagné !' : `${nomA} a gagné !`) : `${nomB} a gagné !`) : 'Partie terminée', etoiles }
 }
 
-export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie: Partie; onClose: () => void; onOpen: (id: string) => void; onNouvelle: (k: PartieKind, avec: string[]) => void }) {
+export function PartieView({ partie: p, onClose, autresJeux = onClose, onOpen, onNouvelle }: { partie: Partie; onClose: () => void; autresJeux?: () => void; onOpen: (id: string) => void; onNouvelle: (k: PartieKind, avec: string[]) => void }) {
   const { state, api, run, reload, toast } = useHome()
   const { members, me } = state
   const [sec, setSec] = useState<Secret>({})
@@ -403,7 +407,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   useEffect(() => {
     if (seen.current === p.updated_at) return
     seen.current = p.updated_at
-    if (p.status === 'fini' && p.winner === me.id) {
+    if (p.status === 'fini' && p.winner === me.id && !(p.state as { abandon?: boolean }).abandon) {
       success()
       jouer('etoiles')
     } else if (p.status !== 'fini') jouer('geste-mot', 0.5)
@@ -467,7 +471,7 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
   const enCours = p.status === 'en_cours'
   // dessiner ensemble : ni gagnant ni perdant, on ne parle ni de score ni de revanche
   const aDeux = p.kind === 'dessin' || p.kind === 'moitie'
-  const comptees = state.parties.map((x) => ({ ...x, joueurs: x.players, winner: x.winner ?? (x.kind === 'tour' && (x.state as TourState).perdant ? x.players.find((y) => y !== (x.state as TourState).perdant) ?? null : null) }))
+  const comptees = state.parties.map(x => ({ ...x, joueurs: x.players, winner: gagnantPartie(x) }))
   // les victoires d'affilée de chacun ; en dessinant ensemble, les mots trouvés, les mêmes pour les deux ; à Moitié-moitié, rien
   const suite = (x: string) => p.kind === 'dessin' ? motsDAffilee(state.parties, p) : aDeux ? 0 : victoiresDAffilee(comptees, x, { ...p, joueurs: p.players })
   const score = victoiresDuJour(comptees, { ...p, joueurs: p.players })
@@ -541,22 +545,15 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
     }
     return x === me.id ? (att.includes(x) ? 'À toi' : 'A joué') : att.includes(x) ? 'Réfléchit…' : 'A joué'
   }
-  const arreter = async () => {
-    tap()
-    const sansGagnant = p.kind === 'dessin' || p.kind === 'moitie'
-    const ok = await confirmer(
-      deux
-        ? { title: 'Abandonner la partie ?', message: sansGagnant ? 'La partie s’arrête sans gagnant.' : 'L’autre joueur gagne.', confirm: 'Abandonner', destructive: true, jeu: true, icone: <Flag strokeWidth={2.6} /> }
-        : { title: 'Sortir de la partie ?', message: 'Elle s’arrête pour tout le monde.', confirm: 'Sortir', destructive: true, jeu: true, icone: <LogOut strokeWidth={2.6} /> },
-    )
-    if (ok) await run((a) => a.quitPartie(p.id))
-  }
-
   return (
-    <Page title={PARTIES[p.kind].name} back="Jeux" onClose={onClose} scrollKey={p.id} compact jeu soleil={soleilDe(p.kind)}
-      // abandonner, en haut à droite : le plateau garde toute la place (tout tient dans l'écran)
-      // et les étoiles de la maison : la victoire y vole (Elisa, 19 déc.)
-      trailing={<><CompteurEtoiles jeu />{p.status === 'en_cours' && playing ? <button type="button" aria-label={deux ? 'Abandonner la partie' : 'Sortir de la partie'} className="jeu-barre-bouton w-10 justify-center" onClick={() => void arreter()}>{deux ? <Flag size={18} strokeWidth={2.6} /> : <LogOut size={18} strokeWidth={2.6} />}</button> : null}</>}>
+    <PagePartie title={PARTIES[p.kind].name} onClose={onClose} scrollKey={p.id} compact jeu soleil={soleilDe(p.kind)}
+      trailing={<CompteurEtoiles jeu />}
+      sortie={enCours && playing ? {
+        message: aDeux ? 'Si tu quittes, la partie s’arrête pour vous deux, sans gagnant.'
+          : !deux ? 'Si tu quittes, la partie s’arrête pour tout le monde.'
+          : 'Tu peux reprendre plus tard. Si tu quittes, l’autre joueur gagne.',
+        garder: () => true, occupe: busy, quitter: () => run(a => a.quitPartie(p.id)),
+      } : undefined}>
       <style>{PARTIES_CSS}</style>
       <GamePresentation kind={p.kind} vide={vide}>
         <GameStatus art={PARTIES[p.kind].art} status={bandeau()} active={p.kind === 'dessin' ? playing && actif(me.id) : reunies || aMoi(p, me.id)} finished={p.status === 'fini'} extra={playing && p.players.length > 1 && !(p.status === 'fini' && carte) ? <ReactionsJeu session={p.id} /> : undefined} />
@@ -622,11 +619,11 @@ export function PartieView({ partie: p, onClose, onOpen, onNouvelle }: { partie:
         </div>
 
         {p.status === 'fini' && carte && (
-          <CarteFin serie={suite(me.id)} genre={p.kind === 'dessin' ? 'trouve' : 'gagne'} {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: deux && !aDeux ? 'Revanche' : 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
+          <CarteFin autresJeux={autresJeux} serie={suite(me.id)} genre={p.kind === 'dessin' ? 'trouve' : 'gagne'} {...finDePartie(p, me.id, members, gainDePartie(p, state.starLog))} reactions={autres.some((x) => x !== PANDA) ? <ReactionsJeu session={p.id} versLeHaut /> : undefined} revanche={playing ? { label: 'Rejouer', onClick: () => void revanche(), disabled: busy } : undefined} />
         )}
         {!playing && <p className="mx-8 mb-4 text-center text-note text-brume">Tu regardes la partie : encourage-les !</p>}
       </GamePresentation>
-    </Page>
+    </PagePartie>
   )
 }
 

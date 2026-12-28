@@ -1231,9 +1231,9 @@ export function LiveInvites({ pause = false }: { /** l'arrivée dans la maison, 
     window.addEventListener('nidoo-ouvrir-jeu', ouvrir)
     return () => window.removeEventListener('nidoo-ouvrir-jeu', ouvrir)
   }, [])
-  if (salle) return <JeuxPage key={salle} start={salle} onClose={() => setSalle(null)} />
+  if (salle) return <JeuxPage key={salle} start={salle === 'catalogue' ? undefined : salle} onClose={() => setSalle(null)} />
   if (reprise) return <JeuxPage key={`reprise-${reprise}`} start={reprise} reprise onClose={() => setReprise(null)} />
-  if (porte) return <PorteJeu mode={{ k: 'direct', avec: porte.avec, session: porte.session, hote: false }} niveau={0} onClose={() => setPorte(null)} />
+  if (porte) return <PorteJeu mode={{ k: 'direct', avec: porte.avec, session: porte.session, hote: false }} niveau={0} onClose={() => setPorte(null)} autresJeux={() => { setPorte(null); setSalle('catalogue') }} />
   if (open) return <DrawSheet live={open} to={open.partner} onClose={() => setOpen(null)} />
   if (!inv) return null
   const from = state.members.find((m) => m.id === inv.from)
