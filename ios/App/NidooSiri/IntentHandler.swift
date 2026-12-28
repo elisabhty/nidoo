@@ -78,12 +78,19 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         let plageLongue = fin.map { $0.timeIntervalSince(d) > 3_600 } == true
         f.dateFormat = sansHeure || plageLongue ? "'le' d MMMM yyyy" : (c.minute ?? 0) == 0 ? "'le' d MMMM yyyy 'à' H' h'" : "'le' d MMMM yyyy 'à' H' h 'mm"
         let ailleurs = !sansHeure && zone.secondsFromGMT(for: d) != TimeZone.current.secondsFromGMT(for: d)
-        // (« GMT+0100 » n'a pas de nom que le cerveau connaisse : Etc/GMT-1, le signe à l'envers, c'est la norme)
-        let heures = zone.secondsFromGMT(for: d) / 3_600
-        let nom = zone.identifier.contains("/") ? zone.identifier : heures == 0 ? "Etc/GMT" : "Etc/GMT\(heures > 0 ? "-" : "+")\(abs(heures))"
+        let nom = Self.nomDuFuseau(zone, d)
         // « ce soir », « demain matin » : le moment se redit (une tâche sonne alors à 19 h, à 9 h)
         let moment = !plageLongue ? "" : [(5 ..< 11, " au matin"), (11 ..< 14, " à midi"), (17 ..< 23, " au soir")].first { $0.0.contains(c.hour ?? 0) }?.1 ?? ""
         return f.string(from: d) + moment + (ailleurs && !plageLongue ? " fuseau \(nom)" : "")
+    }
+
+    /// « GMT+0100 » n'a pas de nom que le cerveau connaisse : Etc/GMT-1, le signe à l'envers, c'est la norme. Une demi-heure (l'Inde,
+    /// GMT+0530) n'en a pas : une ville qui a la même heure ce jour-là (28 déc. : la demi-heure se perdait).
+    private static func nomDuFuseau(_ zone: TimeZone, _ d: Date) -> String {
+        if zone.identifier.contains("/") { return zone.identifier }
+        let secondes = zone.secondsFromGMT(for: d), heures = secondes / 3_600
+        if secondes % 3_600 != 0, let ville = TimeZone.knownTimeZoneIdentifiers.first(where: { $0.contains("/") && TimeZone(identifier: $0)?.secondsFromGMT(for: d) == secondes }) { return ville }
+        return heures == 0 ? "Etc/GMT" : "Etc/GMT\(heures > 0 ? "-" : "+")\(abs(heures))"
     }
 
     /// « … à mon menu de demain soir dans Nidoo » : Siri laisse le jour dans le nom de la liste.
@@ -97,11 +104,15 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     /// Ce qu'il faut écrire, et ce qui sonne. Un rendez-vous sans jour devient une chose à faire : ici, on ne peut pas redemander.
     private func aNoter(_ g: String, _ dits: [String], _ quand: String?, sonne: Bool) -> Compris {
         if g == "course" {
-            // le cerveau d'abord (« et aussi trois avocats », « il n'y a plus de lait ») ; sans lui, la lecture simple
-            return Compris(lignes: dits.flatMap { dit -> [String] in
-                let l = Cerveau.lire("course", dit)?.lignes.filter { $0["genre"] as? String == "course" }.compactMap { $0["titre"] as? String } ?? []
-                return l.isEmpty ? Dit.articles(dit) : l
-            }.map { ["genre": "course", "titre": $0] })
+            // le cerveau d'abord (« et aussi trois avocats », « du lait, mais pas de beurre ») ; sans lui, la lecture simple. Ce qui
+            // n'est pas une course (« … et rappelle-moi d'appeler Paul ») va à sa place aussi (28 déc. : ça se perdait).
+            var tout = Compris()
+            for dit in dits {
+                guard let c = Cerveau.lire("course", dit, sonne: sonne) else { tout.lignes += Dit.articles(dit).map { ["genre": "course", "titre": $0] }; continue }
+                tout.rappels += c.rappels.map { ($0.ligne + tout.lignes.count, $0.le, $0.titre) }
+                tout.lignes += c.lignes
+            }
+            return tout
         }
         var tout = Compris()
         for dit in dits.map(Dit.demande) {
@@ -119,7 +130,14 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         return Cerveau.lire("tache", dit, quand: quand, sonne: sonne).flatMap { $0.manque == nil ? $0 : nil }
     }
 
-    private func avecLeJour(_ g: String, _ dits: [String], _ quand: String?) -> [String] {
+    /// « Demain » et « demain à 7 heures » : Siri nous donne exactement la même chose (essayé sur iOS 26.2 le 28 déc., tout comparé :
+    /// l'heure, la fin, le fuseau). On ne devine pas : pas d'heure, et Siri le dit, pour qu'une vraie 7 h ne se perde pas en silence.
+    private func peutEtreSeptHeures(_ intent: INAddTasksIntent) -> Bool {
+        guard let plage = intent.temporalEventTrigger?.dateComponentsRange, let c = plage.startDateComponents else { return false }
+        return c.hour == 7 && (c.minute ?? 0) == 0 && plage.endDateComponents == nil
+    }
+
+    private func avecLeJour(_ g: String, _ dits: [String], _ quand: String?, sansHeure: Bool = false) -> [String] {
         guard ["repas", "evenement", "tache"].contains(g) else { return [] }
         return dits.map(Dit.demande).compactMap { dit in
             let heure = g == "evenement" ? "toute la journée" : nil
@@ -128,7 +146,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
             // une tâche : seulement si elle a un jour (« Sortir les poubelles, demain à 18 h »). (« Demain à 7 heures » : Siri nous donne la
             // même chose que « demain » ; sans l'heure dans sa réponse, ça s'entend.)
             if g == "tache", !(c.lignes.first?["echeance"] is String) { return c.lignes.first?["titre"] as? String }
-            return c.detail.isEmpty ? c.titre : "\(c.titre), \(Langue.siri == "fr" ? c.detail.prefix(1).lowercased() + c.detail.dropFirst() : c.detail)".replacingOccurrences(of: " · ", with: ", ")
+            return c.detail.isEmpty ? c.titre : "\(c.titre), \(Langue.siri == "fr" ? c.detail.prefix(1).lowercased() + c.detail.dropFirst() : c.detail)".replacingOccurrences(of: " · ", with: ", ") + (sansHeure && g != "repas" ? ", \(Cerveau.dire("sans heure"))" : "")
         }
     }
 
@@ -163,9 +181,14 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         let titre = intent.title?.spokenPhrase ?? "", contenu = (intent.content as? INTextNoteContent)?.text ?? ""
         let dit = contenu.isEmpty ? titre : titre.isEmpty || contenu.localizedCaseInsensitiveContains(titre) ? contenu : "\(titre) \(contenu)"
         Task {
-            let c = self.libre(dit, nil, sonne: await RappelTache.autorise())
-            guard !c.lignes.isEmpty, await SiriListe.noter(c) != nil else { return completion(INCreateNoteIntentResponse(code: .failure, userActivity: nil)) }
-            let nom = c.titre
+            // « un câlin à Papa et rendez-vous demain à 14 h » : le câlin part, le rendez-vous se note
+            let (gestes, reste) = GesteDit.separer(dit, Proche.tous(Cerveau.contexte))
+            let envoyes = await self.envoyer(gestes)
+            let c = reste.isEmpty ? Compris() : self.libre(reste, nil, sonne: await RappelTache.autorise())
+            let note = c.lignes.isEmpty ? nil : await SiriListe.noter(c)
+            if note?.debranche == true { return completion(INCreateNoteIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
+            guard note != nil || !envoyes.isEmpty else { return completion(INCreateNoteIntentResponse(code: .failure, userActivity: nil)) }
+            let nom = (envoyes + (note == nil ? [] : [c.titre])).joined(separator: ", ")
             let r = INCreateNoteIntentResponse(code: .success, userActivity: nil)
             r.createdNote = INNote(title: INSpeakableString(spokenPhrase: nom.isEmpty ? dit : nom), contents: [INTextNoteContent(text: c.detail)],
                                    groupName: self.liste(c.lignes.first?["genre"] as? String ?? "tache").title, createdDateComponents: nil, modifiedDateComponents: nil, identifier: nil)
@@ -176,29 +199,32 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
 
     func handle(intent: INAddTasksIntent, completion: @escaping (INAddTasksIntentResponse) -> Void) {
         guard Partage.branche else { return completion(INAddTasksIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
-        let gestes = (intent.taskTitles ?? []).compactMap { attention($0.spokenPhrase) }
-        if !gestes.isEmpty {
-            Task {
-                var faits: [INTask] = []
-                for (g, a) in gestes where await SiriListe.geste(g.cle, a) { faits.append(INTask(title: INSpeakableString(spokenPhrase: dire(g, a)), status: .completed, taskType: .completable, spatialEventTrigger: nil, temporalEventTrigger: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: nil)) }
+        // les gestes partent, et ce qui est dit avec eux se note aussi (28 déc. : « un câlin à Papa et du lait » oubliait le lait)
+        let proches = Proche.tous(Cerveau.contexte), dits = (intent.taskTitles ?? []).map { GesteDit.separer($0.spokenPhrase, proches) }
+        let gestes = dits.flatMap(\.gestes), titres = dits.map(\.reste).filter { !$0.isEmpty }
+        let quand = self.quand(intent)
+        let g = titres.isEmpty ? "geste" : genre(intent.targetTaskList, titres.map { INSpeakableString(spokenPhrase: $0) }, quand)
+        Task {
+            let faits = await self.envoyer(gestes).map { self.tache($0, nil, fait: true) }
+            if titres.isEmpty {
                 let r = INAddTasksIntentResponse(code: faits.isEmpty ? .failure : .success, userActivity: nil)
                 r.addedTasks = faits
                 r.modifiedTaskList = self.liste("geste", faits)
                 WidgetCenter.shared.reloadAllTimelines()
-                completion(r)
+                return completion(r)
             }
-            return
-        }
-        let quand = self.quand(intent)
-        let g = genre(intent.targetTaskList, intent.taskTitles, quand)
-        Task {
-            let c = self.aNoter(g, (intent.taskTitles ?? []).map(\.spokenPhrase), quand, sonne: await RappelTache.autorise())
-            guard let r = await SiriListe.noter(c) else {
-                return completion(INAddTasksIntentResponse(code: .failure, userActivity: nil))
+            let c = self.aNoter(g, titres, quand, sonne: await RappelTache.autorise())
+            let note = await SiriListe.noter(c)
+            // le serveur ne connaît plus ce téléphone : Siri ouvre l'appli au lieu de dire « c'est noté »
+            if note?.debranche == true { return completion(INAddTasksIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
+            guard let r = note else {
+                let r = INAddTasksIntentResponse(code: faits.isEmpty ? .failure : .success, userActivity: nil)
+                r.addedTasks = faits
+                return completion(r)
             }
             // un repas, un rendez-vous, une tâche datée : Siri redit aussi le jour (« Carbonara, demain soir »), pour qu'une erreur s'entende
-            let dates = self.avecLeJour(g, (intent.taskTitles ?? []).map(\.spokenPhrase), quand)
-            let taches = (dates.isEmpty ? r.ajoutes + r.deja : dates).map {
+            let dates = self.avecLeJour(g, titres, quand, sansHeure: self.peutEtreSeptHeures(intent))
+            let taches = faits + (dates.isEmpty ? r.ajoutes + r.deja : dates).map {
                 INTask(title: INSpeakableString(spokenPhrase: $0), status: .notCompleted, taskType: .completable, spatialEventTrigger: nil,
                        temporalEventTrigger: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: nil)
             }
@@ -219,22 +245,37 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
                temporalEventTrigger: nil, createdDateComponents: nil, modifiedDateComponents: nil, identifier: id)
     }
 
-    /// « Lait » → la ligne de la liste ; son identifiant dit aussi où elle est (« course|… »). nil : introuvable, ou pas de réseau.
+    /// « Lait » → la ligne de la liste ; son identifiant dit aussi où elle est (« course|… »). « Le lait et les œufs » : Siri n'en fait
+    /// qu'une chose, qui porte les deux identifiants (essayé le 28 déc. : seul le lait partait). nil : introuvable, ou pas de réseau.
     private func retrouver(_ verbe: String, _ titre: String, _ liste: INTaskList?) async -> INTask? {
         let ou = liste.map { genre($0) == "course" ? " de la liste de courses" : genre($0) == "tache" ? " des tâches" : "" } ?? ""
         guard let etat = await SiriListe.etat(), let c = Cerveau.lire("auto", "\(verbe) \(titre)\(ou)", contexte: Cerveau.contexte(avec: etat), peut: true, frais: "oui", traduit: true),
-              let x = c.changements.first, let id = x["id"] as? String, let sorte = x["sorte"] as? String, sorte == "course" || sorte == "tache" else { return nil }
-        return tache(x["titre"] as? String ?? titre, "\(sorte)|\(id)")
+              !c.changements.isEmpty else { return nil }
+        let l = c.changements.compactMap { x -> String? in
+            guard let id = x["id"] as? String, let sorte = x["sorte"] as? String, sorte == "course" || sorte == "tache" else { return nil }
+            return "\(sorte)|\(id)"
+        }
+        guard l.count == c.changements.count else { return nil }
+        return tache(c.changements.compactMap { $0["titre"] as? String }.joined(separator: ", "), l.joined(separator: ","))
     }
 
-    private func changer(_ action: String, _ l: [INTask]) async -> Bool {
-        let c = l.compactMap { t -> [String: Any]? in
-            guard let m = t.identifier?.split(separator: "|").map(String.init), m.count == 2 else { return nil }
-            return ["action": action, "sorte": m[0], "id": m[1], "titre": t.title.spokenPhrase]
-        }
-        guard !c.isEmpty, let r = await SiriListe.changer(c) else { return false }
+    /// Rend ce qui est vraiment fait : si une chose sur trois est refusée, Siri n'en annonce que deux (28 déc.).
+    private func changer(_ action: String, _ l: [INTask]) async -> [INTask] {
+        let ids = { (t: INTask) -> [[String]] in (t.identifier ?? "").split(separator: ",").map { $0.split(separator: "|").map(String.init) }.filter { $0.count == 2 } }
+        let c = l.flatMap { t in ids(t).map { x -> [String: Any] in ["action": action, "sorte": x[0], "id": x[1], "titre": t.title.spokenPhrase] } }
+        guard !c.isEmpty, let r = await SiriListe.changer(c) else { return [] }
         WidgetCenter.shared.reloadAllTimelines()
-        return r.faits > 0
+        return l.filter { t in !ids(t).isEmpty && ids(t).allSatisfy { r.faits.contains($0[1].lowercased()) } }
+    }
+
+    /// Envoie les gestes ; rend le nom de ceux qui sont partis, avec ceux qui l'ont vraiment reçu.
+    private func envoyer(_ gestes: [(geste: GesteDit, a: [Proche])]) async -> [String] {
+        var l: [String] = []
+        for (g, a) in gestes {
+            let recus = await SiriListe.geste(g.cle, a)
+            if !recus.isEmpty { l.append(Cerveau.dire(GesteDit.nom(g, recus, complet: recus.count == a.count))) }
+        }
+        return l
     }
 
     func handle(intent: INSearchForNotebookItemsIntent, completion: @escaping (INSearchForNotebookItemsIntentResponse) -> Void) {
@@ -242,9 +283,10 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         let nom = (intent.title?.spokenPhrase ?? intent.content ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
         Task {
             guard let etat = await SiriListe.etat() else { return completion(INSearchForNotebookItemsIntentResponse(code: .failure, userActivity: nil)) }
-            // « coche le lait dans ma liste de courses » : Siri n'en fait qu'une recherche ; il montre le lait, à cocher
-            let mot = intent.title == nil ? "" : (intent.content ?? "")
-            let siennes = { (l: [[String: Any]]) -> [[String: Any]] in let v = l.filter { ($0["titre"] as? String ?? "").localizedStandardContains(mot) }; return mot.isEmpty || v.isEmpty ? l : v }
+            // « coche le lait dans ma liste de courses » : Siri n'en fait qu'une recherche ; il montre le lait, à cocher. Ce qui n'y est
+            // pas : rien, et Siri le dit (28 déc. : il montrait toute la liste)
+            let mots = Dit.cherche(intent.content ?? "")
+            let siennes = { (l: [[String: Any]]) -> [[String: Any]] in l.filter { Dit.porte($0["titre"] as? String ?? "", mots) } }
             let lignes = { (k: String) -> [INTask] in siennes(etat[k] as? [[String: Any]] ?? []).prefix(40).map { self.tache($0["titre"] as? String ?? "", "\(k == "courses" ? "course" : "tache")|\($0["id"] as? String ?? "")") } }
             let aFaire = ["tache", "faire", "task", "to do", "to-do", "tarea", "tarefa", "compit", "aufgabe"].contains { nom.contains($0) }, courses = ["course", "achat", "grocer", "shopping", "compra", "spesa", "einkauf"].contains { nom.contains($0) }
             let r = INSearchForNotebookItemsIntentResponse(code: .success, userActivity: nil)
@@ -264,7 +306,7 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         // (« décoche », « rappelle-le-moi demain » : dans l'appli)
         guard let t = intent.targetTask, intent.status == .completed else { return completion(INSetTaskAttributeIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil)) }
         Task {
-            let ok = await self.changer("cocher", [t])
+            let ok = !(await self.changer("cocher", [t])).isEmpty
             let r = INSetTaskAttributeIntentResponse(code: ok ? .success : .failure, userActivity: nil)
             r.modifiedTask = ok ? self.tache(t.title.spokenPhrase, t.identifier, fait: true) : nil
             completion(r)
@@ -288,9 +330,9 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     func handle(intent: INDeleteTasksIntent, completion: @escaping (INDeleteTasksIntentResponse) -> Void) {
         guard let l = intent.tasks, intent.all != true else { return completion(INDeleteTasksIntentResponse(code: .failure, userActivity: nil)) }
         Task {
-            let ok = await self.changer("supprimer", l)
-            let r = INDeleteTasksIntentResponse(code: ok ? .success : .failure, userActivity: nil)
-            r.deletedTasks = ok ? l : nil
+            let faits = await self.changer("supprimer", l)
+            let r = INDeleteTasksIntentResponse(code: faits.isEmpty ? .failure : .success, userActivity: nil)
+            r.deletedTasks = faits.isEmpty ? nil : faits
             completion(r)
         }
     }
@@ -304,10 +346,6 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         guard let g = GesteDit.lire(dit), let pour = g.pour else { return nil }
         let a = Proche.nommes(pour, Proche.tous(Cerveau.contexte))
         return a.isEmpty ? nil : (g, a)
-    }
-
-    private func dire(_ g: GesteDit, _ a: [Proche]) -> String {
-        Cerveau.dire("\(GesteDit.noms[g.cle] ?? "Geste") à \(g.pour.map(Proche.famille) == true ? "toute la famille" : a.map(\.nom).joined(separator: " et "))")
     }
 
     private static let famille = "famille"
@@ -364,15 +402,18 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
         guard !a.isEmpty, !dit.isEmpty else { return fini(.failure) }
         Task {
             if let g = GesteDit.lire(dit) {
-                let ok = await SiriListe.geste(g.cle, a)
+                // (ceux qui ne l'ont pas reçu l'auront à l'ouverture de l'appli : SiriListe.geste)
+                let recus = await SiriListe.geste(g.cle, a)
                 WidgetCenter.shared.reloadAllTimelines()
-                return fini(ok ? .success : .failure)
+                return fini(recus.isEmpty ? .failure : .success)
             }
             let mot = dit.prefix(1).uppercased() + dit.dropFirst()
             // à toute la famille : dans le fil. À une seule personne : c'est entre eux, jamais dans le fil ; l'appli l'envoie en s'ouvrant.
-            if famille { return fini(await SiriListe.noter([["genre": "mot", "titre": mot]]) == nil ? .failure : .success) }
-            SiriListe.petitMot(mot, a)
-            fini(.failureRequiringAppLaunch)
+            if famille {
+                let r = await SiriListe.noter([["genre": "mot", "titre": mot]])
+                return fini(r == nil ? .failure : r!.debranche ? .failureRequiringAppLaunch : .success)
+            }
+            fini(SiriListe.petitMot(mot, a) ? .failureRequiringAppLaunch : .failure)
         }
     }
 }

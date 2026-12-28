@@ -6,6 +6,7 @@ import Foundation
 
 /// Le vrai (Partage.swift) parle à l'iPhone ; ici, juste de quoi compiler.
 enum Partage { static func texte(_ k: String) -> String? { nil } }
+enum Coffre { static func lire(_ k: String) -> Data? { nil }; @discardableResult static func ecrire(_ k: String, _ d: Data?) -> Bool { false } }
 @main
 struct Essais {
     static func main() {
@@ -155,6 +156,20 @@ struct Essais {
         if s?.confirmer == nil || s?.changements.first?["id"] as? String != "1" || s?.changements.first?["action"] as? String != "supprimer" { rates += 1; print("::error::supprimer : \(String(describing: s))") }
         let r18 = Cerveau.lire("auto", "Rappelle-moi demain à 18 h de sortir les poubelles", contexte: chez, le: le, peut: true, sonne: true)
         if r18?.rappels.first?.le != ISO8601DateFormatter().date(from: "2026-12-24T17:00:00Z") || r18?.lignes.first?["heure"] as? String != "18:00" { rates += 1; print("::error::le rappel de 18 h : \(String(describing: r18))") }
+        // deux demandes d'un coup, une page de plus à relire, un nom qui manque (28 déc.)
+        let deux = Cerveau.lire("auto", "Ajoute du pain et supprime le dentiste", contexte: chez, le: le, peut: true, frais: "oui")
+        if deux?.lignes.first?["titre"] as? String != "Pain" || deux?.puis.first?.changements.first?["id"] as? String != "1" || deux?.puis.first?.confirmer == nil { rates += 1; print("::error::deux demandes : \(String(describing: deux))") }
+        for (dit, source) in [("Chez qui dort Tom ce soir ?", "widget_deux"), ("Qui veille cette nuit ?", "widget_nuits"), ("Combien on a dépensé ce mois-ci ?", "widget_budgets"), ("Note un biberon", "widget_nuits")] {
+            let c = Cerveau.lire("auto", dit, contexte: chez, le: le, peut: true)
+            if c?.besoin != true || c?.prive != true || c?.plus != [source] { rates += 1; print("::error::« \(dit) » doit relire \(source) : \(String(describing: c))") }
+        }
+        let nuits = #"{"moi":"e","membres":[{"id":"e","nom":"Elisa","compte":true}],"widget_nuits":{"moi":"e","bebes":[{"id":"b","n":"Lou","debut":1320,"releve":180,"fin":480,"premier":"e","ref":"2026-12-23","repas":"biberon","fuseau":null,"parents":[{"id":"e","n":"Elisa","la":true}],"changements":[],"reveils":[]}]}}"#
+        let bib = Cerveau.lire("auto", "Note un biberon", contexte: nuits, le: le, peut: true, frais: "oui")
+        if bib?.appels.first?.fonction != "widget_nuit_noter" || bib?.appels.first?.args["p_bebe"] as? String != "b" { rates += 1; print("::error::le biberon : \(String(describing: bib))") }
+        let sept = Cerveau.lire("evenement", "un rendez-vous demain à 7 heures", contexte: chez, le: le, peut: true), sept2 = Cerveau.lire("evenement", "le coiffeur", quand: sept?.garde, contexte: chez, le: le, peut: true)
+        if sept?.manque != "quoi" || sept2?.lignes.first?["starts_at"] as? String != "2026-12-24T06:00:00.000Z" { rates += 1; print("::error::7 h : \(String(describing: sept)) puis \(String(describing: sept2))") }
+        let attente = Cerveau.lire("course", "euh, attends", contexte: chez, le: le, peut: true)
+        if attente?.lignes.isEmpty != true || attente?.reponse != true { rates += 1; print("::error::une hésitation n'est pas un article : \(String(describing: attente))") }
         if RappelTache.numero("11111111-1111-1111-1111-111111111111", "AAAAAAAA-aaaa-4aaa-8aaa-aaaaaaaaaaaa") != 9_401_184 { rates += 1; print("::error::le numéro du rappel n'est pas celui de l'appli") }
 
         // les gestes et les personnes : ce que Siri donne pour « envoie plein de bisous à ma maman dans Nidoo »
@@ -177,8 +192,29 @@ struct Essais {
             let ids = Proche.nommes(dit, proches).map(\.id)
             if ids != attendu { rates += 1; print("::error::« \(dit) » → \(ids), attendu \(attendu)") }
         }
+        // deux Paul : on ne choisit pas à sa place (28 déc.)
+        let paul = [Proche(id: "1", nom: "Paul"), Proche(id: "2", nom: "Paul"), Proche(id: "3", nom: "Léa Martin"), Proche(id: "4", nom: "Léa")]
+        if !Proche.nommes("Paul", paul).isEmpty || Proche.nommes("Léa", paul).map(\.id) != ["4"] || !GesteDit.separer("un câlin à Paul", paul).gestes.isEmpty { rates += 1; print("::error::deux personnes du même nom") }
         if Proche.parents("father", proches).map(\.id) != ["p"] || Proche.parents("_$!<Mother>!$_", proches).map(\.id) != ["m"] || !Proche.parents("sister", proches).isEmpty { rates += 1; print("::error::les liens de parenté") }
         if Proche.tous(maison).map(\.id) != ["l"] { rates += 1; print("::error::les proches de la maison") }
+        // « un câlin à Papa et du lait » (28 déc.) : le câlin part, et le lait se note
+        let melanges: [(String, [String], String)] = [
+            ("un câlin à Papa et du lait", ["calin p"], "du lait"), ("ajoute du lait et un câlin à Papa", ["calin p"], "ajoute du lait"),
+            ("un câlin à Papa et Léa", ["calin p+l"], ""), ("un câlin à Papa et un bisou à Léa", ["calin p", "bisou l"], ""),
+            ("du lait, un câlin à Papa, Maman et des œufs", ["calin p+m"], "du lait et des œufs"), ("dentiste demain à 14 h et un cœur à toute la famille", ["coeur p+m+l"], "dentiste demain à 14 h"),
+            ("du lait et des œufs", [], "du lait et des œufs"), ("un câlin à Marc et du lait", [], "un câlin à Marc et du lait"), ("appeler Papa et Léa", [], "appeler Papa et Léa"),
+        ]
+        for (dit, attendus, reste) in melanges {
+            let r = GesteDit.separer(dit, proches), g = r.gestes.map { "\($0.geste.cle) \($0.a.map(\.id).joined(separator: "+"))" }
+            if g != attendus || r.reste != reste { rates += 1; print("::error::« \(dit) » → \(g) et « \(r.reste) »") }
+        }
+        // ce qu'on cherche dans la liste : une chose, ou toute la liste
+        for (dit, attendu) in [("Est-ce qu’il y a du chocolat sur ma liste de courses", ["chocolat"]), ("ma liste de courses", []), ("mes tâches", []), ("des mangues", ["mangue"]), ("crème fraîche", ["creme", "fraiche"])] as [(String, [String])] where Dit.cherche(dit) != attendu {
+            rates += 1; print("::error::« \(dit) » cherche \(Dit.cherche(dit)), attendu \(attendu)")
+        }
+        for (titre, mots, oui) in [("Mangues · 3", ["mangue"], true), ("Lait", ["chocolat"], false), ("Œufs · 6", ["oeuf"], true), ("Crème fraîche", ["creme", "fraiche"], true), ("Crème", ["creme", "fraiche"], false)] as [(String, [String], Bool)] where Dit.porte(titre, mots) != oui {
+            rates += 1; print("::error::« \(titre) » et \(mots) : \(!oui)")
+        }
         print("gestes : \(gestes.count + gens.count) phrases essayées")
         // un cerveau plus récent, donné par la page : gardé s'il marche, refusé sinon
         let code = (try? String(contentsOf: Cerveau.fichier!, encoding: .utf8)) ?? ""

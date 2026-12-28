@@ -106,22 +106,27 @@ export function lireSiriEn(d: DemandeSiri & { langue?: string; locale?: string; 
   // « take out the trash tonight » : le moment resté dans le nom d'une tâche reprend sa langue
   const DE = { en: 'for', es: 'de', pt: 'de', it: 'di', de: 'für' }[l], POUR = { en: 'for', es: 'para', pt: 'para', it: 'per', de: 'für' }[l]
   const nom = (x: string) => x.replace(MOMENTS, (y) => { const z = o.t.phrase(y.toLowerCase()) ?? y; return /^[A-Z]/.test(y) ? z.charAt(0).toUpperCase() + z.slice(1) : z }).replace(new RegExp(` (de |d’|pour )(${noms || '§'})(?=\\s|$)`, 'g'), (_, y: string, z: string) => ` ${y === 'pour ' ? POUR : DE} ${z}`)
-  for (const x of r.lignes) if (x.genre === 'tache' || x.genre === 'evenement' || x.genre === 'envie' || x.genre === 'lieu') x.titre = nom(x.titre)
-  const avant = r.titre
-  if (r.lignes.length && !/^Anniversaire d/.test(avant)) r.titre = nom(r.titre)
-  // le même nom dans ce qui se dit ; en allemand, ses majuscules (« Notiert: Zahnarzt »)
-  const noms2 = l === 'de' ? [...(ctx.evenements ?? []).map((x) => x.title), ...(ctx.taches ?? []).map((x) => x.titre), ...r.lignes.filter((x) => x.genre !== 'course' && x.genre !== 'repas').map((x) => x.titre), ...r.lignes.filter((x) => x.genre === 'repas' && !x.recette).map((x) => x.titre)] : []
-  const redire = (x: string) => {
-    let y = avant && avant !== r.titre ? x.replace(minuscule(avant), minuscule(r.titre)).replace(avant, r.titre) : x
-    for (const z of noms2) if (z && minuscule(z) !== z) y = y.replace(minuscule(z), z)
-    return y
-  }
-  r.dit = redire(r.dit); r.court = redire(r.court); r.detail = redire(r.detail)
-  garder(ctx, r, l)
-  o.reste(locale)
-  o.t.oublier()
-  const tr = (t: string) => phrases(t, l, o)
-  const rendu = { ...r, question: tr(r.question), titre: tr(r.titre), detail: tr(r.detail), dit: tr(r.dit), court: tr(r.court), ...(r.confirmer ? { confirmer: tr(r.confirmer) } : {}), ...(r.suite ? { suite: { ...r.suite, question: tr(r.suite.question), dit: tr(r.suite.dit) } } : {}) }
+  for (let c: ComprisSiri | undefined = r; c; c = c.puis) for (const x of c.lignes) if (x.genre === 'tache' || x.genre === 'evenement' || x.genre === 'envie' || x.genre === 'lieu') x.titre = nom(x.titre)
+  const rendu = traduire(r)
   datesDites(null)
   return rendu
+
+  // (« ajoute du pain et supprime le lait » : la suite aussi)
+  function traduire(r: ComprisSiri): ComprisSiri {
+    const avant = r.titre
+    if (r.lignes.length && !/^Anniversaire d/.test(avant)) r.titre = nom(r.titre)
+    // le même nom dans ce qui se dit ; en allemand, ses majuscules (« Notiert: Zahnarzt »)
+    const noms2 = l === 'de' ? [...(ctx.evenements ?? []).map((x) => x.title), ...(ctx.taches ?? []).map((x) => x.titre), ...r.lignes.filter((x) => x.genre !== 'course' && x.genre !== 'repas').map((x) => x.titre), ...r.lignes.filter((x) => x.genre === 'repas' && !x.recette).map((x) => x.titre)] : []
+    const redire = (x: string) => {
+      let y = avant && avant !== r.titre ? x.replace(minuscule(avant), minuscule(r.titre)).replace(avant, r.titre) : x
+      for (const z of noms2) if (z && minuscule(z) !== z) y = y.replace(minuscule(z), z)
+      return y
+    }
+    r.dit = redire(r.dit); r.court = redire(r.court); r.detail = redire(r.detail)
+    garder(ctx, r, l)
+    o.reste(locale)
+    o.t.oublier()
+    const tr = (t: string) => phrases(t, l, o)
+    return { ...r, question: tr(r.question), titre: tr(r.titre), detail: tr(r.detail), dit: tr(r.dit), court: tr(r.court), ...(r.confirmer ? { confirmer: tr(r.confirmer) } : {}), ...(r.suite ? { suite: { ...r.suite, question: tr(r.suite.question), dit: tr(r.suite.dit) } } : {}), ...(r.puis ? { puis: traduire(r.puis) } : {}) }
+  }
 }

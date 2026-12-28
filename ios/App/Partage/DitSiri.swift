@@ -149,7 +149,9 @@ struct Proche: Equatable {
         for bout in t.replacingOccurrences(of: " (?:et|and|y|e|ed|und) ", with: ",", options: .regularExpression).components(separatedBy: ",") {
             let nom = plat(bout.replacingOccurrences(of: #"^\s*(?:a |au |aux |pour |to |for |al |para |pra |per |ad |alla |an |fur )?(?:mon |ma |mes |notre |le |la |my |our |the |mi |meu |minha |il |mio |mia |mein |meine |meinen |meiner |den |die |der )?"#, with: "", options: .regularExpression))
             if nom.isEmpty { continue }
-            guard let p = proches.first(where: { plat($0.nom) == nom }) ?? proches.first(where: { plat($0.nom).components(separatedBy: " ").first == nom }) else { return [] }
+            // (deux Paul dans la maison : on ne choisit pas à sa place, 28 déc.)
+            let exacts = proches.filter { plat($0.nom) == nom }, l = exacts.isEmpty ? proches.filter { plat($0.nom).components(separatedBy: " ").first == nom } : exacts
+            guard l.count == 1, let p = l.first else { return [] }
             if !trouves.contains(p) { trouves.append(p) }
         }
         return trouves
@@ -203,4 +205,63 @@ struct GesteDit: Equatable {
         let cle = mot.hasPrefix("cal") ? "calin" : mot.hasPrefix("bi") ? "bisou" : mot.hasSuffix("courage") ? "courage" : "coeur"
         return GesteDit(cle: cle, pour: Range(m.range(at: 2), in: t).map { String(t[$0]) })
     }
+}
+
+extension GesteDit {
+    /// « Un câlin à Papa et du lait » → le câlin, et « du lait » (28 déc. : dit ensemble, l'un des deux se perdait). « Un câlin à Papa
+    /// et Léa » reste un seul geste. Seulement à des proches qu'on connaît : le reste se lit comme avant.
+    static func separer(_ dit: String, _ proches: [Proche]) -> (gestes: [(geste: GesteDit, a: [Proche])], reste: String) {
+        guard !proches.isEmpty, let r = try? NSRegularExpression(pattern: #"\s*,\s*(?:(?:et|puis|and|y|e|und)\s+)?|\s(?:et|puis|and|y|e|und)(?:\s(?:puis|aussi))?\s+"#, options: .caseInsensitive) else { return ([], dit) }
+        // les morceaux, et où chacun commence et finit dans la phrase
+        var bornes: [Range<String.Index>] = [], debut = dit.startIndex
+        for m in r.matches(in: dit, range: NSRange(dit.startIndex..., in: dit)) {
+            guard let s = Range(m.range, in: dit), s.lowerBound > debut else { continue }
+            bornes.append(debut ..< s.lowerBound)
+            debut = s.upperBound
+        }
+        bornes.append(debut ..< dit.endIndex)
+        var gestes: [(geste: GesteDit, a: [Proche])] = [], reste: [String] = [], i = 0
+        while i < bornes.count {
+            var pris = false
+            // le plus long d'abord : « à Papa, Maman et Léa »
+            for j in stride(from: bornes.count - 1, through: i, by: -1) {
+                guard let g = lire(String(dit[bornes[i].lowerBound ..< bornes[j].upperBound])), let pour = g.pour else { continue }
+                let a = Proche.nommes(pour, proches)
+                guard !a.isEmpty else { continue }
+                gestes.append((g, a))
+                i = j + 1
+                pris = true
+                break
+            }
+            if !pris { reste.append(String(dit[bornes[i]])); i += 1 }
+        }
+        if gestes.isEmpty { return ([], dit) }
+        let suite: String = reste.joined(separator: " et ")
+        return (gestes, suite.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// « Câlin à Papa et Léa », « Bisou à toute la famille »
+    static func nom(_ g: GesteDit, _ a: [Proche], complet: Bool = true) -> String { "\(noms[g.cle] ?? "Geste") à \(qui(g, a, complet: complet))" }
+    static func qui(_ g: GesteDit, _ a: [Proche], complet: Bool = true) -> String { complet && g.pour.map(Proche.famille) == true ? "toute la famille" : a.map(\.nom).joined(separator: " et ") }
+}
+
+extension Dit {
+    /// « Est-ce qu'il y a du chocolat sur ma liste de courses ? » → « chocolat » ; « ma liste de courses » → rien : on veut tout voir.
+    static func cherche(_ dit: String) -> [String] {
+        let vides: Set<String> = ["nidoo", "nidou", "niloo", "liste", "listes", "course", "courses", "tache", "taches", "faire", "achat", "achats", "acheter", "article", "articles", "chose", "choses", "tout", "toute", "toutes", "tous",
+                                  "le", "la", "les", "l", "un", "une", "du", "de", "des", "d", "ma", "mon", "mes", "notre", "nos", "coche", "cocher", "cherche", "chercher", "montre", "montrer", "trouve", "dans", "sur", "a", "au", "aux", "en", "est", "ce", "qu", "que", "qui", "il", "y", "et", "reste", "faut",
+                                  "my", "the", "list", "lists", "shopping", "grocery", "groceries", "task", "tasks", "todo", "to", "do", "on", "in", "some", "of", "any",
+                                  "lista", "listas", "compra", "compras", "tarea", "tareas", "tarefa", "tarefas", "mi", "minha", "el", "los", "las", "lo", "o", "os", "as", "da", "do", "spesa", "compiti", "della", "il", "gli", "i",
+                                  "einkaufsliste", "einkauf", "aufgabe", "aufgaben", "meine", "meiner", "der", "die", "das", "auf"]
+        return plat(dit).components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty && !vides.contains($0) }.map(singulier)
+    }
+
+    /// Le titre porte-t-il tous ces mots ? (« Mangues · 3 » pour « mangue »)
+    static func porte(_ titre: String, _ mots: [String]) -> Bool {
+        let t = plat(titre).components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }.map(singulier)
+        return mots.allSatisfy { m in t.contains { $0 == m || (m.count > 3 && $0.hasPrefix(m)) } }
+    }
+
+    private static func plat(_ t: String) -> String { t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")).replacingOccurrences(of: "œ", with: "oe") }
+    private static func singulier(_ m: String) -> String { m.count > 3 && (m.hasSuffix("s") || m.hasSuffix("x")) ? String(m.dropLast()) : m }
 }

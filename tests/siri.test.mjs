@@ -23,7 +23,7 @@ test('ce que Siri a gardé s’écrit une seule fois', () => {
 
 test('déjà noté : réglé, rien à écrire ; déjà acheté : on le remet', () => {
   const vu = { items: [ligne('Mangues · 3'), ligne('Lait', 'course', true), ligne('Appeler Papi', 'tache')], events: [{ title: 'Dentiste', kind: 'rdv', starts_at: '2026-12-29T15:00:00.000Z' }] }
-  assert.deepEqual(aAjouter([dit('1', course('Mangue')), dit('2', course('Lait')), dit('3', tache('Appeler papi')), dit('4', evt('Dentiste', '2026-12-29T14:00:00.000Z')), dit('5', evt('Dentiste', '2027-01-29T14:00:00.000Z'))], 'f', vu), {
+  assert.deepEqual(aAjouter([dit('1', course('Mangue')), dit('2', course('Lait')), dit('3', tache('Appeler papi')), dit('4', evt('Dentiste', '2026-12-29T15:00:00.000Z')), dit('5', evt('Dentiste', '2027-01-29T14:00:00.000Z'))], 'f', vu), {
     ecrire: [{ ids: ['2'], ligne: course('Lait') }, { ids: ['5'], ligne: evt('Dentiste', '2027-01-29T14:00:00.000Z') }],
     regles: ['1', '3', '4'],
   })
@@ -66,7 +66,7 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   assert.equal(gestes.length, 6)
   for (const l of [tous, rdv, questions]) assert.equal(new Set(l).size, l.length)
   const depliees = (a, r, q) => phrases.flat().reduce((s, l) => s + (l.includes('$article') ? a : l.includes('$attention') ? 100 : l.includes('$chez') ? r : l.includes('$courante') ? q : 1), 0)
-  const n = depliees(tous.length, rdv.length, questions.length + gestes.length)
+  const n = depliees(tous.length, rdv.length, questions.length + 4 + gestes.length)
   assert.ok(n < 1000, `${n} phrases`)
   // et dans les autres langues (langue-<langue>.json : « #articles », « #rdv »…)
   for (const l of ['en', 'es', 'pt', 'it', 'de']) {
@@ -85,7 +85,7 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
     assert.ok(iconeDe(nom), nom)
   }
   // chaque question toute faite a sa réponse
-  const chez = { moi: 'e', membres: [{ id: 'e', nom: 'Elisa', compte: true }], evenements: [], taches: [], courses: [], menus: [], derniers: [] }
+  const chez = { moi: 'e', membres: [{ id: 'e', nom: 'Elisa', compte: true }], evenements: [], taches: [], courses: [], menus: [], derniers: [], lieux: [], envies: [] }
   for (const x of questions) {
     const r = lireSiri({ genre: 'auto', texte: x, le: '2026-12-23T15:30:00', peut: true, sonne: true, frais: 'oui' }, chez)
     assert.ok(r.reponse && r.dit && !/Je ne sais pas/.test(r.dit), `${x} : ${r.dit}`)

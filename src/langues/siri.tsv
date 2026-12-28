@@ -263,3 +263,68 @@ C’est fait : {0} dans les courses.	Done: {0} added to the groceries.	Hecho: {0
 D’accord.	Okay.	Vale.	Tudo bem.	Va bene.	Okay.
 {0} autres	{0} more	{0} más	mais {0}	altri {0}	{0} weitere
 {0} : {1} à table.	{0} there will be {1} of you.	{0} sois {1}.	{0} vocês são {1}.	{0} siete in {1}.	{0} seid ihr {1}.
+Il y en a déjà un ce jour-là {0}.	There’s already one that day {0}.	Ya hay uno ese día {0}.	Já tem um nesse dia {0}.	Ce n’è già uno quel giorno {0}.	An dem Tag gibt es schon einen {0}.
+Cet iPhone n’est plus relié à ta maison.	This iPhone is no longer linked to your home.	Este iPhone ya no está conectado a tu casa.	Este iPhone não está mais ligado à sua casa.	Questo iPhone non è più collegato alla tua casa.	Dieses iPhone ist nicht mehr mit deinem Zuhause verbunden.
+Ouvre Nidoo pour que je puisse le noter.	Open Nidoo so I can save it.	Abre Nidoo para que pueda anotarlo.	Abra o Nidoo para eu poder anotar.	Apri Nidoo così posso segnarlo.	Öffne Nidoo, damit ich es notieren kann.
+Pour {0}, il partira quand tu ouvriras Nidoo.	For {0}, it will go out when you open Nidoo.	Para {0}, saldrá cuando abras Nidoo.	Para {0}, vai quando você abrir o Nidoo.	Per {0}, partirà quando apri Nidoo.	Für {0} geht es raus, sobald du Nidoo öffnest.
+Vos restos à tester : {0}.	Restaurants to try: {0}.	Restaurantes por probar: {0}.	Restaurantes para conhecer: {0}.	Ristoranti da provare: {0}.	Restaurants zum Ausprobieren: {0}.
+Vos sorties à faire : {0}.	Outings to do: {0}.	Planes por hacer: {0}.	Passeios para fazer: {0}.	Uscite da fare: {0}.	Ausflüge auf eurer Liste: {0}.
+Vos adresses à essayer : {0}.	Places to try: {0}.	Sitios por probar: {0}.	Lugares para conhecer: {0}.	Posti da provare: {0}.	Orte zum Ausprobieren: {0}.
+Restos à tester	Restaurants to try	Restaurantes por probar	Restaurantes para conhecer	Ristoranti da provare	Restaurants zum Ausprobieren
+Sorties à faire	Outings to do	Planes por hacer	Passeios para fazer	Uscite da fare	Ausflüge
+Adresses à essayer	Places to try	Sitios por probar	Lugares para conhecer	Posti da provare	Orte zum Ausprobieren
+Vous n’avez encore rien noté.	You haven’t saved anything yet.	Todavía no habéis anotado nada.	Vocês ainda não anotaram nada.	Non avete ancora segnato niente.	Ihr habt noch nichts notiert.
+Je ne sais pas encore lire vos adresses ici : elles sont dans Nidoo, avec vos envies.	I can’t read your places here yet: they’re in Nidoo, with your ideas.	Todavía no puedo leer vuestros sitios aquí: están en Nidoo, con vuestras ideas.	Ainda não consigo ler seus lugares aqui: eles estão no Nidoo, com as ideias de vocês.	Non so ancora leggere i vostri posti qui: sono in Nidoo, con le vostre idee.	Eure Orte kann ich hier noch nicht vorlesen: Sie stehen in Nidoo bei euren Ideen.
+Je ne sais pas encore lire les envies ici : elles sont dans Nidoo.	I can’t read wishlists here yet: they’re in Nidoo.	Todavía no puedo leer los deseos aquí: están en Nidoo.	Ainda não consigo ler os desejos aqui: eles estão no Nidoo.	Non so ancora leggere i desideri qui: sono in Nidoo.	Wunschlisten kann ich hier noch nicht vorlesen: Sie stehen in Nidoo.
+Ce qui ferait plaisir à {0} : {1}.	What {0} would like: {1}.	Lo que le gustaría a {0}: {1}.	O que {0} gostaria de ganhar: {1}.	Cosa piacerebbe a {0}: {1}.	Darüber würde sich {0} freuen: {1}.
+Ce qui ferait plaisir à {0}	What {0} would like	Lo que le gustaría a {0}	O que {0} gostaria de ganhar	Cosa piacerebbe a {0}	Darüber würde sich {0} freuen
+Ta wishlist : {0}.	Your wishlist: {0}.	Tus deseos: {0}.	Seus desejos: {0}.	I tuoi desideri: {0}.	Deine Wunschliste: {0}.
+Ta wishlist est vide.	Your wishlist is empty.	Tu lista de deseos está vacía.	Sua lista de desejos está vazia.	La tua lista dei desideri è vuota.	Deine Wunschliste ist leer.
+{0} n’a encore rien noté dans sa wishlist.	{0} hasn’t added anything to their wishlist yet.	{0} todavía no ha anotado ningún deseo.	{0} ainda não anotou nenhum desejo.	{0} non ha ancora segnato nessun desiderio.	{0} hat noch nichts auf der Wunschliste.
+Rien en retard.	Nothing overdue.	Nada atrasado.	Nada atrasado.	Niente in ritardo.	Nichts überfällig.
+Rien en retard pour {0}.	Nothing overdue for {0}.	Nada atrasado para {0}.	Nada atrasado para {0}.	Niente in ritardo per {0}.	Nichts überfällig für {0}.
+C’est laquelle ?	Which one?	¿Cuál es?	Qual é?	Quale?	Welche?
+{0} n’y est pas.	{0} isn’t there.	{0} no está.	{0} não está lá.	{0} non c’è.	{0} steht nicht drauf.
+{0} n’y sont pas.	{0} aren’t there.	{0} no están.	{0} não estão lá.	{0} non ci sono.	{0} stehen nicht drauf.
+Je ne vois pas de rendez-vous à supprimer.	I don’t see an appointment to delete.	No veo ninguna cita que borrar.	Não vejo nenhum compromisso para apagar.	Non vedo appuntamenti da eliminare.	Ich sehe keinen Termin zum Löschen.
+Je ne vois pas de rendez-vous ce jour-là.	I don’t see an appointment that day.	No veo ninguna cita ese día.	Não vejo nenhum compromisso nesse dia.	Non vedo appuntamenti quel giorno.	An dem Tag sehe ich keinen Termin.
+Je ne vois pas de tâche à déplacer.	I don’t see a task to move.	No veo ninguna tarea que mover.	Não vejo nenhuma tarefa para mover.	Non vedo compiti da spostare.	Ich sehe keine Aufgabe zum Verschieben.
+D’accord, je n’ajoute rien.	OK, I won’t add anything.	Vale, no añado nada.	Tudo bem, não adiciono nada.	Va bene, non aggiungo niente.	Okay, ich füge nichts hinzu.
+D’accord, je n’y touche pas.	OK, I’ll leave it as it is.	Vale, lo dejo como está.	Tudo bem, deixo como está.	Va bene, lo lascio com’è.	Okay, das lasse ich so.
+Prends ton temps.	Take your time.	Tómate tu tiempo.	Sem pressa.	Prenditi il tuo tempo.	Lass dir Zeit.
+Prends ton temps, je t’écoute.	Take your time, I’m listening.	Tómate tu tiempo, te escucho.	Sem pressa, estou ouvindo.	Prenditi il tuo tempo, ti ascolto.	Lass dir Zeit, ich höre zu.
+Avec plaisir.	My pleasure.	Con mucho gusto.	De nada.	Con piacere.	Gern geschehen.
+Tout est noté.	Everything is saved.	Todo está anotado.	Tudo está anotado.	È tutto segnato.	Alles ist notiert.
+Je n’ai pas compris {0}.	I didn’t understand {0}.	No he entendido {0}.	Não entendi {0}.	Non ho capito {0}.	{0} habe ich nicht verstanden.
+Rien n’a changé.	Nothing changed.	No ha cambiado nada.	Nada mudou.	Non è cambiato niente.	Es hat sich nichts geändert.
+Redis-moi à part : {0}.	Tell me separately: {0}.	Dímelo aparte: {0}.	Me diga à parte: {0}.	Ridimmelo a parte: {0}.	Sag mir das extra: {0}.
+Redis-moi ensuite : {0}.	Then tell me: {0}.	Dime después: {0}.	Depois me diga: {0}.	Poi ridimmi: {0}.	Sag mir danach: {0}.
+{0} n’a pas Nidoo sur son téléphone : ça ne lui arriverait pas.	{0} doesn’t have Nidoo on their phone: it wouldn’t reach them.	{0} no tiene Nidoo en su teléfono: no le llegaría.	{0} não tem o Nidoo no telefone: não chegaria.	{0} non ha Nidoo sul telefono: non gli arriverebbe.	{0} hat Nidoo nicht auf dem Handy: Es käme nicht an.
+Il y a plusieurs {0} dans ta maison.	There’s more than one {0} in your home.	Hay más de una persona llamada {0} en tu casa.	Há mais de uma pessoa chamada {0} na sua casa.	C’è più di una persona di nome {0} a casa tua.	In deinem Zuhause gibt es {0} mehrmals.
+Envoie-le depuis Nidoo, pour choisir le bon.	Send it from Nidoo to pick the right person.	Envíalo desde Nidoo para elegir bien.	Envie pelo Nidoo para escolher a pessoa certa.	Invialo da Nidoo, per scegliere la persona giusta.	Schick es über Nidoo, um die richtige Person zu wählen.
+Je ne trouve pas {0} dans ta maison.	I can’t find {0} in your home.	No encuentro a {0} en tu casa.	Não encontro {0} na sua casa.	Non trovo {0} a casa tua.	Ich finde {0} nicht in deinem Zuhause.
+Rien n’est parti	Nothing was sent	No se ha enviado nada	Nada foi enviado	Non è partito niente	Nichts gesendet
+Rien n’est parti.	Nothing was sent.	No se ha enviado nada.	Nada foi enviado.	Non è partito niente.	Es wurde nichts gesendet.
+Rien n’est noté	Nothing saved	Nada anotado	Nada anotado	Niente segnato	Nichts notiert
+C’est prêt : {0}, pour {1}.	Ready: {0}, for {1}.	Listo: {0}, para {1}.	Pronto: {0}, para {1}.	Pronto: {0}, per {1}.	Bereit: {0}, für {1}.
+C’est prêt : {0}, {1}.	Ready: {0}, {1}.	Listo: {0}, {1}.	Pronto: {0}, {1}.	Pronto: {0}, {1}.	Bereit: {0}, {1}.
+Petit mot pour {0}	Little note for {0}	Notita para {0}	Bilhete para {0}	Bigliettino per {0}	Kleine Nachricht für {0}
+Ton petit mot partira dès que tu ouvriras Nidoo.	Your note will go out as soon as you open Nidoo.	Tu notita saldrá en cuanto abras Nidoo.	Seu bilhete vai sair assim que você abrir o Nidoo.	Il tuo bigliettino partirà appena apri Nidoo.	Deine Nachricht geht raus, sobald du Nidoo öffnest.
+Il partira dès que tu ouvriras Nidoo.	It’ll go out as soon as you open Nidoo.	Saldrá en cuanto abras Nidoo.	Vai sair assim que você abrir o Nidoo.	Partirà appena apri Nidoo.	Geht raus, sobald du Nidoo öffnest.
+Il partira quand tu ouvriras Nidoo.	It’ll go out when you open Nidoo.	Saldrá cuando abras Nidoo.	Vai sair quando você abrir o Nidoo.	Partirà quando apri Nidoo.	Geht raus, wenn du Nidoo öffnest.
+{0} pour {1} : il partira quand tu ouvriras Nidoo.	{0} for {1}: it’ll go out when you open Nidoo.	{0} para {1}: saldrá cuando abras Nidoo.	{0} para {1}: vai sair quando você abrir o Nidoo.	{0} per {1}: partirà quando apri Nidoo.	{0} für {1}: geht raus, wenn du Nidoo öffnest.
+Ta dépense sera dans le budget dès que tu ouvriras Nidoo.	Your expense will be in the budget as soon as you open Nidoo.	Tu gasto estará en el presupuesto en cuanto abras Nidoo.	Seu gasto vai para o orçamento assim que você abrir o Nidoo.	La tua spesa sarà nel budget appena apri Nidoo.	Deine Ausgabe steht im Budget, sobald du Nidoo öffnest.
+Elle sera dans le budget dès que tu ouvriras Nidoo.	It’ll be in the budget as soon as you open Nidoo.	Estará en el presupuesto en cuanto abras Nidoo.	Vai para o orçamento assim que você abrir o Nidoo.	Sarà nel budget appena apri Nidoo.	Steht im Budget, sobald du Nidoo öffnest.
+Les ingrédients de quel plat ?	The ingredients for which dish?	¿Los ingredientes de qué plato?	Os ingredientes de qual prato?	Gli ingredienti di quale piatto?	Die Zutaten für welches Gericht?
+Je n’ai pas la recette de {0}.	I don’t have the recipe for {0}.	No tengo la receta de {0}.	Não tenho a receita de {0}.	Non ho la ricetta di {0}.	Für {0} habe ich kein Rezept.
+Dis-moi ce qu’il faut acheter.	Tell me what to buy.	Dime qué hay que comprar.	Me diga o que é preciso comprar.	Dimmi cosa bisogna comprare.	Sag mir, was gekauft werden soll.
+Tout est déjà dans les courses pour : {0}.	Everything’s already on the list for: {0}.	Ya está todo en la compra para: {0}.	Já está tudo nas compras para: {0}.	C’è già tutto nella spesa per: {0}.	Es steht schon alles auf der Liste für: {0}.
+C’est noté pour : {0}.	Got it for: {0}.	Anotado para: {0}.	Anotado para: {0}.	Segnato per: {0}.	Notiert für: {0}.
+{0} articles dans les courses	{0} items on the list	{0} artículos en la compra	{0} itens nas compras	{0} articoli nella spesa	{0} Artikel auf der Liste
+Je n’ai pas de réseau : je ne peux pas te le dire maintenant.	I have no connection: I can’t tell you right now.	No tengo conexión: no te lo puedo decir ahora.	Estou sem conexão: não posso te dizer agora.	Non ho rete: non posso dirtelo adesso.	Ich habe kein Netz: Das kann ich dir gerade nicht sagen.
+Par contre, je n’ai pas pu ajouter le reste.	However, I couldn’t add the rest.	Pero no he podido añadir el resto.	Mas não consegui adicionar o resto.	Però non sono riuscita ad aggiungere il resto.	Den Rest konnte ich aber nicht hinzufügen.
+En attente : ouvre Nidoo.	Waiting: open Nidoo.	Pendiente: abre Nidoo.	Aguardando: abra o Nidoo.	In attesa: apri Nidoo.	Wartet noch: Öffne Nidoo.
+Je n’ai pas réussi à le garder.	I couldn’t save it.	No he podido guardarlo.	Não consegui guardar.	Non sono riuscita a salvarlo.	Ich konnte es nicht speichern.
+Déverrouille ton iPhone, puis redis-le-moi.	Unlock your iPhone, then tell me again.	Desbloquea tu iPhone y dímelo otra vez.	Desbloqueie seu iPhone e me diga de novo.	Sblocca il tuo iPhone, poi ridimmelo.	Entsperre dein iPhone und sag es mir noch mal.
+Ouvre Nidoo pour la retrouver.	Open Nidoo to get it back.	Abre Nidoo para recuperarla.	Abra o Nidoo para recuperá-la.	Apri Nidoo per ritrovarla.	Öffne Nidoo, um es wiederzufinden.
+sans heure	no time set	sin hora	sem horário	senza orario	ohne Uhrzeit

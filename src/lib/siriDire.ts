@@ -4,7 +4,8 @@ import { heureLocale } from '../langues/dates'
 import { aVille, decalage, lireA } from './fuseau'
 
 export const NB = '\u00a0'
-export const majuscule = (t: string) => (t ? t[0].toLocaleUpperCase('fr-FR') + t.slice(1) : t)
+/** (« iPhone », « eBay » : la majuscule est déjà où il faut) */
+export const majuscule = (t: string) => (t && !/^[a-zé][A-Z]/.test(t) ? t[0].toLocaleUpperCase('fr-FR') + t.slice(1) : t)
 /** (« AirPods » et « LEGO » gardent leurs lettres) */
 export const minuscule = (t: string) => (/^\S*[a-zà-ÿ][A-ZÀ-Ý]/.test(t) ? t : /^[A-ZÀ-Ý][a-zà-ÿ'’]/.test(t) || /^[ÀÂÉÈÊÎÔŒ][a-zà-ÿ]/.test(t) ? t[0].toLocaleLowerCase('fr-FR') + t.slice(1) : t)
 export const liste = (l: string[]) => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`)
@@ -40,3 +41,5 @@ export function aHeure(heure: string, le: Date, zone: string | null, ici: string
   const ecart = Date.UTC(la.getFullYear(), la.getMonth(), la.getDate()) - Date.UTC(dit.getFullYear(), dit.getMonth(), dit.getDate())
   return `${dite} ${autre === ici ? aVille(zone!) : 'ici'}, ${heureDite(heureISO(la))}${ecart < 0 ? ' la veille' : ecart > 0 ? ' le lendemain' : ''} ${autre === ici ? 'ici' : aVille(autre)}`
 }
+/** « Dentiste », entre guillemets, sans que le nom s'en sépare. */
+export const LE_TITRE = (t: string) => `«${'\u00a0'}${t}${'\u00a0'}»`

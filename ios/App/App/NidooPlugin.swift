@@ -181,7 +181,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Ce qui a été dit à Siri sans réseau : l'appli l'ajoute, puis dit lesquels sont faits.
     @objc func siriAttente(_ call: CAPPluginCall) {
-        call.resolve(["liste": SiriListe.attente.map { ["id": $0.id, "ligne": $0.ligne, "famille": $0.famille] }])
+        call.resolve(["liste": SiriListe.attente.map { ["id": $0.id, "ligne": $0.ligne, "famille": $0.famille, "moi": $0.moi ?? ""] }])
     }
 
     /// Ce que Siri a besoin de savoir pour comprendre : les prénoms, les lieux, les derniers événements (src/lib/siri.ts). Il
@@ -236,7 +236,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         let d = Partage.reglages
         let cle = call.getString("cle") ?? ""
         // une clé que le serveur a refusée à un widget : l'appli doit en demander une autre
-        if !cle.isEmpty, d.string(forKey: "cle_refusee") == cle {
+        // (ou à Siri : son extension ne peut le dire que par le trousseau)
+        if !cle.isEmpty, d.string(forKey: "cle_refusee") == cle || Coffre.lire("cle_refusee") == Data(cle.utf8) {
             call.resolve(["refusee": true])
             return
         }
@@ -343,7 +344,8 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         let d = Partage.reglages
         for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte", "noms", "maison_lieu", "coudes", "coucou_le"] { d.removeObject(forKey: k) }
         Coffre.deposer()
-        Coffre.ecrire("siri_attente", nil)
+        SiriListe.toutOublier()
+        Coffre.ecrire("cle_refusee", nil)
         NuitsMemoire.oublier()
         DeuxMemoire.oublier()
         BudgetMemoire.oublier()

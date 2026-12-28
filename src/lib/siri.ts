@@ -2,7 +2,7 @@
 // l'appli (ios/App/Partage/SiriListe.swift), avec la même intelligence que la page (siriCerveau.ts). Ce qu'il n'a pas pu envoyer
 // (pas de réseau, ou une base sans widget_noter) l'attend dans l'iPhone : l'appli l'écrit dès qu'elle s'ouvre, une seule fois.
 import { lireArticle, retenir } from './courses'
-import { aAjouter, contexteSiri, nomDeLigne } from './ditASiri'
+import { aAjouter, contexteSiri, nomDeLigne, type AEcrire } from './ditASiri'
 import { fuseauMaison } from './fuseau'
 import { rappelsTachesActifs } from './rappelsTaches'
 import { pont, pontSait } from './pont'
@@ -15,45 +15,108 @@ export const siriPossible = () => pontSait('siri')
 /** L'autorisation de la phrase libre ; `demander` ouvre la question d'Apple (la première fois seulement). */
 export const autorisationSiri = async (demander = false): Promise<'oui' | 'non' | 'demander'> => (siriPossible() ? (await pont!.siri({ demander })).etat : 'non')
 
-/** Une ligne dite à Siri, écrite par l'appli : par les mêmes chemins que si on l'avait tapée. */
-async function ecrire(api: Backend, fid: string, moi: string, l: LigneSiri): Promise<void> {
+const pareil = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** Une ligne dite à Siri, écrite par l'appli : par les mêmes chemins que si on l'avait tapée. Le serveur a pu l'écrire sans que
+ *  l'iPhone reçoive sa réponse (Siri n'attend que six secondes) : ce qui y est déjà ne s'écrit pas deux fois. */
+async function ecrire(api: Backend, vu: Vu, { ids, ligne: l, item }: AEcrire): Promise<void> {
+  const fid = vu.family.id, moi = vu.me.id
   switch (l.genre) {
     case 'course':
-      await api.addItem(fid, moi, 'course', l.titre, null)
+      if (item) await api.renameItem(item, l.titre)
+      else await api.addItem(fid, moi, 'course', l.titre, null)
       return retenir(fid, lireArticle(l.titre).nom)
     case 'tache': return void (await api.addItem(fid, moi, 'tache', l.titre, l.qui.length ? l.qui : null, null, undefined, l.echeance, l.categorie, l.repete, l.heure, (l as { id?: string }).id))
     case 'evenement':
       return void (await api.addEvent(fid, moi, { title: l.titre, kind: l.kind, starts_at: l.starts_at, all_day: l.all_day, ends_on: l.ends_on, repete: l.repete, weekly: l.repete === 'semaine', yearly: l.repete === 'annee', lieu: l.lieu, description: l.description, members: l.members, fuseau: l.fuseau }))
-    case 'envie': return void (await api.ajouterEnvie(fid, { owner_id: l.pour || moi, occasion: l.occasion, title: l.titre, price: l.prix, link: '', photo: null, favorite: false }))
-    case 'lieu': return void (await api.ajouterEnvieLieu(fid, { genre: l.sorte, titre: l.titre, adresse: l.adresse, note: '', lien: '', photo: null, added_by: moi, moment_id: null }))
+    case 'envie':
+      if ((await api.envies(fid)).wishes.some((w) => w.owner_id === (l.pour || moi) && !w.received && pareil(w.title, l.titre))) return
+      return void (await api.ajouterEnvie(fid, { owner_id: l.pour || moi, occasion: l.occasion, title: l.titre, price: l.prix, link: '', photo: null, favorite: false }))
+    case 'lieu':
+      if ((await api.enviesLieux(fid)).some((x) => !x.fait_at && pareil(x.titre, l.titre))) return
+      return void (await api.ajouterEnvieLieu(fid, { genre: l.sorte, titre: l.titre, adresse: l.adresse, note: '', lien: '', photo: null, added_by: moi, moment_id: null }))
     case 'repas': {
       const deja = (await api.menus(fid, l.jour, l.jour)).filter((m) => m.repas === l.repas)
       if (deja.some((m) => (l.recette ? m.recette === l.recette : m.titre?.toLowerCase() === l.titre.toLowerCase()))) return
       return api.poserMenus(fid, [{ id: crypto.randomUUID(), family_id: fid, jour: l.jour, repas: l.repas, recette: l.recette, titre: l.recette ? null : l.titre, ordre: Math.max(-1, ...deja.map((m) => m.ordre)) + 1, portions: l.portions ?? null, batch: false, added_by: moi, created_at: new Date().toISOString() }])
     }
-    case 'mot': return void (await api.postMoment(fid, moi, { body: l.titre }))
+    case 'mot':
+      if ((vu.moments ?? []).some((m) => m.member_id === moi && pareil(m.body ?? '', l.titre) && Date.now() - new Date(m.created_at).getTime() < 864e5)) return
+      return void (await api.postMoment(fid, moi, { body: l.titre }))
     case 'petitmot': return api.sendThought(fid, moi, l.pour, 'mot', l.titre)
+    // un câlin à plusieurs, que l'un d'eux n'a pas reçu (SiriListe.swift)
+    case 'geste': return api.sendThought(fid, moi, l.pour, l.k)
+    // (l'identifiant de la demande : notée deux fois, c'est la même dépense)
+    case 'depense': return api.noterDepense(fid, { id: ids[0], ou: l.titre, total: l.total, jour: l.jour, poste: l.poste, articles: [], prive: false, mensuel: false })
+    // (dite par une version plus récente de l'appli : ne pas la croire écrite)
+    default: throw new Error('GENRE_INCONNU')
   }
 }
 
-let enCours: Promise<string[]> | null = null
-/** Écrit ce qui attend ; rend ce qui vient d'arriver. Chaque ligne n'est oubliée qu'une fois écrite. */
-export function ramasserSiri(api: Backend, state: Pick<FamilyState, 'family' | 'me' | 'items' | 'events'>): Promise<string[]> {
-  if (!siriPossible()) return Promise.resolve([])
-  enCours ??= (async () => {
-    const { liste: dits } = await pont!.siriAttente()
-    if (!dits.length) return []
-    const { ecrire: reste, regles } = aAjouter(dits, state.family.id, state)
+type Vu = Pick<FamilyState, 'family' | 'me' | 'items' | 'events'> & Partial<Pick<FamilyState, 'moments'>>
+/** Les essais ratés de chaque ligne, d'une ouverture à l'autre. */
+const RATES = 'nidoo.siri.rates'
+const lireRates = (): Record<string, number> => {
+  try {
+    return JSON.parse(localStorage.getItem(RATES) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+const garderRates = (r: Record<string, number>) => {
+  try {
+    if (Object.keys(r).length) localStorage.setItem(RATES, JSON.stringify(r))
+    else localStorage.removeItem(RATES)
+  } catch {
+    /* on recomptera */
+  }
+}
+/** Pas de réseau : rien à reprocher à la ligne, on s'arrête là et tout reste dans l'iPhone. */
+const sansReseau = (e: unknown) => (typeof navigator !== 'undefined' && navigator.onLine === false) || /fetch|network|load failed|connexion|timeout|JWT/i.test(e instanceof Error ? e.message : String(e))
+const ESSAIS = 3
+
+let enCours: { fid: string; fini: Promise<string[]> } | null = null
+/** Écrit ce qui attend ; rend ce qui vient d'arriver. Chaque ligne n'est oubliée qu'une fois écrite. Une ligne que le serveur refuse
+ *  n'arrête plus les suivantes (28 déc.) : elle est retentée aux deux ouvertures d'après, puis `perdu` le dit, pour qu'on l'ajoute
+ *  soi-même. `relire` : la maison relue, quand quelque chose attend (ce que le serveur a déjà écrit ne s'écrit pas deux fois). */
+export async function ramasserSiri(api: Backend, state: Vu, o: { relire?: () => Promise<Vu>; perdu?: (nom: string) => void } = {}): Promise<string[]> {
+  if (!siriPossible()) return []
+  const fid = state.family.id
+  // on vient de changer de maison : celle d'avant finit d'abord, puis c'est notre tour
+  while (enCours && enCours.fid !== fid) await enCours.fini.catch(() => undefined)
+  if (enCours) return enCours.fini
+  const fini = (async () => {
+    const { liste } = await pont!.siriAttente()
+    if (!liste.length) return []
+    const vu = o.relire ? await o.relire() : state
+    if (vu.family.id !== fid) return []
+    // (ce qu'un autre compte a dit sur ce téléphone n'est pas de moi)
+    const { ecrire: reste, regles } = aAjouter(liste.filter((d) => !d.moi || d.moi === vu.me.id), fid, vu)
     if (regles.length) await pont!.siriFait({ ids: regles })
-    const faits: string[] = []
+    const faits: string[] = [], rates = lireRates()
     for (const e of reste) {
-      await ecrire(api, state.family.id, state.me.id, e.ligne)
+      const quoi = e.ids[0]
+      try {
+        await ecrire(api, vu, e)
+      } catch (err) {
+        if (sansReseau(err)) throw err
+        // (sans personne pour l'entendre, on ne compte pas : elle attend la prochaine ouverture)
+        if (!o.perdu) continue
+        rates[quoi] = (rates[quoi] ?? 0) + 1
+        if (rates[quoi] < ESSAIS) { garderRates(rates); continue }
+        delete rates[quoi]
+        garderRates(rates)
+        await pont!.siriFait({ ids: e.ids })
+        o.perdu(nomDeLigne(e.ligne))
+        continue
+      }
       await pont!.siriFait({ ids: e.ids })
+      if (quoi in rates) { delete rates[quoi]; garderRates(rates) }
       faits.push(nomDeLigne(e.ligne))
     }
     return faits
   })().finally(() => { enCours = null })
-  return enCours
+  enCours = { fid, fini }
+  return fini
 }
 
 let donne = ''

@@ -97,7 +97,7 @@ export type Pont = {
   /** « Dis Siri » : l'autorisation de la phrase libre (`demander` : la question d'Apple, la première fois seulement), et ce
    *  qui a été dit à Siri sans réseau, que l'appli ajoute à son ouverture (src/lib/siri.ts). */
   siri(o: { demander: boolean }): Promise<{ etat: 'oui' | 'non' | 'demander' }>
-  siriAttente(): Promise<{ liste: { id: string; ligne: string; famille: string }[] }>
+  siriAttente(): Promise<{ liste: { id: string; ligne: string; famille: string; moi?: string }[] }>
   /** Les prénoms, les lieux, les derniers événements : ce que Siri a besoin de savoir pour comprendre (il reste dans l'iPhone). */
   siriContexte(o: { json: string }): Promise<void>
   /** Le cerveau de Siri du moment (`code`), gardé s'il marche ; rend celui qu'il a. */

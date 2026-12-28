@@ -11,8 +11,9 @@ import { ailleurs, instantA, lireA, vraiJour } from './fuseau'
 import { fuseauDici } from './nuits'
 import { plat, presqueMeme } from './orthographe'
 import { aplatir, motsCles, type Phrase } from './phrase'
-import { aHeure, deISO, ecartJours, heureDite, heureISO, jourDit, jourISO, JOURS, liste, majuscule, minuscule, MOIS } from './siriDire'
+import { aHeure, deISO, ecartJours, heureDite, heureISO, jourDit, jourISO, JOURS, LE_TITRE, liste, majuscule, minuscule, MOIS } from './siriDire'
 import type { ComprisSiri, ContexteSiri, EvtSiri, TacheSiri } from './siriCerveau'
+import { depenseDite, noterReveil, repondreBudget, repondreGarde, repondreNuits, reveilDit, sourceDe, type ReponseMaison, type SourceSiri } from './siriMaison'
 import { nextOccurrence as prochaine, occursOn as aLieu } from './util'
 
 export type Changement =
@@ -40,9 +41,9 @@ function telQueDit(x: string, dite: string): string {
 
 const DIS_MOI = '(?:(?:(?:me |nous )?(?:dire|dis|lire|lis|montrer|montre|afficher|affiche|donner|donne|rappeler|rappelle|savoir)(?: moi| nous)?|je (?:veux|voudrais|peux|peux tu) savoir|tu sais|sais tu) )?'
 const CORPS = [
-  'est ce qu', 'qu est ce qu', 'qu est ce que', 'qu y a t il', 'qu a t on', 'qu ai je', 'qu avons nous', 'c est quoi', 'c est quand', 'c est a quelle heure', 'c est quel jour', 'c est ou', 'c est qui',
+  'est ce qu', 'qu est ce qu', 'qu est ce que', 'qu y a t il', 'qu a t on', 'qu ai je', 'qu avons nous', 'c est quoi', 'c est quand', 'c est a quelle heure', 'c est quel jour', 'c est ou', 'c est qui', 'c etait (?:quand|a quelle heure|ou|qui|quoi)', '(?:que )?(?:faut il|dois je|devons nous|reste t il|manque t il|fait on|fait t on)(?= )', 'quoi (?:acheter|faire|manger)',
   'quand (?:est|c est|a lieu|sont|commence|on a|y a|doit|part|va|aura|tombe)', 'a quelle heure', 'quelle heure', 'quels? ', 'quelles? ', 'quoi de (?:prevu|neuf|beau)',
-  'qui (?:va|garde|est|a|doit|s occupe|emmene|recupere|cherche|ramene|fait|prend|depose|vient|sera|accompagne)(?= )', 'ou (?:est|c est|a lieu|se trouve|on va)(?= |$)', 'combien ', 'dans combien', 'comment ', 'pourquoi ',
+  'chez qui ', 'a qui (?:le|est) ', 'qui (?:va|garde|est|a|doit|s occupe|emmene|recupere|cherche|ramene|fait|prend|depose|vient|sera|accompagne|veille|se leve|commence|dort|paye)(?= |$)', 'depuis (?:quand|combien)', 'ou (?:est|c est|a lieu|se trouve|on va)(?= |$)', 'combien ', 'dans combien', 'comment ', 'pourquoi ',
   '(?:on|j|je|tu|il|elle) ?(?:mange|fait|a|ai|fais|reste|y a|doit faire|dois faire) quoi', '(?:il )?(?:y a|reste) quoi', 'a t on ', 'ai je ', 'avons nous ', 'y a t il ', 'reste t il ', 'on a (?:quelque chose|un truc|des trucs|rien)', 'j ai (?:quelque chose|un truc|des trucs)',
   'ce qu(?:e)? (?:on|il|elle|j|je|nous)', 'ce qui (?:est|reste)', 'si (?:on|j|je|il)(?= )',
 ].join('|')
@@ -52,6 +53,8 @@ const LISTES = 'programme|planning|agenda|calendrier|journee|semaine|emploi du t
 const QUESTION = new RegExp(`^${DIS_MOI}(?:${CORPS})`)
 const LIS = new RegExp(`^(?:(?:me |nous )?(?:lire|lis|montrer|montre|afficher|affiche|donner|donne|voir|consulter|ouvre|ouvrir)(?: moi| nous)? )${MES} ?(?:${LISTES})(?= |$)`)
 const TOUT_SEUL = new RegExp(`^${MES} ?(?:programme|planning|agenda|calendrier|journee|emploi du temps|menus?)(?: (?:de |du |d |des |pour )?(?:la |le |l |ce |cette )?(?:journee|semaine|jour|soir|midi|week end|aujourd hui|demain.*|apres demain|${JOURS.join('|')}).*)?$`)
+/** « Tom dort où ce week-end ? », « le dentiste, c'est quand ? » : la question est à la fin. */
+const A_LA_FIN = new RegExp(`.+ (?:c est |est |sont )?(?:ou|quand|a quelle heure|chez qui|combien)(?: (?:deja|exactement|ce soir|ce midi|ce week end|cette semaine|la semaine prochaine|cette nuit|demain(?: soir)?|aujourd hui|${JOURS.join('|')}))*$`)
 const PROCHAIN = /^(?:mon |le |notre )?prochain (?:rendez vous|rdv|evenement)$/
 
 const PEUX = /^(?:est[- ]ce qu(?:e\s+|’))?(?:tu|vous|on)\s+(?:peux|pourrais|pouvez|pourriez)|^(?:peux|pourrais)[- ]tu|^(?:j’aimerais|je voudrais|je veux)/i
@@ -82,10 +85,16 @@ export type Intention =
 
 /** Une question, une correction, ou rien de tout ça (null : c'est une chose à noter). */
 export function intentionDe(entendu: string): Intention | null {
-  const t = net(entendu), demande = PEUX.test(entendu.trim())
+  const demande = PEUX.test(entendu.trim())
+  // « finalement, annule » (« en fait mardi » se lit plus bas : c'est une correction)
+  let t = net(entendu)
+  t = t.replace(/^(?:(?:finalement|en fait|non|bon|euh|ah|oh|pardon) )+(?=(?:annule|laisse tomber|oublie|efface|supprime|enleve|retire|decale|deplace|coche)\b)/, '')
   if (!t) return null
   if (new RegExp(`^(?:non )?(?:annule[rz]?|laisse tomber|oublie(?: ca)?|efface|supprime|enleve)(?: ${CA})?$`).test(t) || new RegExp(`^(?:enleve[rz]?|supprime[rz]?|retire[rz]?|efface[rz]?|annule[rz]?) ${CA}$`).test(t)) return { sorte: 'annuler' }
   if (VIDER.test(t)) return { sorte: 'vider' }
+  // « il ne faut plus de beurre », « plus besoin de lait » : à enlever de la liste (« on n'a plus de lait » : à racheter)
+  const inutile = /^(?:il (?:ne |n )?faut plus|(?:on |j |je )?(?:n |ne )?(?:a |ai |avons )?plus besoin|pas besoin) (?:de la |de l |du |des |de |d )(.+)$/.exec(t)
+  if (inutile) return { sorte: 'supprimer', reste: `${inutile[1]} des courses` }
   // (« en fait », « non » : la politesse les enlève déjà)
   const brut = doux(entendu).replace(NOM, ''), p = PLUTOT.exec(brut)
   if (p && brut.length > p[0].length && !SUPPRIMER.test(t) && !DEPLACER.test(t) && !QUESTION.test(t)) return { sorte: 'plutot', reste: brut.slice(p[0].length) }
@@ -96,12 +105,13 @@ export function intentionDe(entendu: string): Intention | null {
   m = METS_A.exec(t)
   if (m) return { sorte: 'deplacer', reste: t.slice(m[0].length), verbe: 'mets', siTrouve: true }
   m = SUPPRIMER.exec(t) ?? (demande ? SUPPRIMER_DEMANDE.exec(t) : null)
-  if (m) return { sorte: 'supprimer', reste: t.slice(m[0].length).trim() }
+  // « supprime uniquement le lait »
+  if (m) return { sorte: 'supprimer', reste: t.slice(m[0].length).trim().replace(/^(?:uniquement|seulement|juste|que) /, '').replace(/ (?:uniquement|seulement)$/, '') }
   m = /^decocher?(?: moi)?(?= )/.exec(t)
   if (m) return { sorte: 'decocher', reste: t.slice(m[0].length).trim() }
   m = COCHER.exec(t)
   if (m) return { sorte: 'cocher', reste: t.slice(m[0].length).replace(/ (?:comme |en )?(?:fait|faite|faits|faites|termine|terminee|fini|finie|achete|achetee)s?$/, '').trim() }
-  if (QUESTION.test(t) || LIS.test(t) || TOUT_SEUL.test(t) || PROCHAIN.test(t)) return { sorte: 'question' }
+  if (QUESTION.test(t) || LIS.test(t) || TOUT_SEUL.test(t) || PROCHAIN.test(t) || A_LA_FIN.test(t)) return { sorte: 'question' }
   m = FAIT.exec(t)
   if (m && t.length > m[0].length) return { sorte: 'cocher', reste: t.slice(m[0].length), siTrouve: !/^c est/.test(m[0]) }
   m = EST_FAIT.exec(t)
@@ -163,7 +173,6 @@ const heureEvt = ({ e, at }: Fois, ctx: ContexteSiri) => (e.all_day ? '' : ` ${a
 // ───────── Répondre ─────────
 
 const reponse = (emoji: string, titre: string, detail: string, dit: string): ComprisSiri => ({ lignes: [], manque: null, question: '', emoji, titre, detail, dit, court: '', reponse: true })
-const LE_TITRE = (t: string) => `«${'\u00a0'}${t}${'\u00a0'}»`
 /** « Lait, œufs, pommes et 4 autres » : ce qui s'écoute sans se perdre. */
 const enumerer = (l: string[], max = 7) => (l.length <= max ? liste(l) : `${l.slice(0, max).join(', ')} et ${l.length - max} autre${l.length - max > 1 ? 's' : ''}`)
 
@@ -269,6 +278,11 @@ function taches(t: string, o: Outils): ComprisSiri {
   const { ctx, now } = o, auj = jourISO(now)
   const p = periodeDe(t, o), qui = quiDit(t, ctx), nom = qui && qui !== ctx.moi ? nomDe(qui, ctx) : null
   const siennes = (ctx.taches ?? []).filter((x) => (nom ? (x.qui ?? []).includes(qui!) : !(x.qui ?? []).length || (x.qui ?? []).includes(ctx.moi) || !qui))
+  if (/\ben retard\b/.test(t)) {
+    const l = siennes.filter((x) => x.echeance && x.echeance < auj)
+    return l.length ? reponse('✅', 'En retard', majuscule(l.slice(0, 8).map((x) => x.titre).join(' · ')), `En retard : ${enumerer(l.map((x) => tacheDite(x, ctx, ` ${jourDit(x.echeance!, now)}`, !nom)), 6)}.`)
+      : reponse('✅', 'En retard', 'Rien en retard', `Rien en retard${nom ? ` pour ${nom}` : ''}.`)
+  }
   const jour = siennes.filter((x) => x.echeance && (p ? (p.jours.includes(x.echeance) || (p.jours[0] === auj && x.echeance < auj)) : x.echeance <= auj))
   const l = p ? jour : [...jour, ...siennes.filter((x) => !jour.includes(x))]
   const tete = `À faire${p ? ` ${p.dite}` : ''}${nom ? ` pour ${nom}` : ''}`
@@ -323,11 +337,51 @@ const DU_MENU = /\b(?:mange|manger|menus?|diner|dejeuner|repas|cuisine|plat)\b/,
 export function secret(i: Intention, entendu: string): boolean {
   if (i.sorte !== 'question') return i.sorte === 'supprimer' || i.sorte === 'deplacer'
   const t = net(entendu)
+  if (sourceDe(t, [])) return true
   return new RegExp(`^${DIS_MOI}(?:c est )?qui `).test(t) || /\bquand\b/.test(t) || !(DU_MENU.test(t) || (DES_COURSES.test(t) && !APRES_QUAND.test(t)))
 }
 
-export function repondre(entendu: string, o: Outils): ComprisSiri {
+/** Ce qu'il faut relire en plus pour cette phrase : la garde, les nuits, le budget. null : la maison suffit. */
+export function sourcePour(entendu: string, ctx: ContexteSiri): SourceSiri | null {
   const t = net(entendu)
+  if (reveilDit(t)) return 'widget_nuits'
+  // (« qu'est-ce qu'il y a au menu » d'abord : « on mange chez qui » n'est pas la garde)
+  return sourceDe(t, ctx.membres.map((m) => m.nom))
+}
+const enSiri = (x: ReponseMaison): ComprisSiri => ({ ...reponse(x.emoji, x.titre, x.detail, x.dit), ...(x.appels ? { appels: x.appels } : {}) })
+const pourMaison = (o: Outils) => ({ now: o.now, moi: o.ctx.moi, nom: (id: string) => nomDe(id, o.ctx), periode: (t: string) => periodeDe(t, o), heure: (t: string) => o.lire(pourPhrase(t)).heure })
+/** « Note un biberon de 120 ml » : noté dans les nuits du bébé. */
+export const noterNuit = (entendu: string, o: Outils): ComprisSiri | null => { const t = net(entendu), x = reveilDit(t); return x && enSiri(noterReveil(x, t, o.ctx.widget_nuits, pourMaison(o))) }
+export { depenseDite }
+
+const DES_LIEUX = /\b(?:restos?|restaurants?|sorties?|adresses|endroits)\b/
+function lieux(t: string, o: Outils): ComprisSiri {
+  if (!o.ctx.lieux) return reponse('🍕', 'Dans Nidoo', '', 'Je ne sais pas encore lire vos adresses ici : elles sont dans Nidoo, avec vos envies.')
+  const restos = /\bresto|\brestaurant/.test(t), sorties = /\bsortie/.test(t), l = o.ctx.lieux.filter((x) => (restos ? x.sorte === 'resto' : sorties ? x.sorte === 'lieu' : true)).map((x) => x.titre)
+  const quoi = restos ? 'restos à tester' : sorties ? 'sorties à faire' : 'adresses à essayer'
+  return l.length ? reponse('🍕', majuscule(quoi), majuscule(l.slice(0, 8).join(' · ')), `Vos ${quoi} : ${enumerer(l, 6)}.`) : reponse('🍕', majuscule(quoi), 'Rien de noté', 'Vous n’avez encore rien noté.')
+}
+
+const DES_ENVIES = /\bwish ?list\b|\benvies?\b(?! de)|\bidees? (?:de )?cadeaux?\b|\bliste (?:de noel|d anniversaire|de cadeaux)\b|\bferait plaisir\b|\bqu(?:e)? (?:veut|voudrait)\b.*\b(?:cadeau|noel|anniversaire)\b/
+function envies(t: string, o: Outils): ComprisSiri {
+  if (/\bresto|\brestaurant|\bsortie|\badresse/.test(t)) return lieux(t, o)
+  if (!o.ctx.envies) return reponse('🎁', 'Dans Nidoo', '', 'Je ne sais pas encore lire les envies ici : elles sont dans Nidoo.')
+  const m = o.ctx.membres.find((x) => x.id !== o.ctx.moi && new RegExp(`(?:^| )${doux(x.nom)}(?: |$)`).test(t)), qui = m?.id ?? o.ctx.moi
+  const l = o.ctx.envies.filter((x) => x.pour === qui).map((x) => x.titre), tete = m ? `Ce qui ferait plaisir à ${m.nom}` : 'Ta wishlist'
+  return l.length ? reponse('🎁', tete, majuscule(l.slice(0, 8).join(' · ')), `${tete} : ${enumerer(l.map(minuscule), 6)}.`) : reponse('🎁', tete, 'Rien de noté', m ? `${m.nom} n’a encore rien noté dans sa wishlist.` : 'Ta wishlist est vide.')
+}
+
+export const JE_NE_SAIS_PAS = reponse('✨', 'Je ne sais pas encore', '', 'Je ne sais pas encore répondre à ça. Demande-moi ce qui est prévu, le menu, les courses ou les tâches.')
+/** Ce que Nidoo ne sait pas : mieux vaut le dire que lire l'agenda à la place. */
+const AILLEURS = /\bquel temps\b|\bmeteo\b|\b(?:pleut|pleuvoir|pleuvra|neige|temperature)\b|\b(?:frigo|frigidaire|placards?|congelateur)\b|\bcombien coutent?\b/
+
+export function repondre(entendu: string, o: Outils): ComprisSiri {
+  const t = net(entendu), source = sourceDe(t, o.ctx.membres.map((m) => m.nom))
+  if (source === 'widget_deux') return enSiri(repondreGarde(t, o.ctx.widget_deux, pourMaison(o)))
+  if (source === 'widget_nuits') return enSiri(repondreNuits(t, o.ctx.widget_nuits, pourMaison(o)))
+  if (source === 'widget_budgets') return enSiri(repondreBudget(t, o.ctx.widget_budgets, pourMaison(o)))
+  if (AILLEURS.test(t)) return JE_NE_SAIS_PAS
+  if (DES_ENVIES.test(t)) return envies(t, o)
   if (new RegExp(`^${DIS_MOI}(?:c est )?qui `).test(t) && !/\bqui est ce qu on\b/.test(t)) return qui(t, o)
   if (DU_MENU.test(t) && !/\bquand\b/.test(t)) return menu(t, o)
   // (« c'est quand mon prochain rendez-vous » : le prochain de tous, pas un rendez-vous qui s'appellerait ainsi)
@@ -338,10 +392,11 @@ export function repondre(entendu: string, o: Outils): ComprisSiri {
   const q = APRES_QUAND.test(t) ? quandEst(t, o) : null
   if (q) return q
   if (DES_COURSES.test(t)) return courses(t, o)
+  if (DES_LIEUX.test(t) && !periodeDe(t, o) && /\b(?:quels?|quelles?|liste|enregistre|note|garde|envies?|tester|essayer|a t on|avons nous|on a)\b/.test(t)) return lieux(t, o)
   if (/\ba faire\b|\btaches?\b|\b(?:dois|doit|doivent|devons|faut|reste a) faire\b/.test(t)) return taches(t, o)
   if (/\b(?:prevu|programme|planning|agenda|calendrier|journee|semaine|rendez vous|rdv|quelque chose|un truc|des trucs|evenements?|neuf|emploi du temps|libres?|dispos?|disponibles?)\b|\bon fait\b|\bfait on\b|\bqu(?:e)? (?:j ai|on a|nous avons|tu as|vous avez)\b|\bon a quoi\b|\bj ai quoi\b|\b(?:ai je|a t on|avons nous|y a t il|est ce qu il y a|il y a quoi|y a quoi)\b/.test(t)
     || (/\bqu(?:e)? /.test(t) && / a(?: |$)/.test(t) && !!quiDit(t, o.ctx)) || (!!periodeDe(t, o) && /\b(?:fait|fais|a|ai)\b/.test(t))) return agenda(t, o)
-  return reponse('✨', 'Je ne sais pas encore', '', 'Je ne sais pas encore répondre à ça. Demande-moi ce qui est prévu, le menu, les courses ou les tâches.')
+  return JE_NE_SAIS_PAS
 }
 
 // ───────── Changer ─────────
@@ -354,12 +409,32 @@ const pasATOi = (titre: string, par: string | null | undefined, ctx: ContexteSir
 }
 const quandFois = (f: Fois, o: Outils) => `${jourDit(jourISO(f.at), o.now)}${heureEvt(f, o.ctx)}`
 
+const UN_RDV = /\b(?:rendez vous|rdv|evenement)\b/, UNE_TACHE = /\btache\b/
+/** « mon rendez-vous de jeudi », « ma tâche » : on ne dit pas laquelle. */
+const sansNom = (dit: string, quoi: RegExp) => quoi.test(dit) && !mots(dit).length
+/** « ma tâche » : celle du jour ou en retard ; sinon la seule qu'il y ait. Plusieurs : on demande. */
+function tacheSansNom(o: Outils): { x?: TacheSiri; lesquelles?: TacheSiri[] } {
+  const miennes = (o.ctx.taches ?? []).filter((x) => x.modifiable !== false && (!(x.qui ?? []).length || x.qui!.includes(o.ctx.moi)))
+  const dites = o.quand && mots(doux(o.quand)).length ? trouver(doux(o.quand), miennes, (x) => x.titre, true) : []
+  if (dites.length) return { x: dites[0] }
+  const auj = miennes.filter((x) => x.echeance && x.echeance <= jourISO(o.now)), l = auj.length ? auj : miennes
+  return l.length > 1 ? { lesquelles: l } : { x: l[0] }
+}
+const laquelle = (l: TacheSiri[]): ComprisSiri => ({ ...reponse('✅', 'Quelle tâche ?', '', ''), manque: 'quand', reponse: false, question: `Il y en a plusieurs : ${enumerer(l.map((x) => minuscule(x.titre)), 4)}. C’est laquelle ?` })
 /** L'événement dont on parle, et sa prochaine fois ; plusieurs : `lesquels`. */
 function evenementDit(dit: string, o: Outils): { f?: Fois; lesquels?: Fois[] } {
   const p = o.lire(pourPhrase(dit)), q = o.quand ? o.lire(pourPhrase(doux(o.quand))) : null, jour = q?.jour ?? p.jour
   const tous = (o.ctx.evenements ?? []).map((x) => lisible(x as EvtSiri, o.ctx))
-  const l = trouver(dit, tous, nomEvt).map((e) => ({ e, at: nextOccurrence(e, false, jour ? deISO(jour) : o.now) })).filter((f) => jourISO(f.at) >= jourISO(o.now)).sort((a, b) => a.at.getTime() - b.at.getTime())
-  const ceJour = jour ? l.filter((f) => jourISO(f.at) === jour || occursOn(f.e, deISO(jour))) : l
+  // « mon rendez-vous de jeudi », sans dire lequel : ceux de ce jour-là, sinon ceux du mois qui vient (et on demande s'il y en a plusieurs)
+  const vague = sansNom(dit, UN_RDV)
+  const l = (vague ? tous.filter((e) => e.modifiable !== false && !e.repete) : trouver(dit, tous, nomEvt)).map((e) => ({ e, at: nextOccurrence(e, false, jour ? deISO(jour) : o.now) })).filter((f) => jourISO(f.at) >= jourISO(o.now)).sort((a, b) => a.at.getTime() - b.at.getTime())
+  const ceJour = jour ? l.filter((f) => jourISO(f.at) === jour || occursOn(f.e, deISO(jour))) : vague ? l.filter((f) => ecartJours(jourISO(f.at), o.now) <= 31) : l
+  // « C'est lequel ? » → « le dentiste »
+  if (vague && o.quand && mots(doux(o.quand)).length) {
+    const e = trouver(doux(o.quand), ceJour.map((f) => f.e), nomEvt)[0]
+    if (e) return { f: ceJour.find((f) => f.e === e) }
+  }
+  if (vague) return ceJour.length > 1 ? { lesquels: ceJour } : { f: ceJour[0] }
   // « le premier », « le dernier », « celui de 10 h »
   if (o.quand && !q?.jour && l.length > 1) {
     const r = plat(o.quand), n = /\b(?:premier|1er|prochain)\b/.test(r) ? 0 : /\b(?:deuxieme|second|2e)\b/.test(r) ? 1 : /\b(?:troisieme|3e)\b/.test(r) ? 2 : /\bdernier\b/.test(r) ? l.length - 1 : -1
@@ -369,10 +444,24 @@ function evenementDit(dit: string, o: Outils): { f?: Fois; lesquels?: Fois[] } {
   if (jour && !ceJour.length) return l.length === 1 && !q ? { f: l[0] } : {}
   return ceJour.length > 1 ? { lesquels: ceJour } : { f: ceJour[0] }
 }
-const lequel = (l: Fois[], o: Outils): ComprisSiri => ({ ...reponse('🗓️', l[0].e.title, '', ''), manque: 'quand', reponse: false, question: `Il y en a plusieurs : ${liste(l.slice(0, 4).map((f) => quandFois(f, o)))}. C’est lequel ?` })
+const memeNom = (a: EvtSiri, b: EvtSiri) => nomEvt(a) === nomEvt(b)
+const lequel = (l: Fois[], o: Outils): ComprisSiri => ({ ...reponse('🗓️', l[0].e.title, '', ''), manque: 'quand', reponse: false, question: `Il y en a plusieurs : ${liste(l.slice(0, 4).map((f) => (l.every((x) => memeNom(x.e, l[0].e)) ? '' : `${evtDit(f.e)} `) + quandFois(f, o)))}. C’est lequel ?` })
 
 const VIDE = pasFait('Pour vider une liste, ouvre Nidoo : ici, je supprime une chose à la fois.')
 const OU_CA = / (?:de|des|dans|sur|du|a) (?:la |ma |notre |mon |l |le |les |mes )?(?:liste(?: de| des)? courses|courses|liste|agenda|calendrier|taches|menu|planning)$/
+/** « Enlève le beurre et le lait » : chacun des deux, et Siri dit celui qui n'y est pas. null : un seul, ou aucun n'y est. */
+function plusieursAchats(dit: string, o: Outils): ComprisSiri | null {
+  const { ctx } = o
+  const lots = dit.split(/ et | puis |, /).map((x) => x.replace(/^(?:le |la |les |l |du |de la |de l |des |un |une )/, '').trim()).filter(Boolean)
+  if (lots.length > 1) {
+    const vus = lots.map((n) => ({ n, c: trouverAchat(ctx.courses ?? [], n, (x) => lireArticle(x.titre).nom) })), la = vus.filter((x) => x.c), pas = vus.filter((x) => !x.c)
+    if (la.length) {
+      const noms = la.map((x) => lireArticle(x.c!.titre).nom), manque = pas.length ? ` ${pas.map((x) => LE_TITRE(telQueDit(x.n, o.dite))).join(' et ')} n’${pas.length > 1 ? 'y sont' : 'y est'} pas.` : ''
+      return changer('🛒', majuscule(liste(noms.map(minuscule))), 'Enlevé des courses', `C’est enlevé : ${liste(noms.map(minuscule))}.${manque}`, la.map((x) => ({ action: 'supprimer' as const, sorte: 'course' as const, id: x.c!.id, titre: lireArticle(x.c!.titre).nom })), `Enlever ${liste(noms.map(LE_TITRE))} des courses ?${manque}`)
+    }
+  }
+  return null
+}
 function supprimer(reste: string, o: Outils): ComprisSiri {
   const { ctx } = o
   const ou = OU_CA.exec(` ${reste}`)?.[0] ?? '', dit = ` ${reste}`.replace(OU_CA, '').trim().replace(/^(?:le |la |les |l |du |des |un |une |mon |ma |mes |notre )/, '')
@@ -380,7 +469,7 @@ function supprimer(reste: string, o: Outils): ComprisSiri {
   if (!/agenda|calendrier|planning|taches|menu/.test(ou)) {
     const c = trouverAchat(ctx.courses ?? [], dit, (x) => lireArticle(x.titre).nom) ?? (/courses|liste/.test(ou) ? trouver(dit, ctx.courses ?? [], (x) => x.titre)[0] : undefined)
     if (c) { const n = lireArticle(c.titre).nom; return changer(emojiDe(n), n, 'Enlevé des courses', `C’est enlevé : ${minuscule(n)}.`, [{ action: 'supprimer', sorte: 'course', id: c.id, titre: n }], `Enlever ${LE_TITRE(n)} des courses ?`) }
-    if (/courses|liste/.test(ou)) return pasFait(`${LE_TITRE(telQueDit(dit, o.dite))} n’est pas dans la liste de courses.`)
+    if (/courses|liste/.test(ou)) return plusieursAchats(dit, o) ?? pasFait(`${LE_TITRE(telQueDit(dit, o.dite))} n’est pas dans la liste de courses.`)
   }
   if (!/taches|menu/.test(ou)) {
     const { f, lesquels } = evenementDit(dit, o)
@@ -391,6 +480,11 @@ function supprimer(reste: string, o: Outils): ComprisSiri {
       return changer('🗓️', nomEvt(f.e), 'Supprimé de l’agenda', `C’est supprimé : ${evtDit(f.e)}.`, [{ action: 'supprimer', sorte: 'evenement', id: f.e.id, titre: f.e.title }], `Supprimer ${LE_TITRE(nomEvt(f.e))}, ${quand} ?`)
     }
   }
+  if (sansNom(dit, UNE_TACHE)) {
+    const { x, lesquelles } = tacheSansNom(o)
+    if (lesquelles) return laquelle(lesquelles)
+    if (x) return changer('✅', x.titre, 'Supprimée des tâches', `C’est supprimé : ${minuscule(x.titre)}.`, [{ action: 'supprimer', sorte: 'tache', id: x.id, titre: x.titre }], `Supprimer la tâche ${LE_TITRE(x.titre)} ?`)
+  }
   if (!/agenda|calendrier|planning|menu/.test(ou)) {
     const l = trouver(dit, ctx.taches ?? [], (x) => x.titre, true)
     if (l[0]) return l[0].modifiable === false ? pasATOi(l[0].titre, l[0].par, ctx) : changer('✅', l[0].titre, 'Supprimée des tâches', `C’est supprimé : ${minuscule(l[0].titre)}.`, [{ action: 'supprimer', sorte: 'tache', id: l[0].id, titre: l[0].titre }], `Supprimer la tâche ${LE_TITRE(l[0].titre)} ?`)
@@ -398,6 +492,9 @@ function supprimer(reste: string, o: Outils): ComprisSiri {
   const p = o.lire(pourPhrase(dit)), jour = p.jour
   const plats = trouver(dit, (ctx.menus ?? []).filter((m) => m.jour >= jourISO(o.now) && (!jour || m.jour === jour)), (m) => m.nom ?? '')
   if (plats[0]) return changer('🍲', plats[0].nom ?? 'Le plat', 'Enlevé du menu', `C’est enlevé du menu : ${minuscule(plats[0].nom ?? 'le plat')}.`, [{ action: 'supprimer', sorte: 'repas', id: plats[0].id, titre: plats[0].nom ?? 'Le plat' }], `Enlever ${LE_TITRE(plats[0].nom ?? 'ce plat')} du menu, ${jourDit(plats[0].jour, o.now)} ?`)
+  const deux = plusieursAchats(dit, o)
+  if (deux) return deux
+  if (sansNom(dit, UN_RDV)) return pasFait('Je ne vois pas de rendez-vous à supprimer.')
   return pasFait(`Je ne trouve pas ${LE_TITRE(telQueDit(dit, o.dite))} dans Nidoo.`)
 }
 
@@ -437,7 +534,7 @@ function dureeDite(t: string): { mn: number; avant: string } | null {
 function versQuand(t: string, o: Outils): { quoi: string; jour: string | null; heure: string | null } | null {
   for (const m of t.matchAll(/ (?:a la |a |au |pour (?:le |la )?|sur |vers )/g)) {
     const quoi = t.slice(0, m.index).trim(), ou = t.slice(m.index! + 1)
-    if (!mots(quoi).length) continue
+    if (!mots(quoi).length && !sansNom(quoi, UN_RDV) && !sansNom(quoi, UNE_TACHE)) continue
     if (/^(?:a |pour )?la semaine prochaine$/.test(ou)) return { quoi, jour: '+7', heure: null }
     for (const essai of [ou.replace(/^(?:a|au|pour|sur|vers) (?:la )?/, ''), ou]) {
       const p = o.lire(pourPhrase(essai))
@@ -485,9 +582,14 @@ function deplacer(reste: string, verbe: string, o: Outils, siTrouve = false): Co
   const duree = dureeDite(reste), v = duree ? null : versQuand(reste, o)
   const quoi = duree?.avant ?? v?.quoi ?? reste
   const vers = duree ? { jour: null, heure: null, mn: /^avance/.test(verbe) ? -duree.mn : duree.mn } : v ? { jour: v.jour, heure: v.heure } : null
+  if (vers && sansNom(quoi, UNE_TACHE)) {
+    const { x, lesquelles } = tacheSansNom(o)
+    if (lesquelles) return laquelle(lesquelles)
+    if (x) return deplacerTache(x, vers, o)
+  }
   const { f, lesquels } = evenementDit(quoi, o)
   const t = f || lesquels ? [] : trouver(quoi, o.ctx.taches ?? [], (x) => x.titre, true)
-  if (!f && !lesquels && !t.length) return siTrouve ? null : pasFait(mots(quoi).length ? `Je ne trouve pas ${LE_TITRE(telQueDit(quoi.replace(/^(?:le |la |les |l |mon |ma |mes )/, ''), o.dite))} dans Nidoo.` : 'Je n’ai pas compris quoi déplacer.')
+  if (!f && !lesquels && !t.length) return siTrouve ? null : pasFait(sansNom(quoi, UN_RDV) ? 'Je ne vois pas de rendez-vous ce jour-là.' : sansNom(quoi, UNE_TACHE) ? 'Je ne vois pas de tâche à déplacer.' : mots(quoi).length ? `Je ne trouve pas ${LE_TITRE(telQueDit(quoi.replace(/^(?:le |la |les |l |mon |ma |mes )/, ''), o.dite))} dans Nidoo.` : 'Je n’ai pas compris quoi déplacer.')
   if (lesquels) return lequel(lesquels, o)
   if (!vers) return siTrouve ? null : pasFait(`Redis-le avec le jour ou l’heure, par exemple : « déplace le dentiste à jeudi 15${'\u00a0'}h ».`)
   return f ? deplacerEvt(f, vers, o) : deplacerTache(t[0], vers, o)

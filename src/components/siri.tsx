@@ -32,7 +32,13 @@ export function SuiviSiri() {
     const relire = async () => {
       if (document.visibilityState !== 'visible' || vu.current.family.id !== fid) return
       try {
-        const noms = [...(await ramasserSiri(api, vu.current)), ...(await ramasserRappels(api, vu.current).catch(() => []))]
+        const relire = async () => {
+          await reload()
+          await new Promise((r) => window.setTimeout(r, 60))
+          return vu.current
+        }
+        const perdu = (nom: string) => toast(`Siri n’a pas pu noter « ${nom} ». Ajoute-le ici.`, 'err')
+        const noms = [...(await ramasserSiri(api, vu.current, { relire, perdu })), ...(await ramasserRappels(api, vu.current).catch(() => []))]
         if (!noms.length) return
         await reload()
         toast(noms.length > 1 ? `Siri a noté ${noms.length} choses pour toi` : `Siri a noté « ${noms[0]} »`, 'info')

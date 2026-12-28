@@ -31,13 +31,25 @@ enum Coffre {
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
+    /// Tout ce dont le nom commence par `debut`, par son nom entier. (Une demande de Siri = une entrée : l'appli et l'extension écrivent
+    /// et effacent chacune la leur, sans jamais relire puis réécrire celles de l'autre.)
+    static func tous(_ debut: String) -> [String: Data] {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.getupworkspace.nidoo.partage", kSecAttrAccessGroup as String: groupe,
+                                kSecMatchLimit as String: kSecMatchLimitAll, kSecReturnAttributes as String: true, kSecReturnData as String: true]
+        var r: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let l = r as? [[String: Any]] else { return [:] }
+        var o: [String: Data] = [:]
+        for x in l { if let nom = x[kSecAttrAccount as String] as? String, nom.hasPrefix(debut), let d = x[kSecValueData as String] as? Data { o[nom] = d } }
+        return o
+    }
+
     /// Les réglages prêtés, lus une fois par demande.
     static var reglages: [String: String] { lire("reglages").flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:] }
 
     /// L'appli y dépose ce qu'elle a (à chaque changement, et au lancement) ; plus de maison : elle l'efface.
     static func deposer() {
         var r: [String: String] = [:]
-        for k in ["url", "apikey", "cle", "famille", "siri_contexte", "langue"] { r[k] = Partage.reglages.string(forKey: k) }
+        for k in ["url", "apikey", "cle", "famille", "moi", "siri_contexte", "langue"] { r[k] = Partage.reglages.string(forKey: k) }
         ecrire("reglages", r["cle"] == nil ? nil : try? JSONEncoder().encode(r))
     }
 }
