@@ -89,7 +89,7 @@ enum BudgetRegles {
 
     /// Un budget, vu un jour donné : le 1er à minuit, un budget au mois repart avec ce qui est déjà compté.
     struct Vu: Equatable {
-        let b: BudgetEtat.Budget
+        var b: BudgetEtat.Budget
         let depense: Int
         let parts: [BudgetEtat.Part]
         let derniere: BudgetEtat.Derniere?

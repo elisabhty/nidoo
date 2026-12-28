@@ -18,7 +18,7 @@ struct VueCompagnon: View {
             // il est assis devant la lune (le jour, devant le soleil)
             .fond(f) { Decor(date: e.date, astre: f == .systemMedium ? (0.185, 0.36, 0.54) : (0.5, 0.45, 0.54)) }
             // le toucher ouvre sa page (Elisa, 15 déc.) : le nourrir, le caresser, racheter des friandises, ou en adopter un
-            .widgetURL(Partage.lien("compagnon"))
+            .ouvre("compagnon")
         } else {
             VueVide(e: e, f: f, titre: "Notre compagnon")
         }
@@ -191,9 +191,9 @@ struct VueCompagnon: View {
     @ViewBuilder
     private func touche<V: View>(_ x: Bouton, _ dessin: V) -> some View {
         if x.pret {
-            Button(intent: SoignerCompagnon(x.id, jouet: x.jouet)) { dessin }.buttonStyle(.plain).accessibilityLabel(x.mot)
+            BoutonChez(intent: SoignerCompagnon(x.id, jouet: x.jouet)) { dessin }.buttonStyle(.plain).accessibilityLabel(x.mot)
         } else if f == .systemMedium {
-            Link(destination: Partage.lien("compagnon")) { dessin }.accessibilityLabel(x.mot)
+            Vers("compagnon") { dessin }.accessibilityLabel(x.mot)
         } else {
             dessin.accessibilityLabel(x.mot)
         }
@@ -223,6 +223,7 @@ struct VueCompagnon: View {
                 animal(c).frame(width: 104)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
+                        MarqueMaison(.dessin, 13.5)
                         Text(c.n).font(rond(19, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
                         amour(c, 15)
@@ -274,6 +275,7 @@ struct VueCompagnon: View {
                     reponse(s, 12.5, max: 22).transition(.scale(scale: 0.8).combined(with: .opacity))
                 } else {
                     HStack(spacing: 6) {
+                        MarqueMaison(.dessin, 11.5)
                         Text(c.n).font(rond(13, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                         amour(c, 11.5)
                     }

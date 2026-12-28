@@ -40,8 +40,8 @@ test('le planning reste privé : au parent qui décide, ou à sa maison s’il l
   const vues = lire(VUES)
   assert.ok(vues.includes('.supportedFamilies([.systemSmall, .systemMedium])'))
   assert.ok(!/ActivityKit|ActivityAttributes|accessoryRectangular/.test(vues))
-  // changer de maison ou de compte efface ce que le téléphone gardait
-  assert.equal(lire('ios/App/App/NidooPlugin.swift').split('DeuxMemoire.oublier()').length - 1, 2)
+  // changer de compte, quitter la maison ou se déconnecter efface ce que le téléphone gardait (tests/widgetMaisons.test.mjs)
+  assert.equal(lire('ios/App/App/NidooPlugin.swift').split('DeuxMemoire.oublier()').length - 1, 1)
 })
 
 test('les mots du widget : « le relais », jamais « garde » ni « échange », et aucun compte à rebours (Elisa, 24 et 25 déc.)', () => {

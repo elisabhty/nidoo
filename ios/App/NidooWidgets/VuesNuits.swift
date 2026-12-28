@@ -11,8 +11,9 @@ import WidgetKit
 
 // ───────── Ce qu'on montre, instant par instant ─────────
 
-struct EntreeNuits: TimelineEntry {
+struct EntreeNuits: EntreeChez {
     var date: Date
+    var chez = Chez()
     var etat: NuitsEtat?
     var note: NuitsMemoire.Note? = nil
     /// un toucher attend le réseau depuis un moment
@@ -319,7 +320,7 @@ struct BoutonNuit: View {
     @Environment(\.teintesNuit) private var c
 
     var body: some View {
-        Button(intent: NoterNuit(bebe: bebe, k: g.k, cote: g.cote)) {
+        BoutonChez(intent: NoterNuit(bebe: bebe, k: g.k, cote: g.cote)) {
             Group {
                 // le « + » : ça s'ajoute, d'un appui
                 if debout {
@@ -412,7 +413,7 @@ struct NoteNuit: View {
             .padding(.leading, 14).padding(.trailing, 6)
             .frame(height: haut)
             .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(c.note))
-            Button(intent: AnnulerNuit(id: n.id)) {
+            BoutonChez(intent: AnnulerNuit(id: n.id)) {
                 Text("Annuler").font(rond(13.5)).foregroundStyle(c.encre)
                     .padding(.horizontal, 17)
                     .frame(height: haut)
@@ -509,8 +510,8 @@ struct FriseNuit: View {
 
 struct NuitsWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooNuits", provider: FournisseurNuits()) { e in
-            Selon { f in VueNuits(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooNuits", intent: ChoixMaison.self, provider: ParMaison(FournisseurNuits())) { e in
+            Selon(e.chez) { f in VueNuits(e: e, f: f) }
         }
         .configurationDisplayName("Nos nuits")
         .description("Qui veille sur bébé, et depuis quand il a mangé. Note une tétée, un biberon ou une couche d’un toucher, sans ouvrir l’appli.")
@@ -555,7 +556,7 @@ struct VueNuits: View {
         .fondPlein(f) {
             if nuit { CielNuit() } else { Theme.lavande }
         }
-        .widgetURL(Partage.lien(lien))
+        .ouvre(lien)
     }
 
     private func note(_ b: NuitsEtat.Bebe) -> NuitsMemoire.Note? {
@@ -625,7 +626,7 @@ struct VueNuits: View {
             }
             Spacer(minLength: 0)
             if let n, n.refus != true {
-                Button(intent: AnnulerNuit(id: n.id)) {
+                BoutonChez(intent: AnnulerNuit(id: n.id)) {
                     Text("Annuler").font(rond(14 * u)).foregroundStyle(c.encre)
                         .frame(maxWidth: .infinity).frame(height: 38 * u)
                         .contentShape(Rectangle())
@@ -823,7 +824,7 @@ struct VueNuits: View {
             .lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let n, n.refus != true {
-                Button(intent: AnnulerNuit(id: n.id)) {
+                BoutonChez(intent: AnnulerNuit(id: n.id)) {
                     HStack(spacing: 5) {
                         Image(systemName: "checkmark").font(.system(size: 13 * u, weight: .black)).foregroundStyle(c.coche)
                         if !petit { Text("Annuler").font(rond(13.5 * u)).foregroundStyle(c.encre) }
@@ -1000,7 +1001,7 @@ struct RangGarde: View {
             }
             Spacer(minLength: 0)
             if let note, note.bebe == b.id {
-                Button(intent: AnnulerNuit(id: note.id)) {
+                BoutonChez(intent: AnnulerNuit(id: note.id)) {
                     HStack(spacing: 5) {
                         Image(systemName: "checkmark").font(.system(size: 12, weight: .black)).foregroundStyle(CouleurNuit.ambre)
                         Text("Annuler").font(rond(13)).foregroundStyle(.white)
@@ -1089,9 +1090,10 @@ struct GardeEnDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GardeNuit.self) { c in
             VueGardeVerrou(s: c.state, fini: c.isStale)
+                .environment(\.chez, Chez(id: c.attributes.maison))
                 .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(Partage.lien(Self.lien(c.state)))
+                .widgetURL(Partage.lien(Self.lien(c.state), chez: c.attributes.maison))
         } dynamicIsland: { c in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -1105,7 +1107,7 @@ struct GardeEnDirect: Widget {
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    IleGarde(s: c.state, fini: c.isStale).padding(.horizontal, 4)
+                    IleGarde(s: c.state, fini: c.isStale).padding(.horizontal, 4).environment(\.chez, Chez(id: c.attributes.maison))
                 }
             } compactLeading: {
                 if let b = c.state.bebes.first { TeteGarde(b: b, taille: 23).frame(width: 25, height: 25) }
@@ -1119,7 +1121,7 @@ struct GardeEnDirect: Widget {
                 if let b = c.state.bebes.first { TeteGarde(b: b, taille: 21).frame(width: 23, height: 23) }
             }
             .keylineTint(CouleurNuit.bouton)
-            .widgetURL(Partage.lien(Self.lien(c.state)))
+            .widgetURL(Partage.lien(Self.lien(c.state), chez: c.attributes.maison))
         }
     }
 

@@ -71,3 +71,36 @@ p=S+'/Coucou.swift'; s=open(p).read()
 for a,b in [('static var coudesExemple: [String: UnitPoint] = [:]','static var coudesExemple: [String: UnitPoint] = NidooCoudes.tous'),('let le = r.double(forKey: "coucou_le")','let le = d.timeIntervalSince1970')]:
     assert a in s; s=s.replace(a,b)
 open(p,'w').write(s)
+
+# deux maisons sur ce téléphone (28 déc.) : « Modifier le widget » propose de choisir
+p=S+'/Donnees.swift'; s=open(p).read()
+a='        Entree(date: Date(), etat: Memoire.etat() ?? .exemple, local: Memoire.local, apercu: true)'
+assert a in s
+s=s.replace(a,'        _ = Semis.fait\n        return Entree(date: Date(), etat: Memoire.etat() ?? .exemple, local: Memoire.local, apercu: true)')
+s+='''
+enum Semis {
+    static let fait: Void = {
+        guard ProcessInfo.processInfo.environment["NIDOO_UNE"] == nil else { return }
+        let l = [Maison.Fiche(id: "a", n: "Les Martin", m: "maison", t: 0), Maison.Fiche(id: "b", n: "Chez Mamie", m: "maison", t: 1)]
+        Partage.commun.set("a", forKey: "famille")
+        Partage.commun.set(try? JSONEncoder().encode(l), forKey: "maisons")
+    }()
+}
+'''
+open(p,'w').write(s)
+p=S+'/Actions.swift'; s=open(p).read()
+a='        [.laDerniere] + (Maison.toutes.count > 1'
+assert a in s
+s=s.replace(a,'        _ = Semis.fait\n        return [.laDerniere] + (Maison.toutes.count > 1')
+open(p,'w').write(s)
+# ce que le widget « À faire » reçoit de ses réglages
+p=S+'/Donnees.swift'; s=open(p).read()
+a='            if configuration.maison?.choisie != nil { Maison.epingler() }'
+assert a in s
+s=s.replace(a,'            NSLog("NIDOOESSAI a faire : reglage %@, maison %@, connues %d", configuration.maison?.id ?? "rien", Maison.ici, Maison.toutes.count)\n'+a)
+open(p,'w').write(s)
+p=S+'/Actions.swift'; s=open(p).read()
+a='{ toutes.filter { identifiers.contains($0.id) } }'
+assert a in s
+s=s.replace(a,'{ NSLog("NIDOOESSAI on demande %@, trouvees %d", identifiers.joined(separator: ","), toutes.filter { identifiers.contains($0.id) }.count); return toutes.filter { identifiers.contains($0.id) } }')
+open(p,'w').write(s)

@@ -6,7 +6,7 @@ import { CATALOGUE, NOM_PLACE, placesDe, taillesTexte, widgetsDe, type Place, ty
 import { demoDuWidget } from '../lib/demos'
 import { select, tap } from '../lib/haptic'
 import { NATIF_IOS, pontSait } from '../lib/pont'
-import { useHome } from '../lib/store'
+import { useHome, useStore } from '../lib/store'
 import { ApercuVerrouille } from './apercusWidgets'
 import { Demo } from './demo'
 import { PoserUnWidget } from './monPersonnage'
@@ -59,6 +59,8 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
   const [choisi, setChoisi] = useState<WidgetNidoo | null>(null)
   const [place, setPlace] = useState<Place>('moyen')
   const [comment, setComment] = useState(false)
+  // (une coque d'avant le 28 déc. montre toujours la dernière maison ouverte : on ne promet rien)
+  const plusieurs = useStore().circles.length > 1 && (!NATIF_IOS || pontSait('maisons'))
   const liste = widgetsDe(filtre).filter(posable)
   // la fiche s'ouvre à la taille qu'on cherchait, sinon à la plus parlante
   // chaque étape commence en haut ; en revenant à la liste, on retrouve la ligne qu'on avait touchée
@@ -105,6 +107,12 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
+      {plusieurs && (
+        <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-white px-4 py-3.5 shadow-carte">
+          <span className="flex shrink-0 -space-x-2" aria-hidden="true"><Art name="maison-maison" size={36} /><Art name="autre-maison" size={36} /></span>
+          <p className="min-w-0 flex-1 text-note text-brume"><b className="block text-sous font-semibold text-encre">Un widget pour chaque maison</b>Appuie longtemps dessus, puis « Modifier le widget ».</p>
+        </div>
+      )}
       <button type="button" onClick={() => (tap(), setComment(true))} className="presse mx-auto mt-3 flex min-h-11 items-center gap-0.5 px-3 text-sous font-semibold text-teinte-fonce">
         Comment ajouter un widget <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
       </button>

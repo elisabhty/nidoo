@@ -47,6 +47,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "Nidoo"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "configurer", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "maisons", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "personnages", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rafraichir", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "langue", returnType: CAPPluginReturnPromise),
@@ -120,9 +121,16 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
                 Direct.nettoyer()
                 GesteEnCours.nettoyer()
                 // une garde finie pendant que l'appli dormait : elle quitte l'écran
-                Task { await GardeEnCours.suivre(lancer: false) }
+                Task { await GardeEnCours.revoir() }
             }
             NidooPlugin.prendrePartage()
+        }
+        // juste après une mise à jour, iOS relit parfois un widget sans ses réglages (« Les courses » redevient « Les tâches » jusqu'à la
+        // lecture suivante) : à la première ouverture de chaque version, ils se relisent tous, une fois
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        if Partage.commun.string(forKey: "version_dessinee") != version {
+            Partage.commun.set(version, forKey: "version_dessinee")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { WidgetCenter.shared.reloadAllTimelines() }
         }
         // l'appli passe derrière : les widgets reprennent la main ; ils se redessinent seulement s'il y a du nouveau (sinon, on les
         // voyait clignoter en revenant sur l'écran d'accueil)
@@ -233,36 +241,75 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func configurer(_ call: CAPPluginCall) {
-        let d = Partage.reglages
-        let cle = call.getString("cle") ?? ""
+        let cle = call.getString("cle") ?? "", famille = call.getString("famille") ?? ""
+        _ = Tiroir.pret
+        let tiroir = Tiroir(maison: famille)
         // une clé que le serveur a refusée à un widget : l'appli doit en demander une autre
         // (ou à Siri : son extension ne peut le dire que par le trousseau)
-        if !cle.isEmpty, d.string(forKey: "cle_refusee") == cle || Coffre.lire("cle_refusee") == Data(cle.utf8) {
+        if !cle.isEmpty, tiroir.string(forKey: "cle_refusee") == cle || Coffre.lire("cle_refusee") == Data(cle.utf8) {
             call.resolve(["refusee": true])
             return
         }
-        let avant = "\(d.string(forKey: "cle") ?? "")|\(d.string(forKey: "url") ?? "")"
-        let chezQui = "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")"
-        for k in ["url", "apikey", "cle", "famille", "moi"] {
-            if let v = call.getString(k) { d.set(v, forKey: k) }
-        }
-        if avant != "\(cle)|\(call.getString("url") ?? "")" {
-            // une autre maison (ou un autre compte) : ce que les widgets avaient en mémoire n'est plus le bon
-            for k in ["etat", "etat_le", "local", "cle_refusee"] { d.removeObject(forKey: k) }
-            Fraicheur.oublier()
-            DeuxMemoire.oublier()
-            BudgetMemoire.oublier()
-            MoisMemoire.oublier()
-            // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
-            if chezQui != "\(d.string(forKey: "famille") ?? "")|\(d.string(forKey: "moi") ?? "")" {
-                NuitsMemoire.oublier()
-                if #available(iOS 16.2, *) { Task { await GardeEnCours.suivre(lancer: false) } }
-            }
-        }
+        let d = Partage.commun
+        let avant = "\(Partage.cle ?? "")|\(Partage.url ?? "")", laSienne = "\(tiroir.string(forKey: "cle") ?? "")|\(Partage.url ?? "")", moi = tiroir.string(forKey: "moi")
+        for k in ["url", "apikey", "famille"] { if let v = call.getString(k) { d.set(v, forKey: k) } }
+        tiroir.set(cle, forKey: "cle")
+        if let v = call.getString("moi") { tiroir.set(v, forKey: "moi") }
+        let maintenant = "\(cle)|\(Partage.url ?? "")"
+        // (on ouvre une autre de ses maisons : chacune garde son tiroir, un widget peut encore la montrer)
+        if laSienne != maintenant { Self.oublierIci(moi: moi != call.getString("moi")) }
         Coffre.deposer()
         // (la même maison, la même clé, à chaque ouverture : rien à redessiner)
-        if avant != "\(cle)|\(call.getString("url") ?? "")" { WidgetCenter.shared.reloadAllTimelines() }
+        if avant != maintenant { WidgetCenter.shared.reloadAllTimelines() }
         call.resolve(["refusee": false])
+    }
+
+    /// Une autre clé, ou un autre compte, dans la maison ouverte : ce que les widgets avaient en mémoire n'est plus le bon.
+    private static func oublierIci(moi: Bool) {
+        for k in ["etat", "etat_le", "local", "cle_refusee"] { Partage.reglages.removeObject(forKey: k) }
+        Fraicheur.oublier()
+        DeuxMemoire.oublier()
+        BudgetMemoire.oublier()
+        MoisMemoire.oublier()
+        // (une nouvelle clé pour la même personne : les réveils notés sans réseau attendent toujours de partir)
+        if moi {
+            NuitsMemoire.oublier()
+            if #available(iOS 16.2, *) { Task { await GardeEnCours.suivre(lancer: false) } }
+        }
+    }
+
+    /// Toutes mes maisons (Elisa, 28 déc.) : un widget peut en montrer une précise, avec sa propre clé. Une maison quittée n'y est
+    /// plus : tout ce que l'iPhone gardait d'elle s'en va.
+    /// { maisons: [{ id, n, m, t, moi?, cle? }] } → { refusees: [id] } : celles dont le serveur a refusé la clé.
+    @objc func maisons(_ call: CAPPluginCall) {
+        let l = (call.getArray("maisons") ?? []).compactMap { $0 as? JSObject }
+        var fiches: [Maison.Fiche] = [], refusees: [String] = [], change = false
+        for m in l {
+            guard let id = m["id"] as? String, !id.isEmpty else { continue }
+            fiches.append(.init(id: id, n: String((m["n"] as? String ?? "").prefix(40)), m: m["m"] as? String ?? "maison", t: (m["t"] as? NSNumber)?.intValue ?? 0))
+            // (celle qui est ouverte a déjà la sienne : configurer)
+            guard id != Maison.ouverte, let cle = m["cle"] as? String, !cle.isEmpty else { continue }
+            let tiroir = Tiroir(maison: id)
+            if tiroir.string(forKey: "cle_refusee") == cle {
+                refusees.append(id)
+            } else if tiroir.string(forKey: "cle") != cle {
+                let moi = m["moi"] as? String
+                // (un autre compte : rien de l'ancien ne reste)
+                if tiroir.string(forKey: "moi") != moi { Tiroir.vider(seulement: id) }
+                for k in ["etat_le", "cle_refusee"] { tiroir.removeObject(forKey: k) }
+                tiroir.set(cle, forKey: "cle")
+                tiroir.set(moi, forKey: "moi")
+                change = true
+            }
+        }
+        if fiches != Maison.toutes {
+            Partage.commun.set(try? JSONEncoder().encode(fiches), forKey: "maisons")
+            Tiroir.vider(sauf: Set(fiches.map(\.id)).union([Maison.ouverte ?? ""]))
+            change = true
+            if #available(iOS 16.2, *) { Task { await GardeEnCours.revoir() } }
+        }
+        if change { WidgetCenter.shared.reloadAllTimelines() }
+        call.resolve(["refusees": refusees])
     }
 
     /// Les bustes des proches, dessinés par l'appli : { id: PNG en base64 } ; `garder` : ceux qui existent encore.
@@ -341,21 +388,21 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// On quitte la maison ou on efface le compte : les widgets n'ont plus rien à montrer.
     @objc func oublier(_ call: CAPPluginCall) {
-        let d = Partage.reglages
-        for k in ["url", "apikey", "cle", "famille", "moi", "etat", "etat_le", "local", "cle_refusee", "siri_attente", "siri_contexte", "noms", "maison_lieu", "coudes", "coucou_le"] { d.removeObject(forKey: k) }
+        let d = Partage.commun
+        _ = Tiroir.pret
+        for k in ["url", "apikey", "famille", "maisons", "siri_attente", "siri_contexte", "noms", "maison_lieu", "coudes", "coucou_le"] { d.removeObject(forKey: k) }
+        Tiroir.vider()
         Coffre.deposer()
         SiriListe.toutOublier()
         Coffre.ecrire("cle_refusee", nil)
-        NuitsMemoire.oublier()
-        DeuxMemoire.oublier()
-        BudgetMemoire.oublier()
-        MoisMemoire.oublier()
-        Fraicheur.oublier()
+        // les photos de la pile, et les personnages
+        for u in (try? FileManager.default.contentsOfDirectory(at: Partage.dossier, includingPropertiesForKeys: nil)) ?? []
+        where u.lastPathComponent.hasPrefix("photo-") { try? FileManager.default.removeItem(at: u) }
         try? FileManager.default.removeItem(at: Partage.dossierPersos)
         if #available(iOS 16.2, *) {
             Direct.finir(nil)
             GesteEnCours.finir(sauf: nil)
-            Task { await GardeEnCours.suivre(lancer: false) }
+            Task { await GardeEnCours.revoir() }
         }
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()
@@ -846,7 +893,7 @@ enum Direct {
         for (i, v) in voulus.enumerated() where !deja.contains(i) {
             do {
                 _ = try Activity.request(
-                    attributes: RendezVous(id: v.id, genre: v.genre),
+                    attributes: RendezVous(id: v.id, genre: v.genre, maison: Maison.pourActivite),
                     content: ActivityContent(state: v.etat, staleDate: v.etat.debut),
                     pushType: nil, style: .standard,
                     alertConfiguration: AlertConfiguration(title: LocalizedStringResource(stringLiteral: v.etat.titre), body: LocalizedStringResource(stringLiteral: v.annonce), sound: .named("compte-a-rebours.caf")),
@@ -878,7 +925,7 @@ enum Direct {
             Task { await a.end(nil, dismissalPolicy: .immediate) }
         }
         do {
-            _ = try Activity.request(attributes: RendezVous(id: id, genre: genre), content: contenu, pushType: nil)
+            _ = try Activity.request(attributes: RendezVous(id: id, genre: genre, maison: Maison.pourActivite), content: contenu, pushType: nil)
             return "lancee"
         } catch {
             return "indisponible"
@@ -909,7 +956,7 @@ extension NidooPlugin {
         guard let id = call.getString("id"), let k = call.getString("k"), let de = call.getString("de"), let moi = call.getString("moi") else {
             return call.reject("GESTE_INCOMPLET")
         }
-        let g = GesteDirect(id: id, de: de, nom: String((call.getString("nom") ?? "").prefix(40)), moi: moi, monNom: String((call.getString("monNom") ?? "").prefix(40)))
+        let g = GesteDirect(id: id, de: de, nom: String((call.getString("nom") ?? "").prefix(40)), moi: moi, monNom: String((call.getString("monNom") ?? "").prefix(40)), maison: Maison.pourActivite)
         let etat = GesteDirect.ContentState(k: k, mot: call.getString("mot").map { String($0.prefix(140)) }, s: call.getInt("s"))
         DispatchQueue.main.async { call.resolve(["etat": GesteEnCours.lancer(g, etat)]) }
     }
@@ -924,11 +971,13 @@ extension NidooPlugin {
     /// qui attendait le réseau, et si c'est ma garde, l'allume dans l'île dynamique et sur l'écran verrouillé.
     @objc func nuits(_ call: CAPPluginCall) {
         Task {
-            let avant = NuitsMemoire.etat
-            await NuitsEnvoi.commun.actualiser()
-            if #available(iOS 16.2, *) { await GardeEnCours.suivre(lancer: true) }
-            // (relues chaque minute quand l'appli est ouverte : le widget ne se redessine que si quelque chose a changé)
-            if NuitsMemoire.etat != avant { WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre) }
+            await Maison.dans(nil) {
+                let avant = NuitsMemoire.etat
+                await NuitsEnvoi.commun.actualiser()
+                if #available(iOS 16.2, *) { await GardeEnCours.suivre(lancer: true) }
+                // (relues chaque minute quand l'appli est ouverte : le widget ne se redessine que si quelque chose a changé)
+                if NuitsMemoire.etat != avant { WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre) }
+            }
             call.resolve()
         }
     }
@@ -936,8 +985,10 @@ extension NidooPlugin {
     /// Un enfant et ses deux maisons (Elisa, 25 déc.) : la page a lu le planning, et il a changé. Le widget le relit avec sa clé.
     @objc func deux(_ call: CAPPluginCall) {
         Task {
-            let avant = DeuxMemoire.etat
-            if await DeuxMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre) }
+            await Maison.dans(nil) {
+                let avant = DeuxMemoire.etat
+                if await DeuxMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: DeuxMemoire.genre) }
+            }
             call.resolve()
         }
     }
@@ -945,8 +996,10 @@ extension NidooPlugin {
     /// Les budgets (Elisa, 27 déc.) : la page vient de les lire, et quelque chose a changé. Le widget les relit avec sa clé.
     @objc func budget(_ call: CAPPluginCall) {
         Task {
-            let avant = BudgetMemoire.etat
-            if await BudgetMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
+            await Maison.dans(nil) {
+                let avant = BudgetMemoire.etat
+                if await BudgetMemoire.actualiser() != avant { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
+            }
             call.resolve()
         }
     }
@@ -954,11 +1007,13 @@ extension NidooPlugin {
     /// Les mêmes, avec les trois widgets du mois (« Budget du mois », « Mochi et le budget », « Noter une dépense ») : une seule lecture.
     @objc func budgetMois(_ call: CAPPluginCall) {
         Task {
-            let montants = BudgetMemoire.etat, mois = MoisMemoire.etat
-            await MoisLecture.commune.relire()
-            let change = BudgetMemoire.etat != montants
-            if change { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
-            if change || MoisMemoire.etat != mois { for k in MoisMemoire.genres { WidgetCenter.shared.reloadTimelines(ofKind: k) } }
+            await Maison.dans(nil) {
+                let montants = BudgetMemoire.etat, mois = MoisMemoire.etat
+                await MoisLecture.commune.relire()
+                let change = BudgetMemoire.etat != montants
+                if change { WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre) }
+                if change || MoisMemoire.etat != mois { for k in MoisMemoire.genres { WidgetCenter.shared.reloadTimelines(ofKind: k) } }
+            }
             call.resolve()
         }
     }

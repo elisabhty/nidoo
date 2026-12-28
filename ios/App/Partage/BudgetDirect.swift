@@ -1,13 +1,13 @@
 import Foundation
 
 // « Budget » : ce que ce téléphone garde des budgets, et comment il les relit. L'argent d'une famille ne regarde qu'elle : il ne
-// quitte pas les réglages de l'appli, il s'efface quand on change de maison ou de compte. Les règles sont dans BudgetRegles.swift,
+// quitte pas les réglages de l'appli, dans le tiroir de sa maison (Maisons.swift) : il s'efface quand on la quitte, ou qu'on change de compte. Les règles sont dans BudgetRegles.swift,
 // le dessin dans NidooWidgets/VuesBudget.swift.
 
 enum BudgetMemoire {
     static let genre = "NidooBudget"
     private static let cles = ["budgets", "budgets_le", "budgets_vus", "budgets_page", "budgets_sens", "budgets_touche"]
-    private static var d: UserDefaults { Partage.reglages }
+    private static var d: Tiroir { Partage.reglages }
 
     static func oublier() { for k in cles { d.removeObject(forKey: k) } }
 

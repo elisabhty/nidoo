@@ -69,6 +69,7 @@ private struct ZoneDuCoin: ViewModifier {
 struct VuePhoto: View {
     let e: Entree
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
 
     private let ecriture = Color(hex: 0x3B2F4A)
     private var petit: Bool { f == .systemSmall }
@@ -83,11 +84,11 @@ struct VuePhoto: View {
                 }
             }
             .fondPlein(f) { fond(etat) }
-            .widgetURL(Partage.lien(chemin(etat)))
+            .ouvre(chemin(etat))
         } else if !petit {
             GeometryReader { g in vide(g.size) }
                 .fondPlein(f) { LinearGradient(colors: [Color(hex: 0xF6F1FF), Color(hex: 0xD8C9FB)], startPoint: .top, endPoint: .bottom) }
-                .widgetURL(Partage.lien("maison"))
+                .ouvre("maison")
         } else {
             VueVide(e: e, f: f, titre: "Photos et dessins")
         }
@@ -208,11 +209,11 @@ struct VuePhoto: View {
             let envoye = e.local.vientDEnvoyer(a: p.de, k: "coeur", date: e.date) || etat.envoyees.contains { x in
                 x.a == p.de && (Temps.date(x.q) ?? .distantPast) > (Temps.date(p.q) ?? .distantFuture)
             }
-            Toggle(isOn: envoye, intent: EnvoyerAttention(a: p.de, k: "coeur")) { EmptyView() }
+            BasculeChez(isOn: envoye, intent: EnvoyerAttention(a: p.de, k: "coeur")) { EmptyView() }
                 .toggleStyle(CoeurQuiBat(taille: taille, deja: envoye))
                 .accessibilityLabel("Lui envoyer un cœur")
         } else if let aime = p.aime {
-            Toggle(isOn: aime, intent: CoeurPhoto(photo: p.id, aimer: !aime)) { EmptyView() }
+            BasculeChez(isOn: aime, intent: CoeurPhoto(photo: p.id, aimer: !aime)) { EmptyView() }
                 .toggleStyle(CoeurQuiBat(taille: taille))
                 .accessibilityLabel(aime ? "Retirer mon cœur" : "Envoyer un cœur")
         }
@@ -323,6 +324,7 @@ struct VuePhoto: View {
             }
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
+                    .overlay(alignment: .bottomTrailing) { MarqueMaison(.ronde, 8.5 * u).offset(x: 5 * u, y: 3 * u) }
                 mots(p, etat, sinon: Temps.ilYA(p.q, maintenant: e.date), .white, .white.opacity(0.95), t.width - 92 * u, u)
                     .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 coeur(p, etat, 35 * u)
@@ -341,7 +343,7 @@ struct VuePhoto: View {
         let d = dessus(etat)
         if let suivante = d.suivante {
             if flechee(etat) { fleche(u) }
-            Button(intent: FeuilleterPhotos(id: suivante.id)) {
+            BoutonChez(intent: FeuilleterPhotos(id: suivante.id)) {
                 coin(suivante, d.apres, neuve: d.neuve, 38 * u, u)
                     .padding(.top, marge)
                     .padding(.trailing, marge + 2 * u)
@@ -368,6 +370,7 @@ struct VuePhoto: View {
             passer(etat, 9 * u, t, u)
             HStack(alignment: .center, spacing: 6 * u) {
                 Pastille(m: etat.membre(p.de), taille: 27 * u, humeur: false)
+                    .overlay(alignment: .bottomTrailing) { MarqueMaison(.ronde, 8.5 * u).offset(x: 5 * u, y: 3 * u) }
                 // (« Dessin pour nous » ne tient pas à côté du cœur)
                 mots(p, etat, sinon: p.pour == etat.moi ? "\(quoi(p).seul) pour toi" : "Pour nous", Theme.encre, Color(hex: 0x705D70), t.width - 92 * u, u)
                 coeur(p, etat, 33 * u)
@@ -391,7 +394,10 @@ struct VuePhoto: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .offset(x: 13 * u, y: 8 * u)
             VStack(alignment: .leading, spacing: 3 * u) {
-                Text(titre).font(rond(10.5 * u, .heavy)).foregroundStyle(couleur).lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 4 * u) {
+                    MarqueMaison(.dessin, 10.5 * u)
+                    Text(titre).font(rond(10.5 * u, .heavy)).foregroundStyle(couleur).lineLimit(1).minimumScaleFactor(0.8)
+                }
                 Text(texte).font(rond(14 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Text(bouton).font(rond(12.5 * u)).foregroundStyle(.white)
@@ -402,7 +408,7 @@ struct VuePhoto: View {
             .padding(.trailing, (d.suivante == nil ? 12 : 53) * u)
             .padding(.vertical, 12 * u)
             if let suivante = d.suivante {
-                Button(intent: FeuilleterPhotos(id: suivante.id)) {
+                BoutonChez(intent: FeuilleterPhotos(id: suivante.id)) {
                     coin(suivante, d.apres, neuve: d.neuve, 34 * u, u).padding(9 * u).modifier(ZoneDuCoin(u: u))
                 }
                 .buttonStyle(.plain)
@@ -510,9 +516,9 @@ struct VuePhoto: View {
             tirage(252, 248, u, angle: -1.5) {
                 VStack(spacing: 0) {
                     // (la photo et ses mots ouvrent la même page, là où on répond ; la flèche, sur le bord, passe à la suivante)
-                    Link(destination: Partage.lien(cheminDe(p))) { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
+                    Vers(cheminDe(p)) { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
                         .accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
-                    Link(destination: Partage.lien(cheminDe(p))) { signature(p, etat, u) }
+                    Vers(cheminDe(p)) { signature(p, etat, u) }
                 }
             }
             .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
@@ -527,7 +533,7 @@ struct VuePhoto: View {
     private func defi(_ u: CGFloat) -> some View {
         tirage(252, 248, u, angle: -1.5) {
             VStack(spacing: 0) {
-                Link(destination: Partage.lien("defi")) {
+                Vers("defi") {
                     ZStack {
                         Self.peche
                         Art("picto-photo").frame(width: 80 * u, height: 80 * u).offset(y: -20 * u)
@@ -539,7 +545,7 @@ struct VuePhoto: View {
                     .frame(width: 234 * u, height: 184 * u)
                     .modifier(BordNet(rayon: 3 * u))
                 }
-                Link(destination: Partage.lien("defi")) {
+                Vers("defi") {
                     ALaMain(Langue.tr(Defis.duJour(e.date)), largeur: 226 * u, hauteur: 46 * u, tailles: [26, 24, 22.5, 21, 19.5].map { $0 * u })
                         .foregroundStyle(ecriture)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -556,7 +562,7 @@ struct VuePhoto: View {
     @ViewBuilder
     private func tourner(_ suivante: Pile.Page?, _ u: CGFloat) -> some View {
         if let suivante {
-            Button(intent: FeuilleterPhotos(id: suivante.id)) {
+            BoutonChez(intent: FeuilleterPhotos(id: suivante.id)) {
                 Image(systemName: "chevron.right").font(.system(size: 13 * u, weight: .heavy)).foregroundStyle(.white).offset(x: 0.7 * u)
                     .frame(width: 31 * u, height: 31 * u)
                     .socle(Circle(), Color(hex: 0x6D4AD6), ombre: .black.opacity(0.28), flou: 3 * u, y: 1.5 * u)
@@ -630,7 +636,7 @@ struct VuePhoto: View {
                 ALaMain(l, largeur: largeur, hauteur: 17 * u, tailles: [17, 16, 15, 14].map { $0 * u }).foregroundStyle(doux)
             } else if l.isEmpty || l == defiDit(p) {
                 prenom
-                Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+                Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.62).padding(.top, 1 * u)
             } else if ALaMain.tient(l, largeur: largeur, hauteur: 26 * u, taille: 13.25 * u) {
                 prenom
                 ALaMain(l, largeur: largeur, hauteur: 26 * u, tailles: [13.25 * u]).foregroundStyle(doux)
@@ -702,13 +708,16 @@ struct VuePhoto: View {
         let choisi = e.local.partageAvec(e.date).flatMap { id in cibles(etat).first { $0.id == id } }
         return HStack(alignment: .center, spacing: 6 * u) {
             VStack(alignment: .leading, spacing: 1 * u) {
-                Text("Envoyer une photo").font(rond(10.5 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1)
+                HStack(spacing: 7 * u) {
+                    Text("Envoyer une photo").font(rond(10.5 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1).layoutPriority(1)
+                    MarqueMaison(.nue, 10.5 * u)
+                }
                 Text(etat.autres.isEmpty ? "Invite un proche pour\npartager tes instants" : "Avec qui veux-tu\npartager ton instant\u{00A0}?")
                     .font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let choisi {
-                Link(destination: Partage.lien("photo/\(choisi.id)")) {
+                Vers("photo/\(choisi.id)") {
                     HStack(spacing: 4.5 * u) {
                         Image(systemName: "camera.fill").font(.system(size: 10.5 * u, weight: .bold))
                         Text("Capturer").font(rond(12 * u)).lineLimit(1).fixedSize()
@@ -727,7 +736,7 @@ struct VuePhoto: View {
 
     /// Seul dans la maison : personne à choisir, on invite.
     private func inviter(_ u: CGFloat) -> some View {
-        Link(destination: Partage.lien("inviter")) {
+        Vers("inviter") {
             HStack(spacing: 5 * u) {
                 Image(systemName: "person.badge.plus").font(.system(size: 12 * u, weight: .bold))
                 Text("Inviter un proche").font(rond(12.5 * u)).lineLimit(1)
@@ -749,7 +758,7 @@ struct VuePhoto: View {
             ForEach(Array(l.enumerated()), id: \.element.id) { i, c in
                 let lui = c.id == choisi
                 if i > 0 { Spacer(minLength: 0) }
-                Button(intent: ChoisirAvecQui(id: c.id)) {
+                BoutonChez(intent: ChoisirAvecQui(id: c.id)) {
                     if l.count == 1 {
                         HStack(spacing: 8 * u) {
                             tete(c, etat, 33 * u, lui, u)
@@ -784,7 +793,7 @@ struct VuePhoto: View {
                 Pastille(m: m, taille: taille, humeur: false)
             } else {
                 // toute la maison : la nôtre
-                Art("maison-\(etat.famille.m)").padding(taille * 0.15).frame(width: taille, height: taille)
+                Art(chez.fiche?.image ?? "maison-\(etat.famille.m)").padding(taille * 0.15).frame(width: taille, height: taille)
                     .socle(Circle(), Color(hex: 0xE6DBFF))
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.95), lineWidth: 1.2))
             }

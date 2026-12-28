@@ -164,7 +164,7 @@ struct VoirPlus: View {
     let texte: String
     let chemin: String
     var body: some View {
-        Link(destination: Partage.lien(chemin)) {
+        Vers(chemin) {
             HStack(spacing: 3) {
                 Text(texte).font(Txt.lien).lineLimit(1)
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
@@ -508,7 +508,7 @@ struct VueVide: View {
             }
         }
         .fond(f) { Theme.lavande }
-        .widgetURL(Partage.lien("maison"))
+        .ouvre("maison")
     }
 }
 
@@ -517,9 +517,11 @@ struct Selon<Contenu: View>: View {
     @Environment(\.widgetFamily) private var famille
     @Environment(\.widgetRenderingMode) private var rendu
     @Environment(\.showsWidgetContainerBackground) private var fondVisible
+    private let chez: Chez
     private let contenu: (WidgetFamily) -> Contenu
 
-    init(@ViewBuilder _ contenu: @escaping (WidgetFamily) -> Contenu) {
+    init(_ chez: Chez = Chez(), @ViewBuilder _ contenu: @escaping (WidgetFamily) -> Contenu) {
+        self.chez = chez
         self.contenu = contenu
     }
 
@@ -527,7 +529,154 @@ struct Selon<Contenu: View>: View {
     var body: some View {
         contenu(famille)
             .environment(\.locale, Langue.locale)
+            .environment(\.chez, chez)
             // (teinté, iOS retire aussi le fond, mais il choisit lui-même la couleur des textes)
             .environment(\.surNoir, !fondVisible && rendu == .fullColor && !famille.surEcranVerrouille)
+    }
+}
+
+// ───────── La maison de ce widget (Elisa, 28 déc.) ─────────
+
+/// Avec plusieurs maisons, un widget dit laquelle il montre, et tout ce qu'on y touche se passe chez elle. Avec une seule : rien de
+/// tout ça, ni petit nom ni maison dans les liens.
+struct Chez: Equatable {
+    var id: String?
+    var fiche: Maison.Fiche?
+
+    static func ici() -> Chez {
+        let toutes = Maison.toutes
+        guard toutes.count > 1, let f = toutes.first(where: { $0.id == Maison.ici }) else { return Chez() }
+        return Chez(id: f.id, fiche: f)
+    }
+}
+
+private struct CleChez: EnvironmentKey { static let defaultValue = Chez() }
+extension EnvironmentValues {
+    var chez: Chez {
+        get { self[CleChez.self] }
+        set { self[CleChez.self] = newValue }
+    }
+}
+
+/// Un endroit de l'appli, dans la maison de ce widget.
+struct Vers<Contenu: View>: View {
+    @Environment(\.chez) private var chez
+    let chemin: String
+    let contenu: Contenu
+
+    init(_ chemin: String, @ViewBuilder _ contenu: () -> Contenu) {
+        self.chemin = chemin
+        self.contenu = contenu()
+    }
+
+    var body: some View { Link(destination: Partage.lien(chemin, chez: chez.id)) { contenu } }
+}
+
+private struct Ouvre: ViewModifier {
+    @Environment(\.chez) private var chez
+    let chemin: String
+    func body(content: Content) -> some View { content.widgetURL(Partage.lien(chemin, chez: chez.id)) }
+}
+
+extension View {
+    /// Tout le widget ouvre cet endroit de l'appli, dans sa maison.
+    func ouvre(_ chemin: String) -> some View { modifier(Ouvre(chemin: chemin)) }
+}
+
+/// Un bouton, qui agit dans la maison de ce widget.
+struct BoutonChez<I: IntentChez, Contenu: View>: View {
+    @Environment(\.chez) private var chez
+    let intent: I
+    let contenu: Contenu
+
+    init(intent: I, @ViewBuilder _ contenu: () -> Contenu) {
+        self.intent = intent
+        self.contenu = contenu()
+    }
+
+    var body: some View { Button(intent: intent.chez(chez.id)) { contenu } }
+}
+
+/// La même chose, pour ce qui se coche.
+struct BasculeChez<I: IntentChez, Contenu: View>: View {
+    @Environment(\.chez) private var chez
+    let isOn: Bool
+    let intent: I
+    let contenu: Contenu
+
+    init(isOn: Bool, intent: I, @ViewBuilder _ contenu: () -> Contenu) {
+        self.isOn = isOn
+        self.intent = intent
+        self.contenu = contenu()
+    }
+
+    var body: some View { Toggle(isOn: isOn, intent: intent.chez(chez.id)) { contenu } }
+}
+
+/// La petite maison et son nom (Elisa, 28 déc.) : on reconnaît la bonne d'un coup d'œil, au toit violet ou vert. Avec une seule
+/// maison : rien du tout. Si le nom ne tient pas, la petite maison reste seule, jamais un nom coupé.
+struct MarqueMaison: View {
+    enum Forme {
+        /// dans sa pastille blanche, à côté d'un titre
+        case pastille
+        /// sans pastille, au fil d'une ligne
+        case nue
+        /// la petite maison seule
+        case dessin
+        /// seule, dans un rond blanc, posée sur une photo ou une tête
+        case ronde
+    }
+
+    @Environment(\.chez) private var chez
+    let forme: Forme
+    /// la taille du nom
+    let taille: CGFloat
+    let encre: Color
+
+    init(_ forme: Forme = .pastille, _ taille: CGFloat = 12, _ encre: Color = Theme.encre) {
+        self.forme = forme
+        self.taille = taille
+        self.encre = encre
+    }
+
+    var body: some View {
+        if let f = chez.fiche {
+            Group {
+                switch forme {
+                case .pastille:
+                    ViewThatFits(in: .horizontal) {
+                        pastille(f, taille)
+                        pastille(f, taille * 0.88)
+                        maison(f)
+                    }
+                case .nue:
+                    ViewThatFits(in: .horizontal) {
+                        nue(f, taille)
+                        nue(f, taille * 0.88)
+                        maison(f)
+                    }
+                case .dessin: maison(f)
+                case .ronde: maison(f).padding(taille * 0.16).background(Circle().fill(.white)).shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: f.n))
+        }
+    }
+
+    private func maison(_ f: Maison.Fiche) -> some View {
+        Image(f.image).resizable().couleurs().scaledToFit().frame(width: taille * 1.45, height: taille * 1.45)
+    }
+
+    private func nue(_ f: Maison.Fiche, _ t: CGFloat) -> some View {
+        HStack(spacing: t * 0.36) {
+            maison(f)
+            Text(verbatim: f.n).font(rond(t)).foregroundStyle(encre).lineLimit(1).fixedSize()
+        }
+    }
+
+    private func pastille(_ f: Maison.Fiche, _ t: CGFloat) -> some View {
+        nue(f, t).padding(.leading, t * 0.42).padding(.trailing, t * 0.72).frame(height: taille * 1.95)
+            .socle(Capsule(), .white.opacity(0.85))
     }
 }

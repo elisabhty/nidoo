@@ -47,8 +47,8 @@ test('le widget, la page et le serveur parlent de la même chose', () => {
   assert.ok(lire('ios/App/App/NidooPlugin.swift').includes('CAPPluginMethod(name: "budget"'))
   assert.ok(lire('src/lib/budgetDirect.ts').includes("pontSait('budget')"))
   assert.ok(lire('src/components/catalogueWidgets.tsx').includes("NidooBudget: 'budget'"))
-  // changer de maison ou de compte efface ce que le téléphone gardait
-  assert.equal(lire('ios/App/App/NidooPlugin.swift').split('BudgetMemoire.oublier()').length - 1, 2)
+  // changer de compte, quitter la maison ou se déconnecter efface ce que le téléphone gardait (tests/widgetMaisons.test.mjs)
+  assert.equal(lire('ios/App/App/NidooPlugin.swift').split('BudgetMemoire.oublier()').length - 1, 1)
   const p = lire('ios/App/App.xcodeproj/project.pbxproj'), cibles = (f) => p.split('\n').filter((l) => l.includes(`/* ${f} in Sources */ = {`)).length
   assert.deepEqual(['BudgetRegles.swift', 'BudgetDirect.swift', 'VuesBudget.swift'].map(cibles), [2, 2, 1])
 })

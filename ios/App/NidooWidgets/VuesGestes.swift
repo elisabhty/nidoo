@@ -411,7 +411,7 @@ struct VueGestes: View {
             .bandeau(e)
             .fondPlein(f) { fond(s.montre) }
             // toucher la scène : le geste reçu, dans l'appli ; sinon la maison, où l'on touche ses proches
-            .widgetURL(Partage.lien(etat.autres.isEmpty ? "inviter" : s.montre?.etape == .recu ? "recus" : "maison"))
+            .ouvre(etat.autres.isEmpty ? "inviter" : s.montre?.etape == .recu ? "recus" : "maison")
         } else {
             VueVide(e: e, f: f, titre: "Câlins et bisous")
         }
@@ -464,9 +464,12 @@ struct VueGestes: View {
 
     /// « Mamie te fait un câlin », sur une ligne ; un prénom trop long s'abrège.
     private func titre(_ s: Attention, _ taille: CGFloat) -> some View {
-        ViewThatFits(in: .horizontal) {
-            ligne(s, s.proche.n, taille)
-            ligne(s, Mots.prenomCourt(s.proche.n), taille).minimumScaleFactor(0.75)
+        HStack(spacing: 4) {
+            MarqueMaison(.dessin, taille * 0.88)
+            ViewThatFits(in: .horizontal) {
+                ligne(s, s.proche.n, taille)
+                ligne(s, Mots.prenomCourt(s.proche.n), taille).minimumScaleFactor(0.75)
+            }
         }
     }
 
@@ -487,6 +490,7 @@ struct VueGestes: View {
                 .frame(width: 142 * u, height: 139 * u, alignment: .topLeading)
                 .padding(.leading, x - 1)
                 .padding(.top, 16 * u)
+            MarqueMaison(.pastille, 11.5 * u).padding(10 * u)
         }
         .frame(width: t.width, height: t.height, alignment: .topLeading)
     }
@@ -536,9 +540,9 @@ struct VueGestes: View {
             .socle(Capsule(), .white.opacity(0.78))
             .contentShape(Capsule())
         if s.etape == .recu {
-            Button(intent: RendreGeste(id: s.id, a: s.de.id, k: k)) { dessin }.buttonStyle(.plain).accessibilityLabel("Lui envoyer : \(Geste.nom(k))")
+            BoutonChez(intent: RendreGeste(id: s.id, a: s.de.id, k: k)) { dessin }.buttonStyle(.plain).accessibilityLabel("Lui envoyer : \(Geste.nom(k))")
         } else {
-            Button(intent: EnvoyerAttention(a: s.a.id, k: k)) { dessin }.buttonStyle(.plain).accessibilityLabel("Lui envoyer : \(Geste.nom(k))")
+            BoutonChez(intent: EnvoyerAttention(a: s.a.id, k: k)) { dessin }.buttonStyle(.plain).accessibilityLabel("Lui envoyer : \(Geste.nom(k))")
         }
     }
 
@@ -548,7 +552,7 @@ struct VueGestes: View {
     private func bouton(_ s: Attention, _ u: CGFloat, serre: Bool = false) -> some View {
         let t = Geste.teinte(s.k)
         if s.etape == .recu {
-            Button(intent: RendreGeste(id: s.id, a: s.de.id, k: Geste.retour(s.k))) {
+            BoutonChez(intent: RendreGeste(id: s.id, a: s.de.id, k: Geste.retour(s.k))) {
                 // (d'autres gestes attendent, à côté : « Un cœur en retour » n'y tenait plus)
                 Text(serre ? Geste.rendreCourt(s.k) : Geste.rendre(s.k))
                     .font(rond(13.5 * u)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
@@ -571,7 +575,7 @@ struct VueGestes: View {
     }
 
     private func suivant(_ id: String, _ n: Int, _ k: String, _ u: CGFloat, largeur: CGFloat, hauteur: CGFloat = 34) -> some View {
-        Button(intent: GesteSuivant(id: id)) {
+        BoutonChez(intent: GesteSuivant(id: id)) {
             Text("+\(n)").font(rond(12 * u, .heavy)).foregroundStyle(Geste.teinte(k).encre)
                 .frame(width: largeur * u, height: hauteur * u)
                 .contentShape(Rectangle())
@@ -593,8 +597,12 @@ struct VueGestes: View {
                 .rotationEffect(.degrees(-14)).opacity(0.32)
                 .position(x: t.width - (moyen ? 26 : 20) * u, y: (moyen ? 150 : 158) * u)
             VStack(alignment: .leading, spacing: 0) {
-                Text(moyen ? Geste.question(k) : Geste.questionCourte(k))
-                    .font(rond((moyen ? 15.5 : 13.5) * u, .heavy)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 6 * u) {
+                    Text(moyen ? Geste.question(k) : Geste.questionCourte(k))
+                        .font(rond((moyen ? 15.5 : 13.5) * u, .heavy)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                    Spacer(minLength: 0)
+                    MarqueMaison(moyen ? .pastille : .dessin, 12 * u)
+                }
                 if moyen { choix(k, u).padding(.top, 8 * u) }
                 Spacer(minLength: 0)
                 if moyen || vus.count < 3 {
@@ -617,7 +625,7 @@ struct VueGestes: View {
     private func choix(_ k: String, _ u: CGFloat) -> some View {
         HStack(spacing: 6 * u) {
             ForEach(Geste.tous, id: \.self) { x in
-                Button(intent: ChoisirGeste(k: x)) {
+                BoutonChez(intent: ChoisirGeste(k: x)) {
                     HStack(spacing: 4 * u) {
                         Art("geste-\(x)").frame(width: 18 * u, height: 18 * u)
                         Text(Geste.nom(x)).font(rond(11.5 * u)).lineLimit(1).minimumScaleFactor(0.8)
@@ -634,7 +642,7 @@ struct VueGestes: View {
     }
 
     private func tete(_ m: Etat.Membre, _ k: String, _ taille: CGFloat, _ u: CGFloat) -> some View {
-        Button(intent: EnvoyerAttention(a: m.id, k: k)) {
+        BoutonChez(intent: EnvoyerAttention(a: m.id, k: k)) {
             VStack(spacing: 2 * u) {
                 Pastille(m: m, taille: taille * u, humeur: false).shadow(color: Geste.teinte(k).encre.opacity(0.22), radius: 3 * u, y: 2 * u)
                 Text(Mots.prenomCourt(m.n)).font(rond(10.5 * u)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8)

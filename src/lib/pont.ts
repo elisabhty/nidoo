@@ -49,6 +49,9 @@ export type Pont = {
   /** Les nuits du bébé ont été lues, ou changées : l'iPhone les relit avec sa clé pour le widget « Les nuits », et si c'est ma
    *  garde, l'allume dans l'île dynamique et sur l'écran verrouillé (src/lib/nuitsDirect.ts). */
   nuits(): Promise<void>
+  /** Toutes mes maisons (src/lib/maisonsWidgets.ts) : un widget peut en montrer une précise, avec sa propre clé ; celles qu'on a
+   *  quittées s'effacent de l'iPhone. Rend celles dont le serveur a refusé la clé. */
+  maisons(o: { maisons: { id: string; n: string; m: string; t: number; moi: string; cle?: string }[] }): Promise<{ refusees?: string[] }>
   /** Le planning d'un enfant et de ses deux maisons a changé : le widget « Ses deux maisons » le relit (src/lib/deuxDirect.ts). */
   deux(): Promise<void>
   /** Une dépense, un montant, un budget a changé : le widget « Budget » les relit (src/lib/budgetDirect.ts). */

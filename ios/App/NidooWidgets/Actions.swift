@@ -52,13 +52,57 @@ struct ChoixListe: WidgetConfigurationIntent {
 
     @Parameter(title: "Liste", default: .taches)
     var liste: QuelleListe
+
+    @Parameter(title: "Maison")
+    var maison: MaisonChoisie?
+}
+
+/// Quelle maison ce widget montre (Elisa, 28 déc.) : la dernière ouverte, comme avant, ou toujours la même.
+struct MaisonChoisie: AppEntity {
+    static let derniere = "derniere"
+
+    var id: String
+    var nom: String
+    var image: String?
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Maison"
+    static var defaultQuery = QuellesMaisons()
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(nom)", image: image.map { .init(named: $0, isTemplate: false) } ?? .init(systemName: "clock.arrow.circlepath"))
+    }
+
+    /// (les réglages d'un widget suivent la langue de l'iPhone, sauf ces mots-ci, écrits par nous)
+    static var laDerniere: MaisonChoisie { MaisonChoisie(id: derniere, nom: Langue.tr("La dernière ouverte")) }
+    /// Rien : la dernière ouverte.
+    var choisie: String? { id == Self.derniere ? nil : id }
+}
+
+struct QuellesMaisons: EntityQuery {
+    private var toutes: [MaisonChoisie] {
+        [.laDerniere] + (Maison.toutes.count > 1 ? Maison.toutes.map { MaisonChoisie(id: $0.id, nom: $0.n, image: $0.image) } : [])
+    }
+
+    // (une maison quittée depuis n'y est plus : le widget repasse à la dernière ouverte)
+    func entities(for identifiers: [String]) async throws -> [MaisonChoisie] { toutes.filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> [MaisonChoisie] { toutes }
+    func defaultResult() async -> MaisonChoisie? { .laDerniere }
+}
+
+struct ChoixMaison: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Choisir la maison"
+    static var description = IntentDescription("La maison que ce widget montre : la dernière ouverte, ou toujours la même.")
+
+    @Parameter(title: "Maison")
+    var maison: MaisonChoisie?
 }
 
 // ───────── Les attentions ─────────
 
-struct EnvoyerAttention: AppIntent {
+struct EnvoyerAttention: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Envoyer une attention"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "À")
     var a: String
@@ -72,11 +116,15 @@ struct EnvoyerAttention: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let a = self.a, k = self.k
         await Action.faire("attention", ["a": a, "k": k]) { local in
             local.envoi = Local.Envoi(a: a, k: k, le: Date().timeIntervalSince1970, s: Scenes.derniere(a: a, k: k))
         }
-        return .result()
     }
 }
 
@@ -86,17 +134,22 @@ struct BisouAuProche: AppIntent {
     static var description = IntentDescription("Envoie un bisou au dernier proche qui a pensé à toi.")
 
     func perform() async throws -> some IntentResult {
-        guard let etat = await Source.etat(), let proche = etat.proche(nil, avecTelephone: true) else { return .result() }
+        await Maison.dans(nil) { await envoyer() }
+        return .result()
+    }
+
+    private func envoyer() async {
+        guard let etat = await Source.etat(), let proche = etat.proche(nil, avecTelephone: true) else { return }
         await Action.faire("attention", ["a": proche.id, "k": "bisou"]) { local in
             local.envoi = Local.Envoi(a: proche.id, k: "bisou", le: Date().timeIntervalSince1970, s: Scenes.derniere(a: proche.id, k: "bisou"))
         }
-        return .result()
     }
 }
 
-struct ChoisirHumeur: AppIntent {
+struct ChoisirHumeur: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Dire mon humeur"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Humeur")
     var h: String
@@ -105,16 +158,21 @@ struct ChoisirHumeur: AppIntent {
     init(h: String) { self.h = h }
 
     func perform() async throws -> some IntentResult {
-        await Action.faire("humeur", ["h": h])
+        await agir { await faire() }
         return .result()
+    }
+
+    private func faire() async {
+        await Action.faire("humeur", ["h": h])
     }
 }
 
 /// « Mon humeur » en petit : les autres humeurs (Elisa, 20 déc. : « pouvoir voir tous les états »). Un widget ne défile
 /// pas : deux flèches changent de page, sans réseau.
-struct PageHumeur: AppIntent {
+struct PageHumeur: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Autres humeurs"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Page")
     var page: Int
@@ -123,20 +181,25 @@ struct PageHumeur: AppIntent {
     init(page: Int) { self.page = page }
 
     func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
         var local = Memoire.local
         local.pageHumeur = page
         Memoire.local = local
         WidgetCenter.shared.reloadTimelines(ofKind: "NidooHumeur")
-        return .result()
     }
 }
 
 // ───────── Organiser ─────────
 
 /// Demander un état précis permet de rejouer le même toucher sans inverser le cœur.
-struct CoeurPhoto: AppIntent {
+struct CoeurPhoto: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Réagir à la photo"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Photo") var photo: String
     @Parameter(title: "J’aime") var aimer: Bool
@@ -148,14 +211,19 @@ struct CoeurPhoto: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        await Action.envoyer("widget_photo_coeur", ["p_photo": photo, "p_aimer": aimer])
+        await agir { await faire() }
         return .result()
+    }
+
+    private func faire() async {
+        await Action.envoyer("widget_photo_coeur", ["p_photo": photo, "p_aimer": aimer])
     }
 }
 
-struct CocherTache: AppIntent {
+struct CocherTache: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Cocher"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Tâche")
     var id: String
@@ -164,16 +232,21 @@ struct CocherTache: AppIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let id = self.id
         // faite : elle ne sonne plus à son heure
-        await Action.faire("tache", ["id": id, "fait": true]) { _ in RappelTache.retirer([id], maison: Partage.texte("famille") ?? "") }
-        return .result()
+        await Action.faire("tache", ["id": id, "fait": true]) { _ in RappelTache.retirer([id], maison: Maison.ici) }
     }
 }
 
-struct Voter: AppIntent {
+struct Voter: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Voter"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Sondage")
     var id: String
@@ -187,7 +260,11 @@ struct Voter: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        await Action.faire("vote", ["id": id, "c": c])
+        await agir { await faire() }
         return .result()
+    }
+
+    private func faire() async {
+        await Action.faire("vote", ["id": id, "c": c])
     }
 }

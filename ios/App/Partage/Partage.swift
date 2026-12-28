@@ -8,7 +8,14 @@ enum Partage {
     /// nidoo://ouvrir/organiser : un widget ouvre l'appli au bon endroit
     static let schema = "nidoo"
 
-    static var reglages: UserDefaults { UserDefaults(suiteName: groupe) ?? .standard }
+    /// Le groupe d'apps lui-même : ce qui vaut pour tout le téléphone. Ce qui appartient à une maison passe par `reglages`.
+    static var commun: UserDefaults { UserDefaults(suiteName: groupe) ?? .standard }
+
+    /// Les réglages, vus de la maison où l'on est (Maison.ici) : chacune a son tiroir, elles ne se mélangent jamais.
+    static var reglages: Tiroir {
+        _ = Tiroir.pret
+        return Tiroir(maison: Maison.ici)
+    }
 
     static var dossier: URL {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupe) ?? FileManager.default.temporaryDirectory
@@ -41,7 +48,11 @@ enum Partage {
     /// L'appli a-t-elle déjà donné sa clé aux widgets ?
     static var branche: Bool { !(cle ?? "").isEmpty && !(url ?? "").isEmpty && !(apikey ?? "").isEmpty }
 
-    static func lien(_ ou: String) -> URL { URL(string: "\(schema)://ouvrir/\(ou)")! }
+    /// `chez` : la maison du widget qu'on touche ; l'appli l'ouvre d'abord (App.tsx, « chez/<maison>/… »).
+    static func lien(_ ou: String, chez maison: String? = nil) -> URL {
+        let avant = maison.map { "chez/\($0)/" } ?? ""
+        return URL(string: "\(schema)://ouvrir/\(avant)\(ou)")!
+    }
 }
 
 /// L'activité en direct « prochain rendez-vous » (Elisa, 25 novembre : « l'île dynamique, l'activité de l'écran ») :
@@ -69,4 +80,6 @@ struct RendezVous: ActivityAttributes {
     /// l'événement de l'agenda, et son genre (evenement, rdv, anniversaire) pour l'illustration
     var id: String
     var genre: String
+    /// sa maison, quand on en a plusieurs (28 déc.)
+    var maison: String? = nil
 }

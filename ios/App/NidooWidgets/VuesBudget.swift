@@ -23,19 +23,35 @@ struct BudgetChoisi: AppEntity {
 }
 
 struct QuelsBudgets: EntityQuery {
-    private func tous() async -> [BudgetChoisi] {
-        var e = BudgetMemoire.etat
-        if e == nil { e = await BudgetMemoire.actualiser() }
-        return (e?.budgets ?? []).map { BudgetChoisi(id: $0.id, nom: $0.n ?? Langue.tr("La maison")) }
+    /// la maison choisie juste au-dessus : ses budgets à elle
+    @IntentParameterDependency<ChoixBudget>(\.$maison) private var choix
+
+    private func tous(_ maison: String?) async -> [BudgetChoisi] {
+        await Maison.dans(maison) {
+            var e = BudgetMemoire.etat
+            if e == nil { e = await BudgetMemoire.actualiser() }
+            return (e?.budgets ?? []).map { BudgetChoisi(id: $0.id, nom: $0.n ?? Langue.tr("La maison")) }
+        }
     }
 
-    func entities(for identifiers: [String]) async throws -> [BudgetChoisi] { await tous().filter { identifiers.contains($0.id) } }
-    func suggestedEntities() async throws -> [BudgetChoisi] { await tous() }
+    func entities(for identifiers: [String]) async throws -> [BudgetChoisi] {
+        var trouves = await tous(choix?.maison.choisie).filter { identifiers.contains($0.id) }
+        // (iOS ne dit pas toujours laquelle est choisie : on cherche dans les autres)
+        for m in Maison.toutes where trouves.count < identifiers.count {
+            trouves += await tous(m.id).filter { b in identifiers.contains(b.id) && !trouves.contains { $0.id == b.id } }
+        }
+        return trouves
+    }
+
+    func suggestedEntities() async throws -> [BudgetChoisi] { await tous(choix?.maison.choisie) }
 }
 
 struct ChoixBudget: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Choisir le budget"
     static var description = IntentDescription("Le budget que ce widget montre. Sans choix, tous.")
+
+    @Parameter(title: "Maison")
+    var maison: MaisonChoisie?
 
     @Parameter(title: "Budget")
     var budget: BudgetChoisi?
@@ -44,9 +60,10 @@ struct ChoixBudget: WidgetConfigurationIntent {
 // ───────── Les flèches ─────────
 
 /// Le budget d'avant, ou d'après (en moyen : les quatre d'avant, ou d'après). Sans réseau, tout de suite.
-struct TournerBudget: AppIntent {
+struct TournerBudget: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Voir un autre budget"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Budget") var id: String
     @Parameter(title: "Place") var place: String
@@ -60,16 +77,21 @@ struct TournerBudget: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
         if place == "moyen" { BudgetMemoire.tourner(page: Int(id) ?? 0, sens: sens) } else { BudgetMemoire.montrer(id, place, sens: sens) }
         WidgetCenter.shared.reloadTimelines(ofKind: BudgetMemoire.genre)
-        return .result()
     }
 }
 
 // ───────── Ce qu'on montre, jour après jour ─────────
 
-struct EntreeBudget: TimelineEntry {
+struct EntreeBudget: EntreeChez {
     var date: Date
+    var chez = Chez()
     var etat: BudgetEtat?
     var branche = true
     var rebrancher = false
@@ -85,10 +107,22 @@ struct FournisseurBudget: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> EntreeBudget { .exemple() }
 
     func snapshot(for configuration: ChoixBudget, in context: Context) async -> EntreeBudget {
-        context.isPreview ? .exemple() : await Self.lire(configuration, context.family)
+        if context.isPreview { return .exemple() }
+        return await Maison.dans(configuration.maison?.choisie) {
+            var e = await Self.lire(configuration, context.family)
+            e.chez = .ici()
+            return e
+        }
     }
 
     func timeline(for configuration: ChoixBudget, in context: Context) async -> Timeline<EntreeBudget> {
+        await Maison.dans(configuration.maison?.choisie) {
+            if configuration.maison?.choisie != nil { Maison.epingler() }
+            return chezElle(await suite(configuration, context))
+        }
+    }
+
+    private func suite(_ configuration: ChoixBudget, _ context: Context) async -> Timeline<EntreeBudget> {
         let base = await Self.lire(configuration, context.family)
         // chaque nuit, « par jour » change ; le 1er du mois, tout repart, même sans réseau
         var entrees = [base]
@@ -128,6 +162,7 @@ extension VuBudget {
     /// Un nom écrit par la famille reste dans ses mots ; « La maison » se traduit.
     var nom: String { b.n ?? Langue.tr("La maison") }
     var image: String {
+        if let i = b.i, i.hasPrefix("toit:") { return String(i.dropFirst(5)) }
         let n = BudgetRegles.image(b.i)
         return UIImage(named: n) == nil ? "budget-tirelire" : n
     }
@@ -227,7 +262,7 @@ private struct Fleche: View {
     let geste: TournerBudget
 
     var body: some View {
-        Button(intent: geste) {
+        BoutonChez(intent: geste) {
             Image(systemName: symbole)
                 .font(.system(size: min(large, haut) * 0.44, weight: .heavy))
                 .foregroundStyle(CouleurBudget.bouton)
@@ -247,7 +282,7 @@ private struct Fleche: View {
 struct BudgetWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "NidooBudget", intent: ChoixBudget.self, provider: FournisseurBudget()) { e in
-            Selon { f in VueBudget(e: e, f: f) }
+            Selon(e.chez) { f in VueBudget(e: e, f: f) }
         }
         .configurationDisplayName("Budget")
         .description("Ce qu’il reste dans chaque budget. En grand, où part l’argent, et de quoi noter une dépense.")
@@ -259,6 +294,7 @@ struct BudgetWidget: Widget {
 struct VueBudget: View {
     let e: EntreeBudget
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
     /// En veille sur la table de nuit (StandBy), iOS enlève le fond : les textes sombres y seraient noirs sur noir.
     @Environment(\.showsWidgetContainerBackground) private var fondVisible
 
@@ -268,7 +304,7 @@ struct VueBudget: View {
 
     var body: some View {
         if let etat = e.etat, e.branche {
-            let tous = BudgetRegles.vus(etat, e.date)
+            let tous = BudgetRegles.vus(etat, e.date).map(chezElle)
             // celui des réglages du widget, s'il existe encore ; sinon, tous
             let l = tous.first { $0.b.id == e.choisi }.map { [$0] } ?? tous
             if let premier = l.first {
@@ -292,13 +328,22 @@ struct VueBudget: View {
         }
     }
 
+    /// Plusieurs maisons : « La maison » dit laquelle, avec son nom et son toit.
+    private func chezElle(_ v: VuBudget) -> VuBudget {
+        guard let f = chez.fiche, v.b.id == "maison", v.b.n == nil else { return v }
+        var x = v
+        x.b.n = f.n
+        x.b.i = "toit:" + f.image
+        return x
+    }
+
     /// Le widget d'un bord à l'autre ; `u` : sa taille, 1 sur un grand iPhone, 0,87 sur un petit.
     private func cadre<C: View>(_ modele: CGSize, _ lien: String, @ViewBuilder _ contenu: @escaping (CGFloat, CGSize) -> C) -> some View {
         GeometryReader { g in
             contenu(min(1.06, min(g.size.width / modele.width, g.size.height / modele.height)), g.size).frame(width: g.size.width, height: g.size.height)
         }
         .fondPlein(f) { Opaline() }
-        .widgetURL(Partage.lien(lien))
+        .ouvre(lien)
     }
 
     // ── Les morceaux ──
@@ -415,7 +460,7 @@ struct VueBudget: View {
     }
 
     private func lienVers<V: View>(_ v: VuBudget, @ViewBuilder _ vue: () -> V) -> some View {
-        Link(destination: Partage.lien("budget/\(v.b.id)")) { vue() }
+        Vers("budget/\(v.b.id)") { vue() }
             .accessibilityLabel(mots.lu(v))
     }
 
@@ -524,7 +569,7 @@ struct VueBudget: View {
                 panneau(l, i, u, serre: autres.count > 1)
                 HStack(spacing: 7 * u) {
                     ForEach(autres, id: \.b.id) { x in
-                        Button(intent: TournerBudget(id: x.b.id, place: "grand", sens: 1)) {
+                        BoutonChez(intent: TournerBudget(id: x.b.id, place: "grand", sens: 1)) {
                             if autres.count == 1 { longue(x, u) } else { basse(x, trois: autres.count == 3, u) }
                         }
                         .buttonStyle(.plain)
@@ -543,7 +588,7 @@ struct VueBudget: View {
     }
 
     private func noter(_ texte: String, _ symbole: String, _ chemin: String, plein: Bool, _ u: CGFloat) -> some View {
-        Link(destination: Partage.lien(chemin)) {
+        Vers(chemin) {
             HStack(spacing: 7 * u) {
                 Image(systemName: symbole).font(.system(size: 14.5 * u, weight: .bold))
                 Text(texte).font(rond(14.5 * u, .bold)).lineLimit(1).minimumScaleFactor(0.7)
@@ -784,7 +829,7 @@ struct VueBudget: View {
             }
         }
         .fondPlein(f) { Opaline() }
-        .widgetURL(Partage.lien("budget"))
+        .ouvre("budget")
     }
 
     // ── L'écran verrouillé ──
@@ -804,7 +849,7 @@ struct VueBudget: View {
             .lineLimit(1).padding(.horizontal, 11)
         }
         .fondPlein(f) { Color.clear }
-        .widgetURL(Partage.lien("budget/\(v.b.id)"))
+        .ouvre("budget/\(v.b.id)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mots.lu(v))
     }
@@ -830,7 +875,7 @@ struct VueBudget: View {
         .lineLimit(1)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .fondPlein(f) { Color.clear }
-        .widgetURL(Partage.lien("budget/\(v.b.id)"))
+        .ouvre("budget/\(v.b.id)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(mots.lu(v))
     }

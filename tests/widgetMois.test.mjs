@@ -23,7 +23,7 @@ test('les trois widgets du mois vivent à côté du widget « Budget », sans pr
 
 test('les liens des widgets sont ceux que l’appli connaît', async () => {
   const { demandeDuChemin } = await loadTs('src/lib/demandes.ts', { sansReact: true })
-  const l = [...VUES.matchAll(/(?:lien\(|lien: |raccourci\("[^"]+", )"([^"]+)"/g)].map((m) => m[1])
+  const l = [...VUES.matchAll(/(?:Vers\(|ouvre\(|lien: |raccourci\("[^"]+", )"([^"]+)"/g)].map((m) => m[1])
   assert.deepEqual([...new Set(l)].sort(), ['budget/maison', 'budget/maison/photo', 'budget/maison/saisir'])
   assert.deepEqual(demandeDuChemin('budget/maison'), { seg: 'budget', budget: null })
   assert.deepEqual(demandeDuChemin('budget/maison/photo'), { seg: 'budget', budget: null, noter: 'photo' })

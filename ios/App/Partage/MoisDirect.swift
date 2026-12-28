@@ -2,7 +2,7 @@ import Foundation
 
 // « Budget du mois », « Mochi et le budget », « Noter une dépense » (Elisa, 27 déc. : « Parfait les 4 »). Les montants sont ceux du widget
 // « Budget » (BudgetDirect.swift, BudgetRegles.swift) : ici, ce qu'il ne dit pas, et noter une dépense habituelle d'un toucher. Tout
-// s'efface quand on change de maison ou de compte. La base : 20261227233000_widget_habitudes.sql ; le dessin : NidooWidgets/VuesMois.swift.
+// s'efface quand on quitte la maison, ou qu'on change de compte (Maisons.swift). La base : 20261227233000_widget_habitudes.sql ; le dessin : NidooWidgets/VuesMois.swift.
 
 struct MoisEtat: Codable, Equatable {
     /// Le même endroit, le même montant, déjà noté au moins deux fois.
@@ -19,7 +19,7 @@ struct MoisEtat: Codable, Equatable {
 
 enum MoisMemoire {
     static let genres = ["NidooBudgetMois", "NidooBudgetMochi", "NidooBudgetNoter"]
-    private static var d: UserDefaults { Partage.reglages }
+    private static var d: Tiroir { Partage.reglages }
     private static let cles = ["mois", "mois_le", "mois_note"]
 
     static func oublier() { for k in cles { d.removeObject(forKey: k) } }
@@ -83,11 +83,13 @@ enum MoisMemoire {
 /// Les trois widgets se redessinent souvent en même temps : une seule question au serveur.
 actor MoisLecture {
     static let commune = MoisLecture()
-    private var enCours: Task<Void, Never>?
+    /// (une par maison)
+    private var enCours: [String: Task<Void, Never>] = [:]
 
     /// Les montants, puis comment va le mois ; sans réseau, ceux d'avant restent affichés.
     func relire() async {
-        if let enCours { return await enCours.value }
+        let maison = Maison.ici
+        if let t = enCours[maison] { return await t.value }
         let t = Task {
             let cle = Partage.cle
             async let montants = BudgetMemoire.actualiser()
@@ -95,8 +97,8 @@ actor MoisLecture {
             _ = await montants
             _ = MoisMemoire.garder(await mois.data, cle)
         }
-        enCours = t
+        enCours[maison] = t
         await t.value
-        enCours = nil
+        enCours[maison] = nil
     }
 }

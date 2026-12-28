@@ -535,6 +535,47 @@
         }
       }
     },
+    "Choisir la maison": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir la casa"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher a casa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escolher a casa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli la casa"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuhause auswählen"
+          }
+        }
+      }
+    },
     "Choisir le budget": {
       "extractionState": "manual",
       "localizations": {
@@ -1191,6 +1232,47 @@
         }
       }
     },
+    "La maison que ce widget montre : la dernière ouverte, ou toujours la même.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The home this widget shows: the last one opened, or always the same one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La casa que muestra este widget: la última abierta o siempre la misma."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A casa que este widget mostra: a última aberta ou sempre a mesma."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A casa que este widget mostra: a última aberta ou sempre a mesma."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La casa che mostra questo widget: l’ultima aperta o sempre la stessa."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zuhause, das dieses Widget zeigt: das zuletzt geöffnete oder immer dasselbe."
+          }
+        }
+      }
+    },
     "Le budget que ce widget montre. Sans choix, tous.": {
       "extractionState": "manual",
       "localizations": {
@@ -1597,6 +1679,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "Meine Familie"
+          }
+        }
+      }
+    },
+    "Maison": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuhause"
           }
         }
       }

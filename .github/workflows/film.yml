@@ -25,6 +25,8 @@ jobs:
           import json, sys
           d = json.load(sys.stdin)['devices']
           t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          # (iOS 26.5 simulé perd les réglages des widgets quand l'appli n'est pas signée par une équipe : testMaison sur 26.2)
+          if 'testMaison' in '$TESTS': t = [y for y in t if 'iOS-26-2' in y[0]] or t
           c = [x for k, x in t if x['name'].endswith(' Pro')] or [x for k, x in t]
           print(c[0]['udid'])")
           echo "UDID=$UDID" >> $GITHUB_ENV

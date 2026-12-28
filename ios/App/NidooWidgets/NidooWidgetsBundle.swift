@@ -50,8 +50,8 @@ struct Organisation: WidgetBundle {
 /// Repas de la semaine (Elisa, 20 déc.) : les menus des sept jours et les courses.
 struct RepasWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooRepas", provider: Fournisseur()) { e in
-            Selon { f in VueRepas(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooRepas", intent: ChoixMaison.self, provider: ParMaison(Fournisseur())) { e in
+            Selon(e.chez) { f in VueRepas(e: e, f: f) }
         }
         .configurationDisplayName("Repas de la semaine")
         .description("Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.")
@@ -61,8 +61,8 @@ struct RepasWidget: Widget {
 
 struct MaisonWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooMaison", provider: FournisseurMaison()) { e in
-            Selon { f in VueMaison(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooMaison", intent: ChoixMaison.self, provider: ParMaison(FournisseurMaison())) { e in
+            Selon(e.chez) { f in VueMaison(e: e, f: f) }
         }
         .configurationDisplayName("Notre maison")
         .description("La maison de la famille et tout le monde devant, avec son humeur. Touche un proche : « je pense à toi ».")
@@ -74,8 +74,8 @@ struct MaisonWidget: Widget {
 
 struct FamilleWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooFamille", provider: Fournisseur()) { e in
-            Selon { f in VueFamille(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooFamille", intent: ChoixMaison.self, provider: ParMaison(Fournisseur())) { e in
+            Selon(e.chez) { f in VueFamille(e: e, f: f) }
         }
         .configurationDisplayName("Ma famille")
         .description("Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ». En grand, ce qu’il reste à faire et à acheter.")
@@ -85,8 +85,8 @@ struct FamilleWidget: Widget {
 
 struct HumeurWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooHumeur", provider: Fournisseur()) { e in
-            Selon { f in VueHumeur(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooHumeur", intent: ChoixMaison.self, provider: ParMaison(Fournisseur())) { e in
+            Selon(e.chez) { f in VueHumeur(e: e, f: f) }
         }
         .configurationDisplayName("Mon humeur")
         .description("Dis à ta famille comment tu te sens, d’un toucher.")
@@ -96,8 +96,8 @@ struct HumeurWidget: Widget {
 
 struct DatesWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooDates", provider: Fournisseur()) { e in
-            Selon { f in VueDates(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooDates", intent: ChoixMaison.self, provider: ParMaison(Fournisseur())) { e in
+            Selon(e.chez) { f in VueDates(e: e, f: f) }
         }
         .configurationDisplayName("Prochaines dates")
         .description("Le compte à rebours avant l’anniversaire, le repas, les vacances…")
@@ -108,7 +108,7 @@ struct DatesWidget: Widget {
 struct AFaireWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "NidooAFaire", intent: ChoixListe.self, provider: FournisseurListe()) { e in
-            Selon { f in VueAFaire(e: e, f: f) }
+            Selon(e.chez) { f in VueAFaire(e: e, f: f) }
         }
         .configurationDisplayName("À faire")
         .description("Les tâches ou les courses de la maison, à cocher sans ouvrir l’appli.")
@@ -118,8 +118,8 @@ struct AFaireWidget: Widget {
 
 struct SondageWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooSondage", provider: Fournisseur()) { e in
-            Selon { f in VueSondage(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooSondage", intent: ChoixMaison.self, provider: ParMaison(Fournisseur())) { e in
+            Selon(e.chez) { f in VueSondage(e: e, f: f) }
         }
         .configurationDisplayName("Sondage")
         .description("Le sondage du moment : vote d’un toucher.")
@@ -129,8 +129,8 @@ struct SondageWidget: Widget {
 
 struct CompagnonWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooCompagnon", provider: FournisseurCompagnon()) { e in
-            Selon { f in VueCompagnon(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooCompagnon", intent: ChoixMaison.self, provider: ParMaison(FournisseurCompagnon())) { e in
+            Selon(e.chez) { f in VueCompagnon(e: e, f: f) }
         }
         .configurationDisplayName("Notre compagnon")
         .description("Caresse-le, nourris-le, joue avec lui : il te répond.")
@@ -142,8 +142,8 @@ struct CompagnonWidget: Widget {
 /// (Elisa, 25 déc. : « fusionner les widgets avec les défis photos […] les photos spontanées et tout, les dessins »).
 struct PhotoWidgetFamille: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooPhoto", provider: FournisseurPhoto()) { e in
-            Selon { f in VuePhoto(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooPhoto", intent: ChoixMaison.self, provider: ParMaison(FournisseurPhoto())) { e in
+            Selon(e.chez) { f in VuePhoto(e: e, f: f) }
         }
         .configurationDisplayName("Photos et dessins")
         .description("Le défi du jour, les photos de la famille, et les dessins qu’on t’envoie, à feuilleter.")
@@ -155,8 +155,8 @@ struct PhotoWidgetFamille: Widget {
 /// « Câlins et bisous » (Elisa, 25 déc.) : le geste reçu, joué par les personnages de la famille, et le bouton pour le rendre.
 struct GestesWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooGestes", provider: FournisseurGestes()) { e in
-            Selon { f in VueGestes(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooGestes", intent: ChoixMaison.self, provider: ParMaison(FournisseurGestes())) { e in
+            Selon(e.chez) { f in VueGestes(e: e, f: f) }
         }
         .configurationDisplayName("Câlins et bisous")
         .description("Un câlin, un bisou, un petit mot : tes proches te le font pour de vrai. Rends-le d’un toucher, ou envoies-en un à qui tu veux.")
