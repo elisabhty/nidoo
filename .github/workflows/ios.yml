@@ -7,9 +7,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - run: |
+          xcrun simctl list runtimes; xcrun simctl runtime list -j | grep -i path || true; ls /Library/Developer/CoreSimulator/Volumes /Library/Developer/CoreSimulator/Profiles/Runtimes || true
           cat > /tmp/m.py <<'P'
           import glob, os, plistlib, re, subprocess
-          racines = glob.glob('/Library/Developer/CoreSimulator/Volumes/iOS*/Library/Developer/CoreSimulator/Profiles/Runtimes/*.simruntime/Contents/Resources/RuntimeRoot')
+          racines = sorted(set(glob.glob('/Library/Developer/CoreSimulator/Volumes/*/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS*.simruntime/Contents/Resources/RuntimeRoot') + glob.glob('/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS*.simruntime/Contents/Resources/RuntimeRoot') + [x + '/Contents/Resources/RuntimeRoot' for x in re.findall(r'"bundlePath" ?: ?"([^"]*iOS[^"]*)"', subprocess.run(['xcrun', 'simctl', 'list', 'runtimes', '-j'], capture_output=True, text=True).stdout.replace('\\/', '/'))]))
           print('racines', racines)
           L = ['fr', 'en', 'es', 'pt_BR', 'pt', 'pt_PT', 'it', 'de', 'es_419']
           vus = set()
