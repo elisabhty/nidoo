@@ -554,7 +554,7 @@ export function titreCourtRdv(titre: string, participants: readonly string[] = [
   const sansArticle = match[2].replace(/^(?:le\s+|la\s+|les\s+|l['’])/i, '').trim()
   if (!sansArticle || /^(?:chez|à|au|aux|le|la|les|l['’])$/i.test(sansArticle)) return titre
   // Pour les consultations, le métier suffit. On ne supprime pas un nom de lieu ou un nom commercial interne.
-  if (/^(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage[- ]femme|orthophoniste|infirmiere?|veterinaire|veto|coiffeu(?:r|se)|barbier|garagiste|notaire|psy(?:chologue)?|vaccin|prise de sang)(?:\s|$)/.test(aplatir(sansArticle))) {
+  if (/^(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage[- ]femme|orthophoniste|infirmiere?|podologue|allergologue|radiologue|veterinaire|veto|coiffeu(?:r|se)|barbier|estheticienne?|garagiste|notaire|avocat(?:e)?|psy(?:chologue)?|vaccin|prise de sang)(?:\s|$)/.test(aplatir(sansArticle))) {
     let court = sansArticle
     for (const nom of participants) {
       const fin = new RegExp(`\\s+pour\\s+(${echappe(nom)})$`, 'i')

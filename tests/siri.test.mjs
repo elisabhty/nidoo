@@ -93,8 +93,18 @@ test('les phrases données à Apple : dix raccourcis au plus, le nom de l’appl
   // « supprime un rendez-vous » → « le dentiste » : une correction, jamais une chose à noter
   for (const [, , verbe] of gestes) assert.ok(lireSiri({ genre: 'auto', texte: `${verbe} le dentiste à jeudi`, le: '2026-12-23T15:30:00', peut: true, frais: 'oui' }, chez).reponse, verbe)
   // et chaque rendez-vous se lit comme un rendez-vous : il ne manque que le jour
-  for (const x of rdv) {
+  const titresRdv = [
+    'Médecin', 'Docteur', 'Dentiste', 'Orthodontiste', 'Pédiatre', 'Kiné', 'Ostéo', 'Orthophoniste',
+    'Ophtalmo', 'Opticien', 'Dermato', 'Gynéco', 'Gynéco', 'Sage-femme', 'Cardiologue', 'Psy',
+    'Psychologue', 'Podologue', 'Allergologue', 'Radiologue', 'Vétérinaire', 'Coiffeur', 'Coiffeuse',
+    'Esthéticienne', 'Garagiste', 'Notaire', 'Avocat', 'RDV hôpital', 'RDV clinique', 'RDV laboratoire', 'RDV PMI',
+    'RDV CPAM', 'RDV CAF', 'RDV mairie', 'RDV préfecture', 'RDV banque', 'RDV France Travail', 'RDV impôts',
+    'RDV école', 'RDV crèche', 'RDV collège', 'RDV lycée', 'RDV garage', 'Rendez-vous avec la maîtresse',
+    'Rendez-vous avec le maître', 'Rendez-vous avec le professeur',
+  ]
+  assert.equal(rdv.length, titresRdv.length)
+  rdv.forEach((x, i) => {
     const r = lireSiri({ genre: 'evenement', texte: `rendez-vous ${x}`, le: '2026-12-23T15:30:00' }, { moi: 'e', membres: [] })
-    assert.deepEqual([r.manque, r.titre], ['quand', `Rendez-vous ${x}`], x)
-  }
+    assert.deepEqual([r.manque, r.titre], ['quand', titresRdv[i]], x)
+  })
 })
