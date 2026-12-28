@@ -2708,47 +2708,6 @@
         }
       }
     },
-    "Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ». En grand, ce qu’il reste à faire et à acheter.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everyone and their mood of the day. Tap someone: “thinking of you.” In large, what’s left to do and buy."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todos y su ánimo del día. Toca a alguien: «pienso en ti». En grande, lo que queda por hacer y comprar."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo mundo e o humor do dia. Toque em alguém: “penso em você”. No grande, o que falta fazer e comprar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo mundo e o humor do dia. Toque em alguém: “penso em você”. No grande, o que falta fazer e comprar."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tutti e il loro umore del giorno. Tocca qualcuno: “ti penso”. In grande, cosa resta da fare e comprare."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle und ihre Stimmung heute. Tippe jemanden an: „Ich denke an dich“. In groß: was noch zu tun und zu kaufen ist."
-          }
-        }
-      }
-    },
     "Tâche": {
       "extractionState": "manual",
       "localizations": {
