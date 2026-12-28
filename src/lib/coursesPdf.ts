@@ -114,7 +114,7 @@ export async function pdfCourses(titres: string[], o: { famille?: string; mainte
   police('Titre', 25); doc.text('Liste de courses', M, 28)
   image('sac-courses', '#F3EEFD', 210 - M - 27, 8, 27)
   const date = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), jour = `${date[0].toUpperCase()}${date.slice(1)}`
-  let sous = [`${nb} article${nb > 1 ? 's' : ''}`, jour, propre(o.famille ?? '')].filter(Boolean).join('  ·  ')
+  let sous = [`${nb} article${nb !== 1 ? 's' : ''} à acheter`, jour, propre(o.famille ?? '')].filter(Boolean).join('  ·  ')
   police('Texte', 11, BRUME)
   while (doc.getTextWidth(sous) > L - 34 && sous.length > 20) sous = `${sous.replace(/…$/, '').slice(0, -1).trimEnd()}…`
   doc.text(sous, M, 35.6)
@@ -162,7 +162,7 @@ export async function pdfCourses(titres: string[], o: { famille?: string; mainte
   const n = Math.min(8, Math.floor((place - 8) / pas))
   if (n >= 1) {
     let y = fond + 6
-    police('Titre', 12.5); doc.text('À ajouter', M, y)
+    police('Titre', 12.5); doc.text('Autres articles à ajouter', M, y)
     y += 2.6
     for (let i = 0; i < n; i++) [0, 1].forEach((c) => {
       const x = M + c * (COL + ENTRE), yy = y + (i + 1) * pas
