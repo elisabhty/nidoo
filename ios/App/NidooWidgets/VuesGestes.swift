@@ -409,8 +409,8 @@ struct VueGestes: View {
             let s = Gestes.scene(etat, e.local, e.date)
             Group {
                 switch f {
-                case .accessoryCircular: cercle(s)
-                case .accessoryRectangular: rectangle(s)
+                case .accessoryCircular: cercle(s, sansDestinataire: etat.autresAvecTelephone.isEmpty)
+                case .accessoryRectangular: rectangle(s, sansDestinataire: etat.autresAvecTelephone.isEmpty)
                 default: GeometryReader { g in accueil(etat, s, g.size) }
                 }
             }
@@ -418,7 +418,7 @@ struct VueGestes: View {
             .fondPlein(f) { fond(s.montre) }
             // toucher la scène : le geste reçu, dans l'appli ; sinon la maison, où l'on touche ses proches
             .privacySensitive()
-            .ouvre(etat.autres.isEmpty ? "inviter" : s.montre?.etape == .recu ? "recus" : "maison")
+            .ouvre(s.montre?.etape == .recu ? "recus" : etat.autresAvecTelephone.isEmpty ? "inviter" : "maison")
         } else {
             VueVide(e: e, f: f, titre: "Câlins et bisous")
         }
@@ -428,10 +428,10 @@ struct VueGestes: View {
 
     @ViewBuilder
     private func accueil(_ etat: Etat, _ s: Gestes.Scene, _ t: CGSize) -> some View {
-        if etat.autres.isEmpty {
-            personne(t)
-        } else if let montre = s.montre {
+        if let montre = s.montre, !etat.autresAvecTelephone.isEmpty || montre.etape == .recu {
             if f == .systemSmall { petit(montre, s, t) } else { moyen(montre, s, t) }
+        } else if etat.autresAvecTelephone.isEmpty {
+            personne(t)
         } else {
             aQui(etat, t)
         }
@@ -596,9 +596,12 @@ struct VueGestes: View {
     private func aQui(_ etat: Etat, _ t: CGSize) -> some View {
         let u = t.height / 170, moyen = f != .systemSmall
         let k = e.local.aEnvoyer ?? "calin"
-        // ceux qui ont un téléphone d'abord : eux le verront
-        let gens = etat.autresAvecTelephone + etat.autres.filter { !$0.tel }
-        let vus = Array(gens.prefix(moyen ? 5 : 4))
+        // Ceux qui ne peuvent pas recevoir de geste ne deviennent pas des boutons.
+        // On réserve une place à « + Inviter » si la maison a des proches sans téléphone.
+        let gens = etat.autresAvecTelephone
+        let invitation = gens.count < etat.autres.count
+        let vus = Array(gens.prefix((moyen ? 5 : 4) - (invitation ? 1 : 0)))
+        let nombre = vus.count + (invitation ? 1 : 0)
         return ZStack(alignment: .topLeading) {
             Art(k == "coeur" ? "geste-coeur" : "picto-coeur").frame(width: (moyen ? 130 : 96) * u, height: (moyen ? 130 : 96) * u)
                 .rotationEffect(.degrees(-14)).opacity(0.32)
@@ -612,15 +615,22 @@ struct VueGestes: View {
                 }
                 if moyen { choix(k, u).padding(.top, 8 * u) }
                 Spacer(minLength: 0)
-                if moyen || vus.count < 3 {
-                    HStack(spacing: 0) { ForEach(vus) { m in tete(m, k, moyen ? (vus.count > 4 ? 51 : 56) : vus.count == 1 ? 84 : 60, u) } }
+                if moyen || nombre < 3 {
+                    let taille: CGFloat = moyen ? (nombre > 4 ? 51 : 56) : nombre == 1 ? 84 : 60
+                    HStack(spacing: 0) {
+                        ForEach(vus) { m in tete(m, k, taille, u) }
+                        if invitation { inviterProche(k, taille, u) }
+                    }
                 } else {
                     VStack(spacing: 3 * u) {
                         HStack(spacing: 0) { ForEach(vus.prefix(2)) { m in tete(m, k, 41, u) } }
-                        HStack(spacing: 0) { ForEach(vus.dropFirst(2)) { m in tete(m, k, 41, u) } }
+                        HStack(spacing: 0) {
+                            ForEach(vus.dropFirst(2)) { m in tete(m, k, 41, u) }
+                            if invitation { inviterProche(k, 41, u) }
+                        }
                     }
                 }
-                if !moyen && vus.count < 3 { Spacer(minLength: 0) }
+                if !moyen && nombre < 3 { Spacer(minLength: 0) }
             }
             .padding(.horizontal, (moyen ? 18 : 12) * u)
             .padding(.top, (moyen ? 14 : 12) * u)
@@ -661,13 +671,37 @@ struct VueGestes: View {
         .accessibilityLabel("\(m.n) : \(Geste.nom(k))")
     }
 
-    /// Seul dans la maison : personne à câliner, pas encore.
+    /// La place d'un destinataire devient une invitation, sans déclencher d'envoi.
+    private func inviterProche(_ k: String, _ taille: CGFloat, _ u: CGFloat) -> some View {
+        Vers("inviter") {
+            VStack(spacing: 2 * u) {
+                Image(systemName: "plus")
+                    .font(.system(size: taille * 0.37 * u, weight: .semibold))
+                    .foregroundStyle(Geste.teinte(k).encre)
+                    .frame(width: taille * u, height: taille * u)
+                    .background(.white.opacity(0.76), in: Circle())
+                    .overlay { Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1.5 * u) }
+                Text("Inviter").font(rond(10.5 * u)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: Langue.tr("+ Inviter")))
+    }
+
+    /// Seul, ou seulement avec des proches sans téléphone : le widget ouvre les invitations.
     private func personne(_ t: CGSize) -> some View {
         let u = t.height / 170
         return VStack(spacing: 4 * u) {
             Art("geste-calin").frame(height: 58 * u)
             Text("Les câlins arrivent ici").font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.texte)
-            Text("Invite ta famille dans NIDOO").font(rond(11 * u, .semibold)).foregroundStyle(Geste.teinte("calin").texte).multilineTextAlignment(.center)
+            Vers("inviter") {
+                Text("+ Inviter").font(rond(13 * u, .heavy))
+                    .foregroundStyle(Geste.teinte("calin").encre)
+                    .padding(.horizontal, 15 * u).frame(height: 32 * u)
+                    .socle(Capsule(), .white.opacity(0.85))
+            }.buttonStyle(.plain)
         }
         .padding(.horizontal, 10 * u)
         .frame(width: t.width, height: t.height)
@@ -675,8 +709,14 @@ struct VueGestes: View {
 
     // ───────── L'écran verrouillé ─────────
 
-    private func cercle(_ s: Gestes.Scene) -> some View {
-        ZStack {
+    private func cercle(_ s: Gestes.Scene, sansDestinataire: Bool) -> some View {
+        let libelle: String
+        if let m = s.montre, m.etape == .recu {
+            libelle = m.proche.n + Langue.tr(" " + Geste.fait(m.k))
+        } else {
+            libelle = Langue.tr(sansDestinataire ? "+ Inviter" : "Câlins et bisous")
+        }
+        return ZStack {
             AccessoryWidgetBackground()
             if let m = s.montre, m.etape == .recu {
                 VStack(spacing: 0) {
@@ -684,14 +724,20 @@ struct VueGestes: View {
                     Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, 5)
+            } else if sansDestinataire {
+                VStack(spacing: 2) {
+                    Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
+                    Text("Inviter").font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+                .padding(.horizontal, 5)
             } else {
                 Image(systemName: "heart.fill").font(.system(size: 24, weight: .semibold))
             }
         }
-        .accessibilityLabel(Text(verbatim: s.montre.map { $0.proche.n + Langue.tr(" " + Geste.fait($0.k)) } ?? Langue.tr("Câlins et bisous")))
+        .accessibilityLabel(Text(verbatim: libelle))
     }
 
-    private func rectangle(_ s: Gestes.Scene) -> some View {
+    private func rectangle(_ s: Gestes.Scene, sansDestinataire: Bool) -> some View {
         HStack(spacing: 6) {
             if let m = s.montre, m.etape == .recu {
                 // (un long petit mot prend toute la largeur)
@@ -706,6 +752,8 @@ struct VueGestes: View {
                     Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
                     Text(verbatim: (m.k == "mot" ? m.mot : nil) ?? Langue.tr(Geste.fait(m.k))).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
                 }
+            } else if sansDestinataire {
+                Text("+ Inviter").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 Image(systemName: "heart.fill").font(.system(size: 20, weight: .semibold))
                 Text("Fais un câlin à quelqu’un").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(2)
