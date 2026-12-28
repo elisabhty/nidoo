@@ -302,7 +302,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   const textes = [
     'Nidoo conserve les demandes et les réponses, avec leurs messages, leurs dates et leurs heures. Une fois enregistrés, ces éléments ne peuvent plus être modifiés par les parents. Les demandes retirées avant leur consultation par l’autre parent ne figurent pas dans cet historique.',
     p.par ? `${noms[p.par]} a renseigné les noms lors du téléchargement. Nidoo ne vérifie pas l’identité des parents.` : 'Les noms ont été renseignés lors du téléchargement. Nidoo ne vérifie pas l’identité des parents.',
-    `Cet historique retrace le planning prévu et les échanges entre les parents. Il ne confirme pas les périodes de garde effectivement réalisées et ne remplace ni un accord signé ni une décision de justice.`,
+    `Cet historique retrace le planning prévu ainsi que les demandes et les réponses des parents. Il ne confirme pas les périodes de garde effectivement réalisées et ne remplace ni un accord signé ni une décision de justice.`,
   ]
   const lp = L - (qr ? 40 : 0), hp = Math.max(8 + textes.reduce((s, t) => s + para(t, 0, 0, lp, { t: 8.6, mesurer: true }) + 1.8, 0), qr ? 40 : 0)
   if (y + 11 + hp > BAS + 2) { doc.addPage(); y = HAUT } else { y += 5; trait(y); y += 6 }
