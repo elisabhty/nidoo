@@ -49,28 +49,65 @@ enum QL: String, AppEnum {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Liste"
     static var caseDisplayRepresentations: [QL: DisplayRepresentation] = [.taches: "Les taches", .courses: "Les courses"]
 }
-struct L: WidgetConfigurationIntent {
+struct M2: AppEntity {
+    var id: String
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Maison"
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(id)") }
+    static var defaultQuery = Q2()
+}
+struct Q2: EntityQuery {
+    func entities(for ids: [String]) async throws -> [M2] { ids.map { M2(id: $0) } }
+    func suggestedEntities() async throws -> [M2] { ["La dernière ouverte", "Les Martin", "Chez Mamie"].map { M2(id: $0) } }
+}
+struct LBeta: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Choisir la liste"
     @Parameter(title: "Liste", default: .taches) var liste: QL
     #if NOUVEAU
     @Parameter(title: "Maison") var maison: M?
     #endif
 }
-struct PL: AppIntentTimelineProvider {
-    func dit(_ x: L) -> String {
-        #if NOUVEAU
-        "\(v) beta \(x.liste.rawValue) \(x.maison?.id ?? "rien")"
-        #else
-        "\(v) beta \(x.liste.rawValue)"
-        #endif
-    }
+struct PBeta: AppIntentTimelineProvider {
+    func dit(_ x: LBeta) -> String { "\(v) beta \(x.liste.rawValue)" }
     func placeholder(in c: Context) -> E { E(t: "place") }
-    func snapshot(for x: L, in c: Context) async -> E { E(t: dit(x)) }
-    func timeline(for x: L, in c: Context) async -> Timeline<E> { Timeline(entries: [E(t: dit(x))], policy: .after(Date().addingTimeInterval(900))) }
+    func snapshot(for x: LBeta, in c: Context) async -> E { E(t: dit(x)) }
+    func timeline(for x: LBeta, in c: Context) async -> Timeline<E> { NSLog("ESSAIZ %@", dit(x)); return Timeline(entries: [E(t: dit(x))], policy: .after(Date().addingTimeInterval(900))) }
 }
-struct Beta: Widget {
+struct WBeta: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "beta", intent: L.self, provider: PL()) { V(e: $0) }.configurationDisplayName("Beta").description("b").supportedFamilies([.systemSmall])
+        AppIntentConfiguration(kind: "beta", intent: LBeta.self, provider: PBeta()) { V(e: $0) }.configurationDisplayName("Beta").description("x").supportedFamilies([.systemSmall])
     }
 }
-@main struct B: WidgetBundle { var body: some Widget { Alpha(); Beta() } }
+struct LGamma: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Choisir la liste"
+    @Parameter(title: "Liste", default: .taches) var liste: QL
+}
+struct PGamma: AppIntentTimelineProvider {
+    func dit(_ x: LGamma) -> String { "\(v) gamma \(x.liste.rawValue)" }
+    func placeholder(in c: Context) -> E { E(t: "place") }
+    func snapshot(for x: LGamma, in c: Context) async -> E { E(t: dit(x)) }
+    func timeline(for x: LGamma, in c: Context) async -> Timeline<E> { NSLog("ESSAIZ %@", dit(x)); return Timeline(entries: [E(t: dit(x))], policy: .after(Date().addingTimeInterval(900))) }
+}
+struct WGamma: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "gamma", intent: LGamma.self, provider: PGamma()) { V(e: $0) }.configurationDisplayName("Gamma").description("x").supportedFamilies([.systemSmall])
+    }
+}
+struct LDelta: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Choisir la liste"
+    @Parameter(title: "Liste", default: .taches) var liste: QL
+    #if NOUVEAU
+    @Parameter(title: "Maison") var maison: M2?
+    #endif
+}
+struct PDelta: AppIntentTimelineProvider {
+    func dit(_ x: LDelta) -> String { "\(v) delta \(x.liste.rawValue)" }
+    func placeholder(in c: Context) -> E { E(t: "place") }
+    func snapshot(for x: LDelta, in c: Context) async -> E { E(t: dit(x)) }
+    func timeline(for x: LDelta, in c: Context) async -> Timeline<E> { NSLog("ESSAIZ %@", dit(x)); return Timeline(entries: [E(t: dit(x))], policy: .after(Date().addingTimeInterval(900))) }
+}
+struct WDelta: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "delta", intent: LDelta.self, provider: PDelta()) { V(e: $0) }.configurationDisplayName("Delta").description("x").supportedFamilies([.systemSmall])
+    }
+}
+@main struct B: WidgetBundle { var body: some Widget { Alpha(); WBeta(); WGamma(); WDelta() } }

@@ -4,7 +4,7 @@ jobs:
   essai:
     strategy: { fail-fast: false, matrix: { os: [macos-26] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -30,6 +30,7 @@ jobs:
           cp -R "$RUNNER_TEMP/b/Build/Products/Debug-iphonesimulator/Zebulon.app" /tmp/neuf.app
           rm -rf "$RUNNER_TEMP/a/Build/Products/Debug-iphonesimulator/Zebulon.app"; cp -R /tmp/neuf.app "$RUNNER_TEMP/a/Build/Products/Debug-iphonesimulator/Zebulon.app"
           xcodebuild test-without-building -project Z.xcodeproj -scheme Z -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/a" -only-testing:T/T/test2Apres 2>&1 | grep -E "TOUCHE|BOUTON|RAT|passed|failed" || true
+      - run: xcrun simctl spawn "$UDID" log show --last 25m --style compact --predicate 'eventMessage CONTAINS "ESSAIZ"' | cut -c1-160 > ~/film/journal.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "essai-${{ matrix.os }}", path: ~/film }

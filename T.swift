@@ -34,23 +34,22 @@ final class T: XCTestCase {
     func widget(_ n: String) -> XCUICoordinate? {
         sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", n)).allElementsBoundByIndex.first { $0.frame.width > 40 && $0.frame.minY > 40 && $0.frame.maxY < 800 }?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
-    func poserBeta() {
-        for _ in 0..<4 where !sb.buttons["Edit"].exists { pt(0.5, 0.62).press(forDuration: 1.8); w(2.5) }
+    func poserBeta() { for (k, n) in ["beta", "gamma", "delta"].enumerated() { poser(n, k + 1) } ; w(5); p("a9-avant") }
+    func poser(_ n: String, _ k: Int) {
+        for _ in 0..<4 where !sb.buttons["Edit"].exists { pt(0.5, 0.68).press(forDuration: 1.8); w(2.5) }
         t(["Edit"]); w(3); t(["Add Widget"]); w(8)
         let c = sb.searchFields.firstMatch
         if c.waitForExistence(timeout: 5) { c.tap(); w(2); if c.value as? String != "Zebulon" { c.typeText("Zebulon") } }
-        w(6); t(["Zebulon"]); w(6); sb.swipeLeft(); w(3); p("a5-beta")
-        ajouter()
-        w(6); t(["Done"]); w(8); p("a6-pose")
-        widget("beta")?.press(forDuration: 1.6); w(2.5); t(["Edit Widget"]); w(5); p("a7-reglage")
-        t(["Les taches"]); w(3); t(["Les courses"]); w(3); p("a8-courses"); pt(0.5, 0.9).tap(); w(12); p("a9-avant")
+        w(6); t(["Zebulon"]); w(6); for _ in 0..<k { sb.swipeLeft(); w(2.5) }
+        ajouter(); w(6); t(["Done"], 2); w(8)
+        widget(n)?.press(forDuration: 1.6); w(2.5); t(["Edit Widget"]); w(5)
+        t(["Les taches"]); w(3); t(["Les courses"]); w(3); pt(0.5, 0.95).tap(); w(8); p("a-" + n)
     }
     func test2Apres() {
-        XCUIDevice.shared.press(.home); w(3); p("b1-apres")
-        w(25); p("b2-30s")
-        let z = XCUIApplication(bundleIdentifier: "com.essai.zebulon"); z.launch(); w(5); XCUIDevice.shared.press(.home); w(6); p("b3-ouverte")
-        w(40); p("b4-1min")
-        (widget("alpha") ?? pt(0.25, 0.18)).press(forDuration: 1.6); w(2.5); p("b5-appui")
-        t(["Edit Widget"]); w(5); p("b6-reglage"); t(["Maison", "La dernière ouverte", "Choose"]); w(4); p("b7-liste"); t(["Chez Mamie"]); w(3); p("b8-choisi"); pt(0.5, 0.9).tap(); w(12); p("b9-fin")
+        XCUIDevice.shared.press(.home); w(3); p("b1-apres"); w(25); p("b2-30s")
+        let z = XCUIApplication(bundleIdentifier: "com.essai.zebulon"); z.launch(); w(5)
+        XCUIDevice.shared.press(.home); w(2); XCUIDevice.shared.press(.home); w(12); p("b3-ouverte"); w(60); p("b4-1min")
+        for n in ["beta", "gamma", "delta"] { widget(n)?.press(forDuration: 1.6); w(2.5); t(["Edit Widget"]); w(5); p("c-" + n); pt(0.5, 0.95).tap(); w(6) }
+        p("d-fin")
     }
 }
