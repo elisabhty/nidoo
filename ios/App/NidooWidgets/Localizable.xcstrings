@@ -1437,47 +1437,6 @@
         }
       }
     },
-    "Les menus des sept jours et ce qu’il reste à acheter. En grand, toute la semaine et les courses à cocher.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seven days of menus and what’s left to buy. In large, the whole week and groceries to tick off."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los menús de siete días y lo que falta por comprar. En grande, toda la semana y la compra para marcar."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os cardápios de sete dias e o que falta comprar. No grande, a semana toda e as compras para marcar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os cardápios de sete dias e o que falta comprar. No grande, a semana toda e as compras para marcar."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I menu dei sette giorni e cosa resta da comprare. In grande, tutta la settimana e la spesa da spuntare."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Menüs für sieben Tage und was noch zu kaufen ist. In groß: die ganze Woche und der Einkauf zum Abhaken."
-          }
-        }
-      }
-    },
     "Les tâches": {
       "extractionState": "manual",
       "localizations": {
