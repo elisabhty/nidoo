@@ -114,7 +114,7 @@ test('Siri coche ce qui est fait', () => {
 })
 
 test('ce qui ressemble à une correction reste une chose à noter', () => {
-  for (const [x, v] of [['J’ai dentiste mardi à 15 h', 'evenement Dentiste'], ['J’ai pris rendez-vous chez le kiné mardi à 15 h', 'evenement Rendez-vous chez le kiné'], ['Annuler l’abonnement Netflix', 'tache Annuler l’abonnement Netflix'], ['Retirer un colis à la poste demain', 'tache Retirer un colis à la poste'],
+  for (const [x, v] of [['J’ai dentiste mardi à 15 h', 'evenement Dentiste'], ['J’ai pris rendez-vous chez le kiné mardi à 15 h', 'evenement Kiné'], ['Annuler l’abonnement Netflix', 'tache Annuler l’abonnement Netflix'], ['Retirer un colis à la poste demain', 'tache Retirer un colis à la poste'],
     ['Penser à annuler le dentiste', 'tache Annuler le dentiste'], ['Rappelle-moi de déplacer le rendez-vous de Tom', 'tache Déplacer le rendez-vous de Tom'], ['Marquer les vêtements de Tom', 'tache Marquer les vêtements de Tom'], ['Terminer l’exposé lundi', 'tache Terminer l’exposé'],
     ['Changer les draps', 'tache Changer les draps'], ['On a invité Mamie samedi à midi', 'evenement Invité Mamie'], ['Quiche lorraine demain soir', 'repas Quiche lorraine'], ['Ajoute du lait', 'course Lait']]) {
     const r = parler(x)

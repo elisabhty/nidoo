@@ -20,7 +20,7 @@ import { chezNousDit, fuseauDit } from './fuseauDit'
 import { fuseauDici } from './nuits'
 import { coursesDeLaSemaine, type Menu } from './menus'
 import { plat } from './orthographe'
-import { dernierPareil, lirePhrase, memeEvenement, type Phrase } from './phrase'
+import { dernierPareil, lirePhrase, memeEvenement, titreCourtRdv, type Phrase } from './phrase'
 import { recetteDe, type Recette } from './recettes'
 import { aProposer, type Reprise } from './rythmeCourses'
 import { depenseDite, noterNuit, sourcePour, changerCe, intentionDe, JE_NE_SAIS_PAS, repondre, secret, type Changement, type Intention } from './siriDemande'
@@ -309,8 +309,8 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, 
     // « L'anniversaire de Mamie » : son prénom, la fiche dit déjà que c'est un anniversaire
     titre = enleve(titre, /^anniversaire\s*(?:de\s+la\s+|de\s+l’|de\s+|du\s+|d’|pour\s+|[àa]\s+)?/i)
     if (!titre) return vide('quoi', 'L’anniversaire de qui ?', '🎂')
-  } else titre = enleve(titre, /^(?:rendez-vous|rdv)\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i, /^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i, /^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i)
-  titre = couper(majuscule(fete ? titre : enleve(titre, ARTICLE)), 60)
+  } else titre = enleve(titre, /^rendez-vous\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i, /^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i, /^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i)
+  titre = couper(majuscule(fete ? titre : titreCourtRdv(enleve(titre, ARTICLE), ctx.membres.filter(m => membres.includes(m.id)).map(m => m.nom))), 60)
   // (« un rendez-vous demain à 7 h » : le jour et l'heure se gardent pour la réponse)
   if (!titre) return { ...vide('quoi', 'Quel rendez-vous ?', '🗓️'), ...(p.jour || p.heure ? { garde: texte } : {}) }
   const kind: EventKind = fete ? 'anniversaire' : /(?:^|\s)(?:r[ée]union|entretien|visio|consultation)(?=\s|$)/i.test(texte) && ['autre', undefined, null].includes(suggererCategorie(texte) as string | null | undefined) ? 'rdv' : suggererCategorie(texte) ?? (p.heure || q?.heure || /rendez-vous|rdv/i.test(texte) ? 'rdv' : 'autre')
