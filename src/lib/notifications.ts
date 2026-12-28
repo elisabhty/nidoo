@@ -114,7 +114,7 @@ export async function premiereNotification(nom: string) {
         {
           id: 1,
           title: 'Mochi',
-          body: tr(prenom ? `Coucou ${prenom}\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.` : 'Coucou\u00a0! C’est comme ça que je te dirai quand un proche pense à toi.'),
+          body: tr(prenom ? `Coucou ${prenom}\u00a0! Je te préviendrai ici quand un proche pense à toi.` : 'Coucou\u00a0! Je te préviendrai ici quand un proche pense à toi.'),
           schedule: { at: new Date(Date.now() + 2500) },
         },
       ],
