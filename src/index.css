@@ -2048,26 +2048,21 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
   z-index: 1;
   outline-offset: -4px;
 }
-/* Réserver la place dès le premier dessin, même quand le lien privé ou la photo
-   arrivent plus tard. Le portrait reste entier, sans recadrage. */
+/* une photo seule : elle garde sa forme, en grand, coins arrondis, sans bandes autour (Elisa, 30 nov. : « j'aime bien quand
+   coin arrondi ») ; en hauteur, elle est à peine moins large, et centrée. Sa place est réservée avant qu'elle arrive
+   (lib/formePhoto.ts) ; une photo jamais vue prend sa taille en douceur, le Fil ne saute pas. */
 .fil-image-seule {
-  aspect-ratio: 4 / 3;
-  max-height: min(58dvh, 440px);
-  position: relative;
-  background: transparent;
+  --haut: min(58dvh, 440px);
+  width: min(calc(100% - 28px), calc(var(--haut) * var(--forme, 1.3333)), var(--large, 100%));
+  aspect-ratio: var(--forme, 1.3333);
+  margin-inline: auto;
+  background: var(--color-remplissage);
+  transition: width 0.24s ease-out, aspect-ratio 0.24s ease-out;
 }
-.fil-image-seule img {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  border-radius: inherit;
-}
-.fil-image-seule:empty { background: var(--color-remplissage); }
+.fil-image-seule[data-vue] { background: transparent; }
+.fil-image-seule img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.2s ease-out; }
+.fil-image-seule[data-vue] img { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .fil-image-seule, .fil-image-seule img { transition: none; } }
 .fil-mosaique {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

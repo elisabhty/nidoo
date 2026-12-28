@@ -3,6 +3,7 @@ import { MochiLa } from '../components/mochiVide'
 import { locale } from '../langues/parole'
 import { ArrowUp, BookmarkPlus, BookOpen, Camera, Link2, HandHelping, Pencil, PenLine, Laugh, Lightbulb, Video, ChartNoAxesColumn, Check, ChevronRight, Ellipsis, EyeOff, Heart, Images, MessageCircle, Mic, Plus, PartyPopper, Reply, Search, SlidersHorizontal, Smartphone, Smile, SmilePlus, Sparkles, Sun, UtensilsCrossed, X, House } from 'lucide-react'
 import { elideDe } from '../lib/elision'
+import { formeDe, nomDePhoto, retenirForme, type Forme } from '../lib/formePhoto'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
@@ -1213,12 +1214,10 @@ function Publication({
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
       {mo.image_path && !mo.image_url && !mo.photos?.length && !voilee && !metaLien?.vignette && !verdictFil && !envieFil && (
-        <div className="fil-media fil-image-seule" aria-hidden="true" />
+        <div className="fil-media fil-image-seule" style={styleDeForme(formeDe(mo.image_path))} aria-hidden="true" />
       )}
       {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && !verdictFil && !envieFil && (
-        <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
-          <img src={mo.image_url} alt={mo.body ?? `Photo ${elideDe(auteur.display_name)}`} loading="lazy" className="block" />
-        </button>
+        <PhotoSeule src={mo.image_url} alt={mo.body ?? `Photo ${elideDe(auteur.display_name)}`} label="Voir la photo en grand" onClick={() => onPhoto(mo.image_url!)} />
       )}
       {/* plusieurs photos : la mosaïque, « +N » sur la quatrième ; toucher l'une l'ouvre, on glisse vers les autres */}
       {toutesPhotos.length > 1 && !voilee && !verdictFil && (
@@ -1570,6 +1569,31 @@ function Pastille({ p, petite = false }: { p: EtatPastille; petite?: boolean }) 
   )
 }
 
+/** La place d'une photo seule : sa vraie forme, sans jamais l'agrandir plus que ses pixels. */
+const styleDeForme = (f: Forme | null) => (f ? ({ '--forme': String(f[0] / f[1]), '--large': `${f[0]}px` } as CSSProperties) : undefined)
+
+/** Une photo seule, en grand : elle garde sa forme (Elisa, 30 nov. et 28 déc.). Sa place est réservée si ce téléphone l'a déjà
+ *  vue ; sinon elle prend sa taille en douceur dès qu'elle arrive. */
+function PhotoSeule({ src, alt, label, onClick }: { src: string; alt: string; label: string; onClick: () => void }) {
+  const nom = nomDePhoto(src) ?? src
+  const [vue, setVue] = useState<{ nom: string; forme: Forme | null } | null>(null)
+  const ici = vue?.nom === nom ? vue : null
+  return (
+    <button type="button" onClick={onClick} className="fil-media fil-image-seule block" data-vue={ici ? '' : undefined} style={styleDeForme(ici?.forme ?? formeDe(src))} aria-label={label}>
+      <img
+        src={src} alt={alt} loading="lazy" className="block"
+        onLoad={(e) => {
+          const { naturalWidth: l, naturalHeight: h } = e.currentTarget
+          const forme: Forme | null = l && h ? [l, h] : null
+          if (forme) retenirForme(src, forme)
+          setVue({ nom, forme })
+        }}
+        onError={() => setVue({ nom, forme: null })}
+      />
+    </button>
+  )
+}
+
 /** Trois aperçus au maximum. La dernière tuile signale le reste et la galerie garde toutes les photos. */
 function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?: string; dessin?: boolean }[]; onPhoto: (i: number) => void }) {
   if (photos.length === 0) return null
@@ -1584,9 +1608,7 @@ function Mosaique({ photos, onPhoto }: { photos: { id: string; url: string; alt?
   }
   if (photos.length === 1) {
     return (
-      <button type="button" onClick={() => onPhoto(0)} className="fil-media fil-image-seule block" aria-label={photos[0].alt || 'Voir la photo en grand'}>
-        <img src={photos[0].url} alt="" loading="lazy" className="block" />
-      </button>
+      <PhotoSeule src={photos[0].url} alt="" label={photos[0].alt || 'Voir la photo en grand'} onClick={() => onPhoto(0)} />
     )
   }
 
