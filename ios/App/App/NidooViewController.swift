@@ -41,7 +41,8 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
         switch message.body as? String {
         case "peint": adresse = page?.url ?? adresse; lever()
         case "pret": fond(clair)
-        case "recharge", "commence": poser()
+        case "recharge": poser()
+        case "commence": poser() // (déjà posée, sauf si iOS a arrêté la page sans qu'elle le dise)
         default: break
         }
     }

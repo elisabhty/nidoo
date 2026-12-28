@@ -27,7 +27,7 @@ test('l’image de lancement de l’iPhone est la page violette « nidoo », plu
 })
 
 test('l’image reste posée jusqu’à ce que la page soit peinte, et revient si la page se recharge', () => {
-  for (const mot of ['peint', 'pret', 'recharge']) { assert.ok(swift.includes(`dit('${mot}')`), mot); assert.ok(swift.includes(`case "${mot}":`), mot) }
+  for (const mot of ['peint', 'pret', 'recharge', 'commence']) { assert.ok(swift.includes(`dit('${mot}')`), mot); assert.ok(swift.includes(`case "${mot}":`), mot) }
   assert.match(swift, /asyncAfter\(deadline: \.now\(\) \+ 20\)/, 'et jamais plus de vingt secondes')
   assert.match(lire('capacitor.config.ts'), /SystemBars: \{ style: 'DARK' \}/)
   assert.match(lire('ios/App/App/Info.plist'), /<key>UIStatusBarStyle<\/key>\s*<string>UIStatusBarStyleLightContent<\/string>/)

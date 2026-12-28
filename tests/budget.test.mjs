@@ -280,7 +280,7 @@ test('les bâtons du budget : le temps garde ses mois vides, dans l’appli comm
   assert.match(lire('src/lib/budgetPdf.ts'), /const batons = /)
   assert.doesNotMatch(lire('src/lib/budgetPdf.ts'), /roundedRect/)
   // une seule catégorie a son bâton aussi
-  assert.match(lire('src/components/budget.tsx'), /postes\.length > 0 \|\| moisNotes > 1/)
+  assert.match(lire('src/components/budget.tsx'), /postes\.length \? \[\{ key: 'postes'/)
 })
 test('la confidentialité se règle à un seul endroit, dans la carte du budget (Elisa, 28 déc. : « trop de feuille, trop d’action »)', () => {
   const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
@@ -289,4 +289,15 @@ test('la confidentialité se règle à un seul endroit, dans la carte du budget 
   assert.doesNotMatch(page, /<Sheet title="(?:Qui voit ce budget|Le budget du mois)/); assert.doesNotMatch(page, /Ton choix n’est pas gardé/)
   // un nouveau budget est à soi seul ; le partager est un geste à part
   assert.match(feuille, /acces: e \? null : \{ visibilite: 'prive', visible_par: \[\] \}/); assert.doesNotMatch(feuille, /ChoixPersonnes/)
+})
+
+test('le budget en une carte ; un petit montant se fixe, et « OK » le garde (Elisa, 28 déc. : « on peut pas mettre moins que 50 euros »)', async () => {
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), page = lire('src/components/budget.tsx')
+  assert.doesNotMatch(page, /<Graphique|Les dernières dépenses/)
+  assert.match(page, /mini = Math\.max\(100, grand \/ 50\)/); assert.match(page, /data-ok-envoie=""/)
+  const { validerChamp } = await loadTs('src/lib/validerChamp.ts')
+  assert.match(String(validerChamp), /okEnvoie/)
+  // l'écran d'où l'on vient reste derrière l'appareil photo, et la page est revue au retour
+  const natif = lire('ios/App/App/NidooPlugin.swift')
+  assert.match(natif, /scanner\.modalPresentationStyle = \.overFullScreen/); assert.match(natif, /verifierLaPage\(\)/)
 })
