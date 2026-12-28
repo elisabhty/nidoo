@@ -182,14 +182,14 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
       k += 6
     }
     k += 1.8
-    mot(r.vacances === 'moitie' ? 'Une case est une nuit. Ces deux semaines se répètent, sauf pendant les vacances partagées.' : 'Une case est une nuit. Ces deux semaines se répètent.', { t: 8.2, c: BRUME }); k += 2.6
+    mot(r.vacances === 'moitie' ? 'Chaque case représente une nuit. Ces deux semaines se répètent, sauf pendant les vacances partagées.' : 'Chaque case représente une nuit. Ces deux semaines se répètent.', { t: 8.2, c: BRUME }); k += 2.6
     const ailleurs = direLieuNomme(r)
     if (ailleurs) k += ligneDite('Lieu de rendez-vous', ailleurs, M, k, L, mesurer) + 1.8
     const an = `${r.annee}-${r.annee + 1}`, qui = noms[r.premiere]
     const moitie = si ? (r.zone ? `${prenom} passerait la moitié des vacances chez chaque parent (zone ${r.zone}).` : `${prenom} passerait la moitié des vacances chez chaque parent.`) : r.zone ? `${prenom} passe la moitié des vacances chez chaque parent (zone ${r.zone}).` : `${prenom} passe la moitié des vacances chez chaque parent.`
     const debut = si ? `En ${an}, les vacances commenceraient chez ${qui}.` : `En ${an}, les vacances commencent chez ${qui}.`, ensuite = si ? 'Ensuite, chaque parent aurait la première moitié à tour de rôle.' : 'Ensuite, chaque parent a la première moitié à tour de rôle.'
     k += ligneDite('Vacances scolaires', r.vacances === 'moitie' ? [moitie, debut, ensuite].join(' ') : si ? 'Le rythme habituel continuerait pendant les vacances.' : 'Le rythme habituel continue pendant les vacances.', M, k, L, mesurer)
-    if (datesDe(r).length) k += 1.8 + ligneDite('Dates choisies', datesNommees(r), M, k + 1.8, L, mesurer)
+    if (datesDe(r).length) k += 1.8 + ligneDite('Périodes personnalisées', datesNommees(r), M, k + 1.8, L, mesurer)
     return k - y0
   }
   /** Où l'on se retrouve, sans « chez toi ». */
@@ -215,7 +215,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   if (periode) para(periode, M, y + 0.4, L, { t: 10.4, f: 'Gras', c: VIOLET })
   y = hb + 8
 
-  // ═════ Le planning en place, s'il y en a un ═════
+  // ═════ Le planning de garde en vigueur, s'il y en a un ═════
   const l = dossiers(p, noms, prenom), jourPdf = jourParis(p.quand)
   const acceptee = (d: NonNullable<Piece['actuel']>) => `Demande n° ${d.n} ${elideDe(noms[d.par])}, acceptée par ${noms[d.par === 'a' ? 'b' : 'a']} le ${quandDit(d.repondu_at!)}.`
   const enTete = (t: string, dit: string, pastille: (Teinte & { t: string; icone?: Icone }) | null, avec: number) => {
@@ -228,13 +228,13 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   }
   if (p.rythme) {
     const r = cetteAnnee(p.rythme, jourPdf), h = planning(r, false, jourPdf, 0, true)
-    enTete('Le planning en place', p.actuel ? acceptee(p.actuel) : '', { fond: STATUTS.oui.fond, trait: STATUTS.oui.trait, encre: STATUTS.oui.encre, icone: 'coche', t: 'Accepté par les deux parents' }, h)
+    enTete('Le planning de garde en vigueur', p.actuel ? acceptee(p.actuel) : '', { fond: STATUTS.oui.fond, trait: STATUTS.oui.trait, encre: STATUTS.oui.encre, icone: 'coche', t: 'Accepté par les deux parents' }, h)
     y += planning(r, false, jourPdf, y)
     // les nuits changées depuis, d'un commun accord
     const nuits = nuitsAcceptees(p, noms)
     if (nuits.length) {
       place(16); y += 4
-      y += para('Les nuits changées ensemble', M, y, L, { t: 11.4, f: 'Gras' }) + 1
+      y += para('Les changements de garde acceptés', M, y, L, { t: 11.4, f: 'Gras' }) + 1
       for (const n of nuits) { const h1 = nuitDite(n.jour, n.cote, 0, 0, L, true); place(h1 + 1); nuitDite(n.jour, n.cote, M, y, L); y += h1 + 0.6 }
     }
   }
@@ -256,12 +256,12 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
       const autre = noms[e.cote === 'a' ? 'b' : 'a'], pasLu = /^Pas/.test(e.vue), dem = p.demandes.find((x) => x.n === e.n)
       const prop = planningDe(d.lignes), s = pasLu ? (prop ? `À ${heureDoc}, ${autre} n’avait pas encore lu la proposition.` : `À ${heureDoc}, ${autre} n’avait pas encore lu la demande.`) : !dem?.vu_at ? '' : prop ? `${autre} a lu la proposition le ${quandDit(dem.vu_at)}.` : `${autre} a lu la demande le ${quandDit(dem.vu_at)}.`
       if (s) k += para(s, M, k, L, { t: 9.8, mesurer })
-      if (etat === 'attend' && !p.rythme && e.rythme) k += para('Les parents n’avaient encore confirmé aucun planning ensemble.', M, k, L, { t: 9.8, mesurer })
+      if (etat === 'attend' && !p.rythme && e.rythme) k += para('Aucun planning de garde n’avait encore été accepté par les deux parents.', M, k, L, { t: 9.8, mesurer })
       if (k > y0) k += 3
     }
     if (e.nuits) { for (const n of e.nuits) k += nuitDite(n.j, n.c, M, k, L, mesurer) + 0.6; k += 1 }
     // (celui d'aujourd'hui est déjà dessiné en haut : on ne le répète pas)
-    else if (e.rythme && p.rythme && p.actuel?.n === e.n) k += para('C’est le planning en place, présenté au début de ce document.', M, k, L, { t: 9.8, mesurer }) + 3
+    else if (e.rythme && p.rythme && p.actuel?.n === e.n) k += para('Ce planning est en vigueur et figure au début du document.', M, k, L, { t: 9.8, mesurer }) + 3
     else if (e.rythme) k += planning(e.rythme, etat !== 'oui', jourParis(e.quand), k, mesurer) + 3.6
     if (e.motif) k += bulle(e.motif, e.cote, M, k, L, mesurer) + 2
     return k - y0
@@ -276,13 +276,13 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     for (const e of propose.slice(1)) {
       const h = contenu(e, d, etatDeLigne(e), 0, true)
       if (y + h + 16 > BAS) { doc.addPage(); y = HAUT } else y += 3
-      y += para(e.cote === e0.cote && propose[propose.indexOf(e) - 1]?.cote === e.cote ? (e.rythme ? `${e.qui} a modifié sa proposition` : `${e.qui} a modifié sa demande`) : e.rythme ? `${e.qui} a proposé un autre planning` : `${e.qui} a proposé une autre date`, M, y, L, { t: 12, f: 'Gras', c: TEINTES[e.cote].encre }) + 0.4
+      y += para(e.cote === e0.cote && propose[propose.indexOf(e) - 1]?.cote === e.cote ? (e.rythme ? `${e.qui} a modifié sa proposition` : `${e.qui} a modifié sa demande`) : e.rythme ? `${e.qui} a proposé un autre planning` : `${e.qui} a proposé de nouvelles dates`, M, y, L, { t: 12, f: 'Gras', c: TEINTES[e.cote].encre }) + 0.4
       y += para(`Demande n° ${e.n} envoyée le ${quandDit(e.quand)}`, M, y, L, { t: 9.2, c: BRUME }) + 2.4
       y += contenu(e, d, etatDeLigne(e), y)
     }
     for (const e of fini) {
       const prop = planningDe(d.lignes), q = quandDit(e.quand), s = STATUTS[e.ton === 'oui' ? 'oui' : e.ton === 'non' ? 'non' : 'annule']
-      const dit = e.ton === 'oui' ? (prop ? `${e.qui} a accepté la proposition le ${q}.` : `${e.qui} a accepté la demande le ${q}.`) : e.ton === 'non' ? (prop ? `${e.qui} a décliné la proposition le ${q}.` : `${e.qui} a décliné la demande le ${q}.`) : prop ? `${e.qui} a retiré sa proposition le ${q}.` : `${e.qui} a retiré sa demande le ${q}.`
+      const dit = e.ton === 'oui' ? (prop ? `${e.qui} a accepté la proposition le ${q}.` : `${e.qui} a accepté la demande le ${q}.`) : e.ton === 'non' ? (prop ? `${e.qui} a refusé la proposition le ${q}.` : `${e.qui} a refusé la demande le ${q}.`) : prop ? `${e.qui} a retiré sa proposition le ${q}.` : `${e.qui} a retiré sa demande le ${q}.`
       const h = para(dit, 0, 0, L - 7, { t: 10, f: 'Gras', mesurer: true }) + (e.motif ? bulle(e.motif, e.cote, 0, 0, L, true) + 2 : 0) + 2
       place(h)
       icone(s.icone, M, y + 2.7, 4.6, s.encre, 2.8)
@@ -300,9 +300,9 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
 
   // ═════ À propos de cet historique, et comment le vérifier ═════
   const textes = [
-    'Nidoo enregistre chaque demande et chaque réponse avec le message, la date et l’heure. Les parents ne peuvent plus les modifier. Si un parent retire une demande avant que l’autre ne la lise, elle n’apparaît pas ici.',
+    'Nidoo conserve les demandes et les réponses, avec leurs messages, leurs dates et leurs heures. Une fois enregistrés, ces éléments ne peuvent plus être modifiés par les parents. Les demandes retirées avant leur consultation par l’autre parent ne figurent pas dans cet historique.',
     p.par ? `${noms[p.par]} a renseigné les noms lors du téléchargement. Nidoo ne vérifie pas l’identité des parents.` : 'Les noms ont été renseignés lors du téléchargement. Nidoo ne vérifie pas l’identité des parents.',
-    `Cet historique décrit ce qui était prévu. Il ne confirme pas où ${prenom} a dormi et ne remplace ni un accord signé ni une décision de justice.`,
+    `Cet historique retrace le planning prévu et les échanges entre les parents. Il ne confirme pas les périodes de garde effectivement réalisées et ne remplace ni un accord signé ni une décision de justice.`,
   ]
   const lp = L - (qr ? 40 : 0), hp = Math.max(8 + textes.reduce((s, t) => s + para(t, 0, 0, lp, { t: 8.6, mesurer: true }) + 1.8, 0), qr ? 40 : 0)
   if (y + 11 + hp > BAS + 2) { doc.addPage(); y = HAUT } else { y += 5; trait(y); y += 6 }
@@ -312,7 +312,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     const n = qr.getModuleCount(), c = 25, z = c / n, x0 = M + L - 30, y0 = y
     boite(x0, y0, 30, 30, 2.6, '#ffffff', TRAIT); doc.setFillColor(ENCRE)
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (qr.isDark(i, j)) doc.rect(x0 + 2.5 + j * z, y0 + 2.5 + i * z, z + 0.02, z + 0.02, 'F')
-    au_milieu('Vérifier ce document', x0 + 15, y0 + 33.4, 'Gras', 8.2, ENCRE, 'center'); au_milieu(direReference(p.ref!), x0 + 15, y0 + 37.2, 'Gras', 7.4, VIOLET, 'center')
+    au_milieu('Vérifier le document', x0 + 15, y0 + 33.4, 'Gras', 8.2, ENCRE, 'center'); au_milieu(direReference(p.ref!), x0 + 15, y0 + 37.2, 'Gras', 7.4, VIOLET, 'center')
     doc.link(x0, y0, 30, 40, { url: lienVerifier(p.ref!) })
   }
 
@@ -321,7 +321,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     doc.setPage(i)
     if (i > 1) { logo(doc, M, 8, 18); au_milieu(`Planning de garde ${elideDe(prenom)}`, M + L, 13.4, 'Gras', 8.6, BRUME, 'right') }
     trait(281.5)
-    const cree = p.par ? `Créé par ${noms[p.par]} le ${dateEntiere(p.quand)}. Heures de Paris.` : `Créé le ${dateEntiere(p.quand)}. Heures de Paris.`
+    const cree = p.par ? `Généré à la demande de ${noms[p.par]} le ${dateEntiere(p.quand)}. Heures de Paris.` : `Généré le ${dateEntiere(p.quand)}. Heures de Paris.`
     para(cree, M, 283, L - 20, { t: 8.2, c: BRUME })
     if (p.ref) para(`Référence du document · ${direReference(p.ref)}`, M, 287, L - 20, { t: 8.2, c: BRUME })
     au_milieu(`${i} / ${pages}`, M + L, 288.6, 'Gras', 8.4, VIOLET, 'right')
