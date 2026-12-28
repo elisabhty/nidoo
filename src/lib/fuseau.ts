@@ -54,7 +54,14 @@ export function lireA(d: Date, zone: string | null | undefined): Date {
 
 export type Ailleurs = { ici: string; maison: string }
 /** Où est la maison, d'après ce téléphone (Siri l'apprend : src/lib/siri.ts) ; trouvée par src/lib/ouEstLaMaison.ts. */
-export const fuseauMaison = () => lire(CLE_MAISON)
+export const fuseauPerso = () => lire(CLE_MAISON)
+/** Celui de la maison ouverte (families.fuseau). Dans plusieurs maisons Nidoo, l'une à Paris et l'autre au Maroc, chacune a le sien :
+ *  avant, la seconde prenait l'heure de la première (l'audit du 28 déc.). */
+let deFamille: string | null = null, aPlusieurs = false
+export const mettreFuseau = (zone: string | null, plusieurs: boolean) => { deFamille = zone && decalage(zone, new Date()) !== null ? zone : null; aPlusieurs = plusieurs }
+/** L'heure à laquelle la base compte la journée de cette maison (supabase/migrations/20261228230000_fuseau_maison.sql). */
+export const fuseauFamille = () => deFamille ?? 'Europe/Paris'
+export const fuseauMaison = () => (aPlusieurs && deFamille) || fuseauPerso()
 export const garderMaison = (zone: string) => ecrire(CLE_MAISON, zone)
 /** Loin de la maison, à une autre heure qu'elle (Madrid est à l'heure de Paris : rien à dire) ; null : à la maison. */
 export function ailleurs(now = new Date(), ici = fuseauDici(), maison = fuseauMaison()): Ailleurs | null {

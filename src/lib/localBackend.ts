@@ -29,7 +29,7 @@ import { sansDoublons } from './partiesUniques'
 import { partiesDemo, type Cache } from './partiesDemo'
 import { DEUX_TEMPS, ecritAuHasard, reponseAuHasard, type ContenuDirect, type ReponseDirect, type SalonDirect } from './soireesDirect'
 import type { AnneeState } from './parties'
-import { etoilesDe, parisToday } from './avent'
+import { etoilesDe, aujourdhuiMaison } from './avent'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { prochaineScene } from './scenesRegles'
 import { numeroPropre } from './telephone'
@@ -162,15 +162,15 @@ function seancesDemo(cours: Cours[], memberId: string, semaineA: string | null):
 }
 
 const iso = (minsAgo: number) => new Date(Date.now() - minsAgo * 60000).toISOString()
-/** En démo, le calendrier de l'Avent suit la même période qu'en vrai : du 1er décembre au 1er janvier (heure de Paris). */
+/** En démo, le calendrier de l'Avent suit la même période qu'en vrai : du 1er décembre au 1er janvier. */
 function demoFlag(): AppFlag {
-  const { y, m } = parisToday()
+  const { y, m } = aujourdhuiMaison()
   const an = m <= 2 ? y - 1 : y
   return { enabled: true, starts_at: `${an}-12-01T00:00:00+01:00`, ends_at: `${an + 1}-01-01T00:00:00+01:00` }
 }
 /** En démo, les proches ont déjà ouvert les cases d'avant (sauf une, à rattraper). */
 function demoAdvent(f: Raw, meId: string) {
-  const { y, m, d } = parisToday()
+  const { y, m, d } = aujourdhuiMaison()
   if (m !== 12 || f.aventDemo === y) return
   f.aventDemo = y
   f.advent ??= []
@@ -768,7 +768,7 @@ export function createLocalBackend(): Backend {
     // rejointe : la famille était là bien avant moi (la porte s'ouvre alors sur « Bienvenue chez toi »)
     if (joined) for (const m of [mamie, papa, lea, noe, lou]) m.joined_at = iso(60 * 24 * 40)
     db.families[fid] = {
-      family: { id: fid, name, house_type: houseType, invite_code: 'DEMO42', plan: 'free', stars: 14, created_by: joined ? papa.user_id! : db.userId, invite_expires_at: inWeek(), food: 0, devise: null },
+      family: { id: fid, name, house_type: houseType, invite_code: 'DEMO42', plan: 'free', stars: 14, created_by: joined ? papa.user_id! : db.userId, invite_expires_at: inWeek(), food: 0, devise: null, fuseau: null },
       members: [moi, mamie, papa, lea, noe, lou],
       enfantsDemo: true,
       games: [],
@@ -2030,6 +2030,13 @@ export function createLocalBackend(): Backend {
       return null
     },
     async garderNaissance() {},
+    async reglerFuseau(fid, fuseau, trouve = false) {
+      const f = fam(fid)
+      if (f.members.find((m) => m.id === myId(f))?.role !== 'responsable') { if (trouve) return; throw new Error('Non autorisé') }
+      if (trouve && f.family.fuseau) return
+      f.family.fuseau = fuseau
+      save()
+    },
     async reglerDevise(fid, devise, { detectee, de, taux, rond } = {}) {
       const f = budgetDemo(fid), avant = f.family.devise ?? null, u = rond ? 100 : 1
       if (!/^[A-Z]{3}$/.test(devise)) throw new Error('Monnaie inconnue')
@@ -2755,7 +2762,7 @@ export function createLocalBackend(): Backend {
     },
     async openAdvent(fid, day) {
       const f = fam(fid)
-      const { y, m, d } = parisToday()
+      const { y, m, d } = aujourdhuiMaison()
       const flag = demoFlag()
       if (Date.now() < Date.parse(flag.starts_at!) || Date.now() >= Date.parse(flag.ends_at!)) throw new Error('AVENT_FERME')
       if (!(day >= 1 && day <= 24)) throw new Error('CASE_INCONNUE')

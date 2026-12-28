@@ -4,6 +4,7 @@
 // pour le mode démo, où les proches fictifs jouent aussi.
 
 import type { Langue } from '../langues/moteur'
+import { fuseauFamille } from './fuseau'
 import { tirerCartes } from './tirageJeux'
 
 export type PartieKind = 'bataille' | 'quidenous' | 'dessin' | 'annee' | 'telephone' | 'tour' | 'moitie'
@@ -457,8 +458,12 @@ export function bonneReponse(essai: string, mot: string) {
 // ───────── Mot mystère ─────────
 
 export const MOT_ESSAIS = 6
-/** Le jour à Paris, AAAA-MM-JJ (le mot change à minuit, heure de Paris, pour toute la famille). */
-export const jourParis = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+/** Le jour de la maison, AAAA-MM-JJ : le mot change à minuit chez elle, le même pour toute la famille. */
+export function jourMaison(d = new Date(), zone: string = fuseauFamille()): string {
+  const dans = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+  // (un nom trop neuf pour ce téléphone)
+  try { return dans(zone) } catch { return dans('Europe/Paris') }
+}
 /** Les couleurs d'un essai : 2 bien placée, 1 ailleurs dans le mot, 0 absente. */
 export function motif(essai: string, mot: string) {
   const res = ['0', '0', '0', '0', '0']
@@ -485,7 +490,7 @@ export type MotMaison = { day: string; mots: string[]; motifs: string[]; auteurs
 /** Ce que rapporte le mot trouvé à cette ligne (la première : 0) : de 6 étoiles au premier essai à 1 au dernier. */
 export const etoilesDuMot = (ligne: number) => MOT_ESSAIS - ligne
 /** La grille d'aujourd'hui (celle d'hier, gardée à l'écran après minuit, ne compte plus). */
-export const grilleDuJour = (g: MotMaison | null | undefined, jour = jourParis()) => (g && g.day === jour ? g : null)
+export const grilleDuJour = (g: MotMaison | null | undefined, jour = jourMaison()) => (g && g.day === jour ? g : null)
 export const motFini = (g: MotMaison | null) => !!g && (g.trouve || g.mots.length >= MOT_ESSAIS)
 /** La langue du mot : celle de la grille commencée ; sinon, celle de la maison. */
 export const langueDuMot = (g: MotMaison | null, maison?: { langue: Langue } | null): Langue => (g?.mots.length ? g.langue : maison?.langue) ?? 'fr'
@@ -544,9 +549,9 @@ export const motBravo = (essais: number, seul = false) =>
             : `${seul ? 'Tu as' : 'Vous avez'} trouvé le mot au dernier essai !`
 /** Et du mot pas trouvé : s'il ne manquait qu'une lettre, on le dit. */
 export const motPresque = (motifs: string[]) => (motifs.some((m) => [...m].filter((c) => c === '2').length >= 4) ? 'Si près : il ne manquait qu’une lettre !' : 'On se rattrape avec le prochain !')
-/** Le temps avant le prochain mot : il change à minuit, heure de Paris, où qu'on soit. */
+/** Le temps avant le prochain mot : il change à minuit à la maison, où qu'on soit. */
 export function msAvantMot(maintenant = new Date()): number {
-  const [h, m, s] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(maintenant).split(':').map(Number)
+  const [h, m, s] = new Intl.DateTimeFormat('en-GB', { timeZone: fuseauFamille(), hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(maintenant).split(':').map(Number)
   return 86400000 - ((h * 60 + m) * 60 + s) * 1000 - maintenant.getMilliseconds()
 }
 export function texteAvantMot(ms: number): string {

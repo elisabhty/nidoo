@@ -1,8 +1,10 @@
 // « Tu sembles ne plus être sur le même fuseau horaire » (Elisa, 26 déc.) : à l'ouverture de Nidoo loin de la maison, les deux
 // heures côte à côte, et une seule question : en voyage, ou on habite ici maintenant ? Une fois par endroit. Les règles : lib/fuseau.ts.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ailleurs, aVille, dejaDit, direVu, etatFuseau, EVT_FUSEAU, lireA, maisonIci, oublierVu, type Ailleurs } from '../lib/fuseau'
-import { retenirMaison } from '../lib/ouEstLaMaison'
+import { ailleurs, aVille, dejaDit, direVu, etatFuseau, EVT_FUSEAU, fuseauPerso, lireA, maisonIci, oublierVu, type Ailleurs } from '../lib/fuseau'
+import { fuseauDici } from '../lib/nuits'
+import { fuseauADonner, retenirMaison } from '../lib/ouEstLaMaison'
+import { useHome } from '../lib/store'
 import type { FamilyState } from '../lib/types'
 import { timeLabel } from '../lib/util'
 import { Btn, Sheet } from './ui'
@@ -41,13 +43,31 @@ function Horloge({ zone, ou, image, maintenant }: { zone: string; ou: string; im
 export function MessageFuseau({ state, libre }: { state: FamilyState; libre: boolean }) {
   const [ou, setOu] = useState<Ailleurs | null>(null)
   const [maintenant, setMaintenant] = useState(() => new Date())
-  const loin = useAilleurs()
-  const cle = loin ? `${loin.ici}|${loin.maison}` : ''
+  // en voyage, c'est loin de chez moi : ouvrir la maison de Casablanca depuis Paris n'est pas un voyage
+  const { api, reload } = useHome()
+  const voyage = () => ailleurs(new Date(), undefined, fuseauPerso())
+  const cle = useSyncExternalStore(suivre, () => { const a = voyage(); return a ? `${a.ici}|${a.maison}` : '' }, () => '')
   // la maison d'abord, la question ensuite
   const [sue, setSue] = useState(false)
   useEffect(() => { void retenirMaison(state.endroits).finally(() => setSue(true)) }, [state.family.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // la maison elle-même : sa journée change à minuit chez elle, pas à Paris (28 déc.). Un responsable la donne, sans rien lui demander.
+  const { id, fuseau } = state.family, adresse = state.endroits.find((e) => e.nom.trim().toLowerCase() === 'maison'), ou1 = adresse ? `${adresse.lat},${adresse.lon}` : ''
+  const donner = sue && fuseau !== undefined && state.me.role === 'responsable'
   useEffect(() => {
-    const a = ailleurs()
+    if (!donner) return
+    let la = true
+    void fuseauADonner(state.endroits, fuseau ?? null).then((f) => (f && la ? api.reglerFuseau(id, f.zone, f.trouve).then(() => reload()) : undefined)).catch(() => undefined)
+    return () => { la = false }
+  }, [donner, id, fuseau, ou1]) // eslint-disable-line react-hooks/exhaustive-deps
+  const habiter = () => {
+    setOu(null)
+    maisonIci()
+    // sans adresse sur la Carte, la maison suit son responsable ; avec une adresse, c'est elle qui dit où elle est
+    const ici = fuseauDici()
+    if (donner && !adresse && ici) void api.reglerFuseau(id, ici).then(() => reload()).catch(() => undefined)
+  }
+  useEffect(() => {
+    const a = voyage()
     if (!a) {
       setOu(null)
       return oublierVu()
@@ -68,7 +88,7 @@ export function MessageFuseau({ state, libre }: { state: FamilyState; libre: boo
     <Sheet title="En voyage ?" onClose={fermer} footer={
       <div className="space-y-2.5">
         <Btn onClick={fermer}>Je suis en voyage</Btn>
-        <Btn kind="gris" onClick={() => (setOu(null), maisonIci())}>J’habite ici maintenant</Btn>
+        <Btn kind="gris" onClick={habiter}>J’habite ici maintenant</Btn>
       </div>
     }>
       <p className="px-2 text-center font-rond text-titre3 font-bold leading-snug text-balance">Tu sembles ne plus être sur le même fuseau horaire</p>

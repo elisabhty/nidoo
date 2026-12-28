@@ -7,7 +7,7 @@ import {
   DESSINS_DEMO,
   DEVINETTES_DEMO,
   flotte,
-  jourParis,
+  jourMaison,
   motif,
   MOT_ESSAIS,
   MOTS_DEMO,
@@ -539,7 +539,7 @@ export function partiesDemo({ award: awardAny, save, myId: myIdAny }: Deps) {
   }
   /** La grille de la maison ; dans la maison de démonstration, Mamie a déjà proposé un premier mot. */
   function motMaison(f: Fam): MotMaison {
-    const jour = jourParis()
+    const jour = jourMaison()
     const g = f.motDemo
     // (l'appli vient de changer de langue, et personne n'a encore joué, à part Mamie : une grille neuve dans cette langue)
     const autre = g && (g.langue ?? 'fr') !== langue() && !g.auteurs.includes(myId(f))

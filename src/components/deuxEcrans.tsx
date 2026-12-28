@@ -9,6 +9,7 @@ import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, Chevro
 import { appliquerPhrase, vendrediDe, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
+import { fuseauFamille } from '../lib/fuseau'
 import { premierJour } from '../lib/semainePays'
 import { useDictee } from '../lib/dictee'
 import { changerNuit, crayonnable, datesAVenir, datesDe, dejaChangee, demandable, epurer, gardeAvec, avecDates, MAX_DATES, repeterNuit, type Planning } from '../lib/gardeDates'
@@ -758,7 +759,7 @@ export function Abonner({ r, g, vert, ouvrir }: { r: Regard; g: Garde | null; ve
             <ol className="mb-3">{(ORDINATEUR ? ['Copie l’adresse du calendrier', 'Dans Google Agenda, à côté de « Autres agendas », touche +', 'Choisis « À partir de l’URL », et colle'] : ['Copie l’adresse, et envoie-la à ton ordinateur', 'Là-bas, dans Google Agenda, à côté de « Autres agendas », clique sur +', 'Choisis « À partir de l’URL », et colle']).map((t, i) => <li key={t} className="deux-ligne flex items-center gap-3 py-2.5 text-[15px] font-medium leading-snug"><b className="grid h-8 w-8 flex-none place-items-center rounded-full font-rond text-[16px]" style={{ background: 'var(--ici-doux)', color: 'var(--ici-encre)' }}>{i + 1}</b>{t}</li>)}</ol>
             <Bouton vert={vert} onClick={async () => { if (await copy(adresseAgenda(a))) { success(); setCopie(true); window.setTimeout(() => setCopie(false), 2400) } }}>{copie ? <><Check size={19} strokeWidth={3} />Adresse copiée</> : <><Copy size={18} strokeWidth={2.4} />Copier l’adresse du calendrier</>}</Bouton><span role="status" className="sr-only">{copie ? 'Adresse copiée' : ''}</span>
           </Usage>
-          {pr && <Usage titre="Un seul événement" dit={`${Maj(direQuand(pr, ''))} : ${p} ${pr.vers === r.x.cote ? 'arrive chez toi' : `rejoint ${r.x.autre}`}. Il ne se mettra pas à jour.`}><Bouton genre="doux" vert={vert} onClick={() => ouvrir(passageGoogle(`${p} ${pr.vers === r.x.cote ? 'arrive' : 'part'}`, heureUtc(pr.jour, pr.heure), pr.lieu === 'ecole' ? 'À l’école' : ''))}>Ajouter le prochain relais</Bouton></Usage>}
+          {pr && <Usage titre="Un seul événement" dit={`${Maj(direQuand(pr, ''))} : ${p} ${pr.vers === r.x.cote ? 'arrive chez toi' : `rejoint ${r.x.autre}`}. Il ne se mettra pas à jour.`}><Bouton genre="doux" vert={vert} onClick={() => ouvrir(passageGoogle(`${p} ${pr.vers === r.x.cote ? 'arrive' : 'part'}`, heureUtc(pr.jour, pr.heure, fuseauFamille()), pr.lieu === 'ecole' ? 'À l’école' : ''))}>Ajouter le prochain relais</Bouton></Usage>}
         </>
       )}
     </div>

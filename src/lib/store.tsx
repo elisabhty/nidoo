@@ -15,6 +15,7 @@ import { persoDe } from './perso'
 import { suivreSynchro } from './synchro'
 import { partagerAuWidgetUrgences } from './urgencesWidget'
 import { deviseDuTelephone, mettreDevise } from './devise'
+import { mettreFuseau } from './fuseau'
 
 /** Faux en démo : pas de serveur, les proches sont fictifs. */
 export const EN_LIGNE = !!(SUPABASE_URL && SUPABASE_KEY)
@@ -102,6 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // cochée qui revenait un instant dans la liste puis repartait : « ça saute », Elisa, 4 déc.)
   const tours = useRef(0)
   const dernierPose = useRef(0)
+  const maisons = useRef(0)
   const poser = useCallback((lu: FamilyState | null) => {
     // (ce qui n'a pas changé reste le même objet : seul ce qui a bougé se redessine)
     const next = memesObjets(etat.current, lu)
@@ -109,6 +111,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     etat.current = next
     // (tous les montants de l'appli s'écrivent dans la monnaie de la maison ouverte)
     mettreDevise(next ? next.family.devise ?? deviseDuTelephone(next.me?.telephone) : null)
+    // (et sa journée change à minuit chez elle)
+    mettreFuseau(next?.family.fuseau ?? null, maisons.current > 1)
     setState(next)
   }, [])
 
@@ -148,6 +152,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // et les demandes), vérifier que la lecture appartient encore à cette maison.
     if (obsolete() || current.current !== ici) return
     dernierPose.current = tour
+    maisons.current = cs.length
     // Une demande qui disparaît alors que la famille est là : on vient d'être accepté, on y entre.
     const welcomed = asked.current.find((r) => r.status === 'attente' && !rq.some((x) => x.id === r.id) && cs.some((c) => c.family.id === r.family_id))
     asked.current = rq
@@ -278,6 +283,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!vu || !alive) return false
           const frais = Date.now() - vu.at < LIENS_MS
           setCircles(vu.valeur.circles)
+          maisons.current = vu.valeur.circles.length
           // une copie gardée par une version d'avant n'a pas encore tout (positions, nos adresses) : des listes vides
           const garde: FamilyState = { ...vu.valeur.state, positions: vu.valeur.state.positions ?? [], endroits: vu.valeur.state.endroits ?? [], endroitsPartages: vu.valeur.state.endroitsPartages ?? true }
           poser(frais ? garde : sansLiens(garde))

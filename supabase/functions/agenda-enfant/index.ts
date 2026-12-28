@@ -3,10 +3,11 @@
 // (agenda_enfant) ne rend que de quoi calculer les passages. Le calcul est celui de l'appli : garde.ts est la copie exacte de
 // src/lib/garde.ts (tests/garde.test.mjs vérifie qu'elles sont identiques).
 // À déployer sans jeton (verify_jwt = false) : un agenda ne sait pas s'identifier, son secret est dans l'adresse.
+import { aLHeureDe } from './fuseau.ts'
 import { agendaIcs, rythmeValable, type Cote, type Echange, type Rythme, type Vacance } from './garde.ts'
 
 const PAGE = 'https://elisabhty.github.io/nidoo/enfant.html'
-type Lu = { id: string; cote: Cote; prenom: string; rythme: Rythme | null; vacances: Vacance[]; jeton: string | null; echanges: Echange[] }
+type Lu = { id: string; cote: Cote; prenom: string; rythme: Rythme | null; vacances: Vacance[]; jeton: string | null; echanges: Echange[]; /** celui de la maison où le planning a été fait */ fuseau?: string | null }
 // un lien coupé, ou pas encore de rythme : un agenda vide, pour que les anciens passages s'effacent du téléphone
 const VIDE = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nidoo//Deux maisons//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'END:VCALENDAR', ''].join('\r\n')
 const entetes = { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'private, max-age=600', 'content-disposition': 'inline; filename="nidoo.ics"', 'x-robots-tag': 'noindex', 'x-content-type-options': 'nosniff' }
@@ -23,7 +24,7 @@ Deno.serve(async (req) => {
   if (!r?.ok) return new Response('', { status: 503, headers: { 'retry-after': '600' } })
   const x = (await r.json().catch(() => null)) as Lu | null
   const texte = x && rythmeValable(x.rythme)
-    ? agendaIcs({ rythme: x.rythme, vacances: x.vacances ?? [], echanges: x.echanges ?? [] }, { prenom: x.prenom, cote: x.cote, id: x.id, maintenant: new Date(), lien: x.jeton ? `${PAGE}#${x.jeton}` : undefined })
+    ? aLHeureDe(agendaIcs({ rythme: x.rythme, vacances: x.vacances ?? [], echanges: x.echanges ?? [] }, { prenom: x.prenom, cote: x.cote, id: x.id, maintenant: new Date(), lien: x.jeton ? `${PAGE}#${x.jeton}` : undefined }), x.fuseau)
     : VIDE
   return new Response(req.method === 'HEAD' ? null : texte, { headers: entetes })
 })

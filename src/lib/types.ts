@@ -51,6 +51,8 @@ export type Family = {
   created_by: string
   /** Sa monnaie (« EUR », « GBP »), la même pour tous ; null : pas encore donnée ; absente : une base qui ne la connaît pas. */
   devise?: string | null
+  /** Son fuseau (« America/Martinique ») : sa journée change à minuit, chez elle ; null : pas encore donné (Paris) ; absent : une base qui ne le connaît pas. */
+  fuseau?: string | null
   /** Le code d'invitation ne marche plus après cette date. */
   invite_expires_at: string
   /** Repas de croquettes en stock, pour le chat et les oiseaux. */
@@ -690,6 +692,8 @@ export interface Backend {
   /** La monnaie de la maison, un responsable seulement. `detectee` : celle du pays de ce téléphone, seulement si elle n'en a pas encore ; `de` et `taux` :
    *  les montants déjà notés se convertissent (« 1 € = 0,84 £ »), une seule fois. */
   reglerDevise(familyId: string, devise: string, o?: { detectee?: boolean; de?: string; taux?: number; rond?: boolean }): Promise<void>
+  /** Le fuseau de la maison, un responsable seulement. `trouve` : celui de ce téléphone, seulement si elle n'en a pas encore. */
+  reglerFuseau(familyId: string, fuseau: string, trouve?: boolean): Promise<void>
   updateFamily(familyId: string, patch: Partial<Pick<Family, 'name' | 'house_type' | 'house_photo_ids'>>): Promise<void>
   leave(memberId: string): Promise<void>
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */

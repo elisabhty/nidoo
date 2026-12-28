@@ -7,7 +7,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 import { jeuConnu } from './jeux'
 import { auVraiJour, fuseauMaison } from './fuseau'
 import { sansDoublons } from './partiesUniques'
-import { jourParis, type AnneeState, type MotMaison, type Secret } from './parties'
+import { jourMaison, type AnneeState, type MotMaison, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
 import { numeroPropre } from './telephone'
 import { compteGarde, garderCompte, oublierCompte } from './trousseau'
@@ -1019,7 +1019,7 @@ export function createSupabaseBackend(): Backend {
         sb.from('games').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
         // Les jeux à plusieurs et le mot mystère : s'ils manquent (base pas encore à jour), l'appli marche sans.
         sb.from('parties').select('*').eq('family_id', fid).or(`status.eq.en_cours,updated_at.gt."${weekAgo}"`).order('updated_at', { ascending: false }).limit(40),
-        sb.from('mot_maison').select('day, mots, motifs, auteurs, trouve, etoiles, solution, reprise, langue').eq('family_id', fid).eq('day', jourParis()).maybeSingle(),
+        sb.from('mot_maison').select('day, mots, motifs, auteurs, trouve, etoiles, solution, reprise, langue').eq('family_id', fid).gte('day', daysAgoKey(2)).order('day', { ascending: false }).limit(4),
         langueDuMotDe(fid),
         // Les interrupteurs à distance et l'Avent : s'ils manquent, l'appli marche quand même (sans calendrier).
         sb.from('app_flags').select('key, enabled, starts_at, ends_at'),
@@ -1185,7 +1185,8 @@ export function createSupabaseBackend(): Backend {
         cares: (check(cares) ?? []) as HouseCare[],
         games: parties,
         parties: sansDoublons(groupes),
-        mot: (motJour.data ?? null) as MotMaison | null,
+        // (le jour de la maison, qui vient d'arriver avec elle : à Fort-de-France, à 20 h, c'est encore le mot d'aujourd'hui)
+        mot: ((motJour.data ?? []) as MotMaison[]).find((x) => x.day === jourMaison(new Date(), (family.data as Family | null)?.fuseau ?? 'Europe/Paris')) ?? null,
         motLangue: (motLangue.data ?? null) as FamilyState['motLangue'],
         flags: Object.fromEntries(((flags.data ?? []) as ({ key: string } & AppFlag)[]).map(({ key, ...f }) => [key, f])),
         advent: (advent.data ?? []) as AdventDoor[],
@@ -1406,6 +1407,9 @@ export function createSupabaseBackend(): Backend {
     },
     async reglerDevise(fid, devise, { detectee = false, de, taux, rond = false } = {}) {
       check(await sb.rpc('regler_devise', { p_family: fid, p_devise: devise, p_detectee: detectee, p_de: de ?? null, p_taux: taux ?? null, p_rond: rond }))
+    },
+    async reglerFuseau(fid, fuseau, trouve = false) {
+      check(await sb.rpc('regler_fuseau', { p_family: fid, p_fuseau: fuseau, p_detecte: trouve }))
     },
     async updateFamily(familyId, patch) {
       check(await sb.from('families').update(patch).eq('id', familyId))

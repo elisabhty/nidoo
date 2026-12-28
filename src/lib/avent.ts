@@ -1,8 +1,9 @@
+import { fuseauFamille } from './fuseau'
 import type { AdventDoor, AppFlag, FamilyState } from './types'
 
 /**
  * Le calendrier de l'Avent : 24 cases, du 1er au 24 décembre, à ouvrir en famille.
- * Une case s'ouvre à partir de son jour (heure de Paris), une fois pour toute la maison ;
+ * Une case s'ouvre à partir de son jour (à la maison), une fois pour toute la maison ;
  * chaque case ouverte accroche une décoration sur le sapin de la famille et rapporte une étoile (3 le 24).
  * Il s'affiche seulement quand l'interrupteur « avent » (table app_flags) est allumé et dans sa période :
  * on peut donc le cacher à distance, sans nouvelle version de l'appli.
@@ -45,9 +46,9 @@ export const CASES: Case[] = [
   { titre: 'Joyeux Noël !', texte: 'Le sapin est prêt. Merci d’avoir ouvert le calendrier ensemble ! Embrassez-vous fort, en vrai ou en attention.', action: { k: 'attention', label: 'Envoyer un câlin' } },
 ]
 
-/** La date du jour à Paris (année, mois 1-12, jour). */
-export function parisToday(now = new Date()) {
-  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' })
+/** La date du jour à la maison (année, mois 1-12, jour). */
+export function aujourdhuiMaison(now = new Date()) {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: fuseauFamille(), year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(now)
     .split('-')
     .map(Number)
@@ -77,7 +78,7 @@ export type Avent = {
 }
 
 export function avent(state: Pick<FamilyState, 'flags' | 'advent'>, now = new Date()): Avent {
-  const { y, m, d } = parisToday(now)
+  const { y, m, d } = aujourdhuiMaison(now)
   const year = m <= 2 ? y - 1 : y
   const today = m === 12 ? Math.min(d, 24) : 0
   const dans = m < 12 && m > 2 ? Math.round((Date.UTC(y, 11, 1) - Date.UTC(y, m - 1, d)) / 86400000) : 0
