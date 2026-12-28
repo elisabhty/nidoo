@@ -94,6 +94,8 @@ function Slogan({ fixe }: { fixe: boolean }) {
 // Safari peut le refuser, le film part alors muet). Le film ne démarre pas à la seconde où l'appli s'ouvre : l'attente
 // se passe sur l'écran de chargement (src/App.tsx), plus sur l'image arrêtée du film (Elisa, 14 déc. : « il y a l'image
 // de la fille ») ; ici, juste le temps que l'écran arrive en fondu. « Revoir le film » le relance sans attendre.
+let sonDuFilm = true
+
 export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre = 450 }: Accueil & {
   commencer: () => void; attendre?: number
   /** il a déjà une maison, reliée à Apple ou Google (l'appli iPhone) */ dejaCompte?: () => void
@@ -103,7 +105,8 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
   /** l'autre parent d'un enfant l'a envoyé ici : on le lui dit tout de suite (Elisa, 24 déc.) */
   const invite = useInvitationEnfant()
   const [lecture, lire] = useState(false)
-  const [son, entendre] = useState(true)
+  const langueAuDepart = useRef(langue())
+  const [son, entendre] = useState(sonDuFilm)
   const [sonBloque, indiquerBlocage] = useState(false)
   const enAttente = useRef(attendre > 0)
   const [attente, patienter] = useState(attendre > 0)
@@ -177,7 +180,8 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
     const v = film.current!
     tap()
     v.muted = !v.muted
-    entendre(!v.muted)
+    sonDuFilm = !v.muted
+    entendre(sonDuFilm)
     indiquerBlocage(false)
     if (!v.muted) {
       // Rejouer le début avec le son une seule fois si la lecture automatique a été bloquée.
@@ -192,7 +196,7 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
     suite()
   }
 
-  return <main className="entree cinema" data-phase={phase} onClick={e => {
+  return <main data-parcours="" data-sans-place="" className="entree cinema" data-phase={phase} onClick={e => {
     if (!indisponible && film.current?.paused && !enRoute && !(e.target as Element).closest('button')) lecturePause()
   }}>
     <video ref={film} className="cinema-film" src="./video/nidoo-intro.mp4?v=ensemble-16" poster="./video/nidoo-intro.jpg"
@@ -220,7 +224,7 @@ export function IntroVideo({ commencer, rejoindre, dejaCompte, dernier, attendre
       </header>
       <section className="entree-actions">
         <div className="cinema-message">
-          <div className="cinema-slogan"><Slogan key={tour} fixe={calme || indisponible}/></div>
+          <div className="cinema-slogan"><Slogan key={`${langue()}-${tour}`} fixe={calme || indisponible || langueAuDepart.current !== langue()}/></div>
           <img className="cinema-signature" src="./art/accueil/nidoo.svg" alt=""/>
         </div>
         {invite && <div className="cinema-invite" role="status">

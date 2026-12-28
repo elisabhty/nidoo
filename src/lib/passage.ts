@@ -2,13 +2,15 @@
 // « quand j'ai changé de langue, la transition a complètement flashé en noir »). L'iPhone garde une image de l'écran d'avant
 // (iOS 18 et après) ; plus ancien, un voile de la couleur de la page passe devant, le temps du changement.
 import { flushSync } from 'react-dom'
-import { finirEntrees } from './mouvement'
+import { finirEntrees, prendreEnMain } from './mouvement'
 
 type Vue = { finished: Promise<unknown>; ready: Promise<unknown>; updateCallbackDone: Promise<unknown> }
 
 /** `ensuite` : une fois la nouvelle page là, avant qu'on la voie (la remettre à la même hauteur). */
 export function fondreVers(faire: () => void, ensuite?: () => void): Promise<void> {
   const poser = () => {
+    // Une seule transition pour tout l'écran, sans seconde copie des feuilles.
+    prendreEnMain(document.getElementById('root'), 380)
     flushSync(faire)
     ensuite?.()
     // (les cartes sont là, entières : elles ne rejouent pas leur entrée par-dessus)
@@ -29,6 +31,7 @@ export function fondreVers(faire: () => void, ensuite?: () => void): Promise<voi
   }
   const voile = document.createElement('div')
   voile.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#f8f7fc;pointer-events:none'
+  if (document.querySelector('.cinema')) voile.style.background = '#2e1b7b'
   document.body.appendChild(voile)
   return voile.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, easing: 'ease-out', fill: 'both' }).finished.then(() => {
     poser()

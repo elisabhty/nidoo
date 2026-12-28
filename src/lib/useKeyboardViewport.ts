@@ -145,6 +145,22 @@ export function montrer(el: Element | null) {
   box.scrollTo({ top: Math.min(max, Math.max(0, box.scrollTop + delta)), behavior: 'smooth' })
 }
 
+// Chaque mouvement du clavier remplace les corrections encore en attente du précédent.
+// La fermeture et le démontage annulent aussi les mesures différées.
+function rappelsClavier() {
+  const ids = new Set<number>()
+  return {
+    apres(ms: number, f: () => void) {
+      const id = window.setTimeout(() => { ids.delete(id); f() }, ms)
+      ids.add(id)
+    },
+    annuler() {
+      ids.forEach((id) => window.clearTimeout(id))
+      ids.clear()
+    },
+  }
+}
+
 /** Keep the active sheet inside the visible area when the software keyboard opens.
  *  Renvoie `keyboard` (clavier ouvert) et `decale` (l'appli suit la zone visible). */
 export function useKeyboardViewport() {
@@ -159,9 +175,9 @@ export function useKeyboardViewport() {
     const root = document.documentElement
     let ouvert = false
     let zone: HTMLElement | null = null
-    let fin = 0
+    const rappels = rappelsClavier()
     const montre = Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => {
-      window.clearTimeout(fin)
+      rappels.annuler()
       if (!ouvert) root.style.setProperty('--fond-clavier', fondDuBas())
       ouvert = true
       zone = zoneDe(document.activeElement)
@@ -173,10 +189,11 @@ export function useKeyboardViewport() {
       setKeyboard(true)
       // le champ, bien visible au-dessus du clavier, une fois l'appli calée ; puis on vérifie que la zone n'est pas
       // restée défilée au-delà du bas (le clavier change parfois de hauteur : barre de suggestions, émojis…)
-      window.setTimeout(() => montrer(document.activeElement), 280)
-      window.setTimeout(() => recaler(zone), 650)
+      rappels.apres(280, () => montrer(document.activeElement))
+      rappels.apres(650, () => recaler(zone))
     })
     const cache = Keyboard.addListener('keyboardWillHide', () => {
+      rappels.annuler()
       ouvert = false
       // tout de suite (pas 0,3 s après) : le bouton du bas revient en même temps que le clavier descend
       root.classList.remove('kb-visible')
@@ -184,15 +201,15 @@ export function useKeyboardViewport() {
       root.style.setProperty('--clavier', '0px')
       setKeyboard(false)
       const box = zone
-      fin = window.setTimeout(() => {
+      rappels.apres(300, () => {
         if (ouvert) return
         root.classList.remove('kb-ouvert')
         root.style.removeProperty('--app-height')
         recaler(box)
-      }, 300)
+      })
     })
     return () => {
-      window.clearTimeout(fin)
+      rappels.annuler()
       void montre.then((h) => h.remove())
       void cache.then((h) => h.remove())
       root.classList.remove('kb-ouvert', 'kb-visible')
@@ -203,6 +220,7 @@ export function useKeyboardViewport() {
     if (NATIF) return
     const viewport = window.visualViewport
     if (!viewport) return
+    const rappels = rappelsClavier()
     let frame = 0
     let referenceHeight = window.innerHeight
     let referenceWidth = window.innerWidth
@@ -215,6 +233,7 @@ export function useKeyboardViewport() {
           referenceHeight = window.innerHeight
         }
         const open = editing && Math.max(referenceHeight, window.innerHeight) - viewport.height > 120
+        if (open !== wasOpen) rappels.annuler()
         if (!editing) referenceHeight = window.innerHeight
         // iOS 26 : une fois le clavier fermé, Safari laisse parfois la zone visible décalée vers le bas
         // (offsetTop qui ne revient pas à 0). L'appli, fixée à la page, paraît alors remontée :
@@ -228,7 +247,7 @@ export function useKeyboardViewport() {
           tente = true
           window.scrollTo(0, window.scrollY)
           recaler(null)
-          window.setTimeout(update, 150)
+          rappels.apres(150, update)
         }
         if (!coince) tente = false
         setKeyboard(open)
@@ -240,13 +259,13 @@ export function useKeyboardViewport() {
         document.documentElement.style.setProperty('--app-top', open || coince ? `${Math.max(0, viewport.offsetTop)}px` : '0px')
         if (open && !wasOpen) {
           zone = zoneDe(document.activeElement)
-          window.setTimeout(() => montrer(document.activeElement), 80)
+          rappels.apres(80, () => montrer(document.activeElement))
         }
         if (!open && wasOpen) {
           // le clavier se ferme : on recale la zone d'écriture et la page une fois la mise en page refaite,
           // puis on remesure (Safari annonce parfois la vraie zone visible avec du retard)
           const box = zone
-          for (const t of [0, 120, 350, 700]) window.setTimeout(() => { recaler(box); update() }, t)
+          for (const t of [0, 120, 350, 700]) rappels.apres(t, () => { recaler(box); update() })
         }
         wasOpen = open
       })
@@ -261,6 +280,7 @@ export function useKeyboardViewport() {
     update()
     return () => {
       cancelAnimationFrame(frame)
+      rappels.annuler()
       viewport.removeEventListener('resize', update)
       viewport.removeEventListener('scroll', update)
       document.removeEventListener('focusin', update)

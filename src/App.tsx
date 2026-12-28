@@ -2,7 +2,7 @@ import { garderLesMots, garderLesNoms } from './langues/parole'
 import { revientAuxReglages } from './components/langueSheet'
 import { prechargerFiche } from './lib/ficheEvenement'
 import { CalendarDays, CircleUserRound, Gift, House as HouseIcon, MessageCircleHeart } from 'lucide-react'
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { BordRetour } from './components/bordRetour'
 import { BarreOk } from './components/barreOk'
 import { chercherAutour, repereDe } from './lib/adresses'
@@ -134,14 +134,10 @@ function Demarrage({ part = false }: { part?: boolean }) {
   )
 }
 
-/** La première ouverture (le film) : l'écran de chargement reste au moins ce temps-là, compté depuis l'ouverture de la
- *  page, pour ne pas passer en éclair ; l'image du film se charge pendant ce temps. Le film part ensuite aussitôt
- *  (les 2 s d'attente d'Elisa, 14 déc., se passent maintenant ici, plus sur l'image arrêtée de la vidéo). */
-const CHARGEMENT_MIN = 1700
-/** Chez soi : l'écran « nidoo » reste au moins ce temps-là depuis l'ouverture, puis s'efface en fondu par-dessus
- *  l'accueil déjà dessiné (Elisa, 19 déc. : « elle arrive et elle part trop vite, ça fait comme un flash » ; même quand
- *  tout est déjà chargé). */
-const DEMARRAGE_MIN = 1300
+// Laisser finir le dégradé du lancement (750 ms), sans imposer une deuxième attente
+// si la lecture de la maison ou du dictionnaire a déjà pris ce temps.
+const CHARGEMENT_MIN = 900
+const DEMARRAGE_MIN = 760
 const DEMARRAGE_FONDU = 420
 
 function Splash({ children }: { children?: React.ReactNode }) {
@@ -259,6 +255,8 @@ export default function App() {
   const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
   const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | 'fondu' | 'fondu-page' | null>(null)
   const finParti = useRef(0)
+  const passage = useRef(0)
+  useEffect(() => () => window.clearTimeout(finParti.current), [])
   const aRemonter = useRef<Tab | null>(null)
   // Organiser ouvert depuis la Maison (« Tout l'agenda », une tâche, le repas du soir) : une page poussée, avec
   // « ‹ Accueil » pour revenir là où on était (Elisa, 15 déc.) ; par la barre du bas, c'est l'onglet ordinaire.
@@ -297,14 +295,14 @@ export default function App() {
         return mode === 'pousse' ? { ...reste, [next]: tab } : reste
       })
       window.clearTimeout(finParti.current)
-      if (mode === 'glisse') {
+      if (mode === 'glisse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setSens('droite')
         setParti(null)
       } else {
         setSens(fenetre ? (fenetre === 'page' ? 'fondu-page' : 'fondu') : entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
-        const n = Date.now()
+        const n = ++passage.current
         setParti({ tab, n })
-        finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 1500)
+        finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 600)
       }
     }
     setTab(next)
@@ -321,7 +319,7 @@ export default function App() {
     return vers === 'maison' ? versLaMaison : vers === 'organiser' ? versOrganiser : undefined
   }
   // d'un onglet de la barre à l'autre : image par image (lib/mouvement.ts), une fois la nouvelle page dessinée dessous
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!parti || !sens || sens === 'pousse' || sens === 'retire' || sens === 'fondu') return
     const el = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${parti.tab}"]`)
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -360,7 +358,8 @@ export default function App() {
       const t = file.shift()
       if (!t) return
       attente = repos(() => {
-        setVisited((v) => (v.includes(t) ? v : [...v, t]))
+        // Un toucher est prioritaire sur la préparation d'un onglet masqué.
+        startTransition(() => setVisited((v) => (v.includes(t) ? v : [...v, t])))
         minuterie = window.setTimeout(suivant, 900)
       })
     }

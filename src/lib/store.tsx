@@ -43,7 +43,6 @@ export type Store = {
   /** Mes demandes d'entrée envoyées, en attente ou refusées. */
   requests: MyRequest[]
   state: FamilyState | null
-  toasts: Toast[]
   toast(text: string, tone?: 'ok' | 'err' | 'info', action?: ActionToast): number
   fermerToast(id: number): void
   /** Exécute une action, rafraîchit la maison, affiche l'erreur s'il y en a une.
@@ -61,6 +60,9 @@ export type Store = {
   connecter(f: Fournisseur, relier?: boolean): Promise<boolean>
 }
 
+// Un message qui apparaît ou s'efface ne change pas la maison. Seule la pile de messages s'abonne.
+const Bandeaux = createContext<Toast[]>([])
+export const useBandeaux = () => useContext(Bandeaux)
 const Ctx = createContext<Store | null>(null)
 export const useStore = () => {
   const s = useContext(Ctx)
@@ -117,10 +119,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return id
   }, [])
   const fermerToast = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
-  const toastRef = useRef(toast)
-  toastRef.current = toast
+  // Un retour au premier plan, le réseau rétabli et le temps réel peuvent annoncer le même changement.
+  const signal = useRef(0)
 
   const lireLaMaison = useCallback(async () => {
+    window.clearTimeout(signal.current)
+    const ici = current.current
     const depart = changements.current
     const tour = ++tours.current
     const debut = Date.now()
@@ -128,28 +132,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const pendant = enCours.current > 0
     // lancé sans réseau, sur la copie de démarrage : la session n'a pas encore pu s'ouvrir, on la rouvre d'abord
     if (!uid.current) {
-      boot = null
-      uid.current = await (boot = backend.start())
-      aCeCompte(uid.current)
+      const compte = await (boot = backend.start())
+      if (tour !== tours.current) return
+      uid.current = compte
+      aCeCompte(compte)
     }
     // (la maison qu'on regardait se lit en même temps que la liste de mes maisons, sans l'attendre : c'est presque toujours elle)
-    const ici = current.current
+    const compte = uid.current
+    const obsolete = () => tour < dernierPose.current || compte !== uid.current ||
+      pendant || enCours.current > 0 || changements.current !== depart
     const maison = ici ? backend.load(ici).then((v) => ({ v }), (e: unknown) => ({ e })) : null
     const [cs, rq] = await Promise.all([backend.circles(), backend.myRequests()])
+    // Même une liste vide peut arriver en retard. Avant toute écriture (y compris le cache
+    // et les demandes), vérifier que la lecture appartient encore à cette maison.
+    if (obsolete() || current.current !== ici) return
+    dernierPose.current = tour
     // Une demande qui disparaît alors que la famille est là : on vient d'être accepté, on y entre.
     const welcomed = asked.current.find((r) => r.status === 'attente' && !rq.some((x) => x.id === r.id) && cs.some((c) => c.family.id === r.family_id))
     asked.current = rq
     setRequests((prev) => (pareil(prev, rq) ? prev : rq))
-    if (welcomed) {
-      current.current = welcomed.family_id
-      try {
-        localStorage.setItem(LAST, welcomed.family_id)
-      } catch {
-        /* sans conséquence */
-      }
-      // plus de message en haut pour dire bienvenue : la maison qui s'ouvre le dit (les testeurs, 4 déc. ; Elisa : « pas
-      // de notification en haut », « pas de messages verts »)
-    }
+    if (welcomed) current.current = welcomed.family_id
     setCircles((prev) => (pareil(prev, cs) ? prev : cs))
     rangerNuits(cs)
     rangerDeux(cs)
@@ -173,11 +175,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return
     }
     const lue = maison && wanted === ici ? await maison : { v: await backend.load(wanted) }
+    if (obsolete() || current.current !== wanted) return
     if ('e' in lue) throw lue.e
     const next = lue.v
-    // (lu peut-être avant une action montrée d'avance : on le laisse au rechargement qui la suit)
-    if (pendant || enCours.current > 0 || changements.current !== depart || tour < dernierPose.current) return
-    dernierPose.current = tour
     poser(next)
     // la maison est à jour (et non sa copie de démarrage) : « Pendant ton absence » peut regarder (components/absence.tsx)
     window.dispatchEvent(new CustomEvent('nidoo:frais', { detail: debut }))
@@ -193,6 +193,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback(
     async (familyId: string) => {
+      window.clearTimeout(sauve.current)
       current.current = familyId
       try {
         localStorage.setItem(LAST, familyId)
@@ -246,7 +247,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return true
       } catch (e) {
         // l'action a échoué : on revient à ce que dit le serveur (ou, sans réseau, à ce qu'on voyait avant)
-        if (tout_de_suite) await reload().catch(() => poser(avant))
+        if (tout_de_suite) await reload().catch(() => {
+          if (avant && avant.family.id === current.current && avant.me.id === etat.current?.me.id) poser(avant)
+        })
         if (o?.erreur) o.erreur(errorText(e))
         else toast(errorText(e), 'err')
         return false
@@ -317,11 +320,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const familyId = state?.family.id
   useEffect(() => {
     if (!familyId) return
-    let timer: number | undefined
-    const off = backend.subscribe(familyId, () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => void reload().catch(() => undefined), 250)
-    })
+    // Une lecture explicite (après une écriture, par exemple) absorbe aussi le signal en attente.
+    // Si un proche intervient pendant la lecture, conserver une dernière lecture après celle-ci.
+    let enLecture = false, encore = false, termine = false
+    const demander = () => {
+      if (termine || current.current !== familyId) return
+      window.clearTimeout(signal.current)
+      signal.current = window.setTimeout(() => {
+        if (termine || current.current !== familyId) return
+        if (enLecture) { encore = true; return }
+        enLecture = true
+        void reload().catch(() => undefined).finally(() => {
+          enLecture = false
+          if (encore) { encore = false; demander() }
+        })
+      }, 250)
+    }
+    const off = backend.subscribe(familyId, demander)
     // Au retour, on ne relit la maison que si on est parti au moins 30 secondes : un aller-retour éclair
     // redessinait tout l'écran pour rien (Elisa, 27 déc. : « ça clignote »). Le temps réel couvre le reste.
     let cachee = 0
@@ -330,16 +345,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         cachee = Date.now()
         return
       }
-      if (cachee && Date.now() - cachee >= 30000) void reload().catch(() => undefined)
+      if (cachee && Date.now() - cachee >= 30000) demander()
       cachee = 0
     }
     document.addEventListener('visibilitychange', onVisible)
     // le réseau revient : on rattrape ce qui a bougé pendant ce temps
-    const onLigne = () => void reload().catch(() => undefined)
+    const onLigne = demander
     window.addEventListener('online', onLigne)
     return () => {
+      termine = true
       off()
-      window.clearTimeout(timer)
+      window.clearTimeout(signal.current)
       document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', onLigne)
     }
@@ -356,20 +372,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const waiting = requests.some((r) => r.status === 'attente')
   useEffect(() => {
     if (!waiting) return
-    const t = window.setInterval(() => void reload().catch(() => undefined), 4000)
-    return () => window.clearInterval(t)
+    // En attendant l'entrée dans une autre maison, ne pas relire tout le fil, les jeux
+    // et l'agenda toutes les quatre secondes si les demandes n'ont pas changé.
+    let occupe = false, termine = false
+    const verifier = async () => {
+      if (occupe || document.hidden) return
+      occupe = true
+      try {
+        const liste = await backend.myRequests()
+        if (!termine && !pareil(asked.current, liste)) await reload()
+      } catch { /* nouvel essai au prochain passage */ }
+      finally { occupe = false }
+    }
+    const t = window.setInterval(verifier, 4000)
+    document.addEventListener('visibilitychange', verifier)
+    return () => {
+      termine = true
+      window.clearInterval(t)
+      document.removeEventListener('visibilitychange', verifier)
+    }
   }, [waiting, reload])
 
   const value = useMemo<Store>(
     () => {
       // le compagnon qui joue avec moi aux jeux (lib/compagnonJeu.ts), à jour avant que les écrans se redessinent
       retenirCompagnon(state?.pet)
-      return ({ api: backend, status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, connecter, retry: () => {
+      return ({ api: backend, status, error, circles, requests, state, toast, fermerToast, run, open, reload, ecrire, connecter, retry: () => {
         boot = null
         setAttempt((a) => a + 1)
       } })
     },
-    [status, error, circles, requests, state, toasts, toast, fermerToast, run, open, reload, ecrire, connecter],
+    [status, error, circles, requests, state, toast, fermerToast, run, open, reload, ecrire, connecter],
   )
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={value}><Bandeaux.Provider value={toasts}>{children}</Bandeaux.Provider></Ctx.Provider>
 }

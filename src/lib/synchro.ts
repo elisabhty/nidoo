@@ -24,7 +24,7 @@ function poser(x: Partial<Synchro>) {
 }
 export const lireSynchro = () => etat
 
-let enCours = 0
+let derniere = 0
 let essais = 0
 let minuteurs: ReturnType<typeof setTimeout>[] = []
 let prochain: ReturnType<typeof setTimeout> | undefined
@@ -32,17 +32,22 @@ let prochain: ReturnType<typeof setTimeout> | undefined
 /** Une lecture de la maison. Ratée alors qu'on en montre une copie (`copie`), elle se retente toute seule, trois fois. */
 export async function suivreSynchro(lire: () => Promise<void>, copie: () => boolean): Promise<void> {
   clearTimeout(prochain)
-  if (++enCours === 1) minuteurs = [setTimeout(() => poser({ lente: true }), LENTE), setTimeout(() => poser({ echec: true, lente: false }), TROP_LONGUE)]
+  // Un ancien échec ou son minuteur ne doit pas recouvrir une lecture plus récente.
+  const numero = ++derniere
+  minuteurs.forEach(clearTimeout)
+  minuteurs = [setTimeout(() => poser({ lente: true }), LENTE), setTimeout(() => poser({ echec: true, lente: false }), TROP_LONGUE)]
   try {
     await lire()
+    if (numero !== derniere) return
     essais = 0
     poser({ fraiche: true, echec: false })
   } catch (e) {
+    if (numero !== derniere) throw e
     poser({ echec: true })
     if (copie() && essais < ESSAIS.length) prochain = setTimeout(() => void suivreSynchro(lire, copie).catch(() => undefined), ESSAIS[essais++])
     throw e
   } finally {
-    if (--enCours === 0) {
+    if (numero === derniere) {
       minuteurs.forEach(clearTimeout)
       poser({ lente: false })
     }

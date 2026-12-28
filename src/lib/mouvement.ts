@@ -389,22 +389,19 @@ function suite(ancre: Element, limite: Element, incluse: boolean): HTMLElement[]
   return blocs
 }
 
-/** Efface `el` en douceur, image par image : l'animation n'avance que d'un petit pas par image vraiment affichée. Réglée
- *  sur l'horloge, elle était déjà finie quand l'iPhone avait mis un instant à dessiner la page : rien, puis tout d'un bloc
- *  (Elisa, 17 déc.). Rend de quoi l'arrêter. */
+// Le premier dessin est entier, même si sa préparation a pris du temps. Ensuite, le fondu
+// suit le temps écoulé : à 20 images/s, un pas de 50 ms ne doit pas compter pour 26 ms.
 export function effacer(el: HTMLElement, duree: number, fin: () => void): () => void {
-  let p = 0
-  let avant = 0
+  let debut: number | undefined
   let f = 0
   const pas = (t: number) => {
-    if (avant) p = Math.min(1, p + Math.min(t - avant, 26) / duree)
-    avant = t
+    debut ??= t
+    const p = duree > 0 ? Math.min(1, (t - debut) / duree) : 1
     el.style.opacity = String(1 - p * p * (3 - 2 * p))
     if (p < 1) f = requestAnimationFrame(pas)
     else fin()
   }
-  // (une première image avec la nouvelle page dessous, et celle-ci entière par-dessus)
-  f = requestAnimationFrame(() => { f = requestAnimationFrame(pas) })
+  f = requestAnimationFrame(pas)
   return () => cancelAnimationFrame(f)
 }
 

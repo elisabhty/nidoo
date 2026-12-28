@@ -15,6 +15,7 @@ export function LangueSheet({ onClose, change }: { onClose: () => void; /** just
   const ici = langue(), tel = langueDuTelephone()
   const [choix, setChoix] = useState(ici)
   const choisir = (l: Langue) => {
+    if (choix !== ici) return
     select()
     if (l === ici) { if (!langueChoisie()) void changerLangue(l); return onClose() }
     setChoix(l)
@@ -22,10 +23,11 @@ export function LangueSheet({ onClose, change }: { onClose: () => void; /** just
     // la coche se pose pendant que les mots se lisent, puis tout passe dans cette langue, en fondu, la feuille avec
     const pose = new Promise((r) => window.setTimeout(r, 180))
     void changerLangue(l, (f) => pose.then(() => fondreVers(() => { onClose(); f() }, auMemeEndroit)))
+      .catch(() => setChoix(ici))
   }
   return (
     <Sheet title="Langue" onClose={onClose}>
-      <div className="groupe shadow-carte" role="radiogroup" aria-label="Langue">
+      <div data-sans-place="" className="groupe shadow-carte" role="radiogroup" aria-label="Langue">
         {LANGUES.map((l, i) => {
           const choisie = l.code === choix
           return (

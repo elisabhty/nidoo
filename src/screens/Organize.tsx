@@ -2814,7 +2814,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     setEnfantCours(id)
     setEnfantDemande(id)
     setVue('cours')
-    document.querySelector('.nidoo-screen-scroll')?.scrollTo({ top: 0 })
+    document.querySelector('#nidoo-tab-organiser .nidoo-screen-scroll')?.scrollTo({ top: 0 })
   }
   const [adding, setAdding] = useState<{ day?: Date; kind?: EventKind; pour?: Member } | null>(null)
   const [lienAgenda, setLienAgenda] = useState(false)
@@ -2857,7 +2857,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   })
 
   // Si l’écran reste ouvert pendant la nuit, les badges et le tri changent ensemble.
-  const [, setJourCourant] = useState(() => todayKey())
+  const [jourCourant, setJourCourant] = useState(() => todayKey())
   useEffect(() => {
     if (seg !== 'agenda') return
     const actualiser = () => setJourCourant(todayKey())
@@ -2868,16 +2868,14 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
       document.removeEventListener('visibilitychange', actualiser)
     }
   }, [seg])
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  // les proches dont l'anniversaire manque (le mien, s'il attend déjà d'être ajouté ou si je le garde pour moi dans
-  // mon profil, ne compte pas : c'est mon choix)
-  // (le mien n'y est pas : il est demandé à l'arrivée et part tout seul dans l'agenda)
-  const sansAnniv = state.members.filter((m) => m.id !== state.me.id && !anniversaireDe(m, state.events))
-  const tout = state.events
+  const start = useMemo(() => new Date(jourCourant + 'T00:00:00'), [jourCourant])
+  // Une frappe ou un changement d'onglet ne modifie ni les récurrences ni le tri.
+  const sansAnniv = useMemo(() => state.members.filter((m) =>
+    m.id !== state.me.id && !anniversaireDe(m, state.events)), [state.members, state.me.id, state.events])
+  const tout = useMemo(() => state.events
     .map((e) => ({ e, at: nextOccurrence(e, false, start) }))
-    .filter((x) => finDe(x.e, x.at) >= start) // un week-end commencé hier compte encore
-    .sort(ordreAgenda)
+    .filter((x) => finDe(x.e, x.at) >= start)
+    .sort(ordreAgenda), [state.events, start])
   // supprimé : il se barre à sa place le temps de changer d'avis, puis se replie (avec sa carte, et le titre de son mois,
   // quand il y était seul) : rien ne saute (Elisa, 17 déc.)
   const retraits = useRetraits()
@@ -2893,18 +2891,24 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const resteCourses = state.items.filter((i) => i.kind === 'course' && !i.done && !retraits.has(`article:${i.id}`)).length
   // Le filtre Anniversaires garde les mêmes occurrences que l’agenda, triées comme les badges.
   // Sans filtre, on conserve le regroupement habituel par mois.
-  const groups = new Map<string, typeof tout>()
-  if (filtreAnniv) {
-    const { proches, plusTard } = groupesAnniversaires(tout, start)
-    if (proches.length) groups.set('Prochainement', proches)
-    if (plusTard.length) groups.set('Plus tard', plusTard)
-  } else {
-    for (const x of tout) {
-      const k = x.at.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-      groups.set(k, [...(groups.get(k) ?? []), x])
+  const groups = useMemo(() => {
+    const mois = new Map<string, typeof tout>()
+    if (filtreAnniv) {
+      const { proches, plusTard } = groupesAnniversaires(tout, start)
+      if (proches.length) mois.set('Prochainement', proches)
+      if (plusTard.length) mois.set('Plus tard', plusTard)
+    } else {
+      const format = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
+      for (const x of tout) {
+        const k = format.format(x.at)
+        const groupe = mois.get(k)
+        if (groupe) groupe.push(x)
+        else mois.set(k, [x])
+      }
     }
-  }
-  const coming = [...groups.values()].flat()
+    return mois
+  }, [tout, start, filtreAnniv])
+  const coming = useMemo(() => [...groups.values()].flat(), [groups])
   const agendaVide = vue === 'liste' && !filtreAnniv && coming.length === 0
   // La carte de départ donne déjà accès à l'ajout. Le raccourci reste utile pour les listes longues.
   const raccourciAjout = seg === 'agenda'

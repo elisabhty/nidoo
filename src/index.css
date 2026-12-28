@@ -2048,10 +2048,26 @@ html.grand-texte .fil-invite { white-space: normal; text-overflow: clip; }
   z-index: 1;
   outline-offset: -4px;
 }
-/* une photo seule : elle garde sa forme, coins arrondis, sans bandes grises autour (Elisa, 30 nov. : « j'aime bien
-   quand coin arrondi ») ; en hauteur, elle est moins large et centrée */
-.fil-image-seule { width: fit-content; max-width: calc(100% - 28px); margin-inline: auto; background: transparent; }
-.fil-image-seule img { width: auto; max-width: 100%; height: auto; }
+/* Réserver la place dès le premier dessin, même quand le lien privé ou la photo
+   arrivent plus tard. Le portrait reste entier, sans recadrage. */
+.fil-image-seule {
+  aspect-ratio: 4 / 3;
+  max-height: min(58dvh, 440px);
+  position: relative;
+  background: transparent;
+}
+.fil-image-seule img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: inherit;
+}
+.fil-image-seule:empty { background: var(--color-remplissage); }
 .fil-mosaique {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

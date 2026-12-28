@@ -1,10 +1,10 @@
 import './lib/veille'
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './index.css'
 import './touches.css'
-import { StoreProvider } from './lib/store'
+import { StoreProvider, useStore } from './lib/store'
 import { surveillerMiseAJour } from './lib/miseAJour'
 import { preparerClavier } from './lib/useKeyboardViewport'
 import { installerAuLancement } from './lib/majDistance'
@@ -32,8 +32,15 @@ animerLesApparitions()
 suivreLesDeplis()
 ouvrirAtelier()
 
-/** La langue change : tout se réaffiche, la maison reste chargée. */
-const DansSaLangue = () => <App key={useLangue()} />
+// Dans les réglages, on reconstruit les pages traduites. À l'accueil on garde le même
+// lecteur vidéo (image, pause et son) et on renouvelle uniquement les mots.
+function DansSaLangue() {
+  const langue = useLangue()
+  const { state } = useStore()
+  const [vue, actualiser] = useState({ langue, cle: 0 })
+  if (langue !== vue.langue) actualiser({ langue, cle: state ? vue.cle + 1 : vue.cle })
+  return <App key={vue.cle} />
+}
 
 let affichee = false
 const afficher = () => {

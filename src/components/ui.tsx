@@ -6,10 +6,10 @@ import { cadreHorsDefilement } from '../lib/cadreFeuille'
 import { COLORS } from '../lib/data'
 import { cran, fete, select, success, tap, vientDeConfirmer, warn } from '../lib/haptic'
 import { glisserHauteur, neResteraPas, type Glisse } from '../lib/hauteurFeuille'
-import { passerContenu, redessiner } from '../lib/mouvement'
+import { estEnMain, passerContenu, redessiner } from '../lib/mouvement'
 import { dessousChange, ongletQuitte } from '../lib/sousLaFeuille'
 import { animationsCalmes, etincelles } from '../lib/fete'
-import { useStore } from '../lib/store'
+import { useBandeaux, useStore } from '../lib/store'
 import type { Member } from '../lib/types'
 import { lookOf } from '../lib/look'
 import { isToday } from '../lib/util'
@@ -211,6 +211,8 @@ function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLE
   const parent = el?.parentElement
   if (!el || !parent || performance.now() - ne < 400) return
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || el.querySelector('iframe')) return
+  const racine = document.getElementById('root')
+  if (racine && estEnMain(racine)) return
   const copie = el.cloneNode(true) as HTMLElement
   const images = copie.querySelectorAll<HTMLElement>('canvas, video, img')
   el.querySelectorAll<HTMLElement>('canvas, video, img').forEach((n, i) => {
@@ -1047,7 +1049,8 @@ function useFeuilleOuverte(regarder: boolean): boolean {
 
 /** Notifications discrètes en haut d'écran, comme les bandeaux système. */
 export function Toasts() {
-  const { toasts, fermerToast } = useStore()
+  const { fermerToast } = useStore()
+  const toasts = useBandeaux()
   // le bandeau se sent aussi : une erreur avertit ; une réussite ne vibre que si le geste n'a pas déjà eu son retour
   const sentis = useRef(new Set<number | string>())
   useEffect(() => {

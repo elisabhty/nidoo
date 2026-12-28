@@ -548,23 +548,37 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [widgetsAide, setWidgetsAide] = useState(false)
   const container = useChampAccueil<HTMLDivElement>(step !== 'bonjour')
 
-  // Les images du parcours, chargées d'avance : chaque page arrive entière (pas de Mochi ni de maison qui apparaît après).
+  // Pendant le film, seules les six images de la page suivante sont utiles.
+  // Les décors et les fenêtres se préparent ensuite, une étape en avance.
+  const preparees = useRef(new Set<string>())
   useEffect(() => {
-    for (const x of ['mochi-photo', 'accueil/ile', 'accueil/coeur-or-1', 'accueil/coeur-or-2', 'deco-arbre', 'deco-fleurs', 'deco-montgolfiere', 'maison-maison', 'maison-appartement', 'maison-chalet']) new Image().src = `./art/${x}.webp`
-    for (const x of CALQUES_PLI) new Image().src = x
-    if (onCancel) return
-    for (const x of ['panda-cle', 'cle-or']) new Image().src = `./art/accueil/${x}.webp`
-    for (const x of ['ile', 'arbre', 'fleurs']) new Image().src = `./art/nuit/jardin-${x}.webp`
-    // la maison la nuit et ses fenêtres : chacune s'allume sans attendre
-    for (const [t, f] of Object.entries(FENETRES)) {
-      new Image().src = `./art/nuit/${t}.webp`
-      f.forEach((_, i) => { new Image().src = `./art/nuit/${t}-${i}.webp` })
+    const preparer = (src: string) => {
+      if (preparees.current.has(src)) return
+      preparees.current.add(src)
+      const image = new Image()
+      image.decoding = 'async'
+      image.onerror = () => { preparees.current.delete(src) }
+      image.src = src
     }
-    if (recue) return
-    // Les souvenirs et les widgets ne servent que sur le chemin de la création.
-    for (const m of SOUVENIRS) new Image().src = m.photo
-    for (const portrait of Object.values(PORTRAITS)) new Image().src = portrait
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    if (step === 'bonjour') {
+      for (const m of SOUVENIRS) preparer(m.photo)
+      Object.values(PORTRAITS).forEach(preparer)
+      return
+    }
+    if (step === 'moments') {
+      for (const nom of ['mamie', 'papi', 'tonton']) preparer(`./art/accueil/widget-${nom}.webp`)
+    }
+    if (step === 'choix' || step === 'code' || step === 'nid' || step === 'maison') CALQUES_PLI.forEach(preparer)
+    if (step === 'moments' || step === 'revenir') return
+    for (const x of ['mochi-photo', 'accueil/ile', 'accueil/coeur-or-1', 'accueil/coeur-or-2', 'deco-arbre', 'deco-fleurs', 'deco-montgolfiere', 'maison-maison', 'maison-appartement', 'maison-chalet']) preparer(`./art/${x}.webp`)
+    if (onCancel) return
+    for (const x of ['panda-cle', 'cle-or']) preparer(`./art/accueil/${x}.webp`)
+    for (const x of ['ile', 'arbre', 'fleurs']) preparer(`./art/nuit/jardin-${x}.webp`)
+    for (const t of Object.keys(FENETRES)) preparer(`./art/nuit/${t}.webp`)
+    // On n'éclaire que le décor choisi, les deux autres restent disponibles au toucher.
+    const decor = preview && rejoint ? preview.maison : houseType
+    FENETRES[decor].forEach((_, i) => preparer(`./art/nuit/${decor}-${i}.webp`))
+  }, [step, onCancel, preview, rejoint, houseType])
   useEffect(() => {
     if (step === 'perso' && propose.current) {
       const t = window.setTimeout(() => (success(), confettis()), 380)

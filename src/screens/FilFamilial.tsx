@@ -1212,6 +1212,9 @@ function Publication({
         </div>
       )}
       {mo.video_path && <div className="fil-media [&>div]:mt-0"><VideoDuFil mo={mo} /></div>}
+      {mo.image_path && !mo.image_url && !mo.photos?.length && !voilee && !metaLien?.vignette && !verdictFil && !envieFil && (
+        <div className="fil-media fil-image-seule" aria-hidden="true" />
+      )}
       {mo.image_url && toutesPhotos.length < 2 && !voilee && !vignetteLien && !verdictFil && !envieFil && (
         <button onClick={() => onPhoto(mo.image_url!)} className="fil-media fil-image-seule block" aria-label="Voir la photo en grand">
           <img src={mo.image_url} alt={mo.body ?? `Photo ${elideDe(auteur.display_name)}`} loading="lazy" className="block" />
