@@ -1,0 +1,74 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-28 13:48:38.595 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.595 Df NidooWidgets[10444:964f] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.595 Df NidooWidgets[10444:964e] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.601 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.603 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.604 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.604 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.607 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.607 Df NidooWidgets[10444:964f] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.619 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.619 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.621 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.621 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.625 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.626 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.636 Df NidooWidgets[10444:964e] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.636 Df NidooWidgets[10444:964f] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.636 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.649 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.650 Df NidooWidgets[10444:964f] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.650 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.650 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.650 Df NidooWidgets[10444:964f] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.651 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.652 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.653 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.654 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.655 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.655 Df NidooWidgets[10444:964f] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.656 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.659 Df NidooWidgets[10444:9607] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:48:38.664 Df NidooWidgets[10444:9619] (Foundation) NIDOOESSAI par defaut
+2026-12-28 13:51:44.647 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:44.876 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:45.013 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:45.265 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:45.463 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:46.207 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:46.912 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:47.115 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:47.747 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:47.884 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.000 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.128 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.277 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.331 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.523 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.606 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.661 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.805 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.874 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:51:48.955 Df NidooWidgets[10444:d6f6] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:27.713 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:31.122 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:31.250 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:40.265 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:42.897 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:42.972 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:46.123 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:48.828 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:49.302 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:51.801 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:52.014 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:52.021 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:52:52.092 Df NidooWidgets[10444:e6db] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:53:00.069 Df NidooWidgets[10444:a611] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:53:00.079 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI a faire : reglage derniere, liste taches, maison a, connues 2
+2026-12-28 13:55:45.139 Df NidooWidgets[10444:12f5d] (Foundation) NIDOOESSAI on demande derniere, trouvees 1
+2026-12-28 13:56:00.726 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI on demande b, trouvees 1
+2026-12-28 13:56:00.732 Df NidooWidgets[10444:a223] (Foundation) NIDOOESSAI a faire : reglage b, liste taches, maison b, connues 2
+2026-12-28 13:58:50.758 Df NidooWidgets[10444:12f5d] (Foundation) NIDOOESSAI on demande b, trouvees 1
+2026-12-28 13:58:50.762 Df NidooWidgets[10444:12f5e] (Foundation) NIDOOESSAI a faire : reglage b, liste courses, maison b, connues 2
+2026-12-28 14:00:20.276 Df log[37137:0] [com.apple.log:] log run noninteractively, parent: 3428 (launchd_sim), args: 'log' 'show' '--last' '20m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "NIDOOESSAI"'

@@ -1,0 +1,635 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -testLanguage fr -project Film.xcodeproj -scheme Film -destination id=E532DC3C-15C7-4959-93EC-4FB8FC0D4585 -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testMaison"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:E532DC3C-15C7-4959-93EC-4FB8FC0D4585, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:E532DC3C-15C7-4959-93EC-4FB8FC0D4585, OS:26.2, name:iPhone 17 Pro }
+2026-12-28 13:50:22.792961+0000 Gestes-Runner[14776:49100] [Default] Running tests...
+2026-12-28 13:50:22.935667+0000 Gestes-Runner[14776:49843] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 13:50:22.980753+0000 Gestes-Runner[14776:49843] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 13:50:31.254.
+Test Suite 'Gestes.xctest' started at 2026-12-28 13:50:31.256.
+Test Suite 'Gestes' started at 2026-12-28 13:50:31.256.
+Test Case '-[Gestes.Gestes testMaison]' started.
+    t =     0.00s Start Test at 2026-12-28 13:50:31.257
+    t =     0.09s Set Up
+    t =     0.09s Pressing Home button
+    t =     2.20s Pressing Home button
+    t =     3.80s Press Application 'com.apple.springboard'[0.50, 0.45] for 0.1 seconds, then drag to Application 'com.apple.springboard'[0.50, 0.80] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =     3.80s     Wait for com.apple.springboard to idle
+    t =     4.07s     Find the Application 'com.apple.springboard'
+    t =     4.69s     Check for interrupting elements affecting " " Application
+    t =     4.87s Ignoring failure to get hierarchy for remote element in process 3565 (Error getting main window kAXErrorInvalidUIElement)
+    t =     4.87s     Synthesize event
+    t =     4.88s         Find the Application 'com.apple.springboard'
+    t =     4.95s             Ignoring failure to get hierarchy for remote element in process 3565 (Error getting main window kAXErrorInvalidUIElement)
+    t =     4.96s         Find the Application 'com.apple.springboard'
+    t =     5.00s             Ignoring failure to get hierarchy for remote element in process 3565 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.01s         Find the Application 'com.apple.springboard'
+    t =     5.07s             Ignoring failure to get hierarchy for remote element in process 3565 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.07s         Find the Application 'com.apple.springboard'
+    t =     5.16s             Ignoring failure to get hierarchy for remote element in process 3565 (Error getting main window kAXErrorInvalidUIElement)
+    t =     5.17s         Find the Application 'com.apple.springboard'
+    t =     5.27s             Ignoring failure to get hierarchy for remote element in process 3565 (Error getting main window kAXErrorInvalidUIElement)
+    t =     6.28s     Wait for com.apple.springboard to idle
+    t =     9.75s Waiting 3.0s for SearchField (First Match) to exist
+    t =    10.77s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    10.78s         Checking existence of `SearchField (First Match)`
+    t =    11.18s         Capturing element debug description
+    t =    11.83s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    11.90s         Checking existence of `SearchField (First Match)`
+    t =    13.25s         Capturing element debug description
+    t =    13.88s     Checking existence of `SearchField (First Match)`
+    t =    14.26s Collecting debug information to assist test failure triage
+    t =    14.27s     Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =    17.11s Checking existence of `"Continuer" Button`
+    t =    17.30s Checking existence of `"Continue" Button`
+    t =    17.47s Checking existence of `"Continuar" Button`
+    t =    17.71s Checking existence of `"Continua" Button`
+    t =    17.88s Checking existence of `"Fortfahren" Button`
+    t =    18.04s Checking existence of `"Weiter" Button`
+    t =    18.21s Checking existence of `"Continuer" Button`
+    t =    18.49s Tap "Continuer" Button
+    t =    18.49s     Wait for com.apple.Spotlight to idle
+    t =    18.50s     Find the "Continuer" Button
+    t =    18.55s     Check for interrupting elements affecting "Continuer" Button
+    t =    18.93s     Synthesize event
+    t =    19.26s     Wait for com.apple.Spotlight to idle
+NOTE 1798465850.5195432 rodage continuer
+
+    t =    20.80s Pressing Home button
+    t =    22.89s Pressing Home button
+    t =    25.38s Press Application 'com.apple.springboard'[0.50, 0.62] for 1.8 seconds
+    t =    25.38s     Wait for com.apple.springboard to idle
+    t =    25.39s     Find the Application 'com.apple.springboard'
+    t =    25.53s     Check for interrupting elements affecting " " Application
+    t =    25.63s     Synthesize event
+    t =    25.64s         Find the Application 'com.apple.springboard'
+    t =    25.72s         Find the Application 'com.apple.springboard'
+    t =    25.81s         Find the Application 'com.apple.springboard'
+    t =    27.92s     Wait for com.apple.springboard to idle
+    t =    30.49s Checking existence of `Button (First Match)`
+    t =    30.65s Checking existence of `Button (First Match)`
+    t =    30.81s Checking existence of `Button (First Match)`
+    t =    31.03s Checking existence of `Button (First Match)`
+    t =    31.44s Find the Button (First Match)
+    t =    31.78s Find the "Modifier" Button
+    t =    32.38s Find the "Modifier" Button
+NOTE 1798465863.921515 touche modifier (39.0, 19.0, 66.0, 28.0) 9 Modifier
+
+    t =    32.68s Find the "Modifier" Button
+    t =    33.49s Tap "Modifier" Button
+    t =    33.49s     Wait for com.apple.springboard to idle
+    t =    33.51s     Find the "Modifier" Button
+    t =    33.85s     Check for interrupting elements affecting "Modifier" Button
+    t =    34.24s     Synthesize event
+    t =    35.68s     Wait for com.apple.springboard to idle
+    t =    39.59s Checking existence of `"Continuer" Button`
+    t =    40.71s Checking existence of `"Continue" Button`
+    t =    41.09s Checking existence of `"Continuar" Button`
+    t =    41.45s Checking existence of `"Continua" Button`
+    t =    41.79s Checking existence of `"Fortfahren" Button`
+    t =    41.99s Checking existence of `"Weiter" Button`
+    t =    42.32s Checking existence of `Button (First Match)`
+    t =    42.57s Find the Button (First Match)
+    t =    42.84s Find the "Ajouter un widget" Button
+    t =    43.07s Find the "Ajouter un widget" Button
+NOTE 1798465874.496361 touche ajouter (39.0, 72.0, 250.0, 42.0) 9 Ajouter un widget
+
+    t =    43.26s Find the "Ajouter un widget" Button
+    t =    43.66s Tap "Ajouter un widget" Button
+    t =    43.66s     Wait for com.apple.springboard to idle
+    t =    43.66s     Find the "Ajouter un widget" Button
+    t =    43.93s     Check for interrupting elements affecting "Ajouter un widget" Button
+    t =    44.04s     Synthesize event
+    t =    46.30s     Wait for com.apple.springboard to idle
+    t =    56.44s Waiting 3.0s for SearchField (First Match) to exist
+    t =    57.46s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    57.46s         Checking existence of `SearchField (First Match)`
+    t =    57.65s Tap SearchField (First Match)
+    t =    57.65s     Wait for com.apple.springboard to idle
+    t =    57.68s     Find the SearchField (First Match)
+    t =    57.82s     Check for interrupting elements affecting "Rechercher des widgets" SearchField
+    t =    57.97s     Synthesize event
+    t =    58.61s     Wait for com.apple.springboard to idle
+    t =    60.79s Checking existence of `"Continuer" Button`
+    t =    61.27s Checking existence of `"Continue" Button`
+    t =    61.64s Checking existence of `"Continuar" Button`
+    t =    61.99s Checking existence of `"Continua" Button`
+    t =    62.26s Checking existence of `"Fortfahren" Button`
+    t =    62.56s Checking existence of `"Weiter" Button`
+    t =    62.85s Type 'Nidoo' into "Rechercher des widgets" SearchField
+    t =    62.85s     Wait for com.apple.springboard to idle
+    t =    62.86s     Find the "Rechercher des widgets" SearchField
+    t =    63.08s     Check for interrupting elements affecting "Rechercher des widgets" SearchField
+    t =    63.19s     Synthesize event
+    t =    63.48s     Wait for com.apple.springboard to idle
+    t =    68.50s Checking existence of `Cell (First Match)`
+    t =    68.74s Find the Cell (First Match)
+    t =    68.94s Find the "Nidoo" Cell
+    t =    69.15s Find the "Nidoo" Cell
+NOTE 1798465900.573306 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 Nidoo
+
+    t =    69.33s Find the "Nidoo" Cell
+    t =    69.57s Tap "Nidoo" Cell
+    t =    69.57s     Wait for com.apple.springboard to idle
+    t =    69.58s     Find the "Nidoo" Cell
+    t =    69.76s     Check for interrupting elements affecting "Nidoo" Cell
+    t =    69.89s     Synthesize event
+    t =    72.22s     Wait for com.apple.springboard to idle
+    t =    80.46s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    83.03s Swipe left Application 'com.apple.springboard'
+    t =    83.03s     Wait for com.apple.springboard to idle
+    t =    83.04s     Find the Application 'com.apple.springboard'
+    t =    83.09s     Check for interrupting elements affecting " " Application
+    t =    83.18s     Synthesize event
+    t =    83.63s     Wait for com.apple.springboard to idle
+    t =    85.70s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    85.77s Swipe left Application 'com.apple.springboard'
+    t =    85.77s     Wait for com.apple.springboard to idle
+    t =    85.78s     Find the Application 'com.apple.springboard'
+    t =    85.84s     Check for interrupting elements affecting " " Application
+    t =    85.91s     Synthesize event
+    t =    86.37s     Wait for com.apple.springboard to idle
+    t =    88.50s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    88.66s Swipe left Application 'com.apple.springboard'
+    t =    88.66s     Wait for com.apple.springboard to idle
+    t =    88.66s     Find the Application 'com.apple.springboard'
+    t =    88.78s     Check for interrupting elements affecting " " Application
+    t =    88.87s     Synthesize event
+    t =    89.32s     Wait for com.apple.springboard to idle
+    t =    91.40s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    91.49s Swipe left Application 'com.apple.springboard'
+    t =    91.49s     Wait for com.apple.springboard to idle
+    t =    91.50s     Find the Application 'com.apple.springboard'
+    t =    91.56s     Check for interrupting elements affecting " " Application
+    t =    91.65s     Synthesize event
+    t =    92.07s     Wait for com.apple.springboard to idle
+    t =    94.21s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    94.34s Swipe left Application 'com.apple.springboard'
+    t =    94.34s     Wait for com.apple.springboard to idle
+    t =    94.34s     Find the Application 'com.apple.springboard'
+    t =    94.43s     Check for interrupting elements affecting " " Application
+    t =    94.54s     Synthesize event
+    t =    94.98s     Wait for com.apple.springboard to idle
+    t =    97.07s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    97.21s Swipe left Application 'com.apple.springboard'
+    t =    97.21s     Wait for com.apple.springboard to idle
+    t =    97.23s     Find the Application 'com.apple.springboard'
+    t =    97.35s     Check for interrupting elements affecting " " Application
+    t =    97.47s     Synthesize event
+    t =    97.94s     Wait for com.apple.springboard to idle
+    t =   100.12s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   100.30s Swipe left Application 'com.apple.springboard'
+    t =   100.30s     Wait for com.apple.springboard to idle
+    t =   100.30s     Find the Application 'com.apple.springboard'
+    t =   100.42s     Check for interrupting elements affecting " " Application
+    t =   100.58s     Synthesize event
+    t =   101.12s     Wait for com.apple.springboard to idle
+    t =   103.13s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   103.29s Swipe left Application 'com.apple.springboard'
+    t =   103.29s     Wait for com.apple.springboard to idle
+    t =   103.29s     Find the Application 'com.apple.springboard'
+    t =   103.45s     Check for interrupting elements affecting " " Application
+    t =   103.62s     Synthesize event
+    t =   104.07s     Wait for com.apple.springboard to idle
+    t =   106.21s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   106.39s Swipe left Application 'com.apple.springboard'
+    t =   106.39s     Wait for com.apple.springboard to idle
+    t =   106.40s     Find the Application 'com.apple.springboard'
+    t =   106.55s     Check for interrupting elements affecting " " Application
+    t =   106.67s     Synthesize event
+    t =   107.19s     Wait for com.apple.springboard to idle
+    t =   109.25s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   109.51s Swipe left Application 'com.apple.springboard'
+    t =   109.51s     Wait for com.apple.springboard to idle
+    t =   109.51s     Find the Application 'com.apple.springboard'
+    t =   109.65s     Check for interrupting elements affecting " " Application
+    t =   109.88s     Synthesize event
+    t =   110.36s     Wait for com.apple.springboard to idle
+    t =   112.47s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   112.77s Swipe left Application 'com.apple.springboard'
+    t =   112.77s     Wait for com.apple.springboard to idle
+    t =   112.78s     Find the Application 'com.apple.springboard'
+    t =   112.95s     Check for interrupting elements affecting " " Application
+    t =   113.14s     Synthesize event
+    t =   113.68s     Wait for com.apple.springboard to idle
+    t =   115.68s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   115.80s Swipe left Application 'com.apple.springboard'
+    t =   115.80s     Wait for com.apple.springboard to idle
+    t =   115.81s     Find the Application 'com.apple.springboard'
+    t =   115.92s     Check for interrupting elements affecting " " Application
+    t =   116.03s     Synthesize event
+    t =   116.57s     Wait for com.apple.springboard to idle
+    t =   118.60s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   118.87s Swipe left Application 'com.apple.springboard'
+    t =   118.87s     Wait for com.apple.springboard to idle
+    t =   118.91s     Find the Application 'com.apple.springboard'
+    t =   119.22s     Check for interrupting elements affecting " " Application
+    t =   119.41s     Synthesize event
+    t =   119.99s     Wait for com.apple.springboard to idle
+    t =   121.97s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   122.20s Swipe left Application 'com.apple.springboard'
+    t =   122.20s     Wait for com.apple.springboard to idle
+    t =   122.22s     Find the Application 'com.apple.springboard'
+    t =   122.38s     Check for interrupting elements affecting " " Application
+    t =   122.48s     Synthesize event
+    t =   122.96s     Wait for com.apple.springboard to idle
+    t =   125.03s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   125.32s Swipe left Application 'com.apple.springboard'
+    t =   125.32s     Wait for com.apple.springboard to idle
+    t =   125.33s     Find the Application 'com.apple.springboard'
+    t =   125.53s     Check for interrupting elements affecting " " Application
+    t =   125.79s     Synthesize event
+    t =   126.46s     Wait for com.apple.springboard to idle
+    t =   128.40s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   128.50s Swipe left Application 'com.apple.springboard'
+    t =   128.50s     Wait for com.apple.springboard to idle
+    t =   128.50s     Find the Application 'com.apple.springboard'
+    t =   128.57s     Check for interrupting elements affecting " " Application
+    t =   128.66s     Synthesize event
+    t =   129.16s     Wait for com.apple.springboard to idle
+    t =   131.21s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   131.32s Swipe left Application 'com.apple.springboard'
+    t =   131.32s     Wait for com.apple.springboard to idle
+    t =   131.33s     Find the Application 'com.apple.springboard'
+    t =   131.41s     Check for interrupting elements affecting " " Application
+    t =   131.53s     Synthesize event
+    t =   131.99s     Wait for com.apple.springboard to idle
+    t =   134.08s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   134.18s Swipe left Application 'com.apple.springboard'
+    t =   134.18s     Wait for com.apple.springboard to idle
+    t =   134.19s     Find the Application 'com.apple.springboard'
+    t =   134.25s     Check for interrupting elements affecting " " Application
+    t =   134.35s     Synthesize event
+    t =   134.85s     Wait for com.apple.springboard to idle
+    t =   136.94s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   137.07s Swipe left Application 'com.apple.springboard'
+    t =   137.07s     Wait for com.apple.springboard to idle
+    t =   137.08s     Find the Application 'com.apple.springboard'
+    t =   137.20s     Check for interrupting elements affecting " " Application
+    t =   137.34s     Synthesize event
+    t =   137.82s     Wait for com.apple.springboard to idle
+    t =   139.89s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   140.00s Swipe left Application 'com.apple.springboard'
+    t =   140.00s     Wait for com.apple.springboard to idle
+    t =   140.00s     Find the Application 'com.apple.springboard'
+    t =   140.10s     Check for interrupting elements affecting " " Application
+    t =   140.21s     Synthesize event
+    t =   141.01s     Wait for com.apple.springboard to idle
+    t =   142.77s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   142.95s Find the StaticText (Element at index 0)
+    t =   143.13s Find the "À faire" StaticText
+    t =   143.23s Find the "À faire" StaticText
+    t =   143.32s Find the "À faire" StaticText
+NOTE 1798465974.6636748 à faire après 21 (16.0, 215.66666666666666, 370.0, 33.666666666666686)
+
+NOTE 1798465977.052161 photo 01-maison-choix
+
+    t =   145.80s Checking existence of `Button (First Match)`
+    t =   145.94s Checking existence of `Button (First Match)`
+    t =   146.06s Checking existence of `Button (First Match)`
+    t =   146.19s Checking existence of `Button (First Match)`
+    t =   146.31s Checking existence of `Button (First Match)`
+    t =   146.45s Checking existence of `Button (First Match)`
+    t =   146.58s Checking existence of `StaticText (First Match)`
+    t =   146.72s Checking existence of `StaticText (First Match)`
+    t =   146.84s Checking existence of `StaticText (First Match)`
+    t =   146.97s Checking existence of `StaticText (First Match)`
+    t =   147.19s Checking existence of `StaticText (First Match)`
+    t =   147.36s Checking existence of `StaticText (First Match)`
+    t =   147.49s Checking existence of `Button (First Match)`
+    t =   147.61s Find the Button (First Match)
+    t =   147.72s Find the " Ajouter le widget" Button
+    t =   147.87s Find the " Ajouter le widget" Button
+    t =   148.00s Find the " Ajouter le widget" Button
+NOTE 1798465979.37835 touche~ poser (24.0, 766.0, 354.0, 50.0) 9  Ajouter le widget
+
+    t =   148.13s Tap " Ajouter le widget" Button
+    t =   148.13s     Wait for com.apple.springboard to idle
+    t =   148.13s     Find the " Ajouter le widget" Button
+    t =   148.25s     Check for interrupting elements affecting " Ajouter le widget" Button
+    t =   148.33s     Synthesize event
+    t =   150.65s     Wait for com.apple.springboard to idle
+    t =   161.57s Checking existence of `Button (First Match)`
+    t =   161.73s Find the Button (First Match)
+    t =   161.91s Find the "OK" Button
+    t =   162.07s Find the "OK" Button
+NOTE 1798465993.4272661 touche ok (297.0, 19.0, 66.0, 28.0) 9 OK
+
+    t =   162.20s Find the "OK" Button
+    t =   162.40s Tap "OK" Button
+    t =   162.41s     Wait for com.apple.springboard to idle
+    t =   162.42s     Find the "OK" Button
+    t =   162.52s     Check for interrupting elements affecting "OK" Button
+    t =   162.65s     Synthesize event
+    t =   163.10s     Wait for com.apple.springboard to idle
+    t =   167.59s Waiting 60.0s for Any (First Match) to exist
+    t =   168.62s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   168.64s         Checking existence of `Any (First Match)`
+NOTE 1798466000.295874 le widget est là
+
+    t =   173.42s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   174.36s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466005.7884312 photo 02-maison-posee
+
+    t =   174.53s Checking existence of `Any (First Match)`
+    t =   174.67s Find the Any (First Match)
+    t =   174.79s Press Application 'com.apple.springboard'[0.00, 0.00] -> (300.0, 150.8) for 1.6 seconds
+    t =   174.79s     Wait for com.apple.springboard to idle
+    t =   174.79s     Find the Application 'com.apple.springboard'
+    t =   174.86s     Check for interrupting elements affecting " " Application
+    t =   174.95s     Synthesize event
+    t =   174.95s         Find the Application 'com.apple.springboard'
+    t =   175.03s         Find the Application 'com.apple.springboard'
+    t =   175.11s         Find the Application 'com.apple.springboard'
+    t =   177.13s     Wait for com.apple.springboard to idle
+    t =   237.37s App animations complete notification not received, will attempt to continue.
+    t =   240.27s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   241.57s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466073.014732 photo 03-maison-appui
+
+    t =   241.76s Checking existence of `Button (First Match)`
+    t =   241.85s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   241.86s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   241.86s Find the Button (First Match)
+    t =   241.95s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   241.95s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   241.96s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   242.04s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   242.04s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   242.05s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   242.14s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   242.14s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466073.398948 touche reglage (76.33333333333331, 332.6666666666667, 250.0, 42.0) 9 Modifier le widget
+
+    t =   242.15s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   242.22s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   242.22s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   242.24s Tap "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   242.24s     Wait for com.apple.springboard to idle
+    t =   302.27s App animations complete notification not received, will attempt to continue.
+    t =   302.27s     Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   302.44s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   302.45s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   302.46s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   302.57s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   302.57s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   302.60s     Synthesize event
+    t =   303.82s     Wait for com.apple.springboard to idle
+    t =   310.05s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   311.63s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466143.078866 photo 04-maison-reglage
+
+    t =   311.82s Checking existence of `Button (First Match)`
+    t =   311.99s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   311.99s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.02s Find the Button (First Match)
+    t =   312.18s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.19s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.21s Find the "La dernière ouverte" Button
+    t =   312.40s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.40s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.44s Find the "La dernière ouverte" Button
+    t =   312.65s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.65s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466143.928656 touche valeur (193.0, 449.6666666666667, 148.0, 32.0) 9 La dernière ouverte
+
+    t =   312.67s Find the "La dernière ouverte" Button
+    t =   312.84s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.85s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   312.99s Tap "La dernière ouverte" Button
+    t =   312.99s     Wait for com.apple.springboard to idle
+    t =   312.99s     Find the "La dernière ouverte" Button
+    t =   313.23s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   313.23s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   313.26s     Check for interrupting elements affecting "La dernière ouverte" Button
+    t =   313.35s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   313.35s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   313.37s     Synthesize event
+    t =   313.86s     Wait for com.apple.springboard to idle
+    t =   318.37s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   320.07s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466151.562591 photo 05-maison-liste
+
+    t =   320.31s Checking existence of `Button (First Match)`
+    t =   320.53s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   320.53s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   320.58s Find the Button (First Match)
+    t =   320.76s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   320.76s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   320.81s Find the "Chez Mamie" Button
+    t =   320.99s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   321.00s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   321.05s Find the "Chez Mamie" Button
+    t =   321.28s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   321.28s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466152.574559 touche mamie (91.0, 429.6666666666667, 250.0, 42.0) 9 Chez Mamie
+
+    t =   321.32s Find the "Chez Mamie" Button
+    t =   321.56s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   321.57s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   321.64s Tap "Chez Mamie" Button
+    t =   321.64s     Wait for com.apple.springboard to idle
+    t =   321.65s     Find the "Chez Mamie" Button
+    t =   322.00s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   322.01s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   322.04s     Check for interrupting elements affecting "Chez Mamie" Button
+    t =   322.16s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   322.16s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   322.19s     Synthesize event
+    t =   322.53s     Wait for com.apple.springboard to idle
+    t =   325.84s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   327.36s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466158.9327722 photo 06-maison-choisie
+
+    t =   327.68s Tap Application 'com.apple.springboard'[0.50, 0.86]
+    t =   327.68s     Wait for com.apple.springboard to idle
+    t =   327.68s     Find the Application 'com.apple.springboard'
+    t =   327.80s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   327.80s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   327.83s     Check for interrupting elements affecting " " Application
+    t =   327.98s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   327.98s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.02s     Synthesize event
+    t =   328.03s         Find the Application 'com.apple.springboard'
+    t =   328.14s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.15s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.17s         Find the Application 'com.apple.springboard'
+    t =   328.26s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.26s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.30s         Find the Application 'com.apple.springboard'
+    t =   328.41s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.42s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   328.81s     Wait for com.apple.springboard to idle
+    t =   332.83s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   334.41s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466165.951859 photo 07-maison-fin-3s
+
+    t =   344.11s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   345.91s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466177.431005 photo 08-maison-fin-12s
+
+    t =   346.18s Waiting 25.0s for Any (First Match) to exist
+    t =   347.22s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   347.23s         Checking existence of `Any (First Match)`
+    t =   347.48s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   347.51s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466178.7918549 le widget montre Chez Mamie
+
+    t =   349.95s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   351.49s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466183.0270429 photo 09-maison-fin
+
+    t =   351.77s Press Application 'com.apple.springboard'[0.00, 0.00] -> (300.0, 150.8) for 1.6 seconds
+    t =   351.77s     Wait for com.apple.springboard to idle
+    t =   351.78s     Find the Application 'com.apple.springboard'
+    t =   351.89s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   351.92s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   351.93s     Check for interrupting elements affecting " " Application
+    t =   352.06s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.08s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.10s     Synthesize event
+    t =   352.10s         Find the Application 'com.apple.springboard'
+    t =   352.18s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.21s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.21s         Find the Application 'com.apple.springboard'
+    t =   352.31s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.33s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.35s         Find the Application 'com.apple.springboard'
+    t =   352.45s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   352.47s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   354.33s     Wait for com.apple.springboard to idle
+    t =   414.38s App animations complete notification not received, will attempt to continue.
+    t =   416.90s Checking existence of `Button (First Match)`
+    t =   417.07s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.07s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.08s Find the Button (First Match)
+    t =   417.43s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.43s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.46s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   417.60s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.60s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.62s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   417.78s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.79s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466249.054029 touche reglage-2 (76.33333333333331, 332.6666666666667, 250.0, 42.0) 9 Modifier le widget
+
+    t =   417.80s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   417.90s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.90s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   417.99s Tap "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   417.99s     Wait for com.apple.springboard to idle
+    t =   478.03s App animations complete notification not received, will attempt to continue.
+    t =   478.03s     Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   478.28s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   478.28s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   478.30s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   478.52s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   478.55s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   478.56s     Synthesize event
+    t =   479.44s     Wait for com.apple.springboard to idle
+    t =   485.56s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   486.72s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466318.192311 photo 10-maison-reglage-2
+
+    t =   486.94s Checking existence of `Button (First Match)`
+    t =   487.09s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.09s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.13s Find the Button (First Match)
+    t =   487.28s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.29s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.34s Find the "Les tâches" Button
+    t =   487.50s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.50s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.55s Find the "Les tâches" Button
+    t =   487.71s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.71s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466319.008467 touche liste (259.0, 396.6666666666667, 82.0, 32.0) 9 Les tâches
+
+    t =   487.75s Find the "Les tâches" Button
+    t =   487.95s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   487.95s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   488.01s Tap "Les tâches" Button
+    t =   488.01s     Wait for com.apple.springboard to idle
+    t =   488.02s     Find the "Les tâches" Button
+    t =   488.21s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   488.21s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   488.28s     Check for interrupting elements affecting "Les tâches" Button
+    t =   488.38s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   488.38s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   488.42s     Synthesize event
+    t =   488.76s     Wait for com.apple.springboard to idle
+    t =   491.77s Checking existence of `Button (First Match)`
+    t =   491.89s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   491.89s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   491.94s Find the Button (First Match)
+    t =   492.09s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.10s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.13s Find the "Les courses" Button
+    t =   492.30s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.31s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.36s Find the "Les courses" Button
+    t =   492.51s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.51s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466323.801276 touche courses (91.0, 448.6666666666667, 250.0, 42.0) 9 Les courses
+
+    t =   492.55s Find the "Les courses" Button
+    t =   492.70s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.70s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.74s Tap "Les courses" Button
+    t =   492.74s     Wait for com.apple.springboard to idle
+    t =   492.75s     Find the "Les courses" Button
+    t =   492.92s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.92s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   492.96s     Check for interrupting elements affecting "Les courses" Button
+    t =   493.05s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   493.05s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   493.09s     Synthesize event
+    t =   493.42s     Wait for com.apple.springboard to idle
+    t =   496.78s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   498.13s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466329.599987 photo 11-maison-courses
+
+    t =   498.34s Tap Application 'com.apple.springboard'[0.50, 0.86]
+    t =   498.35s     Wait for com.apple.springboard to idle
+    t =   498.35s     Find the Application 'com.apple.springboard'
+    t =   498.43s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.43s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.46s     Check for interrupting elements affecting " " Application
+    t =   498.54s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.54s Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.58s     Synthesize event
+    t =   498.59s         Find the Application 'com.apple.springboard'
+    t =   498.71s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.71s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.74s         Find the Application 'com.apple.springboard'
+    t =   498.82s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.83s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.86s         Find the Application 'com.apple.springboard'
+    t =   498.93s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   498.94s             Ignoring failure to get hierarchy for remote element in process 19563 (Error getting main window kAXErrorServerNotFound)
+    t =   499.38s     Wait for com.apple.springboard to idle
+    t =   520.73s Requesting snapshot of accessibility hierarchy for app with pid 3492
+    t =   521.85s Requesting snapshot of accessibility hierarchy for app with pid 3492
+NOTE 1798466353.315727 photo 12-maison-fin-2
+
+    t =   522.08s Tear Down
+Test Case '-[Gestes.Gestes testMaison]' passed (523.013 seconds).
+Test Suite 'Gestes' passed at 2026-12-28 13:59:14.274.
+	 Executed 1 test, with 0 failures (0 unexpected) in 523.013 (523.018) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-28 13:59:14.275.
+	 Executed 1 test, with 0 failures (0 unexpected) in 523.013 (523.019) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 13:59:14.275.
+	 Executed 1 test, with 0 failures (0 unexpected) in 523.013 (523.021) seconds
+2026-12-28 13:59:15.459 xcodebuild[14130:47471] [MT] IDETestOperationsObserverDebug: 540.695 elapsed -- Testing started completed.
+2026-12-28 13:59:15.459 xcodebuild[14130:47471] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 13:59:15.459 xcodebuild[14130:47471] [MT] IDETestOperationsObserverDebug: 540.695 sec, +540.695 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.28_13-50-12-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
