@@ -4,6 +4,7 @@
 // séances lues dans Pronote, cours annulés compris), son résumé, l'emoji et la couleur d'une matière.
 // Sans notification (Elisa, 10 déc.) : un cours annulé se voit dans l'appli, rien n'est envoyé.
 import { heureLocale } from '../langues/dates'
+import { ailleurs, lireA } from './fuseau'
 
 export type SemaineCours = 'toutes' | 'A' | 'B'
 export type Zone = 'A' | 'B' | 'C'
@@ -23,8 +24,22 @@ export type Cours = {
 }
 export type CoursNouveau = Omit<Cours, 'id' | 'family_id'>
 
-/** Une séance datée, lue dans le lien Pronote / ÉcoleDirecte (annulée ou non). */
-export type Seance = { id: string; member_id: string; uid: string; debut: string; fin: string; titre: string; salle: string | null; annule: boolean; motif: string | null }
+/** Ce que l'école a noté (supabase/functions/sync-ical/genres.ts) : un cours, un examen, une sortie, l'école fermée… */
+export type Genre = 'cours' | 'examen' | 'devoir' | 'reunion' | 'sortie' | 'sport' | 'vacances' | 'ferme' | 'evenement'
+/** Une séance datée, lue dans le calendrier de l'école (annulée ou non). `journee` : toute la journée, `debut` et `fin` disent le premier et le
+ *  dernier jour (à midi, temps universel) ; `fuseau` : l'heure de l'école. Absents avant la migration 20261228210000. */
+export type Seance = {
+  id: string; member_id: string; uid: string; debut: string; fin: string; titre: string; salle: string | null; annule: boolean; motif: string | null
+  genre?: Genre; journee?: boolean; fuseau?: string | null
+}
+/** L'école est à son heure : 8 h 30 à Paris se lit 8 h 30, même de Bangkok (comme les cours notés à la main). */
+const aLEcole = (s: Pick<Seance, 'fuseau'>, quand: string) => lireA(new Date(quand), s.fuseau ?? ailleurs()?.maison)
+const jourUtc = (quand: string) => { const d = new Date(quand); return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10) }
+/** Le nom de chaque genre, à côté du texte de l'école (qui, lui, ne change pas). */
+export const GENRES: Record<Exclude<Genre, 'cours'>, { nom: string; emoji: string }> = {
+  examen: { nom: 'Examen', emoji: '📝' }, devoir: { nom: 'À rendre', emoji: '📌' }, reunion: { nom: 'Réunion', emoji: '👥' }, sortie: { nom: 'Sortie', emoji: '🚌' },
+  sport: { nom: 'Journée sportive', emoji: '🏅' }, vacances: { nom: 'Vacances', emoji: '🏖️' }, ferme: { nom: 'École fermée', emoji: '🔒' }, evenement: { nom: 'Toute la journée', emoji: '📅' },
+}
 
 /** Pour un enfant : le lundi d'une semaine A, et l'état de son lien. */
 export type CoursEnfant = {
@@ -102,13 +117,15 @@ export type Creneau = {
   /** ce jour-là, le cours est changé (ou retiré) rien que pour lui */
   exception?: ExceptionCours
   pronote: boolean
+  /** un examen, une réunion… (lu dans le calendrier de l'école) */
+  genre?: Genre
 }
 
 export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const
 export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
 /** Les jours à montrer : du lundi au vendredi, jusqu'au samedi ou au dimanche seulement si quelque chose y tombe. */
 export const joursMontres = (d: DonneesCours, memberId: string): number =>
-  Math.max(5, ...d.cours.filter((c) => c.member_id === memberId).map((c) => c.jour), ...d.seances.filter((s) => s.member_id === memberId).map((s) => jourSemaine(new Date(s.debut))))
+  Math.max(5, ...d.cours.filter((c) => c.member_id === memberId).map((c) => c.jour), ...d.seances.filter((s) => s.member_id === memberId && !s.journee).map((s) => jourSemaine(aLEcole(s, s.debut))))
 
 const deux = (n: number) => String(n).padStart(2, '0')
 /** « 2026-12-10 », à l'heure de l'appareil. */
@@ -164,7 +181,8 @@ export function inverserSemaines(d: Date, semaineA?: string | null): string {
   return isoJour(semaineDe(d, semaineA) === 'A' ? plusJours(cette, 7) : cette)
 }
 
-const plat = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+// (recomposé ensuite : sans quoi « 수학 » se lit lettre par lettre)
+const plat = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').toLowerCase()
 
 /** L'emoji et la couleur d'une matière (la palette de la maquette d'Elisa : violet, bleu, vert, miel, corail). */
 export type Couleur = 'violet' | 'bleu' | 'vert' | 'miel' | 'corail'
@@ -177,37 +195,38 @@ export const COULEURS: Record<Couleur, { fond: string; texte: string; trait: str
 }
 
 const MATIERES: [RegExp, string, Couleur][] = [
-  [/piscine|natation/, '🏊', 'bleu'],
+  [/piscine|natation|swim|natacion|natacao|nuoto|schwimm|水泳|수영|游泳|سباحة/, '🏊', 'bleu'],
   [/badminton/, '🏸', 'vert'],
-  [/\beps\b|sport|gym|education physique|athletisme|\bhand|basket|foot|judo|escalade/, '👟', 'vert'],
-  [/danse/, '🩰', 'corail'],
+  [/\beps\b|sport|gym|education physique|athletisme|\bhand|basket|foot|judo|escalade|\bp\.?e\.?\b|physical education|educacion fisica|educacao fisica|educazione fisica|motoria|体育|체육|رياضة|بدنية/, '👟', 'vert'],
+  [/danse|\bdance|danza|\btanz/, '🩰', 'corail'],
   // les horaires d'un adulte (Elisa, 19 déc. : l'emploi du temps n'est plus seulement celui de l'école)
-  [/travail|bureau|boulot|reunion/, '💼', 'bleu'],
+  [/travail|bureau|boulot|reunion|\bwork\b|meeting|trabajo|trabalho|lavoro|arbeit\b/, '💼', 'bleu'],
   [/formation|alternance/, '🎓', 'violet'],
-  [/cantine|dejeuner|repas|refectoire/, '🍽️', 'miel'],
-  [/garderie|periscolaire|etude|accueil/, '🧩', 'bleu'],
-  [/math|calcul|geometrie/, '📐', 'violet'],
-  [/anglais|english/, '🇬🇧', 'violet'],
-  [/espagnol/, '🇪🇸', 'miel'],
-  [/allemand/, '🇩🇪', 'miel'],
-  [/italien/, '🇮🇹', 'miel'],
-  [/chinois/, '🇨🇳', 'miel'],
-  [/arabe/, '🌙', 'miel'],
+  [/cantine|dejeuner|repas|refectoire|lunch|almuerzo|comedor|almoco|pranzo|mensa|mittagessen|給食|昼食|급식|점심|午餐|غداء/, '🍽️', 'miel'],
+  [/garderie|periscolaire|etude|accueil|recess|playtime|recreo|intervalo|ricreazione|\bpause\b|hort\b/, '🧩', 'bleu'],
+  [/math|calcul|geometrie|algebra|geometry|calculus|matemat|数学|算数|수학|數學|رياضيات|गणित/, '📐', 'violet'],
+  [/anglais|english|ingles|inglese|englisch|英語|영어|英语|انجليزي|إنجليزي|अंग्रेज/, '🇬🇧', 'violet'],
+  [/espagnol|spanish|spagnolo|spanisch/, '🇪🇸', 'miel'],
+  [/allemand|german|aleman|alemao|tedesco/, '🇩🇪', 'miel'],
+  [/italien|\bitalian/, '🇮🇹', 'miel'],
+  [/chinois|chinese|mandarin|语文|語文/, '🇨🇳', 'miel'],
+  [/arabe|arabic|عربي|عربية/, '🌙', 'miel'],
   [/latin|grec/, '🏺', 'miel'],
-  [/svt|biologie|sciences de la vie/, '🧬', 'vert'],
-  [/physique|chimie/, '⚗️', 'bleu'],
-  [/techno|informatique|snt|nsi|numerique/, '💻', 'bleu'],
-  [/sciences/, '🔬', 'bleu'],
-  [/histoire|geo|emc|civique/, '🌍', 'corail'],
-  [/musique|chorale|\bchant/, '🎵', 'miel'],
-  [/arts? plastiques?|dessin|\barts?\b/, '🎨', 'corail'],
-  [/philo/, '💭', 'violet'],
-  [/\bses\b|economi/, '📊', 'bleu'],
-  [/vie de classe|heure de vie/, '💬', 'miel'],
-  [/francais|lecture|dictee|litterature|ecriture|grammaire/, '📚', 'corail'],
+  [/svt|biologie|sciences de la vie|biolog|生物|생물|أحياء/, '🧬', 'vert'],
+  [/physique|chimie|physic|chemi|fisica|quimica|chimica|物理|化学|化學|물리|화학|فيزياء|كيمياء/, '⚗️', 'bleu'],
+  [/techno|informati|snt|nsi|numerique|comput|coding|programaci|情報|技術|컴퓨터|정보|حاسب/, '💻', 'bleu'],
+  [/scien|ciencia|scienz|naturwissen|sachkunde|sachunterricht|理科|科学|科學|과학|علوم|विज्ञान/, '🔬', 'bleu'],
+  [/histoire|geo|emc|civique|histor|storia|geschichte|erdkunde|social stud|humanit|歴史|地理|社会|社會|역사|지리|사회|历史|تاريخ|جغرافيا|اجتماعيات/, '🌍', 'corail'],
+  [/musique|chorale|\bchant|music|musik|orchest|choir|音楽|음악|音乐|音樂|موسيقى/, '🎵', 'miel'],
+  [/arts? plastiques?|dessin|\barts?\b|\barte\b|plastica|kunst|drawing|図工|美術|図画|미술|美术|فنية|رسم/, '🎨', 'corail'],
+  [/philo|filosof/, '💭', 'violet'],
+  [/\bses\b|economi|wirtschaft|business stud/, '📊', 'bleu'],
+  [/vie de classe|heure de vie|homeroom|tutor|advisory|assembly|学活|조회|班会/, '💬', 'miel'],
+  [/francais|french|frances|francese|franzosisch|lecture|dictee|litterature|ecriture|grammaire|reading|writing|spelling|literature|language arts|phonics|lengua|lectura|portugues|italiano|deutsch|国語|국어|독서|لغتي/, '📚', 'corail'],
   [/classe|ecole|matin|apres-midi/, '📖', 'violet'],
 ]
-export function apparence(titre: string): { emoji: string; couleur: Couleur } {
+export function apparence(titre: string, genre?: Genre): { emoji: string; couleur: Couleur } {
+  if (genre && genre !== 'cours') return { emoji: GENRES[genre].emoji, couleur: genre === 'examen' || genre === 'devoir' ? 'miel' : genre === 'sport' ? 'vert' : genre === 'sortie' ? 'corail' : 'bleu' }
   const t = plat(titre)
   for (const [re, emoji, couleur] of MATIERES) if (re.test(t)) return { emoji, couleur }
   return { emoji: '📘', couleur: 'violet' }
@@ -229,22 +248,33 @@ export function preparatifsSuggeres(titre: string): string[] {
 const estRepas = (titre: string) => /cantine|dejeuner|repas|refectoire/.test(plat(titre))
 const estAutour = (titre: string) => /garderie|periscolaire|accueil|etude/.test(plat(titre))
 
+/** Ce qui prend toute la journée dans le calendrier de l'école : une sortie, les vacances, « School closed ». */
+export function journeesDuJour(d: DonneesCours, memberId: string, jour: Date): Seance[] {
+  const iso = isoJour(jour)
+  return d.seances.filter((s) => s.member_id === memberId && !!s.journee && jourUtc(s.debut) <= iso && iso <= jourUtc(s.fin))
+}
+/** L'école est fermée ce jour-là, d'après son calendrier. */
+export const ecoleFermee = (d: DonneesCours, memberId: string, jour: Date): Seance | null =>
+  journeesDuJour(d, memberId, jour).find((s) => !s.annule && (s.genre === 'ferme' || s.genre === 'vacances')) ?? null
+
 /** La journée d'un enfant : les séances lues dans Pronote, et les cours de la semaine (A ou B) qu'elles ne couvrent pas. */
 export function creneauxDuJour(d: DonneesCours, memberId: string, jour: Date): Creneau[] {
   const iso = isoJour(jour)
   const enfant = d.enfants.find((e) => e.member_id === memberId)
-  const seances = d.seances.filter((s) => s.member_id === memberId && isoJour(new Date(s.debut)) === iso)
+  const seances = d.seances.filter((s) => s.member_id === memberId && !s.journee && isoJour(aLEcole(s, s.debut)) === iso)
   const res: Creneau[] = seances.map((s) => {
-    const debut = new Date(s.debut)
-    const fin = new Date(s.fin)
+    const debut = aLEcole(s, s.debut)
+    const fin = aLEcole(s, s.fin)
     const h = (x: Date) => `${deux(x.getHours())}:${deux(x.getMinutes())}`
-    return { cle: `s-${s.id}`, member_id: memberId, debut: h(debut), fin: h(fin), titre: s.titre, salle: s.salle, annule: s.annule, motif: s.motif, preparatifs: s.annule ? [] : preparatifsSuggeres(s.titre), pronote: true }
+    return { cle: `s-${s.id}`, member_id: memberId, debut: h(debut), fin: h(fin), titre: s.titre, salle: s.salle, annule: s.annule, motif: s.motif, preparatifs: s.annule ? [] : preparatifsSuggeres(s.titre), pronote: true, ...(s.genre && s.genre !== 'cours' ? { genre: s.genre } : {}) }
   })
   const sem = semaineDe(jour, enfant?.semaine_a)
   const j = jourSemaine(jour)
   // avec Pronote, un cours ajouté à la main qui tombe à la même heure qu'une séance n'est pas répété
   const pris = new Set(res.map((c) => c.debut))
-  const aPronote = !!enfant?.ical_sync && d.seances.some((s) => s.member_id === memberId)
+  const aPronote = !!enfant?.ical_sync && d.seances.some((s) => s.member_id === memberId && !s.journee)
+  // l'école est fermée : les cours de la semaine n'ont pas lieu (un agenda qui les répète ne le sait pas) ; une réunion ou un examen, si
+  if (ecoleFermee(d, memberId, jour)) return res.filter((c) => c.genre).sort((a, b) => minutes(a.debut) - minutes(b.debut))
   for (const c of d.cours) {
     if (c.member_id !== memberId || c.jour !== j || (c.semaine !== 'toutes' && c.semaine !== sem)) continue
     const debut = hm(c.debut)
@@ -274,7 +304,7 @@ export function resume(creneaux: Creneau[]) {
   const tous = vrais.length ? vrais : creneaux.filter((c) => !c.annule)
   const debut = tous.length ? tous.reduce((a, c) => (minutes(c.debut) < minutes(a) ? c.debut : a), tous[0].debut) : null
   const fin = tous.length ? tous.reduce((a, c) => (minutes(c.fin) > minutes(a) ? c.fin : a), tous[0].fin) : null
-  const phares = creneaux.filter((c) => !c.annule && /piscine|natation|\beps\b|sport|badminton|danse|sortie|\btp\b|evaluation|controle|devoir/.test(plat(c.titre)))
+  const phares = creneaux.filter((c) => !c.annule && (c.genre === 'examen' || c.genre === 'sortie' || /piscine|natation|\beps\b|sport|badminton|danse|sortie|\btp\b|evaluation|controle|devoir/.test(plat(c.titre))))
   const preparatifs = [...new Set(creneaux.filter((c) => !c.annule).flatMap((c) => c.preparatifs))]
   return {
     debut,

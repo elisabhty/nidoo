@@ -1,6 +1,6 @@
-// NIDOO — « sync-ical » (Elisa, 10 déc. : les plannings scolaires) : lit le lien iCal de l'emploi du temps d'un enfant
-// (Pronote, ÉcoleDirecte, Skolengo…) et range ses séances des 7 derniers jours et des 8 semaines à venir, cours annulés
-// compris. Les sites des écoles refusent qu'une page web lise leur calendrier : c'est le serveur qui le lit.
+// NIDOO — « sync-ical » (Elisa, 10 déc. : les plannings scolaires ; 28 déc. : ceux du monde entier) : lit le lien iCal de l'emploi du
+// temps d'un enfant (Pronote, WebUntis, ManageBac, Canvas, Moodle, Google Agenda…) et range ses séances des 7 derniers jours et des
+// 8 semaines à venir, cours annulés et journées entières (sortie, examen, école fermée) compris. Les sites des écoles refusent qu'une page web lise leur calendrier : c'est le serveur qui le lit.
 // Certains (pare-feux académiques, hébergeurs Pronote) refusent aussi les serveurs du cloud : le parent peut alors
 // envoyer le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte, lu par la même fonction, une fois (il ne se relit pas).
 //
@@ -98,13 +98,16 @@ Deno.serve(async (req) => {
   const { data: qui } = await admin.auth.getUser(jeton)
   if (!qui?.user) return rendre({ erreur: 'connexion' }, 401)
 
-  let corps: { famille?: string; membre?: string; url?: string; ics?: unknown; nom?: string; oublier?: boolean }
+  let corps: { famille?: string; membre?: string; url?: string; ics?: unknown; nom?: string; fuseau?: string; oublier?: boolean }
   try {
     corps = await req.json()
   } catch {
     return rendre({ erreur: 'requete' }, 400)
   }
   const famille = String(corps.famille ?? '')
+  // l'heure de la maison, pour un calendrier qui ne dit pas la sienne (vérifiée par lireCalendrier)
+  const fuseau = typeof corps.fuseau === 'string' ? corps.fuseau : null
+  const nomDonne = String(corps.nom ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)
   const membre = String(corps.membre ?? '')
   // il faut être de la maison, et l'enfant aussi
   const [{ data: moi }, { data: enfant }, { data: partage }] = await Promise.all([
@@ -133,12 +136,12 @@ Deno.serve(async (req) => {
     if (typeof ics !== 'string') return rendre({ erreur: 'requete' }, 400)
     if (ics.length > 3_000_000) return rendre({ erreur: 'trop-gros' }, 422)
     if (!ics.includes('BEGIN:VCALENDAR')) return rendre({ erreur: 'pas-calendrier' }, 422)
-    const seances = lireCalendrier(ics, new Date(Date.now() - 7 * 86400000), new Date(Date.now() + 320 * 86400000), 5000)
+    const seances = lireCalendrier(ics, new Date(Date.now() - 7 * 86400000), new Date(Date.now() + 320 * 86400000), { max: 5000, fuseau })
     // un vieux fichier (l'an dernier) : rien n'est remplacé
     if (!seances.some((x) => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
     await admin.from('cours_liens').delete().eq('member_id', membre)
     const nb = await ranger(famille, membre, seances)
-    await noter(famille, membre, { ical_nom: sourceDuCalendrier(ics) ?? 'Fichier de l’école', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
+    await noter(famille, membre, { ical_nom: nomDonne || (sourceDuCalendrier(ics) ?? 'Fichier de l’école'), ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
     return rendre({ ok: true, nb })
   }
 
@@ -161,11 +164,12 @@ Deno.serve(async (req) => {
 
   const depuis = new Date(Date.now() - 7 * 86400000)
   const jusqua = new Date(Date.now() + 56 * 86400000)
-  let seances
+  let seances, source: string | null = null
   try {
     const texte = await telecharger(url)
     if (!texte.includes('BEGIN:VCALENDAR')) throw new Error('pas-calendrier')
-    seances = lireCalendrier(texte, depuis, jusqua)
+    seances = lireCalendrier(texte, depuis, jusqua, { fuseau })
+    source = sourceDuCalendrier(texte, url)
   } catch (e) {
     const erreur = e instanceof Error ? e.message : 'injoignable'
     // un nouveau lien qui ne marche pas n'est pas gardé ; un lien gardé qui ne marche plus est signalé
@@ -175,7 +179,7 @@ Deno.serve(async (req) => {
 
   if (corps.url) await admin.from('cours_liens').upsert({ member_id: membre, family_id: famille, url }, { onConflict: 'member_id' })
   const nb = await ranger(famille, membre, seances)
-  const nom = corps.url ? String(corps.nom ?? '').trim().slice(0, 40) || (/index-education/i.test(url) ? 'Pronote' : /ecoledirecte/i.test(url) ? 'ÉcoleDirecte' : /skolengo|kdecole/i.test(url) ? 'Skolengo' : 'Calendrier de l’école') : undefined
+  const nom = corps.url ? nomDonne || (source ?? 'Calendrier de l’école') : undefined
   await noter(famille, membre, { ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom, ical_fichier: false } : {}) })
   return rendre({ ok: true, nb })
 })

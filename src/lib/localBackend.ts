@@ -52,7 +52,7 @@ type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: Envie
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
-  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; liens?: Record<string, string>; partages?: PartageCours[]; exceptions?: ExceptionCours[] } }
+  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; /** lues par le vrai moteur (sync-ical/ical.ts) dans un fichier donné */ lues?: Record<string, Seance[]>; liens?: Record<string, string>; partages?: PartageCours[]; exceptions?: ExceptionCours[] } }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -1114,6 +1114,7 @@ export function createLocalBackend(): Backend {
       const voit = (id: string) => peutCours(fid, id, 'voir')
       const enfants = c.enfants.filter((e) => voit(e.member_id)).map((e) => (e.ical_nom ? { ...e, ical_sync: c.liens && Object.values(c.liens).includes(e.member_id) ? e.ical_sync : new Date(Date.now() - 20 * 60000).toISOString() } : e))
       const seances = Object.entries(c.pronote).filter(([id]) => voit(id)).flatMap(([id, l]) => seancesDemo(l, id, c.enfants.find((e) => e.member_id === id)?.semaine_a ?? null))
+        .concat(Object.entries(c.lues ?? {}).filter(([id]) => voit(id)).flatMap(([, l]) => l))
       const moi = myId(fam(fid))
       return {
         cours: c.cours.filter((x) => voit(x.member_id)), seances, enfants, prets: c.prets.filter((p) => voit(p.member_id)), zone: c.zone,
@@ -1196,10 +1197,21 @@ export function createLocalBackend(): Backend {
       const e = c.enfants.find((x) => x.member_id === memberId) ?? (c.enfants.push({ member_id: memberId, semaine_a: null, ical_nom: null, ical_sync: null, ical_erreur: null }), c.enfants[c.enfants.length - 1])
       if (o.oublier) {
         delete c.pronote[memberId]
+        delete c.lues?.[memberId]
         c.liens = Object.fromEntries(Object.entries(c.liens ?? {}).filter(([, m]) => m !== memberId))
         Object.assign(e, { ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false })
       } else if (o.ics !== undefined) {
         if (!o.ics.includes('BEGIN:VCALENDAR')) throw new Error('pas-calendrier')
+        // (un vrai fichier se lit pour de vrai, avec le moteur du serveur)
+        const { lireCalendrier, sourceDuCalendrier } = await import('../../supabase/functions/sync-ical/ical')
+        const lues = lireCalendrier(o.ics, new Date(Date.now() - 7 * 864e5), new Date(Date.now() + 56 * 864e5), { max: 2000, fuseau: Intl.DateTimeFormat().resolvedOptions().timeZone })
+        if (lues.length) {
+          delete c.pronote[memberId]
+          c.lues = { ...c.lues, [memberId]: lues.map((x) => ({ ...x, id: uid(), member_id: memberId })) }
+          Object.assign(e, { ical_nom: o.nom || (sourceDuCalendrier(o.ics) ?? 'Fichier de l’école'), ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
+          save()
+          return
+        }
         const siens = c.pronote[memberId] ?? c.cours.filter((x) => x.member_id === memberId)
         if (!siens.length) throw new Error('vide')
         c.liens = Object.fromEntries(Object.entries(c.liens ?? {}).filter(([, m]) => m !== memberId))
@@ -1214,7 +1226,7 @@ export function createLocalBackend(): Backend {
         if (!siens.length) throw new Error('pas-calendrier')
         c.pronote[memberId] = siens
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
-        Object.assign(e, { ical_nom: /ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
+        Object.assign(e, { ical_nom: o.nom || (/ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote'), ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
       }
       save()
     },

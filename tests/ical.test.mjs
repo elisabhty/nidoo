@@ -45,7 +45,10 @@ const ICS = [
 
 test('un calendrier Pronote : les heures de Paris, les cours annulés, les lignes repliées', () => {
   const s = lireCalendrier(ICS, new Date('2026-06-01T00:00:00Z'), new Date('2027-01-31T00:00:00Z'))
-  assert.equal(s.length, 4)
+  assert.equal(s.length, 5)
+  // les vacances : des journées entières, du premier au dernier jour (la fin du fichier est exclue)
+  const vacances = s.find((x) => x.uid === 'vacances')
+  assert.deepEqual([vacances.journee, vacances.genre, vacances.debut.slice(0, 10), vacances.fin.slice(0, 10)], [true, 'vacances', '2026-12-19', '2027-01-03'])
   const maths = s.find((x) => x.uid === 'cours-1@pronote')
   // l'hiver, Paris = UTC + 1
   assert.equal(maths.debut, '2026-12-14T07:30:00.000Z')
@@ -60,8 +63,6 @@ test('un calendrier Pronote : les heures de Paris, les cours annulés, les ligne
   assert.equal(anglais.debut, '2026-06-15T12:00:00.000Z')
   assert.equal(anglais.annule, true)
   assert.equal(s.find((x) => x.uid === 'long-uid-coupe').titre, 'Education physique et sportive')
-  // un jour entier (les vacances) n'est pas un cours
-  assert.ok(!s.some((x) => x.uid === 'vacances'))
 })
 
 test('seulement la période demandée', () => {
@@ -115,7 +116,8 @@ test('d’où vient un fichier .ics importé', () => {
   assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//INDEX EDUCATION//PRONOTE//FR\r\n'), 'Pronote')
   assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Aplim//EcoleDirecte//FR\r\n'), 'ÉcoleDirecte')
   assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nX-WR-CALNAME:Skolengo - Agenda\r\n'), 'Skolengo')
-  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\n'), null)
+  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\n'), 'Google Agenda')
+  assert.equal(sourceDuCalendrier('BEGIN:VCALENDAR\r\nPRODID:-//Kiosque Harbor//EN\r\n'), null)
 })
 
 // le format réel de Pronote (relevé sur la démo publique d'Index Éducation, PRONOTE 2026.2.9) : heures en UTC, statut

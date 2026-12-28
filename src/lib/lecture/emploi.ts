@@ -4,25 +4,51 @@ import './ancien'
 import type { CoursLu, SemaineCours } from '../cours'
 import { majuscule, milieu, plat, redresser, type Morceau } from './texte'
 
-const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
-const jourDe = (t: string) => { const p = plat(t).replace(/[^a-z]/g, ''); return p.length < 3 || p.length > 9 ? -1 : JOURS.findIndex((j) => p === j || (p.length <= 4 && j.startsWith(p)) || (p.length > 4 && ecart(p, j) < 2)) }
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
+// Les jours d'ailleurs (l'audit international du 28 déc. : une feuille en anglais ne donnait aucun cours) : en entier, et comme on les abrège.
+// Les photos se lisent en lettres latines ; les autres écritures, dans un PDF qui a du vrai texte.
+const AILLEURS = [
+  'monday mon lunes segunda segunda-feira seg lunedi montag mo maandag ma poniedzialek pon mandag mandagen pazartesi luni 月 月曜 月曜日 周一 週一 星期一 월 월요일 الاثنين الإثنين सोमवार',
+  'tuesday tue tues martes terca terca-feira ter martedi dienstag di dinsdag wtorek tirsdag tisdag sali marti 火 火曜 火曜日 周二 週二 星期二 화 화요일 الثلاثاء मंगलवार',
+  'wednesday wed miercoles mie quarta quarta-feira qua mercoledi mittwoch mi woensdag wo sroda onsdag carsamba miercuri 水 水曜 水曜日 周三 週三 星期三 수 수요일 الأربعاء الاربعاء बुधवार',
+  'thursday thu thur thurs jueves jue quinta quinta-feira qui giovedi gio donnerstag do donderdag czwartek torsdag persembe joi 木 木曜 木曜日 周四 週四 星期四 목 목요일 الخميس गुरुवार',
+  'friday fri viernes vie sexta sexta-feira sex venerdi freitag fr vrijdag vr piatek fredag cuma vineri 金 金曜 金曜日 周五 週五 星期五 금 금요일 الجمعة शुक्रवार',
+  'saturday sat sabado sab sabato samstag sonnabend sa zaterdag za sobota lordag lordagen cumartesi sambata 土 土曜 土曜日 周六 週六 星期六 토 토요일 السبت शनिवार',
+  'sunday sun domingo dom domenica sonntag so zondag zo niedziela sondag pazar duminica 日 日曜 日曜日 周日 週日 星期日 星期天 일 일요일 الأحد الاحد रविवार',
+].map((l) => new Set(l.split(' ')))
+const jourAilleurs = (t: string) => { const x = plat(t).normalize('NFC').replace(/ł/g, 'l').replace(/[().,:*]/g, '').trim(); return x ? AILLEURS.findIndex((l) => l.has(x) || l.has(t.normalize('NFC').trim())) : -1 }
+const jourDe = (t: string) => {
+  const p = plat(t).replace(/[^a-z]/g, '')
+  const ici = p.length < 3 || p.length > 9 ? -1 : JOURS.findIndex((j) => p === j || (p.length <= 4 && j.startsWith(p)))
+  if (ici >= 0) return ici
+  const la = jourAilleurs(t)
+  // (mal lu, « LUNDl » : seulement s'il ne veut rien dire ailleurs, « lunedi » est un lundi)
+  return la >= 0 || p.length < 5 || p.length > 9 ? la : JOURS.findIndex((j) => ecart(p, j) < 2)
+}
+/** Écrit en français (« Mar », « Mer » et « Ven » le sont aussi en italien : la rangée entière décide). */
+const jourIci = (t: string) => { const p = plat(t).replace(/[^a-z]/g, ''); return p.length > 2 && JOURS.some((j) => j.startsWith(p) || (p.length > 4 && ecart(p, j) < 2)) && !(p.length > 4 && jourAilleurs(t.replace(/\s*\d.*$/, '')) >= 0) }
 /** combien de lettres diffèrent (un jour mal lu : « LUNDl ») */
 const ecart = (a: string, b: string) => { let n = Math.abs(a.length - b.length); for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) n++; return n }
-const HEURE = /(?<!\d)([01]?\d|2[0-3])\s?[hH:.]\s?([0-5]\d)?(?!\d)/g
-const heuresDe = (t: string) => [...t.matchAll(HEURE)].map((m) => Number(m[1]) * 60 + Number(m[2] ?? 0)).filter((x) => x >= 7 * 60 && x <= 20 * 60)
+const HEURE = /(?<!\d)([01]?\d|2[0-3])(?:\s?[hH:.時点]\s?([0-5]\d)?)?\s?(?:([aApP])\.?\s?[mM]\b\.?)?(?!\d)/g
+/** Les heures d'un morceau, en minutes. « 2:00 PM » : 14 h ; « 1:15 », sans rien : 13 h 15 (aucune école ne commence à une heure du matin). */
+const heuresDe = (t: string) => [...t.matchAll(HEURE)].filter((m) => m[3] || /[hH:.時点]/.test(m[0])).map((m) => {
+  const h = Number(m[1]), apres = m[3]?.toLowerCase() === 'p'
+  return ((m[3] ? (h % 12) + (apres ? 12 : 0) : h >= 1 && h <= 5 ? h + 12 : h) * 60) + Number(m[2] ?? 0)
+}).filter((x) => x >= 6 * 60 && x <= 21 * 60)
 const hm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(Math.round(n % 60)).padStart(2, '0')}`
-const PAUSE = /^(recreation|recre|cantine|repas|dejeuner|pause|demi-pension|dp|interclasse|midi)\b/
-const PROF = /^(?:M\.\s?|M\s|(?:Mme|Mlle|Mr|MM|Mmes|Prof)\.?\s?)\p{Lu}|^\p{Lu}{2,}\s\p{Lu}\.$/u
-const SALLE = /^(?:salle\s*)?(?:[A-Z]{0,3}[ -]?\d{1,4}[A-Z]?|labo.*|gymnase.*|gym\.?|cdi|amphi.*|stade.*|piscine.*|mus|t\d|perm\w*)$/i
+const PAUSE = /^(recreation|recre|cantine|repas|dejeuner|pause|demi-pension|dp|interclasse|midi|lunch|recess|break|snack|passing(?: period)?|recreo|almuerzo|comida|intervalo|almoco|ricreazione|intervallo|pranzo|mensa|pausa|mittagspause|grosse pause|mittagessen|pauze)\b|^(?:昼休み|休み時間|給食|점심|쉬는|午休|午餐|休息|استراحة|فسحة)/
+const PROF = /^(?:M\.\s?|M\s|(?:Mme|Mlle|Mr|Mrs|Ms|Miss|MM|Mmes|Prof|Sr|Sra|Herr|Frau|Hr|Fr|Sig|Dr)\.?\s?)\p{Lu}|^\p{Lu}{2,}\s\p{Lu}\.$/u
+const SALLE = /^(?:(?:salle|room|rm|raum|aula|sala|lokaal|zimmer)\.?\s*)?(?:[A-Z]{0,3}[ -]?\d{1,4}[A-Z]?|labo.*|gymnase.*|gym\.?|cdi|amphi.*|stade.*|piscine.*|mus|t\d|perm\w*)$/i
 // « LABO 1 - Mme SOW » : la salle et le professeur sur la même ligne
 const DETAIL = /\s?[-–|]\s*(?:M\.?|Mme|Mlle)\s?\p{Lu}|^(?:M\.?|Mme|Mlle)\s?\p{Lu}.*\s[-–|]\s/u
 const NOMS: [RegExp, string][] = [[/^(?:math|mathematique)/, 'Maths'], [/^francais|^franc\.?$/, 'Français'], [/^(?:hist|h\.?-?g)/, 'Histoire-géo'], [/^(?:ed\.? ?phys|eps|e\.p\.s|sport|education physique)/, 'EPS'], [/^(?:sc.*vie|svt|s\.v\.t)/, 'SVT'], [/^(?:physique|phys)/, 'Physique-chimie'], [/^techno/, 'Technologie'], [/^(?:arts? pla|a\.? ?plas)/, 'Arts plastiques'], [/^(?:ed.*music|musique|education music)/, 'Musique'], [/^anglais|^ang\b/, 'Anglais'], [/^espagnol|^esp\b/, 'Espagnol'], [/^allemand|^all\b/, 'Allemand'], [/^emc|^enseignement moral/, 'EMC'], [/^latin/, 'Latin'], [/^(?:vie de classe|hvc|heure de vie)/, 'Vie de classe'], [/^sciences?\b(?!.*(?:eco|numer))/, 'Sciences']]
 const SIGLES = /^(?:SES|NSI|SNT|AP|EMC|LCA|LLCE|HLP|HGGSP|HGG|DNL|EPI|AED|TPE|STMG|SI|LV[123]|DEVOIRS FAITS)$/
-const matiere = (t: string) => { const p = plat(t); return SIGLES.test(t.trim()) ? t.trim() : NOMS.find(([r]) => r.test(p))?.[1] ?? majuscule(/[a-zà-ÿ]/.test(t) ? t : t.toLowerCase()).slice(0, 60) }
+/** `dici` : une feuille en français ; ailleurs, la matière garde ses mots (« Physics » n'est pas « Physique-chimie »). */
+const matiere = (t: string, dici: boolean) => { const p = plat(t); return !dici ? majuscule(/\p{Ll}/u.test(t) || t.length < 5 || !/\p{Lu}/u.test(t) ? t : t.toLowerCase()).slice(0, 60) : SIGLES.test(t.trim()) ? t.trim() : NOMS.find(([r]) => r.test(p))?.[1] ?? majuscule(/[a-zà-ÿ]/.test(t) ? t : t.toLowerCase()).slice(0, 60) }
 const semaineDe = (t: string): SemaineCours | null => { const m = plat(t).match(/\b(?:sem(?:aine)?\.?\s?|s)([ab])\b|\(([ab])\)|^\[?([ab])\]?$/); return m ? ((m[1] ?? m[2] ?? m[3]).toUpperCase() as 'A' | 'B') : null }
 
 /** Ce qu'il y a dans une case : la matière (sur une ou deux lignes), la salle, la semaine ; le nom du professeur ne se garde pas. */
-function caseDe(l: readonly Morceau[]): { titre: string; salle: string; semaine: SemaineCours } | null {
+function caseDe(l: readonly Morceau[], dici: boolean): { titre: string; salle: string; semaine: SemaineCours } | null {
   let salle = '', semaine: SemaineCours = 'toutes'
   const nom: string[] = []
   for (const m of l) {
@@ -31,12 +57,12 @@ function caseDe(l: readonly Morceau[]): { titre: string; salle: string; semaine:
       if (s) semaine = s
       if (!net) continue
       if (PROF.test(net)) continue
-      if (SALLE.test(net) && nom.length) salle ||= net.replace(/^salle\s*/i, '')
+      if (SALLE.test(net) && nom.length) salle ||= net.replace(/^(?:salle|room|rm|raum|aula|sala|lokaal|zimmer)\b\.?\s*/i, '')
       else if (!salle && nom.length < 3 && !/^\d/.test(net)) nom.push(net)
     }
   }
   const t = nom.join(' ').replace(/- /g, '-').replace(/[.\s]+$/, '').trim()
-  return t.length > 1 && !PAUSE.test(plat(t)) ? { titre: matiere(t), salle: salle.slice(0, 40), semaine } : null
+  return t.length > 1 && !PAUSE.test(plat(t)) ? { titre: matiere(t, dici), salle: salle.slice(0, 40), semaine } : null
 }
 
 /** Les heures écrites dans la marge ; « 10h15 - » au-dessus de « 10h45 » ne font qu'une ligne du tableau. */
@@ -86,19 +112,22 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
   // l'en-tête : la rangée où l'on lit le plus de jours (parfois plusieurs dans un même morceau)
   const jours = l.flatMap((m) => {
     const mots = m.t.split(/\s+/), un = jourDe(m.t.replace(/\s*\d.*$/, ''))
-    if (un >= 0) return [{ jour: un, x: m.x + m.w / 2, y: m.y }]
-    return mots.length > 1 && mots.every((w) => jourDe(w) >= 0) ? mots.map((w, i) => ({ jour: jourDe(w), x: m.x + (m.w * (i + 0.5)) / mots.length, y: m.y })) : []
+    if (un >= 0) return [{ jour: un, x: m.x + m.w / 2, y: m.y, dici: jourIci(m.t) }]
+    return mots.length > 1 && mots.every((w) => jourDe(w) >= 0) ? mots.map((w, i) => ({ jour: jourDe(w), x: m.x + (m.w * (i + 0.5)) / mots.length, y: m.y, dici: jourIci(w) })) : []
   })
   const tete = jours.map((j) => jours.filter((k) => Math.abs(k.y - j.y) < haut * 2.2)).sort((a, b) => b.length - a.length)[0] ?? []
   const colonnes = [...new Map(tete.map((j) => [j.jour, j])).values()].sort((a, b) => a.x - b.x)
   if (colonnes.length < 3) return []
+  const dici = tete.filter((j) => j.dici).length >= tete.length / 2
   // une feuille photographiée de travers : la rangée des jours dit comment la page penche
   const mx = colonnes.reduce((s, c) => s + c.x, 0) / colonnes.length, cy = colonnes.reduce((s, c) => s + c.y, 0) / colonnes.length
   const penche = colonnes.reduce((s, c) => s + (c.x - mx) * (c.y - cy), 0) / colonnes.reduce((s, c) => s + (c.x - mx) ** 2, 0)
   const droit = (x: number, y: number) => y - (x - mx) * penche
   const yTete = cy, pas = milieu(colonnes.slice(1).map((c, i) => c.x - colonnes[i].x)), gauche = colonnes[0].x - pas * 0.55
   const corps = l.map((m) => ({ ...m, y: droit(m.x, m.y) })).filter((m) => m.y > yTete + haut * 0.6)
-  const marge = heuresDeMarge(corps.filter((m) => m.x + m.w / 2 < gauche), haut)
+  // (de droite à gauche, en arabe : les heures sont au bout, après le dernier jour)
+  const bout = colonnes[colonnes.length - 1].x + pas * 0.55, aGauche = heuresDeMarge(corps.filter((m) => m.x + m.w / 2 < gauche), haut), aDroite = heuresDeMarge(corps.filter((m) => m.x + m.w / 2 > bout), haut)
+  const marge = aDroite.length > aGauche.length ? aDroite : aGauche
   const colonne = (m: Morceau) => { const c = colonnes.map((k) => ({ k, d: Math.abs(m.x + Math.min(m.w, pas) / 2 - k.x) })).sort((a, b) => a.d - b.d)[0]; return c.d < pas * 0.62 ? c.k : null }
   const cours: CoursLu[] = []
   const poser = (jour: number, debut: number, fin: number, c: ReturnType<typeof caseDe>) => { if (c && fin > debut) cours.push({ jour: jour + 1, debut: hm(debut), fin: hm(fin), ...c }) }
@@ -110,7 +139,7 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
       const de = i ? (lignes[i - 1].y + r.y) / 2 : -Infinity, a = lignes[i + 1] ? (r.y + lignes[i + 1].y) / 2 : r.y + (i ? (r.y - lignes[i - 1].y) * 0.7 : haut * 4)
       for (const c of colonnes) {
         const dans = corps.filter((m) => m.x + m.w / 2 >= gauche && m.y > de && m.y <= a && colonne(m) === c).sort((x, y) => x.y - y.y)
-        if (dans.length) poser(c.jour, r.h[0], r.h[1], caseDe(dans))
+        if (dans.length) poser(c.jour, r.h[0], r.h[1], caseDe(dans, dici))
       }
     })
   } else if (marge.length >= 3) {
@@ -156,7 +185,7 @@ export function lireEmploi(morceaux: readonly Morceau[], vue?: Vue): CoursLu[] {
       ici.forEach((x, i) => {
         // la fin : le bas de la case ; sans lui, une heure (l'appli fait vérifier), et jamais plus loin que le cours d'après
         const suivant = debuts[i + 1] ?? Infinity, bas = x.bas === null ? 0 : rond(x.bas - dessous).t
-        poser(c.jour, debuts[i], Math.min(bas - debuts[i] >= 20 && bas - debuts[i] <= 300 ? bas : debuts[i] + 60, suivant), caseDe(x.b))
+        poser(c.jour, debuts[i], Math.min(bas - debuts[i] >= 20 && bas - debuts[i] <= 300 ? bas : debuts[i] + 60, suivant), caseDe(x.b, dici))
       })
     }
   }

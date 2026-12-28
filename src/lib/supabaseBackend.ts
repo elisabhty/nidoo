@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { jeuConnu } from './jeux'
-import { auVraiJour } from './fuseau'
+import { auVraiJour, fuseauMaison } from './fuseau'
 import { sansDoublons } from './partiesUniques'
 import { jourParis, type AnneeState, type MotMaison, type Secret } from './parties'
 import { ENDROITS_MAX, nomPris, nomPropre, RAYON } from './endroits'
@@ -564,7 +564,8 @@ export function createSupabaseBackend(): Backend {
       const jusqua = new Date(Date.now() + 22 * 86400000).toISOString()
       const [c, s, e, p, z, pa, ex] = await Promise.all([
         sb.from('cours').select('id, family_id, member_id, jour, debut, fin, titre, salle, semaine, preparatifs').eq('family_id', fid),
-        sb.from('cours_seances').select('id, member_id, uid, debut, fin, titre, salle, annule, motif').eq('family_id', fid).gte('debut', depuis).lt('debut', jusqua).order('debut').limit(2000),
+        // (« * » : genre, journee et fuseau arrivent avec la migration 20261228210000 ; `fin` : des vacances commencées il y a dix jours comptent)
+        sb.from('cours_seances').select('*').eq('family_id', fid).gte('fin', depuis).lt('debut', jusqua).order('debut').limit(2000),
         // « * » : ical_fichier arrive avec la migration 20261211000000 ; sans elle, la vue des cours marche quand même
         sb.from('cours_enfants').select('*').eq('family_id', fid),
         sb.from('cours_prets').select('member_id, jour, libelle, par').eq('family_id', fid).gte('jour', depuis.slice(0, 10)),
@@ -636,7 +637,7 @@ export function createSupabaseBackend(): Backend {
       return (await lecteur()).lireEmploiIci(image)
     },
     async synchroniserCours(fid, memberId, o = {}) {
-      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, ics: o.ics, oublier: o.oublier } })
+      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, ics: o.ics, nom: o.nom, fuseau: fuseauMaison() ?? fuseauDici() ?? undefined, oublier: o.oublier } })
       if (error) {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
         throw new Error(raison ?? 'reseau')
