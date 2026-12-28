@@ -60,7 +60,10 @@ const lignesDe = (x: unknown, max: number): string[] => {
   if (x && typeof x === 'object') {
     const o = x as Objet
     // une section (« Pour la pâte ») ou une étape ; certains sites n'écrivent l'étape que dans son nom
-    return o.itemListElement ? lignesDe(o.itemListElement, max) : lignesDe(o.text ?? o.name ?? o.item ?? '', max)
+    if (!o.itemListElement) return lignesDe(o.text ?? o.name ?? o.item ?? '', max)
+    const pas = lignesDe(o.itemListElement, max), titre = typeof o.name === 'string' ? enLignes(o.name).replace(/\s*:\s*$/, '') : ''
+    // (deux préparations : « Mélange » tout seul ne dit pas quoi. Le titre d'une section se dit devant sa première étape)
+    return pas.length && /^(?:pour |la |le |les |l['’]|for the |the )/i.test(titre) && titre.length < 50 ? [`${titre} : ${pas[0]}`, ...pas.slice(1)] : pas
   }
   return []
 }
@@ -76,12 +79,12 @@ export function recetteDeLaPage(html: string, objets: Objet[] = donnees(html)): 
   const o = toutes.sort((a, b) => JSON.stringify(b).length - JSON.stringify(a).length)[0]
   let ingredients = lignesDe(o?.recipeIngredient ?? o?.ingredients, 160)
   // (un seul texte, séparé par des virgules ou des points-virgules)
-  if (ingredients.length === 1 && /[,;].*[,;]/.test(ingredients[0])) ingredients = ingredients[0].split(/;|,(?!\d)/).map((x) => x.trim()).filter(Boolean)
+  if (ingredients.length === 1 && /[,;].*[,;]/.test(ingredients[0])) ingredients = ingredients[0].split(/;|,(?!\d)(?![^()]*\))/).map((x) => x.trim()).filter(Boolean)
   if (!ingredients.length) ingredients = microdonnees(html, '(?:recipeIngredient|ingredients)').flatMap((x) => lignesDe(x, 160))
   let etapes = lignesDe(o?.recipeInstructions, 4000)
   if (!etapes.length) etapes = microdonnees(html, 'recipeInstructions').flatMap((x) => lignesDe(x, 4000))
   const parts = [o?.recipeYield ?? o?.yield].flat().map((x) => (typeof x === 'string' || typeof x === 'number' ? String(x) : '')).find((x) => /\d/.test(x)) ?? ''
-  return { nom: typeof o?.name === 'string' ? o.name : '', ingredients: ingredients.slice(0, 60), etapes: etapes.slice(0, 40), parts: parts.slice(0, 60), objet: o }
+  return { nom: typeof o?.name === 'string' ? o.name : '', ingredients: ingredients.slice(0, 60), etapes: etapes.slice(0, 60), parts: parts.slice(0, 60), objet: o }
 }
 
 /** Le texte de la page, là où il compte : autour des ingrédients quand il y en a (sur un blog, la recette arrive après des

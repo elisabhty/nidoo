@@ -14,7 +14,7 @@ export type DemandeOrganiser = {
   /** ouvrir directement le champ pour écrire (« Ajouter une tâche » de l'accueil, quand il n'y en a encore aucune) */
   saisir?: boolean
   /** Un lien partagé par le système, gardé jusqu'à la fermeture de sa feuille. */
-  partage?: { url: string; fermer: () => void }
+  partage?: { id: string; url: string; fermer: () => void }
   /** les ingrédients d'une recette choisie ailleurs (la carte « Ce soir, on mange quoi ? » de la Maison) : la liste
    *  de courses les ajoute elle-même, avec ses règles (un article déjà là prend sa quantité en plus) */
   ajouter?: { /** absente : les courses de plusieurs plats (le batch, la semaine) */ recette?: string; articles: { nom: string; qte: string }[] }

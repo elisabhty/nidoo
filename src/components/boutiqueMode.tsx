@@ -112,8 +112,14 @@ export function BoutiqueMode() {
     if (!aMoi(acc) || essai) essayerSuite(porte ? enlever(vu, acc) : mettre(vu, acc))
   }
   const essayerSuite = (l: Look) => setEssai(portes(l).every(aMoi) ? null : { look: l })
+  const occupe = useRef(false)
   const toutPrendre = async () => {
-    if (!manque.length) return
+    if (!manque.length || occupe.current) return
+    // (deux appuis d'affilée demandaient deux fois, et la deuxième disait « déjà acheté »)
+    occupe.current = true
+    try { await prendre() } finally { occupe.current = false }
+  }
+  const prendre = async () => {
     const quoi = manque.length === 1 ? manque[0].name.toLowerCase() : essai?.nom ? `le look « ${essai.nom} »` : `ces ${manque.length} pièces`
     if (!(await confirmerAchat(quoi, total))) return
     // la cabine le montre (on le garde sur soi) : pas besoin d'une bannière en haut

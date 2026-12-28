@@ -14,6 +14,7 @@ import type { Recette } from './recettes'
 import { contient, convient, GLUTEN, LAITIER, PAS_LAITIER, PAS_PORC, PORC, re, SANS_GLUTEN_SUR, type Regime } from './regimes'
 import type { Backend } from './types'
 import { avecPersonnes, sansPersonnes, type CleAllergie, type FicheAllergies, type SaisieAllergies } from './allergies'
+import { cleAllergies, cleCuisine } from './copieAllergies'
 import { elideDe } from './elision'
 
 export type Allergene = 'lait' | 'oeufs' | 'gluten' | 'arachides' | 'coque' | 'soja' | 'sesame' | 'crustaces' | 'poisson' | 'mollusques' | 'moutarde' | 'celeri' | 'lupin' | 'sulfites'
@@ -269,8 +270,6 @@ export const agesDe = (p: PrefsCuisine): number[] => [...Array(Math.max(1, p.adu
 /** `connue` : on sait ce que la maison ne mange pas (lu à l'instant, ou gardé de la dernière fois sur ce téléphone). Tant
  *  que c'est non, Nidoo ne propose aucun plat : « je ne sais pas » n'est pas « aucune allergie » (Elisa, 17 déc.). */
 type Etat = { /** avec les allergies de chacun */ prefs: PrefsCuisine; brutes: PrefsCuisine; fiches: FicheAllergies[]; charge: boolean; connue: boolean }
-const GARDEES = (fid: string) => `nidoo.cuisine.${fid}`
-const FICHES = (fid: string) => `nidoo.allergies.${fid}`
 const relectures = new Map<string, () => Promise<void>>()
 const etats = new Map<string, Etat>()
 const ecoutes = new Map<string, Set<() => void>>()
@@ -298,8 +297,8 @@ function poser(fid: string, x: Omit<Etat, 'prefs'>) {
   etats.set(fid, e)
   try {
     if (e.charge) {
-      localStorage.setItem(GARDEES(fid), JSON.stringify(e.brutes))
-      localStorage.setItem(FICHES(fid), JSON.stringify(e.fiches))
+      localStorage.setItem(cleCuisine(fid), JSON.stringify(e.brutes))
+      localStorage.setItem(cleAllergies(fid), JSON.stringify(e.fiches))
     }
   } catch {
     /* rien : elles se reliront */
@@ -330,8 +329,8 @@ export function useCuisine(api: Backend, fid: string) {
     lances.add(fid)
     // celles de la dernière fois, le temps que la base réponde (ou sans réseau)
     try {
-      const gardees = localStorage.getItem(GARDEES(fid))
-      if (gardees && !etats.has(fid)) poser(fid, { brutes: propre(JSON.parse(gardees)), fiches: JSON.parse(localStorage.getItem(FICHES(fid)) ?? '[]') as FicheAllergies[], charge: false, connue: true })
+      const gardees = localStorage.getItem(cleCuisine(fid))
+      if (gardees && !etats.has(fid)) poser(fid, { brutes: propre(JSON.parse(gardees)), fiches: JSON.parse(localStorage.getItem(cleAllergies(fid)) ?? '[]') as FicheAllergies[], charge: false, connue: true })
     } catch {
       /* illisibles : on attend la base */
     }

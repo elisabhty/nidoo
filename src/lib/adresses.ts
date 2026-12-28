@@ -7,6 +7,9 @@
 // Seul ce qu'on tape part vers ces services (pas de nom, pas de compte), et seulement à partir de 3 lettres ; avec, pour
 // chercher d'abord près de chez nous, le coin où l'on est, à une dizaine de kilomètres près (voir chercherAutour).
 
+import { langue } from '../langues/parole'
+import { paysParDefaut } from './pays'
+
 /** lat, lon : le point de l'adresse, quand le service le donne (pour « Nos adresses », qui en a besoin). */
 export type Suggestion = { texte: string; titre: string; detail: string; genre: 'adresse' | 'lieu' | 'ville'; cp?: string; ville?: string; lat?: number; lon?: number; /** la rue est connue, pas ce numéro : le point est au milieu de la rue */ approche?: boolean }
 
@@ -48,6 +51,11 @@ export function repereDe(s: { endroits: readonly { nom: string; lat: number; lon
   return s.endroits.find((e) => /^(maison|chez nous|appart)/i.test(e.nom.trim())) ?? s.endroits[0] ?? null
 }
 const pres = () => (autour ? `&lat=${autour.lat}&lon=${autour.lon}` : '')
+/** Photon cherche d'abord près d'un point : notre coin ; sans maison connue, la France pour qui y vit, et rien ailleurs (28 déc. : un
+ *  resto de Rome ou de Montréal se cherchait autour de Montluçon). */
+export const presDici = () => pres() || (paysParDefaut().code === 'FR' ? '&lat=46.6&lon=2.4' : '')
+/** Les langues que Photon parle ; pour les autres, les noms tels qu'on les écrit sur place. */
+export const langueCarte = () => ({ fr: 'fr', de: 'de', en: 'en' } as Record<string, string>)[langue()] ?? 'default'
 
 const sansAccents = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 /** Ajoute le code postal à une adresse tapée, sans rien perdre de ce qu'on a écrit (résidence, appartement…) :
@@ -261,7 +269,7 @@ export async function chercherAdresses(q: string, signal: AbortSignal, premieres
         arrivent(liste)
         return liste
       }),
-      json<{ features?: FeaturePhoton[] }>(`https://photon.komoot.io/api/?q=${enc}&lang=fr&limit=10${pres() || '&lat=46.6&lon=2.4'}`, requete.signal).then((photon) => {
+      json<{ features?: FeaturePhoton[] }>(`https://photon.komoot.io/api/?q=${enc}&lang=${langueCarte()}&limit=10${presDici()}`, requete.signal).then((photon) => {
         if (!Array.isArray(photon?.features)) return null
         const liste = [...lieuxPhoton(photon.features, cp), ...ruesPhoton(photon.features, cp)]
         arrivent(liste)

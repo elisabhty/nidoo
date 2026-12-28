@@ -44,6 +44,8 @@ export const ecart = (a: string, b: string) => num(b) - num(a)
 /** 0 : lundi … 6 : dimanche */
 export const jourSemaine = (j: string) => (((num(j) + 3) % 7) + 7) % 7
 export const lundiDe = (j: string) => plus(j, -jourSemaine(j))
+/** Le prochain soir de week-end : ce soir si on est vendredi ou samedi, sinon le vendredi qui vient. */
+export const vendrediDe = (j: string) => { const s = jourSemaine(j); return s === 4 || s === 5 ? j : plus(j, (4 - s + 7) % 7) }
 export const estJour = (j: unknown): j is string => typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) && deNum(num(j)) === j
 export const jourDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const anneeScolaire = (j: string) => (+j.slice(5, 7) >= 9 ? +j.slice(0, 4) : +j.slice(0, 4) - 1)

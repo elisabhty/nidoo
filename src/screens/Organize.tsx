@@ -1068,7 +1068,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   const [toutesRecettes, setToutesRecettes] = useState(false)
   const [recettesSemaine, setRecettesSemaine] = useState(false)
   // « Depuis un lien » (Elisa, 9 déc.) : une recette, une vidéo TikTok ou Instagram → ses ingrédients
-  const [lienImport, setLienImport] = useState<{ url?: string; fermer?: () => void } | null>(null)
+  const [lienImport, setLienImport] = useState<{ id?: string; url?: string; fermer?: () => void } | null>(null)
   useEffect(() => {
     if (!tache && raccourci?.partage) setLienImport(raccourci.partage)
   }, [raccourci, tache])
@@ -2746,7 +2746,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
             />
           </div>
         )}
-        {actif && lienImport && <RangerLien key={lienImport.url ?? 'saisie'} lien={lienImport.url} dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onRecette={(r) => (fermerLienImport(), setRecette(r))} onEvenement={(m, billet, aVerifier) => (fermerLienImport(), onEvenementLu(m, billet, aVerifier))} onClose={fermerLienImport} />}
+        {actif && lienImport && <RangerLien key={lienImport.id ?? lienImport.url ?? 'saisie'} partage={!!lienImport.id} lien={lienImport.url} dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onRecette={(r) => (fermerLienImport(), setRecette(r))} onEvenement={(m, billet, aVerifier) => (fermerLienImport(), onEvenementLu(m, billet, aVerifier))} onClose={fermerLienImport} />}
         {actif && recette && <RecetteSheet key={recette.id} recette={recette} pour={pourRecette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setPourRecette(undefined), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>

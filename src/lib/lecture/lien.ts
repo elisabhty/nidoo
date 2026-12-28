@@ -16,7 +16,7 @@ import { lignesDeLegende, lireLegende, mesuresEcrites, sansEmojis, sansHashtags,
 import { ingredientsEtrangers, langueEtrangere, langueLue, legendeEtrangere, platDit, platPour, titrePour, type LangueLue } from './etranger'
 import { lireParoles } from './paroles'
 import { platsDe, type PlatLu } from './plats'
-import { auTutoiement, duree, finirRecette, ingredientDe, pave } from './recette'
+import { auTutoiement, duree, finirRecette, ingredientDe, pave, vraiesEtapes } from './recette'
 import { majuscule, plat, sansCrier } from './texte'
 import { verbeDe } from './verbes'
 
@@ -247,7 +247,7 @@ function recetteDite(t: TexteLien): RecetteEcrite | null {
   }
   if (l) {
     if (ingredients.length < 2) ingredients = ailleurs ? l.ingredients.flatMap((x) => ingredientsEtrangers(x, ici)) : l.ingredients.flatMap(ingredientsDe)
-    if (!etapes.length) etapes = ailleurs ? l.etapes.map((x) => majuscule(/[.!…]$/.test(x) ? x : `${x}.`)).filter((x) => x.length > 8) : l.etapes.flatMap(pave).map(enEtape).filter((x) => x.length > 8)
+    if (!etapes.length) etapes = ailleurs ? l.etapes.map((x) => majuscule(/[.!…]$/.test(x) ? x : `${x}.`)).filter((x) => x.length > 8) : vraiesEtapes(l.etapes.flatMap(pave).map(enEtape))
   }
   // tout est dans les gestes : « Faire revenir 4 carottes, 1 oignon… »
   if (!ailleurs && ingredients.length < 2 && etapes.length > 1) ingredients = lireParoles(etapes.join(' ')).ingredients

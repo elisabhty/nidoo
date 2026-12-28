@@ -11,6 +11,7 @@ import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } f
 import { select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { MOTS_SOUCI, MOT_TIKTOK_REFUSE, articlesPourCourses, lienDans, lienDurable, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien, type VersLien } from '../lib/lienImport'
+import { useAutresPartages } from '../lib/useIncomingShare'
 import { useHome } from '../lib/store'
 import { useTraduction } from '../lib/traduction'
 import { blobToDataUrl, compressImage } from '../lib/util'
@@ -53,6 +54,7 @@ const OU: { vers: VersLien; mot: string; image: string }[] = [
 
 export function ImporterLienSheet({
   lienDeDepart,
+  partage,
   pour,
   dejaDansLaListe,
   onCourses,
@@ -61,6 +63,8 @@ export function ImporterLienSheet({
 }: {
   lienDeDepart?: string
   pour: PourLien
+  /** arrivé par « Partager › NIDOO » : d'autres attendent peut-être derrière */
+  partage?: boolean
   dejaDansLaListe: (nom: string) => boolean
   /** les articles cochés, à ajouter à la liste (la feuille se referme) */
   onCourses: (articles: Article[]) => void
@@ -69,6 +73,7 @@ export function ImporterLienSheet({
   onClose: () => void
 }) {
   const { api, state } = useHome()
+  const autres = useAutresPartages()
   const [texte, setTexte] = useState(lienDeDepart ?? '')
   const [etape, setEtape] = useState<Etape>({ k: 'saisie' })
   const [mot, setMot] = useState(0)
@@ -264,6 +269,7 @@ export function ImporterLienSheet({
   return (
     <Sheet title={lienDeDepart || pour !== 'courses' ? 'Depuis un lien' : 'Importer une recette'} onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet>
       <div className="pb-2">
+        {partage && autres > 0 && <p key={autres} role="status" className="anim-fondu mb-3 px-1 text-center text-note font-semibold text-teinte-fonce">{autres > 1 ? `Encore ${autres} liens après celui-ci` : 'Encore un lien après celui-ci'}</p>}
         <label htmlFor="lien-a-lire" className="sr-only">
           Le lien
         </label>

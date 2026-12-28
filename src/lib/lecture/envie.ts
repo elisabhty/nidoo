@@ -5,14 +5,23 @@ import type { EvenementLu } from '../lienImport'
 import { evenementAgenda } from '../agendaLu'
 import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, suivies, type Ligne, type Morceau } from './texte'
 
-const PRIX = /(?:€|eur\s)\s?(\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?)|(\d{1,4}\s?€\s?\d{2}\b|\d{1,4}(?:[ .]\d{3})?(?:[.,]\d{2})?(?=\s?(?:€|eur\b|euros?\b)))/gi
-const BOUTIQUE = /(ajouter au panier|panier|en stock|livraison|livre (?:demain|gratuit)|acheter|reference|\bref\b|avis client|\(\d[\d ]* avis|garantie|taille|coloris|quantite|expedi)/
+// (la monnaie telle qu'elle est écrite : une capture d'un site anglais ou suisse donnait « rien », ou perdait le prix ; 28 déc.)
+const MONNAIE = '€|eur(?:os?)?\\b|(?:c|ca|a|au|us|r)?\\$|£|chf\\b|usd\\b|gbp\\b|cad\\b|fr\\.(?=\\s?\\d)', NOMBRE = '\\d{1,4}(?:[ .,]\\d{3})*(?:[.,]\\d{2})?(?!\\d)'
+const PRIX = new RegExp(`(${MONNAIE})\\s?(${NOMBRE})|(\\d{1,4}\\s?€\\s?\\d{2}\\b)|(${NOMBRE})\\s?(${MONNAIE})`, 'gi')
+/** « 1,299.00 » et « 1 299,00 » → « 1299,00 » ; le signe derrière, comme on l'écrit ici. */
+function prixDit(m: RegExpMatchArray): string {
+  if (m[3]) return `${m[3].replace(/\s/g, '').replace('€', ',')} €`
+  const brut = (m[2] ?? m[4]).replace(/ /g, ''), signe = (m[1] ?? m[5]).toUpperCase()
+  const net = brut.replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace('.', ',')
+  return `${net} ${/^EUR/.test(signe) ? '€' : signe === 'GBP' ? '£' : signe === 'USD' || signe === 'US$' ? '$' : signe === 'FR.' ? 'CHF' : signe}`
+}
+const BOUTIQUE = /(ajouter au panier|panier|en stock|livraison|livre (?:demain|gratuit)|acheter|reference|\bref\b|avis client|\(\d[\d ]* avis|garantie|taille|coloris|quantite|expedi|add to (?:cart|bag|basket)|in stock|free (?:delivery|shipping)|buy now|in den warenkorb|auf lager|anadir (?:al carrito|a la cesta)|en existencias|adicionar ao carrinho|em estoque|aggiungi al carrello|disponibilita immediata)/
 const RESTO = /(restaurant|brunch|cafe\b|coffee|bistrot?|brasserie|pizzeria|creperie|trattoria|boulangerie|patisserie|bar a |rooftop|menu|carte des|pancakes?|burger|sushi|ramen|tapas|cuisine|chef\b|reservation)/
 const LIEU = /(musee|parc|jardin|zoo|aquarium|exposition|expo\b|theatre|spectacle|chateau|plage|randonnee|balade|visite|ferme (?:pedagogique|d[eu]s?\b)|accrobranche|piscine|patinoire|bowling|escape|festival|marche de noel|cinema|entree gratuite|horaires d'ouverture|minigolf|activite|concert|ballet|opera\b|cirque|comedie musicale|palais des (?:congres|sports)|zenith|planetarium|karting|laser ?game|trampoline|parc d'attractions|stade\b)/
 const RUE = /\b(rue|avenue|av\.|boulevard|bd|place|quai|route|chemin|impasse|all[ée]e|cours|esplanade|square|passage|faubourg)\b/i
 const CP = /\b\d{5}\s+\p{Lu}/u
 const net = (t: string) => t.replace(/^[\s•·*\-–—:,📍©®>]+|[\s,;:.\-–—]+$/gu, '').replace(/\s+/g, ' ').trim()
-const BRUIT = /^(accueil|menu|rechercher|connexion|mon compte|suivre|abonn|j['’]aime|nouveau|promo|vendu par|marque\b|[★*☆ ]+)|>|\bj['’]aime\b|★|[★*☆]{3}|\d[.,]\d\s*\(|\bavis\)|^#|^www|^http|^\d[\d\s:.,%€-]*$|suivre$|€|^(?:ouvert|ferm[ée](?= (?:à|le|jusqu)|\s*[·•⋅]|$)|itin[ée]raire|appeler|site web|enregistrer|partager|disponible)\b/i
+const BRUIT = /^(accueil|menu|rechercher|connexion|mon compte|suivre|abonn|j['’]aime|nouveau|promo|vendu par|marque\b|[★*☆ ]+)|>|\bj['’]aime\b|★|[★*☆]{3}|\d[.,]\d\s*\(|\bavis\)|^#|^www|^http|^[£$€]?\s?\d[\d\s:.,%€$£-]*$|suivre$|€|(?:£|\$|chf\s?)\d|^add to |^in stock|^in den waren|^(?:ouvert|ferm[ée](?= (?:à|le|jusqu)|\s*[·•⋅]|$)|itin[ée]raire|appeler|site web|enregistrer|partager|disponible)\b/i
 
 /** Le titre : le plus gros texte, avec sa suite sur les lignes d'après quand elles ont la même taille. */
 function titreDe(l: readonly Ligne[], jusqua = l.length): string {
@@ -36,7 +45,7 @@ export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
   const argent = dArgent(l.map((x) => x.t))
   if ((argent && !(argent === 'ticket' && /couverts?\b|\btable\b|\bmenu\b|(?:^|[^e] )restaurant|brasserie|bistrot|pizzeria|creperie/m.test(p))) || /\b(?:tgv|sncf|ouigo|embarquement|voiture \d+, places?|tu es invitee?|je fete mes)\b/.test(p)) return vide
   // le prix : le plus gros à l'écran (l'ancien, barré, est plus petit)
-  const prix = l.flatMap((x, i) => [...x.t.matchAll(PRIX)].map((m, n) => ({ v: (m[1] ?? m[2]).replace(/ /g, '').replace('€', ','), h: x.h - n * 0.05, i }))).sort((a, b) => b.h - a.h || a.i - b.i)[0]
+  const prix = l.flatMap((x, i) => [...x.t.matchAll(PRIX)].map((m, n) => ({ v: prixDit(m), h: x.h - n * 0.05, i }))).sort((a, b) => b.h - a.h || a.i - b.i)[0]
   const i = l.findIndex((x) => CP.test(x.t) || (RUE.test(x.t) && /\d/.test(x.t))), adr = i < 0 ? '' : net(l[i].t)
   const adresse = adr && !CP.test(adr) && l[i + 1] && CP.test(l[i + 1].t) ? `${adr}, ${net(l[i + 1].t)}` : adr
   const n = { cadeau: (prix ? 2 : 0) + (BOUTIQUE.test(p) ? 3 : 0) - (adresse ? 2 : 0), resto: (p.match(new RegExp(RESTO.source, 'g'))?.length ?? 0) * 1.2 + (adresse ? 1 : 0), lieu: (p.match(new RegExp(LIEU.source, 'g'))?.length ?? 0) * 1.2 + (adresse ? 1 : 0) }
@@ -49,5 +58,5 @@ export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
   const compte = genre !== 'cadeau' && !lieu && !table && t.match(/^@?([a-z0-9][a-z0-9._]{2,28})\b(?=[^\n]*(?:[Ss]uivre|·|•)|\s*$)/m)?.[1]
   const titre = table ? net(table) : lieu ? net(lieu).replace(/^(?:Au|Aux)\s/, '') : compte ? majuscule(compte.replace(/[._](?:paris|france|official|officiel|fr|resto|restaurant)\b/gi, '').replace(/[._]+/g, ' ').trim()) : titreDe(l, genre === 'cadeau' && prix && prix.i > 0 ? prix.i : l.length)
   if (!titre) return vide
-  return { ...vide, genre, titre: titre.slice(0, 60).replace(/\s+\S*$/, (x) => (titre.length > 60 ? '' : x)), adresse: genre === 'cadeau' ? '' : adresse.slice(0, 160), prix: genre === 'cadeau' && prix ? `${prix.v.replace('.', ',')} €` : '' }
+  return { ...vide, genre, titre: titre.slice(0, 60).replace(/\s+\S*$/, (x) => (titre.length > 60 ? '' : x)), adresse: genre === 'cadeau' ? '' : adresse.slice(0, 160), prix: genre === 'cadeau' && prix ? prix.v : '' }
 }

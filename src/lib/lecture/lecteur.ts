@@ -28,6 +28,21 @@ function seReposer() {
   }, 90_000)
 }
 const attentes = new Map<number, { ok: (r: Rendu) => void; ko: (e: Error) => void }>()
+/** Il est tombé (mémoire, vieux téléphone), ou ne répond plus : on le dit, et le prochain essai en prend un neuf. */
+function abandonner() {
+  window.clearTimeout(garde)
+  ouvrier?.terminate()
+  ouvrier = undefined
+  chauds = ''
+  for (const a of attentes.values()) a.ko(new Error('indisponible'))
+  attentes.clear()
+}
+/** Une minute et demie sans aucun signe de lui pendant qu'on l'attend : Mochi ne cherche pas pour toujours (28 déc.). */
+let garde = 0, enChemin = 0
+function surveiller() {
+  window.clearTimeout(garde)
+  garde = window.setTimeout(() => { if (attentes.size && !enChemin) abandonner(); else if (attentes.size) surveiller() }, 90_000)
+}
 function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' } | { quoi: 'chauffe'; pour: 'mots' | 'visage' }, vue: Vue): Promise<Rendu> {
   if (!ouvrier) {
     ouvrier = new Worker(new URL('./ouvrier.ts', import.meta.url), { type: 'module' })
@@ -36,26 +51,23 @@ function demander(d: { quoi: 'mots'; page: number } | { quoi: 'visage' } | { quo
       // il lui faut un de ses outils
       if ('outil' in e.data) {
         const nom = e.data.outil
-        return void outil(nom).then((b) => lui.postMessage({ outil: nom, donnees: b }, [b]), () => lui.postMessage({ outil: nom, donnees: null }))
+        // (le temps qu'il arrive, l'ouvrier attend avec nous)
+        enChemin++
+        return void outil(nom).then((b) => lui.postMessage({ outil: nom, donnees: b }, [b]), () => lui.postMessage({ outil: nom, donnees: null })).finally(() => { enChemin--; surveiller() })
       }
       const a = attentes.get(e.data.n)
       attentes.delete(e.data.n)
+      surveiller()
       seReposer()
       if (e.data.erreur !== undefined) a?.ko(new Error(e.data.erreur))
       else a?.ok(e.data)
     }
-    // il est tombé (mémoire, vieux téléphone) : on le dit, et le prochain essai en prend un neuf
-    ouvrier.onerror = () => {
-      ouvrier?.terminate()
-      ouvrier = undefined
-      chauds = ''
-      for (const a of attentes.values()) a.ko(new Error('indisponible'))
-      attentes.clear()
-    }
+    ouvrier.onerror = abandonner
   }
   return new Promise((ok, ko) => {
     const n = ++tour, m: Demande = { ...d, n, vue }
     attentes.set(n, { ok, ko })
+    surveiller()
     ouvrier!.postMessage(m, [vue.d.buffer as ArrayBuffer])
   })
 }
@@ -92,7 +104,13 @@ async function vueDe(donnees: string, type: string, max: number): Promise<Vue> {
   return enPoints(i, Math.max(1, Math.round(i.naturalWidth * e)), Math.max(1, Math.round(i.naturalHeight * e)))
 }
 
-/** Un PDF : ses mots et leur place, s'il a du texte ; sinon ses pages, dessinées pour être lues. Quatre pages au plus. */
+/** Quatre pages au plus ; pour une dépense, les deux dernières aussi : le total d'une longue facture y est (28 déc. : sur dix pages, on
+ *  ne le trouvait pas). */
+export const pagesALire = (combien: number, fin = false): number[] => {
+  const l = Array.from({ length: Math.min(4, combien) }, (_, i) => i + 1)
+  return fin ? [...new Set([...l, ...[combien - 1, combien].filter((n) => n > 4)])] : l
+}
+/** Un PDF : ses mots et leur place, s'il a du texte ; sinon ses pages, dessinées pour être lues. */
 async function ouvrirPdf(donnees: string) {
   const pdf = await import('pdfjs-dist/legacy/build/pdf.min.js')
   const travail = (await import('pdfjs-dist/legacy/build/pdf.worker.min.js?url')).default
@@ -100,12 +118,12 @@ async function ouvrirPdf(donnees: string) {
   return pdf.getDocument({ data: Uint8Array.from(atob(donnees), (c) => c.charCodeAt(0)), isEvalSupported: false }).promise.catch((e: Error) => { throw new Error(e?.name === 'PasswordException' ? 'verrou' : 'document') })
 }
 async function motsDuPdf(donnees: string): Promise<Morceau[]>
-async function motsDuPdf(donnees: string, texteSeul: boolean): Promise<Morceau[] | null>
-async function motsDuPdf(donnees: string, texteSeul = false): Promise<Morceau[] | null> {
+async function motsDuPdf(donnees: string, texteSeul: boolean, fin?: boolean): Promise<Morceau[] | null>
+async function motsDuPdf(donnees: string, texteSeul = false, fin = false): Promise<Morceau[] | null> {
   const doc = await ouvrirPdf(donnees)
   const mots: Morceau[] = []
   try {
-    for (let n = 1; n <= Math.min(4, doc.numPages); n++) {
+    for (const n of pagesALire(doc.numPages, fin)) {
       const page = await doc.getPage(n), v = page.getViewport({ scale: 2 }), ici: Morceau[] = []
       let ecarte = false
       for (const m of (await page.getTextContent()).items) {
@@ -120,6 +138,8 @@ async function motsDuPdf(donnees: string, texteSeul = false): Promise<Morceau[] 
         else ici.push({ t: str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1, vrai: true })
       }
       if (ici.reduce((s, m) => s + m.t.length, 0) > 40) mots.push(...ici)
+      // (une page d'image à la fin d'une facture qui a son texte : une publicité, pas ce qu'on paie)
+      else if (texteSeul && n > 4) continue
       else if (texteSeul) return null
       else {
         const vue = page.getViewport({ scale: Math.min(3, 1600 / Math.max(v.width / 2, v.height / 2)) }), c = document.createElement('canvas')
@@ -172,7 +192,7 @@ export async function lireEnvieIci(doc: DocumentALire): Promise<EnvieLue> {
 export async function lireDepenseIci(fichiers: readonly Fichier[], texteSeul = false): Promise<{ mots: Morceau[]; vue: string | null } | null> {
   const f = fichiers[0]
   if (f?.type === 'application/pdf') {
-    const [r, vue] = await pose(1100, Promise.all([motsDuPdf(f.donnees, texteSeul), vueDuPdf(f.donnees)]))
+    const [r, vue] = await pose(1100, Promise.all([motsDuPdf(f.donnees, texteSeul, true), vueDuPdf(f.donnees)]))
     return r && { mots: r, vue }
   }
   const { mots } = await pose(1100, motsDe(fichiers))

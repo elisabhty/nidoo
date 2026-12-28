@@ -88,7 +88,8 @@ export const TENUES: Record<string, Tenue> = {
   b6: { oh: 0.7795, om: 0.7773, ct: 0.9227, g: 1, jl: null },
   f19: { oh: 0.5843, om: 0.5727, ct: 0.9023, g: 0, jl: null },
   h19: { oh: 0.6500, om: 0.6386, ct: 0.8886, g: 0, jl: null },
-  fi7: { oh: 0.6568, om: 0.6545, ct: 0.8864, g: 2, jl: [85.3, 6.0, 10.5] },
+  // (ses jambes sont blanches dans son dessin, sous des collants : dévêtue de sa robe, elles prennent la couleur de sa peau ; 28 déc.)
+  fi7: { oh: 0.6568, om: 0.6545, ct: 0.8864, g: 2, jl: null },
   gi7: { oh: 0.6773, om: 0.6682, ct: 0.8773, g: 0, jl: null },
   fi8: { oh: 0.5568, om: 0.5523, ct: 0.8682, g: 0, jl: null },
   fa7: { oh: 0.5572, om: 0.5386, ct: 0.9114, g: 0, jl: null },

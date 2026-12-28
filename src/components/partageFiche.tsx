@@ -2,13 +2,13 @@
 // garde. À qui, quoi, combien de temps ; puis le lien d'un côté, le code de l'autre. Et la liste des accès encore ouverts.
 import { MochiVide } from './mochiVide'
 import { Baby, CalendarDays, Check, ChevronRight, Clock, Eye, Heart, KeyRound, Link2, Lock, Pause, MoreHorizontal, Plus, RefreshCw, School, Send, UserRound, Users } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
-import { cleContact, type FicheAllergies, peutGererAllergies } from '../lib/allergies'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { cleContact, type FicheAllergies, ficheVisible, peutGererAllergies } from '../lib/allergies'
 import { listeDeNoms } from '../lib/cours'
 import { persoDe } from '../lib/deuxMaisons'
 import { colle } from '../lib/deuxMots'
 import { animationsCalmes } from '../lib/fete'
-import { useCuisine } from '../lib/cuisine'
+import { nomAllergie, useCuisine } from '../lib/cuisine'
 import { elideDe } from '../lib/elision'
 import { HistoriqueSheet } from './historiquePartage'
 import { direHabitude, useHabitudes } from '../lib/habitudes'
@@ -53,18 +53,19 @@ function Information({ on, titre, dit, vide, ajouter, dernier, onClick, children
 
 export function PartageSheet({ membre, partage, prolonger = false, onClose, onChange }: { membre: Member; /** un accès à modifier */ partage?: Partage; /** seulement sa durée */ prolonger?: boolean; onClose: () => void; onChange: () => void }) {
   const { state, api } = useHome()
-  const { fiches } = useCuisine(api, state.family.id)
+  const { fiches, connue } = useCuisine(api, state.family.id)
   const fiche = fiches.find((x) => x.membre === membre.id && !x.masquee) as FicheAllergies | undefined
-  const { de: habitudesDe, gardee } = useHabitudes(api, state.family.id)
+  // (elles se lisent à part : tant qu'on ne sait pas, on ne propose pas de les écrire, ce serait par-dessus celles qui existent)
+  const { de: habitudesDe, gardee, charge: habitudesLues } = useHabitudes(api, state.family.id)
   const habitudes = habitudesDe(membre.id)
   const nom = membre.display_name
   const [genre, setGenre] = useState<GenrePartage | null>(partage?.genre ?? null)
   const [qui, setQui] = useState(partage?.nom ?? '')
   const aAllergies = !!fiche && fiche.statut !== 'inconnu', aSavoir = !!fiche?.consigne
   // rien de coché d'avance (Elisa, 25 déc.) : le parent choisit, une par une, ce qu'il transmet
-  const [quoi, setQuoi] = useState<Rubrique[]>(partage?.quoi ?? [])
+  const [coche, setCoche] = useState<Rubrique[]>(partage?.quoi ?? [])
   const [parContact, setParContact] = useState(!!partage?.contacts.length)
-  const [contacts, setContacts] = useState<string[]>(partage?.contacts ?? [])
+  const [choisis, setChoisis] = useState<string[]>(partage?.contacts ?? [])
   const [noter, setNoter] = useState(false)
   const [duree, setDuree] = useState<Duree | null>(null)
   const [heure, setHeure] = useState(heureProposee)
@@ -76,27 +77,42 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
   const ids = useId()
 
   const fin = useMemo(() => (duree ? finDe(duree, { heure, date }) : partage && !prolonger && Date.parse(partage.fin) > Date.now() ? new Date(partage.fin) : null), [duree, heure, date, partage, prolonger])
-  const basculer = (k: Rubrique) => setQuoi((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]))
+  const basculer = (k: Rubrique) => setCoche((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]))
   const listeContacts = (fiche?.prevenir ?? []).flatMap((c) => {
     const m = 'm' in c ? state.members.find((x) => x.id === c.m) : undefined
     return 'm' in c && !m ? [] : [{ k: cleContact(c), m, nom: m?.display_name ?? ('nom' in c ? c.nom : '') }]
   })
-  const saisie: SaisiePartage | null = genre && fin ? {
-    nom: qui.trim(), genre, fin: fin.toISOString(), contacts: parContact ? contacts : [],
-    quoi: quoi.filter((k) => k !== 'habitudes' || !!habitudes),
-  } : null
-  const rien = !saisie?.quoi.length && !saisie?.contacts.length
+  // ce qui était coché, et qui existe toujours : une rubrique vidée depuis, un contact retiré de la fiche ou parti de la maison ne
+  // compte plus (28 déc.). Ses habitudes gardées par l'autre parent restent sur l'accès où il les a mises.
+  const quoi = coche.filter((k) => (k === 'allergies' ? aAllergies : k === 'savoir' ? aSavoir : !!habitudes || (!!gardee(membre.id) && !!partage?.quoi.includes(k))))
+  const contacts = parContact ? choisis.filter((k) => listeContacts.some((c) => c.k === k)) : []
+  const saisie: SaisiePartage | null = genre && fin ? { nom: qui.trim(), genre, fin: fin.toISOString(), contacts, quoi } : null
+  const rien = !quoi.length && !contacts.length
+  // (on prolonge un accès qui ne montre plus rien : il faut d'abord choisir quoi)
+  const court = prolonger && !rien
   const manque = !genre ? 'à qui tu la partages' : !qui.trim() ? 'son prénom' : !fin ? 'la durée' : rien ? 'une information' : null
-  const lecture = lectureDe(membre.id, fiche, habitudes, { quoi: saisie?.quoi ?? quoi, contacts: parContact ? contacts : [], fin: (fin ?? new Date()).toISOString() }, state.members, partage?.par ?? state.me.id)
+  const par = partage?.par ?? state.me.id
+  const lecture = lectureDe(membre.id, fiche, habitudes && ficheVisible(habitudes, par) ? habitudes : undefined, { quoi, contacts, fin: (fin ?? new Date()).toISOString() }, state.members, par)
   // (dit seulement quand il a commencé à choisir)
-  const severeCachee = (quoi.length > 0 || parContact) && !quoi.includes('allergies') && !!fiche?.liste.some((x) => x.gravite === 'severe')
+  const severes = (fiche?.liste ?? []).filter((x) => x.gravite === 'severe').map((x) => nomAllergie(x.k))
+  const severeCachee = (quoi.length > 0 || parContact) && !quoi.includes('allergies') && severes.length > 0
 
+  // (deux appuis d'affilée : un seul lien, un seul code)
+  const occupe = useRef(false)
   const enregistrer = async () => {
-    if (!saisie || envoi) return
+    if (!saisie || occupe.current) return
+    // « 24 heures » se compte à partir de maintenant, pas du moment où on l'a choisi ; « 18 h » reste 18 h, tant qu'il en reste
+    const f = duree === 'jour' || duree === 'semaine' || duree === 'mois' ? finDe(duree, { heure, date }) ?? new Date(saisie.fin) : new Date(saisie.fin)
+    if (f.getTime() < Date.now() + 5.5 * 60e3) {
+      warn()
+      setDuree(null)
+      return setSouci('L’heure choisie est presque passée. Choisis-en une autre.')
+    }
+    occupe.current = true
     setSouci(null)
     setEnvoi(true)
     try {
-      const c = await api.partagerFiche(partage?.id ?? null, membre.id, saisie)
+      const c = await api.partagerFiche(partage?.id ?? null, membre.id, { ...saisie, fin: f.toISOString() })
       success()
       onChange()
       if (c.jeton) setCles(c)
@@ -105,6 +121,7 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
       warn()
       setSouci(errorText(e))
     } finally {
+      occupe.current = false
       setEnvoi(false)
     }
   }
@@ -114,18 +131,18 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
   const aujourdHui = new Date(), jourIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
   const dansUnAn = new Date(aujourdHui.getFullYear() + 1, aujourdHui.getMonth(), aujourdHui.getDate())
   return (
-    <Sheet title={prolonger ? `Prolonger le partage` : partage ? `L’accès ${elideDe(partage.nom)}` : `Partager la fiche ${elideDe(nom)}`}  onClose={onClose} tall={!prolonger} footer={
+    <Sheet title={prolonger ? `Prolonger le partage` : partage ? `L’accès ${elideDe(partage.nom)}` : `Partager la fiche ${elideDe(nom)}`}  onClose={onClose} tall={!court} footer={
       <>
         {souci && <p role="alert" className="mb-2 px-1 text-center text-note font-semibold text-peche-fonce">{souci}</p>}
         <div className="flex gap-2">
-          {!prolonger && <Btn kind="teinte" className="w-auto! flex-none" onClick={() => (tap(), setApercu(true))}><Eye size={18} strokeWidth={2.4} aria-hidden="true" /> Aperçu</Btn>}
+          {!court && <Btn kind="teinte" className="w-auto! flex-none" onClick={() => (tap(), setApercu(true))}><Eye size={18} strokeWidth={2.4} aria-hidden="true" /> Aperçu</Btn>}
           <Btn className="flex-1" manque={manque} disabled={envoi} onClick={() => void enregistrer()}>{prolonger ? 'Prolonger' : partage ? 'Enregistrer' : <><Link2 size={19} strokeWidth={2.4} aria-hidden="true" /> Créer le lien</>}</Btn>
         </div>
       </>
     }>
       {!partage && <p className="mb-5 px-1 text-sous leading-snug text-brume">Choisis les informations à transmettre à une personne de confiance. Elle pourra les consulter même sans compte Nidoo.</p>}
 
-      {!prolonger && <><section>
+      {!court && <><section>
         <Titre question icone={<UserRound strokeWidth={2.4} />}>Avec qui {colle('souhaites-tu')} la partager ?</Titre>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avec qui">
           {GENRES.map((g) => <Pastille key={g.k} role="radio" on={genre === g.k} onClick={() => setGenre(g.k)}><span className="-ml-1 [&>svg]:h-[17px] [&>svg]:w-[17px]" aria-hidden="true">{g.icone}</span>{g.label}</Pastille>)}
@@ -142,20 +159,25 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
       <section className="mt-6">
         <Titre question icone={<Check strokeWidth={2.8} />}>Que {colle('souhaites-tu')} partager ?</Titre>
         <div className="groupe shadow-carte">
-          <Information on={quoi.includes('allergies')} vide={!aAllergies} titre="Allergies" dit={!aAllergies ? 'Pas encore renseignées' : fiche!.statut === 'aucune' ? 'Aucune connue' : `${fiche!.liste.length} allergie${fiche!.liste.length > 1 ? 's' : ''} renseignée${fiche!.liste.length > 1 ? 's' : ''}`} onClick={() => basculer('allergies')} />
-          <Information on={quoi.includes('savoir')} vide={!aSavoir} titre="Bon à savoir" dit={fiche?.consigne || 'Rien de noté'} onClick={() => basculer('savoir')} />
+          <Information on={quoi.includes('allergies')} vide={!aAllergies} titre="Allergies" dit={!connue ? 'Un instant…' : !aAllergies ? 'Pas encore renseignées' : fiche!.statut === 'aucune' ? 'Aucune connue' : `${fiche!.liste.length} allergie${fiche!.liste.length > 1 ? 's' : ''} renseignée${fiche!.liste.length > 1 ? 's' : ''}`} onClick={() => basculer('allergies')} />
+          <Information on={quoi.includes('savoir')} vide={!aSavoir} titre="Bon à savoir" dit={fiche?.consigne || (connue ? 'Rien de noté' : 'Un instant…')} onClick={() => basculer('savoir')} />
           <Information on={parContact} vide={!listeContacts.length} titre="Personnes à prévenir" dit={!listeContacts.length ? 'Personne de noté' : parContact ? 'Sélectionne les contacts à partager' : 'Leur numéro reste caché'} onClick={() => setParContact((v) => !v)}>
             <div className="flex flex-wrap gap-2 pt-1.5" role="group" aria-label="Contacts à montrer">
-              {listeContacts.map((c) => <Pastille key={c.k} serre on={contacts.includes(c.k)} onClick={() => setContacts((l) => (l.includes(c.k) ? l.filter((x) => x !== c.k) : [...l, c.k]))}><Tete m={c.m} nom={c.nom} taille={30} /><span className="truncate">{c.nom}</span></Pastille>)}
+              {listeContacts.map((c) => <Pastille key={c.k} serre on={contacts.includes(c.k)} onClick={() => setChoisis((l) => (l.includes(c.k) ? l.filter((x) => x !== c.k) : [...l, c.k]))}><Tete m={c.m} nom={c.nom} taille={30} /><span className="truncate">{c.nom}</span></Pastille>)}
             </div>
           </Information>
-          <Information dernier on={!!habitudes && quoi.includes('habitudes')} ajouter={!habitudes && !gardee(membre.id)} vide={!habitudes && !!gardee(membre.id)} titre="Ses petites habitudes" dit={gardee(membre.id) ? 'Notées par un proche, pas partagées avec toi' : habitudes ? listeDeNoms(habitudes.liste.map((h, i) => (i ? direHabitude(h.k).replace(/^./, (x) => x.toLowerCase()) : direHabitude(h.k)))) : 'Le coucher, son doudou…'} onClick={() => (habitudes ? basculer('habitudes') : setNoter(true))} />
+          <Information dernier on={quoi.includes('habitudes')} ajouter={habitudesLues && !habitudes && !gardee(membre.id)} vide={!habitudes && (!habitudesLues || !!gardee(membre.id))} titre="Ses petites habitudes" dit={!habitudesLues ? 'Un instant…' : gardee(membre.id) ? 'Notées par un proche, pas partagées avec toi' : habitudes ? listeDeNoms(habitudes.liste.map((h, i) => (i ? direHabitude(h.k).replace(/^./, (x) => x.toLowerCase()) : direHabitude(h.k)))) : 'Le coucher, son doudou…'} onClick={() => (habitudes ? basculer('habitudes') : setNoter(true))} />
         </div>
-        <Etage ouvert={severeCachee}><p className="px-1 pt-2 text-note font-semibold leading-snug text-[#B03A2E]">Une allergie sévère ne sera pas sur cette fiche.</p></Etage>
+        {/* l'oubli qui peut faire du mal : on le voit, et un toucher le répare (28 déc.) */}
+        <Etage ouvert={severeCachee}><div role="status" className="mt-3 flex items-center gap-3 rounded-[20px] bg-[#FFF3F1] py-3 pl-3.5 pr-3 shadow-[inset_0_0_0_1px_rgba(214,73,60,0.17)]">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-[#F9D3CD] text-[#B03A2E]" aria-hidden="true"><Heart size={18} strokeWidth={2.4} fill="currentColor" /></span>
+          <span className="min-w-0 flex-1"><b className="block text-sous font-bold leading-snug text-[#B03A2E] wrap-anywhere">{listeDeNoms(severes)}</b><span className="block text-note leading-snug">Une allergie sévère ne sera pas sur cette fiche.</span></span>
+          <button type="button" onClick={() => (select(), basculer('allergies'))} className="presse min-h-11 shrink-0 rounded-full bg-white px-4 text-note font-bold text-[#B03A2E] shadow-[inset_0_0_0_1px_rgba(214,73,60,0.2)]">L’ajouter</button>
+        </div></Etage>
       </section>
 
       </>}
-      <section className={prolonger ? '' : 'mt-6'}>
+      <section className={court ? '' : 'mt-6'}>
         <Titre question icone={<Clock strokeWidth={2.4} />}>Pour combien de temps ?</Titre>
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pour combien de temps">
           {dureesPossibles().map((d) => <Pastille key={d.k} role="radio" on={duree === d.k} onClick={() => setDuree(d.k)}>{d.label}</Pastille>)}
@@ -174,7 +196,7 @@ export function PartageSheet({ membre, partage, prolonger = false, onClose, onCh
       </section>
 
       {/* notées d'ici : elles se cochent toutes seules, c'est pour ça qu'on les écrit */}
-      {noter && <HabitudesSheet membre={membre} onFait={(l) => l.length && setQuoi((q) => [...new Set<Rubrique>([...q, 'habitudes'])])} onClose={() => setNoter(false)} />}
+      {noter && <HabitudesSheet membre={membre} onFait={(l) => l.length && setCoche((q) => [...new Set<Rubrique>([...q, 'habitudes'])])} onClose={() => setNoter(false)} />}
       {apercu && lecture && <ApercuSheet titre="Ce que verra la personne" l={lecture} onClose={() => setApercu(false)} />}
     </Sheet>
   )
@@ -204,7 +226,11 @@ function PretSheet({ membre, id, saisie, jeton: jeton0, code: premier, onClose }
     const r = await partagerTexte(messagePartage(jeton))
     if (r !== 'annule') (success(), setEtat(r))
   }
+  // (deux appuis d'affilée faisaient deux codes : celui qui s'affichait n'était pas toujours le bon)
+  const occupe = useRef(false)
   const refaire = async (nouveau: 'code' | 'lien' = 'code') => {
+    if (occupe.current) return
+    occupe.current = true
     try {
       const c = await api.partagerFiche(id, membre.id, { ...saisie, nouveau })
       if (!c.code) return
@@ -218,6 +244,8 @@ function PretSheet({ membre, id, saisie, jeton: jeton0, code: premier, onClose }
     } catch (e) {
       warn()
       setSouci(errorText(e))
+    } finally {
+      occupe.current = false
     }
   }
   const montrer = () => (select(), setVu(true))
@@ -308,7 +336,8 @@ function usePartages(membre: Member) {
   const [liste, setListe] = useState<Partage[] | null>(null)
   const relire = useCallback(() => { if (possible) void api.partages(state.family.id).then((l) => setListe(l.filter((p) => p.membre === membre.id)), () => undefined) }, [api, possible, state.family.id, membre.id])
   useEffect(relire, [relire])
-  const lectureDuPartage = (p: Partage) => lectureDe(membre.id, fiches.find((x) => x.membre === membre.id && !x.masquee), de(membre.id), p, state.members, p.par)
+  // (ses habitudes : seulement si la personne qui a confié la fiche les voit, comme sur la page)
+  const lectureDuPartage = (p: Partage) => { const h = de(membre.id); return lectureDe(membre.id, fiches.find((x) => x.membre === membre.id && !x.masquee), h && ficheVisible(h, p.par) ? h : undefined, p, state.members, p.par) }
   return { api, possible, liste, relire, lectureDuPartage }
 }
 
@@ -355,8 +384,11 @@ export function EspacePartages({ membre, depart, onClose, onFiche }: { membre: M
   const ranger = (p: Partage) => { const l = [...plusTard.filter((k) => !k.startsWith(p.id)), cleSuggestion(p)].slice(-20); tap(); setPlusTard(l); try { localStorage.setItem(PLUS_TARD, JSON.stringify(l)) } catch { /* rien */ } }
   const verifier = (p: Partage) => onFiche({ id: p.id, de: p.nom, texte: p.signale ?? '', tete: <TeteDehors p={p} taille={30} /> }, !aSante(p))
   const nom = membre.display_name
+  const occupe = useRef(false)
   if (depart === 'nouveau' && forme) return <PartageSheet membre={membre} onClose={onClose} onChange={relire} />
   const faire = async (f: () => Promise<unknown>) => {
+    if (occupe.current) return
+    occupe.current = true
     try {
       await f()
       setSouci(null)
@@ -365,6 +397,8 @@ export function EspacePartages({ membre, depart, onClose, onFiche }: { membre: M
     } catch (e) {
       warn()
       setSouci(errorText(e))
+    } finally {
+      occupe.current = false
     }
   }
   const refaire = (p: Partage, nouveau: 'code' | 'lien') => faire(async () => {
@@ -414,7 +448,7 @@ export function EspacePartages({ membre, depart, onClose, onFiche }: { membre: M
       {suggestions.map((p) => (
         <div key={`c${p.id}`} className="groupe anim-entre mb-3 p-4 shadow-carte">
           <p className="flex items-center gap-2.5 text-corps font-bold"><TeteDehors p={p} taille={34} />{p.nom} propose une modification</p>
-          <p className="mt-2 text-corps leading-snug wrap-anywhere">{p.signale}</p>
+          <p className="mt-2 whitespace-pre-line text-corps leading-snug wrap-anywhere">{p.signale}</p>
           <div className="mt-3.5 flex gap-2"><Btn kind="gris" className="flex-1" onClick={() => ranger(p)}>Plus tard</Btn><Btn kind="teinte" className="flex-1" onClick={() => (tap(), verifier(p))}>Vérifier la fiche</Btn></div>
         </div>
       ))}

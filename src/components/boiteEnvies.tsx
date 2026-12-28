@@ -27,7 +27,7 @@ import { ago, errorText } from '../lib/util'
 import { ouvrirLieu } from '../lib/plans'
 import { ficheDe } from '../lib/liensNotes'
 import { AdresseTouche } from './adresse'
-import { adresseEnvie, situerEnvie, type Situe } from '../lib/situerEnvie'
+import { adresseEnvie, pointApres, situerEnvie, type Situe } from '../lib/situerEnvie'
 import { photoDuLien } from './importerLien'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -818,7 +818,7 @@ function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini, onFait }: { lieu:
     const t = titre.trim().slice(0, 80)
     const a = adresse.trim().slice(0, 160)
     const change = t !== lieu.titre || a !== lieu.adresse || genre !== lieu.genre
-    const point = selection ?? (change ? await situerEnvie(t, a, genre, 4000) : undefined)
+    const point = selection ?? (change ? pointApres(await situerEnvie(t, a, genre, 4000), a !== lieu.adresse) : undefined)
     await api.modifierEnvieLieu(state.family.id, lieu.id, { titre: t, adresse: a, note: note.trim().slice(0, 200), genre, ...(point !== undefined ? { lat: point?.lat ?? null, lon: point?.lon ?? null } : {}) })
   }
   const formId = useId()

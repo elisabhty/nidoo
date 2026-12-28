@@ -776,6 +776,8 @@ function jusquALaTaille(bas: Uint8ClampedArray, haut: Uint8ClampedArray) {
 
 /** À changer quand on refait les figurines, les habits ou le rendu : les images gardées sur l'appareil sont refaites. */
 const VERSION = '6'
+/** Une seule figurine reprise : la sienne se refait, sans refaire celles de tout le monde. */
+const REFAITES: Record<string, string> = { fi7: '-2' }
 const base = (p: Perso, s = '') => `./art/persos/hd/${p.id}${s}.webp`
 export const figurineHD = (p: Perso) => base(p)
 
@@ -792,9 +794,46 @@ export function cleHabille(look: Look): string {
   const x = v.ha ? look.x ?? 0 : 0, y = look.y ?? 0
   const nez = v.bouche ? +((look.n ?? 0) > 0) : 0, bouche = v.bouche ? +((look.u ?? 0) > 0) : 0
   const porte = [h.haut, h.robe, h.veste, h.bas, h.pieds, h.cou]
-  if (!t && !x && !y && !nez && !bouche && !porte.some(Boolean)) return ''
-  return `${p.id}.${t}.${x}.${y}.${nez}${bouche}|${porte.join(',')}`
+  const chapeau = porteA(look, 'T'), couvre = COUVRENT.includes(chapeau) ? `|${chapeau}` : ''
+  if (!t && !x && !y && !nez && !bouche && !couvre && !porte.some(Boolean)) return ''
+  return `${p.id}${REFAITES[p.id] ?? ''}.${t}.${x}.${y}.${nez}${bouche}|${porte.join(',')}${couvre}`
 }
+
+// ───────── les cheveux sous un chapeau ─────────
+
+/** Ce qui couvre toute la tête : dessous, les cheveux s'aplatissent. */
+const COUVRENT = ['bonnet', 'casquette', 'paille']
+/** Des mèches dépassaient au-dessus du bonnet, à côté de la casquette (la planche de contrôle du 28 déc. : cheveux en épis, coupe au
+ *  carré, foulard) : tout ce qui est plus haut que le chapeau, colonne par colonne, s'efface ; à côté de lui, ce qui est plus haut que
+ *  son bord. Une vraie masse de cheveux (une coupe afro, deux chignons, une queue-de-cheval) reste : coupée net, elle ferait faux. */
+async function sousLeChapeau(calques: Uint8ClampedArray[], p: Perso, look: Look): Promise<void> {
+  const acc = porteA(look, 'T'), pl = COUVRENT.includes(acc) ? accPlace(p, acc) : null
+  if (!pl) return
+  const im = await charger(`./art/persos/acc-${acc}.webp`).catch(() => null)
+  if (!im) return
+  const w = Math.round(pl.w * LW), h = Math.round(((pl.w * pl.ar) / (CH / CW)) * LH), x0 = Math.round((pl.x - pl.w / 2) * LW), y0 = Math.round(accTop(pl) * LH)
+  const { ctx } = toile(w, h)
+  ctx.drawImage(im, 0, 0, w, h)
+  const c = ctx.getImageData(0, 0, w, h).data
+  const haut = new Int32Array(LW).fill(-1)
+  for (let x = Math.max(0, x0); x < Math.min(LW, x0 + w); x++) for (let y = 0; y < h; y++) if (c[(y * w + x - x0) * 4 + 3] > 128) { haut[x] = y0 + y; break }
+  const g = haut.findIndex((y) => y >= 0)
+  if (g < 0) return
+  let dr = LW - 1
+  while (haut[dr] < 0) dr--
+  haut.fill(haut[g], 0, g)
+  haut.fill(haut[dr], dr + 1)
+  // la plus large mèche qui dépasse à côté du chapeau, à la hauteur de son bord
+  const large = (de: number, pas: number) => { const y = haut[de]; let n = 0; for (let x = de; x >= 0 && x < LW; x += pas) if (y >= 0 && y < LH && calques.some((d) => d[(y * LW + x) * 4 + 3] > 128)) n = Math.abs(x - de); return n }
+  if (large(g, -1) > MECHE || large(dr, 1) > MECHE) return
+  for (const d of calques) for (let x = 0; x < LW; x++) for (let y = 0; y < Math.min(LH, haut[x] + 3); y++) {
+    const k = (y * LW + x) * 4 + 3
+    // (les deux dernières lignes s'effacent doucement, sous le bord du chapeau)
+    if (d[k]) d[k] = y < haut[x] ? 0 : Math.round((d[k] * (y - haut[x] + 1)) / 4)
+  }
+}
+/** Au-delà (en points, sur 600), ce n'est plus une mèche. */
+const MECHE = 14
 export const habillePret = (look: Look) => fait.get(cleHabille(look))
 
 const sansVisage = new Map<string, string>()
@@ -1197,6 +1236,7 @@ async function rendre(p: Perso, look: Look, cle: string, garder = true): Promise
       const i = k * 4
       return masque[i + 1] < 90 && (masque[i] > 128 || (masque[i + 2] >= Z_HAUT && masque[i + 2] < Z_BIJOU))
     })
+    await sousLeChapeau([d], p, look)
     return sortie(d)
   }
   const c = await calquesDe(p, look)
@@ -1402,6 +1442,7 @@ export async function calquesDe(p: Perso, look: Look): Promise<Calques> {
     }
   }
   const pv = veste?.peau
+  await sousLeChapeau([tete, fond], p, look)
   return { fond, jambes, pieds, bas, haut, veste: veste?.d ?? null, cou, tete, bottesDevant, mien, ombreTete: dessus || veste || h.cou ? 0.3 : 0, masque, peauHaut, peauVeste: pv ? (k) => pv[k] > 100 : null }
 }
 

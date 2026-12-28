@@ -8,13 +8,21 @@ import { ouvrirImage } from './ouvrirImage'
 /** La photo choisie, réduite à `max` px de côté au plus, en JPEG (data:image/jpeg;base64,…). */
 export async function photoEnJpeg(fichier: Blob, max = 1024): Promise<string> {
   const img = await ouvrirImage(fichier)
-  const k = Math.min(1, max / Math.max(img.width, img.height))
-  const toile = document.createElement('canvas')
-  toile.width = Math.max(1, Math.round(img.width * k))
-  toile.height = Math.max(1, Math.round(img.height * k))
-  toile.getContext('2d')!.drawImage(img, 0, 0, toile.width, toile.height)
-  img.close()
-  return toile.toDataURL('image/jpeg', 0.82)
+  // (l'image se rend quoi qu'il arrive : une photo de 48 Mpx gardée pour rien, c'est 190 Mo)
+  try {
+    const k = Math.min(1, max / Math.max(img.width, img.height))
+    const toile = document.createElement('canvas')
+    toile.width = Math.max(1, Math.round(img.width * k))
+    toile.height = Math.max(1, Math.round(img.height * k))
+    const g = toile.getContext('2d')
+    if (!g) throw new Error('photo')
+    g.drawImage(img, 0, 0, toile.width, toile.height)
+    const url = toile.toDataURL('image/jpeg', 0.82)
+    toile.width = toile.height = 0
+    return url
+  } finally {
+    img.close()
+  }
 }
 
 /** Ce qu'on a lu sur la photo devient la présentation ; le style déjà choisi (même « je préfère ne pas dire ») reste. */
