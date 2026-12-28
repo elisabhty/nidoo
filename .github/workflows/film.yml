@@ -63,6 +63,6 @@ jobs:
           mkdir -p ~/film && cd ~/film
           cp "$RUNNER_TEMP/film.log" . || true; mkdir -p ~/lourd; mv ./*.mov ~/lourd/ 2>/dev/null || true
           for f in *.log; do tail -c 200000 "$f" > "x$f" && mv "x$f" "$f"; done
-          git init -q -b "tmp-film-$LANGUE"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git init -q -b "tmp-film-x1"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A; git commit -q -m "Film ($GITHUB_SHA)"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "tmp-film-$LANGUE"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "tmp-film-x1"
