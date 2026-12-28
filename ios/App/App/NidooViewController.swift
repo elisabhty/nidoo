@@ -51,10 +51,11 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
         page.addSubview(v)
         voile = v
         fond(Self.violet)
-        // la page ne répond pas : on ne la cache pas pour autant
+        // la page ne répond pas : on ne la cache pas pour autant (huit secondes, c'était trop court sur un téléphone très lent :
+        // le mot s'en allait avant que la page soit là ; les touches, elles, passent au travers)
         tour += 1
         let t = tour
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
             if self?.tour == t { self?.lever() }
         }
     }
