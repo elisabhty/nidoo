@@ -85,13 +85,13 @@ enum Geste {
 
     static func nom(_ k: String) -> String { ["calin": "Câlin", "bisou": "Bisou", "coeur": "Cœur", "courage": "Courage"][k] ?? "Mot" }
 
-    /// « À qui fais-tu un câlin ? »
+    /// « À qui veux-tu faire un câlin ? »
     static func question(_ k: String) -> String {
         switch k {
-        case "bisou": return "À qui fais-tu un bisou\u{00A0}?"
+        case "bisou": return "À qui veux-tu faire un bisou\u{00A0}?"
         case "coeur": return "À qui penses-tu\u{00A0}?"
         case "courage": return "Qui a besoin de courage\u{00A0}?"
-        default: return "À qui fais-tu un câlin\u{00A0}?"
+        default: return "À qui veux-tu faire un câlin\u{00A0}?"
         }
     }
 
