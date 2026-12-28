@@ -110,7 +110,7 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
       {plusieurs && (
         <div className="mt-4 flex items-center gap-3 rounded-[20px] bg-white px-4 py-3.5 shadow-carte">
           <span className="flex shrink-0 -space-x-2" aria-hidden="true"><Art name="maison-maison" size={36} /><Art name="autre-maison" size={36} /></span>
-          <p className="min-w-0 flex-1 text-note text-brume"><b className="block text-sous font-semibold text-encre">Un widget pour chaque maison</b>Appuie longtemps sur un widget, puis « Modifier le widget » : tu choisis sa maison.</p>
+          <p className="min-w-0 flex-1 text-note text-brume"><b className="block text-sous font-semibold text-encre">Un widget pour chaque maison</b>Appuie longtemps dessus, puis « Modifier le widget ».</p>
         </div>
       )}
       <button type="button" onClick={() => (tap(), setComment(true))} className="presse mx-auto mt-3 flex min-h-11 items-center gap-0.5 px-3 text-sous font-semibold text-teinte-fonce">
