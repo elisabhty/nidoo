@@ -1,0 +1,938 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -testLanguage fr -project Film.xcodeproj -scheme Film -destination id=8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F -derivedDataPath /Users/runner/work/_temp/dd "-only-testing:Gestes/Gestes/testMaison"
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F, OS:26.5, name:iPhone 17 Pro }
+2026-12-28 13:47:03.457640+0000 Gestes-Runner[16155:51872] [Default] Running tests...
+objc[16155]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106428310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x105f5c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 13:47:11.725.
+Test Suite 'Gestes.xctest' started at 2026-12-28 13:47:11.727.
+Test Suite 'Gestes' started at 2026-12-28 13:47:11.727.
+Test Case '-[Gestes.Gestes testMaison]' started.
+    t =     0.00s Start Test at 2026-12-28 13:47:11.729
+    t =     0.13s Set Up
+    t =     0.14s Pressing Home button
+    t =     2.24s Pressing Home button
+    t =     4.24s Press Application 'com.apple.springboard'[0.50, 0.45] for 0.1 seconds, then drag to Application 'com.apple.springboard'[0.50, 0.80] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =     4.24s     Wait for com.apple.springboard to idle
+    t =     4.50s     Find the Application 'com.apple.springboard'
+    t =     4.71s     Check for interrupting elements affecting " " Application
+    t =     4.79s     Synthesize event
+    t =     4.80s         Find the Application 'com.apple.springboard'
+    t =     4.86s         Find the Application 'com.apple.springboard'
+    t =     4.92s         Find the Application 'com.apple.springboard'
+    t =     4.97s         Find the Application 'com.apple.springboard'
+    t =     5.02s         Find the Application 'com.apple.springboard'
+    t =     6.07s     Wait for com.apple.springboard to idle
+    t =     9.66s Waiting 3.0s for SearchField (First Match) to exist
+    t =    10.72s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    10.72s         Checking existence of `SearchField (First Match)`
+    t =    10.95s         Capturing element debug description
+    t =    11.68s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    11.68s         Checking existence of `SearchField (First Match)`
+    t =    12.26s         Capturing element debug description
+    t =    13.32s     Checking existence of `SearchField (First Match)`
+    t =    13.52s Collecting debug information to assist test failure triage
+    t =    13.52s     Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =    14.16s Checking existence of `"Continuer" Button`
+    t =    14.52s Checking existence of `"Continue" Button`
+    t =    14.62s Checking existence of `"Continuar" Button`
+    t =    14.73s Checking existence of `"Continua" Button`
+    t =    14.80s Checking existence of `"Fortfahren" Button`
+    t =    14.89s Checking existence of `"Weiter" Button`
+    t =    14.99s Checking existence of `"Continuer" Button`
+    t =    15.19s Tap "Continuer" Button
+    t =    15.19s     Wait for com.apple.Spotlight to idle
+    t =    15.20s     Find the "Continuer" Button
+    t =    15.22s     Check for interrupting elements affecting "Continuer" Button
+    t =    15.44s     Synthesize event
+    t =    15.74s     Wait for com.apple.Spotlight to idle
+NOTE 1798465647.469462 rodage continuer
+
+    t =    17.26s Pressing Home button
+    t =    19.31s Pressing Home button
+    t =    21.77s Press Application 'com.apple.springboard'[0.50, 0.62] for 1.8 seconds
+    t =    21.78s     Wait for com.apple.springboard to idle
+    t =    21.78s     Find the Application 'com.apple.springboard'
+    t =    21.86s     Check for interrupting elements affecting " " Application
+    t =    21.98s     Synthesize event
+    t =    21.98s         Find the Application 'com.apple.springboard'
+    t =    22.03s         Find the Application 'com.apple.springboard'
+    t =    25.15s         Find the Application 'com.apple.springboard'
+    t =    29.64s     Wait for com.apple.springboard to idle
+    t =    33.06s Checking existence of `Button (First Match)`
+    t =    33.25s Checking existence of `Button (First Match)`
+    t =    33.36s Checking existence of `Button (First Match)`
+    t =    33.46s Checking existence of `Button (First Match)`
+    t =    33.57s Find the Button (First Match)
+    t =    33.71s Find the "Modifier" Button
+    t =    34.01s Find the "Modifier" Button
+NOTE 1798465665.891638 touche modifier (39.0, 19.0, 66.0, 28.0) 9 Modifier
+
+    t =    34.18s Find the "Modifier" Button
+    t =    34.42s Tap "Modifier" Button
+    t =    34.42s     Wait for com.apple.springboard to idle
+    t =    34.57s     Find the "Modifier" Button
+    t =    34.71s     Check for interrupting elements affecting "Modifier" Button
+    t =    34.96s     Synthesize event
+    t =    36.46s     Wait for com.apple.springboard to idle
+    t =    40.20s Checking existence of `"Continuer" Button`
+    t =    40.85s Checking existence of `"Continue" Button`
+    t =    41.28s Checking existence of `"Continuar" Button`
+    t =    41.84s Checking existence of `"Continua" Button`
+    t =    42.36s Checking existence of `"Fortfahren" Button`
+    t =    42.85s Checking existence of `"Weiter" Button`
+    t =    43.29s Checking existence of `Button (First Match)`
+    t =    43.65s Find the Button (First Match)
+    t =    44.00s Find the "Ajouter un widget" Button
+    t =    44.35s Find the "Ajouter un widget" Button
+NOTE 1798465676.504208 touche ajouter (36.0, 72.0, 250.0, 42.0) 9 Ajouter un widget
+
+    t =    44.83s Find the "Ajouter un widget" Button
+    t =    45.33s Tap "Ajouter un widget" Button
+    t =    45.33s     Wait for com.apple.springboard to idle
+    t =    45.44s     Find the "Ajouter un widget" Button
+    t =    45.87s     Check for interrupting elements affecting "Ajouter un widget" Button
+    t =    46.26s     Synthesize event
+    t =    47.90s     Wait for com.apple.springboard to idle
+    t =    57.89s Waiting 3.0s for SearchField (First Match) to exist
+    t =    58.96s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    58.96s         Checking existence of `SearchField (First Match)`
+    t =    59.09s Tap SearchField (First Match)
+    t =    59.10s     Wait for com.apple.springboard to idle
+    t =    59.10s     Find the SearchField (First Match)
+    t =    59.22s     Check for interrupting elements affecting "Rechercher des widgets" SearchField
+    t =    59.32s     Synthesize event
+    t =    63.75s     Wait for com.apple.springboard to idle
+    t =    65.86s Checking existence of `"Continuer" Button`
+    t =    66.44s Checking existence of `"Continue" Button`
+    t =    66.91s Checking existence of `"Continuar" Button`
+    t =    67.37s Checking existence of `"Continua" Button`
+    t =    67.55s Checking existence of `"Fortfahren" Button`
+    t =    67.73s Checking existence of `"Weiter" Button`
+    t =    67.87s Type 'Nidoo' into "Rechercher des widgets" SearchField
+    t =    67.87s     Wait for com.apple.springboard to idle
+    t =    67.87s     Find the "Rechercher des widgets" SearchField
+    t =    67.96s     Check for interrupting elements affecting "Rechercher des widgets" SearchField
+    t =    68.05s     Synthesize event
+    t =    68.44s     Wait for com.apple.springboard to idle
+    t =    73.46s Checking existence of `Cell (First Match)`
+    t =    73.59s Find the Cell (First Match)
+    t =    73.73s Find the "Nidoo" Cell
+    t =    73.84s Find the "Nidoo" Cell
+NOTE 1798465705.6745548 touche nidoo (0.0, 218.33333333333334, 402.0, 71.99999999999997) 75 Nidoo
+
+    t =    73.96s Find the "Nidoo" Cell
+    t =    74.08s Tap "Nidoo" Cell
+    t =    74.08s     Wait for com.apple.springboard to idle
+    t =    74.09s     Find the "Nidoo" Cell
+    t =    74.17s     Check for interrupting elements affecting "Nidoo" Cell
+    t =    74.29s     Synthesize event
+    t =    75.78s     Wait for com.apple.springboard to idle
+    t =    84.99s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    88.32s Swipe left Application 'com.apple.springboard'
+    t =    88.32s     Wait for com.apple.springboard to idle
+    t =    88.32s     Find the Application 'com.apple.springboard'
+    t =    88.39s     Check for interrupting elements affecting " " Application
+    t =    88.89s     Synthesize event
+    t =    89.87s     Wait for com.apple.springboard to idle
+    t =    91.97s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    92.04s Swipe left Application 'com.apple.springboard'
+    t =    92.04s     Wait for com.apple.springboard to idle
+    t =    92.05s     Find the Application 'com.apple.springboard'
+    t =    92.12s     Check for interrupting elements affecting " " Application
+    t =    92.20s     Synthesize event
+    t =    92.73s     Wait for com.apple.springboard to idle
+    t =    94.77s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    94.86s Swipe left Application 'com.apple.springboard'
+    t =    94.86s     Wait for com.apple.springboard to idle
+    t =    94.86s     Find the Application 'com.apple.springboard'
+    t =    94.92s     Check for interrupting elements affecting " " Application
+    t =    94.99s     Synthesize event
+    t =    95.53s     Wait for com.apple.springboard to idle
+    t =    97.55s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =    97.67s Swipe left Application 'com.apple.springboard'
+    t =    97.67s     Wait for com.apple.springboard to idle
+    t =    97.67s     Find the Application 'com.apple.springboard'
+    t =    97.74s     Check for interrupting elements affecting " " Application
+    t =    97.83s     Synthesize event
+    t =    98.40s     Wait for com.apple.springboard to idle
+    t =   100.42s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   100.57s Swipe left Application 'com.apple.springboard'
+    t =   100.57s     Wait for com.apple.springboard to idle
+    t =   100.57s     Find the Application 'com.apple.springboard'
+    t =   100.69s     Check for interrupting elements affecting " " Application
+    t =   100.82s     Synthesize event
+    t =   101.34s     Wait for com.apple.springboard to idle
+    t =   103.54s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   103.67s Swipe left Application 'com.apple.springboard'
+    t =   103.67s     Wait for com.apple.springboard to idle
+    t =   103.67s     Find the Application 'com.apple.springboard'
+    t =   103.76s     Check for interrupting elements affecting " " Application
+    t =   103.87s     Synthesize event
+    t =   104.40s     Wait for com.apple.springboard to idle
+    t =   106.49s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   106.70s Swipe left Application 'com.apple.springboard'
+    t =   106.70s     Wait for com.apple.springboard to idle
+    t =   106.71s     Find the Application 'com.apple.springboard'
+    t =   106.87s     Check for interrupting elements affecting " " Application
+    t =   107.06s     Synthesize event
+    t =   108.13s     Wait for com.apple.springboard to idle
+    t =   110.26s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   110.58s Swipe left Application 'com.apple.springboard'
+    t =   110.58s     Wait for com.apple.springboard to idle
+    t =   110.61s     Find the Application 'com.apple.springboard'
+    t =   110.69s     Check for interrupting elements affecting " " Application
+    t =   110.81s     Synthesize event
+    t =   111.30s     Wait for com.apple.springboard to idle
+    t =   113.38s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   113.55s Swipe left Application 'com.apple.springboard'
+    t =   113.55s     Wait for com.apple.springboard to idle
+    t =   113.55s     Find the Application 'com.apple.springboard'
+    t =   113.69s     Check for interrupting elements affecting " " Application
+    t =   113.83s     Synthesize event
+    t =   114.41s     Wait for com.apple.springboard to idle
+    t =   116.40s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   116.58s Swipe left Application 'com.apple.springboard'
+    t =   116.58s     Wait for com.apple.springboard to idle
+    t =   116.59s     Find the Application 'com.apple.springboard'
+    t =   116.72s     Check for interrupting elements affecting " " Application
+    t =   116.87s     Synthesize event
+    t =   117.43s     Wait for com.apple.springboard to idle
+    t =   119.46s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   119.61s Swipe left Application 'com.apple.springboard'
+    t =   119.61s     Wait for com.apple.springboard to idle
+    t =   119.62s     Find the Application 'com.apple.springboard'
+    t =   119.79s     Check for interrupting elements affecting " " Application
+    t =   120.02s     Synthesize event
+    t =   120.65s     Wait for com.apple.springboard to idle
+    t =   122.65s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   122.83s Swipe left Application 'com.apple.springboard'
+    t =   122.83s     Wait for com.apple.springboard to idle
+    t =   122.85s     Find the Application 'com.apple.springboard'
+    t =   123.01s     Check for interrupting elements affecting " " Application
+    t =   123.17s     Synthesize event
+    t =   123.74s     Wait for com.apple.springboard to idle
+    t =   125.76s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   125.91s Swipe left Application 'com.apple.springboard'
+    t =   125.92s     Wait for com.apple.springboard to idle
+    t =   125.92s     Find the Application 'com.apple.springboard'
+    t =   126.06s     Check for interrupting elements affecting " " Application
+    t =   126.22s     Synthesize event
+    t =   126.79s     Wait for com.apple.springboard to idle
+    t =   128.82s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   128.94s Swipe left Application 'com.apple.springboard'
+    t =   128.94s     Wait for com.apple.springboard to idle
+    t =   128.96s     Find the Application 'com.apple.springboard'
+    t =   129.08s     Check for interrupting elements affecting " " Application
+    t =   129.20s     Synthesize event
+    t =   129.90s     Wait for com.apple.springboard to idle
+    t =   131.74s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   131.99s Swipe left Application 'com.apple.springboard'
+    t =   131.99s     Wait for com.apple.springboard to idle
+    t =   132.01s     Find the Application 'com.apple.springboard'
+    t =   132.34s     Check for interrupting elements affecting " " Application
+    t =   132.50s     Synthesize event
+    t =   133.12s     Wait for com.apple.springboard to idle
+    t =   135.05s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   135.14s Swipe left Application 'com.apple.springboard'
+    t =   135.14s     Wait for com.apple.springboard to idle
+    t =   135.14s     Find the Application 'com.apple.springboard'
+    t =   135.23s     Check for interrupting elements affecting " " Application
+    t =   135.32s     Synthesize event
+    t =   135.85s     Wait for com.apple.springboard to idle
+    t =   137.94s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   138.08s Swipe left Application 'com.apple.springboard'
+    t =   138.08s     Wait for com.apple.springboard to idle
+    t =   138.09s     Find the Application 'com.apple.springboard'
+    t =   138.22s     Check for interrupting elements affecting " " Application
+    t =   138.42s     Synthesize event
+    t =   139.17s     Wait for com.apple.springboard to idle
+    t =   141.00s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   141.09s Swipe left Application 'com.apple.springboard'
+    t =   141.09s     Wait for com.apple.springboard to idle
+    t =   141.09s     Find the Application 'com.apple.springboard'
+    t =   141.17s     Check for interrupting elements affecting " " Application
+    t =   141.26s     Synthesize event
+    t =   141.84s     Wait for com.apple.springboard to idle
+    t =   143.83s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   143.97s Swipe left Application 'com.apple.springboard'
+    t =   143.97s     Wait for com.apple.springboard to idle
+    t =   143.98s     Find the Application 'com.apple.springboard'
+    t =   144.10s     Check for interrupting elements affecting " " Application
+    t =   144.21s     Synthesize event
+    t =   144.96s     Wait for com.apple.springboard to idle
+    t =   146.78s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   146.87s Swipe left Application 'com.apple.springboard'
+    t =   146.87s     Wait for com.apple.springboard to idle
+    t =   146.88s     Find the Application 'com.apple.springboard'
+    t =   146.95s     Check for interrupting elements affecting " " Application
+    t =   147.03s     Synthesize event
+    t =   147.65s     Wait for com.apple.springboard to idle
+    t =   149.71s Get all elements bound by index for: Elements matching predicate 'label ==[c] "À faire"'
+    t =   149.83s Find the StaticText (Element at index 0)
+    t =   149.97s Find the "À faire" StaticText
+    t =   150.07s Find the "À faire" StaticText
+    t =   150.18s Find the "À faire" StaticText
+NOTE 1798465782.02675 à faire après 21 (16.0, 215.66666666666666, 370.0, 33.666666666666686)
+
+NOTE 1798465785.633913 photo 01-maison-choix
+
+    t =   153.91s Checking existence of `Button (First Match)`
+    t =   154.11s Checking existence of `Button (First Match)`
+    t =   154.36s Checking existence of `Button (First Match)`
+    t =   154.58s Checking existence of `Button (First Match)`
+    t =   154.81s Checking existence of `Button (First Match)`
+    t =   155.04s Checking existence of `Button (First Match)`
+    t =   155.28s Checking existence of `StaticText (First Match)`
+    t =   155.47s Checking existence of `StaticText (First Match)`
+    t =   155.66s Checking existence of `StaticText (First Match)`
+    t =   155.81s Checking existence of `StaticText (First Match)`
+    t =   155.96s Checking existence of `StaticText (First Match)`
+    t =   156.15s Checking existence of `StaticText (First Match)`
+    t =   156.36s Checking existence of `Button (First Match)`
+    t =   156.55s Find the Button (First Match)
+    t =   156.77s Find the " Ajouter le widget" Button
+    t =   157.01s Find the " Ajouter le widget" Button
+    t =   157.19s Find the " Ajouter le widget" Button
+NOTE 1798465789.0348911 touche~ poser (24.0, 766.0, 354.0, 50.0) 9  Ajouter le widget
+
+    t =   157.31s Tap " Ajouter le widget" Button
+    t =   157.31s     Wait for com.apple.springboard to idle
+    t =   157.31s     Find the " Ajouter le widget" Button
+    t =   157.49s     Check for interrupting elements affecting " Ajouter le widget" Button
+    t =   157.59s     Synthesize event
+    t =   160.00s     Wait for com.apple.springboard to idle
+    t =   170.84s Checking existence of `Button (First Match)`
+    t =   170.94s Find the Button (First Match)
+    t =   171.08s Find the "OK" Button
+    t =   171.33s Find the "OK" Button
+NOTE 1798465803.1742191 touche ok (297.0, 19.0, 66.0, 28.0) 9 OK
+
+    t =   171.46s Find the "OK" Button
+    t =   171.64s Tap "OK" Button
+    t =   171.64s     Wait for com.apple.springboard to idle
+    t =   171.67s     Find the "OK" Button
+    t =   171.87s     Check for interrupting elements affecting "OK" Button
+    t =   171.99s     Synthesize event
+    t =   172.49s     Wait for com.apple.springboard to idle
+    t =   176.96s Waiting 60.0s for Any (First Match) to exist
+    t =   177.98s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   177.99s         Checking existence of `Any (First Match)`
+NOTE 1798465810.071947 le widget est là
+
+    t =   182.63s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   183.55s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465815.408031 photo 02-maison-posee
+
+    t =   183.68s Checking existence of `Any (First Match)`
+    t =   183.92s Find the Any (First Match)
+    t =   184.10s Press Application 'com.apple.springboard'[0.00, 0.00] -> (300.0, 150.8) for 1.6 seconds
+    t =   184.11s     Wait for com.apple.springboard to idle
+    t =   184.11s     Find the Application 'com.apple.springboard'
+    t =   184.20s     Check for interrupting elements affecting " " Application
+    t =   184.33s     Synthesize event
+    t =   184.34s         Find the Application 'com.apple.springboard'
+    t =   184.41s         Find the Application 'com.apple.springboard'
+    t =   184.48s         Find the Application 'com.apple.springboard'
+    t =   186.41s     Wait for com.apple.springboard to idle
+    t =   246.45s App animations complete notification not received, will attempt to continue.
+    t =   249.30s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   252.51s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465884.452579 photo 03-maison-appui
+
+    t =   252.73s Checking existence of `Button (First Match)`
+    t =   252.85s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   252.85s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   252.86s Find the Button (First Match)
+    t =   252.98s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   252.99s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   253.00s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   253.12s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   253.13s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   253.14s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   253.22s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   253.22s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798465884.957748 touche reglage (76.33333333333331, 332.6666666666667, 250.0, 42.0) 9 Modifier le widget
+
+    t =   253.23s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   253.34s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   253.34s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   253.37s Tap "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   253.37s     Wait for com.apple.springboard to idle
+    t =   313.40s App animations complete notification not received, will attempt to continue.
+    t =   313.40s     Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   313.52s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   313.52s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   313.53s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   313.62s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   313.64s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   313.65s     Synthesize event
+    t =   314.00s     Wait for com.apple.springboard to idle
+    t =   320.90s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   321.63s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465953.4748812 photo 04-maison-reglage
+
+    t =   321.75s Checking existence of `Button (First Match)`
+    t =   321.85s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   321.87s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   321.88s Checking existence of `Button (First Match)`
+    t =   321.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.00s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.00s Checking existence of `Button (First Match)`
+    t =   322.09s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.12s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.12s Checking existence of `StaticText (First Match)`
+    t =   322.20s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.23s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.24s Checking existence of `StaticText (First Match)`
+    t =   322.33s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.35s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.36s Checking existence of `StaticText (First Match)`
+    t =   322.45s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.47s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.48s Checking existence of `Cell (First Match)`
+    t =   322.57s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.59s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.60s Checking existence of `Cell (First Match)`
+    t =   322.70s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.73s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.73s Checking existence of `Cell (First Match)`
+    t =   322.83s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.86s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   322.86s Checking existence of `Other (First Match)`
+    t =   323.00s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.02s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.04s Checking existence of `Other (First Match)`
+    t =   323.18s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.20s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.21s Checking existence of `Other (First Match)`
+    t =   323.34s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.37s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.38s Checking existence of `Button (First Match)`
+    t =   323.46s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.51s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.52s Checking existence of `Button (First Match)`
+    t =   323.60s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.62s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.63s Checking existence of `Button (First Match)`
+    t =   323.71s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.74s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.74s Checking existence of `StaticText (First Match)`
+    t =   323.82s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.87s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.87s Checking existence of `StaticText (First Match)`
+    t =   323.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   323.99s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.00s Checking existence of `StaticText (First Match)`
+    t =   324.08s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.11s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.11s Checking existence of `Cell (First Match)`
+    t =   324.23s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.26s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.27s Checking existence of `Cell (First Match)`
+    t =   324.35s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.38s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.38s Checking existence of `Cell (First Match)`
+    t =   324.46s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.49s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.49s Checking existence of `Other (First Match)`
+    t =   324.61s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.64s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.66s Checking existence of `Other (First Match)`
+    t =   324.77s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.79s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.80s Checking existence of `Other (First Match)`
+    t =   324.92s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   324.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.26s Checking existence of `Button (First Match)`
+    t =   325.34s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.36s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.37s Checking existence of `Button (First Match)`
+    t =   325.46s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.48s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.49s Checking existence of `Button (First Match)`
+    t =   325.57s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.60s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.60s Checking existence of `StaticText (First Match)`
+    t =   325.68s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.70s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.71s Checking existence of `StaticText (First Match)`
+    t =   325.80s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.83s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.83s Checking existence of `StaticText (First Match)`
+    t =   325.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.95s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   325.96s Checking existence of `Cell (First Match)`
+    t =   326.06s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.08s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.08s Checking existence of `Cell (First Match)`
+    t =   326.18s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.21s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.21s Checking existence of `Cell (First Match)`
+    t =   326.30s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.37s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.38s Checking existence of `Other (First Match)`
+    t =   326.52s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.55s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.56s Checking existence of `Other (First Match)`
+    t =   326.69s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.71s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.73s Checking existence of `Other (First Match)`
+    t =   326.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   326.94s Checking existence of `Button (First Match)`
+    t =   327.04s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.06s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.07s Checking existence of `Button (First Match)`
+    t =   327.16s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.18s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.19s Checking existence of `Button (First Match)`
+    t =   327.27s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.29s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.30s Checking existence of `StaticText (First Match)`
+    t =   327.40s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.43s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.43s Checking existence of `StaticText (First Match)`
+    t =   327.52s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.55s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.56s Checking existence of `StaticText (First Match)`
+    t =   327.68s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.71s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.71s Checking existence of `Cell (First Match)`
+    t =   327.80s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.82s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.83s Checking existence of `Cell (First Match)`
+    t =   327.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.95s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   327.95s Checking existence of `Cell (First Match)`
+    t =   328.07s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.10s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.10s Checking existence of `Other (First Match)`
+    t =   328.22s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.25s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.26s Checking existence of `Other (First Match)`
+    t =   328.37s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.39s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.40s Checking existence of `Other (First Match)`
+    t =   328.56s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   328.59s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798465960.644669 RATÉ valeur
+
+    t =   333.20s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   334.06s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465965.907837 photo 05-maison-liste
+
+    t =   334.18s Checking existence of `Button (First Match)`
+    t =   334.32s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.35s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.35s Checking existence of `MenuItem (First Match)`
+    t =   334.44s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.47s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.47s Checking existence of `Cell (First Match)`
+    t =   334.55s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.58s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.58s Checking existence of `StaticText (First Match)`
+    t =   334.67s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.70s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.71s Checking existence of `Other (First Match)`
+    t =   334.85s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.87s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   334.88s Checking existence of `Button (First Match)`
+    t =   334.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.00s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.01s Checking existence of `MenuItem (First Match)`
+    t =   335.09s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.11s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.12s Checking existence of `Cell (First Match)`
+    t =   335.19s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.22s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.22s Checking existence of `StaticText (First Match)`
+    t =   335.30s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.33s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.34s Checking existence of `Other (First Match)`
+    t =   335.45s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.47s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.78s Checking existence of `Button (First Match)`
+    t =   335.87s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.89s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   335.90s Checking existence of `MenuItem (First Match)`
+    t =   335.98s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.01s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.01s Checking existence of `Cell (First Match)`
+    t =   336.10s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.12s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.13s Checking existence of `StaticText (First Match)`
+    t =   336.21s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.23s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.24s Checking existence of `Other (First Match)`
+    t =   336.37s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.39s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.41s Checking existence of `Button (First Match)`
+    t =   336.49s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.51s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.52s Checking existence of `MenuItem (First Match)`
+    t =   336.61s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.63s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.64s Checking existence of `Cell (First Match)`
+    t =   336.72s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.75s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.75s Checking existence of `StaticText (First Match)`
+    t =   336.83s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.86s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   336.86s Checking existence of `Other (First Match)`
+    t =   336.98s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.00s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.32s Checking existence of `Button (First Match)`
+    t =   337.41s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.43s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.44s Checking existence of `MenuItem (First Match)`
+    t =   337.53s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.55s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.56s Checking existence of `Cell (First Match)`
+    t =   337.64s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.66s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.67s Checking existence of `StaticText (First Match)`
+    t =   337.75s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.78s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.79s Checking existence of `Other (First Match)`
+    t =   337.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   337.95s Checking existence of `Button (First Match)`
+    t =   338.03s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.05s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.06s Checking existence of `MenuItem (First Match)`
+    t =   338.14s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.17s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.18s Checking existence of `Cell (First Match)`
+    t =   338.26s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.28s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.29s Checking existence of `StaticText (First Match)`
+    t =   338.38s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.40s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.41s Checking existence of `Other (First Match)`
+    t =   338.51s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   338.54s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798465970.590163 RATÉ mamie
+
+    t =   342.13s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   342.77s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465974.619839 photo 06-maison-choisie
+
+    t =   342.89s Tap Application 'com.apple.springboard'[0.50, 0.86]
+    t =   342.89s     Wait for com.apple.springboard to idle
+    t =   342.90s     Find the Application 'com.apple.springboard'
+    t =   342.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   342.96s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   342.97s     Check for interrupting elements affecting " " Application
+    t =   343.03s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.05s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.06s     Synthesize event
+    t =   343.07s         Find the Application 'com.apple.springboard'
+    t =   343.11s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.14s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.14s         Find the Application 'com.apple.springboard'
+    t =   343.19s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.21s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.22s         Find the Application 'com.apple.springboard'
+    t =   343.26s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.29s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   343.70s     Wait for com.apple.springboard to idle
+    t =   347.92s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   348.64s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465980.497867 photo 07-maison-fin-3s
+
+    t =   358.05s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   358.65s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798465990.499706 photo 08-maison-fin-12s
+
+    t =   358.77s Waiting 25.0s for Any (First Match) to exist
+    t =   359.84s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   359.85s         Checking existence of `Any (First Match)`
+    t =   359.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   359.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   359.98s         Capturing element debug description
+    t =   360.81s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   360.81s         Checking existence of `Any (First Match)`
+    t =   360.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   360.92s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   360.93s         Capturing element debug description
+    t =   361.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   361.78s         Checking existence of `Any (First Match)`
+    t =   361.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   361.96s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   361.97s         Capturing element debug description
+    t =   362.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   362.77s         Checking existence of `Any (First Match)`
+    t =   362.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   362.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   362.94s         Capturing element debug description
+    t =   363.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   363.78s         Checking existence of `Any (First Match)`
+    t =   363.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   363.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   363.94s         Capturing element debug description
+    t =   364.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   364.86s         Checking existence of `Any (First Match)`
+    t =   364.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   364.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   364.98s         Capturing element debug description
+    t =   365.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   365.78s         Checking existence of `Any (First Match)`
+    t =   365.86s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   365.89s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   365.90s         Capturing element debug description
+    t =   366.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   366.83s         Checking existence of `Any (First Match)`
+    t =   366.92s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   366.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   366.95s         Capturing element debug description
+    t =   367.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   367.78s         Checking existence of `Any (First Match)`
+    t =   367.89s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   367.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   367.93s         Capturing element debug description
+    t =   368.79s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   368.79s         Checking existence of `Any (First Match)`
+    t =   368.88s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   368.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   368.91s         Capturing element debug description
+    t =   369.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   369.86s         Checking existence of `Any (First Match)`
+    t =   369.95s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   369.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   369.98s         Capturing element debug description
+    t =   370.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   370.78s         Checking existence of `Any (First Match)`
+    t =   370.88s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   370.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   370.91s         Capturing element debug description
+    t =   371.86s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   371.86s         Checking existence of `Any (First Match)`
+    t =   371.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   371.97s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   371.98s         Capturing element debug description
+    t =   372.81s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   372.81s         Checking existence of `Any (First Match)`
+    t =   372.92s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   372.96s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   372.97s         Capturing element debug description
+    t =   373.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   373.78s         Checking existence of `Any (First Match)`
+    t =   373.88s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   373.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   373.93s         Capturing element debug description
+    t =   374.79s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   374.79s         Checking existence of `Any (First Match)`
+    t =   375.31s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   375.35s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   375.37s         Capturing element debug description
+    t =   375.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   375.78s         Checking existence of `Any (First Match)`
+    t =   375.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   375.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   375.94s         Capturing element debug description
+    t =   376.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   376.78s         Checking existence of `Any (First Match)`
+    t =   376.88s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   376.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   376.93s         Capturing element debug description
+    t =   377.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   377.78s         Checking existence of `Any (First Match)`
+    t =   377.88s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   377.90s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   377.91s         Capturing element debug description
+    t =   378.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   378.83s         Checking existence of `Any (First Match)`
+    t =   378.92s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   378.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   378.95s         Capturing element debug description
+    t =   379.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   379.78s         Checking existence of `Any (First Match)`
+    t =   379.86s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   379.89s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   379.90s         Capturing element debug description
+    t =   380.77s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   380.77s         Checking existence of `Any (First Match)`
+    t =   380.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   380.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   380.95s         Capturing element debug description
+    t =   381.79s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   381.79s         Checking existence of `Any (First Match)`
+    t =   381.95s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   381.98s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   381.99s         Capturing element debug description
+    t =   382.83s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   382.83s         Checking existence of `Any (First Match)`
+    t =   382.91s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   382.94s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   382.95s         Capturing element debug description
+    t =   383.78s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   383.78s         Checking existence of `Any (First Match)`
+    t =   383.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   383.96s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   383.98s         Capturing element debug description
+    t =   383.98s     Checking existence of `Any (First Match)`
+    t =   384.09s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   384.11s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   384.13s Collecting debug information to assist test failure triage
+    t =   384.13s     Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798466016.0372639 RATÉ : toujours l'autre maison
+
+    t =   386.66s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   387.49s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798466019.3790278 photo 09-maison-fin
+
+    t =   387.65s Press Application 'com.apple.springboard'[0.00, 0.00] -> (300.0, 150.8) for 1.6 seconds
+    t =   387.65s     Wait for com.apple.springboard to idle
+    t =   387.65s     Find the Application 'com.apple.springboard'
+    t =   387.72s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   387.74s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   387.75s     Check for interrupting elements affecting " " Application
+    t =   387.83s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   387.85s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   387.86s     Synthesize event
+    t =   387.86s         Find the Application 'com.apple.springboard'
+    t =   387.92s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   387.94s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   387.94s         Find the Application 'com.apple.springboard'
+    t =   387.99s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   388.01s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   388.02s         Find the Application 'com.apple.springboard'
+    t =   388.06s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   388.08s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   389.93s     Wait for com.apple.springboard to idle
+    t =   449.98s App animations complete notification not received, will attempt to continue.
+    t =   452.49s Checking existence of `Button (First Match)`
+    t =   452.74s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   452.75s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   452.78s Find the Button (First Match)
+    t =   452.99s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   452.99s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   453.01s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   453.09s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   453.10s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   453.11s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   453.20s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   453.20s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466084.930533 touche reglage-2 (76.33333333333331, 332.6666666666667, 250.0, 42.0) 9 Modifier le widget
+
+    t =   453.21s Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   453.28s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   453.28s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   453.30s Tap "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   453.30s     Wait for com.apple.springboard to idle
+    t =   513.33s App animations complete notification not received, will attempt to continue.
+    t =   513.33s     Find the "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   513.79s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   513.83s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   513.87s     Check for interrupting elements affecting "com.apple.springboardhome.application-shortcut-item.configure-widget" Button
+    t =   514.05s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   514.10s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   514.11s     Synthesize event
+    t =   514.97s     Wait for com.apple.springboard to idle
+    t =   521.28s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   522.45s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798466154.391953 photo 10-maison-reglage-2
+
+    t =   522.67s Checking existence of `Button (First Match)`
+    t =   522.83s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   522.85s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   522.88s Find the Button (First Match)
+    t =   523.05s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.07s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.11s Find the "Les tâches" Button
+    t =   523.29s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.31s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.37s Find the "Les tâches" Button
+    t =   523.46s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.47s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466155.2308722 touche liste (259.0, 396.6666666666667, 82.0, 32.0) 9 Les tâches
+
+    t =   523.51s Find the "Les tâches" Button
+    t =   523.65s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.68s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.77s Tap "Les tâches" Button
+    t =   523.77s     Wait for com.apple.springboard to idle
+    t =   523.78s     Find the "Les tâches" Button
+    t =   523.93s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.95s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   523.99s     Check for interrupting elements affecting "Les tâches" Button
+    t =   524.06s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   524.08s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   524.11s     Synthesize event
+    t =   524.45s     Wait for com.apple.springboard to idle
+    t =   527.46s Checking existence of `Button (First Match)`
+    t =   527.76s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   527.78s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   527.88s Find the Button (First Match)
+    t =   528.06s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.07s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.11s Find the "Les courses" Button
+    t =   528.29s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.43s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.48s Find the "Les courses" Button
+    t =   528.66s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.68s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+NOTE 1798466160.4402971 touche courses (91.0, 448.6666666666667, 250.0, 42.0) 9 Les courses
+
+    t =   528.71s Find the "Les courses" Button
+    t =   528.86s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.87s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   528.92s Tap "Les courses" Button
+    t =   528.92s     Wait for com.apple.springboard to idle
+    t =   528.93s     Find the "Les courses" Button
+    t =   529.06s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   529.08s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   529.10s     Check for interrupting elements affecting "Les courses" Button
+    t =   529.20s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   529.22s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   529.25s     Synthesize event
+    t =   529.65s     Wait for com.apple.springboard to idle
+    t =   532.99s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   534.08s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798466166.005286 photo 11-maison-courses
+
+    t =   534.28s Tap Application 'com.apple.springboard'[0.50, 0.86]
+    t =   534.28s     Wait for com.apple.springboard to idle
+    t =   534.29s     Find the Application 'com.apple.springboard'
+    t =   534.36s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.38s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.41s     Check for interrupting elements affecting " " Application
+    t =   534.48s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.49s Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.55s     Synthesize event
+    t =   534.56s         Find the Application 'com.apple.springboard'
+    t =   534.63s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.65s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.68s         Find the Application 'com.apple.springboard'
+    t =   534.77s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.79s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.81s         Find the Application 'com.apple.springboard'
+    t =   534.88s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   534.89s             Ignoring failure to get hierarchy for remote element in process 20659 (Error getting main window kAXErrorServerNotFound)
+    t =   535.69s     Wait for com.apple.springboard to idle
+    t =   556.67s Requesting snapshot of accessibility hierarchy for app with pid 3518
+    t =   557.71s Requesting snapshot of accessibility hierarchy for app with pid 3518
+NOTE 1798466189.5749059 photo 12-maison-fin-2
+
+    t =   557.86s Tear Down
+Test Case '-[Gestes.Gestes testMaison]' passed (558.844 seconds).
+Test Suite 'Gestes' passed at 2026-12-28 13:56:30.574.
+	 Executed 1 test, with 0 failures (0 unexpected) in 558.844 (558.847) seconds
+Test Suite 'Gestes.xctest' passed at 2026-12-28 13:56:30.575.
+	 Executed 1 test, with 0 failures (0 unexpected) in 558.844 (558.848) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 13:56:30.576.
+	 Executed 1 test, with 0 failures (0 unexpected) in 558.844 (558.851) seconds
+2026-12-28 13:56:31.675 xcodebuild[15362:49823] [MT] IDETestOperationsObserverDebug: 579.020 elapsed -- Testing started completed.
+2026-12-28 13:56:31.675 xcodebuild[15362:49823] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 13:56:31.675 xcodebuild[15362:49823] [MT] IDETestOperationsObserverDebug: 579.020 sec, +579.020 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-Film-2026.12.28_13-46-47-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

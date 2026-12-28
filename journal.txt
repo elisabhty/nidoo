@@ -1,0 +1,5 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-28 13:49:50.150 Df NidooWidgets[11285:eebc] (Foundation) NIDOOESSAI a faire : reglage rien, liste taches, maison , connues 0
+2026-12-28 13:52:55.942 Df NidooWidgets[11285:140df] (Foundation) NIDOOESSAI a faire : reglage rien, liste taches, maison a, connues 2
+2026-12-28 13:56:07.749 Df NidooWidgets[11285:140df] (Foundation) NIDOOESSAI a faire : reglage rien, liste taches, maison a, connues 2
+2026-12-28 13:57:25.586 Df log[42877:0] [com.apple.log:] log run noninteractively, parent: 3437 (launchd_sim), args: 'log' 'show' '--last' '20m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS "NIDOOESSAI"'
