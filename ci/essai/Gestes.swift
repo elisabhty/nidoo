@@ -443,3 +443,4 @@ final class Gestes: XCTestCase {
         suite("u4", ["Ajoute une tâche dans Nidoo", "Demain il faut sortir les poubelles"])
     }
 }
+// 28 déc. : après la correction du résumé
