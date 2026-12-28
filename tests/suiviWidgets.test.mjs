@@ -85,3 +85,26 @@ test('à minuit local, au changement de mois ou de fuseau, le widget relit le bo
   assert.notEqual(jourWidget(b, 'Europe/Paris'), jourWidget(b, 'Asia/Tokyo'))
   assert.equal(jourWidget(b, 'Europe/Paris'), jourWidget(new Date(2027, 0, 1, 21), 'Europe/Paris'))
 })
+
+const { cibleBudgetWidget } = await loadTs('src/lib/suiviWidgets.ts')
+test('un widget ne redirige jamais une dépense privée vers le budget de la maison', () => {
+  for (const noter of ['photo', 'saisir']) {
+    const demande = { budget: 'vacances', noter }
+    assert.equal(cibleBudgetWidget(demande, null, null, false), 'attente')
+    for (const etat of [{}, { autres: [] }, { autres: [{ id: 'vacances', range: '2026-12-27' }] }]) {
+      assert.equal(cibleBudgetWidget(demande, etat, null, false), 'relire')
+      assert.equal(cibleBudgetWidget(demande, etat, null, true), 'indisponible')
+    }
+    assert.equal(cibleBudgetWidget({ noter }, {}, null, true), 'indisponible')
+  }
+})
+test('on ouvre le bon budget avant de lancer le scanner ou la saisie', () => {
+  const etat = { autres: [{ id: 'vacances' }, { id: 'noel', range: '2026-12-25' }] }
+  for (const [budget, depart] of [[null, 'vacances'], ['vacances', null]]) {
+    const d = { budget, noter: 'photo' }
+    assert.equal(cibleBudgetWidget(d, etat, depart, false), 'changer')
+    assert.equal(cibleBudgetWidget(d, etat, budget, true), 'pret')
+  }
+  assert.equal(cibleBudgetWidget({ budget: 'noel' }, etat, 'noel', false), 'pret')
+  assert.equal(cibleBudgetWidget({}, etat, 'vacances', false), 'pret')
+})

@@ -1,5 +1,6 @@
 // « Budget » (Elisa, 26 déc. : « mettre des tickets de caisse… que ça soit intelligent ») : le total du mois, ses postes, les
 // dernières dépenses. On ajoute un ticket en le photographiant (lu sur l'iPhone), ou on l'écrit. Qui voit quoi : lib/budget.ts.
+import { cibleBudgetWidget } from '../lib/suiviWidgets'
 import { MochiVide } from './mochiVide'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArchiveRestore, Camera, Check, ChevronDown, ChevronRight, FileDown, FileText, Lock, Minus, MoreHorizontal, PenLine, Plus, Search, Trash2, Undo2, X } from 'lucide-react'
@@ -150,30 +151,52 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
 // ───── La page ─────
 /** Le budget regardé la dernière fois, par maison. */
 const dernierVu = new Map<string, string | null>()
-export function Budget({ demande, onPris }: { /** le widget « Budget » : le budget à ouvrir, une dépense à noter */ demande?: DemandeOrganiser; onPris?: () => void } = {}) {
+export function Budget({ demande, onPris, actif = true }: { actif?: boolean; /** le widget « Budget » : le budget à ouvrir, une dépense à noter */ demande?: DemandeOrganiser; onPris?: () => void } = {}) {
   const { state, api, toast } = useHome()
   const moi = state.me.id
   const tous = useBudget(api, state.family.id, moi)
   // un seul budget à la fois : la maison, ou un autre ; le même la prochaine fois, tant que l'appli reste ouverte
-  const [vu, setVu] = useState<string | null>(() => dernierVu.get(state.family.id) ?? null)
+  const cleVue = `${state.family.id}|${moi}`
+  const [vu, setVu] = useState<string | null>(() => dernierVu.get(cleVue) ?? null)
   const env = tous.etat?.autres?.find((x) => x.id === vu) ?? null, dans = env?.id ?? null, b = dansBudget(tous, dans)
   /** « En tout » : pas de mois, tout ce qu'il a coûté */
   const tout = !!env && !env.mensuel
-  const voir = (id: string | null) => { dernierVu.set(state.family.id, id); setVu(id); if (id !== dans) (setFiltre(null), setMois(todayKey().slice(0, 7)), setBande(false)) }
+  const voir = (id: string | null) => { dernierVu.set(cleVue, id); setVu(id); if (id !== dans) (setFiltre(null), setMois(todayKey().slice(0, 7)), setBande(false)) }
   // notée pour un autre mois (le loyer du 5 janvier), ou dans un autre budget : la page y va, sinon elle semble perdue
   const suivre = (d: SaisieDepense) => { const m = d.jour.slice(0, 7), e = d.enveloppe ?? null; if (e !== dans) voir(e); if ((e || tous.etat?.budget) && (m !== mois || e !== dans)) (setMois(m), tous.voirMois(m)); if (filtre && !partDe(d, filtre)) setFiltre(null) }
   const ajout = useAjoutDepense(tous, suivre, env?.range ? null : dans)
   /** la feuille d'un budget : un nouveau, ou celui-là ; ceux qui sont rangés */
   const [sheet, setSheet] = useState<{ id: string | null } | 'ranges' | null>(null)
-  // (une fois seulement : revenir sur l'onglet ne rouvre rien ; et une fois les budgets lus, pour savoir s'il existe encore)
-  const lus = !!tous.etat
-  useEffect(() => {
-    if (!demande || !lus) return
-    onPris?.()
-    const id = demande.budget
-    if (id !== undefined) voir(tous.etat?.autres?.some((x) => x.id === id) ? id : null)
-    if (demande.noter) window.setTimeout(() => (demande.noter === 'photo' ? ajout.ticket() : ajout.main()), 380)
-  }, [demande, lus]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Le budget mémorisé peut être plus ancien que celui du widget. Vérifier
+  // une fois un budget absent, puis ouvrir la saisie seulement sur la bonne page.
+  const [verifie, setVerifie] = useState<DemandeOrganiser>()
+  const cible = demande && cibleBudgetWidget(demande, tous.etat, vu, verifie === demande)
+  const saisie = useRef(ajout)
+  saisie.current = ajout
+  useLayoutEffect(() => {
+    if (!demande) return
+    if (!actif) { onPris?.(); return }
+    if (cible === 'attente') return
+    if (cible === 'relire') {
+      let ici = true
+      void tous.relire().then(() => { if (ici) setVerifie(demande) })
+      return () => { ici = false }
+    }
+    if (cible === 'indisponible') {
+      onPris?.()
+      toast('Ce budget n’est pas disponible pour le moment.', 'err')
+      return
+    }
+    if (cible === 'changer') { voir(demande.budget ?? null); return }
+    if (!demande.noter) { onPris?.(); return }
+    const t = window.setTimeout(() => {
+      onPris?.()
+      if (document.hidden) return
+      if (demande.noter === 'photo') saisie.current.ticket()
+      else saisie.current.main()
+    }, 380)
+    return () => window.clearTimeout(t)
+  }, [demande, actif, cible, cleVue]) // eslint-disable-line react-hooks/exhaustive-deps
   const retraits = useRetraits(), responsable = state.me.role === 'responsable'
   const [mois, setMois] = useState(() => todayKey().slice(0, 7)), [filtre, setFiltre] = useState<Poste | null>(null)
   const [ouverte, setOuverte] = useState<string | null>(null), [repere, setRepere] = useState(false), [exporte, setExporte] = useState(false), [bande, setBande] = useState(false)

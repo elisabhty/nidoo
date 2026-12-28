@@ -2782,7 +2782,7 @@ function VuesSoulignees<T extends string>({ nom, value, options, onChange, class
   )
 }
 
-export default function Organize({ retour }: { /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ retour?: Retour }) {
+export default function Organize({ retour, actif = true }: { actif?: boolean; /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ retour?: Retour }) {
   const { state, run } = useHome()
   // les rendez-vous dont le compte à rebours est sur l'écran verrouillé et dans l'île dynamique
   const enDirect = useSuivisDirect()
@@ -2792,6 +2792,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
     setSeg(suivant)
+    if (suivant !== 'budget') setRaccourciBudget(undefined)
     // le jour demandé depuis la Maison ne vaut qu'une fois : en revenant à « Repas », on est à aujourd'hui
     setRaccourciCourses((r) => (r?.seg === 'repas' ? undefined : r))
     // les Repas vivent dans le volet des Courses (ses recettes, sa liste où partent les ingrédients)
@@ -2832,9 +2833,26 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
   const [raccourciCourses, setRaccourciCourses] = useState<DemandeOrganiser>()
   const [raccourciBudget, setRaccourciBudget] = useState<DemandeOrganiser>()
+  // Ne pas lancer un itinéraire ou une visio après un changement de fiche ou d'onglet.
+  const [actionDate, setActionDate] = useState<{ fiche: Ouvert; lancer: () => void } | null>(null)
+  useLayoutEffect(() => {
+    if (!actionDate) return
+    if (!actif || seg !== 'agenda' || open !== actionDate.fiche) {
+      setActionDate(null)
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setActionDate(null)
+      if (!document.hidden) actionDate.lancer()
+    }, 450)
+    return () => window.clearTimeout(timer)
+  }, [actionDate, open, actif, seg])
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
   useDemandeOrganiser((d) => {
     choisirSegment(d.seg)
+    setBilletVu(null)
+    setOpen(null)
+    setActionDate(null)
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
     setRaccourciBudget(d.seg === 'budget' ? d : undefined)
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
@@ -2843,16 +2861,17 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
     if (e && d.faire === 'billet') {
       // l'île, l'heure venue : « Ton billet » s'ouvre en grand (plusieurs billets ou un PDF : sa fiche, où ils sont tous)
       setAdding(null)
-      setOpen(null)
       setBilletVu({ e, at: nextOccurrence(e) })
     } else if (e) {
       setAdding(null)
-      setOpen({ e, at: nextOccurrence(e) })
+      const fiche = { e, at: nextOccurrence(e) }
+      setOpen(fiche)
       // « Rejoindre », « Y aller » (le widget « Prochaines dates », Elisa, 18 déc.) : sa fiche s'ouvre, et la visio ou
       // l'itinéraire part tout de suite ; au retour, on est sur la fiche
       const visio = d.faire === 'rejoindre' ? visioDe(e) : null
       const route = d.faire === 'aller' ? routeEvenement(e, state.endroits) : null
-      if (visio || route) window.setTimeout(() => (visio ? ouvrirAdresse(visio, true) : route && suivreRoute(route, true)), 450)
+      if (visio) setActionDate({ fiche, lancer: () => ouvrirAdresse(visio, true) })
+      else if (route) setActionDate({ fiche, lancer: () => suivreRoute(route, true) })
     }
   })
 
@@ -3216,7 +3235,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
           )}
           </>
         ) : null}
-        {seg === 'budget' && <Budget demande={raccourciBudget} onPris={() => setRaccourciBudget(undefined)} />}
+        {seg === 'budget' && <Budget actif={actif} demande={raccourciBudget} onPris={() => setRaccourciBudget(undefined)} />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
             <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />

@@ -45,3 +45,20 @@ export const jourWidget = (d: Date, zone: string) => [zone, d.getFullYear(), d.g
 export function prochainJour(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 3).getTime() - d.getTime()
 }
+
+// Un raccourci de saisie ne doit jamais retomber sur le budget de la maison
+// lorsqu'une enveloppe privée a disparu, a été rangée ou n'est plus accessible.
+export function cibleBudgetWidget(
+  demande: { budget?: string | null; noter?: string },
+  etat: { autres?: readonly { id: string; range?: unknown }[] } | null,
+  actuel: string | null, verifie: boolean,
+) {
+  if (!etat) return 'attente'
+  const id = demande.budget
+  if (id === undefined) return demande.noter ? 'indisponible' : 'pret'
+  if (id !== null) {
+    const env = etat.autres?.find(x => x.id === id)
+    if (!env || (env.range && demande.noter)) return verifie ? 'indisponible' : 'relire'
+  }
+  return actuel === id ? 'pret' : 'changer'
+}

@@ -155,7 +155,7 @@ function Splash({ children }: { children?: React.ReactNode }) {
 type Vue = { vue: boolean }
 const PageMaison = memo(function PageMaison({ vue: _, ...p }: ComponentProps<typeof Home> & Vue) { return <Home {...p} /> })
 const PageFil = memo(function PageFil({ vue: _, ...p }: ComponentProps<typeof FilFamilial> & Vue) { return <FilFamilial {...p} /> })
-const PageOrganiser = memo(function PageOrganiser({ vue: _, ...p }: ComponentProps<typeof Organize> & Vue) { return <Organize {...p} /> })
+const PageOrganiser = memo(function PageOrganiser({ vue, ...p }: ComponentProps<typeof Organize> & Vue) { return <Organize {...p} actif={vue} /> })
 const PageEnvies = memo(function PageEnvies({ vue: _, ...p }: ComponentProps<typeof Wishlist> & Vue) { return <Wishlist {...p} /> })
 const PageFamille = memo(function PageFamille({ vue: _, ...p }: ComponentProps<typeof Family> & Vue) { return <Family {...p} /> })
 /** La même fonction d'un affichage à l'autre, qui fait toujours ce que dit la dernière version. */
@@ -230,6 +230,7 @@ export default function App() {
   const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>(revientAuxReglages() ? 'famille' : 'maison')
   const [visited, setVisited] = useState<Tab[]>(revientAuxReglages() ? ['maison', 'famille'] : ['maison'])
+  const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention'; id: string; lu?: boolean } | null>(null)
   const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
   const raccourciFil = tab === 'fil' && publication?.maison === state?.family.id ? publication : null
   const panes = useRef<HTMLDivElement>(null)
@@ -271,6 +272,7 @@ export default function App() {
   const autreChose = useRef<() => void>(() => undefined)
   const navigate = (next: Tab, remonter = true, mode: 'onglet' | 'pousse' | 'retour' | /** déjà sorti sous le doigt */ 'glisse' = 'onglet') => {
     demande.current = true
+    setAVoir(null)
     setNid((n) => (n === 'seul' ? null : n))
     // le même onglet : on remonte en douceur ; un autre : il s'ouvre en haut, pas là où on l'avait laissé
     if (remonter && next === tab) {
@@ -428,18 +430,18 @@ export default function App() {
   }
   // une photo touchée dans le widget « Photos et dessins », ou une notification : elle, et pas une autre. Le widget en sait parfois plus
   // que l'appli, qui dormait : si elle n'y est pas encore, on relit la maison d'abord (Elisa, 27 déc. : « on tombe pas sur le bon truc »)
-  const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention'; id: string; lu?: boolean } | null>(null)
-  const relit = useRef<string | null>(null)
+  const relit = useRef<typeof aVoir>(null)
   useEffect(() => {
     if (!state || !aVoir) return
     const { k, id, lu } = aVoir
     if (!lu && !(k === 'fil' ? state.moments : state.drawings).some((x) => x.id === id)) {
-      if (relit.current === id) return
-      relit.current = id
+      if (relit.current === aVoir) return
+      relit.current = aVoir
       // (sans réseau, on n'attend pas plus de six secondes)
       void Promise.race([reload().catch(() => undefined), new Promise((r) => window.setTimeout(r, 6000))]).then(() => {
+        if (relit.current !== aVoir) return
         relit.current = null
-        setAVoir((x) => (x?.id === id ? { ...x, lu: true } : x))
+        setAVoir((x) => (x === aVoir ? { ...aVoir, lu: true } : x))
       })
       return
     }
@@ -636,61 +638,60 @@ export default function App() {
   }, [api, state?.family.id, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // le widget « Urgences » : le prénom de mon contact principal (gardé sur ce téléphone)
   useEffect(() => partagerAuWidgetUrgences(), [])
-  useEffect(
-    () =>
-      ecouterWidgets((chemin) => {
-        if (chemin !== 'maison') autreChose.current()
-        // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend
-        const invitation = invitationDuChemin(chemin)
-        if (invitation) return recevoirInvitation(invitation)
-        // « Partager › NIDOO » dans une autre appli : Courses, « Un lien », la page se lit
-        const partageRecu = partageDuChemin(chemin)
-        if (partageRecu !== null) return partageRecu ? recevoirPartage(partageRecu) : undefined
-        // le lien d'un enfant, reçu de son autre parent : l'accueil l'ouvre
-        const enfant = enfantDuChemin(chemin)
-        if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }
-        // le widget « Ses deux maisons » : la page de cet enfant
-        const deux = deuxDuChemin(chemin)
-        if (deux) { navigate('maison'); return recevoirEnfant({ enfant: deux }) }
-        const demande = demandeDuChemin(chemin)
-        const urgence = urgenceDuChemin(chemin)
-        const photo = photoDuChemin(chemin)
-        const publication = publicationDuChemin(chemin)
-        const nuits = nuitsDuChemin(chemin)
-        if (nuits) {
-          // le widget « Les nuits », l'île dynamique ou l'écran verrouillé : la feuille de nuit de ce bébé
-          navigate('maison')
-          demanderNuits(nuits)
-        } else if (photo) {
-          // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
-          navigate('maison')
-          if (photo.k === 'voir') setAVoir({ k: 'attention', id: photo.id })
-          else demanderPhoto(photo)
-        } else if (publication) {
-          setAVoir({ k: 'fil', id: publication })
-        } else if (urgence) {
-          // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
-          setUrgences(urgence)
-        } else if (chemin === 'recus') {
-          navigate('maison')
-          setAttention({})
-        } else if (chemin === 'compagnon') {
-          // « Notre compagnon » : sa page, par-dessus la Maison
-          navigate('maison')
-          demanderCompagnon(chemin)
-        } else if (chemin === 'inviter') {
-          // un widget, seul dans la maison (22 déc.) : « Invite ta famille », l'invitation de Notre famille
-          demanderInviter()
-          navigate('famille')
-        } else if (demande) {
-          // l'agenda (et la fiche de l'événement), les tâches ou les courses
-          demanderOrganiser(demande)
-          navigate('organiser')
-        } else if (ANCIENS[chemin]) navigate(ANCIENS[chemin])
-        else if (chemin === 'famille' || TABS.some((t) => t.key === chemin)) navigate(chemin as Tab)
-      }),
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  )
+  // Un seul abonnement natif, avec l'onglet et les retours du rendu courant.
+  const ouvrirWidget = useFixe((chemin: string) => {
+    setAVoir(null)
+    if (chemin !== 'maison') autreChose.current()
+    // un lien d'invitation a ouvert l'appli : l'accueil (ou « Une autre maison ? ») l'attend
+    const invitation = invitationDuChemin(chemin)
+    if (invitation) return recevoirInvitation(invitation)
+    // « Partager › NIDOO » dans une autre appli : Courses, « Un lien », la page se lit
+    const partageRecu = partageDuChemin(chemin)
+    if (partageRecu !== null) return partageRecu ? recevoirPartage(partageRecu) : undefined
+    // le lien d'un enfant, reçu de son autre parent : l'accueil l'ouvre
+    const enfant = enfantDuChemin(chemin)
+    if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }
+    // le widget « Ses deux maisons » : la page de cet enfant
+    const deux = deuxDuChemin(chemin)
+    if (deux) { navigate('maison'); return recevoirEnfant({ enfant: deux }) }
+    const demande = demandeDuChemin(chemin)
+    const urgence = urgenceDuChemin(chemin)
+    const photo = photoDuChemin(chemin)
+    const publication = publicationDuChemin(chemin)
+    const nuits = nuitsDuChemin(chemin)
+    if (nuits) {
+      // le widget « Les nuits », l'île dynamique ou l'écran verrouillé : la feuille de nuit de ce bébé
+      navigate('maison')
+      demanderNuits(nuits)
+    } else if (photo) {
+      // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
+      navigate('maison')
+      if (photo.k === 'voir') setAVoir({ k: 'attention', id: photo.id })
+      else demanderPhoto(photo)
+    } else if (publication) {
+      setAVoir({ k: 'fil', id: publication })
+    } else if (urgence) {
+      // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
+      setUrgences(urgence)
+    } else if (chemin === 'recus') {
+      navigate('maison')
+      setAttention({})
+    } else if (chemin === 'compagnon') {
+      // « Notre compagnon » : sa page, par-dessus la Maison
+      navigate('maison')
+      demanderCompagnon(chemin)
+    } else if (chemin === 'inviter') {
+      // un widget, seul dans la maison (22 déc.) : « Invite ta famille », l'invitation de Notre famille
+      demanderInviter()
+      navigate('famille')
+    } else if (demande) {
+      // l'agenda (et la fiche de l'événement), les tâches ou les courses
+      demanderOrganiser(demande)
+      navigate('organiser')
+    } else if (ANCIENS[chemin]) navigate(ANCIENS[chemin])
+    else if (chemin === 'famille' || TABS.some((t) => t.key === chemin)) navigate(chemin as Tab)
+  })
+  useEffect(() => ecouterWidgets(ouvrirWidget), [ouvrirWidget])
   // une invitation arrive alors qu'on a déjà une maison : « Notre famille » s'ouvre dessus (Family.tsx)
   useInvitationRecue(() => navigate('famille'), !!state)
   const [guide, setGuide] = useState(() => {
