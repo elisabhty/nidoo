@@ -46,12 +46,26 @@ enum QuelleListe: String, AppEnum {
     ]
 }
 
+enum NuanceListe: String, AppEnum {
+    case menthe, lavande, aurore, miel
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Fond"
+    static var caseDisplayRepresentations: [NuanceListe: DisplayRepresentation] = [
+        .menthe: "Menthe", .lavande: "Lavande", .aurore: "Aurore", .miel: "Miel"
+    ]
+}
+
 struct ChoixListe: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Choisir la liste"
     static var description = IntentDescription("Ce que ce widget montre : les tâches, les courses, ou tout.")
 
     @Parameter(title: "Liste", default: .taches)
     var liste: QuelleListe
+
+    @Parameter(title: "Fond", default: .menthe)
+    var nuance: NuanceListe
+
+    @Parameter(title: "Mode discret", default: false)
+    var discret: Bool
 }
 
 // ───────── Les attentions ─────────
@@ -105,7 +119,10 @@ struct ChoisirHumeur: AppIntent {
     init(h: String) { self.h = h }
 
     func perform() async throws -> some IntentResult {
-        await Action.faire("humeur", ["h": h])
+        await Action.faire("humeur", ["h": h]) { local in
+            // Tous les formats reviennent à la page de l’humeur confirmée.
+            local.pageHumeur = nil
+        }
         return .result()
     }
 }

@@ -76,6 +76,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deux", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "budget", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "widgetsVerrou", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "budgetMois", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ecouteDirecte", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "urgences", returnType: CAPPluginReturnPromise),
@@ -950,6 +951,9 @@ extension NidooPlugin {
             call.resolve()
         }
     }
+
+    /// La galerie distante vérifie sa présence avant de proposer les nouveaux formats.
+    @objc func widgetsVerrou(_ call: CAPPluginCall) { call.resolve() }
 
     /// Les mêmes, avec les trois widgets du mois (« Budget du mois », « Mochi et le budget », « Noter une dépense ») : une seule lecture.
     @objc func budgetMois(_ call: CAPPluginCall) {

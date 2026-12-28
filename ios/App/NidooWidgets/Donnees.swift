@@ -60,6 +60,8 @@ struct Entree: TimelineEntry {
     var proche: String?
     /// taches, courses ou tout
     var liste = "taches"
+    var nuance = NuanceListe.menthe
+    var discret = false
     /// l'appli a-t-elle donné sa clé ?
     var branche = true
     /// la clé a été refusée (proche retiré de la maison, autre compte) : l'appli doit en redonner une
@@ -170,12 +172,16 @@ struct FournisseurListe: AppIntentTimelineProvider {
         if context.isPreview { return .exemple() }
         var e = await Source.entree()
         e.liste = configuration.liste.rawValue
+        e.nuance = configuration.nuance
+        e.discret = configuration.discret
         return e
     }
 
     func timeline(for configuration: ChoixListe, in context: Context) async -> Timeline<Entree> {
         var e = await Source.entree()
         e.liste = configuration.liste.rawValue
+        e.nuance = configuration.nuance
+        e.discret = configuration.discret
         return Source.chronologie(e)
     }
 }

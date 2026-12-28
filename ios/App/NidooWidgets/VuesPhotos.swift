@@ -83,6 +83,7 @@ struct VuePhoto: View {
                 }
             }
             .fondPlein(f) { fond(etat) }
+            .privacySensitive()
             .widgetURL(Partage.lien(chemin(etat)))
         } else if !petit {
             GeometryReader { g in vide(g.size) }
@@ -601,7 +602,7 @@ struct VuePhoto: View {
                 if let rate = e.local.erreurVisible(e.date) {
                     Text(rate).font(rond(10.5 * u, .bold)).foregroundStyle(Color(hex: 0xC02F4E)).lineLimit(1).minimumScaleFactor(0.8)
                 } else {
-                    Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(10.5 * u, .semibold)).foregroundStyle(Color(hex: 0x705D70)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("\(nom(p, etat)) · \(p.tirage && legende(p) != nil ? pourQui(p, etat) + " · " : "")\(Temps.ilYA(p.q, maintenant: e.date))").font(rond(11.5 * u, .semibold)).foregroundStyle(Color(hex: 0x624F62)).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .layoutPriority(1)
@@ -753,7 +754,7 @@ struct VuePhoto: View {
                     if l.count == 1 {
                         HStack(spacing: 8 * u) {
                             tete(c, etat, 33 * u, lui, u)
-                            Text(c.nom).font(rond(13 * u)).foregroundStyle(Theme.violetFonce).lineLimit(1).minimumScaleFactor(0.75)
+                            Text(verbatim: c.nom).font(rond(13 * u)).foregroundStyle(Theme.violetFonce).lineLimit(1).minimumScaleFactor(0.75)
                         }
                         .padding(.horizontal, 11 * u)
                         .frame(maxWidth: .infinity).frame(height: 43 * u)
@@ -763,8 +764,8 @@ struct VuePhoto: View {
                             tete(c, etat, (serre ? 30.5 : 32) * u, lui, u)
                             // (« Tonton Karim » ne tient pas sous une tête : « Tonton K. »)
                             ViewThatFits(in: .horizontal) {
-                                ForEach([10, 9.25], id: \.self) { (n: CGFloat) in Text(c.nom).font(rond(n * u, lui ? .heavy : .semibold)).lineLimit(1).fixedSize() }
-                                Text(Mots.prenomCourt(c.nom)).font(rond(10 * u, lui ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                                ForEach([10, 9.25], id: \.self) { (n: CGFloat) in Text(verbatim: c.nom).font(rond(n * u, lui ? .heavy : .semibold)).lineLimit(1).fixedSize() }
+                                Text(verbatim: Mots.prenomCourt(c.nom)).font(rond(10 * u, lui ? .heavy : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
                             }
                             .foregroundStyle(lui ? Theme.violetFonce : Color(hex: 0x5B4E6E))
                         }

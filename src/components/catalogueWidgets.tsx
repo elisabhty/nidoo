@@ -2,7 +2,7 @@
 // taille. Un widget touché : le vrai, en mouvement (Elisa, 25 déc.), ses tailles, et « Comment l'ajouter ».
 import { Check, ChevronRight, Lock } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { CATALOGUE, NOM_PLACE, placesDe, taillesTexte, widgetsDe, type Place, type WidgetNidoo } from '../lib/catalogueWidgets'
+import { CATALOGUE, NOM_PLACE, placesDe, taillesTexte, catalogueDe, type Place, type WidgetNidoo } from '../lib/catalogueWidgets'
 import { demoDuWidget } from '../lib/demos'
 import { select, tap } from '../lib/haptic'
 import { NATIF_IOS, pontSait } from '../lib/pont'
@@ -59,7 +59,7 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
   const [choisi, setChoisi] = useState<WidgetNidoo | null>(null)
   const [place, setPlace] = useState<Place>('moyen')
   const [comment, setComment] = useState(false)
-  const liste = widgetsDe(filtre).filter(posable)
+  const liste = catalogueDe(filtre, !NATIF_IOS || pontSait('widgetsVerrou')).filter(posable)
   // la fiche s'ouvre à la taille qu'on cherchait, sinon à la plus parlante
   // chaque étape commence en haut ; en revenant à la liste, on retrouve la ligne qu'on avait touchée
   const corps = useRef<HTMLDivElement>(null), ligne = useRef(0)

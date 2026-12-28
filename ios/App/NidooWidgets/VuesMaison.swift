@@ -128,6 +128,7 @@ struct VueMaison: View {
                 }
             }
             .bandeau(e)
+            .privacySensitive()
             .fond(f) { Decor(date: e.date, astre: astre(etat)) }
             .widgetURL(Partage.lien("maison"))
         } else {
@@ -143,9 +144,39 @@ struct VueMaison: View {
         return pris ? (0.1, 0.44, 0.19) : (0.84, 0.18, 0.2)
     }
 
+    /// Seulement les anniversaires déjà visibles dans l’agenda de ce membre.
+    private func maisonDuJour(_ etat: Etat, cote: CGFloat) -> some View {
+        let fete = etat.dates.contains { $0.k == "anniversaire" && Temps.dans($0.j, depuis: e.date) == 0 }
+        let lieu = Contexte.galerie ? nil : Soleil.ici
+        let ciel = Soleil.ciel(e.date, lieu)
+        let soir = ciel == .soir || ciel == .nuit
+        let mois = Calendar(identifier: .gregorian).component(.month, from: e.date)
+        let automne = lieu.map { abs($0.lat) > 23 && ($0.lat < 0 ? (3...5) : (9...11)).contains(mois) } ?? false
+        return Art("maison-\(etat.famille.m)")
+            .frame(width: cote, height: cote)
+            .background {
+                if soir {
+                    Circle().fill(Color(hex: 0xFFD485).opacity(0.52)).blur(radius: 13)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if fete {
+                    Image(systemName: "balloon.2.fill").symbolRenderingMode(.palette)
+                        .foregroundStyle(Theme.rose, Theme.violet)
+                        .font(.system(size: cote * 0.21)).rotationEffect(.degrees(-12))
+                        .offset(x: cote * 0.05, y: cote * 0.07)
+                } else if automne {
+                    Image(systemName: "leaf.fill").foregroundStyle(Theme.peche)
+                        .font(.system(size: cote * 0.12)).rotationEffect(.degrees(24))
+                        .offset(x: cote * 0.12, y: cote * 0.11)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
     private func nom(_ etat: Etat, taille: CGFloat) -> some View {
         HStack(spacing: 4) {
-            Text(etat.famille.n).font(rond(taille)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: etat.famille.n).font(rond(taille)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
             Art("picto-etoile").frame(width: taille, height: taille)
             Text("\(etat.famille.e)").font(rond(taille - 1.5)).foregroundStyle(Theme.violetFonce)
         }
@@ -194,8 +225,7 @@ struct VueMaison: View {
             HStack(alignment: .bottom, spacing: -perso * 0.16) {
                 ForEach(Array(gauche.reversed())) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
             }
-            Art("maison-\(etat.famille.m)")
-                .frame(width: maison, height: maison)
+            maisonDuJour(etat, cote: maison)
                 .padding(.bottom, -maison * 0.07)
             HStack(alignment: .bottom, spacing: -perso * 0.16) {
                 ForEach(droite) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
@@ -205,7 +235,7 @@ struct VueMaison: View {
 
     private func petit(_ etat: Etat) -> some View {
         VStack(spacing: 4) {
-            Text(etat.famille.n)
+            Text(verbatim: etat.famille.n)
                 .font(rond(12.5))
                 .foregroundStyle(Theme.encre)
                 .lineLimit(1)
@@ -217,9 +247,9 @@ struct VueMaison: View {
             // toute la famille, jusqu'à six : ils se serrent un peu plus à chaque proche (Elisa, 20 déc. : à six, on n'en
             // voyait que trois)
             let gens = Self.devant(etat, 6)
-            let h: CGFloat = gens.count <= 3 ? 50 : gens.count == 4 ? 46 : gens.count == 5 ? 40 : 35
+            let h: CGFloat = gens.count <= 3 ? 55 : gens.count == 4 ? 48 : gens.count == 5 ? 40 : 35
             ZStack(alignment: .bottom) {
-                Art("maison-\(etat.famille.m)").frame(width: 112, height: 112)
+                maisonDuJour(etat, cote: 112)
                 HStack(alignment: .bottom, spacing: -h * 0.2) {
                     ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
                 }
@@ -248,7 +278,7 @@ struct VueMaison: View {
             // les six de part et d'autre de la porte (on n'en voyait que quatre), un peu plus petits pour tenir aussi sur
             // un petit iPhone
             let n = min(6, etat.membres.count)
-            scene(etat, maison: 112, perso: n <= 4 ? 66 : n == 5 ? 60 : 56, nombre: 6)
+            scene(etat, maison: 112, perso: n <= 3 ? 74 : n == 4 ? 68 : n == 5 ? 60 : 56, nombre: 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -274,8 +304,7 @@ struct VueMaison: View {
         let gens = Self.devant(etat, 6)
         let h = gens.count <= 4 ? perso : gens.count == 5 ? perso * 0.94 : perso * 0.88
         return ZStack(alignment: .bottom) {
-            Art("maison-\(etat.famille.m)")
-                .frame(width: maison, height: maison)
+            maisonDuJour(etat, cote: maison)
                 .padding(.bottom, h * 0.62)
             HStack(alignment: .bottom, spacing: -h * 0.2) {
                 ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }

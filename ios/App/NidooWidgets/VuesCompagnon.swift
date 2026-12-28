@@ -10,7 +10,20 @@ struct VueCompagnon: View {
     let f: WidgetFamily
 
     var body: some View {
-        if let etat = e.etat {
+        if f == .accessoryCircular {
+            ZStack {
+                AccessoryWidgetBackground()
+                if let c = e.etat?.compagnon, e.branche {
+                    Image(Soins.dessin(c)).resizable().scaledToFit().padding(4)
+                } else {
+                    Image(systemName: "pawprint.fill").font(.title2)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Notre compagnon")
+            .fond(f) { Color.clear }
+            .widgetURL(Partage.lien("compagnon"))
+        } else if let etat = e.etat {
             Group {
                 if let c = etat.compagnon { if f == .systemMedium { moyen(c) } else { petit(c) } } else { aucun }
             }
@@ -85,7 +98,14 @@ struct VueCompagnon: View {
                     .scaleEffect(x: souffle(g, impair).x, y: souffle(g, impair).y, anchor: .bottom)
                     .rotationEffect(.degrees(g == "caresse" || g == "brosse" ? (impair ? 2.5 : -2.5) : 0), anchor: .bottom)
                     .position(x: x, y: h / 2 - saut)
-                if let s = soin { autour(s, l: l, h: h, x: x, impair: impair) }
+                if let s = soin {
+                    autour(s, l: l, h: h, x: x, impair: impair)
+                } else if Soleil.ciel(e.date, Contexte.galerie ? nil : Soleil.ici) == .nuit {
+                    Image(systemName: "zzz").font(.system(size: h * 0.18, weight: .heavy))
+                        .foregroundStyle(.white).shadow(color: Theme.violetFonce, radius: 2)
+                        .position(x: min(r.size.width - h * 0.14, x + l * 0.39), y: h * 0.15)
+                        .accessibilityHidden(true)
+                }
             }
             .animation(.spring(duration: 0.55, bounce: 0.38), value: b)
         }
@@ -239,7 +259,7 @@ struct VueCompagnon: View {
                                 }
                             }
                             .frame(height: 9)
-                            avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(11, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                            avecCoeur(s.reste.map { "\(s.nom) · \($0)" } ?? "\(s.nom) · grâce à votre amour").font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxHeight: .infinity, alignment: .center)
                         .transition(.opacity)

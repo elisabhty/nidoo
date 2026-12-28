@@ -28,12 +28,12 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooHumeur', nom: 'Mon humeur', court: 'Dis comment tu te sens', long: 'Sur l’écran verrouillé, ton humeur du jour.', art: 'humeur-serein', tailles: ['petit', 'moyen'], verrouille: true },
   // (Où sont mes proches ? est parti le 25 déc., avec la page)
   // (Elisa, 25 déc. : « un ou deux widgets, genre en petit, en moyen, et une Dynamic Island »)
-  { kind: 'NidooNuits', nom: 'Nos nuits', court: 'Qui veille sur bébé, et ses réveils', long: 'Pour les parents de bébé, à deux ou seul. Quand tu veilles, le temps depuis la dernière tétée s’affiche aussi dans l’île dynamique et sur l’écran verrouillé. Quand l’autre prend le relais : « Dors bien ».', art: 'nuits-bebe', tailles: ['petit', 'moyen'] },
+  { kind: 'NidooNuits', nom: 'Nos nuits', court: 'Qui veille sur bébé, et ses réveils', long: 'Pour les parents de bébé, à deux ou seul. Quand tu veilles, le temps depuis la dernière tétée s’affiche aussi dans l’île dynamique et sur l’écran verrouillé. Quand l’autre prend le relais : « Dors bien ».', art: 'nuits-bebe', tailles: ['petit', 'moyen'], verrouille: true },
   // (Elisa, 25 déc. : « pareil, tester la garde alternée pour construire les widgets qui vont parfaitement »)
   { kind: 'NidooDeux', nom: 'Ses deux maisons', court: 'Où ton enfant dort ce soir', long: 'Pour un enfant qui vit entre deux maisons : chez qui il dort ce soir, et le jour où il change. En moyen, toute sa semaine. Le planning reste privé : personne d’autre ne le voit dans ta maison, sauf si tu le partages.', art: 'deux-maisons', tailles: ['petit', 'moyen'] },
   { kind: 'NidooUrgences', nom: 'Urgences', court: 'Appeler ou prévenir, d’un toucher', long: 'En moyen, « Prévenir » prépare un message à ton contact principal, avec ta position.', art: 'picto-cloche', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooDates', nom: 'Prochaines dates', court: 'Le compte à rebours', long: 'Avant, il compte les jours : anniversaire, repas, vacances… « Y aller » ouvre l’itinéraire.', art: 'picto-agenda', tailles: ['petit', 'moyen'], verrouille: true },
-  { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'] },
+  { kind: 'NidooAFaire', nom: 'À faire', court: 'Les tâches ou les courses à cocher', long: 'Les tâches ou les courses de la maison. Quand il y en a trop : « Voir les autres dans NIDOO ».', art: 'picto-missions', tailles: ['moyen'], verrouille: true },
   // (Elisa, 27 déc. : « les widgets les plus lisibles, plusieurs budgets, avec des flèches s'il y en a beaucoup »)
   { kind: 'NidooBudget', nom: 'Budget', court: 'Ce qu’il reste dans chaque budget', long: 'Seulement les budgets que tu vois, jamais tes dépenses « moi uniquement ». Pour n’en garder qu’un, reste appuyé sur le widget, puis « Modifier le widget ».', art: 'budget/tirelire', tailles: ['petit', 'moyen', 'grand'], verrouille: true },
   // (Elisa, 27 déc. : « Création de widget pour budget ? Propose 4 », puis « Parfait les 4 »)
@@ -41,9 +41,9 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooBudgetMochi', nom: 'Mochi et le budget', court: 'Comment va le mois, sans chiffres', long: 'Mochi te dit si tout va bien ou s’il faut y aller doucement. Aucun montant : personne ne lit rien par-dessus ton épaule.', art: 'stickers/panda-serein', tailles: ['petit'] },
   { kind: 'NidooBudgetNoter', nom: 'Noter une dépense', court: 'Un ticket, ou une habitude', long: 'Scanne un ticket, ou touche + pour noter ce que tu achètes souvent. Une dépense notée deux fois vient ici toute seule.', art: 'mochi-photo', tailles: ['moyen'] },
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
-  { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours. En grand, les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'] },
+  { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours. En grand, les courses à cocher.', art: 'picto-repas', tailles: ['moyen', 'grand'], verrouille: true },
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment. En grand, jusqu’à six choix.', art: 'picto-bulle', tailles: ['moyen', 'grand'] },
-  { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Caresse-le, nourris-le, joue avec lui', long: 'Il réagit à chaque geste. En moyen, on voit aussi comment il grandit.', art: 'pet-panda', tailles: ['petit', 'moyen'] },
+  { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Caresse-le, nourris-le, joue avec lui', long: 'Il réagit à chaque geste. En moyen, on voit aussi comment il grandit.', art: 'pet-panda', tailles: ['petit', 'moyen'], verrouille: true },
 ]
 
 export const NOM_TAILLE: Record<Taille, string> = { petit: 'Petit', moyen: 'Moyen', grand: 'Grand' }
@@ -57,3 +57,11 @@ export const widgetsDe = (filtre: Place | 'tous') => (filtre === 'tous' ? CATALO
 
 /** « Petit · Moyen · Grand », et l'écran verrouillé s'il y va aussi. */
 export const taillesTexte = (w: WidgetNidoo) => [...w.tailles.map((t) => NOM_TAILLE[t]), ...(w.verrouille ? ['Écran verrouillé'] : [])].join(' · ')
+
+/** Une mise à jour web peut précéder l’installation de la nouvelle extension iOS. */
+const NOUVEAUX_FORMATS = new Set(['NidooAFaire', 'NidooNuits', 'NidooCompagnon', 'NidooRepas'])
+export function catalogueDe(filtre: Place | 'tous', formatsRecents: boolean): WidgetNidoo[] {
+  return widgetsDe(filtre)
+    .map((w) => !formatsRecents && NOUVEAUX_FORMATS.has(w.kind) ? { ...w, verrouille: false } : w)
+    .filter((w) => filtre !== 'verrouille' || w.verrouille)
+}

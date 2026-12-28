@@ -340,6 +340,18 @@ struct SemaineDeux: View {
             .font(rond(taille, i == 0 ? .heavy : .bold))
             .foregroundStyle(i == 0 ? CouleurDeux.auj : voulu ? CouleurDeux.ambreEncre : Theme.encre)
             .frame(width: d, height: d)
+            .overlay(alignment: .bottom) {
+                // Une flèche le jour du relais, même lorsque les deux couleurs se confondent.
+                if relais {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 8, weight: .heavy))
+                        .foregroundStyle(CouleurDeux.auj)
+                        .padding(.horizontal, 3).padding(.vertical, 1)
+                        .background(Capsule().fill(.white))
+                        .offset(y: 3)
+                        .accessibilityHidden(true)
+                }
+            }
             .background {
                 if i == 0 || relais || voulu {
                     Circle().fill(voulu ? CouleurDeux.ambreFond : .white)
