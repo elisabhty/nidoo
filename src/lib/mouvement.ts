@@ -391,13 +391,14 @@ function suite(ancre: Element, limite: Element, incluse: boolean): HTMLElement[]
 
 // Le premier dessin est entier, même si sa préparation a pris du temps. Ensuite, le fondu
 // suit le temps écoulé : à 20 images/s, un pas de 50 ms ne doit pas compter pour 26 ms.
-export function effacer(el: HTMLElement, duree: number, fin: () => void): () => void {
+export function effacer(el: HTMLElement, duree: number, fin: () => void, opacite = 1): () => void {
+  el.style.opacity = String(opacite)
   let debut: number | undefined
   let f = 0
   const pas = (t: number) => {
     debut ??= t
     const p = duree > 0 ? Math.min(1, (t - debut) / duree) : 1
-    el.style.opacity = String(1 - p * p * (3 - 2 * p))
+    el.style.opacity = String(opacite * (1 - p * p * (3 - 2 * p)))
     if (p < 1) f = requestAnimationFrame(pas)
     else fin()
   }

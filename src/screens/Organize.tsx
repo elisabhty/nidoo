@@ -2857,7 +2857,7 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
   })
 
   // Si l’écran reste ouvert pendant la nuit, les badges et le tri changent ensemble.
-  const [jourCourant, setJourCourant] = useState(() => todayKey())
+  const [, setJourCourant] = useState(() => todayKey())
   useEffect(() => {
     if (seg !== 'agenda') return
     const actualiser = () => setJourCourant(todayKey())
@@ -2868,6 +2868,8 @@ export default function Organize({ retour }: { /** ouvert depuis la carte de l'a
       document.removeEventListener('visibilitychange', actualiser)
     }
   }, [seg])
+  // Lire le jour aussi au retour d'un autre segment (l'intervalle de l'agenda était suspendu).
+  const jourCourant = todayKey()
   const start = useMemo(() => new Date(jourCourant + 'T00:00:00'), [jourCourant])
   // Une frappe ou un changement d'onglet ne modifie ni les récurrences ni le tri.
   const sansAnniv = useMemo(() => state.members.filter((m) =>

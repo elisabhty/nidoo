@@ -252,7 +252,7 @@ export default function App() {
   // Passer d'un onglet à l'autre (Elisa, 12 déc. : « rends le passage de page en page plus fluide ») : la page qu'on
   // quitte ne disparaît plus d'un coup, elle s'efface par-dessus l'autre, déjà là, sur place
   // (une page ouverte depuis une autre se pousse par la droite, comme une page iOS, et repart par où elle est venue).
-  const [parti, setParti] = useState<{ tab: Tab; n: number } | null>(null)
+  const [parti, setParti] = useState<{ tab: Tab; n: number; opacite: number } | null>(null)
   const [sens, setSens] = useState<'droite' | 'gauche' | 'pousse' | 'retire' | 'fondu' | 'fondu-page' | null>(null)
   const finParti = useRef(0)
   const passage = useRef(0)
@@ -301,7 +301,11 @@ export default function App() {
       } else {
         setSens(fenetre ? (fenetre === 'page' ? 'fondu-page' : 'fondu') : entre ? 'pousse' : sort ? 'retire' : rang(next) > rang(tab) ? 'droite' : 'gauche')
         const n = ++passage.current
-        setParti({ tab, n })
+        // Retour avant la fin du fondu : conserver le mélange visible. Si la Maison
+        // couvre encore 80 % du Fil, celui-ci repart à 20 %, jamais à plein écran.
+        const inverse = mode === 'onglet' && !fenetre && parti?.tab === next && (sens === 'droite' || sens === 'gauche')
+        const opacite = inverse ? 1 - Number(pan(next)?.style.opacity || '1') : 1
+        setParti({ tab, n, opacite })
         finParti.current = window.setTimeout(() => setParti((p) => (p?.n === n ? null : p)), entre || sort ? 400 : 600)
       }
     }
@@ -324,7 +328,7 @@ export default function App() {
     const el = panes.current?.querySelector<HTMLElement>(`:scope > [data-tab="${parti.tab}"]`)
     if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const fin = () => setParti((p) => (p?.n === parti.n ? null : p))
-    const arreter = effacer(el, 200, fin)
+    const arreter = effacer(el, 200 * parti.opacite, fin, parti.opacite)
     return () => { arreter(); el.style.opacity = '' }
   }, [parti]) // eslint-disable-line react-hooks/exhaustive-deps
   // la page qui arrive est là tout de suite, entière : ses cartes ne rejouent pas leur entrée sous celle qui s'en va
