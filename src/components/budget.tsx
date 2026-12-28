@@ -784,14 +784,14 @@ function Repere({ b, mois, onClose }: { b: BudgetVivant; mois: string; onClose: 
       {deja && <button type="button" onClick={() => void regler(null)} className="presse mt-1 min-h-11 w-full text-sous font-semibold text-brume">Ne plus en fixer</button>}
     </>}>
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
-        <div className="flex w-full items-center justify-center gap-6 max-[350px]:gap-3">
+        <div className="grid w-full grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-3 max-[350px]:gap-2">
         <button type="button" onClick={() => pas(-1)} disabled={!!c && c <= pas50} aria-label={`${euro(pas50, true)} de moins`} className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-35"><Minus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
-        <label className="inline-flex min-w-0 items-center gap-1.5 font-rond text-[42px] font-extrabold leading-tight tracking-[-0.03em] tabular-nums max-[350px]:text-[34px]">
-          {signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap' : '-mr-1.5'}>{signe()}</span>}<span className="budget-montant" data-v={texte || ecrireMontant(12 * pas50)}><input value={texte} onChange={(e) => setTexte(taper(e.target.value))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder={ecrireMontant(12 * pas50)} aria-label="Budget du mois" /></span>{!signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap text-[0.55em] tracking-normal' : ''}>{signe()}</span>}
+        <label className="flex min-w-0 items-center justify-center gap-1 font-rond text-[clamp(24px,8vw,42px)] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">
+          {signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap' : '-mr-1.5'}>{signe()}</span>}<span className="budget-montant min-w-0 max-w-full" data-v={texte || ecrireMontant(12 * pas50)}><input value={texte} onChange={(e) => setTexte(taper(e.target.value))} onFocus={(e) => e.target.select()} inputMode="decimal" enterKeyHint="done" placeholder={ecrireMontant(12 * pas50)} aria-label="Budget du mois" /></span>{!signeDevant() && <span aria-hidden="true" className={signe().length > 1 ? 'whitespace-nowrap text-[0.55em] tracking-normal' : ''}>{signe()}</span>}
         </label>
         <button type="button" onClick={() => pas(1)} aria-label={`${euro(pas50, true)} de plus`} className="presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce"><Plus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
         </div>
-        <p className="budget-dit mt-2.5">{depense > 0 ? `En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.` : 'Ce que la maison pense dépenser dans le mois.'}</p>
+        <p className="budget-dit mt-2.5">{depense > 0 ? `En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.` : 'Le montant prévu pour les dépenses de la maison ce mois-ci.'}</p>
       </div>
       <LigneMonnaie dejaNote={(b.etat?.depenses ?? []).length > 0} />
     </Sheet>
