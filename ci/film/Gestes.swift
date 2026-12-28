@@ -222,9 +222,11 @@ final class Gestes: XCTestCase {
         let b = sb.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cinéma'")).firstMatch
         if b.waitForExistence(timeout: 10) { b.tap(); attendre(7); photo("sondage-vote") } else { note("RATÉ vote") }
     }
-    func testMochiBudget() {
-        rodage(); poser(["Mochi et le budget"], 0); attendre(8); photo("mochi")
-        let w = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Tout va bien'")).firstMatch
+    func testMochiBudget() { rodage(); choisirLeSki("Mochi et le budget", "Tout va bien") }
+    func testMoisBudget() { choisirLeSki("Budget du mois", "décembre") }
+    func choisirLeSki(_ nom: String, _ dedans: String) {
+        poser([nom], 0); attendre(8); photo("mochi")
+        let w = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", dedans)).firstMatch
         note(w.waitForExistence(timeout: 30) ? "Mochi est là \(w.frame)" : "RATÉ Mochi")
         let ou = w.exists ? w.frame : CGRect(x: 40, y: 100, width: 150, height: 150)
         sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ou.midX, dy: ou.midY)).press(forDuration: 1.6); attendre(2.5); photo("mochi-menu")
@@ -233,7 +235,11 @@ final class Gestes: XCTestCase {
         let v = sb.buttons.matching(NSPredicate(format: "label IN %@", ["La maison", "Budget", "Choisir"])).allElementsBoundByIndex.last { $0.frame.minX > 180 && $0.frame.width > 4 }
         note(v.map { "valeur \($0.label) \($0.frame)" } ?? "RATÉ valeur"); v?.tap(); attendre(6); photo("mochi-budgets")
         toucher(["Vacances au ski"], "ski", types: [.button, .staticText, .cell, .other]); attendre(4); photo("mochi-choisi")
-        XCUIDevice.shared.press(.home); attendre(10); photo("mochi-ski")
+        // (on touche à côté : la fiche se referme et le choix se garde)
+        point(0.5, 0.86).tap(); attendre(4); photo("mochi-ferme"); attendre(10); photo("mochi-ski")
+        XCUIDevice.shared.press(.home); attendre(20); photo("mochi-apres")
+        let ski = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Vacances au ski'")).firstMatch
+        note(ski.waitForExistence(timeout: 20) ? "le widget montre Vacances au ski" : "RATÉ : toujours la maison")
     }
     func testDeco() {
         poser(["Notre maison"], 1); attendre(18); photo("deco")

@@ -75,6 +75,7 @@ s=s[:i]+"""    static func lire() async -> EntreeMois {
     }
 
 """+s[j:]
+b='        e.choisi = c.budget?.id\n'; assert b in s; s=s.replace(b,b+'        NSLog("NIDOOESSAI budget choisi : %@, maison %@", c.budget?.id ?? "rien", c.maison?.id ?? "rien")\n')
 open(p,'w').write(s)
 # les flèches : dix tâches et cinq choix
 if any(t in os.environ.get('TESTS','') for t in ('testPages','testSondage')):
