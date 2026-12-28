@@ -282,3 +282,10 @@ test('les bâtons du budget : le temps garde ses mois vides, dans l’appli comm
   // une seule catégorie a son bâton aussi
   assert.match(lire('src/components/budget.tsx'), /postes\.length > 0 \|\| moisNotes > 1/)
 })
+test('la confidentialité se règle à un seul endroit, dans la carte du budget (Elisa, 28 déc. : « trop de feuille, trop d’action »)', () => {
+  const page = lire('src/components/budget.tsx'), feuille = lire('src/components/budgets.tsx')
+  // plus de feuille « Qui voit ce budget ? », ni de question en la quittant ; rien ne s'ouvre tout seul après une dépense
+  assert.doesNotMatch(page, /<Sheet title="(?:Qui voit ce budget|Le budget du mois)/); assert.doesNotMatch(page, /Ton choix n’est pas gardé/)
+  // un nouveau budget est à soi seul ; le partager est un geste à part
+  assert.match(feuille, /acces: e \? null : \{ visibilite: 'prive', visible_par: \[\] \}/); assert.doesNotMatch(feuille, /ChoixPersonnes/)
+})
