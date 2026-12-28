@@ -234,8 +234,21 @@ final class Gestes: XCTestCase {
         note(v.map { "valeur \($0.label) \($0.frame)" } ?? "RATÉ valeur"); v?.tap(); attendre(6); photo("mochi-budgets")
         toucher(["Vacances au ski"], "ski", types: [.button, .staticText, .cell, .other]); attendre(4); photo("mochi-choisi")
         // (on touche à côté : la fiche se referme et le choix se garde)
-        point(0.5, 0.93).tap(); attendre(4); photo("mochi-ferme"); attendre(10); photo("mochi-ski")
+        point(0.5, 0.86).tap(); attendre(4); photo("mochi-ferme"); attendre(10); photo("mochi-ski")
         XCUIDevice.shared.press(.home); attendre(20); photo("mochi-apres")
+    }
+    /// « Modifier le widget » d'« À faire » : ses courses, à la place des tâches (un réglage qui marche déjà sur les vrais iPhone).
+    func testListe() {
+        poser(["À faire"], 0); attendre(8); photo("liste")
+        let w = sb.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'À faire'")).firstMatch
+        note(w.waitForExistence(timeout: 30) ? "À faire est là \(w.frame)" : "RATÉ À faire")
+        let y = w.exists ? w.frame.midY : 100
+        sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 200, dy: y)).press(forDuration: 1.6); attendre(2.5); photo("liste-menu")
+        toucher(["Modifier le widget", "Edit Widget"], "modifier le widget"); attendre(5); photo("liste-reglages")
+        let v = sb.buttons.allElementsBoundByIndex.last { $0.frame.minX > 180 && $0.frame.width > 20 && $0.frame.minY > 330 && $0.frame.minY < 520 }
+        note(v.map { "valeur \($0.label) \($0.frame)" } ?? "RATÉ valeur"); v?.tap(); attendre(5); photo("liste-choix")
+        toucher(["Les courses", "Courses"], "courses", types: [.button, .menuItem, .staticText, .cell]); attendre(4); photo("liste-choisie")
+        point(0.5, 0.86).tap(); attendre(20); photo("liste-fin")
     }
     func testDeco() {
         poser(["Notre maison"], 1); attendre(18); photo("deco")
