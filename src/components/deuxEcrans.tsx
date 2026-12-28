@@ -79,7 +79,7 @@ export function dire(x: Deux, m: Date, eux: Deux['fiche'][] = [x.fiche]): { titr
   if (n?.jour === auj) return { titre: n.vers === x.cote ? `${p} ${n_ ? 'arrivent' : 'arrive'} chez toi aujourd’hui` : `${p} ${n_ ? 'rejoignent' : 'rejoint'} ${a} aujourd’hui`, suite: `À ${ouQuand(n, g.rythme, { moi: x.cote, autre: a })}` }
   return {
     titre: `${p} ${n_ ? 'dorment' : 'dort'} ${la ? 'chez toi' : `chez ${a}`} ce soir`,
-    suite: !n ? 'Aucun relais prévu' : la ? `${Sujet(eux)} ${n_ ? 'rejoignent' : 'rejoint'} ${a} ${direQuand(n, auj)}.` : `${Sujet(eux)} ${n_ ? 'reviennent' : 'revient'} chez toi ${direQuand(n, auj)}.`,
+    suite: !n ? 'Aucun changement de maison prévu' : la ? `${Sujet(eux)} ${n_ ? 'rejoignent' : 'rejoint'} ${a} ${direQuand(n, auj)}.` : `${Sujet(eux)} ${n_ ? 'reviennent' : 'revient'} chez toi ${direQuand(n, auj)}.`,
   }
 }
 export const direMoment = (s: string) => { const d = new Date(s), j = new Date(), meme = d.toDateString() === j.toDateString(); return `${meme ? 'Aujourd’hui' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase())}, ${heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`}` }
@@ -145,7 +145,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
       </div>
       {!onJour && <p className="dm-detail" data-vide={!vuJour || undefined} style={jourVu ? { background: `var(--${ici(r, nuit(g, vuJour!))}-doux)` } : undefined}>{jourVu ? <><b>{jourVu.quand}</b>{jourVu.quoi}{vouluVu && <span className="mt-1 block font-semibold">Demande en attente : {r.x.fiche.prenom} dormirait {chez(r, vouluVu.c)} ce soir-là.</span>}</> : 'Touche un jour pour voir le détail.'}</p>}
       {detail}
-      {legende && <div className="dm-legende"><span><i data-c="ici" />Chez toi</span><span><i data-c="la" />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de relais</span>{!onJour && jours.some(({ j }) => repriseSansRelais(g, j)) && <span><i className="dm-reprise" />Retour au planning habituel</span>}{jours.some(({ j }) => choisies.has(j)) && <span><i className="dm-choisi" />Date choisie</span>}{voulues.length > 0 && <span><i style={{ background: '#fff3db', boxShadow: '0 0 0 2px #e2a93b' }} />Demande en attente</span>}</div>}
+      {legende && <div className="dm-legende"><span><i data-c="ici" />Chez toi</span><span><i data-c="la" />Chez {r.x.autre}</span><span><i style={{ background: '#fff', boxShadow: '0 0 0 1px #cfc6e2,0 1px 4px rgba(60,40,120,.25)' }} />Jour de changement de maison</span>{!onJour && jours.some(({ j }) => repriseSansRelais(g, j)) && <span><i className="dm-reprise" />Retour au planning habituel</span>}{jours.some(({ j }) => choisies.has(j)) && <span><i className="dm-choisi" />Date choisie</span>}{voulues.length > 0 && <span><i style={{ background: '#fff3db', boxShadow: '0 0 0 2px #e2a93b' }} />Demande en attente</span>}</div>}
       {action && <div className="mt-4">{action(vuJour && !vouluVu && demandable(g, r.x.cote, vuJour, r.auj) ? vuJour : null)}</div>}
       {conges && moitie && !sansConges && <Vacances r={r} g={g} v={conges} />}
     </Carte>
@@ -221,7 +221,7 @@ export function Echanger({ r, g, vert, depart, onPlanning, onFini }: { r: Regard
       <AvantApres r={r} e={e} />
       <Bilan e={e} t={t} />
       {/* avant d'envoyer : le jour, l'heure et l'endroit de chaque relais (audit du 25 déc.) ; l'autre lira les mêmes lignes */}
-      <h3 className="mx-6 mt-5 text-[16px] font-bold">Les relais de cette demande</h3>
+      <h3 className="mx-6 mt-5 text-[16px] font-bold">Les changements de maison proposés</h3>
       <Carte className="mt-2 px-4 pb-1">{ceQuiBouge(g, e).map((b, i) => <Bouge key={i} r={r} g={g} b={b} />)}</Carte>
       <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Pour qui fais-tu cette demande ?" />
       {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta demande" lecteur={a} />}
@@ -384,10 +384,10 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
         {!passe && <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />{fiches.length > 1 ? `Accepter${tousDit}` : e.rend ? 'Accepter les deux changements' : 'Accepter ce changement'}</Bouton>}
         <div className="grid grid-cols-2 gap-2">
           <Bouton vert={vert} genre="doux" className="!px-2 !text-[16px]" onClick={onAutre}>{e.rend ? 'Proposer d’autres dates' : 'Proposer une autre date'}</Bouton>
-          <Bouton vert={vert} genre="doux" className="!px-2 !text-[16px]" onClick={() => repondre(false)}>{passe ? 'Fermer la demande' : 'Décliner'}</Bouton>
+          <Bouton vert={vert} genre="doux" className="!px-2 !text-[16px]" onClick={() => repondre(false)}>{passe ? 'Fermer la demande' : 'Refuser'}</Bouton>
         </div>
         {alerte}
-        {!passe && <p className="mx-4 text-center text-[14.5px] leading-snug text-brume">Tu peux décliner sans avoir à te justifier.</p>}
+        {!passe && <p className="mx-4 text-center text-[14.5px] leading-snug text-brume">Tu peux refuser sans indiquer de raison.</p>}
       </div>
     </div>
   )
@@ -476,7 +476,7 @@ function Crayon({ r, v, vac, g, j, annuler, repeter }: { r: Regard; v: Planning;
   return (
     <div className="dm-note" data-vide={!dit || undefined} style={j ? { background: `var(--${ici(r, nuit(g, j))}-doux)` } : undefined} aria-live="polite">
       {dit ? <p><b>{dit.quand}</b>{dit.quoi}{suivant && <span className="block text-brume">Relais suivant : {direJour(suivant.jour)} à {direHeure(suivant.heure)}.</span>}</p>
-        : <p><b>Touche une nuit pour changer de maison.</b>Le jour du relais suit tout seul.</p>}
+        : <p><b>Touche une nuit pour changer de maison.</b>Le jour du changement de maison s’ajuste automatiquement.</p>}
       {(annuler || encore) && <div className="mt-2 flex flex-wrap gap-2">
         {encore && <button type="button" className={Geste} onClick={() => { select(); repeter(encore) }}><CalendarSync size={16} strokeWidth={2.4} />Toutes les deux semaines</button>}
         {annuler && <button type="button" aria-label="Annuler" className={Geste} onClick={() => { tap(); annuler() }}><Undo2 size={16} strokeWidth={2.5} />{encore ? <span className="max-[389px]:hidden">Annuler</span> : 'Annuler'}</button>}
@@ -601,7 +601,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
           <Sous>Un soir en plus {chez(r, autreCote(principal))}&nbsp;?</Sous>
           <Choix vert={vert} label="Un soir en plus" v={plusSoir ? String(plusSoir.nuit) : 'non'} options={[{ k: 'non', t: 'Non' }, ...[0, 1, 2, 3].map((i) => ({ k: String(i), t: `Le ${JOURS[i]}` }))]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal, nuit: k === 'non' ? null : +k, chaque: plusSoir?.chaque ?? true }) })} />
           {plusSoir && <div className="mt-2"><Choix vert={vert} label="À quelle fréquence" v={plusSoir.chaque ? 'oui' : 'non'} options={[{ k: 'oui', t: 'Chaque semaine' }, { k: 'non', t: 'Une semaine sur deux' }]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal, nuit: plusSoir.nuit, chaque: k === 'oui' }) })} /></div>}</Q>}
-        {v.modele === 'semaine' && <Q titre="Quel jour de la semaine se fera le relais ?"><div role="radiogroup" aria-label="Quel jour de la semaine se fera le relais" className="grid grid-cols-7 gap-1.5">{JOURS.map((j, i) => <button key={j} type="button" role="radio" aria-checked={jp === i} aria-label={j} onClick={() => (tap(), poser({ ...v, cycle: cycleDe('semaine', { jour: i }) }))} className="presse grid h-11 place-items-center rounded-[14px] text-[14px] font-bold" style={jp === i ? { background: 'var(--ici-doux)', boxShadow: 'inset 0 0 0 2px var(--ici-vif)' } : { boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{j.slice(0, 3)}</button>)}</div></Q>}
+        {v.modele === 'semaine' && <Q titre="Quel jour de la semaine change-t-on de maison ?"><div role="radiogroup" aria-label="Quel jour de la semaine se fera le relais" className="grid grid-cols-7 gap-1.5">{JOURS.map((j, i) => <button key={j} type="button" role="radio" aria-checked={jp === i} aria-label={j} onClick={() => (tap(), poser({ ...v, cycle: cycleDe('semaine', { jour: i }) }))} className="presse grid h-11 place-items-center rounded-[14px] text-[14px] font-bold" style={jp === i ? { background: 'var(--ici-doux)', boxShadow: 'inset 0 0 0 2px var(--ici-vif)' } : { boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{j.slice(0, 3)}</button>)}</div></Q>}
         <Q titre={autreNuit || (repere !== depart && !conge) ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} le ${direJour(repere)} ?` : conge ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} à la rentrée, le ${direJour(repere)} ?` : `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} ce soir ?`}><Choix vert={vert} label="Où dort-on" v={soir} options={[{ k: moi, t: 'Chez moi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => poser(v, k)} />
           <div className="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[15px] font-bold text-(--ici-encre)">
             <label className="presse relative flex min-h-11 items-center">{autreNuit ? 'Changer de date' : 'Partir d’une autre nuit'}<input type="date" aria-label="La nuit de départ" value={autreNuit ?? ''} min={r.auj} max={plus(r.auj, 60)} onChange={(e) => { const j = e.target.value; if (j >= r.auj && j <= plus(r.auj, 60)) { select(); setAutreNuit(j) } }} onClick={(e) => { try { e.currentTarget.showPicker?.() } catch { /* déjà ouvert */ } }} className="absolute inset-0 h-full w-full opacity-0" /></label>
@@ -631,7 +631,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
           <div className="flex flex-wrap items-center gap-2"><label className="flex min-h-11 items-center gap-2 rounded-full bg-[#f3eefb] pl-4 pr-3 text-[15.5px] font-bold" style={heureADire ? { boxShadow: 'inset 0 0 0 2px #e2a93b' } : undefined}>À<input type="time" value={v.heure} onChange={(e) => e.target.value && (setHeureADire(false), changer({ ...v, heure: e.target.value }))} className="bg-transparent font-bold outline-hidden" /></label></div>
           {heureADire && <p className="mt-2 text-[14.5px] font-semibold leading-snug text-[#7a4b00]">À quelle heure vous {colle('retrouvez-vous')}&nbsp;? J’ai mis {direHeure(v.heure).replace(/ /g, '\u00a0')} en attendant.</p>}
           <Sous>{v.lieu === 'ecole' ? 'Les jours d’école' : 'Tous les jours'}</Sous>
-          <Choix vert={vert} label="Où se fait le relais" v={v.lieu === 'ecole' ? 'ecole' : v.ou ?? null} options={[{ k: 'ecole', t: 'À l’école' }, ...lieux]} onChange={(k) => changer(k === 'ecole' ? { ...v, lieu: 'ecole' } : { ...v, lieu: 'maison', ou: k as Rythme['ou'] })} />
+          <Choix vert={vert} label="Lieu du changement de maison" v={v.lieu === 'ecole' ? 'ecole' : v.ou ?? null} options={[{ k: 'ecole', t: 'À l’école' }, ...lieux]} onChange={(k) => changer(k === 'ecole' ? { ...v, lieu: 'ecole' } : { ...v, lieu: 'maison', ou: k as Rythme['ou'] })} />
           {v.lieu === 'ecole' && <><Sous>Le week-end et pendant les vacances</Sous><Choix vert={vert} label="Où, les jours sans école" v={v.ou ?? null} options={lieux} onChange={(k) => changer({ ...v, ou: k as Rythme['ou'] })} />{v.modele === 'semaine' && jp >= 5 && !v.ou && <p className="mt-2 text-[14.5px] font-semibold leading-snug text-[#7a4b00]">Pas d’école le {JOURS[jp]} : où vous {colle('retrouvez-vous')}&nbsp;?</p>}</>}
           {v.ou === 'autre' && <label className="mt-2.5 flex h-[50px] items-center gap-2 rounded-[18px] bg-white px-3.5 shadow-[inset_0_0_0_1.5px_#e2daf1]"><MapPin size={18} strokeWidth={2.3} className="flex-none text-brume" /><input value={v.adresse ?? ''} onChange={(e) => changer({ ...v, adresse: e.target.value })} maxLength={60} placeholder="chez Mamie, devant la gare…" aria-label="Où vous vous retrouvez" autoComplete="off" enterKeyHint="done" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="min-w-0 flex-1 bg-transparent text-[16.5px] font-semibold outline-hidden placeholder:font-medium placeholder:text-brume" /></label>}
         </Q>
@@ -689,7 +689,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
 
 // ───── Vos demandes ─────
 const dateHeure = (s: string) => { const d = new Date(s); return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${heureLocale(d.getHours(), d.getMinutes()) ?? `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`}` }
-const ETATS = { oui: 'Acceptée', non: 'Déclinée', attend: 'En attente', annule: 'Retirée' } as const
+const ETATS = { oui: 'Acceptée', non: 'Refusée', attend: 'En attente', annule: 'Retirée' } as const
 /** « Une semaine sur deux, le dimanche à 18 h », « Le 17 février chez toi et le 26 chez Papa » */
 export const direDemande = (r: Pick<Regard, 'x'>, d: Demande) => Maj(d.genre === 'rythme' ? direPlanning(d.contenu) : direChangement(d.contenu, vu(r)))
 /** Sous le calendrier, chez les deux parents : tout ce qui s'est demandé, et ce qui attend une réponse. */
@@ -721,7 +721,7 @@ export function Traces({ r, vert, onDocument }: { r: Regard; vert?: boolean; onD
             <div className="flex items-start gap-2"><b className="min-w-0 flex-1 text-[16.5px] leading-snug">{d.genre === 'rythme' ? direDemande(r, d) : <Nuits r={r} e={d.contenu} className="block" />}</b><span className="flex-none rounded-full px-3 py-1.5 text-[13.5px] font-bold" style={verre(d.etat === 'non' ? STATUTS.annule : STATUTS[d.etat])}>{t}</span></div>
             <ul className="mt-3 flex flex-col gap-2.5">
               {l.map((z, i) => <Ligne key={z.id} c={z.par} quand={z.created_at}>{qui(z.par)} {dire1(l, i)}{z.motif && <MotifDit de={z.par === r.x.cote ? r.x.moi : a} className="my-1.5">{z.motif}</MotifDit>}</Ligne>)}
-              {d.repondu_at && d.etat !== 'attend' && <Ligne c={d.etat === 'annule' ? d.par : autreCote(d.par)} quand={d.repondu_at}>{d.etat === 'annule' ? `${qui(d.par)} retiré ${d.par === r.x.cote ? 'ta' : 'sa'} ${d.genre === 'rythme' ? 'proposition' : 'demande'}.` : `${qui(autreCote(d.par))} ${d.etat === 'oui' ? 'accepté' : 'décliné'}.`}{d.motif_reponse && <MotifDit de={d.par === r.x.cote ? a : r.x.moi} className="my-1.5">{d.motif_reponse}</MotifDit>}</Ligne>}
+              {d.repondu_at && d.etat !== 'attend' && <Ligne c={d.etat === 'annule' ? d.par : autreCote(d.par)} quand={d.repondu_at}>{d.etat === 'annule' ? `${qui(d.par)} retiré ${d.par === r.x.cote ? 'ta' : 'sa'} ${d.genre === 'rythme' ? 'proposition' : 'demande'}.` : `${qui(autreCote(d.par))} ${d.etat === 'oui' ? 'accepté' : 'refusé'}.`}{d.motif_reponse && <MotifDit de={d.par === r.x.cote ? a : r.x.moi} className="my-1.5">{d.motif_reponse}</MotifDit>}</Ligne>}
             </ul>
           </Carte>
         )
