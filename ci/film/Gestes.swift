@@ -257,14 +257,17 @@ final class Gestes: XCTestCase {
         let ou = w.exists ? sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 300, dy: w.frame.midY)) : point(0.7, 0.2)
         ou.press(forDuration: 1.6); attendre(2.5); photo("maison-appui")
         toucher(["Modifier le widget", "Edit Widget"], "reglage", types: [.button, .menuItem, .cell, .staticText]); attendre(5); photo("maison-reglage")
-        toucher(["La dernière ouverte"], "valeur", types: [.button, .staticText, .cell, .other]); attendre(4); photo("maison-liste")
+        toucher(["La dernière ouverte", "Choisir", "Choose"], "valeur", types: [.button, .staticText, .cell, .other]); attendre(4); photo("maison-liste")
         toucher(["Chez Mamie"], "mamie", types: [.button, .menuItem, .cell, .staticText, .other]); attendre(3); photo("maison-choisie")
         // (on touche à côté, comme on le fait : iOS garde le réglage et redemande le widget)
         point(0.5, 0.86).tap(); attendre(3); photo("maison-fin-3s"); attendre(9); photo("maison-fin-12s")
         let chez = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Chez Mamie'")).firstMatch
-        note(chez.waitForExistence(timeout: 60) ? "le widget montre Chez Mamie" : "RATÉ : toujours l'autre maison"); attendre(2); photo("maison-fin")
+        note(chez.waitForExistence(timeout: 25) ? "le widget montre Chez Mamie" : "RATÉ : toujours l'autre maison"); attendre(2); photo("maison-fin")
         ou.press(forDuration: 1.6); attendre(2.5)
         toucher(["Modifier le widget", "Edit Widget"], "reglage-2", types: [.button, .menuItem, .cell, .staticText]); attendre(5); photo("maison-reglage-2")
+        toucher(["Les tâches"], "liste", types: [.button, .staticText, .cell, .other]); attendre(3)
+        toucher(["Les courses"], "courses", types: [.button, .menuItem, .cell, .staticText, .other]); attendre(3); photo("maison-courses")
+        point(0.5, 0.86).tap(); attendre(20); photo("maison-fin-2")
     }
 
     /// Comme `toucher`, dans une autre appli.

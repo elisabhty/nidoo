@@ -55,6 +55,7 @@ jobs:
             if [ -n "$R" ]; then kill -INT $R; wait $R || true; ffmpeg -loglevel error -y -i ~/film/$t.mov -vf "scale=402:-2" -fps_mode vfr -crf 22 ~/film/$t.mp4 || true; fi
           done
           xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' > ~/film/journal.txt 2>/dev/null || true
+          xcrun simctl spawn "$UDID" log show --last 9m --info --debug --style compact --predicate 'process == "NidooWidgets" OR ((process == "chronod" OR process == "SpringBoard" OR process == "linkd" OR process == "WidgetRenderer_Default") AND (eventMessage CONTAINS[c] "nidoo" OR eventMessage CONTAINS[c] "intent"))' 2>/dev/null | gzip > ~/film/large.txt.gz || true
           ls -la ~/film
       - name: Déposer
         if: always()

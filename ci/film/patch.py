@@ -97,10 +97,18 @@ open(p,'w').write(s)
 p=S+'/Donnees.swift'; s=open(p).read()
 a='            if configuration.maison?.choisie != nil { Maison.epingler() }'
 assert a in s
-s=s.replace(a,'            NSLog("NIDOOESSAI a faire : reglage %@, maison %@, connues %d", configuration.maison?.id ?? "rien", Maison.ici, Maison.toutes.count)\n'+a)
+s=s.replace(a,'            NSLog("NIDOOESSAI a faire : reglage %@, liste %@, maison %@, connues %d", configuration.maison?.id ?? "rien", configuration.liste.rawValue, Maison.ici, Maison.toutes.count)\n'+a)
 open(p,'w').write(s)
 p=S+'/Actions.swift'; s=open(p).read()
 a='{ toutes.filter { identifiers.contains($0.id) } }'
 assert a in s
 s=s.replace(a,'{ NSLog("NIDOOESSAI on demande %@, trouvees %d", identifiers.joined(separator: ","), toutes.filter { identifiers.contains($0.id) }.count); return toutes.filter { identifiers.contains($0.id) } }')
 open(p,'w').write(s)
+
+s=open(S+'/Actions.swift').read()
+a='    func defaultResult() async -> MaisonChoisie? { .laDerniere }'
+assert a in s
+if os.path.exists('ci/film/sans-defaut'): s=s.replace(a,'')
+else: s=s.replace(a,'    func defaultResult() async -> MaisonChoisie? { NSLog("NIDOOESSAI par defaut"); return .laDerniere }')
+s=s.replace('[.laDerniere] + (Maison','[.laDerniere] + (Maison')
+open(S+'/Actions.swift','w').write(s)
