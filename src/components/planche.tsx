@@ -56,7 +56,7 @@ type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edit
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
 /** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Photos et dessins », Elisa, 25 déc.). */
-export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; onInvite?: () => void }) {
+export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, mot = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; mot?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
   const others = joignables(members, me.id)
@@ -407,9 +407,16 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     } else if (r === 'galerie') ouvrirChoixPhoto(gallery.current)
     else if (r === 'natif') camera.current?.click()
   }
+  const motDirect = useRef(mot)
   const directe = useRef(photo)
   useEffect(() => {
-    if (!directe.current || phase !== 'format') return
+    if (phase !== 'format') return
+    if (motDirect.current) {
+      motDirect.current = false
+      setPhase('mot')
+      return
+    }
+    if (!directe.current) return
     directe.current = false
     void photographier()
   }, [phase]) // eslint-disable-line react-hooks/exhaustive-deps

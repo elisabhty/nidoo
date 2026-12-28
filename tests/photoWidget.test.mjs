@@ -47,3 +47,11 @@ test('« Aussi sur les widgets » : oui tant qu’on n’a pas dit non, et le ch
   assert.equal(surWidgets(), true)
   delete globalThis.localStorage
 })
+
+test('les raccourcis du grand widget gardent la personne choisie ou demandent à qui envoyer', () => {
+  for (const format of ['mot', 'attention']) {
+    for (const pour of [null, 'tous', 'ely']) {
+      assert.deepEqual(photoDuChemin(format + (pour ? '/' + pour : '')), { k: 'envoyer', pour, format })
+    }
+  }
+})

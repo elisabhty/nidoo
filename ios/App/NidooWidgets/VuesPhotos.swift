@@ -126,6 +126,7 @@ struct VuePhoto: View {
 
     private func cheminDe(_ p: Etat.Photo?) -> String {
         guard let p else { return "fil" }
+        if p.billet && p.recue { return "recus" }
         return p.recue ? "attentions/\(p.id)" : "fil/\(p.id)"
     }
 
@@ -461,10 +462,29 @@ struct VuePhoto: View {
         let pages = Pile.pages(etat, e.date, grand: true)
         let i = min(Pile.rang(etat, e.local, e.date, grand: true), max(0, pages.count - 1))
         let barre = Self.barre * u
+        let cartes = Pile.photos(etat)
+        let actif = i < cartes.count ? cartes[i].de : nil
+        var vus = Set<String>()
+        let auteurs = cartes.filter { $0.de != etat.moi && etat.membre($0.de) != nil && vus.insert($0.de).inserted }.prefix(7)
+        let echelle = min(0.957 * u, (t.height - barre - (auteurs.isEmpty ? 13 : 58) * u) / 265)
         return ZStack(alignment: .bottom) {
-            Group {
-                // (un rien plus petite qu'avant : la place des prénoms, dessous)
-                if pages.isEmpty { attente(u, "Votre première photo") } else { pile(pages, i, etat, 0.957 * u, t.width) }
+            VStack(spacing: 0) {
+                if !auteurs.isEmpty {
+                    HStack(spacing: 9 * u) {
+                        ForEach(auteurs) { p in
+                            BoutonChez(intent: FeuilleterPhotos(id: p.id)) {
+                                Pastille(m: etat.membre(p.de), taille: 30 * u, humeur: false)
+                                    .padding(2 * u)
+                                    .overlay(Circle().stroke(p.de == actif ? Theme.violetFonce : .white, lineWidth: 2 * u))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Voir le dernier envoi de \(nom(p, etat))")
+                        }
+                    }
+                    .frame(height: 40 * u).padding(.top, 5 * u)
+                }
+                if pages.isEmpty { attente(u, "Votre première photo") }
+                else { pile(pages, i, etat, echelle, t.width).frame(maxHeight: .infinity) }
             }
             .frame(width: t.width, height: t.height - barre - 13 * u)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -506,26 +526,61 @@ struct VuePhoto: View {
     @ViewBuilder
     private func fondDe(_ page: Pile.Page?, _ u: CGFloat) -> some View {
         switch page {
-        case .photo(let id): image(id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u))
+        case .photo(let id):
+            if e.etat?.photos?.first(where: { $0.id == id })?.billet == true {
+                Theme.lavande.frame(width: 204 * u, height: 178 * u)
+            } else { image(id, 204 * u, 178 * u).modifier(BordNet(rayon: 3 * u)) }
         case .none: Color(hex: 0xEDE4FF).frame(width: 204 * u, height: 178 * u)
         default: Self.peche.frame(width: 204 * u, height: 178 * u)
         }
     }
     private static let peche = LinearGradient(colors: [Color(hex: 0xFFF3E4), Color(hex: 0xFFDCC6)], startPoint: .top, endPoint: .bottom)
 
+    private func billet(_ p: Etat.Photo, _ etat: Etat, _ u: CGFloat) -> some View {
+        let genre = p.s ?? "mot"
+        let couleur = Geste.teinte(genre == "biscuit" ? "courage" : genre)
+        let phrase = ["bisou": "t’a envoyé un bisou", "calin": "t’a envoyé un câlin",
+                      "coeur": "t’a envoyé un cœur", "courage": "t’a envoyé du courage",
+                      "mot": "t’a écrit un petit mot", "biscuit": "a partagé son mot de chance"][genre] ?? ""
+        return tirage(252, 248, u, angle: -1.5) {
+            Vers(cheminDe(p)) {
+                VStack(spacing: 0) {
+                    VStack(spacing: 6 * u) {
+                        if genre == "biscuit" { Text("🥠").font(.system(size: 31 * u)) }
+                        else { Art("geste-" + genre).frame(width: 42 * u, height: 42 * u) }
+                        Text(verbatim: nom(p, etat) + " " + Langue.tr(phrase))
+                            .font(rond((p.l == nil ? 22 : 16) * u, .heavy)).lineLimit(3).minimumScaleFactor(0.72)
+                        if let texte = p.l {
+                            Text(verbatim: texte).font(rond(16 * u, .semibold)).lineLimit(6).minimumScaleFactor(0.7)
+                        }
+                    }
+                    .multilineTextAlignment(.center).foregroundStyle(couleur.encre)
+                    .padding(.horizontal, 12 * u).padding(.bottom, 20 * u)
+                    .frame(width: 234 * u, height: 184 * u).background(couleur.fond)
+                    HStack(spacing: 6 * u) {
+                        Pastille(m: etat.membre(p.de), taille: 25 * u, humeur: false)
+                        Text(Temps.ilYA(p.q, maintenant: e.date)).font(rond(13 * u)).foregroundStyle(Theme.encre)
+                    }.frame(height: 50 * u)
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private func devant(_ page: Pile.Page, _ etat: Etat, _ u: CGFloat) -> some View {
         if case .photo(let id) = page, let p = Pile.photos(etat).first(where: { $0.id == id }) {
-            tirage(252, 248, u, angle: -1.5) {
-                VStack(spacing: 0) {
-                    // (la photo et ses mots ouvrent la même page, là où on répond ; la flèche, sur le bord, passe à la suivante)
-                    Vers(cheminDe(p)) { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
-                        .accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
-                    Vers(cheminDe(p)) { signature(p, etat, u) }
+            if p.billet { billet(p, etat, u) } else {
+                tirage(252, 248, u, angle: -1.5) {
+                    VStack(spacing: 0) {
+                        // (la photo et ses mots ouvrent la même page, là où on répond ; la flèche, sur le bord, passe à la suivante)
+                        Vers(cheminDe(p)) { image(p.id, 234 * u, 184 * u).modifier(BordNet(rayon: 3 * u)) }
+                            .accessibilityLabel("\(quoi(p).seul) de \(nom(p, etat))")
+                        Vers(cheminDe(p)) { signature(p, etat, u) }
+                    }
                 }
+                .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
+                .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
             }
-            .overlay(alignment: .bottomTrailing) { coeur(p, etat, 40 * u).padding(.trailing, 8 * u).padding(.bottom, 8 * u) }
-            .overlay(alignment: .topLeading) { etiquette(p, 1.12 * u).rotationEffect(.degrees(-1.5)).offset(x: 17 * u, y: 17 * u) }
         } else {
             defi(u)
         }
@@ -668,8 +723,7 @@ struct VuePhoto: View {
         }
     }
 
-    /// Le bas du grand widget : envoyer une photo, à quelqu'un ou à toute la maison. Rien d'autre (Elisa, 26 déc. : « pas parler
-    /// des défis pour la partie du bas »).
+    /// Les trois raccourcis partagent le même destinataire.
     private func envoi(_ etat: Etat, _ u: CGFloat) -> some View {
         let clin = e.battement == 1
         return HStack(alignment: .bottom, spacing: 7 * u) {
@@ -704,40 +758,35 @@ struct VuePhoto: View {
         return gens.count > 1 ? [Cible(id: "tous", nom: "Tous")] + gens : gens
     }
 
-    /// « Avec qui veux-tu partager ton instant ? » (les mots d'Elisa, 25 déc.). Quelqu'un est choisi : la question reste (26 déc. :
-    /// « ne pas changer le titre quand on choisit »), et « Capturer » prend la place de l'enveloppe ; il ouvre l'appli, prête à
-    /// prendre la photo pour lui.
     private func question(_ etat: Etat, _ u: CGFloat) -> some View {
         let choisi = e.local.partageAvec(e.date).flatMap { id in cibles(etat).first { $0.id == id } }
-        return HStack(alignment: .center, spacing: 6 * u) {
-            VStack(alignment: .leading, spacing: 1 * u) {
-                HStack(spacing: 7 * u) {
-                    Text("Envoyer une photo").font(rond(10.5 * u, .heavy)).foregroundStyle(Theme.violetFonce).lineLimit(1).layoutPriority(1)
-                    MarqueMaison(.nue, 10.5 * u)
-                }
-                Text(etat.autres.isEmpty ? "Invite un proche pour\npartager tes instants" : "Avec qui veux-tu\npartager ton instant\u{00A0}?")
-                    .font(rond(12.5 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+        return VStack(alignment: .leading, spacing: 2 * u) {
+            HStack {
+                Text(choisi.map { "Pour " + ($0.id == "tous" ? "toute la maison" : $0.nom) } ?? "Envoyer")
+                    .font(rond(11 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1)
+                MarqueMaison(.nue, 10.5 * u)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let choisi {
-                Vers("photo/\(choisi.id)") {
-                    HStack(spacing: 4.5 * u) {
-                        Image(systemName: "camera.fill").font(.system(size: 10.5 * u, weight: .bold))
-                        Text("Capturer").font(rond(12 * u)).lineLimit(1).fixedSize()
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 9.5 * u).frame(height: 33 * u)
-                    .socle(Capsule(), Color(hex: 0x6D4AD6), ombre: Theme.violetFonce.opacity(0.3), flou: 3 * u, y: 1.5 * u)
+            if !etat.autres.isEmpty {
+                HStack(spacing: 4 * u) {
+                    raccourci("mot", "Mot", "envelope.fill", choisi, u)
+                    raccourci("photo", "Photo", "camera.fill", choisi, u)
+                    raccourci("attention", "Attention", "heart.fill", choisi, u)
                 }
-                .accessibilityLabel(choisi.membre == nil ? "Capturer un instant pour toute la maison" : "Capturer un instant pour \(choisi.nom)")
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
-            } else {
-                Art("geste-mot").frame(width: 44 * u, height: 38 * u).padding(.trailing, 5 * u).transition(.scale(scale: 0.6).combined(with: .opacity))
             }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func raccourci(_ chemin: String, _ titre: String, _ symbole: String, _ cible: Cible?, _ u: CGFloat) -> some View {
+        Vers(chemin + (cible.map { "/" + $0.id } ?? "")) {
+            HStack(spacing: 3 * u) {
+                Image(systemName: symbole).font(.system(size: 10 * u))
+                Text(titre).font(rond(11 * u, .heavy)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(Theme.violetFonce).padding(.horizontal, 7 * u)
+            .frame(height: 28 * u).background(Color(hex: 0xEEE7FF), in: Capsule())
         }
     }
 
-    /// Seul dans la maison : personne à choisir, on invite.
     private func inviter(_ u: CGFloat) -> some View {
         Vers("inviter") {
             HStack(spacing: 5 * u) {
