@@ -1,3 +1,4 @@
+import type { CalendrierEcole } from './calendrierScolaire'
 import { evenementVisible } from './accesAgenda'
 import { accentuer } from './accents'
 import { folderAsset } from './folderMedia'
@@ -562,7 +563,7 @@ export function createSupabaseBackend(): Backend {
       // les séances de Pronote : de lundi dernier à dans trois semaines
       const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
       const jusqua = new Date(Date.now() + 22 * 86400000).toISOString()
-      const [c, s, e, p, z, pa, ex] = await Promise.all([
+      const [c, s, e, p, z, pa, ex, ca] = await Promise.all([
         sb.from('cours').select('id, family_id, member_id, jour, debut, fin, titre, salle, semaine, preparatifs').eq('family_id', fid),
         // (« * » : genre, journee et fuseau arrivent avec la migration 20261228210000 ; `fin` : des vacances commencées il y a dix jours comptent)
         sb.from('cours_seances').select('*').eq('family_id', fid).gte('fin', depuis).lt('debut', jusqua).order('debut').limit(2000),
@@ -574,8 +575,10 @@ export function createSupabaseBackend(): Backend {
         sb.from('cours_partages').select('member_id, mode, avec').eq('family_id', fid).maybeSingle(),
         // les cours changés pour un seul jour ; absents avant la migration 20261219180308
         sb.from('cours_exceptions').select('cours_id, member_id, jour, annule, debut, fin, titre, salle, preparatifs').eq('family_id', fid).gte('jour', depuis.slice(0, 10)),
+        // le calendrier scolaire de chaque enfant ; absent avant la migration 20261228235500
+        sb.from('calendriers_ecole').select('member_id, pays, region, etablissement, debut, jours, periodes, ecartes, lu_at, maj_at').eq('family_id', fid),
       ])
-      const err = c.error ?? s.error ?? e.error ?? p.error ?? z.error ?? (pa.error && !tableAbsente(pa.error) ? pa.error : null) ?? (ex.error && !tableAbsente(ex.error) ? ex.error : null)
+      const err = c.error ?? s.error ?? e.error ?? p.error ?? z.error ?? (pa.error && !tableAbsente(pa.error) ? pa.error : null) ?? (ex.error && !tableAbsente(ex.error) ? ex.error : null) ?? (ca.error && !tableAbsente(ca.error) ? ca.error : null)
       if (err) throw new Error(err.message)
       return {
         cours: ((c.data ?? []) as Cours[]).map((x) => ({ ...x, debut: hm(x.debut), fin: hm(x.fin) })),
@@ -585,6 +588,7 @@ export function createSupabaseBackend(): Backend {
         zone: ((z.data as { zone: Zone | null } | null)?.zone ?? null),
         partage: pa.error ? null : ((pa.data as PartageCours | null) ?? null),
         exceptions: ex.error ? [] : ((ex.data ?? []) as ExceptionCours[]).map((x) => ({ ...x, debut: x.debut ? hm(x.debut) : null, fin: x.fin ? hm(x.fin) : null })),
+        ...(ca.error ? {} : { calendriers: (ca.data ?? []) as CalendrierEcole[] }),
       }
     },
     async ajouterCours(fid, liste) {
@@ -623,6 +627,9 @@ export function createSupabaseBackend(): Backend {
     async reglerZone(fid, zone) {
       const { error } = await sb.from('cours_reglages').upsert({ family_id: fid, zone }, { onConflict: 'family_id' })
       if (error) throw new Error(error.message)
+    },
+    async reglerCalendrier(_fid, memberId, fiche, vu) {
+      return check(await sb.rpc('regler_calendrier_ecole', { p_membre: memberId, p_x: fiche, p_vu: vu })) as CalendrierEcole | null
     },
     async reglerPartageCours(fid, { mode, avec }) {
       const moi = ((await sb.from('members').select('id').eq('family_id', fid).eq('user_id', userId).maybeSingle()).data as { id: string } | null)?.id
@@ -1408,8 +1415,8 @@ export function createSupabaseBackend(): Backend {
     async reglerDevise(fid, devise, { detectee = false, de, taux, rond = false } = {}) {
       check(await sb.rpc('regler_devise', { p_family: fid, p_devise: devise, p_detectee: detectee, p_de: de ?? null, p_taux: taux ?? null, p_rond: rond }))
     },
-    async reglerFuseau(fid, fuseau, trouve = false) {
-      check(await sb.rpc('regler_fuseau', { p_family: fid, p_fuseau: fuseau, p_detecte: trouve }))
+    async reglerFuseau(fid, fuseau, trouve = false, avant = null) {
+      check(await sb.rpc('regler_fuseau', { p_family: fid, p_fuseau: fuseau, p_detecte: trouve, p_avant: avant }))
     },
     async updateFamily(familyId, patch) {
       check(await sb.from('families').update(patch).eq('id', familyId))

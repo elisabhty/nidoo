@@ -7,7 +7,8 @@ import { accesDe, peutModifierTache, peutReglerAcces, tacheVisible, type Acces }
 import { isoDe } from './moisGrille'
 import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
-import { demoAgir, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
+import type { CalendrierEcole } from './calendrierScolaire'
+import { demoAgir, demoCalendrier, demoFuseau, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
 import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import { aReporter, depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Mensuelle, type Poste } from './budget'
@@ -52,7 +53,7 @@ type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: Envie
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
   & { porte?: Record<string, Record<number, { e: number; t: number }>> }
   /** les plannings scolaires : les cours de la semaine, et ceux « lus dans Pronote » (les séances en sont tirées) */
-  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; pronote: Record<string, Cours[]>; /** lues par le vrai moteur (sync-ical/ical.ts) dans un fichier donné */ lues?: Record<string, Seance[]>; liens?: Record<string, string>; partages?: PartageCours[]; exceptions?: ExceptionCours[] } }
+  & { coursDemo?: { cours: Cours[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; calendriers?: CalendrierEcole[]; pronote: Record<string, Cours[]>; /** lues par le vrai moteur (sync-ical/ical.ts) dans un fichier donné */ lues?: Record<string, Seance[]>; liens?: Record<string, string>; partages?: PartageCours[]; exceptions?: ExceptionCours[] } }
 type Pending = MyRequest & { profile: { displayName: string; avatar: string; color: string } }
 type Db = { userId: string; families: Record<string, Raw>; pending?: Pending[] }
 const KEY = 'nidoo.demo.v2'
@@ -1120,6 +1121,7 @@ export function createLocalBackend(): Backend {
         cours: c.cours.filter((x) => voit(x.member_id)), seances, enfants, prets: c.prets.filter((p) => voit(p.member_id)), zone: c.zone,
         partage: c.partages?.find((p) => p.member_id === moi) ?? null,
         exceptions: (c.exceptions ?? []).filter((x) => voit(x.member_id)),
+        calendriers: (c.calendriers ?? []).filter((x) => voit(x.member_id)),
       }
     },
     async ajouterCours(fid, liste) {
@@ -1177,6 +1179,18 @@ export function createLocalBackend(): Backend {
     async reglerZone(fid, zone) {
       coursDemo(fid).zone = zone
       save()
+    },
+    async reglerCalendrier(fid, memberId, fiche, vu) {
+      droitCours(fid, memberId, 'modifier')
+      const c = coursDemo(fid), avant = c.calendriers?.find((x) => x.member_id === memberId)
+      if ((avant?.maj_at ?? null) !== vu) throw new Error('CHANGE')
+      const neuf: CalendrierEcole | null = fiche && { ...fiche, member_id: memberId, maj_at: new Date().toISOString() }
+      c.calendriers = [...(c.calendriers ?? []).filter((x) => x.member_id !== memberId), ...(neuf ? [neuf] : [])]
+      // ses deux maisons ont le même ; le nom de l'école reste où il a été écrit
+      const la = demoCalendrier(memberId, fiche), f = la ? Object.values(db.families).find((x) => x.members.some((m) => m.id === la)) : undefined
+      if (la && f) { const d = coursDemo(f.family.id), l = d.calendriers ?? []; d.calendriers = [...l.filter((x) => x.member_id !== la), ...(neuf ? [{ ...neuf, member_id: la, etablissement: l.find((x) => x.member_id === la)?.etablissement ?? null }] : [])] }
+      save()
+      return neuf
     },
     async reglerPartageCours(fid, { mode, avec }) {
       const f = fam(fid)
@@ -1469,6 +1483,7 @@ export function createLocalBackend(): Backend {
     // Un enfant, deux maisons : les règles de la base, sur l'appareil (deuxDemo.ts).
     async deuxMaisons(fid) {
       const f = db.families[fid]
+      if (f) demoFuseau(fid, f.family.fuseau)
       return f ? demoListe(fid, (id) => { const m = f.members.find((x) => x.id === id); return m ? { prenom: m.display_name, avatar: m.avatar, color: m.color } : null }, myId(f)) : []
     },
     async relierEnfant(fid, enfant, moi, autre, lien) {
@@ -2030,10 +2045,11 @@ export function createLocalBackend(): Backend {
       return null
     },
     async garderNaissance() {},
-    async reglerFuseau(fid, fuseau, trouve = false) {
+    async reglerFuseau(fid, fuseau, trouve = false, avant = null) {
       const f = fam(fid)
       if (f.members.find((m) => m.id === myId(f))?.role !== 'responsable') { if (trouve) return; throw new Error('Non autorisé') }
-      if (trouve && f.family.fuseau) return
+      if ((trouve && f.family.fuseau) || f.family.fuseau === fuseau) return
+      if (f.family.fuseau && avant !== f.family.fuseau) throw new Error('CONFIRMER')
       f.family.fuseau = fuseau
       save()
     },

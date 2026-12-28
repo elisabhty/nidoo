@@ -7,19 +7,23 @@ import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Pencil, Send, Square, Undo2 } from 'lucide-react'
 import { appliquerPhrase, vendrediDe, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
-import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
+import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, fuseauDeux, gardeDe, heureDeux, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
-import { fuseauFamille } from '../lib/fuseau'
-import { premierJour } from '../lib/semainePays'
+import { fuseauMaison, villeDite } from '../lib/fuseau'
+import { heuresDifferentes } from '../lib/heureLa'
+import { fuseauDici } from '../lib/nuits'
+import { avecEcole, calendrierPublic, changeLaGarde, croisements, ecolePour, ficheVide, fusionner, officielles, regionUtile, separations, type EcartGarde, type FicheEcole } from '../lib/calendrierScolaire'
+import { paysMaison, premierJour } from '../lib/semainePays'
 import { useDictee } from '../lib/dictee'
 import { changerNuit, crayonnable, datesAVenir, datesDe, dejaChangee, demandable, epurer, gardeAvec, avecDates, MAX_DATES, repeterNuit, type Planning } from '../lib/gardeDates'
-import { colle, congeDe, direDates, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
+import { colle, congeDe, direDates, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direEcole, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, soitIci, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
 import { UneLigne } from './uneLigne'
 import { Motif, MotifDit } from './deuxDocument'
 import { copy } from '../lib/share'
-import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
+import { vacancesDeLaZone } from '../lib/vacances'
+import { CeQueCaChange, ReglerEcole } from './ecoleEnfant'
 import { Bouton, Carte, chez, Choix, Entree, Img, lautre, Maj, PourQui, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
 
 const vu = (r: Pick<Regard, 'x'>) => ({ moi: r.x.cote, autre: r.x.autre })
@@ -53,8 +57,8 @@ export function useMinute(actif = true) {
   useEffect(() => { if (!actif) return; const t = window.setInterval(() => setD(new Date()), 30000); const f = () => setD(new Date()); document.addEventListener('visibilitychange', f); return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', f) } }, [actif])
   return d
 }
-export function Chemin({ x, maisons, m, plusieurs }: { x: Deux; maisons: [string, string]; m: Date; /** des frères et sœurs, sur la même carte */ plusieurs?: boolean }) {
-  const [compte] = useDecompte()
+export function Chemin({ x, maisons, m: ici_, plusieurs }: { x: Deux; maisons: [string, string]; m: Date; /** des frères et sœurs, sur la même carte */ plusieurs?: boolean }) {
+  const [compte] = useDecompte(), m = heureDeux(x, ici_)
   const o = ouEnEst(gardeDe(x)!, m), p = o.prochain, auj = jourDe(m)
   if (!p) return null
   const de = p.de === x.cote ? 0 : 1, vers = 1 - de, c = ['var(--ici-doux)', 'var(--la-doux)'], la = o.ici === x.cote
@@ -69,14 +73,14 @@ export function Chemin({ x, maisons, m, plusieurs }: { x: Deux; maisons: [string
   )
 }
 /** Où il en est, en deux lignes. `eux` : lui et ses frères et sœurs, quand ils vont ensemble. */
-export function dire(x: Deux, m: Date, eux: Deux['fiche'][] = [x.fiche]): { titre: string; suite: string } {
-  const p = nomsDe(eux), n_ = eux.length > 1, a = x.autre, g = gardeDe(x), auj = jourDe(m)
+export function dire(x: Deux, ici_: Date, eux: Deux['fiche'][] = [x.fiche]): { titre: string; suite: string } {
+  const m = heureDeux(x, ici_), p = nomsDe(eux), n_ = eux.length > 1, a = x.autre, g = gardeDe(x), auj = jourDe(m)
   if (!g) {
-    if (!x.relie) return x.jeton_fin && Date.parse(x.jeton_fin) < m.getTime() ? { titre: 'Ton invitation a expiré', suite: `Touche pour en envoyer une nouvelle à ${a}` } : { titre: `Ton invitation attend ${a}`, suite: `Pour partager le planning ${elideDe(p)}` }
+    if (!x.relie) return x.jeton_fin && Date.parse(x.jeton_fin) < ici_.getTime() ? { titre: 'Ton invitation a expiré', suite: `Touche pour en envoyer une nouvelle à ${a}` } : { titre: `Ton invitation attend ${a}`, suite: `Pour partager le planning ${elideDe(p)}` }
     return enAttente(x, 'rythme')?.par === x.cote ? { titre: `Proposition envoyée à ${a}`, suite: `Pour le planning ${elideDe(p)}, en attente de réponse` } : { titre: enAttente(x, 'rythme') ? `Une proposition pour ${p}` : `Le planning ${elideDe(p)}`, suite: enAttente(x, 'rythme') ? `${a} propose ${direPlanning(enAttente(x, 'rythme')!.contenu)}` : `Il reste à le choisir avec ${a}` }
   }
   const o = ouEnEst(g, m), n = o.prochain, la = o.ici === x.cote
-  if (n?.jour === auj) return { titre: n.vers === x.cote ? `${p} ${n_ ? 'arrivent' : 'arrive'} chez toi aujourd’hui` : `${p} ${n_ ? 'rejoignent' : 'rejoint'} ${a} aujourd’hui`, suite: `À ${ouQuand(n, g.rythme, { moi: x.cote, autre: a })}` }
+  if (n?.jour === auj) return { titre: n.vers === x.cote ? `${p} ${n_ ? 'arrivent' : 'arrive'} chez toi aujourd’hui` : `${p} ${n_ ? 'rejoignent' : 'rejoint'} ${a} aujourd’hui`, suite: `À ${ouQuand(n, g.rythme, { moi: x.cote, autre: a })}${soitIci(n, fuseauDeux(x)) ? ` · ${soitIci(n, fuseauDeux(x))}` : ''}` }
   return {
     titre: `${p} ${n_ ? 'dorment' : 'dort'} ${la ? 'chez toi' : `chez ${a}`} ce soir`,
     suite: !n ? 'Aucun relais prévu' : la ? `${Sujet(eux)} ${n_ ? 'rejoignent' : 'rejoint'} ${a} ${direQuand(n, auj)}.` : `${Sujet(eux)} ${n_ ? 'reviennent' : 'revient'} chez toi ${direQuand(n, auj)}.`,
@@ -115,7 +119,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
   const suivant = premierDe(plus(mois, 32)), avant = premierDe(plus(mois, -1)), nb = ecart(mois, suivant), vide = (jourSemaine(mois) - premier + 8) % 7
   const jours = useMemo(() => Array.from({ length: nb }, (_, i) => { const j = plus(mois, i); return { j, hier: nuit(g, plus(j, -1)), soir: nuit(g, j) } }), [g, mois, nb])
   const aller = (m: string) => { sens.current = m < mois ? -1 : 1; select(); setVuJour(null); setMois(m) }
-  const conges = r.x.vacances.filter((v) => g.vacances.includes(v) && v.debut < suivant && v.fin > mois && v.fin > r.auj && ecart(v.debut, v.fin) >= 11)[0]
+  const conges = g.vacances.filter((v) => v.debut < suivant && v.fin > mois && v.fin > r.auj && ecart(v.debut, v.fin) >= 11)[0]
   const moitie = conges && moities(g, conges), jourVu = vuJour ? direCeJour(g, vuJour, vu(r), r.x.fiche) : null
   const choisies = useMemo(() => new Set(datesDe(g.rythme).map((x) => x.j)), [g])
   const voulues = demande ? nuitsDe(demande) : [], vouluVu = voulues.find((n) => n.j === vuJour)
@@ -163,7 +167,7 @@ export function Passages({ r, g, combien = 3 }: { r: Regard; g: Garde; combien?:
       {l.map((p) => (
         <div key={p.jour} className="deux-ligne flex items-center gap-3 py-2.5">
           <Jour j={p.jour} />
-          <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{r.x.fiche.prenom} {p.vers === r.x.cote ? 'arrive chez toi' : `rejoint ${r.x.autre}`}</span><span className="mt-0.5 block text-[14.5px] text-brume">{p.jour.slice(0, 7) !== r.auj.slice(0, 7) ? `${direDate(p.jour)}, ` : ''}{ouQuand(p, g.rythme, vu(r))}{p.motif === 'vacances' ? ' · vacances' : p.motif === 'echange' ? ' · date modifiée' : ''}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-[16.5px] font-bold leading-tight">{r.x.fiche.prenom} {p.vers === r.x.cote ? 'arrive chez toi' : `rejoint ${r.x.autre}`}</span><span className="mt-0.5 block text-[14.5px] text-brume">{p.jour.slice(0, 7) !== r.auj.slice(0, 7) ? `${direDate(p.jour)}, ` : ''}{ouQuand(p, g.rythme, vu(r))}{p.motif === 'vacances' ? ' · vacances' : p.motif === 'echange' ? ' · date modifiée' : ''}</span>{soitIci(p, fuseauDeux(r.x)) && <span className="block text-[14px] text-brume">{Maj(soitIci(p, fuseauDeux(r.x))!)}</span>}</span>
           <Img n={maison(r, p.vers)} size={38} className="flex-none" />
         </div>
       ))}
@@ -338,7 +342,7 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
         {l.length > 0 && (
           <Carte className="mt-5 px-4 py-1">
             {l.map((x) => (
-              <div key={x.quoi} className="deux-ligne py-3">
+              <div key={x.quoi + x.t} className="deux-ligne py-3">
                 <span className="block text-[14.5px] text-brume">{x.t}</span>
                 <span className="mt-1.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-[15.5px] leading-snug">
                   <span><span className="block text-[13px] font-semibold text-brume">{mienne ? 'Ta proposition' : 'Aujourd’hui'}</span>{x.avant}</span>
@@ -448,7 +452,8 @@ export const Resume = ({ r, rythme, g }: { r: Regard; rythme: Planning; g: Garde
       <Fait t="Le rythme" v={direRythme(rythme)}><p className="mt-0.5 text-[15px] leading-snug text-brume">{expliquer(rythme, vu(r), r.x.fiche.prenom)}</p><Points r={r} cycle={rythme.cycle} /></Fait>
       <Fait t="D’habitude" v={direHabitude(rythme, vu(r))} />
       {datesDe(rythme).some((x) => x.j >= r.auj) && <Fait t="Les dates choisies" v={direDates(datesDe(rythme).filter((x) => x.j >= r.auj), vu(r), 6)} />}
-      <Fait t={`Vacances scolaires${rythme.zone ? ` · Zone ${rythme.zone}` : ''}`} v={rythme.vacances === 'moitie' ? 'La moitié des vacances chacun' : 'Comme d’habitude'}>{rythme.vacances === 'moitie' && <p className="mt-0.5 text-[15px] leading-snug text-brume">Cette année, la première moitié {chez(r, cetteAnnee(rythme, r.auj).premiere)}. L’année prochaine, {chez(r, autreCote(cetteAnnee(rythme, r.auj).premiere))}.</p>}</Fait>
+      {fuseauDeux({ rythme }) && heuresDifferentes(fuseauDeux({ rythme }), fuseauDici()) && <Fait t="L’heure du relais" v={`Celle de ${villeDite(fuseauDeux({ rythme })!)}`} />}
+      <Fait t={`Vacances scolaires${rythme.ecole ? ` · ${direEcole(rythme.ecole)}` : rythme.zone ? ` · Zone ${rythme.zone}` : ''}`} v={rythme.vacances === 'moitie' ? 'La moitié des vacances chacun' : 'Comme d’habitude'}>{rythme.vacances === 'moitie' && <p className="mt-0.5 text-[15px] leading-snug text-brume">Cette année, la première moitié {chez(r, cetteAnnee(rythme, r.auj).premiere)}. L’année prochaine, {chez(r, autreCote(cetteAnnee(rythme, r.auj).premiere))}.</p>}</Fait>
       {p && <Fait t="Prochaine arrivée chez toi" v={Maj(direQuand(p, r.auj))}>{q && <p className="mt-0.5 text-[15px] leading-snug text-brume">{q}</p>}</Fait>}
     </Carte>
   )
@@ -485,18 +490,66 @@ function Crayon({ r, v, vac, g, j, annuler, repeter }: { r: Regard; v: Planning;
   )
 }
 
+/** Le calendrier scolaire de l'enfant tel que sa maison le connaît (jamais celui de la France pour une maison d'ailleurs). */
+function ficheRegard(r: Pick<Regard, 'x'>, base?: Planning | null): FicheEcole {
+  const c = r.x.calendrier, e = base?.ecole
+  if (c?.pays) return { ...ficheVide(c.pays, c.region ?? null), ...(c.debut ? { debut: c.debut } : {}), ...(c.jours ? { jours: c.jours } : {}), periodes: c.periodes ?? [] }
+  if (e) return { ...ficheVide(e.pays, e.region ?? null), ...(e.debut ? { debut: e.debut } : {}), ...(e.jours ? { jours: e.jours } : {}), periodes: (e.periodes ?? []).map((p) => ({ ...p, genre: ecart(p.debut, p.fin) >= 5 ? 'vacances' as const : 'ferme' as const, de: 'moi' as const })) }
+  return base?.zone ? ficheVide('FR', base.zone) : ficheVide(paysMaison())
+}
+/** Un planning avec le calendrier de cet enfant-là, s'il y en a un. */
+const sienne = (v: Planning, f: FicheEcole, auj: string): Planning => (f.periodes.length || f.region || f.pays !== 'FR' ? avecEcole(v, f, auj) : v)
+/** Le calendrier de son école a changé depuis que le planning est validé (l'école l'a corrigé, il a changé d'école, l'année d'après est
+ *  connue) : rien ne bouge, on le dit, et on le propose à l'autre parent (Elisa, 28 déc.). */
+export function useEcartEcole(r: Pick<Regard, 'x' | 'auj'>): EcartGarde | null {
+  const { x, auj } = r, c = x.calendrier, [lues, setLues] = useState<FicheEcole | null>(null)
+  // une ancienne zone : ses dates se lisent
+  useEffect(() => {
+    if (!x.rythme || !x.decide || !c?.pays || c.periodes?.length || (regionUtile(c.pays) && !c.region)) return
+    let la = true
+    void officielles(c.pays, c.region ?? null, langue()).then((l) => la && l.length && setLues(fusionner(ficheVide(c.pays!, c.region ?? null), l, new Date().toISOString())), () => undefined)
+    return () => { la = false }
+  }, [x.id, x.decide, !!x.rythme, c?.pays, c?.region, c?.periodes?.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => (!x.rythme || !x.decide || !x.relie || !c?.pays || enAttente(x, 'rythme') ? null : changeLaGarde(x, c.periodes?.length ? ficheRegard({ x }) : lues, auj)), [x, c, lues, auj])
+}
+export const EcoleAChange = ({ r, e, vert, onVoir }: { r: Regard; e: EcartGarde; vert?: boolean; onVoir: () => void }) => (
+  <Carte className="mb-3 p-4"><h2 className="flex items-start gap-2.5 text-[17px] font-bold leading-tight"><Img n="picto-vacances" size={30} className="-mt-0.5 flex-none" />Le calendrier scolaire {elideDe(r.x.fiche.prenom)} a changé</h2>
+    <p className="mb-2.5 mt-1.5 text-[15px] leading-snug text-brume">Votre planning reste celui que vous avez accepté. Pour suivre les nouvelles dates, il faut l’accord {elideDe(r.x.autre)}.</p>
+    <CeQueCaChange e={e} />
+    <div className="mt-3"><Bouton vert={vert} onClick={onVoir}>Relire et proposer</Bouton></div></Carte>
+)
+/** « Le rythme », « Vacances de printemps » : d'un planning à l'autre, ce qui changerait. */
+const Changerait = ({ l }: { l: ReturnType<typeof differences> }) => l.length ? (
+  <section aria-label="Ce qui changerait"><Titre3>Ce qui changerait</Titre3><Carte className="px-4 py-1">{l.map((x) => <div key={x.quoi + x.t} className="deux-ligne py-2.5"><span className="block text-[14.5px] text-brume">{x.t}</span><span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[15.5px] leading-snug"><span className="text-brume line-through decoration-[#b9b0cc]">{x.avant}</span><MoveRight size={16} strokeWidth={2.4} className="text-brume" aria-hidden="true" /><b>{x.apres}</b></span></div>)}</Carte></section>
+) : null
+/** Une fratrie séparée par des vacances différentes, deux relais à la même heure : à savoir avant de valider. */
+export function Attention({ r, g }: { r: Regard; g: Garde | null }) {
+  const l = useMemo(() => {
+    const eux = [...new Map([r.x, ...r.fratrie, ...(r.tous ?? [])].map((x) => [x.id, x])).values()].flatMap((x) => { const y = x.id === r.x.id ? g : gardeDe(x); return y ? [{ id: x.id, nom: x.fiche.prenom, lien: x.lien, cote: x.cote, g: y }] : [] })
+    if (eux.length < 2) return []
+    const et = (n: string[]) => nomsDe(n.map((prenom) => ({ prenom })))
+    return [
+      ...separations(eux, r.auj).slice(0, 2).map((s) => ({ k: s.du, t: `${ecart(s.du, s.au) > 1 ? `Du ${direDate(s.du)} au ${direDate(plus(s.au, -1))}` : `Le ${direDate(s.du)}`}, ${et(s.ici)} chez toi et ${et(s.la)} chez ${r.x.autre} : leurs vacances ne tombent pas en même temps.` })),
+      ...croisements(eux, r.auj).slice(0, 2).map((c) => ({ k: `${c.jour}${c.un.nom}`, t: `Le ${direDate(c.jour)}, deux relais presque à la même heure : ${c.un.nom} à ${direHeure(c.un.heure)} et ${c.deux.nom} à ${direHeure(c.deux.heure)}.` })),
+    ]
+  }, [r, g])
+  return l.length ? <section aria-label="À savoir" className="mx-4 mt-3 rounded-[20px] bg-[#fff3db] px-4 py-3 text-[15px] leading-snug text-[#5b4210]"><b className="block text-[15.5px]">À savoir</b>{l.map((x) => <p key={x.k} className="mt-1">{x.t}</p>)}</section> : null
+}
+
 /** Une question à la fois (regard UI UX, 26 déc. : neuf questions sur une seule page très longue) : les nuits, le relais, les
  *  vacances ; puis tout se relit avec le calendrier, et chaque ligne se modifie d'un toucher. Un planning déjà là s'ouvre
  *  directement sur cette dernière page. */
-export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zoneConnue?: Zone | null; vert?: boolean; retour?: RetourRegler; onFini: () => void }) {
+export function Regler({ r, depuis, vert, retour, onFini }: { r: Regard; /** le même planning, avec le calendrier que l'école vient de changer : à relire et à proposer */ depuis?: Planning; vert?: boolean; retour?: RetourRegler; onFini: () => void }) {
   const p = r.x.fiche.prenom, a = r.x.autre, moi = r.x.cote, lui = lautre(r)
   // ce qui attend déjà (la mienne, ou celle de l'autre à laquelle on répond « autre chose »), sinon le rythme en cours
-  const base = enAttente(r.x, 'rythme')?.contenu ?? r.x.rythme
+  const base = depuis ?? enAttente(r.x, 'rythme')?.contenu ?? r.x.rythme
+  // son école : le calendrier de l'enfant, pas celui d'un parent ni d'un frère
+  const [fiche, setFiche] = useState<FicheEcole>(() => ficheRegard(r, base)), [ecoleTouchee, setEcoleTouchee] = useState(false)
   // un frère, une sœur : reprendre son rythme habituel (pas ses dates modifiées), ou en faire un autre
   const comme = base ? undefined : r.fratrie.find((y) => y.rythme)
   const [copie, setCopie] = useState(!!comme)
-  const [v, setV] = useState<Planning>(() => base ? datesAVenir(cetteAnnee(base, r.auj), r.auj) : comme?.rythme ? avecDates(cetteAnnee(comme.rythme, r.auj), []) : { ...rythmeDeDepart(r.auj, { premiere: moi, cycle: cycleDe('semaine') }), zone: zoneConnue ?? undefined })
-  const [touche, setTouche] = useState(false)
+  const [v, setV] = useState<Planning>(() => base ? datesAVenir(cetteAnnee(base, r.auj), r.auj) : comme?.rythme ? avecDates(sienne(cetteAnnee(comme.rythme, r.auj), fiche, r.auj), []) : sienne({ ...rythmeDeDepart(r.auj, { premiere: moi, cycle: cycleDe('semaine') }) }, fiche, r.auj))
+  const [touche, setTouche] = useState(!!depuis)
   const [etape, setEtape] = useState(base ? 3 : 0)
   /** la relecture a déjà été vue : une étape rouverte y revient tout droit */
   const [revoir, setRevoir] = useState(!!base)
@@ -526,8 +579,15 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   // (un planning déjà en place garde ses changements acceptés : on les voit ici aussi)
   const acceptes = r.x.rythme ? r.x.echanges : null
   const g = useMemo<Garde>(() => gardeAvec(v, vac, acceptes ?? []), [v, vac, acceptes])
-  // toutes les zones d'avance : on en change sans attendre
-  useEffect(() => { if (etape === 2) for (const z of 'ABC') void lireZone(z).catch(() => undefined) }, [etape])
+  // les vacances ont bougé : le calendrier s'ouvre sur le premier mois qui change
+  const premiere = useMemo(() => { const avant = depuis && gardeDe(r.x); return avant ? Array.from({ length: 330 }, (_, i) => plus(r.auj, i)).find((j) => nuit(avant, j) !== nuit(g, j)) : undefined }, [depuis]) // eslint-disable-line react-hooks/exhaustive-deps
+  // un nouveau planning, et les dates publiques de son école pas encore lues : elles arrivent toutes seules, le parent les relit
+  useEffect(() => {
+    if (base || fiche.periodes.length || !calendrierPublic(fiche.pays) || (regionUtile(fiche.pays) && !fiche.region)) return
+    let la = true
+    void officielles(fiche.pays, fiche.region, langue()).then((l) => { if (!la || !l.length) return; const n = fusionner(fiche, l, new Date().toISOString()); setFiche(n); setV((x) => sienne(x, n, r.auj)) }, () => undefined)
+    return () => { la = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // le crayon (Elisa, 27 déc.) : on touche une nuit du calendrier, elle change de maison ; le relais suit
   const [crayon, setCrayon] = useState(false), [touchee, setTouchee] = useState<string | null>(null), [pas, setPas] = useState<Planning[]>([])
   const crayonner = (j: string) => { setPas((l) => [...l, v]); setTouchee(j); changer(changerNuit(v, vac, j)) }
@@ -541,6 +601,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   const soir = nuit(sansVacances, repere)
   const changer = (n: Planning) => { setTouche(true); setV(n) }
   const poser = (n: Planning, chezQui?: Cote, quand = repereDe(n.modele)) => { setGestes([]); changer({ ...n, ...calerCeSoir({ ...n, ref: lundiDe(r.auj) }, quand, chezQui ?? nuit(sansVacances, quand)), zone: n.zone }) }
+  const changerEcole = (f: FicheEcole) => { setFiche(f); setEcoleTouchee(true); changer(sienne(v, f, r.auj)) }
   const jp = jourDuPassage(v) ?? 4
   const principal: Cote = [...v.cycle].filter((c) => c === 'a').length >= 7 ? 'a' : 'b', plusSoir = v.modele === 'weekend' ? soirEnPlus(v.cycle) : null
   const lire = (t: string) => {
@@ -556,8 +617,12 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   const exemple = `${p} passe une semaine chez chacun de nous. On se relaie le vendredi à 18 h, à la sortie de l’école.`
   const semaines = useRef<HTMLDivElement>(null)
   const dictee = useDictee(lire, () => champ.current, true)
-  // la zone : pour partager les vacances, et pour savoir quand l'école est fermée si c'est là qu'on se retrouve (25 déc.)
-  const zoneUtile = v.vacances === 'moitie' || v.lieu === 'ecole', auCalendrier = zoneUtile && !v.zone
+  // son école : pour partager les vacances, et pour savoir quand elle est fermée si c'est là qu'on se retrouve (25 déc.). Un pays dont on n'a
+  // pas les dates ne bloque rien : jamais celles d'un autre à la place, le rythme habituel continue tant qu'on ne les a pas écrites
+  const ecoleUtile = v.vacances === 'moitie' || v.lieu === 'ecole', auCalendrier = ecoleUtile && !v.zone && !v.ecole?.periodes?.length && regionUtile(fiche.pays) && !fiche.region
+  const sansDates = v.vacances === 'moitie' && !v.zone && !v.ecole?.periodes?.some((p) => p.fin > r.auj && ecart(p.debut, p.fin) >= 10)
+  // les deux maisons n'ont pas la même heure : celle du relais se choisit
+  const { a: fa, b: fb } = r.x.fuseaux ?? {}, fuseau = v.fuseau ?? fuseauDeux(r.x) ?? (r.invite ? undefined : fuseauMaison() ?? undefined)
   // l'aperçu : cette semaine, puis la suivante (le cycle peut avoir commencé bien avant)
   const lundi = lundiDe(r.auj), decale = (((ecart(v.ref, lundi) % 14) + 14) % 14)
   const premier = passages(g, r.auj, plus(r.auj, 75)).find((x) => x.jour > r.auj), pj = premier && direCeJour(g, premier.jour, vu(r), r.x.fiche)
@@ -629,6 +694,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
       <Carte>
         <Q titre="D’habitude, à quelle heure et où ?">
           <div className="flex flex-wrap items-center gap-2"><label className="flex min-h-11 items-center gap-2 rounded-full bg-[#f3eefb] pl-4 pr-3 text-[15.5px] font-bold" style={heureADire ? { boxShadow: 'inset 0 0 0 2px #e2a93b' } : undefined}>À<input type="time" value={v.heure} onChange={(e) => e.target.value && (setHeureADire(false), changer({ ...v, heure: e.target.value }))} className="bg-transparent font-bold outline-hidden" /></label></div>
+          {heuresDifferentes(fa, fb) && <><Sous>À l’heure de quel pays&nbsp;?</Sous><Choix vert={vert} label="À l’heure de quel pays" v={fuseau ?? null} options={[fa!, fb!].map((z) => ({ k: z, t: villeDite(z) }))} onChange={(k) => changer({ ...v, fuseau: k })} /></>}
           {heureADire && <p className="mt-2 text-[14.5px] font-semibold leading-snug text-[#7a4b00]">À quelle heure vous {colle('retrouvez-vous')}&nbsp;? J’ai mis {direHeure(v.heure).replace(/ /g, '\u00a0')} en attendant.</p>}
           <Sous>{v.lieu === 'ecole' ? 'Les jours d’école' : 'Tous les jours'}</Sous>
           <Choix vert={vert} label="Où se fait le relais" v={v.lieu === 'ecole' ? 'ecole' : v.ou ?? null} options={[{ k: 'ecole', t: 'À l’école' }, ...lieux]} onChange={(k) => changer(k === 'ecole' ? { ...v, lieu: 'ecole' } : { ...v, lieu: 'maison', ou: k as Rythme['ou'] })} />
@@ -645,16 +711,22 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
       <Carte>
         <Q titre="Les vacances scolaires">
           <Choix vert={vert} label="Les vacances" v={v.vacances} options={[{ k: 'moitie', t: 'La moitié des vacances chacun' }, { k: 'rythme', t: 'Comme d’habitude' }]} onChange={(k) => changer({ ...v, vacances: k })} />
-          <Pli ouvert={zoneUtile}><Sous>La zone scolaire {elideDe(p)}</Sous><Choix vert={vert} label="La zone" v={(v.zone as Zone) ?? null} options={(['A', 'B', 'C'] as const).map((z) => ({ k: z, t: `Zone ${z}` }))} onChange={(k) => changer({ ...v, zone: k })} />
-            {v.zone && <p className="mt-2 text-[14px] leading-snug text-brume">{VILLES_DES_ZONES[v.zone as Zone]}</p>}{v.vacances === 'rythme' && <p className="mt-2 text-[14px] leading-snug text-brume">Pour que Nidoo sache quand l’école est fermée.</p>}</Pli>
           <Pli ouvert={v.vacances === 'moitie'}>
             <Sous>Qui commence les vacances cette année&nbsp;?</Sous><Choix vert={vert} label="Qui commence les vacances" v={v.premiere} options={[{ k: moi, t: 'Chez toi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => changer({ ...v, premiere: k })} />
             <p className="mt-2.5 text-[14.5px] leading-snug text-brume" aria-live="polite">{mv && prochaines ? <><b className="text-encre">{prochaines.nom} :</b> {direMoities(r, mv)} </> : ''}L’année prochaine, vous inversez.</p></Pli>
         </Q>
       </Carte>
+      <Pli ouvert={ecoleUtile}>
+        <div className="mx-4 pb-1">
+          <h3 className="mb-2 mt-5 px-1 font-rond text-[19px] font-extrabold leading-tight">L’école {elideDe(p)}</h3>
+          {v.vacances === 'rythme' && <p className="mb-2 px-1 text-[14.5px] leading-snug text-brume">Pour que Nidoo sache quand l’école est fermée.</p>}
+          <ReglerEcole f={fiche} onChange={changerEcole} prenom={p} aujourdhui={r.auj} replie />
+          {sansDates && !auCalendrier && <p className="mt-2.5 px-1 text-[14.5px] font-semibold leading-snug text-[#7a4b00]">Sans dates de vacances, le rythme habituel continue. Tu pourras les proposer plus tard.</p>}
+        </div>
+      </Pli>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
       <div className="mx-4 mt-5 flex flex-col gap-1.5">
-        <Bouton vert={vert} onClick={() => (auCalendrier ? setErreur('Choisis d’abord la zone scolaire.') : aller(3))}>{revoir ? 'C’est bon' : 'Voir le planning'}</Bouton>
+        <Bouton vert={vert} onClick={() => (auCalendrier ? setErreur(fiche.pays === 'FR' ? 'Choisis d’abord la zone scolaire.' : 'Choisis d’abord la région de son école.') : aller(3))}>{revoir ? 'C’est bon' : 'Voir le planning'}</Bouton>
         {!revoir && <button type="button" onClick={() => (tap(), aller(1))} className="presse min-h-11 text-[15.5px] font-bold text-(--ici-encre)">Étape précédente</button>}
       </div>
     </div>
@@ -665,21 +737,24 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
       {/* chaque réponse, en une ligne : la toucher la rouvre */}
       <Carte className="py-1">
         {ligne(0, <Moon size={18} strokeWidth={2.4} />, 'Les nuits', datesDe(v).length ? `${direRythme(v)}, et ${datesDe(v).length === 1 ? 'une date choisie' : `${datesDe(v).length} dates choisies`}` : direRythme(v))}
-        {ligne(copie && comme ? 0 : 1, <ArrowLeftRight size={18} strokeWidth={2.4} />, 'Le relais', direHabitude(v, vu(r)))}
-        {ligne(copie && comme ? 0 : 2, <Img n="picto-vacances" size={26} />, 'Les vacances', v.vacances === 'moitie' ? `La moitié chacun${v.zone ? `, zone ${v.zone}` : ''}` : 'Comme d’habitude')}
+        {ligne(copie && comme ? 0 : 1, <ArrowLeftRight size={18} strokeWidth={2.4} />, 'Le relais', `${direHabitude(v, vu(r))}${heuresDifferentes(fa, fb) && fuseau ? `, à l’heure de ${villeDite(fuseau)}` : ''}`)}
+        {ligne(copie && comme ? 0 : 2, <Img n="picto-vacances" size={26} />, 'Les vacances', `${v.vacances === 'moitie' ? 'La moitié chacun' : 'Comme d’habitude'}${v.ecole && (v.ecole.region || v.ecole.periodes?.length) ? ` · ${direEcole(v.ecole)}` : v.zone ? ` · ${direEcole({ pays: 'FR', region: v.zone })}` : ''}`)}
       </Carte>
+      {/* ce qui changerait par rapport au planning accepté : on le relit avant de l'envoyer */}
+      {r.x.rythme && touche && <Changerait l={differences(r.x.rythme, v, vu(r), r.auj)} />}
+      <Attention r={r} g={g} />
       <div className="mx-5 mb-1.5 mt-5 flex min-h-11 items-center justify-between gap-3"><h2 className="font-rond text-[20px] font-extrabold leading-tight">{r.x.rythme ? 'Votre calendrier' : 'Ton calendrier'}</h2>
         {r.x.dates && <button type="button" aria-pressed={crayon} onClick={() => { tap(); setCrayon(!crayon); setTouchee(null); setPas([]) }} className="dm-crayon presse" data-actif={crayon || undefined}>{crayon ? <Check key="c" size={17} strokeWidth={3} /> : <Pencil key="p" size={16} strokeWidth={2.5} />}{crayon ? 'Terminé' : 'Modifier'}</button>}</div>
-      <Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} {...(crayon ? { onJour: crayonner, peut: (j: string) => crayonnable(g, j, r.auj) && (datesDe(v).length < MAX_DATES || datesDe(v).some((x) => x.j === j)), detail: <Crayon r={r} v={v} vac={vac} g={g} j={touchee} annuler={pas.length ? () => { setV(pas[pas.length - 1]); setPas(pas.slice(0, -1)); setTouchee(null) } : undefined} repeter={(n) => { setPas([...pas, v]); changer(n) }} /> } : {})} />
+      <Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} depart={premiere} {...(crayon ? { onJour: crayonner, peut: (j: string) => crayonnable(g, j, r.auj) && (datesDe(v).length < MAX_DATES || datesDe(v).some((x) => x.j === j)), detail: <Crayon r={r} v={v} vac={vac} g={g} j={touchee} annuler={pas.length ? () => { setV(pas[pas.length - 1]); setPas(pas.slice(0, -1)); setTouchee(null) } : undefined} repeter={(n) => { setPas([...pas, v]); changer(n) }} /> } : {})} />
       {!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Ce planning de garde, pour qui ?" />}
       {!!r.x.rythme && <PourQui lui={r.x.fiche} liste={aussi} avec={avec} onChange={setAvec} titre="Changer le planning de garde de qui ?" />}
       {pj && !crayon && <Carte className="mt-4 flex items-center gap-3 px-4 py-3"><Img n={maison(r, premier!.vers)} size={42} className="flex-none" /><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><span className="block text-[13.5px] font-semibold">Prochain relais</span><b className="block text-[16px] text-encre">{pj.quand}</b>{premier!.vers === r.x.cote ? `${p} quittera la maison de ${a} pour te rejoindre.` : `${p} quittera ta maison pour rejoindre ${a}.`}</p></Carte>}
       {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta proposition" lecteur={a} />}
       <div className="mx-4 mt-4"><Bouton vert={vert} desactive={!!base && !touche && !phrase && !avec.length} onClick={async () => {
-        if (auCalendrier && !copie) { aller(2); return setErreur('Choisis d’abord la zone scolaire.') }
+        if (auCalendrier && !copie) { aller(2); return setErreur(fiche.pays === 'FR' ? 'Choisis d’abord la zone scolaire.' : 'Choisis d’abord la région de son école.') }
         setErreur('')
-        const contenu = { ...epurer(v, vac), ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined, ...(motif.trim() ? { motif: motif.trim() } : {}) }
-        try { for (const y of [r.x, ...aussi.filter((z) => avec.includes(z.id))]) await r.agir('proposer', { genre: 'rythme', contenu, vacances: vac }, y.id); success(); onFini() } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
+        const contenu = { ...epurer(v, vac), ...(fuseau ? { fuseau } : {}), ou: v.ou, adresse: v.ou === 'autre' ? v.adresse?.trim() || undefined : undefined, ...(motif.trim() ? { motif: motif.trim() } : {}) }
+        try { if (ecoleTouchee && r.garderEcole && r.x.enfant) await r.garderEcole(r.x.enfant, fiche).catch(() => undefined); for (const y of [r.x, ...aussi.filter((z) => avec.includes(z.id))]) await r.agir('proposer', { genre: 'rythme', contenu: y === r.x || !y.calendrier?.periodes ? contenu : avecEcole(contenu, ficheRegard({ x: y }), r.auj) }, y.id); success(); onFini() } catch (x) { setErreur((x as Error).message || 'Réessaie.') }
       }}><Send size={18} strokeWidth={2.4} />{eux.length > 1 ? `Envoyer ma proposition pour ${nomsDe(eux)} à ${a}` : `Envoyer ma proposition à ${a}`}</Bouton></div>
       {erreur && <p role="alert" className="mx-6 mt-2 text-center text-[14.5px] font-semibold text-[#b3261e]">{erreur}</p>}
       <p className="mx-8 mt-2.5 text-center text-[14.5px] leading-snug text-brume">{!!base && !touche && !phrase && !avec.length ? 'Touche une ligne, en haut, pour la modifier.' : 'Votre planning sera mis à jour dès que vous serez tous les deux d’accord.'}</p>
@@ -759,7 +834,7 @@ export function Abonner({ r, g, vert, ouvrir }: { r: Regard; g: Garde | null; ve
             <ol className="mb-3">{(ORDINATEUR ? ['Copie l’adresse du calendrier', 'Dans Google Agenda, à côté de « Autres agendas », touche +', 'Choisis « À partir de l’URL », et colle'] : ['Copie l’adresse, et envoie-la à ton ordinateur', 'Là-bas, dans Google Agenda, à côté de « Autres agendas », clique sur +', 'Choisis « À partir de l’URL », et colle']).map((t, i) => <li key={t} className="deux-ligne flex items-center gap-3 py-2.5 text-[15px] font-medium leading-snug"><b className="grid h-8 w-8 flex-none place-items-center rounded-full font-rond text-[16px]" style={{ background: 'var(--ici-doux)', color: 'var(--ici-encre)' }}>{i + 1}</b>{t}</li>)}</ol>
             <Bouton vert={vert} onClick={async () => { if (await copy(adresseAgenda(a))) { success(); setCopie(true); window.setTimeout(() => setCopie(false), 2400) } }}>{copie ? <><Check size={19} strokeWidth={3} />Adresse copiée</> : <><Copy size={18} strokeWidth={2.4} />Copier l’adresse du calendrier</>}</Bouton><span role="status" className="sr-only">{copie ? 'Adresse copiée' : ''}</span>
           </Usage>
-          {pr && <Usage titre="Un seul événement" dit={`${Maj(direQuand(pr, ''))} : ${p} ${pr.vers === r.x.cote ? 'arrive chez toi' : `rejoint ${r.x.autre}`}. Il ne se mettra pas à jour.`}><Bouton genre="doux" vert={vert} onClick={() => ouvrir(passageGoogle(`${p} ${pr.vers === r.x.cote ? 'arrive' : 'part'}`, heureUtc(pr.jour, pr.heure, fuseauFamille()), pr.lieu === 'ecole' ? 'À l’école' : ''))}>Ajouter le prochain relais</Bouton></Usage>}
+          {pr && <Usage titre="Un seul événement" dit={`${Maj(direQuand(pr, ''))} : ${p} ${pr.vers === r.x.cote ? 'arrive chez toi' : `rejoint ${r.x.autre}`}. Il ne se mettra pas à jour.`}><Bouton genre="doux" vert={vert} onClick={() => ouvrir(passageGoogle(`${p} ${pr.vers === r.x.cote ? 'arrive' : 'part'}`, heureUtc(pr.jour, pr.heure, fuseauDeux(r.x) ?? fuseauMaison() ?? undefined), pr.lieu === 'ecole' ? 'À l’école' : ''))}>Ajouter le prochain relais</Bouton></Usage>}
         </>
       )}
     </div>

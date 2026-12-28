@@ -59,6 +59,11 @@ export async function fabriquer() {
     const jour = G.jourSemaine(j), r = RY({ cycle: G.cycleDe('semaine', { jour }), ou: undefined, vacances: 'rythme' })
     for (const n of [-1, -8]) ajouter(`férié, ${j}, ${n}`, r, H(G.plus(j, n), '09:00'), { vacances: [] })
   }
+  // l'école d'un autre pays : ses congés à elle (pas les jours fériés de la France), son année, sa semaine
+  const DEHORS = [{ nom: 'Winter break', debut: '2026-12-19', fin: '2027-01-04' }, { nom: 'Presidents’ Day', debut: '2027-02-15', fin: '2027-02-16' }, { nom: 'Spring', debut: '2027-03-20', fin: '2027-04-06' }, { nom: 'Summer', debut: '2027-07-21', fin: '2027-09-01' }]
+  for (const [nom, ecole] of [['États-Unis', { pays: 'US', debut: '08-15' }], ['Japon', { pays: 'JP', debut: '04-01' }], ['Australie', { pays: 'AU', debut: '01-28' }], ['Égypte', { pays: 'EG', debut: '09-15', jours: '71234' }], ['France', { pays: 'FR', debut: '09-01' }]])
+    for (const j of ['2026-11-10', '2026-12-26', '2027-02-14', '2027-03-26', '2027-04-02', '2027-05-06', '2027-07-30', '2027-08-20'])
+      for (const jour of [0, 5]) ajouter(`école ailleurs, ${nom}, ${j}, ${jour}`, RY({ cycle: G.cycleDe('semaine', { jour }), ecole }), H(j, '09:00'), { vacances: DEHORS })
   ajouter('jamais avant longtemps', RY({ modele: 'perso', cycle: 'aaaaaaaaaaaaab', vacances: 'rythme' }), H('2027-01-18'))
   if (ici === undefined) delete process.env.TZ; else process.env.TZ = ici
   const noms = [['Noé'], ['Noé', 'Lou'], ['Noé', 'Lou', 'Léa']].map((l) => ({ l, dit: D.nomsDe(l.map((prenom) => ({ prenom }))) }))

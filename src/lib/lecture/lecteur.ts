@@ -12,7 +12,7 @@ import type { Vue } from './pixels'
 import { gardes, moteurDici, outil } from './outils'
 import { photoDansPage } from './plat'
 import { lireRecette } from './recette'
-import type { Morceau } from './texte'
+import { rangees, redresser, type Morceau } from './texte'
 import type { Visage } from './visage'
 
 type Rendu = { n: number; mots?: Morceau[]; vue?: Vue; visage?: Visage | null; erreur?: string }
@@ -183,6 +183,11 @@ export async function lireEvenementIci(doc: DocumentALire): Promise<EvenementLu>
   // (la photo d'une affiche dont le QR code contient l'événement : lui le dit sans se tromper)
   if (doc.texte?.includes('BEGIN:VEVENT')) return pose(700, Promise.resolve(lireEvenement(doc.texte)))
   return lireEvenement(doc.fichier ? (await pose(1100, motsDe([doc.fichier]))).mots : doc.texte ?? '')
+}
+/** Tout le texte d'un document, ligne par ligne (le calendrier d'une école : src/lib/lirePeriodes.ts). */
+export async function lireTexteIci(f: Fichier): Promise<string> {
+  const { mots } = await pose(700, motsDe([f]))
+  return rangees(redresser(mots)).map((l) => l.map((m) => m.t).join('  ')).join('\n')
 }
 export async function lireEnvieIci(doc: DocumentALire): Promise<EnvieLue> {
   return lireEnvie(doc.fichier ? (await pose(1100, motsDe([doc.fichier]))).mots : doc.texte ?? '')

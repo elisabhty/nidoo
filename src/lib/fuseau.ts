@@ -2,7 +2,7 @@
 // ça suit ? », puis « tu sembles ne plus être sur le même fuseau horaire »). Un rendez-vous est un instant : chaque téléphone
 // l'écrit à l'heure de là où il est. Ce qui manquait : savoir qu'on est ailleurs, lire l'heure de la maison à côté, et noter
 // une heure de la maison depuis l'autre bout du monde. Tout se passe sur ce téléphone, rien ne change dans la base.
-import { autreJour, enVille, heureLocale } from '../langues/dates'
+import { autreJour, enVille, heureLocale, langueDite } from '../langues/dates'
 import { fuseauDici } from './nuits'
 
 const CLE_MAISON = 'nidoo.fuseau.maison'
@@ -90,6 +90,7 @@ const VILLES: Record<string, string> = {
   Saigon: 'Hô Chi Minh-Ville', Jakarta: 'Jakarta', Jerusalem: 'Jérusalem', Kolkata: 'Delhi', Calcutta: 'Delhi', Lisbon: 'Lisbonne', London: 'Londres', Mexico_City: 'Mexico', Montreal: 'Montréal',
   Moscow: 'Moscou', Noumea: 'Nouméa', Seoul: 'Séoul', Singapore: 'Singapour', Tehran: 'Téhéran', Warsaw: 'Varsovie', Vienna: 'Vienne', Rome: 'Rome', Dubai: 'Dubaï', Beirut: 'Beyrouth', Sao_Paulo: 'São Paulo',
   Addis_Ababa: 'Addis-Abeba', Kathmandu: 'Katmandou', Katmandu: 'Katmandou', Shanghai: 'Shanghai', Maldives: 'Maldives', Reykjavik: 'Reykjavik',
+  Bucharest: 'Bucarest', Damascus: 'Damas', Riyadh: 'Riyad', Kuwait: 'Koweït', Baghdad: 'Bagdad', Manila: 'Manille', Nicosia: 'Nicosie', Santo_Domingo: 'Saint-Domingue',
 }
 /** Une île, un pays : « en Martinique », « à La Réunion », « aux Maldives ». */
 const LIEUX: Record<string, [string, string]> = {
@@ -100,6 +101,8 @@ const LIEUX: Record<string, [string, string]> = {
 const cleVille = (zone: string) => zone.split('/').pop() ?? zone
 /** « Bangkok », « Montréal », « New York » */
 export const villeDe = (zone: string) => LIEUX[cleVille(zone)]?.[0] ?? VILLES[cleVille(zone)] ?? cleVille(zone).replace(/_/g, ' ')
+/** Son nom dans la langue de l'appli (l'anglais garde celui du fuseau : « Brussels » ; les autres passent par le dictionnaire). */
+export const villeDite = (zone: string) => (langueDite() === 'en' ? cleVille(zone).replace(/_/g, ' ') : villeDe(zone))
 /** « à Bangkok », « en Martinique » */
 export const aVille = (zone: string) => enVille(villeDe(zone), cleVille(zone).replace(/_/g, ' ')) ?? LIEUX[cleVille(zone)]?.[1] ?? `à ${villeDe(zone)}`
 
@@ -136,7 +139,7 @@ export function aussiMaison(d: Date, de?: string | null, loin = ailleurs(), ici 
     vus.add(n)
     dits.push(vuDe(d, zone!))
   }
-  return dits.length ? ` (${dits.join(', ')})`.replace(/ (?=[^(])/g, '\u00a0').replace(/,\u00a0/g, ', ') : ''
+  return dits.length ? ` (${dits.join(', ')})`.replace(/ (?=[^(])/g, '\u00a0').replace(/,\u00a0/g, ', ').replace(/(lendemain|veille)\u00a0/g, '$1 ') : ''
 }
 /** L'horloge d'un événement qui revient : celle de là où il a été noté, sinon celle de la maison. Le judo de 14 h à Paris reste à
  *  14 h à Paris toute l'année ; à Bangkok, où l'heure ne change pas au printemps, il passe de 20 h à 19 h. null : l'heure d'ici. */

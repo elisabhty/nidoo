@@ -15,8 +15,8 @@ const PAS: Record<string, (d: Date, n: number) => Date> = {
 
 /** Les rendez-vous lus dans le calendrier, écrits comme un fichier d'école. Ce qui revient est écrit autant de fois qu'il le faut : l'iPhone
  *  n'en donne qu'un, daté de sa toute première fois. */
-export function icsDuTelephone(lus: readonly RendezVousLu[], nom: string, fuseau: string, maintenant = new Date()): string {
-  const debut = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime(), fin = debut + JOURS * 86400000
+export function icsDuTelephone(lus: readonly RendezVousLu[], nom: string, fuseau: string, maintenant = new Date(), jours = JOURS): string {
+  const debut = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime(), fin = debut + jours * 86400000
   const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NIDOO//Calendrier du telephone//FR', `X-WR-CALNAME:${texte(nom)}`, `X-WR-TIMEZONE:${fuseau}`]
   for (const r of lus) {
     const duree = Math.max(0, r.fin - r.debut), pas = PAS[r.repete ?? ''], un = new Date(r.debut)

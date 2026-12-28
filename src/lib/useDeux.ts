@@ -2,12 +2,12 @@
 // ce téléphone (sans réseau, on sait quand même chez qui il dort). Relue au retour dans l'appli, et souvent quand une page
 // de l'enfant est ouverte.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { compterDeux, estPrive, gardeDe, nomsDe, pourMesYeux, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
+import { compterDeux, estPrive, fuseauDeux, gardeDe, nomsDe, pourMesYeux, type ActionDeux, type Deux, type FicheEnfant } from './deuxMaisons'
 import { ouQuand } from './deuxMots'
+import { instantA } from './fuseau'
+import { fuseauConnu } from './heureLa'
 import { passages, type Passage } from './garde'
 import { useHome } from './store'
-import { vacancesDeLaZone } from './vacances'
-import type { Zone } from './cours'
 import { cleAttenteDeux, cleDeux as cle } from './deuxCopie'
 import { direDeux } from './deuxDirect'
 import { planifierRappelsMaisons } from './rappelsMaisons'
@@ -27,7 +27,6 @@ const poser = (k: string, e: Etat) => {
   direDeux()
   for (const f of ecoutes) f()
 }
-const vacancesVues = new Set<string>()
 const lectures = new Map<string, { t: number; p: Promise<void> }>()
 
 /** Papa vient de répondre à une invitation depuis son Nidoo : tant que l'autre n'a pas confirmé, on va voir souvent, et son
@@ -56,19 +55,7 @@ export function useDeux(souvent = false) {
       if (l?.some((x) => x.cote === 'b' && !avant.some((z) => z.id === x.id)) && lireAttente(ka)) poserAttente(ka, null)
       // l'enfant arrivé dans ma maison (l'autre parent vient de confirmer), ou sa fiche changée en face
       if (l?.some((x) => { const y = avant.find((z) => z.id === x.id); return (!y && x.cote === 'b') || (y && JSON.stringify(y.fiche) !== JSON.stringify(x.fiche)) })) void reload().catch(() => undefined)
-      // les vacances de sa zone, une fois par ouverture : celui qui décide les met à jour pour les deux
-      for (const x of l ?? []) if (x.decide && x.rythme?.zone && !vacancesVues.has(x.id + x.rythme.zone)) {
-        vacancesVues.add(x.id + x.rythme.zone)
-        void vacancesDeLaZone(x.rythme.zone as Zone).then(async (v) => {
-          if (!v.length) return
-          const neuves = v.map(({ nom, debut, fin }) => ({ nom, debut, fin })), derniere = neuves[neuves.length - 1].debut
-          // celles déjà passées (dont on a besoin pour l'historique du mois) restent
-          const garde = x.vacances.filter((o) => !neuves.some((n) => n.debut === o.debut) && (o.fin < neuves[0].debut || o.debut > derniere)).slice(-6)
-          const tout = [...garde, ...neuves].sort((a, b) => a.debut.localeCompare(b.debut)).slice(-40)
-          const cle_ = (l: typeof tout) => l.map((o) => o.debut + o.fin + o.nom).join()
-          if (cle_(tout) !== cle_(x.vacances)) { await api.deuxAgir(x.id, fid, 'vacances', { vacances: tout }); const neuf = await api.deuxMaisons(fid); poser(k, { liste: pourMesYeux(neuf ?? []), possible: true, caches: cachesDe(neuf) }) }
-        }).catch(() => undefined)
-      }
+      // (les vacances ne se remplacent plus toutes seules : un planning validé garde ses dates, l'autre parent accepte les nouvelles, 28 déc.)
     } catch { /* pas de réseau : la copie reste */ }
   }, [api, fid, k, ka, reload])
   // l'accueil, la maison et la page lisent la même chose : une seule demande pour tous
@@ -123,7 +110,7 @@ export function useChangements(du: string, au: string): Changement[] {
       const arrive = p.vers === x.cote, noms = nomsDe(tous.map((y) => y.fiche)), v = { moi: x.cote, autre: x.autre }
       // « chez Papa » est déjà dans le titre
       const quand = ouQuand(p, x.rythme!, v).replace(`, chez ${x.autre}`, '')
-      return { cle, enfant: x.enfant!, fiches: tous.map((y) => y.fiche), arrive, autre: x.autre, jour: p.jour, at: new Date(`${p.jour}T${p.heure}`), titre: arrive ? `Arrivée ${elideDe(noms)}` : `Départ ${elideDe(noms)} chez ${x.autre}`, detail: quand, prive: estPrive(x) }
+      return { cle, enfant: x.enfant!, fiches: tous.map((y) => y.fiche), arrive, autre: x.autre, jour: p.jour, at: ((z) => (fuseauConnu(z) ? instantA(p.jour, p.heure, z) : new Date(`${p.jour}T${p.heure}`)))(fuseauDeux(x)), titre: arrive ? `Arrivée ${elideDe(noms)}` : `Départ ${elideDe(noms)} chez ${x.autre}`, detail: quand, prive: estPrive(x) }
     }).sort((a, b) => a.at.getTime() - b.at.getTime())
   }, [liste, du, au])
 }

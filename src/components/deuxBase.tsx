@@ -1,5 +1,6 @@
 // Les petites pièces communes à l'appli et à la page du lien (enfant.html) : sans le magasin de la maison, pour que la page
 // de l'autre parent s'ouvre vite, même en 4G.
+import type { FicheEcole } from '../lib/calendrierScolaire'
 import { TEINTES, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronRight, LoaderCircle } from 'lucide-react'
@@ -27,6 +28,10 @@ export type Regard = {
   invite?: boolean
   /** ses frères et sœurs, avec le même autre parent : on décide pour eux du même geste */
   fratrie: Deux[]
+  /** tous les enfants reliés de ma maison, même avec un autre parent (une famille recomposée) : deux relais à la même heure se voient */
+  tous?: Deux[]
+  /** ranger le calendrier scolaire de l'enfant dans ma maison (absent : la page de l'autre parent, il part avec la proposition) */
+  garderEcole?: (enfant: string, f: FicheEcole) => Promise<void>
   /** `pour` : l'enfant relié (Deux.id) ; lui, sinon */
   agir: (action: 'proposer' | 'repondre', x: Record<string, unknown>, pour?: string) => Promise<void>
   /** l'autre n'a pas l'appli : un message prêt à lui envoyer */

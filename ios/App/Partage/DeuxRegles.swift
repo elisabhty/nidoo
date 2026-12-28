@@ -6,6 +6,15 @@ import Foundation
 // ci/deux compare les deux, cas par cas, à chaque compilation. (Rien que Foundation ici : ci/deux le compile seul.)
 
 struct DeuxEtat: Codable, Equatable {
+    /// l'école de l'enfant (absente : un planning d'avant, à l'école en France)
+    struct Ecole: Codable, Equatable {
+        var pays: String
+        /// « 09-01 » : le début de l'année scolaire
+        var debut: String? = nil
+        /// « 12345 » : du lundi au vendredi ; « 71234 » : du dimanche au jeudi
+        var jours: String? = nil
+    }
+
     struct Rythme: Codable, Equatable {
         /// deux semaines, du lundi au dimanche : « a » ou « b »
         var cycle: String
@@ -22,6 +31,7 @@ struct DeuxEtat: Codable, Equatable {
         var vacances: String
         var premiere: String
         var annee: Int
+        var ecole: Ecole? = nil
     }
 
     struct Vacance: Codable, Equatable {
@@ -124,9 +134,9 @@ enum Deux {
     static func jourSemaine(_ n: Int) -> Int { reste(n + 3, 7) }
     private static func reste(_ a: Int, _ b: Int) -> Int { ((a % b) + b) % b }
     private static func autre(_ c: Character) -> Character { c == "a" ? "b" : "a" }
-    private static func anneeScolaire(_ n: Int) -> Int {
+    private static func anneeScolaire(_ n: Int, _ debut: Int) -> Int {
         let d = date(n)
-        return d.m >= 9 ? d.a : d.a - 1
+        return d.m * 100 + d.j >= debut ? d.a : d.a - 1
     }
 
     /// Un jour férié, partout en France : l'école est fermée (src/lib/garde.ts, ferie).
@@ -159,6 +169,11 @@ enum Deux {
         let moitie: Bool
         let premiere: Character
         let annee: Int
+        /// 901 : l'année scolaire commence le 1er septembre
+        let rentree: Int
+        /// les jours d'école, 1 lundi … 7 dimanche
+        let semaine: [Int]
+        let france: Bool
         let vacances: [(debut: Int, fin: Int)]
         let echanges: [(pour: Character, prend: Int, rend: Int?)]
 
@@ -176,6 +191,11 @@ enum Deux {
             moitie = r.vacances == "moitie"
             premiere = r.premiere == "a" ? "a" : "b"
             annee = r.annee
+            let d = (r.ecole?.debut ?? "").split(separator: "-").compactMap { Int($0) }
+            rentree = d.count == 2 ? d[0] * 100 + d[1] : 901
+            let s = (r.ecole?.jours ?? "").compactMap { $0.wholeNumberValue }.filter { (1...7).contains($0) }
+            semaine = s.isEmpty ? [1, 2, 3, 4, 5] : s
+            france = (r.ecole?.pays ?? "FR") == "FR"
             vacances = e.vacances.compactMap { v -> (debut: Int, fin: Int)? in
                 guard let d = Deux.num(v.debut), let f = Deux.num(v.fin) else { return nil }
                 return (d, f)
@@ -200,7 +220,7 @@ enum Deux {
             for v in vacances {
                 let n = v.fin - v.debut, i = j - (v.debut - 1)
                 if n < 10 || i < 0 || i >= n { continue }
-                let qui = (Deux.anneeScolaire(v.debut) - annee) % 2 == 0 ? premiere : Deux.autre(premiere)
+                let qui = (Deux.anneeScolaire(v.debut, rentree) - annee) % 2 == 0 ? premiere : Deux.autre(premiere)
                 return i < n / 2 ? qui : Deux.autre(qui)
             }
             return nil
@@ -209,14 +229,16 @@ enum Deux {
         /// Chez qui il dort, la nuit qui commence ce jour-là.
         func nuit(_ j: Int) -> Character { echange(j) ?? vacance(j) ?? cycle[Deux.reste(j - ref, 14)] }
 
-        func classe(_ j: Int) -> Bool { Deux.jourSemaine(j) < 5 && !Deux.ferie(j) && !vacances.contains { j >= $0.debut && j < $0.fin } }
+        /// (les jours fériés de la France ne ferment que ses écoles ; ailleurs, ils sont dans `vacances`)
+        func classe(_ j: Int) -> Bool { semaine.contains(Deux.jourSemaine(j) + 1) && !(france && Deux.ferie(j)) && !vacances.contains { j >= $0.debut && j < $0.fin } }
 
         func passage(_ j: Int) -> Passage? {
             let de = nuit(j - 1), vers = nuit(j)
             guard de != vers else { return nil }
             let habituel = echange(j) == nil && echange(j - 1) == nil && vacance(j) == nil && vacance(j - 1) == nil
             let ecoleOuverte = classe(j)
-            let h = ecoleOuverte || habituel ? heure : Deux.jourSemaine(j) == 6 && classe(j + 1) ? "18:00" : "10:00"
+            let veille = Deux.jourSemaine(j) == (semaine[0] + 5) % 7
+            let h = ecoleOuverte || habituel ? heure : veille && classe(j + 1) ? "18:00" : "10:00"
             return Passage(jour: j, de: de, vers: vers, heure: h, ecole: ecoleOuverte && ecole)
         }
 

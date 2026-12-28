@@ -1,3 +1,4 @@
+import type { CalendrierEcole, FicheEcole } from './calendrierScolaire'
 import type { ApercuLienPersonnalise } from './lienMedia'
 import type { Envies, Envie, EnvieLieu, EnvieLue, NouvelleEnvie, NouvelleEnvieLieu, GesteReservation } from './envies'
 import type { CoursLu, CoursNouveau, DonneesCours, ExceptionCours, ModePartage, Zone } from './cours'
@@ -566,6 +567,9 @@ export interface Backend {
   /** « À glisser dans le sac » : coché ou décoché pour ce jour. */
   cocherPret(familyId: string, memberId: string, jour: string, libelle: string, oui: boolean): Promise<void>
   reglerZone(familyId: string, zone: Zone): Promise<void>
+  /** Le calendrier scolaire d'un enfant (src/lib/calendrierScolaire.ts) ; null : on l'efface. `vu` : la version qu'on avait sous les yeux.
+   *  Erreurs : « CHANGE » (quelqu'un l'a changé entre-temps), « PARENT_SEUL » (il a deux maisons, seul le parent qui partage sa garde). */
+  reglerCalendrier(familyId: string, memberId: string, fiche: FicheEcole | null, vu: string | null): Promise<CalendrierEcole | null>
   /** Qui voit mon emploi du temps (le mien seulement : un élève qui a son compte le règle lui-même). avec : les
    *  membres de la maison, en mode « selection ». */
   reglerPartageCours(familyId: string, p: { mode: ModePartage; avec: string[] }): Promise<void>
@@ -692,8 +696,9 @@ export interface Backend {
   /** La monnaie de la maison, un responsable seulement. `detectee` : celle du pays de ce téléphone, seulement si elle n'en a pas encore ; `de` et `taux` :
    *  les montants déjà notés se convertissent (« 1 € = 0,84 £ »), une seule fois. */
   reglerDevise(familyId: string, devise: string, o?: { detectee?: boolean; de?: string; taux?: number; rond?: boolean }): Promise<void>
-  /** Le fuseau de la maison, un responsable seulement. `trouve` : celui de ce téléphone, seulement si elle n'en a pas encore. */
-  reglerFuseau(familyId: string, fuseau: string, trouve?: boolean): Promise<void>
+  /** Le fuseau de la maison, un responsable seulement. `trouve` : celui de ce téléphone, seulement si elle n'en a pas encore. Pour en changer,
+   *  il faut dire celui qu'on remplace (`avant`), que la personne a vu et accepté de quitter : un voyage ne change jamais une maison. */
+  reglerFuseau(familyId: string, fuseau: string, trouve?: boolean, avant?: string | null): Promise<void>
   updateFamily(familyId: string, patch: Partial<Pick<Family, 'name' | 'house_type' | 'house_photo_ids'>>): Promise<void>
   leave(memberId: string): Promise<void>
   /** Efface mon compte : mes profils dans toutes mes maisons (messages, photos, vocaux…), puis le compte lui-même. */

@@ -16,7 +16,7 @@ import { Bouton, Carte, Titre3 } from '../components/deuxBase'
 import { Pret } from '../components/pret'
 import { verifierDocument, type Piece } from '../lib/deuxMaisons'
 import { STATUTS, TEINTES, verre } from '../lib/deuxTeintes'
-import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourEntier, nuitEntiere, nuitsAcceptees, referenceValable, type Dossier, type Ligne, type Noms } from '../lib/deuxTrace'
+import { ceQuiChange, dateEntiere, detailPlanning, deuxSemaines, direPeriode, direFuseau, direReference, dossiers, fuseauDuDocument, initiales, jourEntier, nuitEntiere, nuitsAcceptees, referenceValable, type Dossier, type Ligne, type Noms } from '../lib/deuxTrace'
 import { elideDe } from '../lib/elision'
 import { cetteAnnee, direDate, jourDe, type Cote, type Rythme } from '../lib/garde'
 import { aiderLesVieuxIphone } from '../lib/vieilIphone'
@@ -34,8 +34,8 @@ const Semaines = ({ r, noms }: { r: Rythme; noms: Noms }) => { const n = initial
 const Fait = ({ i, children }: { i: ReactNode; children: ReactNode }) => <p className="mt-1 flex items-start gap-2 text-[15px] leading-snug"><span className="mt-0.5 flex-none text-brume" aria-hidden="true">{i}</span><span>{children}</span></p>
 const Details = ({ r, noms, prenom, vacances }: { r: Rythme; noms: Noms; prenom: string; vacances?: string }) => { const d = detailPlanning(r, noms, prenom), min = (t: string) => t[0].toLowerCase() + t.slice(1); return <><Fait i={<ArrowLeftRight size={16} strokeWidth={2.4} />}>Relais : {entiere(min(d[3].v))}</Fait><Fait i={<Sun size={16} strokeWidth={2.4} />}>Vacances scolaires : {vacances ?? entiere(min(d[4].v))}</Fait>{d[5] && <Fait i={<CalendarDays size={16} strokeWidth={2.4} />}>Dates choisies : {entiere(min(d[5].v))}</Fait>}</> }
 const Nuit = ({ j, c, noms }: { j: string; c: Cote; noms: Noms }) => <p className="mt-1.5 flex items-start gap-2 text-[15.5px] font-bold leading-snug"><Moon size={16} strokeWidth={2.5} className="mt-1 flex-none" style={{ color: TEINTES[c].encre }} aria-hidden="true" /><span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1"><span>Nuit {entiere(nuitEntiere(j))}</span><Pilule c={c}>chez {noms[c]}</Pilule></span></p>
-function Geste({ e, avant, jour, noms, prenom }: { e: Ligne; avant?: Ligne; jour: string; noms: Noms; prenom: string }) {
-  const [j, h0] = dateEntiere(e.quand).split(' à '), h = heureDite(h0), neuf = ceQuiChange(avant, e, noms), s = e.effet ? STATUTS[e.ton === 'oui' ? 'oui' : 'annule'] : null
+function Geste({ e, avant, jour, noms, prenom, z }: { e: Ligne; avant?: Ligne; jour: string; noms: Noms; prenom: string; z: string }) {
+  const [j, h0] = dateEntiere(e.quand, z).split(' à '), h = heureDite(h0), neuf = ceQuiChange(avant, e, noms), s = e.effet ? STATUTS[e.ton === 'oui' ? 'oui' : 'annule'] : null
   return (
     <li className="flex gap-3 pt-3.5">
       <span className="grid h-10 w-10 flex-none place-items-center rounded-full text-[14.5px] font-bold" style={verre(TEINTES[e.cote])} aria-hidden="true">{initiales(noms)[e.cote]}</span>
@@ -51,13 +51,13 @@ function Geste({ e, avant, jour, noms, prenom }: { e: Ligne; avant?: Ligne; jour
     </li>
   )
 }
-function Demandes({ d, noms, prenom }: { d: Dossier; noms: Noms; prenom: string }) {
-  const jour = jourEntier(d.lignes[0].quand), I = d.genre === 'rythme' ? CalendarDays : Moon
-  if (d.genre === 'acces') return <Carte className="mt-3 flex items-center gap-3 px-4 py-3"><Link2 size={19} strokeWidth={2.4} className="flex-none text-brume" /><p className="text-[15px] leading-snug">{d.lignes[0].qui} {d.lignes[0].quoi[0].toLowerCase()}{d.lignes[0].quoi.slice(1)}<span className="block text-[14px] text-brume">{dateEntiere(d.lignes[0].quand)}</span></p></Carte>
+function Demandes({ d, noms, prenom, z }: { d: Dossier; noms: Noms; prenom: string; /** le fuseau du document */ z: string }) {
+  const jour = jourEntier(d.lignes[0].quand, z), I = d.genre === 'rythme' ? CalendarDays : Moon
+  if (d.genre === 'acces') return <Carte className="mt-3 flex items-center gap-3 px-4 py-3"><Link2 size={19} strokeWidth={2.4} className="flex-none text-brume" /><p className="text-[15px] leading-snug">{d.lignes[0].qui} {d.lignes[0].quoi[0].toLowerCase()}{d.lignes[0].quoi.slice(1)}<span className="block text-[14px] text-brume">{dateEntiere(d.lignes[0].quand, z)}</span></p></Carte>
   return (
     <Carte className="mt-3 overflow-hidden pb-4">
       <div className="ve-haut"><I size={19} strokeWidth={2.4} className="flex-none text-[#5634c2]" aria-hidden="true" /><h3 className="min-w-0 flex-1 text-[16px] font-bold leading-tight">{d.genre === 'rythme' ? 'Planning de garde' : [...d.lignes].reverse().find((x) => x.nuits)?.nuits?.length === 2 ? 'Changement de deux nuits' : 'Changement d’une nuit'}<span className="block text-[14px] font-medium text-brume">{jour}</span></h3>{d.etat && <Statut e={d.etat} />}</div>
-      <ol className="px-4">{d.lignes.map((e, i) => <Geste key={i} e={e} avant={d.lignes.slice(0, i).reverse().find((x) => x.rythme)} jour={jour} noms={noms} prenom={prenom} />)}</ol>
+      <ol className="px-4">{d.lignes.map((e, i) => <Geste key={i} e={e} avant={d.lignes.slice(0, i).reverse().find((x) => x.rythme)} jour={jour} noms={noms} prenom={prenom} z={z} />)}</ol>
     </Carte>
   )
 }
@@ -133,7 +133,7 @@ function Page() {
   }, [chercher])
   const autre = () => { history.replaceState(null, '', location.pathname + location.search); setPiece(null); setRef(''); setEtat('vide'); window.scrollTo(0, 0); window.setTimeout(() => champ.current?.focus({ preventScroll: true }), 30) }
   if (piece) garderNoms([piece.a, piece.b, piece.prenom])
-  const noms = piece && { a: piece.a, b: piece.b }, l = piece && noms ? dossiers(piece, noms, piece.prenom) : [], rythme = piece?.rythme ? cetteAnnee(piece.rythme, jourDe(new Date(piece.quand))) : null, nuits = piece && noms ? nuitsAcceptees(piece, noms) : []
+  const z = piece ? fuseauDuDocument(piece) : 'Europe/Paris', noms = piece && { a: piece.a, b: piece.b }, l = piece && noms ? dossiers(piece, noms, piece.prenom) : [], rythme = piece?.rythme ? cetteAnnee(piece.rythme, jourDe(new Date(piece.quand))) : null, nuits = piece && noms ? nuitsAcceptees(piece, noms) : []
   const compte = (e: keyof typeof STATUTS) => piece?.demandes.filter((d) => d.etat === e).length ?? 0
   const oui = etat === 'oui' && piece && noms, exemple = piece?.ref === REF_EXEMPLE
   return (
@@ -164,19 +164,19 @@ function Page() {
                 <span className="ve-rond" style={verre(exemple ? TEINTES.a : STATUTS.oui)}>{exemple ? <FileText size={23} strokeWidth={2.4} aria-hidden="true" /> : <ShieldCheck size={25} strokeWidth={2.4} aria-hidden="true" />}</span>
                 <div className="min-w-0 flex-1"><h2 ref={titre} tabIndex={-1} style={{ outline: 'none' }} className="text-[20px] font-bold leading-tight">{exemple ? 'Document d’exemple' : 'Référence reconnue'}</h2><p className="mt-0.5 text-[15px] font-semibold tracking-[.04em] text-[#5634c2]">{direReference(piece.ref ?? ref)}</p></div>
               </div>
-              <p className="mt-3 text-[16px] leading-snug">{exemple ? 'Cette famille n’existe pas. Voici ce qui s’affiche avec un vrai document.' : `Nidoo a établi ce document le ${entiere(dateEntiere(piece.quand))}, à la demande de ${piece.par ? noms[piece.par] : 'l’un des parents'}.`}</p>
+              <p className="mt-3 text-[16px] leading-snug">{exemple ? 'Cette famille n’existe pas. Voici ce qui s’affiche avec un vrai document.' : `Nidoo a établi ce document le ${entiere(dateEntiere(piece.quand, z))}, à la demande de ${piece.par ? noms[piece.par] : 'l’un des parents'}.`}</p>
               <p className="mt-3 rounded-[16px] bg-[#fff3db] px-3.5 py-3 text-[15px] leading-snug text-[#5b4210]"><b className="block">Tout doit être pareil</b>Les dates, les heures, les réponses et les messages. Si le document reçu dit autre chose, il a été modifié.</p>
             </Carte>
             <Titre3>Ce que contient le document</Titre3>
             <Carte className="px-4 py-1">
-              <Rang t="Enfant">{piece.prenom}</Rang><Rang t="Parents"><span className="mt-1 flex flex-wrap gap-2"><Pilule c="a">{noms.a}</Pilule><Pilule c="b">{noms.b}</Pilule></span></Rang><Rang t="Période">{entiere(direPeriode(piece))}</Rang>
+              <Rang t="Enfant">{piece.prenom}</Rang><Rang t="Parents"><span className="mt-1 flex flex-wrap gap-2"><Pilule c="a">{noms.a}</Pilule><Pilule c="b">{noms.b}</Pilule></span></Rang><Rang t="Période">{entiere(direPeriode(piece))}</Rang><Rang t="Heures du document">{direFuseau(z, piece.quand)}</Rang>
               <p className="deux-ligne py-3 text-[14.5px] leading-snug text-brume">Ce sont leurs surnoms dans Nidoo. Les prénoms et les noms complets du document ont été écrits par la personne qui l’a téléchargé : Nidoo ne les connaît pas et ne les vérifie pas.</p>
             </Carte>
-            {rythme && <><Titre3>Le planning en place</Titre3><Carte className="px-4 py-4"><b className="block text-[16px] leading-snug">{detailPlanning(rythme, noms, piece.prenom)[0].v}</b><Semaines r={rythme} noms={noms} /><p className="mb-1.5 text-[13.5px] text-brume">Une case est une nuit. Ces deux semaines se répètent.</p><Details r={rythme} noms={noms} prenom={piece.prenom} />{piece.actuel && <Fait i={<Check size={16} strokeWidth={2.8} className="text-[#1f6b4a]" />}>Demande n° {piece.actuel.n} {elideDe(noms[piece.actuel.par])}, acceptée le {entiere(dateEntiere(piece.actuel.repondu_at!))}.</Fait>}</Carte></>}
-            {nuits.length > 0 && <><Titre3>Les nuits changées ensemble</Titre3><Carte className="px-4 pb-3.5 pt-2">{nuits.map((x, i) => <div key={i} className="deux-ligne py-1.5"><Nuit j={x.jour} c={x.cote} noms={noms} /><p className="pl-6 text-[14px] text-brume">Demande n° {x.n}, le {jourEntier(x.quand)}</p></div>)}</Carte></>}
+            {rythme && <><Titre3>Le planning en place</Titre3><Carte className="px-4 py-4"><b className="block text-[16px] leading-snug">{detailPlanning(rythme, noms, piece.prenom)[0].v}</b><Semaines r={rythme} noms={noms} /><p className="mb-1.5 text-[13.5px] text-brume">Une case est une nuit. Ces deux semaines se répètent.</p><Details r={rythme} noms={noms} prenom={piece.prenom} />{piece.actuel && <Fait i={<Check size={16} strokeWidth={2.8} className="text-[#1f6b4a]" />}>Demande n° {piece.actuel.n} {elideDe(noms[piece.actuel.par])}, acceptée le {entiere(dateEntiere(piece.actuel.repondu_at!, z))}.</Fait>}</Carte></>}
+            {nuits.length > 0 && <><Titre3>Les nuits changées ensemble</Titre3><Carte className="px-4 pb-3.5 pt-2">{nuits.map((x, i) => <div key={i} className="deux-ligne py-1.5"><Nuit j={x.jour} c={x.cote} noms={noms} /><p className="pl-6 text-[14px] text-brume">Demande n° {x.n}, le {jourEntier(x.quand, z)}</p></div>)}</Carte></>}
             <Titre3>Les demandes</Titre3>
             {piece.demandes.length > 0 && <ul className="mx-4 flex flex-wrap gap-2"><li className="rounded-[14px] px-3 py-2 text-[14px] font-bold" style={verre(TEINTES.a)}><b className="mr-1 font-rond text-[18px]">{piece.demandes.length}</b>{piece.demandes.length > 1 ? 'Demandes' : 'Demande'}</li>{(['oui', 'non', 'annule', 'attend'] as const).filter((e) => compte(e)).map((e) => <li key={e} className="rounded-[14px] px-3 py-2 text-[14px] font-bold" style={verre(STATUTS[e])}><b className="mr-1 font-rond text-[18px]">{compte(e)}</b>{compte(e) > 1 ? STATUTS[e].plusieurs : STATUTS[e].t}</li>)}</ul>}
-            {l.length ? l.map((d) => <Demandes key={d.cle} d={d} noms={noms} prenom={piece.prenom} />) : <Carte className="px-4 py-4 text-[16px] text-brume">Aucune demande pendant cette période.</Carte>}
+            {l.length ? l.map((d) => <Demandes key={d.cle} d={d} noms={noms} prenom={piece.prenom} z={z} />) : <Carte className="px-4 py-4 text-[16px] text-brume">Aucune demande pendant cette période.</Carte>}
             <p className="mx-7 mt-4 text-center text-[14.5px] leading-snug text-brume">Ce document décrit le planning prévu {elideDe(piece.prenom)}. Il ne remplace ni une décision de justice ni un accord signé.</p>
             <div className="mx-4 mt-5"><Bouton genre="doux" onClick={autre}>Vérifier un autre document</Bouton></div>
           </div>

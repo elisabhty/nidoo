@@ -1,13 +1,18 @@
 // L'historique d'un planning de garde, écrit pour être lu par quelqu'un d'autre (Elisa, 24 déc. : « un historique qu'on peut
 // télécharger, en cas de conflit », puis son modèle : l'identité de chacun, le planning initial et ses modifications, toutes
 // les demandes, leurs motifs mot pour mot, une période au choix). Ni « tu » ni « toi » : chacun est nommé, dans l'ordre où les
-// choses se sont passées, avec la date et l'heure de Paris.
+// choses se sont passées. Les heures sont celles du pays du planning (Elisa, 28 déc. : « je ne laisserais pas le PDF systématiquement à
+// l'heure de Paris ») : l'heure prévue du relais et son fuseau d'un côté, l'horodatage technique en temps universel de l'autre. Un document
+// d'avant, sans fuseau, se relit à l'heure de Paris, comme il a été écrit.
 import { aGarder, enReponseA, remplaceePar } from './deuxDemandes'
 import type { Acces, Demande, Deux, Historique, Piece } from './deuxMaisons'
-import { differences, direDates, direHabitude, nuitsDe } from './deuxMots'
+import { villeDite } from './fuseau'
+import { direAnnee } from './calendrierScolaire'
+import { fuseauConnu, utcDe } from './heureLa'
+import { differences, direDates, direEcole, direHabitude, nuitsDe } from './deuxMots'
 import { datesDe, type Planning } from './gardeDates'
 import { elideDe } from './elision'
-import { autreCote, direDate, plus, soirEnPlus, type Cote, type Echange, type Rythme } from './garde'
+import { autreCote, direDate, heureUtc, plus, soirEnPlus, type Cote, type Echange, type Rythme } from './garde'
 
 type R = Planning
 export type Noms = Record<Cote, string>
@@ -62,8 +67,9 @@ export function detailPlanning(r: R, noms: Noms, prenom: string): { t: string; v
     { t: 'Alternance', v: alternance(r, noms, prenom) },
     { t: 'Première semaine', v: `Semaine du ${dateLongue(r.ref)} : ${semaine(r, 0, noms)}.` },
     { t: 'Deuxième semaine', v: `Semaine du ${dateLongue(plus(r.ref, 7))} : ${semaine(r, 1, noms)}. Ces deux semaines se répètent.` },
-    { t: 'Passage de relais', v: `${h}.` },
-    { t: 'Vacances scolaires', v: r.vacances === 'moitie' ? `La moitié chacun${r.zone ? ` (zone ${r.zone})` : ''}, en commençant chez ${noms[r.premiere]} pour l’année ${r.annee}-${r.annee + 1}, puis en alternance.` : 'Le même rythme que le reste de l’année.' },
+    // l'heure prévue est celle de ce pays : un relais à 18 h l'est là où il se fait
+    { t: 'Passage de relais', v: `${h}.${fuseauConnu(r.fuseau) ? ` Heure de ${direFuseauEntier(r.fuseau)}.` : ''}` },
+    { t: 'Vacances scolaires', v: r.vacances === 'moitie' ? `La moitié chacun${r.ecole ? ` (${direEcole(r.ecole)})` : r.zone ? ` (zone ${r.zone})` : ''}, en commençant chez ${noms[r.premiere]} pour l’année ${direAnnee(r.annee, r.ecole?.debut ?? '09-01')}, puis en alternance.` : 'Le même rythme que le reste de l’année.' },
     // des nuits choisies une par une, qui ne suivent pas le rythme : toutes, le document doit être complet
     ...(datesDe(r).length ? [{ t: 'Dates choisies', v: nomme(direDates(datesDe(r), { moi: 'a', autre: noms.b }, 99), noms) }] : []),
   ]
@@ -77,30 +83,33 @@ const direNuits = (e: Echange, noms: Noms, prenom: string) => { const l = nuitsD
 
 // ───── La pièce : ce qui est écrit dans le document ─────
 const ordre = (x: Demande, y: Demande) => Date.parse(x.created_at) - Date.parse(y.created_at) || (x.id < y.id ? -1 : 1)
-/** L'heure où commence ce jour, à Paris. */
-const minuit = (j: string) => { const t = Date.parse(`${j}T00:00:00Z`), h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(t); return t - h * 3600000 }
+/** L'instant où commence ce jour, dans ce pays. */
+const minuit = (j: string, z = PARIS) => heureUtc(j, '00:00', z).getTime()
 /** La même chose que `private.deux_piece` dans la base, pour la démo et tant que la base ne sait pas le faire : les numéros
  *  viennent de tout l'historique, et une demande entre dans la période si quelque chose s'y est passé. */
-export function pieceDe(x: Pick<Deux, 'cote' | 'moi' | 'autre' | 'cree' | 'rythme'> & { fiche: { prenom: string } }, h: Historique, du: string | null = null, au: string | null = null, quand = new Date().toISOString()): Piece {
-  const l = aGarder(h.demandes).sort(ordre).map((d, i) => ({ ...d, n: i + 1 })), deb = du ? minuit(du) : -Infinity, fin = au ? minuit(plus(au, 1)) : Infinity
+export function pieceDe(x: Pick<Deux, 'cote' | 'moi' | 'autre' | 'cree' | 'rythme' | 'fuseau'> & { fiche: { prenom: string } }, h: Historique, du: string | null = null, au: string | null = null, quand = new Date().toISOString()): Piece {
+  const l = aGarder(h.demandes).sort(ordre).map((d, i) => ({ ...d, n: i + 1 })), z = x.rythme?.fuseau ?? x.fuseau ?? undefined, deb = du ? minuit(du, z) : -Infinity, fin = au ? minuit(plus(au, 1), z) : Infinity
   const dedans = (t: string | null | undefined) => !!t && Date.parse(t) >= deb && Date.parse(t) < fin
   const oui = l.filter((d) => d.genre === 'rythme' && d.etat === 'oui').sort((p, q) => Date.parse(p.repondu_at!) - Date.parse(q.repondu_at!))
   return {
-    prenom: x.fiche.prenom, a: x.cote === 'a' ? x.moi : x.autre, b: x.cote === 'a' ? x.autre : x.moi, cree: x.cree, du, au, quand, rythme: x.rythme, total: l.length,
+    prenom: x.fiche.prenom, a: x.cote === 'a' ? x.moi : x.autre, b: x.cote === 'a' ? x.autre : x.moi, cree: x.cree, du, au, quand, rythme: x.rythme, ...(z ? { fuseau: z } : {}), total: l.length,
     actuel: oui[oui.length - 1] ?? null, initial: oui[0] ?? null, avant: oui.filter((d) => Date.parse(d.repondu_at!) < deb).pop() ?? null,
     demandes: l.filter((d) => dedans(d.created_at) || dedans(d.vu_at) || dedans(d.repondu_at) || (d.etat === 'attend' && Date.parse(d.created_at) < fin)),
     acces: h.acces.filter((y) => dedans(y.quand)),
   }
 }
 
+/** (le fuseau du planning, s'il est connu : les heures sont celles-là) */
+type PourHistorique = Pick<Piece, 'demandes' | 'acces' | 'initial'> & Partial<Pick<Piece, 'fuseau' | 'rythme'>>
 /** Tout ce qui s'est passé, une ligne par geste. */
-export function lignesHistorique(p: Pick<Piece, 'demandes' | 'acces' | 'initial'>, noms: Noms, prenom: string): Ligne[] {
+export function lignesHistorique(p: PourHistorique, noms: Noms, prenom: string): Ligne[] {
+  const z = fuseauDuDocument(p)
   const l = [...p.demandes].sort(ordre), num = (d: Demande) => (d as Demande & { n: number }).n, out: Ligne[] = []
   const racine = (d: Demande): string => { const z = enReponseA(l, d) ?? l.find((k) => k.etat === 'annule' && remplaceePar(l, k)?.id === d.id); return z && z.id !== d.id ? racine(z) : d.id }
   for (const d of l) {
     const r = racine(d), n = num(d), qui = noms[d.par], autre = noms[autreCote(d.par)], reponse = enReponseA(l, d), avant = l.find((z) => z.etat === 'annule' && remplaceePar(l, z)?.id === d.id)
     out.push({
-      quand: d.created_at, qui, n, cote: d.par, racine: r, nuits: d.genre === 'echange' ? nuitsDe(d.contenu) : undefined, rythme: d.genre === 'rythme' ? d.contenu : undefined, ton: 'propose', motif: d.motif || undefined, vue: d.vu_at ? `Lue par ${autre} le ${dateEntiere(d.vu_at)}.` : d.vu_at === null ? `Pas encore lue par ${autre}.` : undefined,
+      quand: d.created_at, qui, n, cote: d.par, racine: r, nuits: d.genre === 'echange' ? nuitsDe(d.contenu) : undefined, rythme: d.genre === 'rythme' ? d.contenu : undefined, ton: 'propose', motif: d.motif || undefined, vue: d.vu_at ? `Lue par ${autre} le ${dateEntiere(d.vu_at, z)}.` : d.vu_at === null ? `Pas encore lue par ${autre}.` : undefined,
       titre: reponse ? `Réponse à la demande n° ${num(reponse)}` : avant ? `Modification de sa demande n° ${num(avant)}` : n === 1 && d.genre === 'rythme' ? 'Proposition initiale' : 'Proposition',
       quoi: d.genre === 'rythme' ? `Propose ${reponse || avant ? 'un autre planning de garde' : 'un planning de garde'}. ${direPlanningEntier(d.contenu, noms, prenom)}` : direNuits(d.contenu, noms, prenom),
     })
@@ -119,7 +128,7 @@ export function lignesHistorique(p: Pick<Piece, 'demandes' | 'acces' | 'initial'
 }
 /** Les mêmes lignes, rangées par dossier (Elisa, 24 déc. : « plus ui ux ») : chaque demande avec ses réponses, dans l'ordre où
  *  elles sont parties. Chaque geste garde sa date et son heure. */
-export function dossiers(p: Pick<Piece, 'demandes' | 'acces' | 'initial'>, noms: Noms, prenom: string): Dossier[] {
+export function dossiers(p: PourHistorique, noms: Noms, prenom: string): Dossier[] {
   const m = new Map<string, Dossier>(), etat = new Map(p.demandes.map((d) => [d.n, d.etat]))
   for (const x of lignesHistorique(p, noms, prenom)) {
     const d = m.get(x.racine) ?? { cle: x.racine, genre: x.ton === 'acces' ? 'acces' as const : x.rythme ? 'rythme' as const : 'echange' as const, lignes: [], etat: null, numeros: [] }
@@ -133,7 +142,7 @@ export function dossiers(p: Pick<Piece, 'demandes' | 'acces' | 'initial'>, noms:
 export function ceQuiChange(avant: Ligne | undefined, e: Ligne, noms: Noms): { dit: string; /** le rythme lui-même n'est plus le même */ rythme: boolean; vacances: boolean } | null {
   if (!avant?.rythme || !e.rythme) return null
   const l = differences(avant.rythme, e.rythme, { moi: 'a', autre: noms.b }, e.rythme.ref), t = l.map((x) => min(x.t))
-  return { rythme: l.some((x) => x.quoi === 'rythme'), vacances: l.some((x) => x.quoi === 'vacances' || x.quoi === 'premiere' || x.quoi === 'zone'), dit: t.length ? `Ce qui change : ${t.length > 1 ? `${t.slice(0, -1).join(', ')} et ${t[t.length - 1]}` : t[0]}.` : 'Le même planning que la demande précédente.' }
+  return { rythme: l.some((x) => x.quoi === 'rythme'), vacances: l.some((x) => x.quoi === 'vacances' || x.quoi === 'premiere' || x.quoi === 'zone' || x.quoi === 'conges'), dit: t.length ? `Ce qui change : ${t.length > 1 ? `${t.slice(0, -1).join(', ')} et ${t[t.length - 1]}` : t[0]}.` : 'Le même planning que la demande précédente.' }
 }
 /** Les deux semaines d'un planning, nuit par nuit, pour les dessiner. */
 export const deuxSemaines = (r: Rythme): { j: string; c: Cote }[][] => [0, 1].map((s) => Array.from({ length: 7 }, (_, i) => ({ j: plus(r.ref, s * 7 + i), c: r.cycle[s * 7 + i] as Cote })))
@@ -155,18 +164,32 @@ export function bilan(p: Pick<Piece, 'demandes'>): string {
   return t ? `${t} demande${t > 1 ? 's' : ''} : ${[...s(n('oui'), 'acceptée'), ...s(n('non'), 'déclinée'), ...s(n('annule'), 'retirée'), ...(n('attend') ? [`${n('attend')} sans réponse`] : [])].join(', ')}.` : 'Aucune demande.'
 }
 
-/** « 3 février 2027 à 18 h 05 », à l'heure de Paris pour tout le monde */
-const F = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-export function dateEntiere(iso: string | Date): string {
+const PARIS = 'Europe/Paris'
+/** Le fuseau d'un document ; celui d'avant n'en disait pas : Paris. */
+export const fuseauDuDocument = (p: { fuseau?: string | null; rythme?: { fuseau?: string } | null }): string => { const z = p.fuseau ?? p.rythme?.fuseau; return fuseauConnu(z) ? z : PARIS }
+const formats = new Map<string, Intl.DateTimeFormat>()
+/** « 3 février 2027 à 18 h 05 », à l'heure de ce pays */
+export function dateEntiere(iso: string | Date, z = PARIS): string {
+  let F = formats.get(z)
+  if (!F) formats.set(z, (F = new Intl.DateTimeFormat('fr-FR', { timeZone: z, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })))
   const p = Object.fromEntries(F.formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
   return `${p.day === '1' ? '1er' : p.day} ${p.month} ${p.year} à ${+p.hour} h ${p.minute}`
 }
-export const jourEntier = (iso: string) => dateEntiere(iso).split(' à ')[0]
-/** Le jour de Paris, « AAAA-MM-JJ ». */
-export const jourParis = (iso: string | Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+export const jourEntier = (iso: string, z = PARIS) => dateEntiere(iso, z).split(' à ')[0]
+/** « 2027-02-03 23:05:12 UTC » : l'instant exact, le même partout, pour la traçabilité. */
+export const horodatage = (iso: string | Date) => new Date(iso).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC')
+/** « Montréal (UTC−5) » : le fuseau d'un instant. */
+export const direFuseau = (z: string, quand: string | Date) => `${villeDite(z)} (${utcDe(z, new Date(quand))})`
+/** « Montréal (UTC−5, UTC−4 l’été) » : le fuseau d'un relais, toute l'année. */
+export function direFuseauEntier(z: string, an = new Date().getFullYear()): string {
+  const l = [...new Set([0, 6].map((m) => utcDe(z, new Date(Date.UTC(an, m, 15)))))]
+  return l.length > 1 ? `${villeDite(z)} (${l.join(' ou ')} selon la saison)` : `${villeDite(z)} (${l[0]})`
+}
+/** Le jour dans ce pays, « AAAA-MM-JJ ». */
+export const jourDu = (iso: string | Date, z = PARIS) => new Intl.DateTimeFormat('en-CA', { timeZone: z, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
 /** « Depuis la création du planning, le 2 février 2027 », « Du 2 au 28 février 2027 » */
-export function direPeriode(p: Pick<Piece, 'du' | 'au' | 'cree'>): string {
-  if (!p.du && !p.au) return `Depuis la création du planning, le ${jourEntier(p.cree)}`
+export function direPeriode(p: Pick<Piece, 'du' | 'au' | 'cree'> & { fuseau?: string | null }): string {
+  if (!p.du && !p.au) return `Depuis la création du planning, le ${jourEntier(p.cree, fuseauDuDocument(p))}`
   if (!p.du) return `Jusqu’au ${dateLongue(p.au!)}`
   if (!p.au) return `Depuis le ${dateLongue(p.du)}`
   if (p.du === p.au) return `Le ${dateLongue(p.du)}`

@@ -4,9 +4,13 @@
 // modifier. Jamais « échange », « contre », « en retour » : ce sont des enfants, pas des transactions (Elisa, 24 déc. au soir).
 import { lookOf } from './look'
 import { persoOf } from './persos'
-import { autreCote, direDate, direHeure, direJour, direPassages, direRythme, ecart, jourDuPassage, jourSemaine, nuit, passages, plus, repriseSansRelais, soirEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Passage, type Rythme, type Sejour } from './garde'
+import { autreCote, direDate, direHeure, direJour, direPassages, direRythme, ecart, jourDecole, jourDuPassage, jourSemaine, nuit, passages, plus, repriseSansRelais, soirEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Passage, type Ecole, type Rythme, type Sejour, type Vacance } from './garde'
+import { nomRegion } from './calendrierScolaire'
+import { fuseauConnu, heuresDifferentes, iciPour } from './heureLa'
+import { fuseauDici } from './nuits'
+import { villeDite } from './fuseau'
 import { datesDe, suites, type Planning } from './gardeDates'
-import { heureLocale } from '../langues/dates'
+import { heureLocale, langueDite } from '../langues/dates'
 
 type Fiche = { prenom: string; avatar: string }
 /** « il », « elle », d'après son personnage ; null pour un bébé : on répète alors son prénom. */
@@ -61,9 +65,17 @@ export const direLieu = (r: Pick<Rythme, 'ou' | 'adresse'>, lieu: 'ecole' | 'mai
   lieu === 'ecole' ? 'à l’école' : r.ou === 'autre' ? sansMaj(r.adresse?.trim().slice(0, 60) ?? '') : r.ou ? (r.ou === v.moi ? 'chez toi' : `chez ${v.autre}`) : ''
 /** « 18 h, à l'école » (il arrive chez toi, et ça se passe chez toi : l'heure suffit) */
 export const ouQuand = (p: Pick<Passage, 'heure' | 'lieu' | 'vers'>, r: Pick<Rythme, 'ou' | 'adresse'>, v: Vu) => { const l = direLieu(r, p.lieu, v); return l && !(l === 'chez toi' && p.vers === v.moi) ? `${lie(direHeure(p.heure))}, ${l}` : heureSeule(p.heure) }
+/** Pour le parent qui vit dans un autre pays (ou qui voyage) : « heure d'ici : 0 h le lendemain ». null : la même heure. */
+export function soitIci(p: Pick<Passage, 'jour' | 'heure'>, la: string | null | undefined, ici = fuseauDici()): string | null {
+  if (!fuseauConnu(la) || !fuseauConnu(ici) || la === ici) return null
+  const x = iciPour(p.jour, p.heure, la, ici)
+  if (x.jour === p.jour && x.heure === p.heure) return null
+  const h = heureSeule(x.heure), n = ecart(p.jour, x.jour)
+  return n > 0 ? `heure d’ici : ${h} le lendemain` : n < 0 ? `heure d’ici : ${h} la veille` : `heure d’ici : ${h}`
+}
 /** Le changement habituel : « Le vendredi à 18 h, à l'école » */
 export function direHabitude(r: Rythme, v: Vu): string {
-  const j = jourDuPassage(r), ecole = r.lieu === 'ecole' && (j == null || j < 5), l = ecole ? 'à l’école' : direLieu(r, 'maison', v)
+  const j = jourDuPassage(r), ecole = r.lieu === 'ecole' && (j == null || jourDecole(r, j)), l = ecole ? 'à l’école' : direLieu(r, 'maison', v)
   return `${direPassages({ ...r, lieu: 'maison' })}${l ? `, ${l}` : ''}`
 }
 /** « une semaine sur deux, le dimanche à 18 h » */
@@ -109,8 +121,30 @@ export function direSejour(s: Sejour, g: Garde, v: Vu, f: Fiche): { titre: strin
   return { titre: `${la.replace('c', 'C')} ${entre(s.du, s.au)}`, nuits, fin }
 }
 
+// ───── L'école, et ses vacances ─────
+/** « Belgique », dans la langue de l'appli. */
+export const nomPays = (code: string) => { try { return new Intl.DisplayNames([langueDite()], { type: 'region' }).of(code) ?? code } catch { return code } }
+/** « Belgique, Fédération Wallonie-Bruxelles », « France, zone C », « Japon » */
+export const direEcole = (e: Pick<Ecole, 'pays'> & { region?: string | null }): string => { const r = nomRegion(e.pays, e.region, langueDite()); return r ? `${nomPays(e.pays)}, ${r.replace(/^Zone (?=[ABC]$)/, ({ de: 'Zone ', es: 'zona ', it: 'zona ', pt: 'zona ' } as Record<string, string>)[langueDite()] ?? 'zone ')}` : nomPays(e.pays) }
+/** « du 19 décembre au 3 janvier » (le dernier jour sans école, pas celui de la reprise), « le 7 mai » */
+export const direConge = (v: Pick<Vacance, 'debut' | 'fin'>) => { const d = plus(v.fin, -1); return d <= v.debut ? `le ${direDate(v.debut)}` : entre(v.debut, d) }
+/** Les vacances qui se partagent, à partir d'un jour : « Vacances de Noël du 19 décembre au 3 janvier » */
+export const partagees = (l: readonly Vacance[], depuis: string, max = 8) => l.filter((v) => v.fin > depuis && ecart(v.debut, v.fin) >= 10).slice(0, max)
+const memeNom = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** D'un calendrier à l'autre, les vacances à venir qui n'ont plus les mêmes dates. Un nom qui a changé, seul, ne compte pas. */
+export function congesChanges(avant: readonly Vacance[], apres: readonly Vacance[], depuis: string): { nom: string; avant: Vacance | null; apres: Vacance | null }[] {
+  const long = (v: Vacance) => v.fin > depuis && ecart(v.debut, v.fin) >= 5, a = avant.filter(long), b = apres.filter(long), pareil = (x: Vacance, y: Vacance) => x.debut === y.debut && x.fin === y.fin
+  const partis = a.filter((x) => !b.some((y) => pareil(x, y))), neufs = b.filter((y) => !a.some((x) => pareil(x, y))), r: { nom: string; avant: Vacance | null; apres: Vacance | null }[] = []
+  for (const x of partis) {
+    const i = neufs.findIndex((y) => (memeNom(x.nom, y.nom) && Math.abs(ecart(x.debut, y.debut)) < 120) || (x.debut < y.fin && y.debut < x.fin)), y = i < 0 ? null : neufs.splice(i, 1)[0]
+    r.push({ nom: y?.nom || x.nom, avant: x, apres: y })
+  }
+  for (const y of neufs) r.push({ nom: y.nom, avant: null, apres: y })
+  return r.sort((x, y) => (x.apres ?? x.avant)!.debut.localeCompare((y.apres ?? y.avant)!.debut))
+}
+
 // ───── Deux propositions, l'une à côté de l'autre ─────
-export type Ecart = { quoi: 'rythme' | 'jour' | 'heure' | 'lieu' | 'depart' | 'vacances' | 'premiere' | 'zone' | 'dates'; t: string; avant: string; apres: string }
+export type Ecart = { quoi: 'rythme' | 'jour' | 'heure' | 'lieu' | 'depart' | 'vacances' | 'premiere' | 'zone' | 'conges' | 'fuseau' | 'dates'; t: string; avant: string; apres: string }
 /** Ce qui change d'une proposition à l'autre, avec les mots de celui qui lit. */
 export function differences(a: Planning, b: Planning, v: Vu, aujourdhui: string): Ecart[] {
   const l: Ecart[] = [], ou = (c: Cote) => (c === v.moi ? 'Chez toi' : `Chez ${v.autre}`)
@@ -120,7 +154,7 @@ export function differences(a: Planning, b: Planning, v: Vu, aujourdhui: string)
   if (ja != null && jb != null && ja !== jb) l.push({ quoi: 'jour', t: 'Le jour du relais', avant: `${M(ja)} à ${lie(direHeure(a.heure))}`, apres: `${M(jb)} à ${lie(direHeure(b.heure))}` })
   else if (a.heure !== b.heure) l.push({ quoi: 'heure', t: 'L’heure du relais', avant: heureSeule(a.heure), apres: heureSeule(b.heure) })
   // l'endroit : celui du jour où l'on change vraiment (un dimanche, ce n'est plus à l'école)
-  const place = (r: Rythme, j: number | null) => (r.lieu === 'ecole' && (j == null || j < 5) ? 'À l’école' : direLieu(r, 'maison', v).replace(/^./, (x) => x.toUpperCase()) || 'À préciser')
+  const place = (r: Rythme, j: number | null) => (r.lieu === 'ecole' && (j == null || jourDecole(r, j)) ? 'À l’école' : direLieu(r, 'maison', v).replace(/^./, (x) => x.toUpperCase()) || 'À préciser')
   const pa = place(a, ja), pb = place(b, jb)
   if (pa !== pb) l.push({ quoi: 'lieu', t: 'Le lieu', avant: pa, apres: pb })
   // le même rythme, mais pas la même semaine de départ
@@ -132,8 +166,12 @@ export function differences(a: Planning, b: Planning, v: Vu, aujourdhui: string)
   else if (a.vacances === 'moitie') {
     const pour = (r: Rythme) => ((b.annee - r.annee) % 2 === 0 ? r.premiere : autreCote(r.premiere))
     if (pour(a) !== b.premiere) l.push({ quoi: 'premiere', t: 'Le début des vacances', avant: ou(pour(a)), apres: ou(b.premiere) })
-    if (a.zone !== b.zone && b.zone) l.push({ quoi: 'zone', t: 'La zone scolaire', avant: a.zone ? `Zone ${a.zone}` : 'À préciser', apres: `Zone ${b.zone}` })
   }
+  // l'école : son pays, sa région, et les vacances qu'elle donne (celles à venir)
+  const ea = a.ecole ?? (a.zone ? { pays: 'FR', region: a.zone } : null), eb = b.ecole ?? (b.zone ? { pays: 'FR', region: b.zone } : null)
+  if (eb && (ea?.pays !== eb.pays || (ea.region ?? '') !== (eb.region ?? ''))) l.push({ quoi: 'zone', t: 'Le calendrier scolaire', avant: ea ? direEcole(ea) : 'À préciser', apres: direEcole(eb) })
+  if (a.ecole?.periodes && b.ecole?.periodes) for (const c of congesChanges(a.ecole.periodes, b.ecole.periodes, aujourdhui).slice(0, 6)) l.push({ quoi: 'conges', t: c.nom, avant: c.avant ? direConge(c.avant).replace(/^./, (x) => x.toUpperCase()) : 'Aucune', apres: c.apres ? direConge(c.apres).replace(/^./, (x) => x.toUpperCase()) : 'Aucune' })
+  if (a.fuseau && b.fuseau && heuresDifferentes(a.fuseau, b.fuseau)) l.push({ quoi: 'fuseau', t: 'Le fuseau horaire', avant: villeDite(a.fuseau), apres: villeDite(b.fuseau) })
   // les nuits choisies une par une : seulement celles à venir, qui n'étaient pas dans l'autre proposition
   const da = datesDe(a).filter((x) => x.j >= aujourdhui), db = datesDe(b).filter((x) => x.j >= aujourdhui)
   if (JSON.stringify(da) !== JSON.stringify(db)) l.push({ quoi: 'dates', t: 'Les dates choisies', avant: direDates(da, v) || 'Aucune', apres: direDates(db, v) || 'Aucune' })
@@ -149,7 +187,7 @@ export function direDates(l: { j: string; c: Cote }[], v: Vu, max = 4): string {
 const duCycle = (r: Rythme, j: string): Cote => r.cycle[(((ecart(r.ref, j) % 14) + 14) % 14)] as Cote
 /** « Papa propose de changer le jour » */
 export function direEcarts(l: Ecart[], autre: string): string {
-  const un: Record<Ecart['quoi'], string> = { rythme: 'un autre rythme', jour: 'de changer le jour', heure: 'de changer l’heure', lieu: 'de changer le lieu', depart: 'de commencer autrement', vacances: 'de changer les vacances', premiere: 'de changer les vacances', zone: 'une autre zone scolaire', dates: 'd’autres dates' }
+  const un: Record<Ecart['quoi'], string> = { rythme: 'un autre rythme', jour: 'de changer le jour', heure: 'de changer l’heure', lieu: 'de changer le lieu', depart: 'de commencer autrement', vacances: 'de changer les vacances', premiere: 'de changer les vacances', zone: 'un autre calendrier scolaire', conges: 'de mettre à jour les vacances', fuseau: 'un autre fuseau horaire', dates: 'd’autres dates' }
   // (le jour change souvent le lieu avec lui : c'est la même idée)
   const q = [...new Set(l.map((x) => x.quoi))].filter((x) => x !== 'lieu' || !l.some((y) => y.quoi === 'jour'))
   return `${autre} propose ${q.length === 1 ? un[q[0]] : 'quelques changements'}`

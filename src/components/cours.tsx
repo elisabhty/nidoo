@@ -41,7 +41,10 @@ import { petille } from '../lib/fete'
 import { retirerConfirme } from '../lib/retirer'
 import { apresFeuille, enGlissant, passerContenu } from '../lib/mouvement'
 import { photoEnJpeg } from '../lib/photoPersonnage'
-import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
+import { ficheDe, type FicheEcole } from '../lib/calendrierScolaire'
+import { direEcole } from '../lib/deuxMots'
+import { vacancesDeLaZone } from '../lib/vacances'
+import { relireCalendriers, VacancesEcole } from './vacancesEcole'
 import { agendaPossible, mesCalendriers, type Calendrier } from '../lib/agendaTelephone'
 import { calendrierDe, garderCalendrier, lireCalendrierEcole } from '../lib/calendrierEcole'
 import { paysConfirme, paysReconnu } from '../lib/pays'
@@ -87,7 +90,8 @@ export function membresCours(members: Member[], moi: Member): Member[] {
 const estEnfant = (m: Member) => enfantsDe([m]).length > 0
 /** Les vacances scolaires mettent l'école en pause, pas une formation ni la fac : un adulte n'en a pas ici. */
 const AUCUNES_VACANCES: Vacances[] = []
-export const vacancesPour = (m: Member | undefined, v: Vacances[]) => (m && !estEnfant(m) ? AUCUNES_VACANCES : v)
+/** Le calendrier scolaire d'un enfant : le sien, sinon l'ancienne zone de la maison (en France seulement, jamais ailleurs). */
+const ficheEnfant = (d: DonneesCours | null, m: Member | undefined): (FicheEcole & { maj_at?: string }) | null => (d && m && estEnfant(m) ? ficheDe(d.calendriers, m.id, d.zone, paysMaison()) : null)
 
 // Ce que l'en-tête d'Organiser dit du lien avec l'école (maquette d'Elisa, 14 déc. : « Sync calendrier actif ») : le
 // dernier état lu par useCours, sans rien recharger de plus. Un fichier .ics importé ne compte pas (il ne se relit pas).
@@ -108,6 +112,8 @@ export const useLienScolaire = (lecteur: string) => useSyncExternalStore((f) => 
 /** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; Pronote relu s'il date de plus de 2 h. */
 const coursLus = new Map<string, DonneesCours>()
 const vacancesLues = new Map<string, Vacances[]>()
+/** Les vacances de chaque enfant : la seule source pour ses jours de classe, le sac à préparer, l'agenda et les créneaux qui se croisent. */
+export type VacancesDe = (m: Member | undefined) => Vacances[]
 export function useCours(lectureSeule = false) {
   const { state, api } = useHome()
   const lecteur = state.me.id
@@ -117,7 +123,8 @@ export function useCours(lectureSeule = false) {
   const cle = `${fid}|${lecteur}`
   const [donnees, setDonnees] = useState<DonneesCours | null>(() => coursLus.get(cle) ?? null)
   const [erreur, setErreur] = useState(false)
-  const [vacances, setVacances] = useState<Vacances[]>(() => vacancesLues.get(coursLus.get(cle)?.zone ?? '') ?? [])
+  // l'ancienne zone de la maison, pour ses enfants qui n'ont pas encore leur calendrier
+  const [vacancesZone, setVacancesZone] = useState<Vacances[]>(() => vacancesLues.get(coursLus.get(cle)?.zone ?? '') ?? [])
   useEffect(() => {
     if (donnees) coursLus.set(cle, donnees)
   }, [cle, donnees])
@@ -135,6 +142,8 @@ export function useCours(lectureSeule = false) {
       retenirLien(lecteur, d)
       setErreur(false)
       if (lectureSeule) return
+      // les dates publiques de chaque enfant, une fois par semaine
+      if (d.calendriers?.length) void relireCalendriers(api, fid, d, state.members, state.me).then((c) => { if (c) void recharger() })
       // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs) ; un
       // fichier .ics importé ne se relit pas
       for (const e of d.enfants) {
@@ -157,7 +166,7 @@ export function useCours(lectureSeule = false) {
         retenirLien(lecteur, { cours: [], enfants: [], seances: [], prets: [], zone: null })
       }
     }
-  }, [api, fid, lecteur, lectureSeule, cle])
+  }, [api, fid, lecteur, lectureSeule, cle]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     void recharger()
     const t = window.setInterval(() => { if (!document.hidden) void recharger() }, 20000)
@@ -168,17 +177,18 @@ export function useCours(lectureSeule = false) {
   }, [recharger])
   const zone = donnees?.zone ?? null
   useEffect(() => {
-    if (!zone) return setVacances([])
+    if (!zone) return setVacancesZone([])
     let vivant = true
     const deja = vacancesLues.get(zone)
-    if (deja) setVacances(deja)
+    if (deja) setVacancesZone(deja)
     void vacancesDeLaZone(zone).then((l) => {
       vacancesLues.set(zone, l)
-      if (vivant) setVacances(l)
+      if (vivant) setVacancesZone(l)
     })
     return () => { vivant = false }
   }, [zone])
-  return { donnees, setDonnees, erreur, recharger, vacances, setVacances }
+  const vacancesDe = useCallback<VacancesDe>((m) => { const f = ficheEnfant(donnees, m); return !f ? AUCUNES_VACANCES : f.maj_at ? f.periodes : vacancesZone }, [donnees, vacancesZone])
+  return { donnees, setDonnees, erreur, recharger, vacancesDe }
 }
 
 // ───────── Dans l'agenda : « Afficher les emplois du temps » ─────────
@@ -196,7 +206,7 @@ export const maisonLoin = () => { const loin = ailleurs(); return loin ? { lire:
 export function useHorairesAgenda() {
   const { state } = useHome()
   const fid = state.family.id
-  const { donnees, vacances } = useCours()
+  const { donnees, vacancesDe } = useCours()
   const [choisis, setChoisis] = useState<string[]>(() => {
     try {
       const v = JSON.parse(localStorage.getItem(cleHoraires(fid)) ?? '[]') as unknown
@@ -219,7 +229,7 @@ export function useHorairesAgenda() {
   }
   const du = (jour: Date): HoraireAgenda[] =>
     !donnees ? [] : actifs
-      .flatMap((m) => (vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour).filter((c) => !c.annule).map((c) => ({ m, c }))))
+      .flatMap((m) => (vacancesDu(jour, vacancesDe(m)) ? [] : creneauxDuJour(donnees, m.id, jour).filter((c) => !c.annule).map((c) => ({ m, c }))))
       .sort((a, b) => a.c.debut.localeCompare(b.c.debut))
   return { membres, actifs, basculer, du }
 }
@@ -355,14 +365,14 @@ type Prochain = NonNullable<ReturnType<typeof prochainJourDecole>>
 
 export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => void }) {
   const { state } = useHome()
-  const { donnees, setDonnees, vacances } = useCours()
+  const { donnees, setDonnees, vacancesDe } = useCours()
   const { estPret, cocher } = usePrets(donnees, setDonnees)
   const [ouvert, setOuvert] = useState<string | null>(null)
   if (!donnees) return null
   const maintenant = alEcole()
   const cartes = elevesDe(state.members, state.me)
     .filter((m) => aDesCours(donnees, m.id))
-    .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacancesPour(m, vacances)) }))
+    .map((m) => ({ m, j: prochainJourDecole(donnees, m.id, maintenant, vacancesDe(m)) }))
     // seulement les jours de classe tout proches (pas pendant les vacances)
     .filter((x): x is { m: Member; j: Prochain } => !!x.j && x.j.jour.getTime() - maintenant.getTime() < 3.5 * 86400000)
   if (!cartes.length) return null
@@ -479,7 +489,7 @@ export function VueCours(props: PropsVue) {
 function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: PropsVue & { onPetit: () => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
-  const { donnees, setDonnees, erreur, recharger, vacances: vacancesEcole, setVacances } = useCours()
+  const { donnees, setDonnees, erreur, recharger, vacancesDe } = useCours()
   const { estPret, cocher } = usePrets(donnees, setDonnees)
   const enfants = membresCours(state.members, state.me)
   const [choisi, setChoisi] = useState<string | null>(() => {
@@ -507,7 +517,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     return () => window.clearTimeout(t)
   }, [arrive])
   const enfant = enfants.find((m) => m.id === choisi) ?? enfants[0]
-  const vacances = vacancesPour(enfant, vacancesEcole)
+  const vacances = vacancesDe(enfant)
   // le + d'Organiser ajoute pour l'enfant affiché
   const idEnfant = enfant?.id
   useEffect(() => { if (idEnfant) onEnfant?.(idEnfant) }, [idEnfant, onEnfant])
@@ -526,7 +536,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const [jour, setJour] = useState(() => { const j = jourSemaine(alEcole()), ecole = joursEcole(pays); return ecole.includes(j) ? j : ecole[ecole.length - 1] })
   const [fiche, setFiche] = useState<{ c: Creneau; date: Date } | null>(null)
   const [relit, setRelit] = useState(false)
-  const [zoneOuverte, setZoneOuverte] = useState(false)
+  const [vacancesOuvertes, setVacancesOuvertes] = useState(false)
   // compléter, partager, la source, la zone, A ou B : derrière un bouton, elles poussent la journée vers le bas quand on les ouvre
   // (28 déc., avec un œil de designer : deux lignes de puces passaient avant le premier cours)
   const [reglages, setReglages] = useState(false)
@@ -609,6 +619,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const rang = Math.max(0, ordre.includes(jour) ? ordre.indexOf(jour) : ordre.length - 1)
   const date = dates[rang]
   const cetteSemaine = lundiVu(alEcole()).getTime() === semaine.getTime()
+  const ecole = ficheEnfant(donnees, e)
   const vac = vacancesDu(date, vacances) ?? vacancesDu(plusJours(semaine, 2), vacances)
   const vide = !rempli
 
@@ -619,23 +630,6 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     try {
       await api.reglerSemaineA(fid, e.id, l)
       toast(`Cette semaine est une semaine ${lettre === 'A' ? 'B' : 'A'}`)
-    } catch {
-      toast('Pas de réseau : réessaie dans un instant.', 'err')
-    }
-    signalerCours()
-  }
-  const changerZone = async (z: Zone) => {
-    setZoneOuverte(false)
-    if (z === donnees.zone) return
-    // les vacances de la nouvelle zone d'abord, puis tout change d'un coup, la feuille rangée, en glissant (Elisa,
-    // 19 déc. : « il y a un saut quand on choisit la zone »)
-    const [liste] = await Promise.all([vacancesDeLaZone(z).catch(() => null), apresFeuille()])
-    enGlissant(document.querySelector<HTMLElement>('[data-corps-cours]'), () => {
-      setDonnees((d) => (d ? { ...d, zone: z } : d))
-      if (liste) setVacances(liste)
-    })
-    try {
-      await api.reglerZone(fid, z)
     } catch {
       toast('Pas de réseau : réessaie dans un instant.', 'err')
     }
@@ -760,19 +754,19 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                 etat?.ical_nom && (etat.ical_fichier && !duTelephone
                   ? <Reglage key="source" Icone={FileUp} nom={etat.ical_nom} valeur={`Fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`} onClick={modifiable ? () => (tap(), onAjouter(e.id, 'lien')) : undefined} />
                   : !etat.ical_erreur && <Reglage key="source" Icone={RefreshCw} tourne={relit} nom={etat.ical_nom} valeur={depuisQuand(etat.ical_sync)} onClick={relit ? undefined : () => void relire()} />),
-                // les zones A, B et C sont celles de la France
-                donnees.zone && estEnfant(e) && <Reglage key="zone" Icone={TreePalm} nom="Vacances scolaires" valeur={`Zone ${donnees.zone}`} onClick={() => (tap(), setZoneOuverte(true))} />,
+                // son calendrier à lui : un frère, une sœur peuvent être dans une autre école, un autre pays
+                estEnfant(e) && (ecole || modifiable) && <Reglage key="vacances" Icone={TreePalm} nom="Vacances scolaires" valeur={ecole ? direEcole(ecole) : 'À choisir'} onClick={modifiable ? () => (tap(), setVacancesOuvertes(true)) : undefined} />,
                 alterne && modifiable && <Reglage key="ab" Icone={ArrowLeftRight} nom={`Semaine ${lettre}`} valeur="Inverser" onClick={() => void inverser()} />,
               ].filter(Boolean)}
             </div>
           </Volet>
           {/* ce qui demande qu'on s'en occupe reste visible */}
-          {((!donnees.zone && estEnfant(e) && feriesFrancais(pays)) || (etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone))) && (
+          {((!ecole && estEnfant(e) && modifiable) || (etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone))) && (
             <div data-glisse="reglages" className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
-              {!donnees.zone && estEnfant(e) && feriesFrancais(pays) && (
-                // tant qu'elle n'est pas choisie, la zone se demande : sans elle, pas de vacances dans l'emploi du temps
-                <button type="button" onClick={() => (tap(), setZoneOuverte(true))} className="presse flex min-h-9 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
-                  <span aria-hidden="true">🏖️</span> Choisir la zone des vacances
+              {!ecole && estEnfant(e) && modifiable && (
+                // tant qu'on ne sait pas où est son école, on le demande : sans ça, pas de vacances dans l'emploi du temps
+                <button type="button" onClick={() => (tap(), setVacancesOuvertes(true))} className="presse flex min-h-9 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
+                  <span aria-hidden="true">🏖️</span> Ajouter ses vacances scolaires
                 </button>
               )}
               {etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone) && (
@@ -843,7 +837,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                   date={date}
                   maintenant={maintenant}
                   cascade={!sens}
-                  vacances={!!vacancesDu(date, vacances)}
+                  vacances={vacancesDu(date, vacances)}
                   prenom={e.display_name}
                   enfant={estEnfant(e)}
                   estPret={(l) => estPret(e.id, isoJour(date), l)}
@@ -858,7 +852,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
 
         </>
       )}
-      {zoneOuverte && <ZoneSheet zone={donnees.zone} onChoisir={(z) => void changerZone(z)} onClose={() => setZoneOuverte(false)} />}
+      {vacancesOuvertes && <VacancesEcole enfant={e} donnees={donnees} eleves={enfantsDe(state.members)} onClose={() => setVacancesOuvertes(false)} onGarde={(l) => { setDonnees({ ...donnees, calendriers: [...(donnees.calendriers ?? []).filter((c) => !l.some((x) => x.member_id === c.member_id)), ...l] }); signalerCours() }} />}
       {partageOuvert && <PartageSheet partage={donnees.partage ?? null} onGarder={(p) => void reglerPartage(p)} onClose={() => setPartageOuvert(false)} />}
       {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} modifiable={modifiable} estMoi={estMoi} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier && !duTelephone} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
     </div>
@@ -960,8 +954,8 @@ function BandeauJournee({ l, className = '' }: { l: Seance[]; className?: string
   )
 }
 
-function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, prenom, enfant, estPret, cocher, ouvrir }: { creneaux: Creneau[]; journees: Seance[]; date: Date; maintenant: Date; cascade: boolean; vacances: boolean; prenom: string; enfant: boolean; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
-  if (vacances) return <MochiVide pose="fait" texte="Pas d’école : c’est les vacances." />
+function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, prenom, enfant, estPret, cocher, ouvrir }: { creneaux: Creneau[]; journees: Seance[]; date: Date; maintenant: Date; cascade: boolean; vacances: Vacances | null; prenom: string; enfant: boolean; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
+  if (vacances) return <MochiVide pose="fait" texte={vacances.genre === 'ferme' ? 'Pas d’école ce jour-là.' : 'Pas d’école : c’est les vacances.'} />
   // le bandeau dit déjà que l'école est fermée : Mochi s'en réjouit sans le répéter
   if (!creneaux.length) return <><BandeauJournee l={journees} className="mx-4 mb-3" />{fermee(journees) ? <MochiVide pose="fait" petit /> : <MochiVide pose="repos" texte={<>Pas de cours {nomJour(date)} pour {prenom}.</>} />}</>
   const h = ailleursCeJour(journees) ? null : bornes(creneaux), sac = resume(creneaux).preparatifs
@@ -1077,41 +1071,6 @@ function BasculeVue({ vue, onChange }: { vue: 'jour' | 'semaine'; onChange: (v: 
         </button>
       ))}
     </div>
-  )
-}
-
-/** La zone des vacances scolaires : chaque zone avec ses villes, celle de la maison cochée ; un toucher choisit et ferme. */
-function ZoneSheet({ zone, onChoisir, onClose }: { zone: Zone | null; onChoisir: (z: Zone) => void; onClose: () => void }) {
-  return (
-    <Sheet title="La zone des vacances scolaires" onClose={onClose}>
-      <p className="mb-3 text-sous text-brume text-pretty">Pendant les vacances de la zone, l’emploi du temps se met en pause et dit quand l’école reprend.</p>
-      <div role="radiogroup" aria-label="Zone" className="flex flex-col gap-2">
-        {(['A', 'B', 'C'] as const).map((z) => {
-          const actif = zone === z
-          return (
-            <button
-              key={z}
-              type="button"
-              role="radio"
-              aria-checked={actif}
-              onClick={() => {
-                select()
-                onChoisir(z)
-              }}
-              className={`presse flex min-h-[60px] w-full items-center gap-3 rounded-groupe px-4 py-3 text-left transition-colors ${actif ? 'bg-teinte-doux shadow-[inset_0_0_0_1.5px_#6840CC]' : 'bg-carte shadow-carte'}`}
-            >
-              <span className="min-w-0 flex-1">
-                <span className={`block text-corps font-semibold ${actif ? 'text-teinte-fonce' : 'text-encre'}`}>Zone {z}</span>
-                <span className="mt-0.5 block text-note leading-snug text-brume">{VILLES_DES_ZONES[z]}</span>
-              </span>
-              <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${actif ? 'anim-pop bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
-                {actif && <Check size={14} strokeWidth={3.2} />}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </Sheet>
   )
 }
 
@@ -1489,7 +1448,7 @@ export function AjoutCoursSheet({ enfant0, mode0 = 'menu', onClose }: { enfant0?
 }
 
 async function verifierHoraires(state: ReturnType<typeof useHome>['state'], membre: Member, nouveaux: CoursNouveau[], donnees: DonneesCours, ignorer: string[], date?: Date, remplacer = false) {
-  const vacances = donnees.zone && estEnfant(membre) ? await vacancesDeLaZone(donnees.zone) : []
+  const f = ficheEnfant(donnees, membre), vacances = !f ? [] : f.maj_at ? f.periodes : donnees.zone ? await vacancesDeLaZone(donnees.zone) : []
   const conflit = conflitsHoraires({ membre, moi: state.me.id, nouveaux, donnees, events: state.events, vacances, ignorer, date, maison: maisonLoin() })
   const retrait = remplacer && ignorer.length > 0
   if (!conflit && !retrait) return true

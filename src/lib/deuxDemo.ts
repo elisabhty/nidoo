@@ -1,15 +1,17 @@
 // La démo (sans serveur) : les mêmes règles que la base, sur cet appareil. L'appli et la page du lien, ouvertes dans deux
 // onglets du même navigateur, se répondent pour de vrai.
-import { rythmeValable, type Cote, type Echange, type Rythme, type Vacance } from './garde'
+import { rythmeValable, type Cote, type Echange, type Passe, type Rythme, type Vacance } from './garde'
+import type { FicheEcole } from './calendrierScolaire'
+import { jourLa } from './heureLa'
 import { datesValables, type Planning } from './gardeDates'
 import { cleNidoo, codeAcces } from './codeAcces'
 import { direReference, pieceDe } from './deuxTrace'
 import type { Piece, CopieDeux, Acces, ActionDeux, ApercuDeux, AppareilLien, Demande, Deux, FicheEnfant, Historique, VuePage } from './deuxMaisons'
 
 type App = AppareilLien & { cle: string; family?: string; parent?: string; enfants?: Record<string, string | null> }
-type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Planning | null; vacances: Vacance[]; agenda_a: string; agenda_b: string; demandes: Demande[] }
+type Enfant = { id: string; cree: string; a: string; b: string | null; fiche: FicheEnfant; rythme: Planning | null; vacances: Vacance[]; /** les plannings remplacés, et le calendrier scolaire de l'enfant */ passes?: Passe[]; calendrier?: Omit<FicheEcole, 'etablissement' | 'ecartes' | 'lu_at'> | null; agenda_a: string; agenda_b: string; demandes: Demande[] }
 /** Deux parents, leur lien, et tous les enfants qu'ils ont ensemble. */
-type Lien = { id: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; /** chacun, dans sa maison : montré à tous ? */ a_montre?: boolean; b_montre?: boolean; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[]; acces?: Acces[] }
+type Lien = { id: string; /** le fuseau de chaque maison */ a_fuseau?: string; b_fuseau?: string; a_family: string; b_family: string | null; a_nom: string; b_nom: string; /** les deux parents (leur fiche) : eux seuls décident */ a_parent?: string; b_parent?: string; /** chacun, dans sa maison : montré à tous ? */ a_montre?: boolean; b_montre?: boolean; jeton: string | null; jeton_fin: string | null; appareils: App[]; enfants: Enfant[]; acces?: Acces[] }
 const CLE = 'nidoo.demo.deux'
 const lire = (): Lien[] => { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]') as Lien[]; return Array.isArray(l) ? l.filter((x) => Array.isArray(x.enfants)) : [] } catch { return [] } }
 const ecrire = (l: Lien[]) => localStorage.setItem(CLE, JSON.stringify(l.filter((x) => x.enfants.length)))
@@ -21,7 +23,7 @@ const jet = (m: string): never => { throw new Error(m) }
 
 const etat = (l: Lien, e: Enfant, cote: Cote, decide = true): Deux => ({
   id: e.id, lien: l.id, cote, decide, piece: true, dates: true, partage: (cote === 'a' ? l.a_montre : l.b_montre) ? 'maison' : 'prive', cree: e.cree, enfant: cote === 'a' ? e.a : e.b, moi: cote === 'a' ? l.a_nom : l.b_nom, autre: cote === 'a' ? l.b_nom : l.a_nom,
-  fiche: e.fiche, rythme: e.rythme, vacances: e.vacances,
+  fiche: e.fiche, rythme: e.rythme, vacances: e.vacances, passes: e.passes ?? [], calendrier: decide ? e.calendrier ?? null : null, fuseau: e.rythme?.fuseau ?? l.a_fuseau ?? null, fuseaux: { ...(l.a_fuseau ? { a: l.a_fuseau } : {}), ...(l.b_fuseau ? { b: l.b_fuseau } : {}) },
   echanges: e.demandes.filter((d) => d.genre === 'echange' && d.etat === 'oui').sort((x, y) => (x.repondu_at ?? '').localeCompare(y.repondu_at ?? '')).map((d) => d.contenu as Echange),
   relie: !!l.b_family || l.appareils.some((a) => a.etat === 'oui'), demandes: decide ? [...e.demandes].reverse() : [], agenda: !decide ? null : cote === 'a' ? e.agenda_a : e.agenda_b,
   ...(cote === 'a' && decide ? { jeton: l.jeton, jeton_fin: l.jeton_fin, maison: !!e.b, appareils: l.appareils.map(({ cle, family: _f, parent: _p, enfants: _e, ...a }) => ({ ...a, code: a.etat === 'attend' && l.jeton ? codeAcces(cle, l.jeton) : null })) } : {}),
@@ -40,7 +42,13 @@ function repondre(e: Enfant, par: Cote, demande: string, oui: boolean, motif?: s
   d.etat = d.par === par ? 'annule' : oui ? 'oui' : 'non'
   d.repondu_at = dit()
   if (d.par !== par) { d.vu_at ??= d.repondu_at; d.motif_reponse = motif?.trim() || null }
-  if (d.etat === 'oui' && d.genre === 'rythme') e.rythme = d.contenu
+  if (d.etat === 'oui' && d.genre === 'rythme') {
+    // l'ancien planning reste vrai jusqu'à hier : les nuits déjà passées ne changent pas
+    const au = jourLa(d.contenu.fuseau), { periodes: _, ...ecole } = e.rythme?.ecole ?? { pays: 'FR' }
+    if (e.rythme && !(e.passes?.length && e.passes[e.passes.length - 1].au >= au)) e.passes = [...(e.passes ?? []).slice(-11), { au, rythme: e.rythme.ecole ? { ...e.rythme, ecole } : e.rythme, vacances: e.vacances }]
+    e.rythme = d.contenu
+    if (d.contenu.ecole?.periodes) e.vacances = d.contenu.ecole.periodes
+  }
 }
 const voir = (e: Enfant, qui: Cote) => { for (const d of e.demandes) if (d.par !== qui && d.etat === 'attend') d.vu_at ??= dit() }
 const noter = (l: Lien, quoi: Acces['quoi']) => { (l.acces ??= []).push({ quoi, quand: dit() }) }
@@ -63,6 +71,21 @@ export function demoRelier(family: string, enfant: string, fiche: FicheEnfant, m
   ecrire(tous)
   return e.id
 }
+/** Son calendrier scolaire vaut pour ses deux maisons : l'enfant qu'il est dans l'autre (null : une seule maison). */
+export function demoCalendrier(membre: string, f: FicheEcole | null): string | null {
+  const tous = lire(), e = tous.flatMap((l) => l.enfants).find((y) => y.a === membre || y.b === membre)
+  if (!e) return null
+  e.calendrier = f && { pays: f.pays, region: f.region, debut: f.debut, jours: f.jours, periodes: f.periodes }
+  ecrire(tous)
+  return e.a === membre ? e.b : e.a
+}
+/** (le fuseau de chaque maison, pour dire l'heure du relais) */
+export function demoFuseau(family: string, fuseau: string | null | undefined) {
+  const tous = lire(), l = tous.filter((y) => (y.a_family === family && y.a_fuseau !== (fuseau ?? undefined)) || (y.b_family === family && y.b_fuseau !== (fuseau ?? undefined)))
+  if (!l.length) return
+  for (const y of l) if (y.a_family === family) y.a_fuseau = fuseau ?? undefined; else y.b_fuseau = fuseau ?? undefined
+  ecrire(tous)
+}
 export function demoAgir(enfant: string, family: string, action: ActionDeux, x: Record<string, unknown>, ajouter: (family: string, f: FicheEnfant) => string) {
   const tous = lire()
   const l = tous.find((y) => y.enfants.some((e) => e.id === enfant)) ?? jet('PAS_AUTORISE'), e = l.enfants.find((y) => y.id === enfant)!, c: Cote = l.a_family === family ? 'a' : 'b'
@@ -70,7 +93,7 @@ export function demoAgir(enfant: string, family: string, action: ActionDeux, x: 
   else if (action === 'repondre') repondre(e, c, x.demande as string, !!x.oui, x.motif as string)
   else if (action === 'vu') voir(e, c)
   else if (action === 'montrer') { if (c === 'a') l.a_montre = !!x.oui; else l.b_montre = !!x.oui }
-  else if (action === 'vacances') e.vacances = x.vacances as Vacance[]
+  else if (action === 'vacances') { if (e.rythme && e.vacances.length) jet('ACCORD'); e.vacances = x.vacances as Vacance[] }
   else if (action === 'couper') { copier(l, e); l.enfants = l.enfants.filter((y) => y !== e) }
   else if (c !== 'a') jet('PAS_AUTORISE')
   else if (action === 'changer' || action === 'fermer') { if (action === 'fermer') noter(l, 'retire'); else if (l.appareils.some((a) => a.etat === 'oui')) noter(l, 'lien'); Object.assign(l, { jeton: action === 'changer' ? jeton() : null, jeton_fin: action === 'changer' ? dans7() : null, appareils: [] }); for (const y of l.enfants) y.agenda_b = jeton() }
@@ -83,22 +106,22 @@ export function demoAgir(enfant: string, family: string, action: ActionDeux, x: 
   ecrire(tous)
 }
 // ───── Le document, sa référence, et la copie de chacun quand le planning est supprimé ─────
-type Copie = { id: string; fini: string; a_family: string; b_family: string | null; cree: string; rythme: Rythme | null; prenom: string; a_nom: string; b_nom: string; h: Historique; jeton: string | null; cles: string[]; sans: Cote[] }
+type Copie = { id: string; fini: string; a_family: string; b_family: string | null; cree: string; rythme: Rythme | null; fuseau?: string | null; prenom: string; a_nom: string; b_nom: string; h: Historique; jeton: string | null; cles: string[]; sans: Cote[] }
 const CLE_DOCS = 'nidoo.demo.documents', CLE_COPIES = 'nidoo.demo.copies'
 const lireTout = <T,>(k: string): T[] => { try { return JSON.parse(localStorage.getItem(k) ?? '[]') as T[] } catch { return [] } }
-function editer(cote: Cote, s: { prenom: string; a_nom: string; b_nom: string; cree: string; rythme: Rythme | null }, h: Historique, du: string | null, au: string | null): Piece {
+function editer(cote: Cote, s: { prenom: string; a_nom: string; b_nom: string; cree: string; rythme: Rythme | null; fuseau?: string | null }, h: Historique, du: string | null, au: string | null): Piece {
   if (du && au && du > au) jet('CONTENU')
-  const p: Piece = { ...pieceDe({ cote: 'a', moi: s.a_nom, autre: s.b_nom, cree: s.cree, rythme: s.rythme, fiche: { prenom: s.prenom } }, h, du, au), ref: jeton().slice(0, 16).toUpperCase(), par: cote }
+  const p: Piece = { ...pieceDe({ cote: 'a', moi: s.a_nom, autre: s.b_nom, cree: s.cree, rythme: s.rythme, fuseau: s.fuseau, fiche: { prenom: s.prenom } }, h, du, au), ref: jeton().slice(0, 16).toUpperCase(), par: cote }
   localStorage.setItem(CLE_DOCS, JSON.stringify([...lireTout<Piece>(CLE_DOCS), p].slice(-30)))
   return JSON.parse(JSON.stringify(p)) as Piece
 }
-const source = (l: Lien, e: Enfant) => ({ prenom: e.fiche.prenom, a_nom: l.a_nom, b_nom: l.b_nom, cree: e.cree, rythme: e.rythme })
+const source = (l: Lien, e: Enfant) => ({ prenom: e.fiche.prenom, a_nom: l.a_nom, b_nom: l.b_nom, cree: e.cree, rythme: e.rythme, fuseau: e.rythme?.fuseau ?? l.a_fuseau ?? null })
 function copier(l: Lien, e: Enfant) {
   if (!e.demandes.some((d) => d.etat !== 'annule' || d.vu_at)) return
   const c: Copie = { id: e.id, fini: dit(), a_family: l.a_family, b_family: l.b_family, ...source(l, e), h: histoire(l, e), jeton: l.jeton, cles: l.appareils.filter((a) => a.etat === 'oui' && !a.family).map((a) => a.cle), sans: [] }
   localStorage.setItem(CLE_COPIES, JSON.stringify([...lireTout<Copie>(CLE_COPIES), c]))
 }
-const montrerCopie = (c: Copie, cote: Cote): CopieDeux => ({ id: c.id, fini: c.fini, cote, prenom: c.prenom, moi: cote === 'a' ? c.a_nom : c.b_nom, autre: cote === 'a' ? c.b_nom : c.a_nom, piece: pieceDe({ cote: 'a', moi: c.a_nom, autre: c.b_nom, cree: c.cree, rythme: c.rythme, fiche: { prenom: c.prenom } }, c.h) })
+const montrerCopie = (c: Copie, cote: Cote): CopieDeux => ({ id: c.id, fini: c.fini, cote, prenom: c.prenom, moi: cote === 'a' ? c.a_nom : c.b_nom, autre: cote === 'a' ? c.b_nom : c.a_nom, piece: pieceDe({ cote: 'a', moi: c.a_nom, autre: c.b_nom, cree: c.cree, rythme: c.rythme, fuseau: c.fuseau, fiche: { prenom: c.prenom } }, c.h) })
 const cotes = (c: Copie, familles: string[]): Cote[] => [...(familles.includes(c.a_family) ? ['a' as const] : []), ...(c.b_family && familles.includes(c.b_family) ? ['b' as const] : [])].filter((x) => !c.sans.includes(x))
 export const demoCopies = (familles: string[]): CopieDeux[] => lireTout<Copie>(CLE_COPIES).reverse().flatMap((c) => cotes(c, familles).slice(0, 1).map((x) => montrerCopie(c, x)))
 export const demoEffacerCopie = (id: string, familles: string[]) => localStorage.setItem(CLE_COPIES, JSON.stringify(lireTout<Copie>(CLE_COPIES).map((c) => (c.id === id ? { ...c, sans: [...c.sans, ...cotes(c, familles).slice(0, 1)] } : c))))

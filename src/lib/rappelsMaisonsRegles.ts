@@ -1,8 +1,10 @@
 // Les rappels d'un enfant qui a deux maisons (Elisa, 25 déc. : des notifications pour « les gardes alternées, les changements de
 // garde ») : la veille au soir, il arrive ou il part ; et une semaine avant, qui commence les vacances. Des jours, pas des comptes à
 // rebours ; ni « échange » ni « garde » : ce sont des enfants. Sans le téléphone : testé à part (tests/rappelsMaisons.test.mjs).
-import { gardeDe, nomsDe, type Deux } from './deuxMaisons'
-import { ouQuand } from './deuxMots'
+import { fuseauDeux, gardeDe, nomsDe, type Deux } from './deuxMaisons'
+import { fuseauConnu, iciPour } from './heureLa'
+import { fuseauDici } from './nuits'
+import { ouQuand, soitIci } from './deuxMots'
 import { direDate, jourDe, moities, nuit, passages, plus, type Passage } from './garde'
 
 export type RappelMaison = { at: Date; titre: string; texte: string; enfant: string }
@@ -33,10 +35,12 @@ export function rappelsDesMaisons(liste: readonly Deux[], maintenant = new Date(
   for (const { x, p, tous } of relais.values()) {
     const arrive = p.vers === x.cote, nt = tous.length > 1, noms = nomsDe(tous.map((y) => y.fiche))
     const quand = ouQuand(p, x.rythme!, { moi: x.cote, autre: x.autre }).replace(`, chez ${x.autre}`, '')
+    // le relais se fait dans un autre pays : la veille d'ici, et son heure d'ici aussi
+    const z = fuseauDeux(x), ici = fuseauDici(), jour = fuseauConnu(z) && fuseauConnu(ici) ? iciPour(p.jour, p.heure, z, ici).jour : p.jour, la = soitIci(p, z, ici), soit = la ? `${la[0].toUpperCase()}${la.slice(1)}.` : ''
     res.push({
-      at: leSoirDu(plus(p.jour, -1)), enfant: x.enfant!,
+      at: leSoirDu(plus(jour, -1)), enfant: x.enfant!,
       titre: arrive ? `${noms} ${nt ? 'arrivent' : 'arrive'} demain` : `${noms} ${nt ? 'partent' : 'part'} demain chez ${x.autre}`,
-      texte: p.motif === 'echange' ? `Comme convenu, rendez-vous à ${quand}.` : `Rendez-vous à ${quand}.${arrive ? '' : ` Pense à préparer ${nt ? 'les sacs' : 'son sac'} ce soir.`}`,
+      texte: [p.motif === 'echange' ? `Comme convenu, rendez-vous à ${quand}.` : `Rendez-vous à ${quand}.`, soit, p.motif === 'echange' || arrive ? '' : nt ? 'Pense à préparer les sacs ce soir.' : 'Pense à préparer son sac ce soir.'].filter(Boolean).join(' '),
     })
   }
   for (const { x, tous, at, nom, chezMoi, suite } of conges.values()) {

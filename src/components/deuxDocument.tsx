@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CalendarDays, Check, ChevronDown, Download, FileText, History, Lock, MessageSquareText, Trash2 } from 'lucide-react'
 import { direErreur, persoDe, type CopieDeux, type Historique, type Piece } from '../lib/deuxMaisons'
-import { dateEntiere, jourEntier, jourParis, pieceDe } from '../lib/deuxTrace'
+import { dateEntiere, fuseauDuDocument, jourDu, jourEntier, pieceDe } from '../lib/deuxTrace'
 import type { Identite, Identites } from '../lib/deuxPdf'
 import { elideDe } from '../lib/elision'
 import { autreCote, direDate, plus, type Cote } from '../lib/garde'
@@ -22,13 +22,15 @@ export type SourceDocument = {
   monPrenom?: string
   tetes?: { moi: Perso | null; lui: Perso | null; enfant: Perso | null; maisons: [string, string] }
   cree: string; rythme: Piece['rythme']
+  /** les jours d'une période sont ceux de ce pays */
+  fuseau?: string | null
   /** tout l'historique (pour compter, et pour écrire le document tant que la base ne sait pas le faire) */
   historique: () => Promise<Historique | null>
   /** le document écrit par la base, avec sa référence (null : elle ne sait pas encore) */
   editer: (du: string | null, au: string | null) => Promise<Piece | null>
 }
 /** Le document d'un planning en cours. */
-export const sourceDe = (r: Regard): SourceDocument => ({ lien: r.x.lien, id: r.x.id, cote: r.x.cote, moi: r.x.moi, autre: r.x.autre, prenom: r.x.fiche.prenom, monPrenom: r.monPrenom, tetes: { moi: r.moi, lui: r.lui, enfant: r.x.fiche, maisons: r.maisons }, cree: r.x.cree, rythme: r.x.rythme, historique: r.historique, editer: r.document })
+export const sourceDe = (r: Regard): SourceDocument => ({ lien: r.x.lien, id: r.x.id, cote: r.x.cote, moi: r.x.moi, autre: r.x.autre, prenom: r.x.fiche.prenom, monPrenom: r.monPrenom, tetes: { moi: r.moi, lui: r.lui, enfant: r.x.fiche, maisons: r.maisons }, cree: r.x.cree, rythme: r.x.rythme, fuseau: r.x.rythme?.fuseau ?? r.x.fuseau, historique: r.historique, editer: r.document })
 type Noms3 = { moi: Identite; autre: Identite; enfant: Identite }
 /** Rangés avec l'enfant (sa copie les retrouve si le planning est supprimé), et avec le lien (pour ses frères et sœurs) ; par
  *  côté, pas « moi » et « l'autre » : sur un appareil que les deux utilisent, personne ne porte le nom de l'autre. */
@@ -60,7 +62,7 @@ const Rond = ({ on, vert }: { on: boolean; vert?: boolean }) => <span className=
 export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
   const [noms, setNoms] = useState(() => lireNoms(s))
   const [tout, setTout] = useState(true)
-  const auj = jourParis(new Date()), premier = jourParis(s.cree)
+  const Z = fuseauDuDocument(s), auj = jourDu(new Date(), Z), premier = jourDu(s.cree, Z)
   const [du, setDu] = useState(() => { const m = plus(auj, -30); return m > premier ? m : premier }), [au, setAu] = useState(auj)
   const [h, setH] = useState<Historique | null>(null)
   const [pret, setPret] = useState<File | null>(null)
@@ -70,7 +72,7 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
   const ecrire = (n: Noms3) => { setNoms(n); try { localStorage.setItem(cleNoms(s.lien), JSON.stringify({ [s.cote]: n.moi, [autreCote(s.cote)]: n.autre })); localStorage.setItem(cleNoms(s.id), JSON.stringify({ [s.cote]: n.moi, [autreCote(s.cote)]: n.autre, enfant: n.enfant })) } catch { /* navigation privée */ } }
   const [apropos, setApropos] = useState(false)
   const aLEnvers = !tout && !!du && !!au && du > au, mauvais = !tout && (!du || !au || du > au)
-  const brouillon = useMemo(() => (h && !mauvais ? pieceDe({ cote: s.cote, moi: s.moi, autre: s.autre, cree: s.cree, rythme: s.rythme, fiche: { prenom: s.prenom } }, h, tout ? null : du, tout ? null : au) : null), [h, tout, du, au, mauvais, s])
+  const brouillon = useMemo(() => (h && !mauvais ? pieceDe({ cote: s.cote, moi: s.moi, autre: s.autre, cree: s.cree, rythme: s.rythme, fuseau: s.fuseau, fiche: { prenom: s.prenom } }, h, tout ? null : du, tout ? null : au) : null), [h, tout, du, au, mauvais, s])
   // (des dates à l'envers : la phrase sous le bouton garde le dernier compte, au lieu de disparaître)
   const compte = useRef<number | undefined>(undefined)
   if (brouillon) compte.current = brouillon.demandes.length
@@ -81,7 +83,7 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
     try {
       const f = pret ?? await (async () => {
         const [{ pdfHistorique }, piece] = await Promise.all([import('../lib/deuxPdf'), s.editer(tout ? null : du, tout ? null : au)])
-        const p = piece ?? brouillon ?? pieceDe({ cote: s.cote, moi: s.moi, autre: s.autre, cree: s.cree, rythme: s.rythme, fiche: { prenom: s.prenom } }, (await s.historique()) ?? { demandes: [], acces: [] }, tout ? null : du, tout ? null : au)
+        const p = piece ?? brouillon ?? pieceDe({ cote: s.cote, moi: s.moi, autre: s.autre, cree: s.cree, rythme: s.rythme, fuseau: s.fuseau, fiche: { prenom: s.prenom } }, (await s.historique()) ?? { demandes: [], acces: [] }, tout ? null : du, tout ? null : au)
         const qui: Identites = { a: s.cote === 'a' ? noms.moi : noms.autre, b: s.cote === 'a' ? noms.autre : noms.moi, enfant: noms.enfant }
         return pdfHistorique(p, qui)
       })()
@@ -114,7 +116,7 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
 
       <Titre3>Quelle période souhaites-tu inclure&nbsp;?</Titre3>
       <Carte className="px-3 py-1.5"><div role="radiogroup" aria-label="Quelle période souhaites-tu inclure">
-        {([[true, <History key="i" size={20} strokeWidth={2.3} />, 'Tout l’historique', `Depuis le ${jourEntier(s.cree)}`], [false, <CalendarDays key="i" size={20} strokeWidth={2.3} />, 'Une période personnalisée', 'Choisis une date de début et de fin.']] as const).map(([k, icone, titre, dit]) => (
+        {([[true, <History key="i" size={20} strokeWidth={2.3} />, 'Tout l’historique', `Depuis le ${jourEntier(s.cree, Z)}`], [false, <CalendarDays key="i" size={20} strokeWidth={2.3} />, 'Une période personnalisée', 'Choisis une date de début et de fin.']] as const).map(([k, icone, titre, dit]) => (
           <button key={titre} type="button" role="radio" aria-checked={tout === k} onClick={() => (tap(), setTout(k))} className="deux-ligne presse flex w-full items-center gap-3 px-1.5 py-3 text-left">
             <span className="grid h-11 w-11 flex-none place-items-center rounded-[14px]" style={tout === k ? { background: 'var(--ici-doux)', color: 'var(--ici-encre)' } : { background: '#f1eff5', color: '#625e70' }}>{icone}</span>
             <span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">{titre}</b><span className="mt-0.5 block text-[14.5px] text-brume">{dit}</span></span><Rond on={tout === k} vert={vert} />
@@ -158,12 +160,12 @@ export function Copies({ copies, vert, monPrenom, editer, effacer }: { copies: C
   if (c) return (
     <>
       {copies.length > 1 && <button type="button" onClick={() => (tap(), setQuoi(null))} className="presse mx-5 mb-1 min-h-11 text-[15px] font-bold text-(--ici-encre)">Voir tous les historiques</button>}
-      <Carte className="mb-5 flex items-center gap-3 px-4 py-3.5"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px]" style={{ background: 'var(--ici-doux)', color: 'var(--ici-encre)' }}><FileText size={21} strokeWidth={2.3} /></span><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><b className="block text-[16.5px] text-encre">Le planning {elideDe(c.prenom || 'ton enfant')} avec {c.autre}</b>Supprimé le {dateEntiere(c.fini)}. Tu gardes ta copie de l’historique.</p></Carte>
-      <Document key={c.id} vert={vert} s={{ lien: `copie.${c.id}`, id: c.id, cote: c.cote, moi: c.moi, autre: c.autre, prenom: c.prenom, monPrenom, tetes: { moi: persoDe(c.moi), lui: persoDe(c.autre), enfant: null, maisons: ['autre-maison', 'maison-maison'] }, cree: c.piece.cree, rythme: c.piece.rythme, historique: async () => ({ demandes: c.piece.demandes, acces: c.piece.acces }), editer: (du, au) => editer(c.id, du, au).catch((e: Error) => { throw new Error(/TROP/.test(e.message) ? 'TROP' : direErreur(e)) }) }} />
+      <Carte className="mb-5 flex items-center gap-3 px-4 py-3.5"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px]" style={{ background: 'var(--ici-doux)', color: 'var(--ici-encre)' }}><FileText size={21} strokeWidth={2.3} /></span><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><b className="block text-[16.5px] text-encre">Le planning {elideDe(c.prenom || 'ton enfant')} avec {c.autre}</b>Supprimé le {dateEntiere(c.fini, fuseauDuDocument(c.piece))}. Tu gardes ta copie de l’historique.</p></Carte>
+      <Document key={c.id} vert={vert} s={{ lien: `copie.${c.id}`, id: c.id, cote: c.cote, moi: c.moi, autre: c.autre, prenom: c.prenom, monPrenom, tetes: { moi: persoDe(c.moi), lui: persoDe(c.autre), enfant: null, maisons: ['autre-maison', 'maison-maison'] }, cree: c.piece.cree, rythme: c.piece.rythme, fuseau: c.piece.fuseau, historique: async () => ({ demandes: c.piece.demandes, acces: c.piece.acces }), editer: (du, au) => editer(c.id, du, au).catch((e: Error) => { throw new Error(/TROP/.test(e.message) ? 'TROP' : direErreur(e)) }) }} />
       {effacer && <button type="button" onClick={() => (tap(), effacer(c))} className="presse mx-auto flex min-h-11 items-center gap-2 px-4 text-[15px] font-bold text-[#b3261e]"><Trash2 size={17} strokeWidth={2.4} />Effacer ma copie</button>}
     </>
   )
   return (
-    <Carte className="px-4 py-1">{copies.map((x) => <button key={x.id} type="button" onClick={() => (tap(), setQuoi(x.id))} className="deux-ligne presse flex w-full items-center gap-3 py-3 text-left"><Img n="autre-maison" size={40} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">Le planning {elideDe(x.prenom || 'ton enfant')}</b><span className="block text-[14.5px] text-brume">Avec {x.autre}, supprimé le {jourEntier(x.fini)}</span></span></button>)}</Carte>
+    <Carte className="px-4 py-1">{copies.map((x) => <button key={x.id} type="button" onClick={() => (tap(), setQuoi(x.id))} className="deux-ligne presse flex w-full items-center gap-3 py-3 text-left"><Img n="autre-maison" size={40} /><span className="min-w-0 flex-1"><b className="block text-[16.5px] leading-tight">Le planning {elideDe(x.prenom || 'ton enfant')}</b><span className="block text-[14.5px] text-brume">Avec {x.autre}, supprimé le {jourEntier(x.fini, fuseauDuDocument(x.piece))}</span></span></button>)}</Carte>
   )
 }

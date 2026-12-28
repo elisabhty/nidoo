@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom'
 import { tachePourMoi, assignes } from '../lib/ajoutTache'
 import { accesDe, quiVoitTache } from '../lib/accesTaches'
 import { aVenir, direSemaine, lundiDuBilan, memesNuits, nuitsChez, plusCalme, quiVeille, rangerTaches, sejoursDeLaSemaine, septNuits, soirDuBilan, type Sejour } from '../lib/bilanSemaine'
-import { gardeDe, nomsDe, type Deux } from '../lib/deuxMaisons'
+import { gardeDe, heureDeux, nomsDe, type Deux } from '../lib/deuxMaisons'
 import { direLieu } from '../lib/deuxMots'
 import { animationsCalmes, bravo, petille } from '../lib/fete'
 import { autreCote, direDate, direHeure, direJour, jourDe, nuit as nuitChez, ouEnEst, plus, quand, type Garde } from '../lib/garde'
@@ -292,8 +292,8 @@ function Taches({ faites, onTaches }: { faites: number; onTaches: (id?: string) 
 /** Deux semaines, une pastille par séjour : la maison violette est la mienne, la verte est l'autre (les mêmes partout). */
 function Gardes({ p, lundi, onDeux }: { p: Extract<PageBilan, { k: 'garde' }>; lundi: string; onDeux: () => void }) {
   const { state } = useHome()
-  const now = useMaintenant()
-  const { x, g, tous } = p, moi = x.cote, auj = jourDe(now)
+  const ici_ = useMaintenant()
+  const { x, g, tous } = p, now = heureDeux(x, ici_), moi = x.cote, auj = jourDe(now)
   const mienne = `maison-${state.family.house_type}`, sienne = autreMaison(state.family.house_type)
   const noms = nomsDe(tous.map((y) => y.fiche))
   const semaine = [lundi, plus(lundi, 7)].map((l) => ({ l, s: sejoursDeLaSemaine(g, l) }))

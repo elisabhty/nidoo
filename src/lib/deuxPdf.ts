@@ -7,8 +7,9 @@ import { garderNoms } from '../langues/nomsDeux'
 import { initialesJours, locale, tr } from '../langues/parole'
 import { lienVerifier, type Demande, type Piece } from './deuxMaisons'
 import { STATUTS, TEINTES, type Teinte } from './deuxTeintes'
-import { direDates } from './deuxMots'
-import { dateEntiere, detailPlanning, deuxSemaines, direPeriode, direReference, dossiers, initiales, jourParis, nuitEntiere, nuitsAcceptees, type Dossier, type Ligne, type Noms } from './deuxTrace'
+import { congesChanges, direConge, direDates, direEcole, partagees } from './deuxMots'
+import { direAnnee } from './calendrierScolaire'
+import { dateEntiere, detailPlanning, deuxSemaines, direFuseau, direFuseauEntier, direPeriode, direReference, dossiers, fuseauDuDocument, horodatage, initiales, jourDu, nuitEntiere, nuitsAcceptees, type Dossier, type Ligne, type Noms } from './deuxTrace'
 import { elideDe } from './elision'
 import { cetteAnnee, direDate, direHeure, ecart, jourDuPassage, plus, type Cote, type Rythme } from './garde'
 import { datesDe, type Planning } from './gardeDates'
@@ -147,9 +148,11 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   }
   // ═════ Les blocs du récapitulatif (le modèle d'Elisa, 27 déc. : une page qui se lit comme une lettre, sans tableau de bord) ═════
   const trait = (y0: number, x = M, l = L) => { doc.setDrawColor(TRAIT); doc.setLineWidth(0.25); doc.line(x, y0, x + l, y0) }
-  const [jourDoc, heureDoc] = dateEntiere(p.quand).split(' à ')
+  // les heures du document sont celles du pays du planning ; l'instant exact, en temps universel, est à la fin
+  const Z = fuseauDuDocument(p)
+  const [jourDoc, heureDoc] = dateEntiere(p.quand, Z).split(' à ')
   /** « 28 décembre à 10 h 12 » ; l'année seulement si ce n'est pas celle du document. */
-  const quandDit = (iso: string) => dateEntiere(iso).replace(/ (\d{4})(?= )/, (m, an: string) => (an === jourDoc.slice(-4) ? '' : m))
+  const quandDit = (iso: string) => dateEntiere(iso, Z).replace(/ (\d{4})(?= )/, (m, an: string) => (an === jourDoc.slice(-4) ? '' : m))
   const entre = (du: string, au: string) => direPeriode({ du, au, cree: p.cree })
   const joursCourts = new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }), court = (j: string) => joursCourts.format(new Date(`${j}T12:00:00Z`))
   /** « Une semaine chez chaque parent » : le nom d'un planning, sans jargon. */
@@ -164,7 +167,10 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     mot(nomDuPlanning(r), { t: 12.4, f: 'Gras' }); k += 0.3
     if (r.modele !== 'semaine') { mot(detailPlanning(r, noms, prenom)[0].v, { t: 9.8 }); k += 0.2 }
     const h = direHeure(r.heure), le = jp == null ? '' : `le ${JOURS[jp]}`
-    mot(jp == null ? (si ? `Les changements de maison se feraient à ${h}.` : `Les changements de maison se font à ${h}.`) : si ? `Le changement de maison se ferait ${le} à ${h}.` : `Le changement de maison se fait ${le} à ${h}.`, { t: 9.8 }); k += 2.6
+    mot(jp == null ? (si ? `Les changements de maison se feraient à ${h}.` : `Les changements de maison se font à ${h}.`) : si ? `Le changement de maison se ferait ${le} à ${h}.` : `Le changement de maison se fait ${le} à ${h}.`, { t: 9.8 })
+    // l'heure locale prévue, et son fuseau : à part de l'horodatage des demandes
+    if (r.fuseau || p.fuseau) mot(`Heure de ${direFuseauEntier(r.fuseau ?? Z, +jour.slice(0, 4))}.`, { t: 8.6, c: BRUME })
+    k += 2.6
     const lc = (L - 5) / 2
     if (jp != null) {
       // d'un relais à l'autre : une carte par maison
@@ -185,10 +191,16 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     mot(r.vacances === 'moitie' ? 'Une case est une nuit. Ces deux semaines se répètent, sauf pendant les vacances partagées.' : 'Une case est une nuit. Ces deux semaines se répètent.', { t: 8.2, c: BRUME }); k += 2.6
     const ailleurs = direLieuNomme(r)
     if (ailleurs) k += ligneDite('Lieu de rendez-vous', ailleurs, M, k, L, mesurer) + 1.8
-    const an = `${r.annee}-${r.annee + 1}`, qui = noms[r.premiere]
+    const an = direAnnee(r.annee, r.ecole?.debut ?? '09-01'), qui = noms[r.premiere]
     const moitie = si ? (r.zone ? `${prenom} passerait la moitié des vacances chez chaque parent (zone ${r.zone}).` : `${prenom} passerait la moitié des vacances chez chaque parent.`) : r.zone ? `${prenom} passe la moitié des vacances chez chaque parent (zone ${r.zone}).` : `${prenom} passe la moitié des vacances chez chaque parent.`
     const debut = si ? `En ${an}, les vacances commenceraient chez ${qui}.` : `En ${an}, les vacances commencent chez ${qui}.`, ensuite = si ? 'Ensuite, chaque parent aurait la première moitié à tour de rôle.' : 'Ensuite, chaque parent a la première moitié à tour de rôle.'
     k += ligneDite('Vacances scolaires', r.vacances === 'moitie' ? [moitie, debut, ensuite].join(' ') : si ? 'Le rythme habituel continuerait pendant les vacances.' : 'Le rythme habituel continue pendant les vacances.', M, k, L, mesurer)
+    if (r.ecole) {
+      k += 1.8 + ligneDite('Calendrier scolaire', direEcole(r.ecole), M, k + 1.8, L, mesurer)
+      // les dates sur lesquelles les parents se sont mis d'accord : l'école peut changer les siennes, pas celles-là
+      const l = r.vacances === 'moitie' ? partagees(r.ecole.periodes ?? [], jour) : []
+      if (l.length) k += 1.8 + ligneDite(si ? 'Dates proposées' : 'Dates retenues', l.map((v) => `${v.nom} ${direConge(v)} ${v.fin.slice(0, 4)}`).join(', '), M, k + 1.8, L, mesurer)
+    }
     if (datesDe(r).length) k += 1.8 + ligneDite('Dates choisies', datesNommees(r), M, k + 1.8, L, mesurer)
     return k - y0
   }
@@ -216,7 +228,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   y = hb + 8
 
   // ═════ Le planning en place, s'il y en a un ═════
-  const l = dossiers(p, noms, prenom), jourPdf = jourParis(p.quand)
+  const l = dossiers(p, noms, prenom), jourPdf = jourDu(p.quand, Z)
   const acceptee = (d: NonNullable<Piece['actuel']>) => `Demande n° ${d.n} ${elideDe(noms[d.par])}, acceptée par ${noms[d.par === 'a' ? 'b' : 'a']} le ${quandDit(d.repondu_at!)}.`
   const enTete = (t: string, dit: string, pastille: (Teinte & { t: string; icone?: Icone }) | null, avec: number) => {
     place(Math.min(avec + 14, BAS - HAUT))
@@ -249,6 +261,12 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
   // ═════ Les demandes, l'une après l'autre, avec leurs réponses ═════
   const demandes = l.filter((d) => d.genre !== 'acces')
   if (!demandes.length) { if (p.rythme || p.avant) { y += 6; trait(y); y += 7 } enTete('Les demandes', p.du || p.au ? 'Aucune demande pendant cette période.' : 'Aucune demande pour l’instant.', null, 6) }
+  /** Les vacances qui changent par rapport au planning accepté juste avant : l'historique de ces dates-là (Elisa, 28 déc.). */
+  const vacancesNouvelles = (e: Ligne): { t: string; v: string }[] => {
+    const avant = p.demandes.filter((d) => d.genre === 'rythme' && d.etat === 'oui' && d.n !== e.n && Date.parse(d.repondu_at!) <= Date.parse(e.quand)).sort((a, b) => Date.parse(b.repondu_at!) - Date.parse(a.repondu_at!))[0] ?? (p.avant && p.avant.n !== e.n ? p.avant : null)
+    const a = (avant?.contenu as Planning | undefined)?.ecole?.periodes, b = e.rythme?.ecole?.periodes
+    return a && b ? congesChanges(a, b, jourDu(e.quand, Z)).slice(0, 8).map((c) => ({ t: c.nom, v: c.avant && c.apres ? `Avant : ${direConge(c.avant)}. Maintenant : ${direConge(c.apres)}.` : c.apres ? `Nouvelles dates : ${direConge(c.apres)}.` : `Retirées : ${direConge(c.avant!)}.` })) : []
+  }
   /** Ce qui est proposé, le message qui l'accompagne, et quand l'autre l'a lu. */
   const contenu = (e: Ligne, d: Dossier, etat: Demande['etat'], y0: number, mesurer = false) => {
     let k = y0
@@ -262,7 +280,8 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     if (e.nuits) { for (const n of e.nuits) k += nuitDite(n.j, n.c, M, k, L, mesurer) + 0.6; k += 1 }
     // (celui d'aujourd'hui est déjà dessiné en haut : on ne le répète pas)
     else if (e.rythme && p.rythme && p.actuel?.n === e.n) k += para('C’est le planning en place, présenté au début de ce document.', M, k, L, { t: 9.8, mesurer }) + 3
-    else if (e.rythme) k += planning(e.rythme, etat !== 'oui', jourParis(e.quand), k, mesurer) + 3.6
+    else if (e.rythme) k += planning(e.rythme, etat !== 'oui', jourDu(e.quand, Z), k, mesurer) + 3.6
+    if (e.rythme) for (const c of vacancesNouvelles(e)) k += ligneDite(c.t, c.v, M, k, L, mesurer) + 1.8
     if (e.motif) k += bulle(e.motif, e.cote, M, k, L, mesurer) + 2
     return k - y0
   }
@@ -298,6 +317,20 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     for (const e of acces) { const v = `${e.qui} ${e.quoi[0].toLowerCase()}${e.quoi.slice(1)}`, h = Math.max(para(v, 0, 0, L - 46, { t: 9.4, mesurer: true }), 4); place(h + 1); para(quandDit(e.quand), M, y, 44, { t: 9.4, c: BRUME }); y += para(v, M + 46, y, L - 46, { t: 9.4 }) + 1 }
   }
 
+  // ═════ L'horodatage technique : l'instant exact de chaque étape, le même dans tous les pays ═════
+  const instants = [...p.demandes].sort((a, b) => a.n - b.n).flatMap((d) => [{ n: d.n, t: 'Envoyée', q: d.created_at }, ...(d.vu_at ? [{ n: d.n, t: 'Lue', q: d.vu_at }] : []), ...(d.repondu_at && d.etat !== 'attend' ? [{ n: d.n, t: d.etat === 'oui' ? 'Acceptée' : d.etat === 'non' ? 'Déclinée' : 'Retirée', q: d.repondu_at }] : [])])
+  if (instants.length) {
+    if (y + 26 > BAS) { doc.addPage(); y = HAUT } else { y += 5; trait(y); y += 7 }
+    y += para('Horodatage technique', M, y, L, { t: 12, f: 'Gras' }) + 0.4
+    y += para(`Dans ce document, les heures sont celles de ${direFuseau(Z, p.quand)}. Ici, le même instant en temps universel (UTC), identique dans tous les pays.`, M, y, L, { t: 8.6, c: BRUME }) + 1.8
+    const lc = (L - 6) / 2, hl = 4.7
+    for (let i = 0; i < instants.length; i += 2) {
+      place(hl)
+      instants.slice(i, i + 2).forEach((x, c) => { const x0 = M + c * (lc + 6); au_milieu(`N° ${x.n}`, x0, y + hl / 2, 'Gras', 8.2, VIOLET); au_milieu(tr(x.t), x0 + 13, y + hl / 2, 'Texte', 8.2); au_milieu(horodatage(x.q), x0 + lc, y + hl / 2, 'Texte', 8.2, BRUME, 'right') })
+      y += hl
+    }
+  }
+
   // ═════ À propos de cet historique, et comment le vérifier ═════
   const textes = [
     'Nidoo enregistre chaque demande et chaque réponse avec le message, la date et l’heure. Les parents ne peuvent plus les modifier. Si un parent retire une demande avant que l’autre ne la lise, elle n’apparaît pas ici.',
@@ -321,7 +354,7 @@ export async function pdfHistorique(p: Piece, qui: Partial<Identites> = {}): Pro
     doc.setPage(i)
     if (i > 1) { logo(doc, M, 8, 18); au_milieu(`Planning de garde ${elideDe(prenom)}`, M + L, 13.4, 'Gras', 8.6, BRUME, 'right') }
     trait(281.5)
-    const cree = p.par ? `Créé par ${noms[p.par]} le ${dateEntiere(p.quand)}. Heures de Paris.` : `Créé le ${dateEntiere(p.quand)}. Heures de Paris.`
+    const cree = p.par ? `Créé par ${noms[p.par]} le ${dateEntiere(p.quand, Z)}. Heures de ${direFuseau(Z, p.quand)}.` : `Créé le ${dateEntiere(p.quand, Z)}. Heures de ${direFuseau(Z, p.quand)}.`
     para(cree, M, 283, L - 20, { t: 8.2, c: BRUME })
     if (p.ref) para(`Référence du document · ${direReference(p.ref)}`, M, 287, L - 20, { t: 8.2, c: BRUME })
     au_milieu(`${i} / ${pages}`, M + L, 288.6, 'Gras', 8.4, VIOLET, 'right')

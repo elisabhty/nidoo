@@ -193,7 +193,7 @@ def deux(e, demandes=(), rythme=RYTHME, appareils=None, relie=True):
             'appareils': appareils if appareils is not None else [{'id': 'ap', 'cle': CLE, 'etat': 'oui', 'cree': h('02T15:30'), 'vu': h('03T17:30'), 'nidoo': False}],
             'acces': [{'quoi': 'autorise', 'quand': h('02T15:32')}] if relie else [],
             'enfants': [{'id': 'n1', 'cree': h('02T15:20'), 'a': noe['id'], 'b': None, 'fiche': {'prenom': 'Noé', 'avatar': noe['avatar'], 'color': noe['color']}, 'rythme': rythme, 'vacances': VACANCES, 'agenda_a': 'a' * 64, 'agenda_b': 'b' * 64, 'demandes': list(demandes)}]}
-    return {'nidoo.demo.v2': s, 'nidoo.demo.deux': [lien], 'nidoo.vacances.C': {'at': 1801000000000, 'liste': VACANCES}, 'nidoo.enfant.cle': CLE, f'nidoo.enfant.{JETON[:12]}.vu': '1'}
+    return {'nidoo.demo.v2': s, 'nidoo.demo.deux': [lien], 'nidoo.ecole.FR.C.fr': {'at': 1801000000000, 'liste': [{**v, 'genre': 'vacances', 'de': 'officiel'} for v in VACANCES]}, 'nidoo.enfant.cle': CLE, f'nidoo.enfant.{JETON[:12]}.vu': '1'}
 
 
 def chez(e, cote, graine):

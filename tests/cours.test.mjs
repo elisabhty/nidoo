@@ -99,7 +99,8 @@ test('une lecture de photo rangée ; les chevauchements', () => {
   assert.ok(!chevauche({ jour: 1, debut: '08:00', fin: '09:00', semaine: 'toutes' }, { jour: 1, debut: '09:00', fin: '11:00', semaine: 'toutes' }))
 })
 
-const { lireVacances } = await loadTs('src/lib/vacances.ts')
+const { lireFrance } = await loadTs('src/lib/calendrierScolaire.ts')
+const lireVacances = (l) => lireFrance(l, 'C')
 test('le calendrier officiel : les dates de Paris, sans les lignes des enseignants', () => {
   const v = lireVacances([
     { description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' },
@@ -111,15 +112,15 @@ test('le calendrier officiel : les dates de Paris, sans les lignes des enseignan
 })
 test('vacances : les saisons sans majuscule, les fêtes avec', () => {
   const nom = (description) => lireVacances([{ description, start_date: '2027-02-05T23:00:00+00:00', end_date: '2027-02-21T23:00:00+00:00', population: '-' }])[0].nom
-  assert.equal(nom("Vacances d'Hiver"), "Vacances d'hiver")
-  assert.equal(nom("Vacances d'Été"), "Vacances d'été")
+  assert.equal(nom("Vacances d'Hiver"), "Vacances d’hiver")
+  assert.equal(nom("Vacances d'Été"), "Vacances d’été")
   assert.equal(nom('Vacances de Printemps'), 'Vacances de printemps')
   assert.equal(nom('Vacances de Noël'), 'Vacances de Noël')
   assert.equal(nom('Vacances de la Toussaint'), 'Vacances de la Toussaint')
 })
 test('les vacances commencent le samedi et finissent à la reprise (heure de Paris)', () => {
   const [v] = lireVacances([{ description: 'Vacances de Noël', start_date: '2026-12-18T23:00:00+00:00', end_date: '2027-01-03T23:00:00+00:00', population: '-' }])
-  assert.deepEqual(v, { nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04' })
+  assert.deepEqual(v, { nom: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04', genre: 'vacances', de: 'officiel' })
 })
 
 test('le QR code scanné dans « Relier Pronote » : le lien du calendrier, jamais le jeton de l’appli', () => {

@@ -2,7 +2,7 @@
 // a, et les jours de relais ») : quelques nuits, choisies sur le calendrier, qui ne suivent pas le rythme. Elles partent avec la
 // proposition, et l'autre parent accepte le tout. Le calcul reste celui de garde.ts : une date particulière y compte comme une
 // nuit décidée à deux, que la base ajoute aussi pour l'agenda, les widgets et les rappels (private.deux_echanges).
-import { autreCote, ecart, nuit, plus, vacancesDuJour, type Cote, type Echange, type Garde, type Rythme, type Vacance } from './garde'
+import { autreCote, ecart, gardesPassees, nuit, plus, vacancesDuJour, type Cote, type Echange, type Garde, type Passe, type Rythme, type Vacance } from './garde'
 
 export type Dates = Partial<Record<Cote, string[]>>
 /** Un planning complet : le rythme, la zone scolaire, et les dates choisies à la main (pour chaque maison, les nuits). */
@@ -12,9 +12,10 @@ type Decidee = Echange & { planning?: boolean }
 export const MAX_DATES = 60
 
 export const datesDe = (r: object | null | undefined): { j: string; c: Cote }[] => (['a', 'b'] as const).flatMap((c) => ((r as { dates?: Dates } | null | undefined)?.dates?.[c] ?? []).map((j) => ({ j, c }))).sort((x, y) => x.j.localeCompare(y.j))
-/** Un planning, avec ses dates particulières et les changements déjà acceptés. */
-export const gardeAvec = (r: Planning, vacances: Vacance[], echanges: Echange[] = []): Garde => ({
-  rythme: r, vacances,
+/** Un planning, avec ses dates particulières et les changements déjà acceptés. Il porte ses vacances (`ecole.periodes`) ; un planning
+ *  d'avant, sa zone : on lit alors `vacances`. `passes` : ceux qu'il a remplacés, pour les nuits déjà passées. */
+export const gardeAvec = (r: Planning, vacances: Vacance[], echanges: Echange[] = [], passes?: Passe[] | null): Garde => ({
+  rythme: r, vacances: r.ecole?.periodes ?? vacances, passes: gardesPassees(passes, echanges),
   echanges: [...datesDe(r).map(({ j, c }): Decidee => ({ pour: c, prend: j, rend: null, planning: true })), ...echanges.filter((e) => !(e as Decidee).planning)],
 })
 /** Cette nuit a déjà été changée par une demande acceptée. */

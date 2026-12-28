@@ -3,6 +3,7 @@
 // dans le sac). Ici, rien que le calcul : les semaines A et B, la journée d'un enfant (les cours de la semaine et les
 // séances lues dans Pronote, cours annulés compris), son résumé, l'emoji et la couleur d'une matière.
 // Sans notification (Elisa, 10 déc.) : un cours annulé se voit dans l'appli, rien n'est envoyé.
+import type { CalendrierEcole } from './calendrierScolaire'
 import { heureLocale } from '../langues/dates'
 import { ailleurs, lireA } from './fuseau'
 
@@ -72,7 +73,7 @@ export type ModePartage = 'prive' | 'selection' | 'famille'
 export type PartageCours = { member_id: string; mode: ModePartage; avec: string[] }
 
 /** partage : le réglage de mon emploi du temps (personne d'autre ne le lit) ; absent avant la migration. */
-export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; zone: Zone | null; partage?: PartageCours | null; exceptions?: ExceptionCours[] }
+export type DonneesCours = { cours: Cours[]; seances: Seance[]; enfants: CoursEnfant[]; prets: Pret[]; /** l'ancienne zone de la maison, pour ses enfants qui n'ont pas encore leur calendrier */ zone: Zone | null; partage?: PartageCours | null; exceptions?: ExceptionCours[]; /** le calendrier scolaire de chaque enfant (absent : la base ne le connaît pas encore) */ calendriers?: CalendrierEcole[] }
 
 type Qui = { id: string; user_id: string | null }
 
@@ -335,7 +336,7 @@ export function bornes(l: Creneau[]) {
 }
 
 /** Les vacances scolaires : du premier jour (samedi) au jour de la reprise (exclu). */
-export type Vacances = { nom: string; debut: string; fin: string }
+export type Vacances = { nom: string; debut: string; fin: string; /** « ferme » : un jour sans école, pas des vacances */ genre?: 'vacances' | 'ferme' }
 export const vacancesDu = (jour: Date, liste: Vacances[]) => {
   const iso = isoJour(jour)
   return liste.find((v) => v.debut <= iso && iso < v.fin) ?? null

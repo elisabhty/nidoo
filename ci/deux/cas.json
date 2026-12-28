@@ -8599,6 +8599,5622 @@
    }
   },
   {
+   "nom": "école ailleurs, États-Unis, 2026-11-10, 0",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-11-16",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2026-11-10, 5",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-11-14",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2026-12-26, 0",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaabbbbbbbaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2026-12-26, 5",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-02-14, 0",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-02-14, 5",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-20",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-03-26, 0",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaaaaaaaaabbb",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-03-26, 5",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaabbbbbaaaaa",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-04-02, 0",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-12",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaaaaaabbbbbbbaaa",
+    "quand": "lundi 12",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-04-02, 5",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaabbbbbaaaaaaabbbbb",
+    "quand": "lundi",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-05-06, 0",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-05-06, 5",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-08",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-07-30, 0",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaaaa",
+    "quand": "mardi 10",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-07-30, 5",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaaaa",
+    "quand": "mardi 10",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-08-20, 0",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-31",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbaaa",
+    "quand": "mardi 31",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, États-Unis, 2027-08-20, 5",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "US",
+      "debut": "08-15"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-09-04",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaaaaaabbbbb",
+    "quand": "samedi 4",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2026-11-10, 0",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-11-16",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2026-11-10, 5",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-11-14",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2026-12-26, 0",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaabbbbbbbaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2026-12-26, 5",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-02-14, 0",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-02-14, 5",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-20",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-03-26, 0",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaaaaaaaaabbb",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-03-26, 5",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaabbbbbaaaaa",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-04-02, 0",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-12",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaaaaaabbbbbbbaaa",
+    "quand": "lundi 12",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-04-02, 5",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaabbbbbaaaaaaabbbbb",
+    "quand": "lundi",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-05-06, 0",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-05-06, 5",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-08",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-07-30, 0",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbbbb",
+    "quand": "mardi 10",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-07-30, 5",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbbbb",
+    "quand": "mardi 10",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-08-20, 0",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-09-06",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbbbbbbbbbbbbaaa",
+    "quand": "lundi 6",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Japon, 2027-08-20, 5",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "JP",
+      "debut": "04-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-31",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaabbbbb",
+    "quand": "mardi 31",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2026-11-10, 0",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-11-16",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2026-11-10, 5",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-11-14",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2026-12-26, 0",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaabbbbbbbaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2026-12-26, 5",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-02-14, 0",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-02-14, 5",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-20",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-03-26, 0",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbbbaaaaaaabbb",
+    "quand": "demain",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-03-26, 5",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbbbbbbbbaaaaa",
+    "quand": "demain",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-04-02, 0",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-04-05",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbaaaaaaabbbbbbbaaa",
+    "quand": "lundi",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-04-02, 5",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-04-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbaaaaaaabbbbb",
+    "quand": "samedi 10",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-05-06, 0",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-05-06, 5",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-08",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-07-30, 0",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbbbb",
+    "quand": "mardi 10",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-07-30, 5",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbbbb",
+    "quand": "mardi 10",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-08-20, 0",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-09-06",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbbbbbbbbbbbbaaa",
+    "quand": "lundi 6",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Australie, 2027-08-20, 5",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "AU",
+      "debut": "01-28"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-31",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaabbbbb",
+    "quand": "mardi 31",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2026-11-10, 0",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-11-16",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2026-11-10, 5",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-11-14",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2026-12-26, 0",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaabbbbbbbaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2026-12-26, 5",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-02-14, 0",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-02-14, 5",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-20",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-03-26, 0",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaaaaaaaaabbb",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-03-26, 5",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaabbbbbaaaaa",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-04-02, 0",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-12",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaaaaaabbbbbbbaaa",
+    "quand": "lundi 12",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-04-02, 5",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaabbbbbaaaaaaabbbbb",
+    "quand": "lundi",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-05-06, 0",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-05-06, 5",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-08",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-07-30, 0",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaaaa",
+    "quand": "mardi 10",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-07-30, 5",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaaaa",
+    "quand": "mardi 10",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-08-20, 0",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-31",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbaaa",
+    "quand": "mardi 31",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, Égypte, 2027-08-20, 5",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "EG",
+      "debut": "09-15",
+      "jours": "71234"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-09-04",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaaaaaabbbbb",
+    "quand": "samedi 4",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2026-11-10, 0",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2026-11-16",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "bbbbbbbaaaaaaabbbbbbb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2026-11-10, 5",
+   "maintenant": "2026-11-10T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-11-14",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2026-12-26, 0",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaabbbbbbbaaaa",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2026-12-26, 5",
+   "maintenant": "2026-12-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2026-12-26",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "baaaaaaaaaaaaaabbbbbb",
+    "quand": "aujourd’hui",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-02-14, 0",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-15",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aabbbbbbbaaaaaaabbbbb",
+    "quand": "demain",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-02-14, 5",
+   "maintenant": "2027-02-14T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-02-20",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaabbbbbbbaaaaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-03-26, 0",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaaaaaaaaabbb",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-03-26, 5",
+   "maintenant": "2027-03-26T08:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-03-27",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbaaaaaaaaabbbbbaaaaa",
+    "quand": "demain",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-04-02, 0",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-12",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaaaaaaaabbbbbbbaaa",
+    "quand": "lundi 12",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-04-02, 5",
+   "maintenant": "2027-04-02T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-04-05",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaabbbbbaaaaaaabbbbb",
+    "quand": "lundi",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-05-06, 0",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-05-10",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": true
+    },
+    "nuits": "aaaaabbbbbbbaaaaaaabb",
+    "quand": "lundi",
+    "ou": "16 h 30, à l’école"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-05-06, 5",
+   "maintenant": "2027-05-06T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-05-08",
+     "de": "b",
+     "vers": "a",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "bbbaaaaaaabbbbbbbaaaa",
+    "quand": "samedi",
+    "ou": "16 h 30"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-07-30, 0",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaaaa",
+    "quand": "mardi 10",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-07-30, 5",
+   "maintenant": "2027-07-30T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "b",
+    "ceSoir": "b",
+    "passage": {
+     "jour": "2027-08-10",
+     "de": "b",
+     "vers": "a",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "bbbbbbbbbbbbaaaaaaaaa",
+    "quand": "mardi 10",
+    "ou": "10 h"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-08-20, 0",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "bbbbbbbaaaaaaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-08-31",
+     "de": "a",
+     "vers": "b",
+     "heure": "10:00",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaabbbbbbaaa",
+    "quand": "mardi 31",
+    "ou": "10 h, chez toi"
+   }
+  },
+  {
+   "nom": "école ailleurs, France, 2027-08-20, 5",
+   "maintenant": "2027-08-20T07:00:00.000Z",
+   "enfant": {
+    "id": "noe",
+    "n": "Noé",
+    "c": "soleil",
+    "lien": "l",
+    "cote": "a",
+    "decide": true,
+    "prive": true,
+    "autre": "Papa",
+    "rythme": {
+     "modele": "semaine",
+     "cycle": "aaaaabbbbbbbaa",
+     "ref": "2027-01-04",
+     "heure": "16:30",
+     "lieu": "ecole",
+     "ou": "a",
+     "vacances": "moitie",
+     "premiere": "b",
+     "annee": 2026,
+     "ecole": {
+      "pays": "FR",
+      "debut": "09-01"
+     }
+    },
+    "vacances": [
+     {
+      "nom": "Winter break",
+      "debut": "2026-12-19",
+      "fin": "2027-01-04"
+     },
+     {
+      "nom": "Presidents’ Day",
+      "debut": "2027-02-15",
+      "fin": "2027-02-16"
+     },
+     {
+      "nom": "Spring",
+      "debut": "2027-03-20",
+      "fin": "2027-04-06"
+     },
+     {
+      "nom": "Summer",
+      "debut": "2027-07-21",
+      "fin": "2027-09-01"
+     }
+    ],
+    "echanges": [],
+    "relie": true,
+    "expire": false,
+    "ouvert": false,
+    "demandes": []
+   },
+   "attendu": {
+    "ici": "a",
+    "ceSoir": "a",
+    "passage": {
+     "jour": "2027-09-04",
+     "de": "a",
+     "vers": "b",
+     "heure": "16:30",
+     "ecole": false
+    },
+    "nuits": "aaaaaaaaaaaaaaaabbbbb",
+    "quand": "samedi 4",
+    "ou": "16 h 30, chez toi"
+   }
+  },
+  {
    "nom": "jamais avant longtemps",
    "maintenant": "2027-01-18T17:00:00.000Z",
    "enfant": {

@@ -50,18 +50,20 @@ export async function retenirMaison(endroits: Endroits = [], ici = fuseauDici(),
 /** À la même heure toute l'année ? (Paris et Bruxelles, oui ; Paris et Lagos, l'hiver seulement) */
 const memeHeure = (a: string, b: string, now: Date) => [0, 91, 182, 273].every((n) => { const d = new Date(now.getTime() + n * 86400000); return decalage(a, d) === decalage(b, d) })
 
-/** Le fuseau à donner à la maison (families.fuseau), d'après le téléphone d'un responsable ; null : rien à changer. Son adresse « Maison »
- *  décide toujours. Sans adresse : là où ce téléphone habite, une fois, et seulement si c'est bien le pays qu'il a dit (l'appli installée en
- *  vacances à Bangkok ne met pas la maison en Thaïlande). */
-export async function fuseauADonner(endroits: Endroits, actuel: string | null, now = new Date()): Promise<{ zone: string; trouve: boolean } | null> {
+/** Le fuseau à donner à la maison (families.fuseau), d'après le téléphone d'un responsable ; null : rien à changer. Une maison qui n'en a pas :
+ *  celui de son adresse « Maison », sinon là où ce téléphone habite, et seulement si c'est bien le pays qu'il a dit (l'appli installée en
+ *  vacances à Bangkok ne met pas la maison en Thaïlande). Une maison qui en a un le garde : une adresse qui dit autre chose (un vrai
+ *  déménagement, ou une location de vacances appelée « Maison ») pose une question, `demander` (Elisa, 28 déc. : « qu'un responsable voyageant à
+ *  l'étranger ne puisse pas modifier involontairement le fuseau d'une maison existante »). */
+export async function fuseauADonner(endroits: Endroits, actuel: string | null, now = new Date()): Promise<{ zone: string; demander: boolean } | null> {
   const la = adresse(endroits)
   if (la) {
     let vrai: string | null
     try { vrai = await fuseauDe(la) } catch { return null /* pas de réseau : la prochaine ouverture */ }
-    return vrai && (!actuel || !memeHeure(vrai, actuel, now)) ? { zone: vrai, trouve: !actuel } : null
+    return vrai && (!actuel || !memeHeure(vrai, actuel, now)) ? { zone: vrai, demander: !!actuel } : null
   }
   const ici = fuseauPerso()
   if (actuel || !ici) return null
   const dit = paysMaison(), vu = codePays(null, ici, undefined)
-  return dit === vu || (feriesFrancais(dit) && feriesFrancais(vu)) ? { zone: ici, trouve: true } : null
+  return dit === vu || (feriesFrancais(dit) && feriesFrancais(vu)) ? { zone: ici, demander: false } : null
 }

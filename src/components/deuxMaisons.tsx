@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarPlus, Check, House, KeyRound, ChevronDown, ChevronRight, CircleHelp, Eye, FileText, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
 import { direDate, direRythme, jourDe, ouEnEst, type Garde } from '../lib/garde'
-import { gardeAvec } from '../lib/gardeDates'
+import { gardeAvec, type Planning } from '../lib/gardeDates'
+import { ficheVide } from '../lib/calendrierScolaire'
 import { cleNidoo, codeAcces } from '../lib/codeAcces'
-import { aConfirmer, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, enReponseA, aGarder, estPrive, gardeDe, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type AppareilLien, type CopieDeux, type Deux } from '../lib/deuxMaisons'
+import { aConfirmer, aRepondre, aRepondreTout, compterDeux, direErreur, enAttente, enReponseA, aGarder, estPrive, gardeDe, heureDeux, lienPage, NOMS_PROPOSES, nomsDe, persoDe, type ApercuDeux, type AppareilLien, type CopieDeux, type Deux } from '../lib/deuxMaisons'
 import { elideDe, elideQue } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
 import { direProposition, inverse, messageCode, messageInvitation, pronom } from '../lib/deuxMots'
@@ -15,9 +16,8 @@ import { partagerTexte } from '../lib/share'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { useDeux } from '../lib/useDeux'
-import type { Zone } from '../lib/cours'
 import { Bandeau, Bascule, Bouton, Carte, Choix, Code, Entree, Img, Lequel, Nombre, Paysage, SaisirCode, Tete, TeteDe, Titre3, useDecompte, type Regard } from './deuxBase'
-import { Abonner, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces, VoirHistorique } from './deuxEcrans'
+import { Abonner, Attention, Attente, Chemin, dire, direDemande, direMoment, Echanger, Mois, useMinute, Passages, Regler, Repondre, Traces, useEcartEcole, EcoleAChange, VoirHistorique } from './deuxEcrans'
 import { Copies, Document, sourceDe } from './deuxDocument'
 import { AideDeux, type SujetAide } from './deuxAide'
 import { VoirComment } from './demo'
@@ -43,7 +43,7 @@ const direBrouillon = (x: Deux) => (x.relie ? `${x.autre} n’a pas encore répo
 /** Les enfants qui dorment en ce moment dans leur autre maison : elle est dans une bulle, au-dessus de leur tête. */
 export function useLoin(): Map<string, Deux> {
   const { liste } = useDeux(), m = useMinute(liste.length > 0)
-  return useMemo(() => new Map(liste.flatMap((x) => { const g = gardeDe(x); return g && x.enfant && ouEnEst(g, m).ici !== x.cote ? [[x.enfant, x] as const] : [] })), [liste, m])
+  return useMemo(() => new Map(liste.flatMap((x) => { const g = gardeDe(x); return g && x.enfant && ouEnEst(g, heureDeux(x, m)).ici !== x.cote ? [[x.enfant, x] as const] : [] })), [liste, m])
 }
 
 /** Sous « Ses deux maisons », dans la fiche de l'enfant : où on en est. */
@@ -55,7 +55,7 @@ export function direDeux(x: Deux | undefined, prenom: string): string {
   return x.rythme ? `Voir le planning ${elideDe(prenom)}` : enAttente(x, 'rythme') ? 'Proposition en attente de réponse' : x.relie ? 'Planning à préparer' : 'Invitation en attente'
 }
 /** « chez Papa ce soir », dans la liste de la famille. */
-export const direSoir = (x: Deux | undefined): string | null => { const g = x && gardeDe(x); return g ? `${ouEnEst(g, new Date()).ceSoir === x.cote ? 'chez toi' : `chez ${x.autre}`} ce soir` : null }
+export const direSoir = (x: Deux | undefined): string | null => { const g = x && gardeDe(x); return g ? `${ouEnEst(g, heureDeux(x!, new Date())).ceSoir === x!.cote ? 'chez toi' : `chez ${x.autre}`} ce soir` : null }
 
 // ───── La carte de l'accueil ─────
 export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => void; /** ma demande d'accès, en attente : sa page */ onAttente: (jeton: string) => void }) {
@@ -65,7 +65,7 @@ export function CarteDeux({ onOpen, onAttente }: { onOpen: (enfant: string) => v
   // des frères et sœurs qui suivent le même rythme, avec le même parent : une seule carte pour eux
   const groupes: Deux[][] = []
   for (const x of vues) {
-    const cle = (y: Deux) => { const g = gardeDe(y), o = g && ouEnEst(g, m), d = aRepondre(y); return aConfirmer(y) ? `ouvert ${y.lien}` : d ? `${y.lien} ${y.autre} ${JSON.stringify(d.contenu)}` : !o ? `${y.lien} ${!!enAttente(y, 'rythme')}` : [y.lien, o.ici, o.prochain?.jour, o.prochain?.heure, o.prochain?.lieu].join() }
+    const cle = (y: Deux) => { const g = gardeDe(y), o = g && ouEnEst(g, heureDeux(y, m)), d = aRepondre(y); return aConfirmer(y) ? `ouvert ${y.lien}` : d ? `${y.lien} ${y.autre} ${JSON.stringify(d.contenu)}` : !o ? `${y.lien} ${!!enAttente(y, 'rythme')}` : [y.lien, o.ici, o.prochain?.jour, o.prochain?.heure, o.prochain?.lieu].join() }
     const deja = groupes.find((l) => cle(l[0]) === cle(x))
     if (deja) deja.push(x); else groupes.push([x])
   }
@@ -131,23 +131,33 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const retour = useRef<(() => boolean) | null>(null)
   /** la demande ouverte : il peut y en avoir deux (un planning, un changement de date) */
   const [laquelle, setLaquelle] = useState<string | null>(null)
-  const [zone, setZone] = useState<Zone | null>(null)
+  /** le même planning, avec le calendrier que l'école vient de changer */
+  const [depuis, setDepuis] = useState<Planning | undefined>(undefined)
   const gardes = useCopiesDeux(), [anciens, setAnciens] = useState(false)
   const maisons = maisonsDe(state.family.house_type), g = gardeDe(x), p = x.fiche.prenom, a = x.autre
+  /** l'heure et le jour du pays où se fait le relais */
+  const la = heureDeux(x, maintenant)
   const fratrie = tous.filter((y) => y.lien === x.lien && y.id !== x.id && y.decide), eux = nomsDe([x, ...fratrie].map((y) => y.fiche)), nidoo = x.cote === 'b' || !!x.maison
-  useEffect(() => { if (!x.rythme) void api.cours(state.family.id).then((d) => setZone(d.zone ?? null)).catch(() => undefined) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const url = x.jeton ? lienPage(x.jeton) : null
   const [envoyee, setEnvoyee] = useState(() => partie(x.jeton))
   useEffect(() => setEnvoyee(partie(x.jeton)), [x.jeton])
   const envoyer = async (texte: string) => { if (!url) return; const o = await partagerTexte(`${texte}\n${url}`); if (o !== 'annule') { noterEnvoi(x.jeton!); setEnvoyee(true) } if (o === 'copie') toast('Message copié', 'info') }
   const [compte, setCompte] = useDecompte()
   const r: Regard = {
-    x, g, auj: jourDe(maintenant), maintenant, maisons, moi: state.me, lui: persoDe(a), fratrie,
-    // le tout premier rythme part avec les vacances de sa zone : l'autre voit déjà le bon calendrier
-    agir: async (action, { vacances, ...y }, pour = x.id) => { try { if (vacances && !tous.find((z) => z.id === pour)?.rythme) await api.deuxAgir(pour, state.family.id, 'vacances', { vacances }); await agir(pour, action, y) } catch (e) { throw new Error(direErreur(e)) } },
+    x, g, auj: jourDe(la), maintenant: la, maisons, moi: state.me, lui: persoDe(a), fratrie, tous,
+    // (le planning part avec les vacances de son école : l'autre voit déjà le bon calendrier)
+    agir: async (action, y, pour = x.id) => { try { await agir(pour, action, y) } catch (e) { throw new Error(direErreur(e)) } },
+    // choisies pendant qu'on prépare le planning, elles valent aussi pour son emploi du temps : une seule fiche
+    garderEcole: async (membre, f) => {
+      const l = (await api.cours(state.family.id)).calendriers
+      if (!l) return
+      const c = l.find((y) => y.member_id === membre)
+      await api.reglerCalendrier(state.family.id, membre, { ...ficheVide(f.pays, f.region), ...f, etablissement: c?.etablissement ?? null, ecartes: [...new Set([...(c?.pays === f.pays && c.region === f.region ? c.ecartes : []), ...f.ecartes])] }, c?.maj_at ?? null)
+    },
     prevenir: !x.maison && x.cote === 'a' && url ? (t) => void envoyer(t) : undefined,
     historique: () => api.deuxHistorique(x.id), document: (du, au) => api.deuxDocument(x.id, du, au), monPrenom: state.me.display_name,
   }
+  const ecartEcole = useEcartEcole(r)
   const conf = aConfirmer(x), attendues = aRepondreTout(x), rep = attendues.find((d) => d.id === laquelle) ?? attendues[0], mienne = x.demandes.find((d) => d.etat === 'attend' && d.par === x.cote)
   // ses demandes, sous mes yeux : s'il les retire ensuite, elles restent dans l'historique
   const neuves = attendues.filter((d) => d.vu_at === null).map((d) => d.id).join()
@@ -162,7 +172,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   const retirer = (d: Deux['demandes'][number]) => fait(() => agir(x.id, 'repondre', { demande: d.id, oui: false }), null)
   const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai proposé un changement dans le planning ${elideDe(p)}. Tu peux y répondre ici :`) : undefined)
   // (« Ton récapitulatif » s'ouvre depuis l'historique : on y revient)
-  const fini = () => setVue(vue === 'document' ? 'traces' : null)
+  const fini = () => { setDepuis(undefined); setVue(vue === 'document' ? 'traces' : null) }
   // (en préparant un planning, on revient d'abord à la question d'avant)
   const fermer = () => { if (vue === 'regler' && retour.current?.()) return; fini() }
   const demander = (j: string | null) => { setNuitVoulue(j); setVue('echanger') }
@@ -204,9 +214,11 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           ) : (
             <>
               <Carte className="mb-3 p-3.5"><div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17.5px] font-bold leading-tight">{d.titre}</h2><p className="mt-0.5 text-[15px] leading-snug text-brume">{d.suite}</p></div></div><Chemin x={x} maisons={maisons} m={maintenant} />{x.decide && <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[14px] font-semibold text-brume">{estPrive(x) ? <><Lock size={14} strokeWidth={2.7} className="flex-none" />Privé : personne d’autre ne le voit dans ta maison</> : <><Users size={15} strokeWidth={2.5} className="flex-none" />Toute ta maison le voit</>}</p>}</Carte>
+              {ecartEcole && <EcoleAChange r={r} e={ecartEcole} onVoir={() => { setDepuis(ecartEcole.contenu); setVue('regler') }} />}
               <Mois r={r} g={g} demande={enAttente(x, 'echange')?.contenu}
                 // le geste, là où l'on regarde les dates : il était tout en bas, après les vacances et les relais (26 déc.)
                 action={x.decide && x.relie ? (j) => <Bouton onClick={() => demander(j)}><ArrowLeftRight size={19} strokeWidth={2.4} />{j ? 'Demander cette nuit' : 'Proposer un changement'}</Bouton> : undefined} />
+              {x.decide && <Attention r={r} g={g} />}
               {mienne && <Attente r={r} d={mienne} onRappeler={rappel(mienne)} onRetirer={() => retirer(mienne)} />}
               {/* l'historique, là où l'on regarde le planning (Elisa, 25 déc. : « mettre un lien dans la page de garde ») */}
               {x.decide && <Carte className="mt-3 py-1"><VoirHistorique r={r} onClick={() => setVue('traces')} /></Carte>}
@@ -240,7 +252,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
             {vue === 'echanger' && g && <Echanger r={r} g={g} depart={nuitVoulue ?? undefined} onPlanning={() => setVue('regler')} onFini={(e) => { fini(); r.prevenir?.(e.rend ? `Je te propose de modifier deux dates pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => (rep.genre === 'rythme' ? setVue('regler') : demander(null))} onFini={(oui, noms) => { fini(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande déclinée', oui ? 'ok' : 'info') }} />}
             {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>}
-            {vue === 'regler' && <Regler r={r} zoneConnue={zone} retour={retour} onFini={() => { fini(); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
+            {vue === 'regler' && <Regler r={r} depuis={depuis} retour={retour} onFini={() => { fini(); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'traces' && <Traces r={r} onDocument={() => setVue('document')} />}
             {vue === 'document' && <Document s={sourceDe(r)} />}
             {vue === 'voir' && <QuiVoit x={x} eux={eux} montrer={(oui) => fait(() => agir(x.id, 'montrer', { oui }), null)} />}

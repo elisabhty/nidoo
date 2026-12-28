@@ -11,7 +11,7 @@ const { datesDites } = await import('../src/langues/dates.ts')
 const T = traducteur(dictionnaire('en'), () => new Set(['Léa']), datesDites('en-GB'), (t) => t, () => new Set(), (t) => `“${t}”`)
 const FRANCAIS = /[àâçéèêëîïôùûœ’«]|\b(?:le|la|les|un|une|des|du|de|et|ton|ta|tes|dans|avec|sur|ce|pour|est|pas|en|au|rien|jours?|nuit|maison|demain|hier|ouvre|ajouter?|touche|modifier|retour|voir|son|sa|mon|ma|mes|tu|je|il|elle|on|nous|vous|qui|que|plus|tout|toute|tous)\b/i
 /** Des listes de mots compris, jamais affichées. */
-const MUETS = /^lib\/(besoin|categories|categoriesTaches|fuseauDit|courses|accents|demande|calendrier|adresses|ticket|ponctuation|exportAgenda|humeurDite|classeur|garde|emballages|ciel|dictee|recettesLien|nomsLieux|normaliser|cuisine|regimes|reperesRecettes|prixIngredients|elision|coursesLien|cerveau|budget|vacances|pays|scenesVivantes|share|tirageJeux)/
+const MUETS = /^lib\/(lirePeriodes|besoin|categories|categoriesTaches|fuseauDit|courses|accents|demande|calendrier|adresses|ticket|ponctuation|exportAgenda|humeurDite|classeur|garde|emballages|ciel|dictee|recettesLien|nomsLieux|normaliser|cuisine|regimes|reperesRecettes|prixIngredients|elision|coursesLien|cerveau|budget|vacances|pays|scenesVivantes|share|tirageJeux)/
 /** Un mot resté tel quel dans la phrase anglaise, qu'aucune ligne anglaise ne connaît : du français à moitié traduit. */
 const DICO = dictionnaire('en'), decouper = (t) => t.replace(/[\ue100-\ue1ff]/g, ' ').match(/[a-zA-ZÀ-ÿœŒ]+/g) ?? []
 const anglais = new Set(Object.values(DICO).flatMap((y) => decouper(y).map((x) => x.toLowerCase())))

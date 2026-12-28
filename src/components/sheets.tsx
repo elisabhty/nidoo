@@ -5,7 +5,7 @@ import { elideDe } from '../lib/elision'
 import { Loader2, Lock, AlignLeft, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { creneauxDuJour, vacancesDu } from '../lib/cours'
-import { maisonLoin, useCours, vacancesPour } from './cours'
+import { maisonLoin, useCours } from './cours'
 import { ChoixAcces } from './choixAcces'
 import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
 import { conflitsAgenda } from '../lib/conflitsAgenda'
@@ -1342,7 +1342,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     setHeureDou(dou)
   }
 
-  const { donnees, vacances, erreur: erreurHoraires } = useCours(true)
+  const { donnees, vacancesDe, erreur: erreurHoraires } = useCours(true)
   const avecHeure = !birthday && !journee && !!time && !!date
   // les horaires de la maison pas encore lus quand on touche « Ajouter » : le bouton le dit et l'ajout part tout seul
   // dès qu'ils sont là, ou au bout de 4 s sans eux (Elisa, 21 déc. : « rien ne se passe puis se passe ») ; avant, le
@@ -1356,10 +1356,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (Number.isNaN(debut.getTime())) return null
     const concernes = state.members.filter(m => !participants.length || participants.includes(m.id))
     return conflitsAgenda({ debut, participants, kind, id: event?.id, repete: rep }, state.events, state.members, state.me.id,
-      jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesPour(m, vacances)) ? [] : creneauxDuJour(donnees, m.id, jour)),
+      jour => !donnees ? [] : concernes.flatMap(m => vacancesDu(jour, vacancesDe(m)) ? [] : creneauxDuJour(donnees, m.id, jour)),
       maisonLoin())
   }
-  const conflit = useMemo(() => conflitPour(heureDou), [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacances, heureDou, loin]) // eslint-disable-line react-hooks/exhaustive-deps
+  const conflit = useMemo(() => conflitPour(heureDou), [avecHeure, time, date, participants, kind, event?.id, rep, state.events, state.members, state.me.id, donnees, vacancesDe, heureDou, loin]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ce qu'on propose sous « Lieu » : celui qui est choisi, puis les restos (un repas) ou les sorties (une sortie) de la
   // wishlist pas encore prévus ailleurs ; rien pour un rendez-vous, l'école ou des vacances

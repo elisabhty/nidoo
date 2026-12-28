@@ -8,6 +8,17 @@ export type Cote = 'a' | 'b'
 export const autreCote = (c: Cote): Cote => (c === 'a' ? 'b' : 'a')
 /** `debut` : le premier jour sans classe ; `fin` : le jour de la reprise. */
 export type Vacance = { nom: string; debut: string; fin: string }
+/** L'école de l'enfant, telle que les deux parents l'ont acceptée avec le planning (Elisa, 28 déc. : « il ne faut surtout pas que le
+ *  système scolaire français soit la référence obligatoire »). Sans elle : un planning d'avant, à l'école en France. */
+export type Ecole = {
+  pays: string; region?: string
+  /** « 09-01 » : le mois et le jour où commence l'année scolaire (« 04-01 » au Japon) */
+  debut?: string
+  /** les jours d'école, « 12345 » du lundi au vendredi, « 71234 » du dimanche au jeudi */
+  jours?: string
+  /** les vacances et les jours sans école, figés : l'école peut changer les siens, pas ceux-là */
+  periodes?: Vacance[]
+}
 export type Modele = 'semaine' | '223' | '2255' | 'weekend' | 'perso'
 export type Rythme = {
   modele: Modele
@@ -28,10 +39,23 @@ export type Rythme = {
   /** la première moitié, l'année scolaire `annee` (2026 pour 2026-2027) ; l'année d'après, on inverse */
   premiere: Cote
   annee: number
+  ecole?: Ecole
+  /** l'heure du relais est celle de ce pays (« America/Toronto ») */
+  fuseau?: string
 }
 /** Une nuit prise à l'autre (`prend`), et celle qu'on lui rend (null : rien en retour). */
 export type Echange = { pour: Cote; prend: string; rend: string | null }
-export type Garde = { rythme: Rythme; vacances: Vacance[]; echanges: Echange[] }
+export type Garde = { rythme: Rythme; vacances: Vacance[]; echanges: Echange[]
+  /** les plannings remplacés, du plus ancien au plus récent ; `au` : le premier jour du suivant. Une nuit passée reste celle d'alors. */
+  passes?: { au: string; garde: Garde }[] }
+/** Ce que la base garde d'un planning remplacé (deux_maisons.passes). */
+export type Passe = { au: string; rythme: Rythme; vacances: Vacance[] }
+/** Les mêmes, prêts pour le calcul, avec les nuits choisies une par une dans chacun et les changements acceptés. */
+export const gardesPassees = (passes: Passe[] | null | undefined, echanges: Echange[]): Garde['passes'] => (passes?.length ? [...passes].sort((x, y) => x.au.localeCompare(y.au)).map(({ au, rythme, vacances }) => ({
+  au, garde: { rythme, vacances: rythme.ecole?.periodes ?? vacances, echanges: [...(['a', 'b'] as const).flatMap((c) => ((rythme as { dates?: Partial<Record<Cote, string[]>> }).dates?.[c] ?? []).map((j) => ({ pour: c, prend: j, rend: null }))), ...echanges.filter((e) => !(e as { planning?: boolean }).planning)] },
+})) : undefined)
+/** Le planning qui valait ce jour-là. */
+const alors = (g: Garde, j: string): Garde => g.passes?.find((p) => j < p.au)?.garde ?? g
 export type Passage = { jour: string; de: Cote; vers: Cote; heure: string; lieu: 'ecole' | 'maison'; motif: 'rythme' | 'vacances' | 'echange' }
 
 // ───── Les jours ─────
@@ -48,7 +72,9 @@ export const lundiDe = (j: string) => plus(j, -jourSemaine(j))
 export const vendrediDe = (j: string) => { const s = jourSemaine(j); return s === 4 || s === 5 ? j : plus(j, (4 - s + 7) % 7) }
 export const estJour = (j: unknown): j is string => typeof j === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(j) && deNum(num(j)) === j
 export const jourDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-const anneeScolaire = (j: string) => (+j.slice(5, 7) >= 9 ? +j.slice(0, 4) : +j.slice(0, 4) - 1)
+/** 2026 pour 2026-2027. (La même règle que private.annee_ecole.) */
+export const anneeScolaire = (j: string, debut = '09-01') => +j.slice(0, 4) - (j.slice(5) < debut ? 1 : 0)
+const anneeDe = (r: Pick<Rythme, 'ecole'>, j: string) => anneeScolaire(j, r.ecole?.debut)
 
 // ───── Les rythmes ─────
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
@@ -79,19 +105,21 @@ export function calerCeSoir(r: Rythme, ceSoir: string, chez: Cote): Rythme {
   return garde.find((x) => duCycle(x, ceSoir) === chez) ?? r
 }
 export function rythmeDeDepart(aujourdhui: string, o: Partial<Rythme> = {}): Rythme {
-  return { modele: 'semaine', cycle: cycleDe('semaine'), ref: lundiDe(aujourdhui), heure: '18:00', lieu: 'ecole', vacances: 'moitie', premiere: 'b', annee: anneeScolaire(aujourdhui), ...o }
+  return { modele: 'semaine', cycle: cycleDe('semaine'), ref: lundiDe(aujourdhui), heure: '18:00', lieu: 'ecole', vacances: 'moitie', premiere: 'b', annee: anneeScolaire(aujourdhui, o.ecole?.debut), ...o }
 }
 /** « Qui commence cette année ? » : la réponse d'une autre année scolaire, remise à celle-ci (on inverse chaque année). */
 export function cetteAnnee<R extends Rythme>(r: R, aujourdhui: string): R {
-  const annee = anneeScolaire(aujourdhui)
+  const annee = anneeDe(r, aujourdhui)
   return annee === r.annee ? r : { ...r, annee, premiere: (annee - r.annee) % 2 === 0 ? r.premiere : autreCote(r.premiere) }
 }
 const H = /^([01]\d|2[0-3]):[0-5]\d$/
+const vacancesValables = (l: unknown) => Array.isArray(l) && l.length <= 60 && l.every((v: Vacance) => estJour(v?.debut) && estJour(v?.fin) && v.fin > v.debut && ecart(v.debut, v.fin) <= 150)
+const ecoleValable = (e: unknown) => e === undefined || (!!e && typeof e === 'object' && /^[A-Z]{2}$/.test((e as Ecole).pays) && /^\d{2}-\d{2}$/.test((e as Ecole).debut ?? '09-01') && /^[1-7]{1,7}$/.test((e as Ecole).jours ?? '12345') && vacancesValables((e as Ecole).periodes ?? []))
 export const rythmeValable = (r: unknown): r is Rythme => {
   const x = r as Rythme | null
   return !!x && typeof x === 'object' && /^[ab]{14}$/.test(x.cycle) && /a/.test(x.cycle) && /b/.test(x.cycle) && estJour(x.ref) && H.test(x.heure)
     && (x.lieu === 'ecole' || x.lieu === 'maison') && (x.vacances === 'moitie' || x.vacances === 'rythme') && (x.premiere === 'a' || x.premiere === 'b') && Number.isInteger(x.annee)
-    && (x.ou === undefined || x.ou === 'a' || x.ou === 'b' || x.ou === 'autre') && (x.adresse === undefined || (typeof x.adresse === 'string' && x.adresse.length <= 60))
+    && (x.ou === undefined || x.ou === 'a' || x.ou === 'b' || x.ou === 'autre') && (x.adresse === undefined || (typeof x.adresse === 'string' && x.adresse.length <= 60)) && ecoleValable(x.ecole)
 }
 
 // ───── Chez qui dort-il ? ─────
@@ -102,12 +130,13 @@ function nuitsDeVacances(v: Vacance) {
   const debut = plus(v.debut, -1), n = ecart(debut, plus(v.fin, -1))
   return { debut, n }
 }
-export function vacancesDuJour(g: Garde, j: string): { v: Vacance; moitie: Cote } | null {
+export function vacancesDuJour(tout: Garde, j: string): { v: Vacance; moitie: Cote } | null {
+  const g = alors(tout, j)
   if (g.rythme.vacances !== 'moitie') return null
   for (const v of g.vacances) {
     const { debut, n } = nuitsDeVacances(v), i = ecart(debut, j)
     if (n < 10 || i < 0 || i >= n) continue
-    const premiere = (anneeScolaire(v.debut) - g.rythme.annee) % 2 === 0 ? g.rythme.premiere : autreCote(g.rythme.premiere)
+    const premiere = (anneeDe(g.rythme, v.debut) - g.rythme.annee) % 2 === 0 ? g.rythme.premiere : autreCote(g.rythme.premiere)
     return { v, moitie: i < Math.floor(n / 2) ? premiere : autreCote(premiere) }
   }
   return null
@@ -127,7 +156,7 @@ const echangeDuJour = (g: Garde, j: string): Cote | null => {
   }
   return null
 }
-export const nuit = (g: Garde, j: string): Cote => echangeDuJour(g, j) ?? vacancesDuJour(g, j)?.moitie ?? duCycle(g.rythme, j)
+export const nuit = (tout: Garde, j: string): Cote => { const g = alors(tout, j); return echangeDuJour(g, j) ?? vacancesDuJour(g, j)?.moitie ?? duCycle(g.rythme, j) }
 /** Un jour férié, partout en France : l'école est fermée, on ne s'y retrouve pas (25 déc. : « à l'école » un 1er janvier, et un
  *  lundi de Pâques). Les fêtes qui bougent se comptent à partir de Pâques. */
 export function ferie(j: string): boolean {
@@ -138,7 +167,14 @@ export function ferie(j: string): boolean {
   const paques = `${an}-${String(e(m / 31)).padStart(2, '0')}-${String((m % 31) + 1).padStart(2, '0')}`
   return [1, 39, 50].includes(ecart(paques, j))
 }
-export const classe = (g: Garde, j: string) => jourSemaine(j) < 5 && !ferie(j) && !g.vacances.some((v) => j >= v.debut && j < v.fin)
+const joursDe = (r: Pick<Rythme, 'ecole'>) => r.ecole?.jours ?? '12345'
+/** Un jour de la semaine où il a école (0 : lundi). Les jours fériés de la France ne comptent que pour une école française : ailleurs, ils
+ *  sont dans le calendrier de l'enfant, comme le reste. */
+export const jourDecole = (r: Pick<Rythme, 'ecole'>, semaine: number) => joursDe(r).includes(String(semaine + 1))
+export function classe(tout: Garde, j: string): boolean {
+  const g = alors(tout, j), r = g.rythme
+  return jourDecole(r, jourSemaine(j)) && !((r.ecole?.pays ?? 'FR') === 'FR' && ferie(j)) && !g.vacances.some((v) => j >= v.debut && j < v.fin)
+}
 
 /** Les passages, du jour `du` au jour `au` compris. */
 export function passages(g: Garde, du: string, au: string): Passage[] {
@@ -147,9 +183,10 @@ export function passages(g: Garde, du: string, au: string): Passage[] {
     const de = nuit(g, plus(j, -1)), vers = nuit(g, j)
     if (de === vers) continue
     const motif = echangeDuJour(g, j) || echangeDuJour(g, plus(j, -1)) ? 'echange' : vacancesDuJour(g, j) || vacancesDuJour(g, plus(j, -1)) ? 'vacances' : 'rythme'
-    const ecole = classe(g, j)
-    const heure = ecole || motif === 'rythme' ? g.rythme.heure : jourSemaine(j) === 6 && classe(g, plus(j, 1)) ? '18:00' : '10:00'
-    res.push({ jour: j, de, vers, heure, lieu: ecole && g.rythme.lieu === 'ecole' ? 'ecole' : 'maison', motif })
+    const ecole = classe(g, j), r = alors(g, j).rythme
+    // la veille de la première journée d'école de la semaine : le dimanche soir, ou le samedi là où l'école reprend le dimanche
+    const heure = ecole || motif === 'rythme' ? r.heure : jourSemaine(j) === (+joursDe(r)[0] + 5) % 7 && classe(g, plus(j, 1)) ? '18:00' : '10:00'
+    res.push({ jour: j, de, vers, heure, lieu: ecole && r.lieu === 'ecole' ? 'ecole' : 'maison', motif })
   }
   return res
 }
@@ -292,7 +329,7 @@ export const direHeure = (h: string) => `${+h.slice(0, 2)} h${h.slice(3) === '00
 export function direPassages(r: Rythme): string {
   const j = jourDuPassage(r)
   const ou = r.lieu === 'ecole' ? ', à l’école' : ''
-  return j == null ? `À ${direHeure(r.heure)}${ou}` : `Le ${JOURS[j]} à ${direHeure(r.heure)}${j < 5 ? ou : ''}`
+  return j == null ? `À ${direHeure(r.heure)}${ou}` : `Le ${JOURS[j]} à ${direHeure(r.heure)}${jourDecole(r, j) ? ou : ''}`
 }
 const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...o })
 const F = { long: fmt({ weekday: 'long', day: 'numeric', month: 'long' }), jm: fmt({ day: 'numeric', month: 'long' }), court: fmt({ weekday: 'short', day: 'numeric' }), mois: fmt({ month: 'long', year: 'numeric' }), j: fmt({ weekday: 'long' }) }

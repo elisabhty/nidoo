@@ -6,7 +6,8 @@ export type Genre = 'cours' | 'examen' | 'devoir' | 'reunion' | 'sortie' | 'spor
 /** Les accents ne comptent pas en écriture latine ; les autres écritures restent telles quelles. */
 export const nu = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/ı/g, 'i').replace(/ł/g, 'l').replace(/[’‘`´]/g, "'")
 // en écriture latine, des mots entiers (« test » n'est pas dans « contest ») ; ailleurs, les mots ne sont pas toujours séparés
-const re = (latin: string, autres: string) => new RegExp(`(?<![a-z])(?:${latin})(?![a-z])|${autres}`)
+// (sans regarder en arrière : l'appli s'en sert aussi pour importer des vacances, et les iPhone d'avant iOS 16.4 ne savent pas le faire)
+const re = (latin: string, autres: string) => new RegExp(`(?:^|[^a-z])(?:${latin})(?![a-z])|${autres}`)
 
 const ANNULE = re(
   "annule(?:e|s|es)?|supprime(?:e|s|es)?|prof(?:esseur|\\.)? absente?|absence (?:du |de )?prof(?:esseur)?|pas (?:de )?cours|"

@@ -40,18 +40,18 @@ const donner = (tz, o, endroits, actuel) => jouer(tz, o, `console.log(JSON.strin
 const maison = (lat, lon) => [{ nom: 'Maison', lat, lon }], FORT = maison(14.6, -61.07), PARIS = maison(48.85, 2.35)
 
 test('l’adresse « Maison » décide, d’où qu’on ouvre l’appli', () => {
-  assert.deepEqual(donner('Asia/Bangkok', { perso: 'Asia/Bangkok' }, FORT, null), { zone: 'America/Martinique', trouve: true })
-  assert.deepEqual(donner('Europe/Paris', { perso: 'Europe/Paris' }, FORT, 'Europe/Paris'), { zone: 'America/Martinique', trouve: false }) // on a déménagé
+  assert.deepEqual(donner('Asia/Bangkok', { perso: 'Asia/Bangkok' }, FORT, null), { zone: 'America/Martinique', demander: false })
+  assert.deepEqual(donner('Europe/Paris', { perso: 'Europe/Paris' }, FORT, 'Europe/Paris'), { zone: 'America/Martinique', demander: true }) // on a déménagé
   assert.equal(donner('Europe/Paris', { perso: 'Europe/Paris' }, PARIS, 'Europe/Paris'), null)
   assert.equal(donner('Europe/Paris', {}, PARIS, 'Europe/Brussels'), null) // la même heure toute l'année : rien à dire
-  assert.deepEqual(donner('Europe/Paris', {}, PARIS, 'Africa/Lagos'), { zone: 'Europe/Paris', trouve: false }) // la même heure l'hiver seulement
+  assert.deepEqual(donner('Europe/Paris', {}, PARIS, 'Africa/Lagos'), { zone: 'Europe/Paris', demander: true }) // la même heure l'hiver seulement
 })
 test('sans adresse : là où le téléphone habite, une fois, et jamais le pays des vacances', () => {
-  assert.deepEqual(donner('America/Martinique', { perso: 'America/Martinique', pays: 'MQ' }, [], null), { zone: 'America/Martinique', trouve: true })
-  assert.deepEqual(donner('America/Martinique', { perso: 'America/Martinique', pays: 'FR' }, [], null), { zone: 'America/Martinique', trouve: true })
-  assert.deepEqual(donner('Asia/Tokyo', { perso: 'Europe/Paris', pays: 'FR' }, [], null), { zone: 'Europe/Paris', trouve: true }) // en voyage à Tokyo
+  assert.deepEqual(donner('America/Martinique', { perso: 'America/Martinique', pays: 'MQ' }, [], null), { zone: 'America/Martinique', demander: false })
+  assert.deepEqual(donner('America/Martinique', { perso: 'America/Martinique', pays: 'FR' }, [], null), { zone: 'America/Martinique', demander: false })
+  assert.deepEqual(donner('Asia/Tokyo', { perso: 'Europe/Paris', pays: 'FR' }, [], null), { zone: 'Europe/Paris', demander: false }) // en voyage à Tokyo
   assert.equal(donner('Asia/Bangkok', { perso: 'Asia/Bangkok', pays: 'FR' }, [], null), null) // installée en vacances
-  assert.deepEqual(donner('Asia/Seoul', { perso: 'Asia/Seoul', pays: 'FR', lang: 'en' }, [], null), { zone: 'Asia/Seoul', trouve: true })
+  assert.deepEqual(donner('Asia/Seoul', { perso: 'Asia/Seoul', pays: 'FR', lang: 'en' }, [], null), { zone: 'Asia/Seoul', demander: false })
   assert.equal(donner('America/New_York', { perso: 'America/New_York' }, [], 'Europe/Paris'), null) // elle a déjà le sien
   assert.equal(donner('Europe/Paris', {}, [], null), null)
 })
