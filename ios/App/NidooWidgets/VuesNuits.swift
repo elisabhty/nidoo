@@ -731,7 +731,7 @@ struct VueNuits: View {
                 Text("Appuie pour noter").lineLimit(1).minimumScaleFactor(0.82)
                 Spacer(minLength: 2)
                 if let cible = tous.first(where: { BoutonsNuit.suggere($0, repas, suivant) }), cible.k == "tetee" {
-                    Image(systemName: "arrow.down.circle.fill").accessibilityHidden(true)
+                    Image(systemName: "drop.fill").accessibilityHidden(true)
                     Text(cible.noter).lineLimit(1).minimumScaleFactor(0.82)
                 }
             }

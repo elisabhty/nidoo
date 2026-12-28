@@ -109,6 +109,13 @@ struct Planche: View {
         return x
     }
 
+    private var listeDiscrete: Entree {
+        var x = e
+        x.discret = true
+        x.nuance = .lavande
+        return x
+    }
+
     private var sansTache: Entree {
         var x = Entree.exemple()
         x.liste = "courses"
@@ -735,8 +742,17 @@ struct Planche: View {
             Cadre(f: .systemLarge) { VueFamille(e: e, f: .systemLarge) }
             Cadre(f: .systemLarge) { VueFamille(e: aDeux, f: .systemLarge) }
         case 4:
-            // (les trois jeux sont partis le 17 déc.) la liste des tâches, en grand
             Cadre(f: .systemMedium) { VueAFaire(e: e, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: listeDiscrete, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueBudget(e: budget(3) { $0.discret = true }, f: .systemMedium) }
+            HStack(spacing: 16) {
+                Cadre(f: .accessoryRectangular) { VueAFaire(e: e, f: .accessoryRectangular) }
+                Cadre(f: .accessoryRectangular) { VueRepas(e: e, f: .accessoryRectangular) }
+            }
+            HStack(spacing: 16) {
+                Cadre(f: .accessoryCircular) { VueNuits(e: nuits(3), f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueCompagnon(e: e, f: .accessoryCircular) }
+            }
         case 5:
             Cadre(f: .systemMedium) { VueFamille(e: envoye(a: "mamie", k: "coeur"), f: .systemMedium) }
         case 6:

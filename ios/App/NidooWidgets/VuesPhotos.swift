@@ -167,7 +167,9 @@ struct VuePhoto: View {
     @ViewBuilder
     private func etiquette(_ p: Etat.Photo, _ u: CGFloat) -> some View {
         // (dans une autre langue, « Challenge of the day » passerait sur la photo du coin : le mot seul)
-        if !p.recue, let d = p.defi, !d.isEmpty { badge(Langue.francais ? "Défi du jour" : "Défi", "picto-photo", Theme.violetFonce, u) }
+        if Pile.souvenir(p, e.date) {
+            badge("Souvenirs", "picto-photo", Theme.violetFonce, u)
+        } else if !p.recue, let d = p.defi, !d.isEmpty { badge(Langue.francais ? "Défi du jour" : "Défi", "picto-photo", Theme.violetFonce, u) }
     }
 
     /// « pour toi », « pour nous » : à qui un proche l'a envoyée.

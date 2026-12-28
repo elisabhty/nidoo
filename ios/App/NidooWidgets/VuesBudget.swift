@@ -29,7 +29,13 @@ struct QuelsBudgets: EntityQuery {
         return (e?.budgets ?? []).map { BudgetChoisi(id: $0.id, nom: $0.n ?? Langue.tr("La maison")) }
     }
 
-    func entities(for identifiers: [String]) async throws -> [BudgetChoisi] { await tous().filter { identifiers.contains($0.id) } }
+    func entities(for identifiers: [String]) async throws -> [BudgetChoisi] {
+        let disponibles = await tous()
+        // Garder le filtre même hors ligne ou si le budget a disparu. Le nom reste privé.
+        return identifiers.map { id in
+            disponibles.first { $0.id == id } ?? BudgetChoisi(id: id, nom: Langue.tr("Budget"))
+        }
+    }
     func suggestedEntities() async throws -> [BudgetChoisi] { await tous() }
 }
 

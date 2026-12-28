@@ -73,3 +73,18 @@ test('écran verrouillé, selon la version installée, sans modifier le catalogu
     assert.deepEqual(tous.map((w) => w.tailles), CATALOGUE.map((w) => w.tailles))
   }
 })
+
+test('les formats du catalogue correspondent exactement aux tailles activées dans WidgetKit', () => {
+  const dossier = 'ios/App/NidooWidgets'
+  const swift = readdirSync(dossier).filter((f) => f.endsWith('.swift')).map((f) => readFileSync(dossier + '/' + f, 'utf8')).join('\n')
+  const formats = new Map([...swift.matchAll(/Configuration\(kind: "(Nidoo\w+)"[^]*?\.supportedFamilies\(\[([^\]]+)\]/g)].map(([, kind, tailles]) => [kind, tailles]))
+  assert.equal(formats.size, CATALOGUE.length)
+  for (const w of CATALOGUE) {
+    const tailles = formats.get(w.kind)
+    assert.ok(tailles, w.kind)
+    assert.equal(tailles.includes('.accessory'), !!w.verrouille, w.kind)
+    for (const [taille, famille] of Object.entries({ petit: '.systemSmall', moyen: '.systemMedium', grand: '.systemLarge' })) {
+      assert.equal(tailles.includes(famille), w.tailles.includes(taille), w.kind + ' ' + taille)
+    }
+  }
+})

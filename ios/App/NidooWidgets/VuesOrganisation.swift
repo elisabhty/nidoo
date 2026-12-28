@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
+import UIKit
 
 // Les widgets pour s'organiser : les prochaines dates, ce qu'il reste à faire, le sondage du moment, les repas de la semaine.
 
@@ -15,7 +16,7 @@ struct VueDates: View {
                 if let d = etat.datesAVenir(e.date).first {
                     switch f {
                     // le jour d'abord : au bout, un titre long le cachait (« Visite de l’appartement · de… »)
-                    case .accessoryInline: Text("\(compteCourt(d)) · \(d.t)")
+                    case .accessoryInline: Text(verbatim: Langue.tr(compteCourt(d)) + " · " + d.t)
                     case .accessoryCircular: cercle(d)
                     case .accessoryRectangular: rectangle(d)
                     case .systemMedium:
@@ -203,11 +204,11 @@ struct VueDates: View {
                         // le jour est déjà écrit à gauche)
                         ViewThatFits(in: .horizontal) {
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                                Text(verbatim: s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
                                 dans(s)
                             }
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(s.t).font(rond(suite.count == 3 ? 11.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 3 : 2).minimumScaleFactor(0.75)
+                                Text(verbatim: s.t).font(rond(suite.count == 3 ? 11.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 3 : 2).minimumScaleFactor(0.75)
                                 if suite.count < 3 { dans(s) }
                             }
                         }
@@ -373,64 +374,70 @@ struct VueAFaire: View {
     }
 
     @ViewBuilder private func liste(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
-            // trop de choses (18 tâches, par exemple) : la place qu'il faut, puis « Voir les 15 autres dans NIDOO », en
-            // violet (on touche) ; avant, le moyen s'arrêtait sans rien dire (Elisa, 20 déc.)
-            let place = f == .systemLarge ? 10 : 4
-            let trop = choses.count > place
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 6) {
-                    Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
-                    Text(titre).font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1)
-                    Spacer(minLength: 0)
-                    if !choses.isEmpty {
-                        Text("\(choses.count)")
-                            .font(rond(12))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 1.5)
-                            .background(Capsule().fill(Theme.violet))
-                            .contentTransition(.numericText())
-                            .invalidatableContent()
-                    }
+        // trop de choses (18 tâches, par exemple) : la place qu'il faut, puis « Voir les 15 autres dans NIDOO », en
+        // violet (on touche) ; avant, le moyen s'arrêtait sans rien dire (Elisa, 20 déc.)
+        let place = f == .systemLarge ? 10 : 4
+        let trop = choses.count > place
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
+                Text(titre).font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1)
+                Spacer(minLength: 0)
+                if e.local.vientDeCocher(e.liste, e.date) {
+                    Label(Langue.tr("Fait"), systemImage: "checkmark.circle.fill")
+                        .font(rond(12)).foregroundStyle(Theme.encre).lineLimit(1)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.vert.opacity(0.20)))
                 }
-                .padding(.bottom, Esp.s)
-                if choses.isEmpty {
-                    VStack(spacing: Esp.xs) {
-                        Image(systemName: "checkmark.seal.fill").font(.system(size: 30)).foregroundStyle(Theme.vert)
-                        Text(e.liste == "courses" ? "Rien à acheter" : e.liste == "tout" ? "Rien à faire ni à acheter" : "Tout est fait !")
-                            .font(rond(14)).foregroundStyle(Theme.encre)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    // les lignes se répartissent dans la hauteur (4 à 12 points entre deux), au lieu d'un vide en bas
-                    let montrees = Array(choses.prefix(trop ? place - 1 : place))
-                    if montrees.count <= 2 {
-                        // une ou deux seulement : chacune sur sa carte, et elles remplissent le widget
-                        VStack(spacing: Esp.s) {
-                            ForEach(montrees) { c in
-                                ligne(etat, c)
-                                    .padding(.horizontal, 12)
-                                    .frame(maxHeight: montrees.count == 1 ? 86 : 50)
-                                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.8))
-                            }
-                        }
-                        .frame(maxHeight: .infinity)
-                    } else {
-                        ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
-                            ligne(etat, c).ecartDessous(i == montrees.count - 1 && !trop)
-                        }
-                        if trop {
-                            VoirPlus(texte: "Voir les \(choses.count - place + 1) autres dans NIDOO",
-                                     chemin: e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
-                        }
-                        Spacer(minLength: 0)
-                    }
+                if !choses.isEmpty {
+                    Text("\(choses.count)")
+                        .font(rond(12))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 1.5)
+                        .background(Capsule().fill(Theme.violet))
+                        .contentTransition(.numericText())
+                        .invalidatableContent()
                 }
             }
-            .bandeau(e)
-            .privacySensitive()
-            .fond(f) { fond }
-            .widgetURL(Partage.lien(chemin))
+            .padding(.bottom, Esp.s)
+            if choses.isEmpty {
+                VStack(spacing: Esp.xs) {
+                    Image(systemName: "checkmark.seal.fill").font(.system(size: 30)).foregroundStyle(Theme.vert)
+                    Text(e.liste == "courses" ? "Rien à acheter" : e.liste == "tout" ? "Rien à faire ni à acheter" : "Tout est fait !")
+                        .font(rond(14)).foregroundStyle(Theme.encre)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                // les lignes se répartissent dans la hauteur (4 à 12 points entre deux), au lieu d'un vide en bas
+                let montrees = Array(choses.prefix(trop ? place - 1 : place))
+                if montrees.count <= 2 {
+                    // une ou deux seulement : chacune sur sa carte, et elles remplissent le widget
+                    VStack(spacing: Esp.s) {
+                        ForEach(montrees) { c in
+                            ligne(etat, c)
+                                .padding(.horizontal, 12)
+                                .frame(maxHeight: montrees.count == 1 ? 86 : 50)
+                                .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.8))
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                } else {
+                    ForEach(Array(montrees.enumerated()), id: \.element.id) { i, c in
+                        ligne(etat, c).ecartDessous(i == montrees.count - 1 && !trop)
+                    }
+                    if trop {
+                        VoirPlus(texte: "Voir les \(choses.count - place + 1) autres dans NIDOO",
+                                 chemin: e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .bandeau(e)
+        .privacySensitive()
+        .fond(f) { fond }
+        .widgetURL(Partage.lien(chemin))
     }
 
     private func ligne(_ etat: Etat, _ c: Etat.Chose) -> some View {
@@ -553,6 +560,25 @@ struct VueSondage: View {
 
 // ───────── L'activité en direct : le prochain rendez-vous (écran verrouillé et île dynamique) ─────────
 
+// Réutiliser les images de l’app sans les dupliquer dans l’extension ni appeler le réseau.
+// Le titre reçu ne sert jamais de chemin. Seul l’identifiant du catalogue embarqué est utilisé.
+private enum PhotosRepas {
+    static let dossier = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("public/art/plats")
+    static let catalogue: [String: String] = {
+        guard Bundle.main.bundleURL.pathExtension == "appex",
+              let data = try? Data(contentsOf: dossier.appendingPathComponent("widget.json")),
+              let noms = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return noms
+    }()
+
+    static func photo(_ plat: Etat.Plat?) -> UIImage? {
+        guard let t = plat?.t, let id = catalogue[t],
+              let data = try? Data(contentsOf: dossier.appendingPathComponent(id + ".webp")) else { return nil }
+        return PhotoWidget.reduire(data, 96)
+    }
+}
+
 /// Repas de la semaine (Elisa, 20 déc. : « un widget aussi courses / semaine des menus ») : la bande des sept jours,
 /// les prochains repas prévus et, en grand, toute la semaine et les courses à cocher. Toucher : l'onglet Repas.
 struct VueRepas: View {
@@ -599,58 +625,58 @@ struct VueRepas: View {
     }
 
     @ViewBuilder private func contenu(_ etat: Etat, _ plats: [Etat.Plat]) -> some View {
-            VStack(alignment: .leading, spacing: Esp.s) {
-                entete(etat)
-                bande(plats)
-                if plats.isEmpty && grand && !etat.choses("courses").isEmpty {
-                    // rien au menu, mais des courses : elles restent là, à cocher
-                    rien.frame(maxHeight: 84)
-                    ViewThatFits(in: .vertical) {
-                        courses(etat, 6)
-                        courses(etat, 5)
-                        courses(etat, 4)
-                        courses(etat, 3)
-                        courses(etat, 2)
-                    }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                } else if plats.isEmpty {
-                    rien
-                } else if grand {
-                    // la semaine et les courses prennent ce qu'il y a de place : une semaine pleine (midi et soir
-                    // chaque jour) raccourcit d'abord les courses, puis le nombre de jours — rien ne sort du cadre
-                    // (les sept jours d'abord : avec de la place, on s'arrêtait au cinquième ; les 20 familles, 22 déc.)
-                    ViewThatFits(in: .vertical) {
-                        dessous(etat, plats, jours: 7, courses: 5)
-                        dessous(etat, plats, jours: 7, courses: 3)
-                        dessous(etat, plats, jours: 7, courses: 2)
-                        dessous(etat, plats, jours: 6, courses: 3)
-                        dessous(etat, plats, jours: 6, courses: 2)
-                        dessous(etat, plats, jours: 5, courses: 3)
-                        dessous(etat, plats, jours: 5, courses: 2)
-                        dessous(etat, plats, jours: 4, courses: 3)
-                        dessous(etat, plats, jours: 4, courses: 2)
-                        dessous(etat, plats, jours: 3, courses: 3)
-                        dessous(etat, plats, jours: 3, courses: 2)
-                        dessous(etat, plats, jours: 3, courses: 1)
-                        dessous(etat, plats, jours: 2, courses: 1)
-                        dessous(etat, plats, jours: 2, courses: 0)
-                    }
-                    .frame(maxHeight: .infinity, alignment: .top)
-                } else {
-                    // les prochains repas dans une carte blanche qui occupe la place qui reste (comme en grand) :
-                    // autant de lignes qu'il en tient
-                    ViewThatFits(in: .vertical) {
-                        prochains(plats, 3)
-                        prochains(plats, 2)
-                        prochains(plats, 1)
-                    }
-                    .frame(maxHeight: .infinity)
+        VStack(alignment: .leading, spacing: Esp.s) {
+            entete(etat, aServir(plats).first)
+            bande(plats)
+            if plats.isEmpty && grand && !etat.choses("courses").isEmpty {
+                // rien au menu, mais des courses : elles restent là, à cocher
+                rien.frame(maxHeight: 84)
+                ViewThatFits(in: .vertical) {
+                    courses(etat, 6)
+                    courses(etat, 5)
+                    courses(etat, 4)
+                    courses(etat, 3)
+                    courses(etat, 2)
                 }
+                .frame(maxHeight: .infinity, alignment: .top)
+            } else if plats.isEmpty {
+                rien
+            } else if grand {
+                // la semaine et les courses prennent ce qu'il y a de place : une semaine pleine (midi et soir
+                // chaque jour) raccourcit d'abord les courses, puis le nombre de jours — rien ne sort du cadre
+                // (les sept jours d'abord : avec de la place, on s'arrêtait au cinquième ; les 20 familles, 22 déc.)
+                ViewThatFits(in: .vertical) {
+                    dessous(etat, plats, jours: 7, courses: 5)
+                    dessous(etat, plats, jours: 7, courses: 3)
+                    dessous(etat, plats, jours: 7, courses: 2)
+                    dessous(etat, plats, jours: 6, courses: 3)
+                    dessous(etat, plats, jours: 6, courses: 2)
+                    dessous(etat, plats, jours: 5, courses: 3)
+                    dessous(etat, plats, jours: 5, courses: 2)
+                    dessous(etat, plats, jours: 4, courses: 3)
+                    dessous(etat, plats, jours: 4, courses: 2)
+                    dessous(etat, plats, jours: 3, courses: 3)
+                    dessous(etat, plats, jours: 3, courses: 2)
+                    dessous(etat, plats, jours: 3, courses: 1)
+                    dessous(etat, plats, jours: 2, courses: 1)
+                    dessous(etat, plats, jours: 2, courses: 0)
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+            } else {
+                // les prochains repas dans une carte blanche qui occupe la place qui reste (comme en grand) :
+                // autant de lignes qu'il en tient
+                ViewThatFits(in: .vertical) {
+                    prochains(plats, 3)
+                    prochains(plats, 2)
+                    prochains(plats, 1)
+                }
+                .frame(maxHeight: .infinity)
             }
-            .bandeau(e)
-            .fond(f) { Theme.aurore }
-            .widgetURL(Partage.lien("repas"))
-            .privacySensitive()
+        }
+        .bandeau(e)
+        .fond(f) { Theme.aurore }
+        .widgetURL(Partage.lien("repas"))
+        .privacySensitive()
     }
 
     // ───────── Les jours ─────────
@@ -693,14 +719,21 @@ struct VueRepas: View {
         return "\(f.string(from: d).capitalized) \(quand)"
     }
 
-    private func nom(_ p: Etat.Plat) -> String { p.t ?? "Un plat" }
+    private func nom(_ p: Etat.Plat) -> String {
+        guard let titre = p.t else { return Langue.tr("Un plat") }
+        return PhotosRepas.catalogue[titre] == nil ? titre : Langue.tr(titre)
+    }
 
     // ───────── Les morceaux ─────────
 
-    private func entete(_ etat: Etat) -> some View {
+    private func entete(_ etat: Etat, _ prochain: Etat.Plat?) -> some View {
         let n = etat.choses("courses").count
         return HStack(spacing: 6) {
-            Art("picto-repas").frame(width: 22, height: 22)
+            if let photo = PhotosRepas.photo(prochain) {
+                Image(uiImage: photo).resizable().scaledToFit().frame(width: 28, height: 24).accessibilityHidden(true)
+            } else {
+                Art("picto-repas").frame(width: 22, height: 22)
+            }
             Text("Repas de la semaine").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 2)
             if n > 0 && !grand {
@@ -802,7 +835,7 @@ struct VueRepas: View {
                                     Image(systemName: r == "midi" ? "sun.max.fill" : "moon.fill").font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(r == "midi" ? Theme.or : Theme.violet)
                                         .frame(width: 12)
-                                    Text(ps.map { [$0.e, nom($0)].compactMap { $0 }.joined(separator: " ") }.joined(separator: " · "))
+                                    Text(verbatim: ps.map { [$0.e, nom($0)].compactMap { $0 }.joined(separator: " ") }.joined(separator: " · "))
                                         .font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
                                 }
                             }

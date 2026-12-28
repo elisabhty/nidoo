@@ -262,6 +262,18 @@ struct Local: Codable {
     var envoi: Envoi?
     var erreur: String?
     var erreurLe: Double?
+
+    struct Validation: Codable {
+        var liste: String
+        var le: Double
+    }
+    var validation: Validation?
+
+    func vientDeCocher(_ liste: String, _ date: Date) -> Bool {
+        guard erreur == nil, let v = validation, liste == "tout" || liste == v.liste else { return false }
+        let depuis = date.timeIntervalSince1970 - v.le
+        return depuis >= 0 && depuis < Local.dureeConfirmation
+    }
     /// « Mon humeur » en petit : la page d'humeurs affichée (quatre par page)
     var pageHumeur: Int?
     /// « Câlins et bisous » : les gestes qui ont eu leur réponse (lequel → quand), celui qu'on a choisi de regarder, et le

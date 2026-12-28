@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { boites } from './scripts/boites.mjs'
+import { recettesNidoo } from './scripts/recettes_widget_sql.mjs'
 import { langues } from './scripts/langues-dico.mjs'
 
 // La version de l'appli web : l'heure du commit, en chiffres (20261121104430). La même sur le site et dans l'appli
@@ -41,6 +42,9 @@ export default defineConfig({
       name: 'nidoo-version',
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'nidoo-version.json', source: JSON.stringify({ version: VERSION, commit: COMMIT }) })
+        // Les plats sont déjà dans l’application. Le widget associe le nom fourni par le serveur à l’image locale.
+        const plats = recettesNidoo().map(({ nom, id }: { nom: string; id: string }) => [nom, id])
+        this.emitFile({ type: 'asset', fileName: 'art/plats/widget.json', source: JSON.stringify(Object.fromEntries(plats)) })
         this.emitFile({ type: 'asset', fileName: 'siri/cerveau.js', source: cerveau })
       },
     },

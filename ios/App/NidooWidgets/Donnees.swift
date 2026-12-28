@@ -106,6 +106,7 @@ enum Source {
         var instants: [Date] = []
         // la confirmation « envoyé » et le message d'erreur s'effacent
         if let envoi = base.local.envoi { instants.append(Date(timeIntervalSince1970: envoi.le + Local.dureeConfirmation)) }
+        if let v = base.local.validation { instants.append(Date(timeIntervalSince1970: v.le + Local.dureeConfirmation)) }
         if let le = base.local.erreurLe { instants.append(Date(timeIntervalSince1970: le + Local.dureeErreur)) }
         // à minuit, « demain » devient « aujourd'hui »
         if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
