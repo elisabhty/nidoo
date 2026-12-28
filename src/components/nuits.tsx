@@ -367,7 +367,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
             {solo && (
               <button type="button" onClick={() => (tap(), aDeux ? setBrouillon(partager(base!, me.id, aDeux.id, now)) : onInviter())} className="nuit-ligne presse mt-5 flex min-h-[64px] w-full items-center gap-3 rounded-groupe px-4 py-2.5 text-left">
                 {aDeux ? <Avatar m={aDeux} size={30} /> : <UserRoundPlus size={19} className="nuit-doux shrink-0" aria-hidden="true" />}
-                <span className="min-w-0 flex-1"><span className="block text-sous font-bold">Vous relayer la nuit ?</span><span className="block text-note nuit-doux">{aDeux ? `Avec ${prenom(aDeux)}, chacun son tour` : 'Invite l’autre parent, quand tu veux'}</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-sous font-bold">Partager les tours de nuit ?</span><span className="block text-note nuit-doux">{aDeux ? `Avec ${prenom(aDeux)}, chacun son tour` : 'Invite l’autre parent, quand tu veux'}</span></span>
                 <ChevronRight size={17} className="nuit-doux shrink-0" aria-hidden="true" />
               </button>
             )}
@@ -418,7 +418,7 @@ function Seul({ nom, proches, onChoisir, onSeul, onInviter }: { nom: string; pro
   return (
     <section className="nuit-carte mt-1 px-4 pb-4 pt-4" aria-label="Avec qui partager les nuits">
       <h3 className="font-rond text-titre2">Avec qui partager les nuits ?</h3>
-      <p className="mt-0.5 text-sous nuit-doux">Vous n’êtes plus deux sur les nuits {de(nom)}. Tes heures et ton journal sont toujours là.</p>
+      <p className="mt-0.5 text-sous nuit-doux">Tu ne partages plus les nuits {de(nom)}. Tes horaires et ton journal sont conservés.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {vus.map((m) => (
           <Choix key={m.id} actif={false} onClick={() => onChoisir(m.id)}>
@@ -456,7 +456,7 @@ function Traces({ liste, tout = false, now }: { liste: Changement[]; tout?: bool
   return <Bloc titre="Ce qui a changé"><ul className="space-y-2 px-1">{lignes}</ul></Bloc>
 }
 
-/** Qui est de garde, la nuit en frise, et « Échanger ce soir ». */
+/** Qui est de garde, la nuit en frise, et « Inverser les tours de ce soir ». */
 function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits; nom: string; now: Date; /** celui qui veille l'a déjà lu en haut : la frise et les tours seulement */ suite?: boolean; onEchanger: (cle: string) => void }) {
   const { state } = useHome()
   const { me, members } = state
@@ -509,7 +509,7 @@ function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits
       {peutEchanger && (
         <button type="button" onClick={() => (select(), onEchanger(e.cle))} className="nuit-pilule presse mt-3 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-note font-bold">
           <ArrowLeftRight size={16} aria-hidden="true" />
-          {e.enCours ? 'Échanger cette nuit' : 'Échanger ce soir'}
+          {e.enCours ? 'Inverser les tours de cette nuit' : 'Inverser les tours de ce soir'}
         </button>
       )}
       <p key={apres} className="anim-fondu mt-2.5 text-note nuit-doux">{e.enCours ? 'La nuit prochaine' : 'Demain soir'}, {apres === me.id ? 'c’est toi qui commences' : `c’est ${prenom(qui(apres))} qui commence`}, puis vous alternez.</p>
@@ -646,7 +646,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
       </div>
       {souci > 0 && (
         <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">
-          Pas de réseau : ce réveil n’a pas été noté. Réessaie.
+          Ce réveil n’a pas pu être enregistré. Réessaie.
         </p>
       )}
     </section>
@@ -668,7 +668,7 @@ function Icone({ fait, children }: { fait: boolean; children: ReactNode }) {
 /** Les réveils notés à l'instant sur ce téléphone : leur ligne arrive dans le journal avec un reflet. */
 const neufs = new Set<string>()
 
-/** Où on en est, comme dans le widget : d'abord depuis combien de temps il a mangé, en grand ; puis le côté de la prochaine tétée
+/** Dernières activités, comme dans le widget : d'abord depuis combien de temps il a mangé, en grand ; puis le côté de la prochaine tétée
  *  et la couche. Pour celui qui veille, c'est aussi ce qui dit jusqu'à quand. */
 function EnCeMoment({ r, nom, me, members, now, reveils, veille, solo, premier }: { r: ReglageNuits; nom: string; me: Member; members: Member[]; now: Date; reveils: Reveil[]; /** je veille en ce moment */ veille: boolean; /** personne à qui passer le relais */ solo: boolean; /** en haut de la feuille */ premier: boolean }) {
   const { repas, coteSuivant, couche } = pourLaReleve(reveils, r.bebe_id, now)
@@ -678,7 +678,7 @@ function EnCeMoment({ r, nom, me, members, now, reveils, veille, solo, premier }
   return (
     <section className={`nuit-carte px-4 py-4 ${premier ? 'mt-1' : 'mt-5'}`} aria-labelledby="nuit-moment">
       <h3 id="nuit-moment" className="text-note font-bold nuit-doux">
-        {veille ? <><span className="nuit-clair">Tu veilles sur {nom}</span> jusqu’à {heureDe(solo ? e.fin : e.jusqua!)}{suite ? `, puis ${suite}` : ''}</> : e.enCours || !premier ? 'Où on en est' : 'Aujourd’hui'}
+        {veille ? <><span className="nuit-clair">Tu veilles sur {nom}</span> jusqu’à {heureDe(solo ? e.fin : e.jusqua!)}{suite ? `, puis ${suite}` : ''}</> : e.enCours || !premier ? 'Dernières activités' : 'Aujourd’hui'}
       </h3>
       {repas ? (
         <>
@@ -688,7 +688,7 @@ function EnCeMoment({ r, nom, me, members, now, reveils, veille, solo, premier }
       ) : (
         <>
           <p className="mt-1.5 font-rond text-titre2">Rien de noté</p>
-          <p className="mt-0.5 text-sous nuit-doux">Touche ce que tu viens de faire, et {nom} aura son journal.</p>
+          <p className="mt-0.5 text-sous nuit-doux">Touche une activité pour l’ajouter au journal de {nom}.</p>
         </>
       )}
       {(coteSuivant || couche) && (
@@ -804,7 +804,7 @@ function Journal({ r, base, changements, now, reveils, bruts, ecrire }: { r: Reg
           )}
         </section>
       ))}
-      {souci > 0 && <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">Pas de réseau : l’heure n’a pas changé. Réessaie.</p>}
+      {souci > 0 && <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">L’heure n’a pas pu être modifiée. Réessaie.</p>}
       {!corrige && [...journee, ...liste].some((x) => x.member_id === me.id) && <p className="mt-2 px-1 text-legende nuit-doux">Noté en retard ? Touche l’heure pour la corriger.</p>}
     </>
   )
@@ -885,7 +885,7 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
       {!(seul && depart) && <Bloc titre={seul ? 'La nuit' : 'Les heures'}>
         <div className="nuit-carte px-4">
           <Pas label="Début" valeur={heure(b.debut)} moins={b.debut > DEBUTS[0] ? () => changer({ debut: b.debut - 30 }) : undefined} plus={b.debut < DEBUTS[DEBUTS.length - 1] && nuitPossible({ debut: b.debut + 30, fin: b.fin }) ? () => changer({ debut: b.debut + 30 }) : undefined} />
-          {!seul && <Pas label="Relais" valeur={heure(b.releve)} moins={i > 0 ? () => changer({ releve: releves[i - 1] }) : undefined} plus={i < releves.length - 1 ? () => changer({ releve: releves[i + 1] }) : undefined} fort />}
+          {!seul && <Pas label="Changement de tour" valeur={heure(b.releve)} moins={i > 0 ? () => changer({ releve: releves[i - 1] }) : undefined} plus={i < releves.length - 1 ? () => changer({ releve: releves[i + 1] }) : undefined} fort />}
           <Pas label="Fin" valeur={heure(b.fin)} moins={b.fin > FINS[0] && nuitPossible({ debut: b.debut, fin: b.fin - 30 }) ? () => changer({ fin: b.fin - 30 }) : undefined} plus={b.fin < FINS[FINS.length - 1] ? () => changer({ fin: b.fin + 30 }) : undefined} />
         </div>
         {!seul && <p key={`${bl.premier}-${bl.second}-${premiers.a}`} className={`anim-fondu mt-2.5 px-1 text-note ${court ? 'font-semibold nuit-ambre' : 'nuit-doux'}`}>
@@ -931,7 +931,7 @@ function Accroche({ nom, seul }: { nom: string; seul: boolean }) {
       <p className="mt-1.5 max-w-[320px] text-note nuit-doux">
         {seul
           ? `Note une tétée, un biberon ou une couche. À 3 h, tu sais tout de suite où en est ${nom}.`
-          : `La nuit est coupée en deux : pendant que l’un veille sur ${nom}, l’autre dort d’une traite. Puis vous échangez.`}
+          : `La nuit est répartie en deux tours : pendant que l’un veille sur ${nom}, l’autre dort d’une traite. Puis vous inversez les rôles.`}
       </p>
     </div>
   )
