@@ -112,7 +112,6 @@ const ETAPES = {
   'NidooMaison-moyen': [{ dit: 'Touche un proche : un cœur part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooMaison-petit': [{ dit: 'Touche un proche : un cœur part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooFamille-moyen': [{ dit: 'Touche un proche : un cœur part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
-  'NidooFamille-grand': [{ dit: 'Coche une tâche : la suivante prend sa place.', plans: ['1', '2'] }],
   'NidooGestes-moyen': [{ dit: 'Touche « Rendre le câlin » : il part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooGestes-petit': [{ dit: 'Touche « Rendre le câlin » : il part, sans ouvrir Nidoo.', plans: ['1', '2'] }],
   'NidooPhoto-petit': [{ dit: 'La flèche passe à la suivante. Le cœur, pour réagir. La photo, pour répondre.', plans: ['1', '2', '3'] }],

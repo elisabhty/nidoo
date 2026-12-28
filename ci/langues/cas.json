@@ -298,7 +298,7 @@
   "Notre maison",
   "La maison de la famille et tout le monde devant, avec son humeur. Touche un proche : « je pense à toi ».",
   "Ma famille",
-  "Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ». En grand, ce qu’il reste à faire et à acheter.",
+  "Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ».",
   "Mon humeur",
   "Dis à ta famille comment tu te sens, d’un toucher.",
   "Prochaines dates",
@@ -935,15 +935,11 @@
    "This person has left the home",
    "This poll has changed",
    "The week’s meals",
-<<<<<<< HEAD
    "This week’s planned meals, right on your Home Screen.",
-=======
-   "Les repas prévus cette semaine, directement sur ton écran d’accueil.",
->>>>>>> origin/main
    "Our home",
    "The family home with everyone in front and their mood. Tap someone: “thinking of you.”",
    "My family",
-   "Everyone and their mood of the day. Tap someone: “thinking of you.” In large, what’s left to do and buy.",
+   "Everyone and today’s mood. Tap someone: “thinking of you”.",
    "My mood",
    "Tell your family how you feel, with one tap.",
    "Upcoming dates",
@@ -1579,15 +1575,11 @@
    "Esta persona ya no está en la casa",
    "Esta encuesta ha cambiado",
    "Comidas de la semana",
-<<<<<<< HEAD
    "Las comidas previstas esta semana, directamente en tu pantalla de inicio.",
-=======
-   "Les repas prévus cette semaine, directement sur ton écran d’accueil.",
->>>>>>> origin/main
    "Nuestra casa",
    "La casa de la familia y todos delante, con su ánimo. Toca a alguien: «pienso en ti».",
    "Mi familia",
-   "Todos y su ánimo del día. Toca a alguien: «pienso en ti». En grande, lo que queda por hacer y comprar.",
+   "Todos y su ánimo de hoy. Toca alguien: «pienso en ti».",
    "Mi ánimo",
    "Dile a tu familia cómo te sientes, con un toque.",
    "Próximas fechas",
@@ -2223,15 +2215,11 @@
    "Essa pessoa não está mais na casa",
    "Esta enquete mudou",
    "Refeições da semana",
-<<<<<<< HEAD
    "As refeições previstas para esta semana, direto na sua Tela de Início.",
-=======
-   "Les repas prévus cette semaine, directement sur ton écran d’accueil.",
->>>>>>> origin/main
    "Nossa casa",
    "A casa da família com todo mundo na frente e seu humor. Toque em alguém: “penso em você”.",
    "Minha família",
-   "Todo mundo e o humor do dia. Toque em alguém: “penso em você”. No grande, o que falta fazer e comprar.",
+   "Todo mundo e o humor de hoje. Toque em alguém: “pensando em você”.",
    "Meu humor",
    "Conte para sua família como você está, com um toque.",
    "Próximas datas",
@@ -2867,15 +2855,11 @@
    "Questa persona non è più nella casa",
    "Questo sondaggio è cambiato",
    "Pasti della settimana",
-<<<<<<< HEAD
    "I pasti previsti questa settimana, direttamente nella schermata Home.",
-=======
-   "Les repas prévus cette semaine, directement sur ton écran d’accueil.",
->>>>>>> origin/main
    "La nostra casa",
    "La casa della famiglia e tutti davanti, con il loro umore. Tocca qualcuno: “ti penso”.",
    "La mia famiglia",
-   "Tutti e il loro umore del giorno. Tocca qualcuno: “ti penso”. In grande, cosa resta da fare e comprare.",
+   "Tutti e il suo umore di oggi. Tocca qualcuno: “ti penso”.",
    "Il mio umore",
    "Di’ alla tua famiglia come ti senti, con un tocco.",
    "Prossime date",
@@ -3511,15 +3495,11 @@
    "Diese Person ist nicht mehr im Zuhause",
    "Diese Umfrage hat sich geändert",
    "Mahlzeiten der Woche",
-<<<<<<< HEAD
    "Die geplanten Mahlzeiten dieser Woche, direkt auf deinem Home-Bildschirm.",
-=======
-   "Les repas prévus cette semaine, directement sur ton écran d’accueil.",
->>>>>>> origin/main
    "Unser Zuhause",
    "Das Familienzuhause, alle davor mit ihrer Stimmung. Tippe jemanden an: „Ich denke an dich“.",
    "Meine Familie",
-   "Alle und ihre Stimmung heute. Tippe jemanden an: „Ich denke an dich“. In groß: was noch zu tun und zu kaufen ist.",
+   "Alle und Stimmung heute. Tippe auf jemand: „ich denke an dich“.",
    "Meine Stimmung",
    "Sag deiner Familie mit einem Tipp, wie es dir geht.",
    "Nächste Termine",
