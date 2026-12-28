@@ -1679,19 +1679,19 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueBudgetNoter(e: duMois { $0.mois?.habitudes = [.init(ou: "Pharmacie du Marché", t: 1249, k: "sante")] }, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueBudgetNoter(e: duMois(rate: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueBudgetNoter(e: duMois(devise: "XOF", note: true) { $0.mois?.habitudes = [.init(ou: "Boulangerie Patisserie du Vieux Moulin", t: 125000, k: "courses"), .init(ou: "Station du rond-point", t: 1500000, k: "transports"), .init(ou: "Cantine de Tom et Léa", t: 2500000, k: "enfants")] }, f: .systemMedium) }
-        case 180:
+        case 190:
             chez(Self.martin, .systemMedium) { VueAFaire(e: trois([("Sortir les poubelles", "papa"), ("Ranger la chambre", "tom"), ("Acheter du pain", nil)]), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueAFaire(e: trois([("Descendre les cartons", "moi"), ("Arroser les plantes", "mamie"), ("Changer l’ampoule", nil)]), f: .systemMedium) }
             HStack(spacing: 24) {
                 chez(Self.martin, .systemSmall) { VueDates(e: dans(2, "Anniversaire de Léa", "anniversaire"), f: .systemSmall) }
                 chez(Self.mamie, .systemSmall) { VueDates(e: dans(4, "Déjeuner en famille", "repas"), f: .systemSmall) }
             }
-        case 181:
+        case 191:
             chez(Self.mamie, .systemMedium) { VueDates(e: .exemple(), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueSondage(e: .exemple(), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueRepas(e: .exemple(), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueHumeur(e: .exemple(), f: .systemMedium) }
-        case 182:
+        case 192:
             HStack(spacing: 24) {
                 chez(Self.mamie, .systemSmall) { VueHumeur(e: .exemple(), f: .systemSmall) }
                 chez(Self.mamie, .systemSmall) { VueCompagnon(e: .exemple(), f: .systemSmall) }
@@ -1708,12 +1708,12 @@ struct Planche: View {
                 chez(Self.mamie, .systemSmall) { VueMaison(e: chezMamie(vers(11)), f: .systemSmall) }
                 chez(Self.mamie, .systemSmall) { VuePhoto(e: photo("exemple-4", aimee: false), f: .systemSmall) }
             }
-        case 183:
+        case 193:
             chez(Self.mamie, .systemMedium) { VueFamille(e: chezMamie(.exemple()), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueMaison(e: chezMamie(vers(11)), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueCompagnon(e: .exemple(), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueGestes(e: geste("calin", de: "mamie", autres: 1), f: .systemMedium) }
-        case 184:
+        case 194:
             HStack(spacing: 24) {
                 chez(Self.mamie, .systemSmall) { VueMois(e: duMois(4, reste: 162000), f: .systemSmall) }
                 chez(Self.mamie, .systemSmall) { VueBudgetMochi(e: duMois(), f: .systemSmall) }
@@ -1724,10 +1724,10 @@ struct Planche: View {
             }
             chez(Self.mamie, .systemMedium) { VueMois(e: duMois(9, reste: 82400), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueBudgetNoter(e: duMois(), f: .systemMedium) }
-        case 185:
+        case 195:
             chez(Self.mamie, .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
             chez(Self.mamie, .systemLarge) { VueRepas(e: semainePleine, f: .systemLarge) }
-        case 186:
+        case 196:
             // un nom très long : jamais coupé, la petite maison reste
             chez(Self.longue, .systemMedium) { VueAFaire(e: .exemple(), f: .systemMedium) }
             chez(Self.longue, .systemMedium) { VueRepas(e: .exemple(), f: .systemMedium) }
@@ -1739,7 +1739,7 @@ struct Planche: View {
                 chez(Self.longue, .systemSmall) { VueMois(e: duMois(4, reste: 162000), f: .systemSmall) }
                 chez(Self.longue, .systemSmall) { VueBudgetMochi(e: duMois(), f: .systemSmall) }
             }
-        case 187:
+        case 197:
             HStack(spacing: 24) {
                 chez(Self.mamie, .systemSmall) { VueDates(e: dans(0, "Repas chez Mamie", "repas"), f: .systemSmall) }
                 chez(Self.mamie, .systemSmall) { VueDates(e: aujourdhui(visioDabord: true), f: .systemSmall) }
@@ -1747,10 +1747,10 @@ struct Planche: View {
             chez(Self.mamie, .systemMedium) { VueDates(e: dans(5, "Anniversaire de Léa", "anniversaire"), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueBudget(e: .exemple(), f: .systemMedium) }
             chez(Self.mamie, .systemMedium) { VueGestes(e: aucunGeste("calin"), f: .systemMedium) }
-        case 188:
+        case 198:
             chez(Self.mamie, .systemLarge) { VueBudget(e: .exemple(), f: .systemLarge) }
             chez(Self.mamie, .systemLarge) { VueSondage(e: .exemple(), f: .systemLarge) }
-        case 189:
+        case 199:
             // L'iPhone posé en charge, avec deux maisons
             VStack(spacing: 18) {
                 HStack(spacing: 18) { surNoir { VueDates(e: e, f: .systemSmall) }; surNoir { VueDates(e: aujourdhui(visioDabord: true), f: .systemSmall) } }

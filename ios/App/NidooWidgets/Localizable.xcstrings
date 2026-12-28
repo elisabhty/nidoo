@@ -1642,6 +1642,7 @@
         }
       }
     },
+<<<<<<< HEAD
     "Les repas prévus cette semaine, directement sur ton écran d’accueil.": {
       "extractionState": "manual",
       "localizations": {
@@ -1683,6 +1684,8 @@
         }
       }
     },
+=======
+>>>>>>> origin/main
     "Les tâches": {
       "extractionState": "manual",
       "localizations": {

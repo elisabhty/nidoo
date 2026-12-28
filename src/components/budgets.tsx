@@ -1,7 +1,7 @@
 // Plusieurs budgets (Elisa, 27 déc. : « genre budget vacances… on pourra créer des budgets ») : la rangée en haut de la page (ce qu'il
 // reste dans chacun, d'un coup d'œil), la feuille qui en crée ou en change un, et ceux qui sont finis. Les règles : lib/enveloppes.ts.
 import { useEffect, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, PenLine, Plus, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Lock, PenLine, Plus, Trash2 } from 'lucide-react'
 import { ecrireMontant, euro, lireMontant, totalDuMois, voitBudget } from '../lib/budget'
 import { signe, signeDevant, taper } from '../lib/devise'
 import { artDuBudget, depenseDans, idees, imageDuNom, imagesDeBudget, NOM_MAX, type Enveloppe } from '../lib/enveloppes'
@@ -11,9 +11,8 @@ import { useHome } from '../lib/store'
 import type { BudgetVivant } from '../lib/useBudget'
 import { todayKey, uid } from '../lib/util'
 import { garderLesMots, tr } from '../langues/parole'
-import { autresComptes, Champ, ChoixPersonnes, ImageBudget, quitterQuandMeme, Tetes } from './budgetPieces'
+import { autresComptes, ImageBudget, quitterQuandMeme } from './budgetPieces'
 import { Btn, clavierRange, confirmer, Etage, montrerDans, Segments, Sheet } from './ui'
-import { UneLigne } from './uneLigne'
 import './budget.css'
 
 const mois = () => todayKey().slice(0, 7)
@@ -25,15 +24,17 @@ export const resteDit = (b: BudgetVivant, e: Enveloppe | null) => {
   return b.etat?.budget ? enBref(b.etat.budget.repere, totalDuMois(l.filter((d) => !d.enveloppe), mois())) : null
 }
 
-const Puce = ({ image, nom, dit, on, onClick }: { image: string | null; nom: string; dit?: string | null; on: boolean; onClick: () => void }) => (
+/** `seul` : personne d'autre ne le voit, un petit cadenas le dit. */
+const Puce = ({ image, nom, dit, on, seul, onClick }: { image: string | null; nom: string; dit?: string | null; on: boolean; seul?: boolean; onClick: () => void }) => (
   <button type="button" aria-pressed={on} onClick={onClick} className={`presse budget-poste flex min-h-[64px] shrink-0 items-center gap-2.5 rounded-[22px] py-1.5 pl-2.5 pr-4 text-left ${on ? 'budget-poste-on' : ''}`}>
-    <ImageBudget image={image} taille={42} />
+    <span className="relative shrink-0"><ImageBudget image={image} taille={42} />{seul && <span className="absolute -bottom-0.5 -right-1 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Toi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}</span>
     <span className="whitespace-nowrap"><span className="block text-sous font-bold leading-snug">{nom}</span>{dit && <span className="budget-dit poste-nom block leading-snug! tabular-nums">{dit}</span>}</span>
   </button>
 )
 
 export function RangeeBudgets({ b, vu, onVoir, onNouveau, onRanges }: { b: BudgetVivant; vu: string | null; onVoir: (id: string | null) => void; onNouveau: () => void; onRanges: () => void }) {
   const autres = b.etat?.autres ?? [], ouverts = autres.filter((e) => !e.range || e.id === vu), ranges = autres.length - ouverts.length
+  const { state } = useHome(), moi = state.me.id, gens = autresComptes(state.members, moi), seul = (x: Parameters<typeof voitBudget>[0]) => !!x && gens.length > 0 && !gens.some((m) => voitBudget(x, m.id))
   const boite = useRef<HTMLDivElement>(null)
   // (le nom qu'on a écrit reste dans nos mots, dans toutes les langues)
   garderLesMots(autres)
@@ -43,12 +44,12 @@ export function RangeeBudgets({ b, vu, onVoir, onNouveau, onRanges }: { b: Budge
     if (!x || !el) return
     const a = el.offsetLeft - 48, z = el.offsetLeft + el.offsetWidth + 72, voulu = a < x.scrollLeft ? a : z > x.scrollLeft + x.clientWidth ? z - x.clientWidth : null
     if (voulu !== null) x.scrollTo({ left: voulu, behavior: animationsCalmes() ? 'auto' : 'smooth' })
-  }, [vu, ouverts.length])
-  const puce = (id: string | null, image: string | null, nom: string, dit?: string | null) => <Puce key={id ?? 'maison'} image={image} nom={nom} dit={dit} on={vu === id} onClick={() => (select(), onVoir(id))} />
+  }, [vu, ouverts.length, resteDit(b, ouverts.find((e) => e.id === vu) ?? null)]) // eslint-disable-line react-hooks/exhaustive-deps
+  const puce = (id: string | null, image: string | null, nom: string, dit: string | null, a: boolean) => <Puce key={id ?? 'maison'} image={image} nom={nom} dit={dit} seul={a} on={vu === id} onClick={() => (select(), onVoir(id))} />
   return (
-    <div ref={boite} className="no-bar relative -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5" role="group" aria-label="Les budgets">
-      {puce(null, null, 'La maison', resteDit(b, null))}
-      {ouverts.map((e) => puce(e.id, e.image, e.nom, resteDit(b, e)))}
+    <div ref={boite} className="no-bar relative -mx-4 -my-3 flex gap-2 overflow-x-auto px-4 py-3.5" role="group" aria-label="Les budgets">
+      {puce(null, null, 'La maison', resteDit(b, null), seul(b.etat?.budget))}
+      {ouverts.map((e) => puce(e.id, e.image, e.nom, resteDit(b, e), seul(e)))}
       {ranges > 0 && (
         <button type="button" onClick={() => (tap(), onRanges())} className="presse budget-poste flex min-h-[64px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[22px] px-4 text-sous font-bold text-[#4a4458]">
           <Archive size={18} strokeWidth={2.3} aria-hidden="true" /> Rangés · {ranges}
@@ -57,7 +58,7 @@ export function RangeeBudgets({ b, vu, onVoir, onNouveau, onRanges }: { b: Budge
       {/* seul avec la maison, il s'explique ; ensuite, un « + » qui reste au bord, même quand la rangée glisse */}
       {autres.length ? (
         <span className="budget-bord sticky -right-4 -mr-4 flex shrink-0 items-center pl-4 pr-4">
-          <button type="button" aria-label="Nouveau budget" onClick={() => (tap(), onNouveau())} className="presse grid h-12 w-12 place-items-center rounded-full bg-white text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.2),0_6px_16px_-6px_rgba(96,66,180,0.45)]"><Plus size={22} strokeWidth={2.7} aria-hidden="true" /></button>
+          <button type="button" aria-label="Nouveau budget" onClick={() => (tap(), onNouveau())} className="presse grid h-12 w-12 place-items-center rounded-full bg-white text-teinte-fonce shadow-[inset_0_0_0_1.4px_#cdbcf2]"><Plus size={22} strokeWidth={2.7} aria-hidden="true" /></button>
         </span>
       ) : (
         <button type="button" onClick={() => (tap(), onNouveau())} className="presse budget-neuf flex min-h-[64px] shrink-0 items-center gap-2.5 rounded-[22px] py-1.5 pl-3 pr-4 text-left">
@@ -94,12 +95,10 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
   const [neuf] = useState(uid)
   const [f, setF] = useState(() => ({
     nom: e?.nom ?? '', image: e?.image ?? 'tirelire', texte: e?.montant ? ecrireMontant(e.montant) : '', mensuel: e?.mensuel ?? false,
-    // (un nouveau : ceux qui voient déjà celui de la maison, si j'en suis ; on les voit sur la feuille, et on les change d'un toucher)
-    avec: autres.filter((m) => (e ? voitBudget(e, m.id) : !!b.etat?.budget && b.etat.voient.includes(m.id))).map((m) => m.id),
   }))
-  const [depart] = useState(f), [volet, setVolet] = useState<'image' | 'qui' | null>(null), [occupe, setOccupe] = useState(false)
+  const [depart] = useState(f), [volet, setVolet] = useState<'image' | null>(null), [occupe, setOccupe] = useState(false)
   /** l'image choisie à la main ne suit plus le nom */
-  const choisie = useRef(!!e), champ = useRef<HTMLInputElement>(null), images = useRef<HTMLDivElement>(null), gens = useRef<HTMLDivElement>(null)
+  const choisie = useRef(!!e), champ = useRef<HTMLInputElement>(null), images = useRef<HTMLDivElement>(null)
   const changer = (x: Partial<typeof f>) => setF((v) => ({ ...v, ...x }))
   const nommer = (nom: string, image?: string) => changer({ nom, ...(choisie.current ? {} : { image: image ?? imageDuNom(nom) ?? 'tirelire' }) })
   const montant = lireMontant(f.texte), nom = f.nom.trim(), change = JSON.stringify(f) !== JSON.stringify(depart)
@@ -107,9 +106,9 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
   const garder = async () => {
     if (!nom || occupe) return
     setOccupe(true)
-    const cle = e?.id ?? neuf, memes = !!e && f.avec.length === depart.avec.length && f.avec.every((x) => depart.avec.includes(x))
-    // (« toute la maison » : ceux d'aujourd'hui, comme pour le budget de la maison)
-    const ok = await b.garderEnveloppe({ id: cle, nom, image: f.image, montant: montant || null, mensuel: f.mensuel, acces: memes ? null : f.avec.length ? { visibilite: 'selection', visible_par: f.avec } : { visibilite: 'prive', visible_par: [] } })
+    const cle = e?.id ?? neuf
+    // (un nouveau est à soi seul : on le partage ensuite, dans sa carte)
+    const ok = await b.garderEnveloppe({ id: cle, nom, image: f.image, montant: montant || null, mensuel: f.mensuel, acces: e ? null : { visibilite: 'prive', visible_par: [] } })
     if (!ok) return void (setOccupe(false), toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err'))
     success()
     onGarde(cle)
@@ -133,13 +132,12 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
     onGarde(null)
     if (!(await b.supprimerEnveloppe(e.id))) toast('Pas supprimé. Vérifie ta connexion et réessaie.', 'err')
   }
-  const ouvrir = async (v: 'image' | 'qui') => {
+  const ouvrir = async (v: 'image') => {
     select()
     await clavierRange()
     setVolet(volet === v ? null : v)
-    if (volet !== v) window.setTimeout(() => montrerDans((v === 'image' ? images : gens).current), 360)
+    if (volet !== v) window.setTimeout(() => montrerDans(images.current), 360)
   }
-  const voient = [state.me, ...autres.filter((m) => f.avec.includes(m.id))]
   return (
     <Sheet title={e ? 'Ce budget' : 'Un nouveau budget'} onClose={() => void quitter()} cacherBasAuClavier footer={<>
       {(!e || change) && <Btn onClick={() => void garder()} disabled={occupe} manque={nom ? null : 'son nom'} onManque={() => champ.current?.focus()}>{e ? 'Enregistrer' : 'Créer ce budget'}</Btn>}
@@ -173,20 +171,15 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
         </Etage>
       )}
       <div className="budget-carte mt-4 overflow-hidden">
-        <label className="budget-ligne flex min-h-[54px] w-full items-center gap-2 px-4"><span className="shrink-0 text-corps text-brume">Montant</span>
+        {!e && <label className="budget-ligne flex min-h-[54px] w-full items-center gap-2 px-4"><span className="shrink-0 text-corps text-brume">Montant</span>
           <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-corps font-semibold">{!!f.texte && signeDevant() && <span aria-hidden="true">{signe()}</span>}<input value={f.texte} onChange={(x) => changer({ texte: taper(x.target.value) })} onBlur={() => montant && changer({ texte: ecrireMontant(montant) })} inputMode="decimal" enterKeyHint="done" placeholder="Facultatif" aria-label="Montant du budget, facultatif" className={`min-w-0 bg-transparent text-right outline-none placeholder:font-normal placeholder:text-pale ${f.texte && signeDevant() ? '' : 'flex-1'}`} style={f.texte && signeDevant() ? { width: `${f.texte.length + 1}ch` } : undefined} />{!!f.texte && !signeDevant() && <span aria-hidden="true">{signe()}</span>}</span>
-        </label>
+        </label>}
         <div className="budget-ligne px-3 pb-3 pt-3">
           <Segments value={f.mensuel ? 'mois' : 'tout'} onChange={(v) => (select(), changer({ mensuel: v === 'mois' }))} options={[{ key: 'tout', label: 'En tout' }, { key: 'mois', label: 'Chaque mois' }]} />
           <p className="budget-dit px-1 pt-2.5 text-center">{f.mensuel ? 'Il repart de zéro au début de chaque mois.' : 'Pour un projet, du début à la fin.'}</p>
         </div>
-        {autres.length > 0 && (regle ? <>
-          <Champ nom="Qui le voit" ouvert={volet === 'qui'} onClick={() => void ouvrir('qui')}>{f.avec.length ? <Tetes l={voient} taille={28} /> : 'Toi uniquement'}</Champ>
-          <Etage ouvert={volet === 'qui'}><div ref={gens}><ChoixPersonnes autres={autres} avec={f.avec} onChange={(avec) => changer({ avec })} /></div></Etage>
-        </> : <div className="budget-ligne flex min-h-[54px] items-center justify-between gap-3 px-4"><span className="text-corps text-brume">Qui le voit</span><Tetes l={state.members.filter((m) => e!.voient.includes(m.id))} taille={28} /></div>)}
       </div>
-      {!e && <UneLigne className="budget-dit mt-3 px-2 text-center text-balance">Ce que tu y mets ne compte pas dans le budget de la maison.</UneLigne>}
-      {e && n > 0 && f.avec.some((x) => !depart.avec.includes(x)) && <p className="budget-dit mt-3 px-2 text-center text-balance">Ceux que tu ajoutes voient aussi les dépenses déjà notées, sauf celles pour toi uniquement.</p>}
+      {!e && <p className="budget-dit mt-3 px-2 text-center text-balance">{autres.length ? <><Lock size={14} strokeWidth={2.6} className="-mt-0.5 mr-1.5 inline" aria-hidden="true" /><span>Rien qu’à toi pour commencer. Tu pourras le partager ensuite.</span></> : 'Ce que tu y mets ne compte pas dans le budget de la maison.'}</p>}
     </Sheet>
   )
 }

@@ -2,14 +2,14 @@
 // responsable, pour tout le monde. S'il y a déjà des montants, on choisit : les convertir au taux du jour (on a déménagé), ou garder leurs
 // chiffres (la monnaie trouvée était la mauvaise). La même liste sert à dire dans quelle monnaie est un ticket de vacances.
 import { MochiVide } from './mochiVide'
-import { ArrowRight, Check, Coins, RefreshCw } from 'lucide-react'
+import { ArrowRight, Check, RefreshCw } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { convertir, jourDuTaux, sansCentimes, taux } from '../lib/change'
 import { decimales, devise, DEVISES, deviseDuTelephone, nomDevise, prix, signe } from '../lib/devise'
 import { select, tap } from '../lib/haptic'
 import { useHome } from '../lib/store'
 import { useBudget } from '../lib/useBudget'
-import { Row, Sheet } from './ui'
+import { Sheet } from './ui'
 
 const net = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const COURANTES = ['EUR', 'GBP', 'USD', 'CHF']
@@ -91,15 +91,3 @@ export function MonnaieTicketSheet({ ici, onChoisir, onClose }: { ici: string; o
 /** « Euro », « Franc CFA » dans les réglages ; « livre égyptienne » n'y tenait pas : son signe. */
 export const MaMonnaie = () => { const n = nomDevise(devise()).replace(/\s*\(.*$/, ''); return <span translate="no">{n.length < 14 ? n : signe()}</span> }
 
-/** Sous le budget du mois, tant que rien n'est noté : la monnaie trouvée, et de quoi la changer. */
-export function LigneMonnaie({ dejaNote }: { dejaNote: boolean }) {
-  const { state } = useHome()
-  const [ouvre, setOuvre] = useState(false)
-  if (dejaNote || state.me.role !== 'responsable') return null
-  return (
-    <>
-      <div className="groupe mb-4 shadow-carte"><Row icon={<Coins size={17} strokeWidth={2.4} />} tint="#C98A1B" label="Monnaie" value={<MaMonnaie />} onClick={() => (tap(), setOuvre(true))} last /></div>
-      {ouvre && <MonnaieSheet onClose={() => setOuvre(false)} />}
-    </>
-  )
-}

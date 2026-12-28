@@ -100,11 +100,6 @@ struct VueCompagnon: View {
                     .position(x: x, y: h / 2 - saut)
                 if let s = soin {
                     autour(s, l: l, h: h, x: x, impair: impair)
-                } else if Soleil.ciel(e.date, Contexte.galerie ? nil : Soleil.ici) == .nuit {
-                    Image(systemName: "zzz").font(.system(size: h * 0.18, weight: .heavy))
-                        .foregroundStyle(.white).shadow(color: Theme.violetFonce, radius: 2)
-                        .position(x: min(r.size.width - h * 0.14, x + l * 0.39), y: h * 0.15)
-                        .accessibilityHidden(true)
                 }
             }
             .animation(.spring(duration: 0.55, bounce: 0.38), value: b)

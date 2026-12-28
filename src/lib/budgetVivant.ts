@@ -111,7 +111,7 @@ export function creerBudget(api: Pick<Backend, 'budget' | 'noterDepense' | 'reti
       : null, () => api.noterDepense(fid, d), d.mensuel || !!vue.etat?.depenses.find((x) => x.id === d.id)?.mensuel),
     retirer: (id: string, suite = false) => essayer((e) => ({ ...e, depenses: e.depenses.filter((x) => x.id !== id) }), () => api.retirerDepense(fid, id, suite), suite),
     reglerRepere: (repere: number | null) => essayer((e) => ({ ...e, budget: e.budget && { ...e.budget, repere } }), () => api.reglerRepere(fid, repere)),
-    reglerAcces: (acces: Acces) => essayer((e) => ({ ...e, budget: e.budget && { ...e.budget, acces } }), () => api.reglerAccesBudget(fid, acces), true),
+    reglerAcces: (acces: Acces) => essayer((e) => ({ ...e, budget: e.budget && { ...e.budget, acces }, voient: [...new Set([...(e.budget?.par ? [e.budget.par] : [moi]), ...acces.visible_par])] }), () => api.reglerAccesBudget(fid, acces), true),
     /** Un budget à part : il est là tout de suite, avec ceux qui le voient. */
     garderEnveloppe: (x: SaisieEnveloppe) => essayer((e) => {
       const deja = e.autres?.find((y) => y.id === x.id), acces = x.acces ?? deja?.acces ?? { visibilite: 'prive' as const, visible_par: [] }, par = deja ? deja.par : moi
