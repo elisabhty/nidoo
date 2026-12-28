@@ -16,6 +16,7 @@ import { cleDePose, imagesDe, imagesDesAutres, posesAFaire, posesVoulues, scenes
 import { AGE_SCALE, echelleTaille, lookOf } from './look'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, FamilyState, Member } from './types'
+import { fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
 import { maisonDuCiel } from './soleil'
 
 /** Vrai dans l'appli iPhone (le pont existe) ; sur le web et en démo, rien de tout ceci ne tourne. */
@@ -141,26 +142,25 @@ export async function enPied(avatar: string, graine: string): Promise<string | n
   }
 }
 
-let branche = ''
-let enCours: Promise<void> | null = null
+const deposer = fileWidgets()
+type Actif = () => boolean
+let session: { api: Backend; famille: string; moi: string; branche: boolean; occupe: boolean; verifier: boolean } | null = null
 
 /** La clé widget de ce téléphone pour cette maison : demandée une fois, puis gardée. */
-async function brancher(api: Backend, famille: string, moi: string): Promise<boolean> {
-  if (!pont) return false
+async function brancher(api: Backend, famille: string, moi: string, actif: Actif): Promise<boolean> {
+  const p = pont
+  if (!p || !actif()) return false
   const ou = `${famille}.${moi}`
-  if (branche === ou) return true
   let cle = lire(`cle.${ou}`) ?? ''
   for (let essai = 0; essai < 2; essai++) {
     if (!cle) {
       cle = await api.widgetCle(famille)
-      if (!cle) return false
+      if (!cle || !actif()) return false
       ecrire(`cle.${ou}`, cle)
     }
-    const r = await pont.configurer({ url: SUPABASE_URL.replace(/\/+$/, ''), apikey: SUPABASE_KEY, cle, famille, moi })
-    if (!r?.refusee) {
-      branche = ou
-      return true
-    }
+    const r = await deposer(actif, () => p.configurer({ url: SUPABASE_URL.replace(/\/+$/, ''), apikey: SUPABASE_KEY, cle, famille, moi }))
+    if (!actif()) return false
+    if (!r?.refusee) return true
     // le serveur ne connaît plus cette clé (réinstallation, trop d'appareils) : une autre
     cle = ''
   }
@@ -169,24 +169,24 @@ async function brancher(api: Backend, famille: string, moi: string): Promise<boo
 
 /** L'heure des widgets : celle de ce téléphone (en voyage, ou une famille à Tokyo : elle change avec lui). Dite une fois par
  *  fuseau et par clé. */
-async function donnerFuseau(api: Backend, famille: string, moi: string): Promise<void> {
+async function donnerFuseau(api: Backend, famille: string, moi: string, actif: Actif): Promise<void> {
   const ici = Intl.DateTimeFormat().resolvedOptions().timeZone
   if (!ici) return
   const dit = `${ici}|${lire(`cle.${famille}.${moi}`) ?? ''}`
   if (lire(`fuseau.${famille}`) === dit) return
-  await api.widgetFuseau(famille, ici).then(() => ecrire(`fuseau.${famille}`, dit)).catch(() => undefined)
+  await api.widgetFuseau(famille, ici).then(() => actif() && ecrire(`fuseau.${famille}`, dit)).catch(() => undefined)
 }
 
 /** Le ciel des widgets suit le soleil de là où l'on est (Elisa, 27 déc.) : l'iPhone connaît son fuseau, on lui dit la maison. */
-async function donnerMaison(state: FamilyState): Promise<void> {
+async function donnerMaison(state: FamilyState, actif: Actif): Promise<void> {
   if (!pont || !pontSait('ciel')) return
   const maison = maisonDuCiel(state.endroits)
   if (lire('ciel') === maison) return
-  await pont.ciel({ maison }).then(() => ecrire('ciel', maison)).catch(() => undefined)
+  await deposer(actif, () => pont!.ciel({ maison })).then(() => actif() && ecrire('ciel', maison)).catch(() => undefined)
 }
 
 /** Les bustes des proches dont le personnage a changé depuis la dernière fois. */
-async function photographierProches(famille: string, membres: Member[], moi: string): Promise<void> {
+async function photographierProches(famille: string, membres: Member[], moi: string, actif: Actif, fichiers: Set<string> | null): Promise<void> {
   if (!pont) return
   let faits: Record<string, string> = {}
   try {
@@ -197,34 +197,39 @@ async function photographierProches(famille: string, membres: Member[], moi: str
   const ids = membres.map((m) => m.id)
   const garder = aGarder(famille, membres, moi)
   const signature = (m: Member) => `${VERSION_BUSTE}|${m.avatar}|${m.user_id ?? m.id}`
-  const aFaire = membres.filter((m) => faits[m.id] !== signature(m))
+  const aFaire = membres.filter((m) => faits[m.id] !== signature(m) || imagesManquantes(fichiers, m.id))
   const partis = Object.keys(faits).filter((id) => !ids.includes(id))
   if (!aFaire.length && !partis.length) return
   const suite: Record<string, string> = Object.fromEntries(Object.entries(faits).filter(([id]) => ids.includes(id)))
   for (const m of aFaire) {
+    if (!actif()) return
     const png = await buste(m.avatar, m.user_id ?? m.id ?? '')
+    if (!actif()) return
     if (!png) continue
     const pied = await enPied(m.avatar, m.user_id ?? m.id ?? '')
-    await pont.personnages({ images: pied ? { [m.id]: png, [`pied-${m.id}`]: pied } : { [m.id]: png }, garder })
-    suite[m.id] = signature(m)
+    await deposer(actif, () => pont!.personnages({ images: pied ? { [m.id]: png, [`pied-${m.id}`]: pied } : { [m.id]: png }, garder }))
+    if (!actif()) return
+    // Un portrait seul ne valide pas le personnage en pied.
+    suite[m.id] = pied ? signature(m) : ''
     ecrire(`bustes.${famille}`, JSON.stringify(suite))
     // l'appli reste fluide pendant qu'on prépare les suivants
     await attendre(120)
   }
   if (partis.length) {
-    await pont.personnages({ images: {}, garder })
+    await deposer(actif, () => pont!.personnages({ images: {}, garder }))
+    if (!actif()) return
     ecrire(`bustes.${famille}`, JSON.stringify(suite))
   }
 }
 
 /** Ma main, pour caresser le compagnon dans son widget (Elisa, 27 déc.) : la couleur de mon personnage, comme sur sa page. */
-async function donnerMaMain(famille: string, membres: Member[], moi: string): Promise<void> {
+async function donnerMaMain(famille: string, membres: Member[], moi: string, actif: Actif, fichiers: Set<string> | null): Promise<void> {
   const avatar = membres.find((m) => m.id === moi)?.avatar
-  if (!pont || !avatar || lire('ma-main') === avatar) return
+  if (!pont || !avatar || (lire('ma-main') === avatar && (!fichiers || fichiers.has('ma-main')))) return
   const png = await (await import('./mainCaresse')).mainDe(avatar)
   if (!png.startsWith('data:')) return
-  await pont.personnages({ images: { 'ma-main': png }, garder: aGarder(famille, membres, moi) })
-  ecrire('ma-main', avatar)
+  await deposer(actif, () => pont!.personnages({ images: { 'ma-main': png }, garder: aGarder(famille, membres, moi) }))
+  if (actif()) ecrire('ma-main', avatar)
 }
 
 /** Ce que l'iPhone garde : le buste (pastilles) et le personnage en pied (« Notre maison ») de chacun, leurs poses, et ceux
@@ -254,7 +259,8 @@ const coqueAScenes = () => pontSait('scenes')
  * envoyé le dernier geste d'abord. Une appli d'avant ce widget n'en a pas besoin.
  */
 async function dessinerGestes(s: FamilyState): Promise<void> {
-  if (!pont || !pontSait('geste')) return
+  if (!pont || !pontSait('geste') || dernier !== s) return
+  const actif = () => dernier === s
   const famille = s.family.id
   let faits: Record<string, string> = {}
   try {
@@ -281,9 +287,11 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
     // la maison a changé pendant ce temps (ou on l'a quittée) : la suite se fera avec le dernier état
     if (dernier !== s) return
     // l'appli reste fluide : une image à la fois, et seulement quand on la regarde
-    while (document.hidden) await attendre(1500)
+    while (document.hidden && actif()) await attendre(1500)
+    if (!actif()) return
     const png = await (p.pose === 'scene' && p.scene ? (await import('./scenesVivantes')).imageScene(p.scene.k, p.scene.n, qui(p.de), qui(p.a ?? p.de)) : imageGeste(p.pose as PoseGeste, qui(p.de), p.a && qui(p.a))).catch(() => null)
-    if (png) await pont.personnages({ images: { [cleDePose(p)]: png }, garder })
+    if (png) await deposer(actif, () => pont!.personnages({ images: { [cleDePose(p)]: png }, garder }))
+    if (!actif()) return
     // une figurine qui n'a pas de pose (un personnage d'avant) : le widget montre leurs deux têtes, on ne réessaie pas
     faits[cleDePose(p)] = signature(p)
     ecrire(`poses.${famille}`, JSON.stringify(faits))
@@ -294,7 +302,8 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
 /** Chacun qui fait coucou, pour « Notre maison » (Elisa, 27 déc. : « la famille fait coucou au début, et après c'est bon »). Faits
  *  une fois, puis seulement quand un personnage change. */
 async function dessinerCoucous(s: FamilyState): Promise<void> {
-  if (!pont || !pontSait('coucou')) return
+  if (!pont || !pontSait('coucou') || dernier !== s) return
+  const actif = () => dernier === s
   const famille = s.family.id
   let faits: Record<string, { s: string; coude?: [number, number] }> = {}
   try {
@@ -305,22 +314,24 @@ async function dessinerCoucous(s: FamilyState): Promise<void> {
   const signature = (m: Member) => `${VERSION_COUCOU}|${m.avatar}|${m.user_id ?? m.id}`
   // ce que l'iPhone a vraiment : une image perdue (réinstallation, place libérée) se redessine
   const la = await pont.scenes().then((r) => new Set(r.noms), () => null)
-  faits = Object.fromEntries(Object.entries(faits).filter(([id, f]) => s.members.some((m) => m.id === id) && (!f.coude || !la || la.has(`coucou-${id}`))))
+  faits = Object.fromEntries(Object.entries(faits).filter(([id, f]) => s.members.some((m) => m.id === id) && (!f.coude || !imagesManquantes(la, id, true))))
   const garder = aGarder(famille, s.members, s.me.id)
   const aFaire = s.members.filter((x) => faits[x.id]?.s !== signature(x))
   // celui qui vient de changer de personnage reste debout en attendant : jamais l'ancien qui salue
   const perimes = aFaire.filter((m) => faits[m.id]?.coude)
-  if (perimes.length) await pont.coucou({ coudes: Object.fromEntries(perimes.map((m) => [m.id, []])) })
+  if (perimes.length) await deposer(actif, () => pont!.coucou({ coudes: Object.fromEntries(perimes.map((m) => [m.id, []])) }))
   for (const m of aFaire) {
     if (dernier !== s) return
-    while (document.hidden) await attendre(1500)
+    while (document.hidden && actif()) await attendre(1500)
+    if (!actif()) return
     const graine = m.user_id ?? m.id
     const v = await import('./scenesVivantes').then((x) => x.imageCoucou({ avatar: m.avatar, graine }, tailleEnPied(m.avatar, graine))).catch(() => null)
     // (un personnage d'avant n'a pas de poses : il reste debout, comme maintenant)
     if (v) {
-      await pont.personnages({ images: { [`coucou-${m.id}`]: v.corps, [`main-${m.id}`]: v.main }, garder })
-      await pont.coucou({ coudes: { [m.id]: v.coude } })
+      await deposer(actif, () => pont!.personnages({ images: { [`coucou-${m.id}`]: v.corps, [`main-${m.id}`]: v.main }, garder }))
+      await deposer(actif, () => pont!.coucou({ coudes: { [m.id]: v.coude } }))
     }
+    if (!actif()) return
     faits[m.id] = { s: signature(m), coude: v?.coude }
     ecrire(`coucou.${famille}`, JSON.stringify(faits))
     await attendre(350)
@@ -329,44 +340,88 @@ async function dessinerCoucous(s: FamilyState): Promise<void> {
 
 let dernier: FamilyState | null = null
 let minuteur: number | undefined
+let minuit: number | undefined
 
 /**
  * À appeler chaque fois que la maison change : branche les widgets s'il le faut et refait les bustes qui ont changé.
  */
 export function synchroniserWidgets(api: Backend, state: FamilyState) {
   if (!pont || api.mode !== 'supabase') return
+  const famille = state.family.id, moi = state.me.id
+  const changement = !session || session.famille !== famille || session.moi !== moi || session.api !== api
+  if (changement) {
+    window.clearTimeout(plusTard)
+    window.clearTimeout(minuit)
+    session = { api, famille, moi, branche: false, occupe: false, verifier: true }
+  }
   dernier = state
+  const ici = session!
+  const actif = () => ici === session
   window.clearTimeout(minuteur)
-  minuteur = window.setTimeout(() => {
-    if (enCours) return
+  minuteur = window.setTimeout(async () => {
+    if (!actif() || ici.occupe || !dernier) return
     const s = dernier
-    if (!s) return
-    enCours = (async () => {
-      try {
-        if (!(await brancher(api, s.family.id, s.me.id))) return
-        await donnerFuseau(api, s.family.id, s.me.id)
-        await donnerMaison(s)
-        await photographierProches(s.family.id, s.members, s.me.id)
-        await donnerMaMain(s.family.id, s.members, s.me.id)
-        // les gestes, un peu plus tard : ils sont plus longs à dessiner, et l'ouverture de l'appli passe d'abord
-        window.clearTimeout(plusTard)
-        plusTard = window.setTimeout(() => void dessinerPlusTard(), 6000)
-      } catch {
-        /* pas de réseau, pont absent : on réessaiera au prochain changement */
-      } finally {
-        enCours = null
-        // la maison a encore changé pendant ce temps : on recommence avec le dernier état
-        if (dernier && dernier !== s) synchroniserWidgets(api, dernier)
+    ici.occupe = true
+    try {
+      const verifier = ici.verifier || !ici.branche
+      ici.verifier = false
+      if (verifier) {
+        ici.branche = false
+        if (!(await brancher(api, famille, moi, actif)) || !actif()) return
+        ici.branche = true
       }
-    })()
-  }, 900)
+      await donnerFuseau(api, famille, moi, actif)
+      if (!actif()) return
+      const date = new Date()
+      window.clearTimeout(minuit)
+      minuit = window.setTimeout(() => {
+        if (actif() && dernier && !document.hidden) synchroniserWidgets(api, dernier)
+      }, prochainJour(date))
+      const jour = jourWidget(date, Intl.DateTimeFormat().resolvedOptions().timeZone)
+      const cleJour = `jour.${famille}.${moi}`
+      if (jour !== lire(cleJour)) {
+        // La maison configurée vient déjà de demander un dessin. Si la date a
+        // changé depuis le dernier passage, relire aussi les données du jour.
+        if (lire(cleJour)) void pont!.rafraichir().catch(() => undefined)
+        ecrire(cleJour, jour)
+      }
+      await donnerMaison(s, actif)
+      if (!actif()) return
+      const fichiers = verifier && coqueAScenes() ? await pont!.scenes().then(r => new Set(r.noms), () => null) : null
+      if (!actif()) return
+      const memesProches = () => actif() && !!dernier && (dernier.members === s.members ||
+        (dernier.members.length === s.members.length && s.members.every((m, i) => {
+          const autre = dernier?.members[i]
+          return autre?.id === m.id && autre.avatar === m.avatar && autre.user_id === m.user_id
+        })))
+      await photographierProches(famille, s.members, moi, memesProches, fichiers)
+      if (!memesProches()) return
+      await donnerMaMain(famille, s.members, moi, memesProches, fichiers)
+      if (!actif()) return
+      window.clearTimeout(plusTard)
+      plusTard = window.setTimeout(() => void dessinerPlusTard(), 6000)
+    } catch {
+      /* pas de réseau, pont absent : on réessaiera au prochain changement */
+    } finally {
+      ici.occupe = false
+      if (actif() && dernier && (dernier !== s || ici.verifier)) synchroniserWidgets(api, dernier)
+    }
+  }, changement ? 0 : 900)
+}
+
+/** iOS a pu refuser la clé ou retirer des images pendant que l'appli était
+ * derrière. La configuration ne redessine rien si la clé est toujours valide. */
+function verifierAuRetour() {
+  if (!session || !dernier) return
+  session.verifier = true
+  synchroniserWidgets(session.api, dernier)
 }
 
 let plusTard: number | undefined
 let dessins: Promise<void> | null = null
 /** Un seul passage à la fois ; s'il s'est arrêté parce que la maison a changé, il reprend avec elle. */
 async function dessinerPlusTard() {
-  if (dessins || !dernier) return
+  if (dessins || !dernier || !session?.branche) return
   const s = dernier
   dessins = dessinerCoucous(s).catch(() => undefined).then(() => dessinerGestes(s)).catch(() => undefined)
   await dessins
@@ -378,7 +433,8 @@ async function dessinerPlusTard() {
 export function oublierWidgets() {
   if (!pont) return
   dernier = null
-  branche = ''
+  session = null
+  window.clearTimeout(minuit)
   window.clearTimeout(minuteur)
   window.clearTimeout(plusTard)
   try {
@@ -386,7 +442,7 @@ export function oublierWidgets() {
   } catch {
     /* sans conséquence */
   }
-  void pont.oublier().catch(() => undefined)
+  void deposer(() => true, () => pont!.oublier()).catch(() => undefined)
 }
 
 /** Où un widget veut ouvrir l'appli : au lancement, puis à chaque fois qu'on en touche un.
@@ -404,7 +460,7 @@ function garderDemande(chemin: string) {
 function demandeRecente(): string | null {
   try {
     const d = JSON.parse(sessionStorage.getItem(DEMANDE) ?? 'null') as { chemin?: string; t?: number } | null
-    if (d?.chemin && d.t && Date.now() - d.t < 30000) return d.chemin
+    if (d?.chemin && d.t && d.t <= Date.now() && Date.now() - d.t < 30000) return d.chemin
   } catch {
     /* rien */
   }
@@ -435,17 +491,13 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
     menage = window.setTimeout(oublierDemande, 12000)
   }
   // une demande d'avant le rechargement de l'appli (mise à jour installée au lancement)
-  const avant = demandeRecente()
-  if (avant) aller(avant)
-  void p
-    .depart()
-    .then((d) => d?.chemin && aller(d.chemin))
-    .catch(() => undefined)
+  const { recevoir, relire } = ouverturesWidgets(aller, () => p.depart())
   void p
     .addListener('ouvrir', (e) => {
-      // noté comme lu, pour ne pas le rejouer au prochain lancement
-      void p.depart().catch(() => undefined)
-      if (e?.chemin) aller(e.chemin)
+      if (fini || !e?.chemin) return
+      recevoir(e.chemin)
+      // Le pont garde le dernier toucher. Il peut déjà s'agir d'un autre widget.
+      void relire(null, e.chemin)
     })
     .then((h) => {
       if (fini) void h.remove()
@@ -455,25 +507,27 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   // L'appli déjà ouverte, revenue au premier plan par un widget (Elisa, 20 déc. : « j'ai touché le widget carte, ensuite
   // agenda : ça change pas d'onglet ») : l'iPhone garde l'endroit demandé jusqu'à ce qu'on le lise. Si l'annonce ne nous
   // est pas parvenue, on le lit au retour (et un peu après : le lien arrive parfois juste après le retour).
-  const relire = () => void p.depart().then((d) => d?.chemin && aller(d.chemin)).catch(() => undefined)
+  void relire(demandeRecente())
   let relecture = 0
   const auRetour = () => {
     if (document.visibilityState !== 'visible') return
-    relire()
+    verifierAuRetour()
+    void relire()
     window.clearTimeout(relecture)
-    relecture = window.setTimeout(relire, 800)
+    relecture = window.setTimeout(() => void relire(), 800)
   }
   document.addEventListener('visibilitychange', auRetour)
   // Les rappels touchés : un événement ouvre sa fiche, les tâches du jour ouvrent « À faire » (avant, l'appli s'ouvrait
   // là où on l'avait laissée)
   let rappels: PluginListenerHandle | null = null
   void LocalNotifications.addListener('localNotificationActionPerformed', (a) => {
+    if (fini) return
     const x = a.notification.extra as { ouvrir?: string; evt?: string; enfant?: string; maison?: string } | undefined
     // il vient d'une autre de mes maisons : elle s'ouvre d'abord (App.tsx)
     if (x?.maison && (x.ouvrir === 'afaire' || x.ouvrir === 'deux') && ouvrirCommeUnPush({ ecran: x.ouvrir, maison: x.maison, enfant: x.enfant })) return
-    if (x?.ouvrir === 'agenda') aller(x.evt ? `agenda/${x.evt}` : 'agenda')
-    else if (x?.ouvrir === 'afaire') aller('afaire')
-    else if (x?.ouvrir === 'deux' && x.enfant) aller(`deux/${x.enfant}`)
+    if (x?.ouvrir === 'agenda') recevoir(x.evt ? `agenda/${x.evt}` : 'agenda')
+    else if (x?.ouvrir === 'afaire') recevoir('afaire')
+    else if (x?.ouvrir === 'deux' && x.enfant) recevoir(`deux/${x.enfant}`)
   })
     .then((h) => {
       if (fini) void h.remove()
