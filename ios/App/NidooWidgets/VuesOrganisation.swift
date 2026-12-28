@@ -375,6 +375,7 @@ private extension View {
 
 /// À faire : la liste de la maison, à cocher sans ouvrir l'appli.
 struct VueAFaire: View {
+    @Environment(\.chez) private var chez
     let e: Entree
     let f: WidgetFamily
 

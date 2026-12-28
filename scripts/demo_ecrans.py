@@ -272,7 +272,7 @@ def repondre(e, cote):
     f.prise('2', vue=round(y - 0.18, 4))
     f.prise('3', oui, img='2')
     f.prise('4', e.el('Proposer d’autres dates'), vue=y, img='2')
-    f.prise('5', e.el('Décliner'), vue=y, img='2')
+    f.prise('5', e.el('Refuser'), vue=y, img='2')
     oui.click()
     e.p.wait_for_selector('.dm-j')
     e.p.wait_for_timeout(5200)
