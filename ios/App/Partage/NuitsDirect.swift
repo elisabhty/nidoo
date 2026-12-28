@@ -41,7 +41,7 @@ enum NuitsMemoire {
 
     static let genre = "NidooNuits"
     private static let cles = ["nuits", "nuits_le", "nuits_attente", "nuits_note", "nuits_garde", "nuits_touchers", "nuits_fleche_le"]
-    private static var d: UserDefaults { Partage.reglages }
+    private static var d: Tiroir { Partage.reglages }
 
     static func oublier() { for k in cles { d.removeObject(forKey: k) } }
 
@@ -198,9 +198,10 @@ actor NuitsEnvoi {
 /// « Gauche », « Droite », « Biberon », « Couche », « Câlin ». Un bouton d'activité en direct tourne dans l'appli, qu'iOS
 /// réveille sans l'ouvrir ; celui du widget aussi, exprès : le premier réveil noté allume l'île dynamique.
 @available(iOS 17.0, *)
-struct NoterNuit: LiveActivityIntent {
+struct NoterNuit: LiveActivityIntent, IntentChez {
     static var title: LocalizedStringResource = "Noter un réveil"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Bébé") var bebe: String
     @Parameter(title: "Genre") var k: String
@@ -215,24 +216,29 @@ struct NoterNuit: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let maintenant = Date()
         let c = cote.isEmpty ? nil : cote
         // touché deux fois de suite, à moitié endormi : un seul réveil
-        if let n = NuitsMemoire.note, n.bebe == bebe, n.k == k, n.c == c, maintenant.timeIntervalSince1970 - n.at < 5 { return .result() }
+        if let n = NuitsMemoire.note, n.bebe == bebe, n.k == k, n.c == c, maintenant.timeIntervalSince1970 - n.at < 5 { return }
         let id = UUID().uuidString.lowercased()
         let at = maintenant.timeIntervalSince1970.rounded(.down)
         NuitsMemoire.ajouter(.init(id: id, bebe: bebe, k: k, c: c, at: at, retirer: false))
         NuitsMemoire.note = .init(id: id, bebe: bebe, k: k, c: c, at: at)
         await GardeEnCours.apresUnToucher()
-        return .result()
     }
 }
 
 /// « Annuler », juste après.
 @available(iOS 17.0, *)
-struct AnnulerNuit: LiveActivityIntent {
+struct AnnulerNuit: LiveActivityIntent, IntentChez {
     static var title: LocalizedStringResource = "Annuler ce réveil"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Réveil") var id: String
 
@@ -240,11 +246,15 @@ struct AnnulerNuit: LiveActivityIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
-        guard let n = NuitsMemoire.note, n.id == id else { return .result() }
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
+        guard let n = NuitsMemoire.note, n.id == id else { return }
         NuitsMemoire.note = nil
         NuitsMemoire.ajouter(.init(id: id, bebe: n.bebe, k: n.k, c: n.c, at: n.at, retirer: true))
         await GardeEnCours.apresUnToucher()
-        return .result()
     }
 }
 
@@ -280,6 +290,8 @@ struct GardeNuit: ActivityAttributes {
 
     /// la nuit, et laquelle des deux gardes
     var cle: String
+    /// la maison où dort ce bébé, quand on en a plusieurs
+    var maison: String? = nil
 }
 
 @available(iOS 16.2, *)
@@ -308,13 +320,34 @@ enum GardeEnCours {
 
     /// Met l'activité à jour. `lancer` : elle peut s'allumer (une fois par garde ; balayée, elle ne revient pas).
     static func suivre(lancer: Bool) async {
+        await Maison.dans(nil) { await suivreIci(lancer: lancer) }
+    }
+
+    /// Toutes celles qui sont à l'écran, chacune dans sa maison (on revient dans l'appli, ou on s'est déconnecté).
+    static func revoir() async {
+        for id in Set(Activity<GardeNuit>.activities.map { $0.attributes.maison ?? Maison.ouverte ?? "" }) {
+            // (une maison quittée : sa garde s'en va)
+            if Maison.ouverte != nil, Maison.connue(id) {
+                await Maison.dans(id) { await suivreIci(lancer: false) }
+            } else {
+                for a in Activity<GardeNuit>.activities where (a.attributes.maison ?? "") == id { await a.end(nil, dismissalPolicy: .immediate) }
+            }
+        }
+    }
+
+    /// Celles de la maison où l'on est.
+    private static var ici: [Activity<GardeNuit>] {
+        Activity<GardeNuit>.activities.filter { ($0.attributes.maison ?? Maison.ouverte ?? "") == Maison.ici }
+    }
+
+    private static func suivreIci(lancer: Bool) async {
         guard let e = NuitsMemoire.etat, let m = maintenant(e) else {
-            for a in Activity<GardeNuit>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+            for a in ici { await a.end(nil, dismissalPolicy: .immediate) }
             return
         }
         let contenu = ActivityContent(state: m.etat, staleDate: m.etat.jusqua, relevanceScore: 60)
         var dejaLa = false
-        for a in Activity<GardeNuit>.activities {
+        for a in ici {
             if !dejaLa, a.attributes.cle == m.cle, a.activityState == .active || a.activityState == .stale {
                 dejaLa = true
                 if a.content.state != m.etat { await a.update(contenu) }
@@ -323,7 +356,7 @@ enum GardeEnCours {
             }
         }
         guard lancer, !dejaLa, NuitsMemoire.lancee != m.cle, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        if (try? Activity.request(attributes: GardeNuit(cle: m.cle), content: contenu, pushType: nil)) != nil { NuitsMemoire.lancee = m.cle }
+        if (try? Activity.request(attributes: GardeNuit(cle: m.cle, maison: Maison.pourActivite), content: contenu, pushType: nil)) != nil { NuitsMemoire.lancee = m.cle }
     }
 
     /// Un réveil noté ou annulé : on le voit tout de suite, puis il part au serveur.
@@ -335,11 +368,11 @@ enum GardeEnCours {
         await suivre(lancer: false)
         WidgetCenter.shared.reloadTimelines(ofKind: NuitsMemoire.genre)
         // l'île garde « Noté · Annuler » le temps de le lire, puis reprend ses boutons
-        guard let n = NuitsMemoire.note, !Activity<GardeNuit>.activities.isEmpty else { return }
+        guard let n = NuitsMemoire.note, !ici.isEmpty else { return }
         let reste = 8 - Date().timeIntervalSince(debut)
         if reste > 0 { try? await Task.sleep(nanoseconds: UInt64(reste * 1_000_000_000)) }
         guard NuitsMemoire.note?.id == n.id else { return }
-        for a in Activity<GardeNuit>.activities where a.content.state.note != nil {
+        for a in ici where a.content.state.note != nil {
             var etat = a.content.state
             etat.note = nil
             await a.update(ActivityContent(state: etat, staleDate: etat.jusqua, relevanceScore: 60))

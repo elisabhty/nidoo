@@ -7,7 +7,7 @@ import Foundation
 enum BudgetMemoire {
     static let genre = "NidooBudget"
     private static let cles = ["budgets", "budgets_le", "budgets_vus", "budgets_page", "budgets_sens", "budgets_touche"]
-    private static var d: UserDefaults { Partage.reglages }
+    private static var d: Tiroir { Partage.reglages }
 
     static func oublier() { for k in cles { d.removeObject(forKey: k) } }
 

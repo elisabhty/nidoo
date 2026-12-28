@@ -8,6 +8,7 @@ import WidgetKit
 struct VueDates: View {
     let e: Entree
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
 
     var body: some View {
         if let etat = e.etat {
@@ -31,7 +32,7 @@ struct VueDates: View {
             .fond(f) { Opaline() }
             // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien ») ; le
             // petit, le jour même, fait ce que dit son bouton (tout le petit widget est un seul bouton)
-            .widgetURL(Partage.lien(cheminPrincipal(etat)))
+            .ouvre(cheminPrincipal(etat))
         } else {
             VueVide(e: e, f: f, titre: "Prochaines dates")
         }
@@ -143,20 +144,24 @@ struct VueDates: View {
         let g = geste(d)
         // (le bouton du jour même prend la place d'une ligne : un long titre la reprend à l'illustration, il ne se coupe pas)
         let long = d.t.count > 16
-        let art = (g == nil ? 74 : long ? 42 : 50) * k, rondeur = (g == nil ? 61 : long ? 44 : 50) * k
+        // (plusieurs maisons : la sienne est dite au-dessus, l'illustration lui laisse la place ; avec le bouton du jour, sur l'illustration)
+        let dite = chez.fiche != nil && g == nil
+        let art = (g == nil ? (dite ? 50 : 74) : long ? 42 : 50) * k, rondeur = (g == nil ? (dite ? 48 : 61) : long ? 44 : 50) * k
         return VStack(alignment: .leading, spacing: 3) {
+            if dite { MarqueMaison(.pastille, 11.5).padding(.leading, -4) }
             HStack(alignment: .center, spacing: 0) {
                 Art(Mots.art(date: d.k)).frame(width: art, height: art)
+                    .overlay(alignment: .bottomTrailing) { if g != nil { MarqueMaison(.ronde, 11).offset(x: 5, y: 3) } }
                 Spacer(minLength: 0)
                 compte(d, rond: rondeur)
             }
-            .padding(.bottom, g == nil ? 7 : 4)
+            .padding(.bottom, g == nil && !dite ? 7 : 4)
             Text(d.t).font(rond(d.t.count > 26 || (long && g != nil) ? 13.5 : 15)).foregroundStyle(Theme.encre).lineLimit(d.t.count > 34 && g == nil ? 3 : 2).minimumScaleFactor(0.75)
             Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
             if let g {
                 Group {
                     if lien {
-                        Link(destination: Partage.lien("agenda/\(d.id)/\(g.chemin)")) { bouton(g) }
+                        Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }
                     } else {
                         bouton(g)
                     }
@@ -172,10 +177,11 @@ struct VueDates: View {
         HStack(spacing: 14) {
             Art(Mots.art(date: d.k)).frame(width: 104, height: 104)
             VStack(alignment: .leading, spacing: 3) {
+                MarqueMaison().padding(.leading, -4)
                 Text(d.t).font(rond(19)).foregroundStyle(Theme.encre).lineLimit(2).minimumScaleFactor(0.75)
                 Text(quand(d)).font(rond(13, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.8)
                 if let g = geste(d) {
-                    Link(destination: Partage.lien("agenda/\(d.id)/\(g.chemin)")) { bouton(g) }.padding(.top, 6)
+                    Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }.padding(.top, 6)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -211,7 +217,7 @@ struct VueDates: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         // une autre réunion, un autre rendez-vous aujourd'hui : son petit bouton rond
                         if let g = geste(s) {
-                            Link(destination: Partage.lien("agenda/\(s.id)/\(g.chemin)")) {
+                            Vers("agenda/\(s.id)/\(g.chemin)") {
                                 Image(systemName: g.icone)
                                     .font(.system(size: 10.5, weight: .bold))
                                     .foregroundStyle(.white)
@@ -338,7 +344,8 @@ struct VueAFaire: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
                     Art(e.liste == "courses" ? "picto-courses" : "picto-missions").frame(width: 20, height: 20)
-                    Text(titre).font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1)
+                    Text(titre).font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).layoutPriority(1)
+                    MarqueMaison()
                     Spacer(minLength: 0)
                     if !choses.isEmpty {
                         Text("\(choses.count)")
@@ -387,7 +394,7 @@ struct VueAFaire: View {
             }
             .bandeau(e)
             .fond(f) { Theme.menthe }
-            .widgetURL(Partage.lien(e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire"))
+            .ouvre(e.liste == "courses" ? "courses" : e.liste == "tout" ? "organiser" : "afaire")
         } else {
             VueVide(e: e, f: f, titre: "À faire")
         }
@@ -395,7 +402,7 @@ struct VueAFaire: View {
 
     private func ligne(_ etat: Etat, _ c: Etat.Chose) -> some View {
         HStack(spacing: 6) {
-            Toggle(isOn: false, intent: CocherTache(id: c.id)) {
+            BasculeChez(isOn: false, intent: CocherTache(id: c.id)) {
                 Text(c.t).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
             }
             .toggleStyle(CaseACocher())
@@ -417,7 +424,7 @@ struct VueSondage: View {
             }
             .bandeau(e)
             .fond(f) { Theme.lavande }
-            .widgetURL(Partage.lien("fil"))
+            .ouvre("fil")
         } else {
             VueVide(e: e, f: f, titre: "Sondage")
         }
@@ -446,7 +453,9 @@ struct VueSondage: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 Pastille(m: etat.membre(s.de), taille: grand ? 34 : serre ? 20 : 24, humeur: false)
-                Text(s.q?.isEmpty == false ? s.q! : "Sondage").font(rond(grand ? 17 : 14)).foregroundStyle(Theme.encre).lineLimit(grand ? 2 : 1).minimumScaleFactor(0.8)
+                Text(s.q?.isEmpty == false ? s.q! : "Sondage").font(rond(grand ? 17 : 14)).foregroundStyle(Theme.encre).lineLimit(grand ? 2 : 1).layoutPriority(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                MarqueMaison()
             }
             .padding(.bottom, Esp.s)
             // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
@@ -471,7 +480,7 @@ struct VueSondage: View {
         let part = CGFloat(voix) / CGFloat(total)
         let coin: CGFloat = haut > 45 ? 17 : 11
         let taille: CGFloat = haut > 45 ? 17 : 14.5
-        return Button(intent: Voter(id: s.id, c: i)) {
+        return BoutonChez(intent: Voter(id: s.id, c: i)) {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: coin, style: .continuous).fill(Color.white.opacity(0.85))
                 GeometryReader { g in
@@ -556,7 +565,7 @@ struct VueRepas: View {
             }
             .bandeau(e)
             .fond(f) { Theme.aurore }
-            .widgetURL(Partage.lien("repas"))
+            .ouvre("repas")
         } else {
             VueVide(e: e, f: f, titre: "Repas de la semaine")
         }
@@ -610,10 +619,11 @@ struct VueRepas: View {
         let n = etat.choses("courses").count
         return HStack(spacing: 6) {
             Art("picto-repas").frame(width: 22, height: 22)
-            Text("Repas de la semaine").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8)
+            Text("Repas de la semaine").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+            MarqueMaison()
             Spacer(minLength: 2)
             if n > 0 && !grand {
-                Link(destination: Partage.lien("courses")) {
+                Vers("courses") {
                     HStack(spacing: 3) {
                         Art("picto-courses").frame(width: 15, height: 15)
                         Text("\(n)").font(rond(12)).foregroundStyle(Theme.encre)
@@ -758,7 +768,7 @@ struct VueRepas: View {
             } else {
                 let montrees = liste.count > k ? max(k - 1, 0) : k
                 ForEach(Array(liste.prefix(montrees))) { c in
-                    Toggle(isOn: false, intent: CocherTache(id: c.id)) {
+                    BasculeChez(isOn: false, intent: CocherTache(id: c.id)) {
                         Text(c.t).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
                     }
                     .toggleStyle(CaseACocher())

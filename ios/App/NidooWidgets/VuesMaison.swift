@@ -109,7 +109,7 @@ struct Habitant: View {
         if m.id == moi || !m.tel {
             dessin
         } else {
-            Button(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
+            BoutonChez(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
         }
     }
 }
@@ -117,6 +117,7 @@ struct Habitant: View {
 struct VueMaison: View {
     let e: Entree
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
 
     var body: some View {
         if let etat = e.etat {
@@ -129,11 +130,14 @@ struct VueMaison: View {
             }
             .bandeau(e)
             .fond(f) { Decor(date: e.date, astre: astre(etat)) }
-            .widgetURL(Partage.lien("maison"))
+            .ouvre("maison")
         } else {
             VueVide(e: e, f: f, titre: "Notre maison")
         }
     }
+
+    /// Notre maison, avec le toit qui la distingue de l'autre quand on en a deux.
+    private func toit(_ etat: Etat) -> String { chez.fiche?.image ?? "maison-\(etat.famille.m)" }
 
     /// Le soleil se pousse quand « +2 » ou « Invite ta famille » prend son coin.
     private func astre(_ etat: Etat) -> (x: CGFloat, y: CGFloat, t: CGFloat) {
@@ -173,7 +177,7 @@ struct VueMaison: View {
 
     /// Seul dans la maison : « Invite ta famille », en violet (ça se touche), qui ouvre l'invitation dans NIDOO.
     private var inviter: some View {
-        Link(destination: Partage.lien("inviter")) {
+        Vers("inviter") {
             HStack(spacing: 3) {
                 Image(systemName: "person.badge.plus").font(.system(size: 11, weight: .bold))
                 Text("Invite ta famille").font(rond(12)).lineLimit(1)
@@ -194,7 +198,7 @@ struct VueMaison: View {
             HStack(alignment: .bottom, spacing: -perso * 0.16) {
                 ForEach(Array(gauche.reversed())) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
             }
-            Art("maison-\(etat.famille.m)")
+            Art(toit(etat))
                 .frame(width: maison, height: maison)
                 .padding(.bottom, -maison * 0.07)
             HStack(alignment: .bottom, spacing: -perso * 0.16) {
@@ -219,7 +223,7 @@ struct VueMaison: View {
             let gens = Self.devant(etat, 6)
             let h: CGFloat = gens.count <= 3 ? 50 : gens.count == 4 ? 46 : gens.count == 5 ? 40 : 35
             ZStack(alignment: .bottom) {
-                Art("maison-\(etat.famille.m)").frame(width: 112, height: 112)
+                Art(toit(etat)).frame(width: 112, height: 112)
                 HStack(alignment: .bottom, spacing: -h * 0.2) {
                     ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
                 }
@@ -274,7 +278,7 @@ struct VueMaison: View {
         let gens = Self.devant(etat, 6)
         let h = gens.count <= 4 ? perso : gens.count == 5 ? perso * 0.94 : perso * 0.88
         return ZStack(alignment: .bottom) {
-            Art("maison-\(etat.famille.m)")
+            Art(toit(etat))
                 .frame(width: maison, height: maison)
                 .padding(.bottom, h * 0.62)
             HStack(alignment: .bottom, spacing: -h * 0.2) {

@@ -51,9 +51,16 @@ enum API {
     }
 }
 
+/// Ce qu'un widget dessine, et la maison d'où ça vient.
+protocol EntreeChez: TimelineEntry {
+    var date: Date { get set }
+    var chez: Chez { get set }
+}
+
 /// Ce qu'un widget dessine à un instant donné.
-struct Entree: TimelineEntry {
+struct Entree: EntreeChez {
     var date: Date
+    var chez = Chez()
     var etat: Etat?
     var local = Local()
     /// le proche choisi dans les réglages du widget
@@ -124,10 +131,12 @@ enum Source {
 /// Plusieurs widgets se redessinent souvent en même temps : une seule question au serveur pour tous.
 actor Demande {
     static let commune = Demande()
-    private var enCours: Task<Etat?, Never>?
+    /// (une par maison)
+    private var enCours: [String: Task<Etat?, Never>] = [:]
 
     func etat() async -> Etat? {
-        if let enCours { return await enCours.value }
+        let maison = Maison.ici
+        if let t = enCours[maison] { return await t.value }
         let tache = Task<Etat?, Never> {
             if let e = try? await API.appeler("widget_etat") {
                 Memoire.garder(e)
@@ -135,14 +144,47 @@ actor Demande {
             }
             return Memoire.etat()
         }
-        enCours = tache
+        enCours[maison] = tache
         let e = await tache.value
-        enCours = nil
+        enCours[maison] = nil
         return e
     }
 }
 
-/// Les widgets sans réglage.
+/// Un widget dont on choisit la maison : tout ce qu'il lit, il le lit chez elle ; et il retient laquelle, pour ses boutons et ses liens.
+struct ParMaison<F: TimelineProvider>: AppIntentTimelineProvider where F.Entry: EntreeChez {
+    let base: F
+    init(_ base: F) { self.base = base }
+
+    func placeholder(in context: Context) -> F.Entry { base.placeholder(in: context) }
+
+    func snapshot(for c: ChoixMaison, in context: Context) async -> F.Entry {
+        await Maison.dans(c.maison?.choisie) {
+            var e = await withCheckedContinuation { suite in base.getSnapshot(in: context) { suite.resume(returning: $0) } }
+            if !context.isPreview { e.chez = .ici() }
+            return e
+        }
+    }
+
+    func timeline(for c: ChoixMaison, in context: Context) async -> Timeline<F.Entry> {
+        await Maison.dans(c.maison?.choisie) {
+            if c.maison?.choisie != nil { Maison.epingler() }
+            let t = await withCheckedContinuation { suite in base.getTimeline(in: context) { suite.resume(returning: $0) } }
+            return chezElle(t)
+        }
+    }
+}
+
+/// Chaque instant sait de quelle maison il parle.
+func chezElle<E: EntreeChez>(_ t: Timeline<E>) -> Timeline<E> {
+    let chez = Chez.ici()
+    return Timeline(entries: t.entries.map { e in
+        var x = e
+        x.chez = chez
+        return x
+    }, policy: t.policy)
+}
+
 struct Fournisseur: TimelineProvider {
 
     func placeholder(in context: Context) -> Entree { .exemple() }
@@ -166,15 +208,21 @@ struct FournisseurListe: AppIntentTimelineProvider {
 
     func snapshot(for configuration: ChoixListe, in context: Context) async -> Entree {
         if context.isPreview { return .exemple() }
-        var e = await Source.entree()
-        e.liste = configuration.liste.rawValue
-        return e
+        return await Maison.dans(configuration.maison?.choisie) {
+            var e = await Source.entree()
+            e.liste = configuration.liste.rawValue
+            e.chez = .ici()
+            return e
+        }
     }
 
     func timeline(for configuration: ChoixListe, in context: Context) async -> Timeline<Entree> {
-        var e = await Source.entree()
-        e.liste = configuration.liste.rawValue
-        return Source.chronologie(e)
+        await Maison.dans(configuration.maison?.choisie) {
+            if configuration.maison?.choisie != nil { Maison.epingler() }
+            var e = await Source.entree()
+            e.liste = configuration.liste.rawValue
+            return chezElle(Source.chronologie(e))
+        }
     }
 }
 

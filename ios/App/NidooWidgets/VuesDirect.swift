@@ -111,8 +111,8 @@ enum Rdv {
     static func venue(_ s: RendezVous.ContentState, _ passe: Bool) -> Bool { passe || s.debut <= Date() }
 
     /// Où mène un toucher : la fiche du rendez-vous ; l'heure venue, le billet, la visio ou l'itinéraire.
-    static func lien(id: String, s: RendezVous.ContentState, passe: Bool) -> URL {
-        Partage.lien(venue(s, passe) ? "agenda/\(id)\(geste(s, passe).map { "/" + $0.chemin } ?? "")" : "agenda/\(id)")
+    static func lien(id: String, s: RendezVous.ContentState, passe: Bool, chez: String? = nil) -> URL {
+        Partage.lien(venue(s, passe) ? "agenda/\(id)\(geste(s, passe).map { "/" + $0.chemin } ?? "")" : "agenda/\(id)", chez: chez)
     }
 }
 
@@ -275,7 +275,7 @@ struct RdvGeste: View {
 
     var body: some View {
         if let a = Rdv.geste(s, passe) {
-            Link(destination: Partage.lien("agenda/\(id)/\(a.chemin)")) {
+            Vers("agenda/\(id)/\(a.chemin)") {
                 HStack(spacing: 4) {
                     Image(systemName: a.icone).font(.system(size: 10.5, weight: .bold))
                     Text(a.texte).font(rond(12.5)).lineLimit(1)
@@ -394,9 +394,10 @@ struct RendezVousDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RendezVous.self) { c in
             VueRdvVerrou(id: c.attributes.id, genre: c.attributes.genre, s: c.state, passe: c.isStale)
+                .environment(\.chez, Chez(id: c.attributes.maison))
                 .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
+                .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale, chez: c.attributes.maison))
         } dynamicIsland: { c in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -409,7 +410,7 @@ struct RendezVousDirect: Widget {
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    IleRdvBas(id: c.attributes.id, s: c.state, passe: c.isStale).padding(.horizontal, 4) // (collé au haut : l'arrondi de l'île rognait le coin du bouton)
+                    IleRdvBas(id: c.attributes.id, s: c.state, passe: c.isStale).padding(.horizontal, 4).environment(\.chez, Chez(id: c.attributes.maison)) // (collé au haut : l'arrondi de l'île rognait le coin du bouton)
                 }
             } compactLeading: {
                 RdvAnneau(genre: c.attributes.genre, s: c.state, passe: c.isStale)
@@ -420,7 +421,7 @@ struct RendezVousDirect: Widget {
                 RdvAnneau(genre: c.attributes.genre, s: c.state, passe: c.isStale)
             }
             .keylineTint(Rdv.lilas)
-            .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale))
+            .widgetURL(Rdv.lien(id: c.attributes.id, s: c.state, passe: c.isStale, chez: c.attributes.maison))
         }
     }
 }
@@ -456,7 +457,7 @@ struct BoutonsDirect: View {
                 .frame(maxWidth: .infinity).frame(height: 36)
                 .background(Capsule().fill(ile ? Color.white.opacity(0.18) : Color.white))
             } else {
-                Button(intent: RendreDirect(id: g.id, a: g.de, k: Geste.retour(s.k))) {
+                BoutonChez(intent: RendreDirect(id: g.id, a: g.de, k: Geste.retour(s.k))) {
                     Text(s.rate == true ? "Réessayer" : Geste.rendreCourt(s.k)).font(rond(13.5)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
                         .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity).frame(height: 36)
@@ -465,7 +466,7 @@ struct BoutonsDirect: View {
                 .buttonStyle(.plain)
                 .invalidatableContent()
                 if let autre = Geste.autres(Geste.retour(s.k)).first {
-                    Button(intent: RendreDirect(id: g.id, a: g.de, k: autre)) {
+                    BoutonChez(intent: RendreDirect(id: g.id, a: g.de, k: autre)) {
                         Art("geste-\(autre)").frame(width: 23, height: 23)
                             .frame(width: 40, height: 36)
                             .background(Capsule().fill(ile ? Color.white.opacity(0.16) : Color.white.opacity(0.8)))
@@ -560,13 +561,14 @@ struct GesteEnDirect: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: GesteDirect.self) { c in
             VueGesteVerrou(g: c.attributes, s: c.state)
+                .environment(\.chez, Chez(id: c.attributes.chez))
                 .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(Partage.lien("recus"))
+                .widgetURL(Partage.lien("recus", chez: c.attributes.chez))
         } dynamicIsland: { c in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    IleGeste(g: c.attributes, s: c.state)
+                    IleGeste(g: c.attributes, s: c.state).environment(\.chez, Chez(id: c.attributes.chez))
                 }
             } compactLeading: {
                 // (son anneau tient dans les 25 points : dehors, l'appareil photo le coupait)
@@ -577,7 +579,7 @@ struct GesteEnDirect: Widget {
                 Art("geste-\(c.state.rendu ?? c.state.k)").frame(width: 22, height: 22)
             }
             .keylineTint(Geste.teinte(c.state.k).bas)
-            .widgetURL(Partage.lien("recus"))
+            .widgetURL(Partage.lien("recus", chez: c.attributes.chez))
         }
     }
 }

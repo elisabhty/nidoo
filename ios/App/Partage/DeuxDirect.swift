@@ -6,7 +6,7 @@ import Foundation
 
 enum DeuxMemoire {
     static let genre = "NidooDeux"
-    private static var d: UserDefaults { Partage.reglages }
+    private static var d: Tiroir { Partage.reglages }
 
     static func oublier() { for k in ["deux", "deux_le"] { d.removeObject(forKey: k) } }
 

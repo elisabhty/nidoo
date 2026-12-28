@@ -13,8 +13,9 @@ import WidgetKit
 
 // ───────── Ce qu'on montre, jour après jour ─────────
 
-struct EntreeMois: TimelineEntry {
+struct EntreeMois: EntreeChez {
     var date: Date
+    var chez = Chez()
     var etat: BudgetEtat?
     var mois: MoisEtat?
     var note: MoisMemoire.Note?
@@ -70,9 +71,10 @@ struct FournisseurMois: TimelineProvider {
 
 // ───────── Noter, annuler ─────────
 
-struct NoterDepense: AppIntent {
+struct NoterDepense: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Noter une dépense"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Où") var ou: String
     /// en centimes
@@ -87,18 +89,23 @@ struct NoterDepense: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let h = MoisEtat.Habitude(ou: ou, t: total, k: poste)
         // touché deux fois de suite : une seule dépense
-        if let n = MoisMemoire.note, !n.rate, n.h == h, Date().timeIntervalSince1970 - n.at < 5 { return .result() }
+        if let n = MoisMemoire.note, !n.rate, n.h == h, Date().timeIntervalSince1970 - n.at < 5 { return }
         await MoisMemoire.noter(h)
         redessiner()
-        return .result()
     }
 }
 
-struct AnnulerDepense: AppIntent {
+struct AnnulerDepense: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Annuler cette dépense"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Dépense") var id: String
 
@@ -106,9 +113,13 @@ struct AnnulerDepense: AppIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         await MoisMemoire.annuler(id)
         redessiner()
-        return .result()
     }
 }
 
@@ -150,8 +161,8 @@ enum Sous {
 
 struct BudgetMoisWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooBudgetMois", provider: FournisseurMois()) { e in
-            Selon { f in VueMois(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooBudgetMois", intent: ChoixMaison.self, provider: ParMaison(FournisseurMois())) { e in
+            Selon(e.chez) { f in VueMois(e: e, f: f) }
         }
         .configurationDisplayName("Budget du mois")
         .description("Ce qu’il reste ce mois-ci, d’un coup d’œil. En moyen, où va l’argent. Seuls ceux qui voient le budget le voient ici.")
@@ -162,8 +173,8 @@ struct BudgetMoisWidget: Widget {
 
 struct BudgetMochiWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooBudgetMochi", provider: FournisseurMois()) { e in
-            Selon { f in VueBudgetMochi(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooBudgetMochi", intent: ChoixMaison.self, provider: ParMaison(FournisseurMois())) { e in
+            Selon(e.chez) { f in VueBudgetMochi(e: e, f: f) }
         }
         .configurationDisplayName("Mochi et le budget")
         .description("Mochi te dit comment se passe le mois, sans montrer un seul chiffre.")
@@ -174,8 +185,8 @@ struct BudgetMochiWidget: Widget {
 
 struct BudgetNoterWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooBudgetNoter", provider: FournisseurMois()) { e in
-            Selon { f in VueBudgetNoter(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooBudgetNoter", intent: ChoixMaison.self, provider: ParMaison(FournisseurMois())) { e in
+            Selon(e.chez) { f in VueBudgetNoter(e: e, f: f) }
         }
         .configurationDisplayName("Noter une dépense")
         .description("Scanne un ticket, ou note tes dépenses habituelles d’un toucher.")
@@ -196,7 +207,7 @@ private struct CadreMois<C: View, F: View>: View {
             contenu(min(1.06, g.size.height / 170)).frame(width: g.size.width, height: g.size.height)
         }
         .fondPlein(f) { fond }
-        .widgetURL(Partage.lien(lien))
+        .ouvre(lien)
     }
 }
 
@@ -235,6 +246,7 @@ private struct InviteMois: View {
 struct VueMois: View {
     let e: EntreeMois
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
     @Environment(\.showsWidgetContainerBackground) private var fondVisible
     @Environment(\.widgetRenderingMode) private var rendu
 
@@ -274,7 +286,11 @@ struct VueMois: View {
                     Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
                 }
                 VStack(alignment: .leading, spacing: 1 * u) {
-                    Text(titre).font(rond(14 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(spacing: 6 * u) {
+                        Text(titre).font(rond(14 * u, .semibold)).foregroundStyle(Theme.brume).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+                        Spacer(minLength: 0)
+                        MarqueMaison(.nue, 11 * u)
+                    }
                     Text(verbatim: e.mots.prix(b.montre)).font(rond(43 * u, .heavy)).tracking(-1.5 * u).foregroundStyle(Theme.encre)
                         .lineLimit(1).minimumScaleFactor(0.4).contentTransition(.numericText()).privacySensitive()
                     if !plein {
@@ -292,7 +308,7 @@ struct VueMois: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [Langue.tr(titre), e.mots.prix(b.montre) + ".", mot].joined(separator: " ")))
+        .accessibilityLabel(Text(verbatim: [chez.fiche.map { $0.n + "." }, Langue.tr(titre), e.mots.prix(b.montre) + ".", mot].compactMap { $0 }.joined(separator: " ")))
     }
 
     private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
@@ -321,6 +337,7 @@ struct VueMois: View {
         return CadreMois(f: f, lien: "budget/maison", fond: Theme.aurore) { u in
             VStack(spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 7 * u) {
+                    MarqueMaison(.dessin, 14.5 * u).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 * u }
                     // (un très gros montant : tout se resserre un peu, rien ne finit par « … »)
                     ViewThatFits(in: .horizontal) {
                         ForEach([1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.5], id: \.self) { (k: CGFloat) in dit(montant, suite, k * u) }
@@ -354,7 +371,7 @@ struct VueMois: View {
             .padding(.horizontal, 17 * u).padding(.top, 13 * u).padding(.bottom, 13 * u)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: (["\(montant) \(suite)"] + l.map { "\(Langue.tr(BudgetRegles.poste($0.k).nom)) \(e.mots.prix($0.t))" }).joined(separator: ". ")))
+        .accessibilityLabel(Text(verbatim: ((chez.fiche.map { [$0.n] } ?? []) + ["\(montant) \(suite)"] + l.map { "\(Langue.tr(BudgetRegles.poste($0.k).nom)) \(e.mots.prix($0.t))" }).joined(separator: ". ")))
     }
 
     private func dit(_ montant: String, _ suite: String, _ u: CGFloat) -> some View {
@@ -426,6 +443,7 @@ private struct Jauge: View {
 struct VueBudgetMochi: View {
     let e: EntreeMois
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
     @Environment(\.showsWidgetContainerBackground) private var fondVisible
 
     var body: some View {
@@ -438,14 +456,16 @@ struct VueBudgetMochi: View {
                 VStack(spacing: 0) {
                     Art(bien ? "humeur-heureux" : "humeur-serein").frame(width: 86 * u, height: 86 * u)
                     Text(titre).font(rond(15.5 * u)).tracking(-0.35 * u).foregroundStyle(fondVisible ? Theme.encre : .white).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 2 * u)
-                    Text(verbatim: Sous.mois("Budget de MOIS", e.date)).font(rond(12.5 * u, .semibold)).foregroundStyle(fondVisible ? Theme.brume : CouleurNuit.doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+                    if chez.fiche != nil { MarqueMaison(.nue, 12 * u, fondVisible ? Theme.brume : CouleurNuit.doux).padding(.top, 2 * u) } else {
+                        Text(verbatim: Sous.mois("Budget de MOIS", e.date)).font(rond(12.5 * u, .semibold)).foregroundStyle(fondVisible ? Theme.brume : CouleurNuit.doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+                    }
                     Spacer(minLength: 0)
                     Jauge(part: b.part, couleur: Color(hex: bien ? 0x4FAE74 : 0xF0A04B), haut: 8 * u).padding(.horizontal, 10 * u)
                 }
                 .padding(.horizontal, 12 * u).padding(.top, 11 * u).padding(.bottom, 14 * u)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(Sous.mois("Budget de MOIS", e.date)). \(Langue.tr(titre))"))
+            .accessibilityLabel(Text(verbatim: "\(chez.fiche.map { $0.n + ". " } ?? "")\(Sous.mois("Budget de MOIS", e.date)). \(Langue.tr(titre))"))
         } else {
             InviteMois(e: e, f: f)
         }
@@ -476,10 +496,12 @@ struct VueBudgetNoter: View {
             let l = habitudes
             CadreMois(f: f, lien: "budget/maison", fond: Sous.noter) { u in
                 HStack(spacing: 9 * u) {
-                    Link(destination: Partage.lien("budget/maison/photo")) {
+                    Vers("budget/maison/photo") {
                         VStack(spacing: 9 * u) {
                             Image(systemName: "camera").font(.system(size: 31 * u, weight: .medium))
                             Text("Scanner un\u{00A0}ticket").font(rond(14.5 * u)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.75)
+                            // (on sait où part la dépense, avant de la noter)
+                            MarqueMaison(.nue, 11 * u, .white)
                         }
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6 * u)
@@ -525,7 +547,7 @@ struct VueBudgetNoter: View {
     @ViewBuilder private func habitude(_ h: MoisEtat.Habitude, _ u: CGFloat) -> some View {
         let prix = e.mots.court(h.t, rond: h.t % 100 == 0), nom = Text(verbatim: h.ou)
         if let n = note, n.h == h, !n.rate {
-            Button(intent: AnnulerDepense(id: n.id)) {
+            BoutonChez(intent: AnnulerDepense(id: n.id)) {
                 ligne(u, Art(Sous.image(h)), nom) {
                     Text(verbatim: Langue.francais ? "Annuler" : Langue.tr("Défaire")).font(rond(13 * u)).foregroundStyle(Theme.violetFonce).lineLimit(1).fixedSize()
                     pastille("checkmark", .white, Theme.vert, u)
@@ -535,7 +557,7 @@ struct VueBudgetNoter: View {
             .accessibilityLabel(Text(verbatim: "\(h.ou) \(prix). \(Langue.tr("Noté. Annuler"))"))
         } else {
             let rate = note?.h == h
-            Button(intent: NoterDepense(h)) {
+            BoutonChez(intent: NoterDepense(h)) {
                 ligne(u, Art(Sous.image(h)), rate ? Text("Pas noté, réessaie") : nom) {
                     if !rate {
                         Text(verbatim: prix).font(rond(14 * u)).foregroundStyle(Theme.encre).lineLimit(1).fixedSize().privacySensitive()
@@ -549,7 +571,7 @@ struct VueBudgetNoter: View {
     }
 
     private func raccourci(_ nom: String, _ chemin: String, _ symbole: String, _ u: CGFloat) -> some View {
-        Link(destination: Partage.lien(chemin)) {
+        Vers(chemin) {
             ligne(u, Image(systemName: symbole).font(.system(size: 18 * u, weight: .semibold)).foregroundStyle(Theme.violet), Text(nom)) {
                 Image(systemName: "chevron.right").font(.system(size: 12 * u, weight: .bold)).foregroundStyle(Theme.brume.opacity(0.7)).frame(width: 28 * u, height: 28 * u)
             }

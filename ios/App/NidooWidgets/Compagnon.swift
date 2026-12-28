@@ -256,9 +256,10 @@ actor EnvoiSoins {
 
 /// Un geste pour lui. iOS ne redessine le widget qu'une fois le bouton fini : il n'attend donc pas longtemps le serveur, sinon
 /// Mochi ne bougerait qu'après (vu sur l'iPhone simulé, le 27 déc.).
-struct SoignerCompagnon: AppIntent {
+struct SoignerCompagnon: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "S’occuper du compagnon"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Geste") var g: String
     @Parameter(title: "Jouet") var j: String
@@ -270,13 +271,18 @@ struct SoignerCompagnon: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let le = Date().timeIntervalSince1970
         var local = Memoire.local
         // (un double toucher n'en compte qu'un)
-        if let s = local.soin, s.g == g, le - s.le < 1 { return .result() }
-        guard var etat = Memoire.etat(), var c = etat.compagnon else { return .result() }
+        if let s = local.soin, s.g == g, le - s.le < 1 { return }
+        guard var etat = Memoire.etat(), var c = etat.compagnon else { return }
         let avant = c
-        guard let gain = Soins.compter(g, &c) else { return .result() }
+        guard let gain = Soins.compter(g, &c) else { return }
         etat.compagnon = c
         Memoire.garder(etat)
         let soin = Local.Soin(g: g, j: j.isEmpty ? nil : j, le: le, gain: gain)
@@ -285,6 +291,5 @@ struct SoignerCompagnon: AppIntent {
         local.erreurLe = nil
         Memoire.local = local
         await Soins.partir(SoinEnvoye(soin: soin, avant: avant))
-        return .result()
     }
 }

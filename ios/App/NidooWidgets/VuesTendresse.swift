@@ -27,7 +27,7 @@ struct VueFamille: View {
             .fond(f) { Theme.lavande }
             // toucher à côté d'un proche : la maison (avant, sur l'écran d'accueil, l'appli s'ouvrait là où on l'avait
             // laissée) ; seul sur l'écran verrouillé : l'invitation
-            .widgetURL(Partage.lien(seul && f.surEcranVerrouille ? "inviter" : "maison"))
+            .ouvre(seul && f.surEcranVerrouille ? "inviter" : "maison")
         } else {
             VueVide(e: e, f: f, titre: "Ma famille")
         }
@@ -134,6 +134,8 @@ struct VueFamille: View {
 
     private func entete(_ etat: Etat) -> some View {
         HStack(spacing: 5) {
+            // (plusieurs maisons : sa petite maison devant son nom)
+            MarqueMaison(.dessin, 13.5)
             Text(etat.famille.n).font(rond(15)).foregroundStyle(Theme.encre).lineLimit(1)
             Spacer(minLength: 4)
             Art("picto-etoile").frame(width: 15, height: 15)
@@ -179,7 +181,7 @@ struct VueFamille: View {
         if m.id == etat.moi || !m.tel {
             dessin
         } else {
-            Button(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
+            BoutonChez(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
         }
     }
 
@@ -348,7 +350,7 @@ struct VueFamille: View {
     /// Une tâche ou une course : la case à cocher, qui s'en occupe, et de quoi il s'agit.
     private func chose(_ etat: Etat, _ c: Etat.Chose) -> some View {
         HStack(spacing: 8) {
-            Toggle(isOn: false, intent: CocherTache(id: c.id)) {
+            BasculeChez(isOn: false, intent: CocherTache(id: c.id)) {
                 Text(c.t).font(Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
             }
             .toggleStyle(CaseACocher())
@@ -368,6 +370,7 @@ struct VueFamille: View {
 struct VueHumeur: View {
     let e: Entree
     let f: WidgetFamily
+    @Environment(\.chez) private var chez
 
     var body: some View {
         if let etat = e.etat {
@@ -379,7 +382,11 @@ struct VueHumeur: View {
                 default:
                     VStack(alignment: .leading, spacing: Esp.s) {
                         // (sans « La famille le voit » à droite, Elisa, 17 déc. : l'humeur entourée dit déjà que c'est noté)
-                        Text("Comment tu te sens ?").font(Txt.titre(f)).foregroundStyle(Theme.encre)
+                        HStack(spacing: 6) {
+                            Text("Comment tu te sens ?").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).layoutPriority(1)
+                            Spacer(minLength: 0)
+                            MarqueMaison()
+                        }
                         ForEach(0..<2, id: \.self) { ligne in
                             HStack(spacing: Esp.s) {
                                 ForEach(0..<4, id: \.self) { colonne in
@@ -393,7 +400,7 @@ struct VueHumeur: View {
             .bandeau(e)
             .fond(f) { Theme.miel }
             // à côté des humeurs : la maison (avant, l'appli s'ouvrait là où on l'avait laissée)
-            .widgetURL(Partage.lien("maison"))
+            .ouvre("maison")
         } else {
             VueVide(e: e, f: f, titre: "Mon humeur")
         }
@@ -411,7 +418,9 @@ struct VueHumeur: View {
         return VStack(alignment: .leading, spacing: Esp.s) {
             HStack(spacing: Esp.xs) {
                 // (« Ton humeur » était coupé, « Ton hume… », sur tous les iPhone sauf le Pro Max)
-                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                if chez.fiche != nil { MarqueMaison(.nue, 11.5) } else {
+                    Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                }
                 Spacer(minLength: 2)
                 if pages > 1 {
                     fleche("chevron.left", vers: (page - 1 + pages) % pages)
@@ -439,7 +448,7 @@ struct VueHumeur: View {
     }
 
     private func fleche(_ symbole: String, vers page: Int) -> some View {
-        Button(intent: PageHumeur(page: page)) {
+        BoutonChez(intent: PageHumeur(page: page)) {
             Image(systemName: symbole)
                 .font(.system(size: 10, weight: .heavy))
                 .foregroundStyle(Theme.encre.opacity(0.72))
@@ -468,7 +477,7 @@ struct VueHumeur: View {
     /// le bord, Elisa, 20 déc.). Choisie : un contour et une coche verts, qui arrivent d'un petit rebond.
     private func bouton(_ h: (cle: String, nom: String, couleur: UInt32), choisie: String?, petit: Bool = false) -> some View {
         let active = choisie == h.cle
-        return Button(intent: ChoisirHumeur(h: h.cle)) {
+        return BoutonChez(intent: ChoisirHumeur(h: h.cle)) {
             VStack(spacing: 1) {
                 Art("humeur-\(h.cle)").frame(height: petit ? 27 : 29)
                 Text(h.nom)

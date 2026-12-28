@@ -10,8 +10,9 @@ import WidgetKit
 
 // ───────── Ce qu'on montre, jour après jour ─────────
 
-struct EntreeDeux: TimelineEntry {
+struct EntreeDeux: EntreeChez {
     var date: Date
+    var chez = Chez()
     var etat: DeuxEtat?
     var branche = true
     var rebrancher = false
@@ -375,8 +376,8 @@ struct JoursDeux: View {
 
 struct DeuxWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "NidooDeux", provider: FournisseurDeux()) { e in
-            Selon { f in VueDeux(e: e, f: f) }
+        AppIntentConfiguration(kind: "NidooDeux", intent: ChoixMaison.self, provider: ParMaison(FournisseurDeux())) { e in
+            Selon(e.chez) { f in VueDeux(e: e, f: f) }
         }
         .configurationDisplayName("Ses deux maisons")
         .description("Où ton enfant dort ce soir, et le jour où il change de maison. En moyen, toute sa semaine.")
@@ -426,7 +427,7 @@ struct VueDeux: View {
             contenu(min(1.06, g.size.height / 170)).frame(width: g.size.width, height: g.size.height)
         }
         .fondPlein(f) { Theme.lavande }
-        .widgetURL(Partage.lien(lien))
+        .ouvre(lien)
     }
 
     @ViewBuilder private func scene(_ x: GroupeDeux, _ m: MaisonsDeux, _ k: CGFloat, relais: CGFloat) -> some View {
@@ -558,7 +559,7 @@ struct VueDeux: View {
             }
             .padding(.bottom, 4 * u)
             ForEach(Array(l.enumerated()), id: \.offset) { i, x in
-                Link(destination: Partage.lien("deux/\(x.id)")) {
+                Vers("deux/\(x.id)") {
                     HStack(spacing: 8 * u) {
                         tetes(x, m, tete).frame(width: colonne, alignment: .leading)
                         if let g = x.g {

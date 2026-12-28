@@ -624,6 +624,17 @@ struct Planche: View {
     }
 
     /// Les widgets du mois de la maison : le 16 décembre, sauf si on dit un autre jour.
+    // ───── Deux maisons (28 déc.) : la petite maison et son nom, sur chaque widget ─────
+    private static let martin = Chez(id: "a", fiche: .init(id: "a", n: "Les Martin", m: "maison", t: 0))
+    private static let mamie = Chez(id: "b", fiche: .init(id: "b", n: "Chez Mamie", m: "maison", t: 1))
+    private static let longue = Chez(id: "c", fiche: .init(id: "c", n: "Famille Blanchart-Rousseau", m: "chalet", t: 1))
+    private func chez<V: View>(_ c: Chez, _ f: WidgetFamily, @ViewBuilder _ vue: () -> V) -> some View { Cadre(f: f) { vue().environment(\.chez, c) } }
+    private func trois(_ t: [(String, String?)]) -> Entree {
+        var x = Entree.exemple()
+        x.etat?.liste = t.enumerated().map { Etat.Chose(id: "t\($0.offset)", k: "tache", t: Langue.tr($0.element.0), p: $0.element.1) }
+        return x
+    }
+
     private func duMois(_ jour: Int = 16, reste: Int = 64000, donne: Int? = 180000, moment: String? = "bien", devise: String = "EUR", mois: Int = 12, parts: [(String, Int)]? = nil, note: Bool = false, rate: Bool = false, _ autrement: (inout EntreeMois) -> Void = { _ in }) -> EntreeMois {
         let d = Calendar.current.date(from: DateComponents(year: 2026, month: mois, day: jour, hour: 18)) ?? Date()
         var e = parts.map { EntreeMois.exemple(d, reste: reste, donne: donne, moment: moment, devise: devise, parts: $0) } ?? EntreeMois.exemple(d, reste: reste, donne: donne, moment: moment, devise: devise)
@@ -1515,6 +1526,77 @@ struct Planche: View {
             Cadre(f: .systemMedium) { VueBudgetNoter(e: duMois { $0.mois?.habitudes = [.init(ou: "Pharmacie du Marché", t: 1249, k: "sante")] }, f: .systemMedium) }
             Cadre(f: .systemMedium) { VueBudgetNoter(e: duMois(rate: true), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueBudgetNoter(e: duMois(devise: "XOF", note: true) { $0.mois?.habitudes = [.init(ou: "Boulangerie Patisserie du Vieux Moulin", t: 125000, k: "courses"), .init(ou: "Station du rond-point", t: 1500000, k: "transports"), .init(ou: "Cantine de Tom et Léa", t: 2500000, k: "enfants")] }, f: .systemMedium) }
+        case 170:
+            chez(Self.martin, .systemMedium) { VueAFaire(e: trois([("Sortir les poubelles", "papa"), ("Ranger la chambre", "tom"), ("Acheter du pain", nil)]), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueAFaire(e: trois([("Descendre les cartons", "moi"), ("Arroser les plantes", "mamie"), ("Changer l’ampoule", nil)]), f: .systemMedium) }
+            HStack(spacing: 24) {
+                chez(Self.martin, .systemSmall) { VueDates(e: dans(2, "Anniversaire de Léa", "anniversaire"), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VueDates(e: dans(4, "Déjeuner en famille", "repas"), f: .systemSmall) }
+            }
+        case 171:
+            chez(Self.mamie, .systemMedium) { VueDates(e: .exemple(), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueSondage(e: .exemple(), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueRepas(e: .exemple(), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueHumeur(e: .exemple(), f: .systemMedium) }
+        case 172:
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VueHumeur(e: .exemple(), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VueCompagnon(e: .exemple(), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VueGestes(e: geste("calin", de: "mamie"), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VueGestes(e: aucunGeste("calin"), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VuePhoto(e: photo("defi", aimee: false), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VueMaison(e: vers(11), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VuePhoto(e: photo("exemple-4", aimee: false), f: .systemSmall) }
+            }
+        case 173:
+            chez(Self.mamie, .systemMedium) { VueFamille(e: .exemple(), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueMaison(e: vers(11), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueCompagnon(e: .exemple(), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueGestes(e: geste("calin", de: "mamie", autres: 1), f: .systemMedium) }
+        case 174:
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VueMois(e: duMois(4, reste: 162000), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VueBudgetMochi(e: duMois(), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VueBudget(e: .exemple(), f: .systemSmall) }
+                chez(Self.martin, .systemSmall) { VueBudget(e: .exemple(), f: .systemSmall) }
+            }
+            chez(Self.mamie, .systemMedium) { VueMois(e: duMois(9, reste: 82400), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueBudgetNoter(e: duMois(), f: .systemMedium) }
+        case 175:
+            chez(Self.mamie, .systemLarge) { VuePhoto(e: photo("exemple-1", aimee: false), f: .systemLarge) }
+            chez(Self.mamie, .systemLarge) { VueRepas(e: semainePleine, f: .systemLarge) }
+        case 176:
+            // un nom très long : jamais coupé, la petite maison reste
+            chez(Self.longue, .systemMedium) { VueAFaire(e: .exemple(), f: .systemMedium) }
+            chez(Self.longue, .systemMedium) { VueRepas(e: .exemple(), f: .systemMedium) }
+            HStack(spacing: 24) {
+                chez(Self.longue, .systemSmall) { VueDates(e: dans(12, "Visite de l’appartement de Tonton Karim", "rdv"), f: .systemSmall) }
+                chez(Self.longue, .systemSmall) { VueHumeur(e: .exemple(), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                chez(Self.longue, .systemSmall) { VueMois(e: duMois(4, reste: 162000), f: .systemSmall) }
+                chez(Self.longue, .systemSmall) { VueBudgetMochi(e: duMois(), f: .systemSmall) }
+            }
+        case 177:
+            HStack(spacing: 24) {
+                chez(Self.mamie, .systemSmall) { VueDates(e: dans(0, "Repas chez Mamie", "repas"), f: .systemSmall) }
+                chez(Self.mamie, .systemSmall) { VueDates(e: aujourdhui(visioDabord: true), f: .systemSmall) }
+            }
+            chez(Self.mamie, .systemMedium) { VueDates(e: dans(5, "Anniversaire de Léa", "anniversaire"), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueBudget(e: .exemple(), f: .systemMedium) }
+            chez(Self.mamie, .systemMedium) { VueGestes(e: aucunGeste("calin"), f: .systemMedium) }
+        case 178:
+            chez(Self.mamie, .systemLarge) { VueBudget(e: .exemple(), f: .systemLarge) }
+            chez(Self.mamie, .systemLarge) { VueSondage(e: .exemple(), f: .systemLarge) }
         case 165:
             // Les démonstrations de « Mes widgets » (scripts/demo_widgets.py) : le niveau qui baisse, Mochi, et une dépense notée
             HStack(spacing: 24) {

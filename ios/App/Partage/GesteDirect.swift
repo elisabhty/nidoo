@@ -28,6 +28,10 @@ struct GesteDirect: ActivityAttributes {
     var nom: String
     var moi: String
     var monNom: String
+    /// sa maison, quand on en a plusieurs ; lancée à distance, elle ne le dit pas : on la reconnaît au proche (Maison.de)
+    var maison: String? = nil
+
+    var chez: String? { maison ?? (Maison.toutes.count > 1 ? Maison.de(membre: de) : nil) }
 }
 
 /// Chaque geste a plusieurs scènes, qui passent chacune à leur tour (Elisa, 26 déc. : « toutes, pour changer, que les mêmes ne
@@ -61,9 +65,10 @@ enum Scenes {
 /// « Rendre le câlin », depuis l'île dynamique ou l'écran verrouillé. Le bouton d'une activité en direct tourne dans
 /// l'appli, qu'iOS réveille sans l'ouvrir ; ceux des widgets, eux, tournent dans leur extension (Gestes.swift).
 @available(iOS 17.0, *)
-struct RendreDirect: LiveActivityIntent {
+struct RendreDirect: LiveActivityIntent, IntentChez {
     static var title: LocalizedStringResource = "Rendre le geste"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Attention") var id: String
     @Parameter(title: "À") var a: String
@@ -77,8 +82,13 @@ struct RendreDirect: LiveActivityIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let id = self.id, a = self.a, k = self.k
-        guard EnRoute.commencer(id) else { return .result() }
+        guard EnRoute.commencer(id) else { return }
         defer { EnRoute.finir(id) }
         // tout de suite, sans attendre le réseau : ils se serrent, les cœurs s'envolent
         let debut = Date(), scene = Scenes.prochaine(a: a, k: k)
@@ -86,12 +96,11 @@ struct RendreDirect: LiveActivityIntent {
         let parti = await Attentions.envoyer(a: a, k: k, pour: id)
         // (une seconde fois : au réveil de l'appli, iOS ne connaît pas toujours l'activité du premier coup)
         await Self.montrer(id, rendu: parti ? k : nil, scene)
-        guard parti else { return .result() }
+        guard parti else { return }
         // le temps de voir le câlin rendu
         let reste = 4 - Date().timeIntervalSince(debut)
         if reste > 0 { try? await Task.sleep(nanoseconds: UInt64(reste * 1_000_000_000)) }
         for x in Activity<GesteDirect>.activities where x.attributes.id == id { await x.end(x.content, dismissalPolicy: .immediate) }
-        return .result()
     }
 
     /// Rendu, ou pas parti : le bouton propose de réessayer.

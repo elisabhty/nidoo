@@ -257,9 +257,10 @@ struct FournisseurGestes: TimelineProvider {
 // ───────── Les boutons ─────────
 
 /// Rendre un geste reçu : le même (ou un autre, au choix) repart à celui qui l'a envoyé.
-struct RendreGeste: AppIntent {
+struct RendreGeste: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Rendre un geste"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Attention") var id: String
     @Parameter(title: "À") var a: String
@@ -273,9 +274,14 @@ struct RendreGeste: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
+        await agir { await faire() }
+        return .result()
+    }
+
+    private func faire() async {
         let id = self.id, a = self.a, k = self.k
         // (un double toucher n'en envoie qu'un)
-        guard Memoire.local.rendus?[id] == nil, EnRoute.commencer(id) else { return .result() }
+        guard Memoire.local.rendus?[id] == nil, EnRoute.commencer(id) else { return }
         defer { EnRoute.finir(id) }
         await Action.faire("attention", ["a": a, "k": k]) { local in
             let le = Date().timeIntervalSince1970
@@ -285,14 +291,14 @@ struct RendreGeste: AppIntent {
             rendus[id] = le
             local.rendus = rendus
         }
-        return .result()
     }
 }
 
 /// « +2 » : le geste suivant, sans réseau.
-struct GesteSuivant: AppIntent {
+struct GesteSuivant: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Voir le geste suivant"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Attention") var id: String
 
@@ -300,18 +306,23 @@ struct GesteSuivant: AppIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
         var local = Memoire.local
         local.geste = Local.Choix(id: id, le: Date().timeIntervalSince1970)
         Memoire.local = local
         WidgetCenter.shared.reloadTimelines(ofKind: "NidooGestes")
-        return .result()
     }
 }
 
 /// Câlin, bisou, cœur ou courage : celui qu'on enverra en touchant une tête.
-struct ChoisirGeste: AppIntent {
+struct ChoisirGeste: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Choisir le geste"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Geste") var k: String
 
@@ -319,10 +330,14 @@ struct ChoisirGeste: AppIntent {
     init(k: String) { self.k = k }
 
     func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
         var local = Memoire.local
         local.aEnvoyer = k
         Memoire.local = local
         WidgetCenter.shared.reloadTimelines(ofKind: "NidooGestes")
-        return .result()
     }
 }

@@ -127,7 +127,7 @@ extension Pile {
 
 /// Ce que ce téléphone a déjà regardé, et s'il sait qu'on peut feuilleter (Elisa, 26 déc. : « donner envie de la toucher »).
 enum PhotosVues {
-    private static var d: UserDefaults { Partage.reglages }
+    private static var d: Tiroir { Partage.reglages }
     static var toutes: [String] { d.stringArray(forKey: "photos_vues") ?? [] }
 
     static func marquer(_ id: String) {
@@ -152,9 +152,12 @@ enum PhotoWidget {
     /// le plus grand côté gardé, en pixels : de quoi remplir un grand widget
     static let cote: CGFloat = 1000
 
+    /// (chaque maison a les siennes : la pile de l'une n'efface pas celle de l'autre)
+    private static var debut: String { "photo-\(Maison.ici)~" }
+
     static func fichier(_ id: String) -> URL {
         let propre = id.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "..", with: "_")
-        return Partage.dossier.appendingPathComponent("photo-" + propre + ".jpg")
+        return Partage.dossier.appendingPathComponent(debut + propre + ".jpg")
     }
 
     /// Celle du dessus en grand, les deux suivantes en petit : un widget n'a que 30 Mo de mémoire.
@@ -179,7 +182,9 @@ enum PhotoWidget {
         let voulus = Set(ps.map { fichier($0.id).lastPathComponent })
         for u in (try? FileManager.default.contentsOfDirectory(at: dossier, includingPropertiesForKeys: nil)) ?? []
         where u.lastPathComponent.hasPrefix("photo-") && !voulus.contains(u.lastPathComponent) {
-            try? FileManager.default.removeItem(at: u)
+            let nom = u.lastPathComponent, maison = nom.dropFirst(6).prefix { $0 != "~" }
+            // (d'avant le 28 déc., sans maison ; ou d'une maison quittée)
+            if nom.hasPrefix(debut) || !nom.contains("~") || !Maison.connue(String(maison)) { try? FileManager.default.removeItem(at: u) }
         }
         await withTaskGroup(of: Void.self) { groupe in
             for p in ps.prefix(8) where !FileManager.default.fileExists(atPath: fichier(p.id).path) {
@@ -301,9 +306,10 @@ struct FournisseurPhoto: TimelineProvider {
 
 /// Avec qui partager son instant (« tous » : toute la maison) : le toucher le choisit (le retoucher l'enlève), sans réseau. L'appli s'ouvre ensuite avec
 /// « Capturer ».
-struct ChoisirAvecQui: AppIntent {
+struct ChoisirAvecQui: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Choisir avec qui partager une photo"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Proche") var id: String
 
@@ -311,18 +317,23 @@ struct ChoisirAvecQui: AppIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
         var local = Memoire.local
         local.avecQui = local.partageAvec(Date()) == id ? nil : Local.Choix(id: id, le: Date().timeIntervalSince1970)
         Memoire.local = local
         WidgetCenter.shared.reloadTimelines(ofKind: "NidooPhoto")
-        return .result()
     }
 }
 
 /// Feuilleter la pile, sans réseau.
-struct FeuilleterPhotos: AppIntent {
+struct FeuilleterPhotos: AppIntent, IntentChez {
     static var title: LocalizedStringResource = "Voir la photo suivante"
     static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
 
     @Parameter(title: "Photo") var id: String
 
@@ -330,11 +341,15 @@ struct FeuilleterPhotos: AppIntent {
     init(id: String) { self.id = id }
 
     func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
         var local = Memoire.local
         local.photo = Local.Choix(id: id, le: Date().timeIntervalSince1970)
         Memoire.local = local
         PhotosVues.sait()
         WidgetCenter.shared.reloadTimelines(ofKind: "NidooPhoto")
-        return .result()
     }
 }
