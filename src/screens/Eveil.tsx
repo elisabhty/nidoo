@@ -467,7 +467,7 @@ export function Eveil({ scene, part, partTexte, pas, retour, suite, dite, onDite
         : { cle: 'v', titre: 'Parle à ta maison', sous: 'Dis-lui une chose à ne pas oublier. Elle t’écoute, et elle s’en souviendra.' }
       case 'demande': return { cle: 'v-demande', titre: 'Elle tend l’oreille…', sous: NATIF_IOS ? 'Ton iPhone te demande d’abord ton accord.' : 'Accepte le micro, puis parle.' }
       case 'ecoute': return { cle: 'v-ecoute', titre: '', sous: mots ? '' : 'Elle t’écoute…' }
-      case 'compris': case 'envol': return { cle: 'v-ecoute', titre: '', sous: voix === 'compris' ? souci || [compris, !phrase?.qui.length && (compris ? 'pour toute la maison' : 'Pour toute la maison')].filter(Boolean).join(' · ') : '' }
+      case 'compris': case 'envol': return { cle: 'v-ecoute', titre: '', sous: voix === 'compris' ? souci || [compris, !phrase?.qui.length && (compris ? 'pour toute la maison' : 'Pour toute la maison')].filter(Boolean).join(`${NB}· `) : '' }
       case 'ecrire': return { cle: 'v-ecrire', titre: 'Quel rappel veux-tu créer ?', sous: souci ? souci : sansMicro ? `Sans le micro, elle lit très bien aussi.${NATIF_IOS ? ' Tu pourras l’autoriser dans les Réglages de l’iPhone.' : ''}` : 'Une chose à ne pas oublier : elle s’en souviendra.' }
       case 'gardee': return { cle: 'v-gardee', titre: 'Elle s’en souviendra', sous: dite ? `« ${dite.titre} »` : '' }
     }

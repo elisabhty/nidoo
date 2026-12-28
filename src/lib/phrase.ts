@@ -385,7 +385,8 @@ function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tach
       if (prise(x.index, x.index + x[0].length)) continue
       const avant = p.slice(0, x.index)
       const apres = p.slice(x.index + x[0].length)
-      if (/(?:pendant|duree|dure|durant|dans|toutes les|en|environ|moins de|plus de)\s*$/.test(avant) || /^ (?:de|d'|par|avant|apres)(?![a-z])|^ d'/.test(apres)) continue
+      // (un mot entier : « sortir le chien à 18 h » finit aussi par « en », et perdait son heure ; 28 déc.)
+      if (/(?:^|[^a-z0-9])(?:pendant|duree|dure|durant|dans|toutes les|en|environ|moins de|plus de)\s*$/.test(avant) || /^ (?:de|d'|par|avant|apres)(?![a-z])|^ d'/.test(apres)) continue
       // le nom d'une tâche garde « avant 18h », « le train de 18h », « réserver une table pour 20h » : ce n'est pas l'heure de la faire
       if (tacheHeure && (/(?:avant|jusqu'|\bde|\bdu|\ble|\bla)\s*$/.test(avant) || (/^(?:pour|a) /.test(x[1] ?? '') && RE_POUR_CE_JOUR.test(avant)))) continue
       // « une heure », « 2h » sans « à » : plutôt une durée (« vélo 2h »)

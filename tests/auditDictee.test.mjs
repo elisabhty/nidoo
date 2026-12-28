@@ -66,6 +66,14 @@ test('« Aller à la pharmacie demain à 18 h » : la tâche garde son heure, et
   assert.match(premierMot({ titre: 'Aller à la pharmacie', jour: '2026-12-28', heure: '14:00' }, lundi).texte, /^Tu retrouveras/, 'l’heure est passée : rien n’est promis')
 })
 
+test('« Sortir le chien à 18 h » : un mot qui finit par « en » ne cache plus l’heure', () => {
+  const heure = (t, genre = 'tache') => lirePhrase(t, { membres: [], moi: 'm', repete: true, heures: 'dites' }, genre).heure
+  for (const t of ['Sortir le chien à 18 h', 'Appeler le gardien à 18 h', 'Voir le chirurgien à 18 h', 'Medikament geben à 18 h']) assert.equal(heure(t), '18:00', t)
+  assert.equal(heure('Véto du chien à 18 h', 'evenement'), '18:00')
+  // une durée n'est toujours pas une heure
+  for (const t of ['Ranger la chambre en 2 h', 'Courir pendant 10 h', 'Laver le linge toutes les 8 h']) assert.equal(heure(t), null, t)
+})
+
 test('l’accueil vocal : on écrit la tâche d’abord, on fête ensuite', () => {
   const s = lire('src/screens/Eveil.tsx'), g = s.slice(s.indexOf('const garder = async'), s.indexOf('// ═════ 2. de loin'))
   const ordre = ['await run(', 'if (!ecrite) return warn()', "setVoix('envol')", 'success()', 'onDite({'].map((x) => g.indexOf(x))
