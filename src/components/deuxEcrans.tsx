@@ -9,6 +9,7 @@ import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, Chevro
 import { appliquerPhrase, vendrediDe, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
+import { premierJour } from '../lib/semainePays'
 import { useDictee } from '../lib/dictee'
 import { changerNuit, crayonnable, datesAVenir, datesDe, dejaChangee, demandable, epurer, gardeAvec, avecDates, MAX_DATES, repeterNuit, type Planning } from '../lib/gardeDates'
 import { colle, congeDe, direDates, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, Sujet } from '../lib/deuxMots'
@@ -104,13 +105,13 @@ function Vacances({ r, g, v }: { r: Pick<Regard, 'x'> & Regard; g: Garde; v: Deu
 
 // ───── Le mois ─────
 export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legende = true, sansConges, action, detail, className = '' }: { /** au crayon : ce qu'on vient de changer, à la place du détail du jour */ detail?: ReactNode; /** le geste principal, sous les dates et avant les vacances ; il reçoit la nuit touchée si elle peut se demander (un seul bouton, qui dit ce qu'il va faire) */ action?: (j: string | null) => ReactNode; /** les nuits d'une demande qui attend, entourées sur le calendrier */ demande?: Echange; /** l'encadré des vacances est de trop ici */ sansConges?: boolean; r: Regard; g: Garde; marques?: Record<string, Marque>; onJour?: (j: string) => void; peut?: (j: string) => boolean; depart?: string; legende?: boolean; className?: string }) {
-  const premierDe = (j: string) => `${j.slice(0, 7)}-01`
+  const premierDe = (j: string) => `${j.slice(0, 7)}-01`, [premier] = useState(premierJour)
   const [mois, setMois] = useState(() => premierDe(depart ?? r.auj))
   const [vuJour, setVuJour] = useState<string | null>(null)
   const sens = useRef(1)
   useEffect(() => { if (depart) { const m = premierDe(depart); setMois((v) => { sens.current = m < v ? -1 : 1; return m }) } }, [depart])
   const debut = premierDe(r.auj), dernier = premierDe(plus(debut, 335))
-  const suivant = premierDe(plus(mois, 32)), avant = premierDe(plus(mois, -1)), nb = ecart(mois, suivant), vide = jourSemaine(mois)
+  const suivant = premierDe(plus(mois, 32)), avant = premierDe(plus(mois, -1)), nb = ecart(mois, suivant), vide = (jourSemaine(mois) - premier + 8) % 7
   const jours = useMemo(() => Array.from({ length: nb }, (_, i) => { const j = plus(mois, i); return { j, hier: nuit(g, plus(j, -1)), soir: nuit(g, j) } }), [g, mois, nb])
   const aller = (m: string) => { sens.current = m < mois ? -1 : 1; select(); setVuJour(null); setMois(m) }
   const conges = r.x.vacances.filter((v) => g.vacances.includes(v) && v.debut < suivant && v.fin > mois && v.fin > r.auj && ecart(v.debut, v.fin) >= 11)[0]
@@ -125,7 +126,7 @@ export function Mois({ r, g, marques = {}, demande, onJour, peut, depart, legend
         <button type="button" onClick={() => aller(avant)} disabled={mois <= debut} aria-label="Le mois d’avant" className="presse grid h-11 w-11 place-items-center rounded-full disabled:opacity-25"><ChevronLeft size={21} strokeWidth={2.5} /></button>
         <button type="button" onClick={() => aller(suivant)} disabled={mois >= dernier} aria-label="Le mois d’après" className="presse grid h-11 w-11 place-items-center rounded-full disabled:opacity-25"><ChevronRight size={21} strokeWidth={2.5} /></button>
       </div>
-      <div className="dm-tetes mt-1" aria-hidden="true">{initialesJours().map((x, i) => <span key={i}>{x}</span>)}</div>
+      <div className="dm-tetes mt-1" aria-hidden="true">{initialesJours(premier).map((x, i) => <span key={i}>{x}</span>)}</div>
       <div key={mois} className="dm-vue dm-jours" style={{ ['--sens' as string]: sens.current }}>
         {Array.from({ length: vide }, (_, i) => <span key={`v${i}`} />)}
         {jours.map(({ j, hier, soir }, i) => {

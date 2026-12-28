@@ -13,6 +13,12 @@ test('le 19 décembre ouvre sa semaine du lundi au dimanche, sans répéter la j
   assert.equal(mois.at(-1), '2026-12-31')
 })
 
+test('la semaine du dimanche au samedi, et le dimanche même', () => {
+  assert.deepEqual(casesAgenda('2026-12-19', true, 7), [13, 14, 15, 16, 17, 18, 19].map(j => '2026-12-' + j))
+  assert.equal(casesAgenda('2026-12-20', true, 7)[0], '2026-12-20')
+  assert.equal(casesAgenda('2026-12-18', true, 6)[0], '2026-12-12')
+})
+
 test('une semaine reste entière entre deux années et lors du changement d’heure', () => {
   const semaine = casesAgenda('2027-01-01', true)
   assert.equal(semaine[0], '2026-12-28')

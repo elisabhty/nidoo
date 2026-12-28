@@ -24,7 +24,7 @@ import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
 import { useAilleurs } from './fuseau'
-import { CalendarClock, CalendarDays, CalendarSync, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardPaste, Columns3, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, ScanQrCode, School, Search, Send, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, CalendarDays, CalendarSync, Backpack, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, Rows3, ScanQrCode, School, Search, Send, SlidersHorizontal, TreePalm, Trash2, Users, X, type LucideIcon } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
 import { Rangee } from './rangee'
 import { CarteOrganiser } from './CarteOrganiser'
@@ -45,10 +45,11 @@ import { vacancesDeLaZone, VILLES_DES_ZONES } from '../lib/vacances'
 import { agendaPossible, mesCalendriers, type Calendrier } from '../lib/agendaTelephone'
 import { calendrierDe, garderCalendrier, lireCalendrierEcole } from '../lib/calendrierEcole'
 import { paysConfirme, paysReconnu } from '../lib/pays'
+import { feriesFrancais, joursAffiches, joursEcole, paysMaison, premierJour, septJours } from '../lib/semainePays'
 import { paysDuFuseau, paysEcole, PAYS_ECOLE, PLATEFORMES, plateformesDe, type Moyen, type Plateforme } from '../lib/plateformesEcole'
 import {
-  apparence, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, GENRES, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, joursMontres, journeesDuJour, journeeType, listeDeNoms, lundi, plusJours,
-  lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, vacancesDu,
+  ailleursCeJour, apparence, bornes, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, fermee, GENRES, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, joursOccupes, jourSemaine, journeesDuJour, journeeType, listeDeNoms, lundi, plusJours,
+  lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, signeDuJour, vacancesDu,
   type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ExceptionCours, type Genre, type ModePartage, type PartageCours, type Seance, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
 import { jeSuisEnCours, lireJournees } from '../lib/installation'
@@ -297,10 +298,10 @@ export const aDesCours = (d: DonneesCours, id: string) => d.cours.some((c) => c.
 
 // ───────── Une matière : son emoji, sa couleur ─────────
 
-function Pastille({ titre, genre, taille = 40, annule = false }: { titre: string; genre?: Genre; taille?: number; annule?: boolean }) {
+function Pastille({ titre, genre, taille = 40, annule = false, blanche = false }: { titre: string; genre?: Genre; taille?: number; annule?: boolean; /** sur une carte déjà en couleur */ blanche?: boolean }) {
   const a = apparence(titre, genre)
   return (
-    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-[13px] ${annule ? 'grayscale' : ''}`} style={{ width: taille, height: taille, background: annule ? '#F0EFF3' : COULEURS[a.couleur].fond, fontSize: Math.round(taille * 0.48) }}>
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-[13px] ${annule ? 'grayscale' : ''}`} style={{ width: taille, height: taille, background: annule ? '#F0EFF3' : blanche ? 'rgba(255,255,255,0.8)' : COULEURS[a.couleur].fond, fontSize: Math.round(taille * 0.48) }}>
       {a.emoji}
     </span>
   )
@@ -314,7 +315,7 @@ function PucePret({ libelle, pret, onChange }: { libelle: string; pret: boolean;
       aria-pressed={pret}
       onClick={(e) => (e.stopPropagation(), select(), onChange(!pret))}
       // coché : le violet de l'appli (le vert jurait avec lui, Elisa, 19 déc.)
-      className={`presse flex min-h-9 min-w-0 items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-note font-semibold transition-colors ${pret ? 'bg-carte/70 text-teinte-fonce shadow-[inset_0_0_0_1px_rgba(112,80,213,0.28)]' : 'bg-carte text-encre shadow-carte'}`}
+      className={`presse flex min-h-10 min-w-0 items-center gap-2 rounded-[14px] px-3 py-1.5 text-left text-note font-semibold transition-colors ${pret ? 'bg-carte/70 text-teinte-fonce shadow-[inset_0_0_0_1px_rgba(112,80,213,0.28)]' : 'bg-carte text-encre shadow-carte'}`}
     >
       <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full transition-colors ${pret ? 'bg-teinte text-white' : 'shadow-[inset_0_0_0_1.5px_#B9B4C8]'}`}>
         {pret && <Check size={12} strokeWidth={3.2} />}
@@ -518,14 +519,17 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     return () => onRaccourci?.(false)
   }, [raccourci, onRaccourci])
   const [vue, setVue] = useState<'jour' | 'semaine'>('jour')
+  // `semaine` : le lundi de la semaine affichée ; `jour` : 1 lundi … 7 dimanche. Là où l'école va du dimanche au jeudi (ou quand la
+  // semaine s'ouvre le dimanche), le dimanche passe devant : il est la veille de ce lundi (l'audit du 28 déc.)
+  const [pays] = useState(paysMaison)
   const [semaine, setSemaine] = useState(() => lundi(alEcole()))
-  const [jour, setJour] = useState(() => {
-    const d = alEcole()
-    return Math.min(Math.max(1, ((d.getDay() + 6) % 7) + 1), 5)
-  })
+  const [jour, setJour] = useState(() => { const j = jourSemaine(alEcole()), ecole = joursEcole(pays); return ecole.includes(j) ? j : ecole[ecole.length - 1] })
   const [fiche, setFiche] = useState<{ c: Creneau; date: Date } | null>(null)
   const [relit, setRelit] = useState(false)
   const [zoneOuverte, setZoneOuverte] = useState(false)
+  // compléter, partager, la source, la zone, A ou B : derrière un bouton, elles poussent la journée vers le bas quand on les ouvre
+  // (28 déc., avec un œil de designer : deux lignes de puces passaient avant le premier cours)
+  const [reglages, setReglages] = useState(false)
   const [partageOuvert, setPartageOuvert] = useState(false)
   // d'où arrive la journée affichée : de droite (le jour d'après), de gauche (celui d'avant) ; rien au premier affichage
   const [sens, setSens] = useState<'g' | 'd' | null>(null)
@@ -549,18 +553,24 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     return () => window.removeEventListener(EVT, venir)
   }, [idAffiche])
 
-  // le premier jour qui a cours, si aujourd'hui n'en a pas (le week-end : lundi)
+  const ordre = useMemo(() => joursAffiches(donnees && idAffiche ? joursOccupes(donnees, idAffiche) : [], pays), [donnees, idAffiche, pays])
+  const avantLundi = useCallback((j: number) => ordre.indexOf(j) >= 0 && ordre.indexOf(j) < ordre.indexOf(1), [ordre])
+  /** Le lundi de la semaine où ce jour se montre. */
+  const lundiVu = useCallback((d: Date) => plusJours(lundi(d), avantLundi(jourSemaine(d)) ? 7 : 0), [avantLundi])
+
+  // le premier jour qui a cours, si aujourd'hui n'en a pas (le week-end : le premier jour de la semaine d'après)
   const premierAffichage = useRef(true)
   useEffect(() => {
     if (!donnees || !enfant || !premierAffichage.current) return
     premierAffichage.current = false
-    const j = prochainJourDecole(donnees, enfant.id, alEcole(), vacances)
-    if (j && lundi(j.jour).getTime() === lundi(alEcole()).getTime()) setJour(((j.jour.getDay() + 6) % 7) + 1)
-    else if (alEcole().getDay() === 0 || alEcole().getDay() === 6) {
-      setSemaine(plusJours(lundi(alEcole()), 7))
-      setJour(1)
+    const auj = alEcole(), cette = lundiVu(auj), j = prochainJourDecole(donnees, enfant.id, auj, vacances)
+    setSemaine(cette)
+    if (j && lundiVu(j.jour).getTime() === cette.getTime()) setJour(jourSemaine(j.jour))
+    else if (!joursEcole(pays).includes(jourSemaine(auj))) {
+      if (!avantLundi(jourSemaine(auj))) setSemaine(plusJours(cette, 7))
+      setJour(ordre[0])
     }
-  }, [donnees, enfant, vacances])
+  }, [donnees, enfant, vacances, lundiVu, avantLundi, ordre, pays])
 
   const choisirEnfant = (id: string) => {
     select()
@@ -595,9 +605,10 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   const duTelephone = etat?.ical_fichier && agendaPossible() ? calendrierDe(fid, e.id) : null
   const lettre = semaineDe(semaine, etat?.semaine_a)
   const alterne = donnees.cours.some((c) => c.member_id === e.id && c.semaine !== 'toutes')
-  const jours = joursMontres(donnees, e.id)
-  const dates = Array.from({ length: jours }, (_, i) => plusJours(semaine, i))
-  const date = dates[Math.min(jour, jours) - 1]
+  const dates = ordre.map((j) => plusJours(semaine, avantLundi(j) ? j - 8 : j - 1))
+  const rang = Math.max(0, ordre.includes(jour) ? ordre.indexOf(jour) : ordre.length - 1)
+  const date = dates[rang]
+  const cetteSemaine = lundiVu(alEcole()).getTime() === semaine.getTime()
   const vac = vacancesDu(date, vacances) ?? vacancesDu(plusJours(semaine, 2), vacances)
   const vide = !rempli
 
@@ -646,34 +657,32 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     signalerCours()
   }
   // changer de jour : d'un toucher sur le ruban, ou en glissant la journée (au-delà du dernier jour, la semaine suivante)
-  const jourActif = Math.min(jour, jours)
   const voirJour = (i: number) => {
-    if (i === jourActif) return
+    if (i === rang) return
     select()
-    setSens(i > jourActif ? 'g' : 'd')
-    setJour(i)
+    setSens(i > rang ? 'g' : 'd')
+    setJour(ordre[i])
   }
   const glisser = (pas: 1 | -1) => {
     select()
     setSens(pas > 0 ? 'g' : 'd')
-    const i = jourActif + pas
-    if (i < 1) {
+    const i = rang + pas
+    if (i < 0) {
       setSemaine((s) => plusJours(s, -7))
-      setJour(jours)
-    } else if (i > jours) {
+      setJour(ordre[ordre.length - 1])
+    } else if (i >= ordre.length) {
       setSemaine((s) => plusJours(s, 7))
-      setJour(1)
-    } else setJour(i)
+      setJour(ordre[0])
+    } else setJour(ordre[i])
   }
   const changerSemaine = (pas: 1 | -1 | 0) => {
     select()
     setSens(pas > 0 ? 'g' : pas < 0 ? 'd' : null)
     if (pas) return setSemaine((s) => plusJours(s, 7 * pas))
     // « Cette semaine » : la semaine, et aujourd'hui (le week-end, on reste sur le jour choisi)
-    const auj = new Date()
-    setSemaine(lundi(auj))
-    const j = ((auj.getDay() + 6) % 7) + 1
-    if (j <= jours) setJour(j)
+    const auj = alEcole()
+    setSemaine(lundiVu(auj))
+    if (ordre.includes(jourSemaine(auj))) setJour(jourSemaine(auj))
   }
   const relire = async () => {
     tap()
@@ -691,6 +700,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
   }
 
   const creneauxDe = (d: Date) => (vacancesDu(d, vacances) ? [] : creneauxDuJour(donnees, e.id, d))
+  const signes = dates.map((d) => (vacancesDu(d, vacances) ? null : signeDuJour(creneauxDe(d), journeesDuJour(donnees, e.id, d))))
 
   return (
     <div data-corps-cours="" className="pb-4">
@@ -722,79 +732,55 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
         </CarteOrganiser>
       ) : (
         <>
-          {/* une seule ligne (la relecture du 11 déc. : cinq étages avant le premier cours, c'était trop sur un iPhone) :
-              ‹ Cette semaine › · la zone, réglée une fois · jour par jour ou toute la semaine */}
+          {/* une seule ligne : ‹ Cette semaine › · les réglages, repliés · jour par jour ou toute la semaine */}
           <div data-glisse="nav" className="mx-4 mb-3 flex items-center gap-1">
             <button type="button" aria-label="Semaine précédente" onClick={() => changerSemaine(-1)} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronLeft size={18} strokeWidth={2.6} /></button>
             <button
               type="button"
               onClick={() => changerSemaine(0)}
-              aria-label={lundi(new Date()).getTime() === semaine.getTime() ? 'Cette semaine' : `Semaine du ${semaine.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : revenir à cette semaine`}
-              className="presse min-h-9 min-w-0 flex-1 truncate text-center text-sous font-semibold"
+              aria-label={cetteSemaine ? 'Cette semaine' : `Semaine du ${dates[0].toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} : revenir à cette semaine`}
+              className="presse min-h-9 min-w-0 flex-1 text-center text-sous font-semibold leading-tight text-balance"
             >
-              {semaineDite(semaine, jours)}
+              {semaineDite(dates[0], dates.length, undefined, cetteSemaine)}
+              {alterne && <span className="block text-mini font-semibold text-teinte-fonce">Semaine {lettre}</span>}
             </button>
             <button type="button" aria-label="Semaine suivante" onClick={() => changerSemaine(1)} className="presse cible flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte"><ChevronRight size={18} strokeWidth={2.6} /></button>
-            {donnees.zone && estEnfant(e) && (
-              // le réglage, pas l'annonce des vacances : « Vacances zone B » laissait croire qu'on y était
-              <button type="button" onClick={() => (tap(), setZoneOuverte(true))} aria-label={`Zone ${donnees.zone} des vacances scolaires : changer`} className="presse cible flex h-9 shrink-0 items-center rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte">
-                Zone {donnees.zone}
-              </button>
-            )}
+            <button type="button" aria-label="Réglages de cet emploi du temps" aria-expanded={reglages} aria-controls="reglages-cours" onClick={() => (tap(), setReglages(!reglages))} className={`presse cible ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${reglages ? 'bg-teinte-doux text-teinte-fonce' : 'bg-carte text-encre shadow-carte'}`}><SlidersHorizontal size={17} strokeWidth={2.4} /></button>
             <BasculeVue vue={vue} onChange={setVue} />
           </div>
-          {/* toujours quelque chose : « Compléter » pour qui peut modifier, « Partagé par … » sinon */}
-          {(
-          <div data-glisse="reglages" className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
-            {/* compléter, en haut avec les réglages de cet emploi du temps (Elisa, 19 déc. : « en bas ça fait bizarre ») ;
-                le + d'Organiser fait la même chose */}
-            {modifiable && (
-              <button type="button" onClick={() => (tap(), onAjouter(e.id))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-teinte-doux pl-2.5 pr-3 text-note font-semibold text-teinte-fonce">
-                <Plus size={14} strokeWidth={2.8} aria-hidden="true" /> {estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'}
-              </button>
-            )}
-            {/* qui voit cet emploi du temps : le mien se règle d'un toucher ; celui d'un autre élève, on sait qu'il nous l'a montré */}
-            {estMoi ? (
-              <button
-                type="button"
-                onClick={() => (tap(), setPartageOuvert(true))}
-                aria-label={`Qui voit mon emploi du temps : ${partageTexte}. Changer`}
-                className={`presse flex min-h-8 min-w-0 items-center gap-1.5 rounded-full px-3 text-note font-semibold ${prive ? 'bg-carte text-encre shadow-carte' : 'bg-teinte-doux text-teinte-fonce'}`}
-              >
-                {prive ? <Lock size={13} strokeWidth={2.6} aria-hidden="true" /> : donnees.partage?.mode === 'famille' ? <House size={14} strokeWidth={2.6} aria-hidden="true" /> : <Users size={14} strokeWidth={2.6} aria-hidden="true" />}
-                <span className="truncate">{partageTexte}</span>
-              </button>
-            ) : !modifiable ? (
-              <span className="flex min-h-8 items-center gap-1.5 rounded-full px-3 text-note font-semibold text-brume shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)]">
-                <Users size={14} strokeWidth={2.6} aria-hidden="true" /> Partagé par {e.display_name}
-              </span>
-            ) : null}
-            {alterne && (modifiable ? (
-              <button type="button" onClick={() => void inverser()} title="Inverser les semaines A et B" className="presse flex min-h-8 items-center gap-1.5 rounded-full bg-teinte-doux px-3 text-note font-semibold text-teinte-fonce">
-                Semaine {lettre} <span className="font-normal opacity-80">· inverser</span>
-              </button>
-            ) : (
-              <span className="flex min-h-8 items-center text-note font-semibold text-teinte-fonce">Semaine {lettre}</span>
-            ))}
-            {!donnees.zone && (
-              // tant qu'elle n'est pas choisie, la zone se demande : sans elle, pas de vacances dans l'emploi du temps
-              <button type="button" onClick={() => (tap(), setZoneOuverte(true))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
-                <span aria-hidden="true">🏖️</span> Choisir la zone des vacances
-              </button>
-            )}
-            {etat?.ical_nom && etat.ical_fichier && !duTelephone ? (
-              // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent (pour qui peut modifier)
-              <button type="button" disabled={!modifiable} onClick={() => (tap(), onAjouter(e.id, 'lien'))} className="presse flex min-h-8 items-center gap-1 rounded-full bg-carte px-3 text-note font-semibold text-encre shadow-carte disabled:shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)] disabled:bg-transparent disabled:text-brume">
-                <FileUp size={13} strokeWidth={2.6} aria-hidden="true" />
-                {`${etat.ical_nom} · fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`}
-              </button>
-            ) : etat?.ical_nom ? (
-              <button type="button" onClick={() => void relire()} disabled={relit} className={`presse flex min-h-8 items-center gap-1 rounded-full px-3 text-note font-semibold ${etat.ical_erreur ? 'bg-peche-doux text-peche-fonce' : 'bg-teinte-doux text-teinte-fonce'}`}>
-                <RefreshCw size={13} strokeWidth={2.6} className={relit ? 'animate-spin' : ''} aria-hidden="true" />
-                {etat.ical_erreur ? `${etat.ical_nom} ne répond plus` : `${etat.ical_nom} · ${depuisQuand(etat.ical_sync)}`}
-              </button>
-            ) : null}
-          </div>
+          <Volet id="reglages-cours" ouvert={reglages} deborde={12}>
+            <div className="groupe mx-4 mb-3 shadow-carte">
+              {[
+                // compléter, en haut avec les réglages de cet emploi du temps (Elisa, 19 déc. : « en bas ça fait bizarre ») ; le + d'Organiser fait la même chose
+                modifiable && <Reglage key="plus" Icone={Plus} nom={estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'} onClick={() => (tap(), onAjouter(e.id))} />,
+                // qui voit cet emploi du temps : le mien se règle d'un toucher ; celui d'un autre élève, on sait qu'il nous l'a montré
+                estMoi ? <Reglage key="qui" Icone={prive ? Lock : donnees.partage?.mode === 'famille' ? House : Users} nom="Qui le voit" valeur={partageTexte} onClick={() => (tap(), setPartageOuvert(true))} />
+                  : !modifiable && <Reglage key="qui" Icone={Users} nom={`Partagé par ${e.display_name}`} />,
+                // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent (pour qui peut modifier) ; un lien, lui, se relit
+                etat?.ical_nom && (etat.ical_fichier && !duTelephone
+                  ? <Reglage key="source" Icone={FileUp} nom={etat.ical_nom} valeur={`Fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`} onClick={modifiable ? () => (tap(), onAjouter(e.id, 'lien')) : undefined} />
+                  : !etat.ical_erreur && <Reglage key="source" Icone={RefreshCw} tourne={relit} nom={etat.ical_nom} valeur={depuisQuand(etat.ical_sync)} onClick={relit ? undefined : () => void relire()} />),
+                // les zones A, B et C sont celles de la France
+                donnees.zone && estEnfant(e) && <Reglage key="zone" Icone={TreePalm} nom="Vacances scolaires" valeur={`Zone ${donnees.zone}`} onClick={() => (tap(), setZoneOuverte(true))} />,
+                alterne && modifiable && <Reglage key="ab" Icone={ArrowLeftRight} nom={`Semaine ${lettre}`} valeur="Inverser" onClick={() => void inverser()} />,
+              ].filter(Boolean)}
+            </div>
+          </Volet>
+          {/* ce qui demande qu'on s'en occupe reste visible */}
+          {((!donnees.zone && estEnfant(e) && feriesFrancais(pays)) || (etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone))) && (
+            <div data-glisse="reglages" className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
+              {!donnees.zone && estEnfant(e) && feriesFrancais(pays) && (
+                // tant qu'elle n'est pas choisie, la zone se demande : sans elle, pas de vacances dans l'emploi du temps
+                <button type="button" onClick={() => (tap(), setZoneOuverte(true))} className="presse flex min-h-9 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
+                  <span aria-hidden="true">🏖️</span> Choisir la zone des vacances
+                </button>
+              )}
+              {etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone) && (
+                <button type="button" onClick={() => void relire()} disabled={relit} className="presse flex min-h-9 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
+                  <RefreshCw size={13} strokeWidth={2.6} className={relit ? 'animate-spin' : ''} aria-hidden="true" /> {`${etat.ical_nom} ne répond plus`}
+                </button>
+              )}
+            </div>
           )}
 
           {vac && (
@@ -809,30 +795,25 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
 
           {vue === 'jour' ? (
             <>
-              {/* aujourd'hui : un point sous la date (le jour choisi, lui, est en violet) ; un jour sans école est seulement
-                  cerclé, on voit dès lundi que mercredi est libre */}
-              <div data-glisse="jours" role="tablist" aria-label="Jours de la semaine" className="mx-4 mb-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${jours}, minmax(0, 1fr))` }}>
+              {/* un seul signe par jour, sous la date : l'école fermée, un examen, une sortie, un cours annulé. Un jour sans école est
+                  seulement cerclé : on voit dès lundi que mercredi est libre */}
+              <div data-glisse="jours" role="tablist" aria-label="Jours de la semaine" className="mx-4 mb-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))` }}>
                 {dates.map((d, i) => {
-                  const actif = i + 1 === jourActif
-                  const auj = isoJour(d) === isoJour(maintenant)
-                  const l = creneauxDe(d)
-                  const libre = l.length === 0
-                  const annule = l.some((c) => c.annule)
+                  const actif = i === rang, auj = isoJour(d) === isoJour(maintenant), libre = creneauxDe(d).length === 0, signe = signes[i]
                   return (
                     <button
-                      key={i}
+                      key={ordre[i]}
                       type="button"
                       role="tab"
                       aria-selected={actif}
-                      aria-label={[`${JOURS[i]} ${d.getDate()}`, auj ? 'aujourd’hui' : '', libre ? 'pas d’école' : annule ? 'un cours annulé' : ''].filter(Boolean).join(', ')}
-                      onClick={(e) => passerContenu(e.currentTarget.parentElement, () => voirJour(i + 1))}
-                      className={`presse relative flex min-h-[52px] flex-col items-center justify-center rounded-[14px] leading-none transition-colors ${actif ? 'bg-teinte text-white' : libre ? 'text-pale shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)]' : 'bg-carte text-encre shadow-carte'}`}
+                      aria-label={[`${JOURS[ordre[i] - 1]} ${d.getDate()}`, auj ? 'aujourd’hui' : '', signe ? signe.dit : libre ? 'pas d’école' : ''].filter(Boolean).join(', ')}
+                      onClick={(e) => passerContenu(e.currentTarget.parentElement, () => voirJour(i))}
+                      className={`presse flex min-h-[54px] min-w-0 flex-col items-center justify-center rounded-[16px] py-1.5 leading-none transition-colors ${actif ? 'bg-teinte-doux text-teinte-fonce shadow-[inset_0_0_0_1.5px_var(--color-teinte)]' : libre ? 'text-pale shadow-[inset_0_0_0_1px_rgba(60,56,82,0.14)]' : 'bg-carte text-encre shadow-carte'}`}
                     >
-                      <span className={`text-mini font-semibold uppercase ${actif ? 'text-white/85' : auj ? 'text-peche-fonce' : libre ? '' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
+                      <span className={`max-w-full truncate font-semibold uppercase ${dates.length > 5 ? 'text-[11px]' : 'text-mini'} ${actif ? '' : auj ? 'text-teinte-fonce' : libre ? '' : 'text-brume'}`}>{auj ? 'Auj.' : JOURS_COURTS[ordre[i] - 1]}</span>
                       <span className="mt-1 font-rond text-[17px] font-semibold tabular-nums">{d.getDate()}</span>
                       {/* la même place sur tous les jours : les dates restent alignées */}
-                      <span aria-hidden="true" className={`mt-[3px] h-[5px] w-[5px] rounded-full ${auj ? (actif ? 'bg-white' : 'bg-peche-fonce') : ''}`} />
-                      {annule && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-peche" />}
+                      {signes.some(Boolean) && <span aria-hidden="true" className="mt-[3px] flex h-[13px] items-center text-[11px] leading-none">{signe ? signe.emoji ?? <X size={13} strokeWidth={3} className="text-peche-fonce" /> : null}</span>}
                     </button>
                   )
                 })}
@@ -864,6 +845,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                   cascade={!sens}
                   vacances={!!vacancesDu(date, vacances)}
                   prenom={e.display_name}
+                  enfant={estEnfant(e)}
                   estPret={(l) => estPret(e.id, isoJour(date), l)}
                   cocher={(l, v) => cocher(e.id, isoJour(date), l, v)}
                   ouvrir={(c) => (tap(), setFiche({ c, date }))}
@@ -871,7 +853,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
               </div>
             </>
           ) : (
-            <GrilleSemaine dates={dates} creneauxDe={creneauxDe} journeesDe={(d) => journeesDuJour(donnees, e.id, d)} ouvrir={(i) => (select(), setSens(null), setJour(i + 1), setVue('jour'))} />
+            <LaSemaine dates={dates} creneauxDe={creneauxDe} journeesDe={(d) => journeesDuJour(donnees, e.id, d)} enVacances={(d) => !!vacancesDu(d, vacances)} ouvrir={(i) => (select(), setSens(null), setJour(ordre[i]), setVue('jour'))} />
           )}
 
         </>
@@ -942,20 +924,34 @@ function depuisQuand(iso: string | null): string {
   return h < 24 ? `lu il y a ${h} h` : `lu le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
 }
 
-/** Ce qui prend la journée : le nom que l'école lui donne, et ce que c'est, dans la langue de l'appli. */
+/** Une ligne des réglages repliés : ce que c'est, où on en est. */
+function Reglage({ Icone, nom, valeur, tourne = false, onClick }: { Icone: LucideIcon; nom: string; valeur?: string; tourne?: boolean; onClick?: () => void }) {
+  const dedans = (
+    <>
+      <Icone size={17} strokeWidth={2.4} className={`shrink-0 text-teinte-fonce ${tourne ? 'animate-spin' : ''}`} aria-hidden="true" />
+      <span className="min-w-0 flex-1 wrap-break-word text-sous font-semibold">{nom}</span>
+      {valeur && <span className="max-w-[55%] shrink-0 text-right text-note text-brume">{valeur}</span>}
+    </>
+  )
+  const forme = 'flex min-h-12 w-full items-center gap-3 border-b border-trait px-3.5 py-2 text-left last:border-b-0'
+  return onClick ? <button type="button" onClick={onClick} className={`presse-ligne ${forme}`}>{dedans}</button> : <div className={forme}>{dedans}</div>
+}
+
+/** Ce qui prend la journée : ce que c'est, dans la langue de l'appli, puis le nom que l'école lui donne. */
 function BandeauJournee({ l, className = '' }: { l: Seance[]; className?: string }) {
   if (!l.length) return null
   return (
-    <ul className={`flex flex-col gap-1.5 ${className}`}>
+    <ul className={`flex flex-col gap-2 ${className}`}>
       {l.map((s) => {
-        const g = GENRES[s.genre && s.genre !== 'cours' ? s.genre : 'evenement'], c = COULEURS[apparence(s.titre, s.genre && s.genre !== 'cours' ? s.genre : 'evenement').couleur]
+        const genre = s.genre && s.genre !== 'cours' ? s.genre : 'evenement', g = GENRES[genre], c = COULEURS[apparence(s.titre, genre).couleur]
+        // (le nom de l'école le dit déjà : « Vacances » sur « Vacances de Noël » se répétait)
+        const dit = s.annule ? s.motif ?? 'Annulé' : s.titre.toLowerCase().startsWith(g.nom.toLowerCase()) ? null : g.nom
         return (
           <li key={s.id} className="flex items-center gap-3 rounded-groupe px-3 py-2.5" style={s.annule ? { background: '#F7F6FA' } : { background: c.fond, boxShadow: `inset 0 0 0 1px ${c.trait}` }}>
-            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/80 text-[18px]">{g.emoji}</span>
+            <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-white/80 text-[18px] ${s.annule ? 'grayscale' : ''}`}>{g.emoji}</span>
             <span className="min-w-0 flex-1">
-              <span className={`block wrap-break-word text-corps font-semibold leading-snug ${s.annule ? 'text-pale line-through' : ''}`} style={s.annule ? undefined : { color: c.texte }}>{s.titre}</span>
-              {/* (le nom de l'école le dit déjà : « Vacances » sous « Vacances de Noël » se répétait) */}
-              {(s.annule || !s.titre.toLowerCase().startsWith(g.nom.toLowerCase())) && <span className={`mt-0.5 block text-note ${s.annule ? 'font-semibold text-peche-fonce' : 'text-brume'}`}>{s.annule ? s.motif ?? 'Annulé' : g.nom}</span>}
+              {dit && <span className={`block text-note font-bold leading-snug ${s.annule ? 'text-peche-fonce' : ''}`} style={s.annule ? undefined : { color: c.texte }}>{dit}</span>}
+              <span className={`block wrap-break-word text-corps font-semibold leading-snug ${s.annule ? 'text-pale line-through' : ''}`}>{s.titre}</span>
             </span>
           </li>
         )
@@ -964,41 +960,59 @@ function BandeauJournee({ l, className = '' }: { l: Seance[]; className?: string
   )
 }
 
-function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, prenom, estPret, cocher, ouvrir }: { creneaux: Creneau[]; journees: Seance[]; date: Date; maintenant: Date; cascade: boolean; vacances: boolean; prenom: string; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
+function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, prenom, enfant, estPret, cocher, ouvrir }: { creneaux: Creneau[]; journees: Seance[]; date: Date; maintenant: Date; cascade: boolean; vacances: boolean; prenom: string; enfant: boolean; estPret: (l: string) => boolean; cocher: (l: string, v: boolean) => void; ouvrir: (c: Creneau) => void }) {
   if (vacances) return <MochiVide pose="fait" texte="Pas d’école : c’est les vacances." />
-  const fermee = journees.some((s) => !s.annule && (s.genre === 'ferme' || s.genre === 'vacances'))
-  if (!creneaux.length) return <><BandeauJournee l={journees} className="mx-4 mb-3" /><MochiVide pose={fermee ? 'fait' : 'repos'} texte={fermee ? 'Pas d’école ce jour-là.' : <>Pas de cours {nomJour(date)} pour {prenom}.</>} /></>
+  // le bandeau dit déjà que l'école est fermée : Mochi s'en réjouit sans le répéter
+  if (!creneaux.length) return <><BandeauJournee l={journees} className="mx-4 mb-3" />{fermee(journees) ? <MochiVide pose="fait" petit /> : <MochiVide pose="repos" texte={<>Pas de cours {nomJour(date)} pour {prenom}.</>} />}</>
+  const h = ailleursCeJour(journees) ? null : bornes(creneaux), sac = resume(creneaux).preparatifs
   return (
     <>
-    <BandeauJournee l={journees} className="mx-4 mb-2.5" />
+    {/* de quand à quand, d'un coup d'œil ; puis ce qu'il faut dans le sac, une fois pour toute la journée */}
+    {h && (
+      <p className="mx-5 mb-2.5 flex flex-wrap items-baseline gap-x-2.5 leading-tight">
+        <span className="font-rond text-titre2 tabular-nums">{h.heures}</span>
+        {h.avant && <span className="text-note font-semibold text-peche-fonce">au lieu de {h.avant}</span>}
+      </p>
+    )}
+    {sac.length > 0 && (
+      <div className="mx-4 mb-3 flex items-start gap-2.5">
+        <span className="flex h-10 w-7 shrink-0 items-center justify-center text-teinte-fonce"><Backpack size={19} strokeWidth={2.3} aria-hidden="true" /><span className="sr-only">{enfant ? 'À glisser dans le sac' : 'À ne pas oublier'}</span></span>
+        <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+          {sac.map((p) => <PucePret key={p} libelle={p} pret={estPret(p)} onChange={(v) => cocher(p, v)} />)}
+        </div>
+      </div>
+    )}
+    <BandeauJournee l={journees} className="mx-4 mb-2" />
     <ol data-liste-cours="" className="mx-4 flex flex-col gap-2" aria-label={`Les cours ${elideDe(prenom)}, ${nomJour(date)}`}>
       {creneaux.map((c, i) => {
-        const a = apparence(c.titre, c.genre)
-        const coul = COULEURS[a.couleur]
-        const actuel = enCeMoment(c, date, maintenant)
+        const coul = COULEURS[apparence(c.titre, c.genre).couleur], actuel = enCeMoment(c, date, maintenant)
+        // la couleur de fond est pour ce qui sort de l'ordinaire ; une matière la garde dans sa pastille
+        const fond = c.annule ? '#F7F6FA' : c.genre ? coul.fond : '#FFFFFF'
+        const trait = actuel ? `2px ${coul.plein}` : `1px ${c.genre && !c.annule ? coul.trait : 'var(--color-trait)'}`
+        const dit = c.annule ? c.motif ?? 'Annulé' : c.genre ? GENRES[c.genre as keyof typeof GENRES].nom : null
         return (
           // les cartes arrivent l'une après l'autre au premier affichage ; d'un jour à l'autre, c'est la journée qui glisse
           <li key={c.cle} data-glisse={c.cle} data-retire={c.cours ? `cours:${c.cours.id}` : undefined} className={`flex gap-2.5 ${cascade ? 'agenda-entre' : ''}`} style={cascade ? { animationDelay: `${Math.min(i * 35, 245)}ms` } : undefined}>
-            <span className="w-[42px] shrink-0 pt-3 text-right leading-tight">
+            {/* (« 10:15 AM » est plus long que « 10h15 ») */}
+            <span className={`flex shrink-0 flex-col justify-center whitespace-nowrap text-right leading-tight ${/\s/.test(heureDite(c.debut)) ? 'w-[62px]' : 'w-[46px]'} ${c.annule ? 'text-pale' : ''}`}>
               <span className="block text-note font-semibold tabular-nums">{heureDite(c.debut)}</span>
               <span className="block text-mini tabular-nums text-brume">{heureDite(c.fin)}</span>
             </span>
-            <div
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               aria-current={actuel ? 'time' : undefined}
               onClick={() => ouvrir(c)}
-              onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvrir(c) } }}
-              className="presse min-w-0 flex-1 cursor-pointer rounded-groupe p-3"
-              style={c.annule ? { background: '#F7F6FA', boxShadow: 'inset 0 0 0 1px rgba(60,56,82,0.10)' } : { background: coul.fond, boxShadow: `inset 0 0 0 ${actuel ? `2px ${coul.plein}` : `1px ${coul.trait}`}` }}
+              className="presse flex min-h-[58px] min-w-0 flex-1 items-center gap-3 rounded-groupe px-2.5 py-2 text-left"
+              style={{ background: fond, boxShadow: `inset 0 0 0 ${trait}` }}
             >
-              <div className="flex items-start gap-2.5">
-                <Pastille titre={c.titre} genre={c.genre} taille={36} annule={c.annule} />
-                <div className="min-w-0 flex-1">
-                  <p className={`wrap-break-word text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{c.titre}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-brume">
+              <Pastille titre={c.titre} genre={c.genre} taille={38} annule={c.annule} blanche={!!c.genre && !c.annule} />
+              <span className="min-w-0 flex-1">
+                {dit && <span className={`block text-note font-bold leading-snug ${c.annule ? 'text-peche-fonce' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{dit}</span>}
+                <span className={`block wrap-break-word text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`}>{c.titre}</span>
+                {(actuel || (c.salle && !c.annule) || (c.cours && c.cours.semaine !== 'toutes')) && (
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-brume">
                     {actuel && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2 py-0.5 font-semibold" style={{ color: coul.texte }}>
+                      <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold" style={{ color: coul.texte, background: c.genre ? 'rgba(255,255,255,0.8)' : coul.fond }}>
                         <span aria-hidden="true" className="relative flex h-1.5 w-1.5">
                           <span className="absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping" style={{ background: coul.plein }} />
                           <span className="relative inline-flex h-1.5 w-1.5 rounded-full" style={{ background: coul.plein }} />
@@ -1006,22 +1020,14 @@ function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, 
                         En ce moment
                       </span>
                     )}
-                    {/* la durée, discrète, à côté de la salle : on voit le rythme de la journée (3 h de classe, 1 h 30 de garderie) */}
-                    {(c.salle || !c.annule) && <span>{[c.salle, c.annule ? '' : dureeDite(c.debut, c.fin)].filter(Boolean).join(' · ')}</span>}
-                    {c.genre && !c.annule && <span className="font-semibold" style={{ color: coul.texte }}>{GENRES[c.genre as keyof typeof GENRES].nom}</span>}
+                    {c.salle && !c.annule && <span>{c.salle}</span>}
                     {c.cours && c.cours.semaine !== 'toutes' && <span className="font-semibold text-encre">Sem. {c.cours.semaine}</span>}
-                    {c.annule && <span className="font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
-                  </p>
-                </div>
-                {/* la carte s'ouvre : sa fiche (modifier, retirer, ce qu'il faut dans le sac) */}
-                <ChevronRight size={17} strokeWidth={2.4} className="mt-2.5 shrink-0 text-pale" aria-hidden="true" />
-              </div>
-              {c.preparatifs.length > 0 && !c.annule && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {c.preparatifs.map((p) => <PucePret key={p} libelle={p} pret={estPret(p)} onChange={(v) => cocher(p, v)} />)}
-                </div>
-              )}
-            </div>
+                  </span>
+                )}
+              </span>
+              {/* la carte s'ouvre : sa fiche (modifier, retirer, ce qu'il faut dans le sac) */}
+              <ChevronRight size={17} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />
+            </button>
           </li>
         )
       })}
@@ -1035,7 +1041,7 @@ function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, 
 function BasculeVue({ vue, onChange }: { vue: 'jour' | 'semaine'; onChange: (v: 'jour' | 'semaine') => void }) {
   const choix = [
     { k: 'jour' as const, label: 'Jour par jour', Icone: List },
-    { k: 'semaine' as const, label: 'Toute la semaine', Icone: Columns3 },
+    { k: 'semaine' as const, label: 'Toute la semaine', Icone: Rows3 },
   ]
   return (
     <div role="tablist" aria-label="Affichage des cours" className="ios-segments relative isolate flex h-9 shrink-0 rounded-full p-[3px]">
@@ -1187,35 +1193,34 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
   )
 }
 
-function GrilleSemaine({ dates, creneauxDe, journeesDe, ouvrir }:{ dates: Date[]; creneauxDe: (d: Date) => Creneau[]; journeesDe: (d: Date) => Seance[]; ouvrir: (i: number) => void }) {
+/** Toute la semaine, un jour par ligne : de quand à quand, ce qu'il y a, et ce qui sort de l'ordinaire en toutes lettres (28 déc., avec un
+ *  œil de designer : cinq colonnes de 60 px coupaient les matières et cachaient l'heure de fin). */
+function LaSemaine({ dates, creneauxDe, journeesDe, enVacances, ouvrir }: { dates: Date[]; creneauxDe: (d: Date) => Creneau[]; journeesDe: (d: Date) => Seance[]; enVacances: (d: Date) => boolean; ouvrir: (i: number) => void }) {
+  const auj = isoJour(alEcole())
   return (
-    <div className="mx-4 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${dates.length}, minmax(0, 1fr))` }}>
+    <div className="groupe mx-4 shadow-carte">
       {dates.map((d, i) => {
-        const l = creneauxDe(d), j = journeesDe(d)
-        const auj = isoJour(d) === isoJour(new Date())
+        const l = creneauxDe(d), j = enVacances(d) ? [] : journeesDe(d), h = ailleursCeJour(j) ? null : bornes(l), ceJour = isoJour(d) === auj
+        const grand = j.find((s) => !s.annule && s.genre && s.genre !== 'cours'), genre = grand?.genre as keyof typeof GENRES | undefined
+        const titres = [...new Map([...j.filter((s) => s !== grand || !s.titre.toLowerCase().startsWith(GENRES[genre!].nom.toLowerCase())), ...l].map((x) => [`${x.titre}${x.annule}`, x] as const)).values()]
+        const examen = l.some((c) => !c.annule && c.genre === 'examen'), annule = l.some((c) => c.annule)
         return (
-          <button key={i} type="button" onClick={() => ouvrir(i)} aria-label={`${JOURS[i]} ${d.getDate()} : ${l.length} cours`} className={`presse flex min-w-0 flex-col gap-1 rounded-[14px] bg-carte p-1 pb-1.5 text-left shadow-carte ${auj ? 'ring-1 ring-peche' : ''}`}>
-            <span className="py-1 text-center leading-none">
-              <span className={`block text-mini font-semibold uppercase ${auj ? 'text-peche-fonce' : 'text-brume'}`}>{JOURS_COURTS[i]}</span>
-              <span className="mt-0.5 block font-rond text-[15px] font-semibold">{d.getDate()}</span>
+          <button key={jourSemaine(d)} type="button" onClick={() => ouvrir(i)} className={`presse-ligne flex min-h-[62px] w-full items-center gap-3 border-b border-trait px-3 py-2.5 text-left last:border-b-0 ${ceJour ? 'bg-teinte-doux/50' : ''}`}>
+            <span className={`w-[50px] shrink-0 text-center leading-none ${ceJour ? 'text-teinte-fonce' : ''}`}>
+              <span className={`block whitespace-nowrap text-[12px] font-semibold uppercase ${ceJour ? '' : 'text-brume'}`}>{ceJour ? 'Auj.' : JOURS_COURTS[jourSemaine(d) - 1]}</span>
+              <span className="mt-1 block font-rond text-[17px] font-semibold tabular-nums">{d.getDate()}</span>
             </span>
-            {j.map((s) => {
-              const a = apparence(s.titre, s.genre && s.genre !== 'cours' ? s.genre : 'evenement')
-              return <span key={s.id} className={`block min-w-0 rounded-[9px] px-1 py-1 text-[11px] font-semibold leading-tight ${s.annule ? 'line-through opacity-60' : ''}`} style={{ background: COULEURS[a.couleur].fond, color: COULEURS[a.couleur].texte }}><span aria-hidden="true">{a.emoji} </span><span className="line-clamp-3 wrap-break-word [hyphens:auto]">{s.titre}</span></span>
-            })}
-            {l.length === 0 && !j.length && <span className="py-2 text-center text-mini text-pale">—</span>}
-            {l.map((c) => {
-              const a = apparence(c.titre, c.genre)
-              return (
-                // l'emoji à côté de l'heure, la matière dessous sur deux lignes (plus de « Mat… » sur un petit iPhone)
-                <span key={c.cle} lang="fr" className={`block min-w-0 rounded-[9px] px-1 py-1 ${c.annule ? 'opacity-60' : ''}`} style={{ background: c.annule ? '#F0EFF3' : COULEURS[a.couleur].fond }}>
-                  <span className="flex items-center justify-between gap-0.5 text-[10px] font-semibold tabular-nums leading-tight text-brume">{heureDite(c.debut)}<span aria-hidden="true" className="text-[11px]">{a.emoji}</span></span>
-                  <span className={`mt-0.5 line-clamp-2 wrap-break-word text-[11px] font-semibold leading-tight [hyphens:auto] ${c.annule ? 'line-through' : ''}`} style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>
-                    {c.titre}
-                  </span>
-                </span>
-              )
-            })}
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {grand && genre ? <span className="text-corps font-semibold leading-snug" style={{ color: COULEURS[apparence('', genre).couleur].texte }}><span aria-hidden="true">{GENRES[genre].emoji} </span>{GENRES[genre].nom}</span>
+                  : h ? <span className="text-corps font-semibold leading-snug tabular-nums">{h.heures}</span>
+                  : <span className="text-sous text-brume">{enVacances(d) ? 'Vacances' : l.length ? 'Annulé' : 'Pas de cours'}</span>}
+                {examen && <span className="rounded-full px-2 py-0.5 text-mini font-semibold" style={{ background: COULEURS.miel.fond, color: COULEURS.miel.texte, boxShadow: `inset 0 0 0 1px ${COULEURS.miel.trait}` }}><span aria-hidden="true">📝 </span>Examen</span>}
+                {annule && h && <span className="rounded-full bg-peche-doux px-2 py-0.5 text-mini font-semibold text-peche-fonce">Annulé</span>}
+              </span>
+              {titres.length > 0 && <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{titres.map((x, k) => <span key={k}><span className={x.annule ? 'line-through' : ''}>{x.titre}</span>{k < titres.length - 1 && '\u00a0· '}</span>)}</span>}
+            </span>
+            <ChevronRight size={17} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />
           </button>
         )
       })}
@@ -1229,7 +1234,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
   const { state, api, toast } = useHome()
   const [edition, setEdition] = useState(false)
   const c = creneau
-  const a = apparence(c.titre)
+  const a = apparence(c.titre, c.genre)
   if (edition && c.cours && modifiable) {
     return <FormulaireCours titreFeuille={estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'} enfant={enfant} depart={c.cours} ceJour={{ date, creneau: c }} onClose={onClose} onRetour={() => setEdition(false)} />
   }
@@ -1281,10 +1286,10 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
   return (
     <Sheet title={c.titre} onClose={onClose}>
       <div className="flex items-center gap-3.5">
-        <Pastille titre={c.titre} taille={56} annule={c.annule} />
+        <Pastille titre={c.titre} genre={c.genre} taille={56} annule={c.annule} />
         <div className="min-w-0 flex-1">
           <p className="text-corps font-semibold" style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>{quandJour(date)} · {heureDite(c.debut)} – {heureDite(c.fin)}</p>
-          <p className="text-sous text-brume">{[c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? (fichier ? 'Fichier importé' : `Lu dans ${source}`) : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
+          <p className="text-sous text-brume">{[c.annule ? '' : dureeDite(c.debut, c.fin), c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? (fichier ? 'Fichier importé' : `Lu dans ${source}`) : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
         </div>
       </div>
       {c.annule && (
@@ -1590,7 +1595,7 @@ function AjoutPhoto({ enfant, document: unDocument, onClose, onRetour }: { enfan
   }, [api, state.family.id, enfant.id])
 
   if (lus) {
-    const parJour = JOURS.map((nom, i) => ({ nom, l: lus.map((x, k) => ({ x, k })).filter(({ x }) => x.jour === i + 1) })).filter((j) => j.l.length)
+    const parJour = septJours(premierJour()).map((n) => ({ nom: JOURS[n - 1], l: lus.map((x, k) => ({ x, k })).filter(({ x }) => x.jour === n) })).filter((j) => j.l.length)
     return (
       <Sheet title="Vérifie avant de garder" onClose={onClose} retour={() => setLus(null)} tall footer={
         <Btn onClick={() => void valider()} disabled={!gardes.length || enCours}>{enCours ? 'Un instant…' : `Garder ${gardes.length} cours`}</Btn>
@@ -2029,6 +2034,8 @@ function AjoutCalendrier({ enfant, onClose, onRetour, onLien }: { enfant: Member
 
 function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClose: () => void; onRetour: () => void }) {
   const { state, api, toast } = useHome()
+  // le mercredi, souvent le matin seulement, est une habitude de la France ; ailleurs, l'école va du lundi au vendredi, ou du dimanche au jeudi
+  const [pays] = useState(paysMaison), france = feriesFrancais(pays), ecole = useMemo(() => joursEcole(pays), [pays])
   const [mercredi, setMercredi] = useState(true)
   const [cantine, setCantine] = useState(true)
   const [garderie, setGarderie] = useState(false)
@@ -2036,7 +2043,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
   const [entree, setEntree] = useState('08:30')
   const [sortie, setSortie] = useState('16:30')
   const [enCours, setEnCours] = useState(false)
-  const nouveaux = useMemo(() => journeeType({ jours: [1, 2, ...(mercredi ? [3] : []), 4, 5], matin: true, cantine, apresMidi: true, garderie, sportJour: sport, entree, sortie }, enfant.id), [mercredi, cantine, garderie, sport, entree, sortie, enfant.id])
+  const nouveaux = useMemo(() => journeeType({ jours: ecole.filter((j) => j !== 3 || !france || mercredi), mercrediCourt: france, matin: true, cantine, apresMidi: true, garderie, sportJour: sport, entree, sortie }, enfant.id), [ecole, france, mercredi, cantine, garderie, sport, entree, sortie, enfant.id])
   const creer = async () => {
     setEnCours(true)
     try {
@@ -2053,7 +2060,7 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
   const ligne = 'flex min-h-[52px] items-center gap-3 px-3.5 py-2'
   return (
     <Sheet title="Créer une semaine type" onClose={onClose} retour={onRetour} footer={<Btn onClick={() => void creer()} disabled={enCours}>{enCours ? 'Un instant…' : 'Créer la semaine'}</Btn>}>
-      <p className="mb-3 text-sous text-brume">La même journée d’école du lundi au vendredi ; tu pourras changer un jour ensuite.</p>
+      <p className="mb-3 text-sous text-brume">{ecole[0] === 7 ? 'La même journée d’école du dimanche au jeudi ; tu pourras changer un jour ensuite.' : 'La même journée d’école du lundi au vendredi ; tu pourras changer un jour ensuite.'}</p>
       <div className="groupe mb-3 shadow-carte">
         <label className={`${ligne} border-b border-trait`}>
           <span className="min-w-0 flex-1 text-corps">Entrée en classe</span>
@@ -2067,20 +2074,20 @@ function AjoutJourneeType({ enfant, onClose, onRetour }: { enfant: Member; onClo
       <div className="groupe mb-3 shadow-carte">
         {(
           [
-            ['Classe le mercredi matin', mercredi, setMercredi],
+            ...(france ? [['Classe le mercredi matin', mercredi, setMercredi] as const] : []),
             ['Cantine le midi', cantine, setCantine],
             ['Garderie après la classe', garderie, setGarderie],
           ] as const
-        ).map(([t, on, set], i) => (
-          <div key={t} className={`${ligne} ${i < 2 ? 'border-b border-trait' : ''}`}>
+        ).map(([t, on, set]) => (
+          <div key={t} className={`${ligne} border-b border-trait last:border-b-0`}>
             <span className="min-w-0 flex-1 text-corps">{t}</span>
             <Switch on={on} onChange={set} label={t} />
           </div>
         ))}
       </div>
       <p className="mb-1.5 text-sous font-semibold">Le sport (baskets et gourde à préparer)</p>
-      <div className="grid grid-cols-5 gap-1.5">
-        {[null, 1, 2, 4, 5].map((j) => (
+      <div className={`grid gap-1.5 ${france ? 'grid-cols-5' : 'grid-cols-3'}`}>
+        {[null, ...ecole.filter((j) => !france || j !== 3)].map((j) => (
           <button key={String(j)} type="button" aria-pressed={sport === j} aria-label={j === null ? 'Pas de sport' : JOURS[j - 1]} onClick={() => (select(), setSport(j))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${couleurPuce(sport === j, true)}`}>
             {j === null ? 'Aucun' : JOURS_COURTS[j - 1]}
           </button>
@@ -2101,7 +2108,7 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
     const j = estMoi ? lireJournees(membre.id) : []
     return j.includes('travail') ? 'Travail' : j.includes('reconversion') ? 'Formation' : j.includes('etudes') ? 'Cours' : lookOf(membre.avatar, membre.id).a === 3 ? 'Crèche' : ''
   })
-  const [jours, setJours] = useState<number[]>([1, 2, 3, 4, 5])
+  const [jours, setJours] = useState<number[]>(() => joursEcole())
   const [debut, setDebut] = useState('09:00')
   const [fin, setFin] = useState('17:30')
   const [pause, setPause] = useState(false)
@@ -2140,10 +2147,10 @@ function SemaineType({ membre, onClose, onRetour }: { membre: Member; onClose: (
       </label>
       <p className="mb-1.5 text-sous font-semibold">Quels jours ?</p>
       <div className="mb-3.5 grid grid-cols-7 gap-1" role="group" aria-label="Quels jours">
-        {JOURS_COURTS.map((j, i) => {
-          const on = jours.includes(i + 1)
+        {septJours(premierJour()).map((n) => {
+          const on = jours.includes(n), j = JOURS_COURTS[n - 1]
           return (
-            <button key={j} type="button" aria-pressed={on} aria-label={JOURS[i]} onClick={() => (select(), setJours(on ? jours.filter((x) => x !== i + 1) : [...jours, i + 1]))} className={`presse min-h-10 rounded-[12px] text-note font-semibold transition-[background-color,color,box-shadow] ${couleurPuce(on, true)}`}>{j}</button>
+            <button key={j} type="button" aria-pressed={on} aria-label={JOURS[n - 1]} onClick={() => (select(), setJours(on ? jours.filter((x) => x !== n) : [...jours, n]))} className={`presse min-h-10 rounded-[12px] text-note font-semibold transition-[background-color,color,box-shadow] ${couleurPuce(on, true)}`}>{j}</button>
           )
         })}
       </div>
@@ -2249,8 +2256,8 @@ function FormulaireCours({ titreFeuille, enfant, depart, ceJour, onClose, onReto
         <div>
           <p className="mb-1.5 text-sous font-semibold">Le jour</p>
           <div className="grid grid-cols-7 gap-1">
-            {JOURS_COURTS.map((j, i) => (
-              <button key={j} type="button" aria-pressed={jour === i + 1} aria-label={JOURS[i]} onClick={() => (select(), setJour(i + 1))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${couleurPuce(jour === i + 1, true)}`}>{j}</button>
+            {septJours(premierJour()).map((n) => (
+              <button key={n} type="button" aria-pressed={jour === n} aria-label={JOURS[n - 1]} onClick={() => (select(), setJour(n))} className={`presse min-h-10 rounded-[12px] text-note font-semibold ${couleurPuce(jour === n, true)}`}>{JOURS_COURTS[n - 1]}</button>
             ))}
           </div>
         </div>

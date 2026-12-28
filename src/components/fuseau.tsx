@@ -1,7 +1,8 @@
 // « Tu sembles ne plus être sur le même fuseau horaire » (Elisa, 26 déc.) : à l'ouverture de Nidoo loin de la maison, les deux
 // heures côte à côte, et une seule question : en voyage, ou on habite ici maintenant ? Une fois par endroit. Les règles : lib/fuseau.ts.
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { ailleurs, aVille, dejaDit, direVu, etatFuseau, EVT_FUSEAU, lireA, maisonIci, oublierVu, retenirMaison, type Ailleurs } from '../lib/fuseau'
+import { ailleurs, aVille, dejaDit, direVu, etatFuseau, EVT_FUSEAU, lireA, maisonIci, oublierVu, type Ailleurs } from '../lib/fuseau'
+import { retenirMaison } from '../lib/ouEstLaMaison'
 import type { FamilyState } from '../lib/types'
 import { timeLabel } from '../lib/util'
 import { Btn, Sheet } from './ui'
@@ -42,14 +43,16 @@ export function MessageFuseau({ state, libre }: { state: FamilyState; libre: boo
   const [maintenant, setMaintenant] = useState(() => new Date())
   const loin = useAilleurs()
   const cle = loin ? `${loin.ici}|${loin.maison}` : ''
-  useEffect(() => { retenirMaison(state.endroits) }, [state.family.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  // la maison d'abord, la question ensuite
+  const [sue, setSue] = useState(false)
+  useEffect(() => { void retenirMaison(state.endroits).finally(() => setSue(true)) }, [state.family.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const a = ailleurs()
     if (!a) {
       setOu(null)
       return oublierVu()
     }
-    if (!libre || dejaDit(a)) return
+    if (!libre || !sue || dejaDit(a)) return
     // il attend qu'on ait fini, sans rien interrompre
     const t = window.setInterval(() => {
       if (document.visibilityState !== 'visible' || occupe()) return
@@ -58,7 +61,7 @@ export function MessageFuseau({ state, libre }: { state: FamilyState; libre: boo
       setOu(a)
     }, 900)
     return () => window.clearInterval(t)
-  }, [cle, libre])
+  }, [cle, libre, sue])
   if (!ou) return null
   const fermer = () => (direVu(ou), setOu(null))
   return (

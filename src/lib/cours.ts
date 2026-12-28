@@ -38,7 +38,7 @@ const jourUtc = (quand: string) => { const d = new Date(quand); return Number.is
 /** Le nom de chaque genre, à côté du texte de l'école (qui, lui, ne change pas). */
 export const GENRES: Record<Exclude<Genre, 'cours'>, { nom: string; emoji: string }> = {
   examen: { nom: 'Examen', emoji: '📝' }, devoir: { nom: 'À rendre', emoji: '📌' }, reunion: { nom: 'Réunion', emoji: '👥' }, sortie: { nom: 'Sortie', emoji: '🚌' },
-  sport: { nom: 'Journée sportive', emoji: '🏅' }, vacances: { nom: 'Vacances', emoji: '🏖️' }, ferme: { nom: 'École fermée', emoji: '🔒' }, evenement: { nom: 'Toute la journée', emoji: '📅' },
+  sport: { nom: 'Journée sportive', emoji: '🏅' }, vacances: { nom: 'Vacances', emoji: '🏖️' }, ferme: { nom: 'École fermée', emoji: '🏡' }, evenement: { nom: 'Toute la journée', emoji: '📅' },
 }
 
 /** Pour un enfant : le lundi d'une semaine A, et l'état de son lien. */
@@ -123,9 +123,9 @@ export type Creneau = {
 
 export const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const
 export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
-/** Les jours à montrer : du lundi au vendredi, jusqu'au samedi ou au dimanche seulement si quelque chose y tombe. */
-export const joursMontres = (d: DonneesCours, memberId: string): number =>
-  Math.max(5, ...d.cours.filter((c) => c.member_id === memberId).map((c) => c.jour), ...d.seances.filter((s) => s.member_id === memberId && !s.journee).map((s) => jourSemaine(aLEcole(s, s.debut))))
+/** Les jours où quelque chose tombe (1 lundi … 7 dimanche) : l'emploi du temps montre ceux de l'école, et ceux-là (joursAffiches, semainePays.ts). */
+export const joursOccupes = (d: DonneesCours, memberId: string): Set<number> =>
+  new Set([...d.cours.filter((c) => c.member_id === memberId).map((c) => c.jour), ...d.seances.filter((s) => s.member_id === memberId && !s.journee).map((s) => jourSemaine(aLEcole(s, s.debut)))])
 
 const deux = (n: number) => String(n).padStart(2, '0')
 /** « 2026-12-10 », à l'heure de l'appareil. */
@@ -316,6 +316,24 @@ export function resume(creneaux: Creneau[]) {
   }
 }
 
+/** Ce qui prend la journée ? Alors ses heures habituelles ne veulent plus rien dire. */
+export const ailleursCeJour = (l: Seance[]) => l.some((s) => !s.annule && ['ferme', 'vacances', 'sortie', 'sport'].includes(s.genre ?? ''))
+export const fermee = (l: Seance[]) => l.some((s) => !s.annule && (s.genre === 'ferme' || s.genre === 'vacances'))
+
+/** Ce qui sort de l'ordinaire ce jour-là, en un signe (le plus important d'abord) ; sans emoji : une croix, un cours annulé. */
+export function signeDuJour(l: Creneau[], j: Seance[]): { emoji?: string; dit: string } | null {
+  const genre = (['ferme', 'vacances', 'examen', 'sortie'] as const).find((g) => j.some((s) => !s.annule && s.genre === g) || l.some((c) => !c.annule && c.genre === g))
+  return genre ? { emoji: GENRES[genre].emoji, dit: GENRES[genre].nom } : l.some((c) => c.annule) ? { dit: 'un cours annulé' } : null
+}
+
+/** De quand à quand, et l'heure d'avant si un cours annulé la change. */
+export function bornes(l: Creneau[]) {
+  const r = resume(l), prevu = resume(l.map((c) => ({ ...c, annule: false })))
+  if (!r.debut || !r.fin) return null
+  const tot = prevu.debut !== r.debut, tard = prevu.fin !== r.fin
+  return { heures: `${heureDite(r.debut)} – ${heureDite(r.fin)}`, avant: tot && tard ? `${heureDite(prevu.debut!)} – ${heureDite(prevu.fin!)}` : tot ? heureDite(prevu.debut!) : tard ? heureDite(prevu.fin!) : null }
+}
+
 /** Les vacances scolaires : du premier jour (samedi) au jour de la reprise (exclu). */
 export type Vacances = { nom: string; debut: string; fin: string }
 export const vacancesDu = (jour: Date, liste: Vacances[]) => {
@@ -341,8 +359,8 @@ export function enCeMoment(c: Pick<Creneau, 'debut' | 'fin' | 'annule'>, jour: D
 
 /** Le nom court d'une semaine, pour tenir à côté des boutons sur un petit iPhone : « Cette semaine », « 14–18 déc. »,
  *  « 28 déc.–1 janv. » (du lundi au dernier jour affiché). */
-export function semaineDite(lundiDeLaSemaine: Date, jours: number, aujourdhui = new Date()): string {
-  if (isoJour(lundiDeLaSemaine) === isoJour(lundi(aujourdhui))) return 'Cette semaine'
+export function semaineDite(lundiDeLaSemaine: Date, jours: number, aujourdhui = new Date(), cette = isoJour(lundiDeLaSemaine) === isoJour(lundi(aujourdhui))): string {
+  if (cette) return 'Cette semaine'
   const fin = plusJours(lundiDeLaSemaine, jours - 1)
   const mois = (d: Date) => d.toLocaleDateString('fr-FR', { month: 'short' })
   return lundiDeLaSemaine.getMonth() === fin.getMonth()
@@ -367,7 +385,7 @@ export function prochainJourDecole(d: DonneesCours, memberId: string, maintenant
 }
 
 /** Une journée type d'école primaire (le mercredi, souvent le matin seulement). */
-export function journeeType(o: { jours: number[]; matin: boolean; cantine: boolean; apresMidi: boolean; garderie: boolean; sportJour: number | null; entree: string; sortie: string }, memberId: string): CoursNouveau[] {
+export function journeeType(o: { jours: number[]; matin: boolean; cantine: boolean; apresMidi: boolean; garderie: boolean; sportJour: number | null; entree: string; sortie: string; /** en France */ mercrediCourt?: boolean }, memberId: string): CoursNouveau[] {
   const res: CoursNouveau[] = []
   const entree = hm(o.entree)
   const sortie = hm(o.sortie)
@@ -375,7 +393,7 @@ export function journeeType(o: { jours: number[]; matin: boolean; cantine: boole
     const base = { member_id: memberId, jour, salle: null, semaine: 'toutes' as const }
     const sport = o.sportJour === jour
     if (o.matin) res.push({ ...base, debut: entree, fin: '11:30', titre: 'Classe du matin', preparatifs: [] })
-    if (jour === 3) continue
+    if (jour === 3 && o.mercrediCourt !== false) continue
     if (o.cantine) res.push({ ...base, debut: '11:30', fin: '13:30', titre: 'Cantine', preparatifs: [] })
     if (o.apresMidi) res.push({ ...base, debut: '13:30', fin: sortie, titre: sport ? 'Classe et sport' : 'Classe de l’après-midi', preparatifs: sport ? ['Baskets', 'Gourde'] : [] })
     if (o.garderie) res.push({ ...base, debut: sortie, fin: '18:00', titre: 'Garderie', preparatifs: [] })

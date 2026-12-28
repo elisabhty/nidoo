@@ -6,6 +6,8 @@ import { loadTs } from './loadTs.mjs'
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 const C = await loadTs('src/lib/cours.ts')
+const { joursAffiches } = await loadTs('src/lib/semainePays.ts')
+const montres = (d, qui) => joursAffiches(C.joursOccupes(d, qui), 'FR').length
 const L = await loadTs('src/lib/lienImport.ts', { sansReact: true })
 const { iconeDe, coinsDuRayon } = await loadTs('src/lib/courses.ts', { sansReact: true })
 const { SPECIES } = await loadTs('src/lib/data.ts', { sansReact: true })
@@ -15,10 +17,10 @@ test('emploi du temps : le dimanche se choisit, et ne se montre que s’il sert'
   assert.deepEqual([C.JOURS.length, C.JOURS_COURTS.length, C.JOURS[6]], [7, 7, 'Dimanche'])
   const cours = (jour) => ({ id: `c${jour}`, member_id: 'moi', jour, debut: '10:00', fin: '11:00', titre: 'Yoga', salle: null, semaine: 'toutes', preparatifs: [] })
   const d = (...j) => ({ cours: j.map(cours), enfants: [], seances: [], prets: [], zone: null })
-  assert.equal(C.joursMontres(d(), 'moi'), 5)
-  assert.equal(C.joursMontres(d(1, 6), 'moi'), 6)
-  assert.equal(C.joursMontres(d(7), 'moi'), 7)
-  assert.equal(C.joursMontres(d(7), 'papa'), 5)
+  assert.equal(montres(d(), 'moi'), 5)
+  assert.equal(montres(d(1, 6), 'moi'), 6)
+  assert.equal(montres(d(7), 'moi'), 7)
+  assert.equal(montres(d(7), 'papa'), 5)
   // dimanche 27 décembre 2026
   assert.equal(C.creneauxDuJour(d(7), 'moi', new Date(2026, 11, 27)).length, 1)
   // la base l'accepte aussi

@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core'
 import { langue, tr } from '../langues/parole'
 import { titreCalendrier } from './calendrierMots'
-import { fuseauIci, heureIci, pageEn, regleIcs, reglesFuseau, visioDite } from './exportAgenda'
+import { lireA } from './fuseau'
+import { fuseauExport, heureIci, pageEn, regleIcs, reglesFuseau, visioDite } from './exportAgenda'
 import { pont } from './pont'
 import { lieuUneLigne } from './lieuEvenement'
 import type { FamEvent } from './types'
@@ -38,8 +39,9 @@ export function fichierIcs(e: FamEvent): string {
     const fin = new Date(debut.getTime() + 60 * 60000)
     // ce qui se répète garde son heure toute l'année : écrit en temps universel, le judo de 18 h passait à 19 h en avril
     if (r) {
-      lignes.splice(lignes.indexOf('BEGIN:VEVENT'), 0, ...reglesFuseau())
-      lignes.push(`DTSTART;TZID=${fuseauIci()}:${heureIci(debut)}`, `DTEND;TZID=${fuseauIci()}:${heureIci(fin)}`)
+      const z = fuseauExport(e)
+      lignes.splice(lignes.indexOf('BEGIN:VEVENT'), 0, ...reglesFuseau(new Date().getFullYear(), z))
+      lignes.push(`DTSTART;TZID=${z}:${heureIci(lireA(debut, z))}`, `DTEND;TZID=${z}:${heureIci(lireA(fin, z))}`)
     } else lignes.push(`DTSTART:${heureUtc(debut)}`, `DTEND:${heureUtc(fin)}`)
   }
   const regle = regleIcs(e)

@@ -3,7 +3,6 @@
 // l'écrit à l'heure de là où il est. Ce qui manquait : savoir qu'on est ailleurs, lire l'heure de la maison à côté, et noter
 // une heure de la maison depuis l'autre bout du monde. Tout se passe sur ce téléphone, rien ne change dans la base.
 import { autreJour, enVille, heureLocale } from '../langues/dates'
-import ZONES from './fuseaux.json'
 import { fuseauDici } from './nuits'
 
 const CLE_MAISON = 'nidoo.fuseau.maison'
@@ -53,33 +52,10 @@ export function lireA(d: Date, zone: string | null | undefined): Date {
   }
 }
 
-/** Le fuseau dont la ville est la plus proche d'une adresse (la maison de la famille, sur la Carte). */
-export function fuseauPres({ lat, lon }: { lat: number; lon: number }): string | null {
-  let mieux: string | null = null, min = Infinity
-  const c = Math.cos((lat * Math.PI) / 180)
-  for (const [region, villes] of Object.entries(ZONES as Record<string, string>)) {
-    for (const v of villes.split('|')) {
-      const [nom, la, lo] = v.split(' ')
-      const dx = ((((lon - Number(lo) + 540) % 360) - 180) * c), dy = lat - Number(la)
-      const d = dx * dx + dy * dy
-      if (d < min) { min = d; mieux = `${region}/${nom}` }
-    }
-  }
-  return mieux
-}
-
-/** La première fois, on retient où est la maison : l'adresse « Maison » de la famille si ce téléphone en est loin (l'appli
- *  arrive pendant le voyage), sinon là où il est. Ensuite, elle ne change que si on le dit. */
-export function retenirMaison(endroits: readonly { nom: string; lat: number; lon: number }[] = [], ici = fuseauDici(), now = new Date()) {
-  if (lire(CLE_MAISON) || !ici) return
-  const la = endroits.find((e) => e.nom.trim().toLowerCase() === 'maison')
-  const pres = la && Number.isFinite(la.lat) && Number.isFinite(la.lon) ? fuseauPres(la) : null
-  ecrire(CLE_MAISON, pres && decalage(pres, now) !== null && decalage(pres, now) !== decalage(ici, now) ? pres : ici)
-}
-
 export type Ailleurs = { ici: string; maison: string }
-/** Où est la maison, d'après ce téléphone (Siri l'apprend : src/lib/siri.ts). */
+/** Où est la maison, d'après ce téléphone (Siri l'apprend : src/lib/siri.ts) ; trouvée par src/lib/ouEstLaMaison.ts. */
 export const fuseauMaison = () => lire(CLE_MAISON)
+export const garderMaison = (zone: string) => ecrire(CLE_MAISON, zone)
 /** Loin de la maison, à une autre heure qu'elle (Madrid est à l'heure de Paris : rien à dire) ; null : à la maison. */
 export function ailleurs(now = new Date(), ici = fuseauDici(), maison = fuseauMaison()): Ailleurs | null {
   if (!maison || !ici || maison === ici) return null

@@ -219,3 +219,27 @@ test('un cours changé ou retiré rien que pour un jour (les autres semaines ne 
   // un nouveau nom ce jour-là
   assert.ok(creneauxDuJour({ ...donnees, exceptions: [ex({ titre: 'Sortie au musée' })] }, 'lea', jeu10).some((x) => x.titre === 'Sortie au musée'))
 })
+
+// L'aperçu de la journée (Elisa, 28 déc. : « travaille avec un UI/UX expert designer pour améliorer l'aperçu »)
+const { bornes, signeDuJour, ailleursCeJour } = await loadTs('src/lib/cours.ts')
+const creneau = (debut, fin, o = {}) => ({ cle: debut, member_id: 'lea', debut, fin, titre: 'Maths', salle: null, annule: false, motif: null, preparatifs: [], pronote: true, ...o })
+test('de quand à quand, et l’heure d’avant quand un cours annulé la change', () => {
+  const j = [creneau('08:00', '09:00'), creneau('10:00', '12:00'), creneau('14:00', '14:45')]
+  assert.deepEqual(bornes(j), { heures: '8h – 14h45', avant: null })
+  assert.deepEqual(bornes([...j.slice(0, 2), { ...j[2], annule: true }]), { heures: '8h – 12h', avant: '14h45' })
+  assert.deepEqual(bornes([{ ...j[0], annule: true }, ...j.slice(1)]), { heures: '10h – 14h45', avant: '8h' })
+  assert.deepEqual(bornes([{ ...j[0], annule: true }, j[1], { ...j[2], annule: true }]), { heures: '10h – 12h', avant: '8h – 14h45' })
+  assert.deepEqual(bornes([j[0], { ...j[1], annule: true }, j[2]]), { heures: '8h – 14h45', avant: null }) // au milieu : rien ne change
+  assert.equal(bornes(j.map((c) => ({ ...c, annule: true }))), null)
+  assert.equal(bornes([]), null)
+})
+test('un seul signe par jour, le plus important ; un jour de sortie ou d’école fermée n’a pas d’heures', () => {
+  const jour = (genre, annule = false) => ({ id: genre, genre, annule, journee: true, titre: 'x' }), examen = creneau('10:00', '11:00', { genre: 'examen' }), sans = creneau('14:00', '15:00', { annule: true })
+  assert.equal(signeDuJour([creneau('08:00', '09:00')], []), null)
+  assert.deepEqual(signeDuJour([sans], []), { dit: 'un cours annulé' })
+  assert.equal(signeDuJour([examen, sans], []).dit, 'Examen')
+  assert.equal(signeDuJour([examen], [jour('sortie')]).dit, 'Examen')
+  assert.equal(signeDuJour([examen], [jour('ferme')]).dit, 'École fermée')
+  assert.equal(signeDuJour([], [jour('sortie', true)]), null)
+  assert.deepEqual(['ferme', 'sortie', 'sport', 'examen'].map((g) => ailleursCeJour([jour(g)])), [true, true, true, false])
+})

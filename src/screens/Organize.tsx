@@ -79,6 +79,7 @@ import { categorieDe } from '../lib/categories'
 import { isoDe, moisDe } from '../lib/moisGrille'
 import { casesAgenda, deplacerAgenda } from '../lib/periodeAgenda'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
+import { premierJour } from '../lib/semainePays'
 import { fetesDuCalendrier, imageDeFete } from '../lib/fetes'
 import { aussiMaison } from '../lib/fuseau'
 import { dayLabel, errorText, finDe, joursAvantDate, libelleCompteAReboursAnniversaire, nextOccurrence, occursOn, quandListe, repeteDe, rythme, timeLabel, todayKey } from '../lib/util'
@@ -299,7 +300,9 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
   const [sens, setSens] = useState(0)
   const glisse = useRef<{ x: number; y: number } | null>(null)
   const ancre = semaine ? choisi : choisi.slice(0, 7) + '-01'
-  const cases = useMemo(() => casesAgenda(ancre, semaine), [ancre, semaine])
+  // le dimanche aux États-Unis, au Brésil, au Japon ; le lundi en France
+  const [premier] = useState(premierJour)
+  const cases = useMemo(() => casesAgenda(ancre, semaine, premier), [ancre, semaine, premier])
   const vus = cases.filter((iso): iso is string => !!iso), changements = useChangements(vus[0], vus[vus.length - 1])
   const fetes = fetesDuCalendrier(state)
   const parJour = useMemo(() => {
@@ -345,7 +348,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
         {!semaine && (
           <>
             <div className="mt-1.5 grid grid-cols-7 text-center text-legende font-semibold uppercase text-brume" aria-hidden="true">
-              {initialesJours().map((j, i) => <span key={i}>{j}</span>)}
+              {initialesJours(premier).map((j, i) => <span key={i}>{j}</span>)}
             </div>
             <div
               key={ancre}

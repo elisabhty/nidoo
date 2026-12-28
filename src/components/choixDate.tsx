@@ -6,6 +6,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { select, tap } from '../lib/haptic'
 import { ferie, feriesDuMois } from '../lib/joursSpeciaux'
+import { depuisLe, premierJour } from '../lib/semainePays'
 import { decalerMois, grilleDuMois, isoDe, moisDe } from '../lib/moisGrille'
 import { nomDePeriode, type Bornes } from '../lib/periode'
 import { AuDessus } from './ui'
@@ -39,7 +40,8 @@ export function ChoixDate({ titre, value, min, max, debut, sansAnnee = false, pe
   const [choisi, setChoisi] = useState(() => (onPeriode ? '' : ancrer(value)))
   const [premier, setPremier] = useState<string | null>(null), [vus, setVus] = useState<Bornes | null>(periode ?? null), [fini, setFini] = useState(false)
   const [sens, setSens] = useState(0)
-  const cases = useMemo(() => grilleDuMois(vue.a, vue.m), [vue])
+  const [debutSemaine] = useState(premierJour) // la semaine s'ouvre le lundi, ou le dimanche selon le pays
+  const cases = useMemo(() => grilleDuMois(vue.a, vue.m, debutSemaine), [vue, debutSemaine])
   // les jours fériés du mois, en pêche (Elisa, 3 déc.) ; pas pour un anniversaire (sans année, Pâques bouge)
   const feries = useMemo(() => (sansAnnee ? [] : feriesDuMois(vue.a, vue.m)), [vue, sansAnnee])
   const ferieDe = (iso: string) => (sansAnnee ? null : ferie(iso))
@@ -122,7 +124,7 @@ export function ChoixDate({ titre, value, min, max, debut, sansAnnee = false, pe
             </div>
           </div>
           <div className="mt-3 grid grid-cols-7 text-center text-[11px] font-bold uppercase tracking-wide text-brume" aria-hidden="true">
-            {JOURS.map((j) => <span key={j}>{j}</span>)}
+            {depuisLe(JOURS, debutSemaine).map((j) => <span key={j}>{j}</span>)}
           </div>
           <div
             key={`${vue.a}-${vue.m}`}

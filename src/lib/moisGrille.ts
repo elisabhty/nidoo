@@ -20,9 +20,10 @@ export function decalerMois(v: Mois, d: number, memeAnnee = false): Mois {
   return { a: memeAnnee ? v.a : Math.floor(n / 12), m }
 }
 
-/** Les 42 cases du mois (six semaines, du lundi au dimanche) : la date de chaque jour, null avant le 1er et après le dernier. */
-export function grilleDuMois(a: number, m: number): (string | null)[] {
-  const avant = (new Date(a, m, 1).getDay() + 6) % 7 // lundi = 0
+/** Les 42 cases du mois (six semaines) : la date de chaque jour, null avant le 1er et après le dernier. `premier` : le jour où s'ouvre la
+ *  semaine, 1 le lundi, 7 le dimanche (src/lib/semainePays.ts). */
+export function grilleDuMois(a: number, m: number, premier = 1): (string | null)[] {
+  const avant = (new Date(a, m, 1).getDay() - premier + 7) % 7
   const jours = new Date(a, m + 1, 0).getDate()
   return Array.from({ length: 42 }, (_, i) => (i >= avant && i < avant + jours ? isoJour(a, m, i - avant + 1) : null))
 }

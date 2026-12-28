@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 
@@ -13,8 +14,16 @@ const reactVide = {
   },
 }
 
+// Un petit paquet de données (la carte des fuseaux) : lu pour de vrai, une adresse data: ne sachant pas où est node_modules.
+const embarquer = (noms) => ({
+  name: 'embarquer',
+  setup(b) {
+    b.onResolve({ filter: /^@?[a-z]/ }, (a) => (noms.includes(a.path) ? { path: createRequire(import.meta.url).resolve(a.path) } : undefined))
+  },
+})
+
 /** Compile un module TypeScript pur (et les modules du projet qu'il importe) avec esbuild, déjà fourni par Vite. */
-export async function loadTs(path, { sansReact = false } = {}) {
+export async function loadTs(path, { sansReact = false, paquets = [] } = {}) {
   const r = await build({
     entryPoints: [resolve(process.cwd(), path)],
     bundle: true,
@@ -24,7 +33,7 @@ export async function loadTs(path, { sansReact = false } = {}) {
     target: process.env.NIDOO_VIEUX ? 'safari15' : 'es2022',
     platform: 'neutral',
     packages: 'external',
-    plugins: sansReact ? [reactVide] : [],
+    plugins: [...(sansReact ? [reactVide] : []), ...(paquets.length ? [embarquer(paquets)] : [])],
     external: ['*.css'], // une feuille de style chargée à la demande (src/lib/maplibre.css) n'a rien à faire dans un test
     define: { 'import.meta.env': '{}' }, // (src/config.ts : pas de serveur dans un test)
     logLevel: 'silent',

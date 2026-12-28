@@ -2,10 +2,11 @@
 // que lisent Apple, Google et Outlook. Seulement ce que je vois dans Nidoo. Rien ne part sur un serveur : le fichier se fait sur le
 // téléphone.
 //
-// Les heures sont écrites à l'heure d'ici, avec les règles de l'heure d'été : écrit en temps universel, le judo de 18 h passait à
-// 19 h en avril. Et sans rappel : cent événements d'un coup, ce serait cent sonneries.
+// Les heures sont écrites à l'heure d'ici (ce qui revient : à celle de là où on l'a noté), avec les règles de l'heure d'été : écrit en
+// temps universel, le judo de 18 h passait à 19 h en avril. Et sans rappel : cent événements d'un coup, ce serait cent sonneries.
 import { titreCalendrier } from './calendrierMots'
 import { categorieDe } from './categories'
+import { decalage, horlogeDe, lireA } from './fuseau'
 import { lieuUneLigne } from './lieuEvenement'
 import type { FamEvent, Member } from './types'
 import { finDe, nextOccurrence, repeteDe } from './util'
@@ -18,46 +19,68 @@ const texte = (s: string) => s.replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1')
 const JOURS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 
 export const fuseauIci = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris'
-const decalage = (d: Date) => { const m = -d.getTimezoneOffset(), a = Math.abs(m); return `${m < 0 ? '-' : '+'}${deux(Math.floor(a / 60))}${deux(a % 60)}` }
+/** « +01:00 » dans ce format : +0100 */
+const signe = (m: number) => { const a = Math.abs(m); return `${m < 0 ? '-' : '+'}${deux(Math.floor(a / 60))}${deux(a % 60)}` }
+const JOUR = 86_400_000
+type Saut = { t: number; avant: number; apres: number }
 
-/** Les règles de l'heure d'ici (heure d'été, heure d'hiver), d'après cette année : « le dernier dimanche de mars, à 2 h ». */
-export function reglesFuseau(annee = new Date().getFullYear(), nom = fuseauIci()): string[] {
-  const l = ['BEGIN:VTIMEZONE', `TZID:${nom}`], sauts: { avant: Date; apres: Date }[] = []
-  for (let d = new Date(annee, 0, 1, 12); d.getFullYear() === annee; d = new Date(annee, d.getMonth(), d.getDate() + 1, 12)) {
-    const n = new Date(annee, d.getMonth(), d.getDate() + 1, 12)
-    if (n.getTimezoneOffset() === d.getTimezoneOffset()) continue
-    let [a, b] = [d.getTime(), n.getTime()]
-    while (b - a > 60_000) { const m = Math.floor((a + b) / 120_000) * 60_000; if (m <= a) break; if (new Date(m).getTimezoneOffset() === d.getTimezoneOffset()) a = m; else b = m }
-    sauts.push({ avant: new Date(a), apres: new Date(b) })
+/** Les changements d'heure d'un fuseau, cette année-là : l'instant, et le décalage d'avant et d'après (en minutes). */
+function sauts(zone: string, annee: number): Saut[] {
+  const l: Saut[] = [], a = (t: number) => decalage(zone, new Date(t)) ?? 0
+  for (let t = Date.UTC(annee, 0, 1), v = a(t); t < Date.UTC(annee + 1, 0, 1); t += JOUR) {
+    const n = a(t + JOUR)
+    if (n === v) continue
+    let [x, y] = [t, t + JOUR]
+    while (y - x > 60_000) { const m = Math.floor((x + y) / 120_000) * 60_000; if (m <= x) break; if (a(m) === v) x = m; else y = m }
+    l.push({ t: y, avant: v, apres: n })
+    v = n
   }
-  if (sauts.length !== 2) {
-    const o = decalage(new Date(annee, 0, 1))
-    return [...l, 'BEGIN:STANDARD', 'DTSTART:19700101T000000', `TZOFFSETFROM:${o}`, `TZOFFSETTO:${o}`, 'END:STANDARD', 'END:VTIMEZONE']
+  return l
+}
+/** « Le dernier dimanche de mars, à 2 h » : ce que dit un changement d'heure, sur la montre qu'on va changer. */
+function regleDe(s: Saut) {
+  const m = new Date(s.t + s.avant * 60_000), mois = m.getUTCMonth(), jour = m.getUTCDate(), fin = new Date(Date.UTC(m.getUTCFullYear(), mois + 1, 0)).getUTCDate()
+  return { mois, sem: m.getUTCDay(), rang: jour + 7 > fin ? -1 : Math.ceil(jour / 7), h: m.getUTCHours(), min: m.getUTCMinutes(), avant: s.avant, apres: s.apres }
+}
+const nomSaut = (s: { avant: number; apres: number }) => (s.apres > s.avant ? 'DAYLIGHT' : 'STANDARD')
+
+/** Les règles de l'heure d'un fuseau, dites au calendrier qui lira le fichier. La même règle tous les ans (la France, les États-Unis) : une
+ *  ligne pour l'été, une pour l'hiver. Sinon (le Maroc et son ramadan, le Chili, l'Égypte) : chaque changement à sa date, pour les
+ *  années qui viennent (l'audit du 28 déc.). */
+export function reglesFuseau(annee = new Date().getFullYear(), nom = fuseauIci(), jusqua = annee + 5): string[] {
+  const l = ['BEGIN:VTIMEZONE', `TZID:${nom}`], ans = Array.from({ length: jusqua - annee + 1 }, (_, n) => sauts(nom, annee + n)), cette = ans[0].map(regleDe)
+  const fixe = (o: number) => ['BEGIN:STANDARD', 'DTSTART:19700101T000000', `TZOFFSETFROM:${signe(o)}`, `TZOFFSETTO:${signe(o)}`, 'END:STANDARD']
+  if (ans.every((x) => !x.length)) return [...l, ...fixe(decalage(nom, new Date(Date.UTC(annee, 0, 1))) ?? 0), 'END:VTIMEZONE']
+  if (cette.length === 2 && ans.every((x) => JSON.stringify(x.map(regleDe)) === JSON.stringify(cette))) {
+    for (const r of cette) {
+      // la même règle en 1970 : d'où elle part
+      const dernier = new Date(Date.UTC(1970, r.mois + 1, 0)), premier = new Date(Date.UTC(1970, r.mois, 1))
+      const j70 = r.rang < 0 ? dernier.getUTCDate() - ((dernier.getUTCDay() - r.sem + 7) % 7) : 1 + ((r.sem - premier.getUTCDay() + 7) % 7) + (r.rang - 1) * 7
+      l.push(`BEGIN:${nomSaut(r)}`, `DTSTART:1970${deux(r.mois + 1)}${deux(j70)}T${deux(r.h)}${deux(r.min)}00`, `RRULE:FREQ=YEARLY;BYMONTH=${r.mois + 1};BYDAY=${r.rang}${JOURS[r.sem]}`, `TZOFFSETFROM:${signe(r.avant)}`, `TZOFFSETTO:${signe(r.apres)}`, `END:${nomSaut(r)}`)
+    }
+    return [...l, 'END:VTIMEZONE']
   }
-  for (const { avant, apres } of sauts) {
-    // l'heure de la montre à l'instant du saut, avant qu'on la change
-    const montre = new Date(avant.getTime() + 60_000 - avant.getTimezoneOffset() * 60_000)
-    const [mois, jour, sem] = [montre.getUTCMonth(), montre.getUTCDate(), montre.getUTCDay()], fin = new Date(Date.UTC(annee, mois + 1, 0)).getUTCDate()
-    const rang = jour + 7 > fin ? -1 : Math.ceil(jour / 7)
-    // la même règle en 1970 : d'où elle part
-    const dernier = new Date(Date.UTC(1970, mois + 1, 0)), premier = new Date(Date.UTC(1970, mois, 1))
-    const j70 = rang < 0 ? dernier.getUTCDate() - ((dernier.getUTCDay() - sem + 7) % 7) : 1 + ((sem - premier.getUTCDay() + 7) % 7) + (rang - 1) * 7
-    const ete = apres.getTimezoneOffset() < avant.getTimezoneOffset() ? 'DAYLIGHT' : 'STANDARD'
-    l.push(`BEGIN:${ete}`, `DTSTART:1970${deux(mois + 1)}${deux(j70)}T${deux(montre.getUTCHours())}${deux(montre.getUTCMinutes())}00`, `RRULE:FREQ=YEARLY;BYMONTH=${mois + 1};BYDAY=${rang}${JOURS[sem]}`, `TZOFFSETFROM:${decalage(avant)}`, `TZOFFSETTO:${decalage(apres)}`, `END:${ete}`)
+  const tous = ans.flat()
+  l.push(...fixe(tous[0].avant))
+  for (const s of tous) {
+    const m = new Date(s.t + s.avant * 60_000)
+    l.push(`BEGIN:${nomSaut(s)}`, `DTSTART:${m.getUTCFullYear()}${deux(m.getUTCMonth() + 1)}${deux(m.getUTCDate())}T${deux(m.getUTCHours())}${deux(m.getUTCMinutes())}00`, `TZOFFSETFROM:${signe(s.avant)}`, `TZOFFSETTO:${signe(s.apres)}`, `END:${nomSaut(s)}`)
   }
   return [...l, 'END:VTIMEZONE']
 }
+/** L'heure où compter ce qui revient : celle de là où on l'a noté (le judo de 14 h à Paris, exporté de Tokyo, reste à 14 h à Paris). */
+export const fuseauExport = (e: FamEvent): string => (repeteDe(e) && !e.all_day ? horlogeDe(e.fuseau) : null) ?? fuseauIci()
 
 /** Le rythme, comme Nidoo le compte : le 31 de chaque mois tombe le dernier jour des mois plus courts, le 29 février le 28. */
-export function regleIcs(e: FamEvent): string | null {
-  const r = repeteDe(e), j = new Date(e.starts_at).getDate()
+export function regleIcs(e: FamEvent, zone = fuseauExport(e)): string | null {
+  const r = repeteDe(e), la = lireA(new Date(e.starts_at), zone), j = la.getDate()
   if (!r) return null
   if (r === 'jour') return 'FREQ=DAILY'
   if (r === 'semaine') return 'FREQ=WEEKLY'
   if (r === '2semaines') return 'FREQ=WEEKLY;INTERVAL=2'
   const fin = j > 28 ? Array.from({ length: j - 27 }, (_, i) => 28 + i).join(',') : ''
   if (r === 'mois') return fin ? `FREQ=MONTHLY;BYMONTHDAY=${fin};BYSETPOS=-1` : 'FREQ=MONTHLY'
-  return j === 29 && new Date(e.starts_at).getMonth() === 1 ? 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1' : 'FREQ=YEARLY'
+  return j === 29 && la.getMonth() === 1 ? 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1' : 'FREQ=YEARLY'
 }
 
 /** Une ligne de plus de 75 octets se replie (la règle du format : Outlook y tient). */
@@ -88,8 +111,11 @@ export function aExporter(events: readonly FamEvent[], { aVenir, sauf, maintenan
 
 export function agendaIcs(events: readonly FamEvent[], o: Options & { nom?: string } = {}): string {
   const maintenant = o.maintenant ?? new Date(), tz = fuseauIci(), dire = o.dire ?? ((t: string) => t)
-  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NIDOO//Agenda de la famille//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${texte(o.nom ?? 'Nidoo')}`, `X-WR-TIMEZONE:${tz}`, ...reglesFuseau(maintenant.getFullYear(), tz)]
-  for (const e of aExporter(events, o)) {
+  const aMettre = aExporter(events, o), an = maintenant.getFullYear(), zones = new Map([[tz, an]])
+  // les règles partent du plus vieux rendez-vous écrit à cette heure-là (dix ans au plus)
+  for (const e of aMettre) if (!e.all_day) { const z = fuseauExport(e); zones.set(z, Math.max(an - 10, Math.min(zones.get(z) ?? an, o.aVenir ? an : new Date(e.starts_at).getFullYear()))) }
+  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NIDOO//Agenda de la famille//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${texte(o.nom ?? 'Nidoo')}`, `X-WR-TIMEZONE:${tz}`, ...[...zones].flatMap(([z, depuis]) => reglesFuseau(depuis, z, an + 5))]
+  for (const e of aMettre) {
     const r = repeteDe(e), debut = r && o.aVenir ? nextOccurrence(e, false, maintenant) : new Date(e.starts_at)
     l.push('BEGIN:VEVENT', `UID:${e.id}@nidoo`, `DTSTAMP:${heureUtc(maintenant)}`)
     if (e.all_day) {
@@ -99,7 +125,8 @@ export function agendaIcs(events: readonly FamEvent[], o: Options & { nom?: stri
     } else {
       const plusieurs = e.ends_on && finDe(e, debut) > debut ? finDe(e, debut) : null
       const fin = plusieurs ? new Date(plusieurs.getFullYear(), plusieurs.getMonth(), plusieurs.getDate(), 23, 59) : new Date(debut.getTime() + 3_600_000)
-      l.push(`DTSTART;TZID=${tz}:${heureIci(debut)}`, `DTEND;TZID=${tz}:${heureIci(fin)}`)
+      const z = fuseauExport(e)
+      l.push(`DTSTART;TZID=${z}:${heureIci(lireA(debut, z))}`, `DTEND;TZID=${z}:${heureIci(lireA(fin, z))}`)
     }
     const regle = regleIcs(e)
     if (regle) l.push(`RRULE:${regle}`)

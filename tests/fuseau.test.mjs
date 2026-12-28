@@ -17,9 +17,17 @@ test('une heure écrite dans un fuseau devient le bon instant, au changement d�
   assert.ok(Number.isNaN(F.instantA('', '10:00', 'Europe/Paris').getTime()))
 })
 
-test('la maison se devine de son adresse quand l’appli arrive en plein voyage', () => {
-  assert.equal(F.decalage(F.fuseauPres({ lat: 48.61, lon: 2.48 }), new Date('2026-12-26T12:00Z')), 60) // Corbeil-Essonnes
-  assert.equal(F.decalage(F.fuseauPres({ lat: 14.6, lon: -61 }), new Date('2026-12-26T12:00Z')), -240) // la Martinique
+test('la maison se trouve par son adresse, du bon côté de la frontière', async () => {
+  const M = await loadTs('src/lib/ouEstLaMaison.ts', { paquets: ['@photostructure/tz-lookup'] }), quand = new Date('2026-12-26T12:00Z')
+  const villes = {
+    'Europe/Paris': { 'Corbeil-Essonnes': [48.61, 2.48], Brest: [48.39, -4.49], Calais: [50.95, 1.86], Cherbourg: [49.64, -1.62], Strasbourg: [48.58, 7.75], Lille: [50.63, 3.06], Hendaye: [43.36, -1.77], Menton: [43.77, 7.5], Bastia: [42.7, 9.45] },
+    'Europe/Madrid': { Vigo: [42.24, -8.72], Badajoz: [38.88, -6.97] }, 'Asia/Kolkata': { Delhi: [28.61, 77.21], Mumbai: [19.08, 72.88] }, 'America/Chicago': { Nashville: [36.16, -86.78] }, 'America/Los_Angeles': { 'San Diego': [32.72, -117.16] },
+    'America/Denver': { 'El Paso': [31.76, -106.49] }, 'America/Vancouver': { Vancouver: [49.28, -123.12] }, 'Europe/London': { Belfast: [54.6, -5.93] }, 'Africa/Dakar': { Dakar: [14.69, -17.45] }, 'Asia/Singapore': { Singapour: [1.35, 103.82] },
+    'America/Martinique': { 'Fort-de-France': [14.6, -61.07] }, 'America/Cayenne': { Cayenne: [4.94, -52.33] }, 'Pacific/Noumea': { Nouméa: [-22.27, 166.44] }, 'Pacific/Tahiti': { Papeete: [-17.54, -149.57] }, 'Indian/Reunion': { 'Saint-Denis': [-20.88, 55.45] },
+  }
+  for (const [zone, l] of Object.entries(villes)) for (const [v, [lat, lon]] of Object.entries(l)) for (const d of [quand, new Date('2027-07-01T12:00Z')]) assert.equal(F.decalage(await M.fuseauDe({ lat, lon }), d), F.decalage(zone, d), v)
+  assert.equal(await M.fuseauDe({ lat: 34.68, lon: -1.91 }), 'Africa/Casablanca') // Oujda, à dix kilomètres de l'Algérie
+  assert.equal(M.fuseauPres({ lat: 48.39, lon: -4.49 }), 'Europe/Guernsey') // ce que faisait la ville la plus proche
   assert.equal(F.decalage('Pas/UnFuseau', new Date()), null)
 })
 

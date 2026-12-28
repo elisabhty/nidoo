@@ -13,6 +13,12 @@ test('novembre 2026 commence un dimanche et compte 30 jours', () => {
   assert.equal(g[36], null)
 })
 
+test('là où la semaine s’ouvre le dimanche ou le samedi, le mois se décale', () => {
+  assert.equal(grilleDuMois(2026, 10, 7)[0], '2026-11-01') // un dimanche
+  assert.deepEqual(grilleDuMois(2026, 10, 6).slice(0, 2), [null, '2026-11-01'])
+  for (const p of [1, 6, 7]) for (let m = 0; m < 24; m++) { const g = grilleDuMois(2026 + Math.floor(m / 12), m % 12, p); assert.equal(g.filter(Boolean).length, new Date(2026, m + 1, 0).getDate()); g.forEach((iso, i) => iso && assert.equal(new Date(`${iso}T12:00`).getDay(), (p + i) % 7)) }
+})
+
 test('février : 28 jours, 29 les années bissextiles ; un mois qui commence un lundi tient sur la première ligne', () => {
   assert.equal(grilleDuMois(2027, 1).filter(Boolean).length, 28)
   assert.equal(grilleDuMois(2028, 1).filter(Boolean).length, 29)

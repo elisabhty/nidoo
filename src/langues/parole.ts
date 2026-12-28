@@ -47,8 +47,9 @@ export const tr = (t: string): string => (mots ? mots.tr(t) : t)
 export const sens = (t: string, quoi: string): string => (mots ? mots.sens(t, quoi) : t)
 /** Une phrase dans la langue de l'appli, seulement si on la connaît. */
 export const exact = (t: string): string | null => (mots ? mots.phrase(t) : null)
-/** L M M J V S D, dans la langue de l'appli (le lundi d'abord). */
-export const initialesJours = (): string[] => (courante === 'fr' ? [...'LMMJVSD'] : [5, 6, 7, 8, 9, 10, 11].map((j) => new Intl.DateTimeFormat(locale(), { weekday: 'narrow' }).format(new Date(2026, 0, j, 12))))
+/** L M M J V S D, dans la langue de l'appli : à partir du lundi, ou du premier jour de la semaine (7 : le dimanche). */
+export const initialesJours = (premier = 1): string[] => { const l = sept(); return [...l.slice(premier - 1), ...l.slice(0, premier - 1)] }
+const sept = (): string[] => (courante === 'fr' ? [...'LMMJVSD'] : [5, 6, 7, 8, 9, 10, 11].map((j) => new Intl.DateTimeFormat(locale(), { weekday: 'narrow' }).format(new Date(2026, 0, j, 12))))
 /** « 1er », « 2e » : le petit signe après le nombre (« 1st », « 2nd », « 1. », « 1.º »). */
 export function rangDe(n: number, feminin = false): string {
   if (courante === 'fr') return n === 1 ? (feminin ? 're' : 'er') : 'e'

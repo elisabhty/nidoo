@@ -34,7 +34,7 @@ test('les journées entières ne sont pas des cours ; une école fermée vide la
   assert.deepEqual(C.creneauxDuJour(donnees([ferme, examen], [cours]), 'lea', new Date(2027, 0, 14)).map((c) => c.titre), ['Final exam'])
   // une sortie n'empêche pas les cours
   assert.equal(C.creneauxDuJour(donnees([{ ...ferme, genre: 'sortie' }], [cours]), 'lea', new Date(2027, 0, 14)).length, 1)
-  assert.equal(C.joursMontres(donnees([{ ...ferme, debut: '2027-01-17T12:00:00Z', fin: '2027-01-17T12:00:00Z' }]), 'lea'), 5)
+  assert.equal(C.joursOccupes(donnees([{ ...ferme, debut: '2027-01-17T12:00:00Z', fin: '2027-01-17T12:00:00Z' }]), 'lea').size, 0)
 })
 
 test('une matière garde son image dans toutes les langues', () => {

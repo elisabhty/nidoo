@@ -1,14 +1,14 @@
-import { lundi, plusJours } from './cours'
+import { jourSemaine, plusJours } from './cours'
 import { decalerMois, grilleDuMois, isoDe, isoJour, moisDe } from './moisGrille'
 
 /** Le jour choisi reste le point de départ quand on passe du mois à sa semaine. */
-export function casesAgenda(choisi: string, semaine: boolean) {
+export function casesAgenda(choisi: string, semaine: boolean, premier = 1) {
   if (semaine) {
-    const debut = lundi(new Date(`${choisi}T12:00`))
+    const jour = new Date(`${choisi}T12:00`), debut = plusJours(jour, -((jourSemaine(jour) - premier + 7) % 7))
     return Array.from({ length: 7 }, (_, i) => isoDe(plusJours(debut, i)))
   }
   const { a, m } = moisDe(choisi)
-  const cases = grilleDuMois(a, m)
+  const cases = grilleDuMois(a, m, premier)
   while (cases.length && !cases[cases.length - 1]) cases.pop()
   return cases
 }

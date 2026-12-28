@@ -2,6 +2,8 @@
 // (Épiphanie, Chandeleur, fête des mères, fête de la musique, Halloween, Noël…).
 // Proposés en raccourci quand on ajoute un événement (Elisa, 21 novembre).
 
+import { feriesFrancais } from './semainePays'
+
 export type JourSpecial = { nom: string; date: Date; ferie?: boolean; titre?: string }
 
 /** Pâques (calcul grégorien de Meeus/Jones/Butcher). */
@@ -102,14 +104,17 @@ export function feriesDe(an: number): ReadonlyMap<string, string> {
   return m
 }
 
-/** Le jour férié de cette date (« 2026-12-25 », ou une Date), sinon null. */
-export function ferie(d: string | Date): string | null {
+/** Le jour férié de cette date (« 2026-12-25 », ou une Date), sinon null. Hors de France, aucun : ce ne sont pas les leurs (ceux du pays
+ *  arrivent avec le calendrier « Jours fériés » de l'iPhone, src/lib/fetes.ts). */
+export function ferie(d: string | Date, ici = feriesFrancais()): string | null {
+  if (!ici) return null
   const iso = typeof d === 'string' ? d.slice(0, 10) : isoLocal(d)
   return feriesDe(Number(iso.slice(0, 4))).get(iso) ?? null
 }
 
 /** Les jours fériés d'un mois (de 0 à 11), dans l'ordre. */
-export function feriesDuMois(an: number, mois: number): { iso: string; nom: string }[] {
+export function feriesDuMois(an: number, mois: number, ici = feriesFrancais()): { iso: string; nom: string }[] {
+  if (!ici) return []
   const debut = `${an}-${pad2(mois + 1)}`
   return [...feriesDe(an)].filter(([iso]) => iso.startsWith(debut)).map(([iso, nom]) => ({ iso, nom })).sort((a, b) => a.iso.localeCompare(b.iso))
 }
