@@ -2,6 +2,7 @@ import './lib/veille'
 import { StrictMode, useLayoutEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { Filet } from './components/filet'
 import './index.css'
 import './touches.css'
 import { StoreProvider, useStore } from './lib/store'
@@ -50,7 +51,7 @@ const afficher = () => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <StoreProvider>
-        <DansSaLangue />
+        <Filet><DansSaLangue /></Filet>
       </StoreProvider>
     </StrictMode>,
   )

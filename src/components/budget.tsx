@@ -12,6 +12,7 @@ import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
 import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
 import { ouvrirImage } from '../lib/ouvrirImage'
+import { redessiner } from '../lib/redessiner'
 import { pont, pontSait, type TicketPhoto } from '../lib/pont'
 import { finDuPli, useRetraits } from '../lib/repentirs'
 import { retirerSurPlace } from '../lib/retirer'
@@ -71,15 +72,16 @@ const Fichiers = ({ onFichiers, photo = false, nom, className = '', children }: 
 }
 
 /** Deux gestes seulement (Elisa, 28 déc. : « trop de feuilles, trop d'actions ») : la photo, que Mochi lit ; et tout le reste dans une seule
- *  feuille, où l'on écrit le montant ou choisit une photo, un PDF. */
+ *  feuille, où l'on écrit le montant ou choisit une photo, un PDF. Côte à côte dans la carte : les dépenses se voient juste dessous. */
 function Ajouter({ ajout, explique }: { ajout: ReturnType<typeof useAjoutDepense>; explique: boolean }) {
-  const plein = 'ios-primary min-h-[52px] w-full rounded-full px-3 text-appel font-bold text-white'
-  const photo = <><Camera size={20} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> Prendre une photo</>
+  const forme = explique ? 'min-h-[52px] w-full rounded-full px-3 text-appel' : 'min-h-[68px] w-full flex-col gap-1! rounded-[22px] px-2 py-2 text-sous leading-tight'
+  const plein = `ios-primary font-bold text-white ${forme}`
+  const photo = <><Camera size={20} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="text-balance text-center">Prendre une photo</span></>
   return (
-    <div className={`grid gap-1 ${explique ? '' : 'mt-3'}`}>
+    <div className={explique ? 'grid gap-1' : 'mt-3 grid grid-cols-2 gap-2'}>
       {ajout.scanne ? <button type="button" onClick={ajout.ticket} className={`presse flex items-center justify-center gap-2 ${plein}`}>{photo}</button>
         : <Fichiers photo onFichiers={ajout.fichiers} className={plein}>{photo}</Fichiers>}
-      <button type="button" onClick={ajout.main} className="presse flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-3 text-corps font-bold text-teinte-fonce"><PenLine size={18} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span>Écrire ou importer</span></button>
+      <button type="button" onClick={ajout.main} className={`presse flex items-center justify-center gap-2 font-bold text-teinte-fonce ${explique ? 'min-h-[48px] w-full rounded-full px-3 text-corps' : `bg-teinte-doux ${forme}`}`}><PenLine size={explique ? 18 : 20} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="text-balance text-center">Écrire ou importer</span></button>
     </div>
   )
 }
@@ -114,6 +116,7 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       toast(errorText(e), 'err')
     } finally {
       occupe.current = false
+      redessiner()
       void pris.then((p) => p.remove()).catch(() => undefined)
     }
   }
@@ -145,6 +148,7 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
 }
 
 // ───── La page ─────
+type Vue = 'depenses' | 'postes' | 'mois'
 /** Le budget regardé la dernière fois, par maison. */
 const dernierVu = new Map<string, string | null>()
 export function Budget({ demande, onPris, actif = true }: { actif?: boolean; /** le widget « Budget » : le budget à ouvrir, une dépense à noter */ demande?: DemandeOrganiser; onPris?: () => void } = {}) {
@@ -157,9 +161,9 @@ export function Budget({ demande, onPris, actif = true }: { actif?: boolean; /**
   const env = tous.etat?.autres?.find((x) => x.id === vu) ?? null, dans = env?.id ?? null, b = dansBudget(tous, dans)
   /** « En tout » : pas de mois, tout ce qu'il a coûté */
   const tout = !!env && !env.mensuel
-  const voir = (id: string | null) => { dernierVu.set(cleVue, id); setVu(id); if (id !== dans) (setFiltre(null), setMois(todayKey().slice(0, 7)), setBande(false), setVolet(null)) }
+  const voir = (id: string | null) => { dernierVu.set(cleVue, id); setVu(id); if (id !== dans) (setFiltre(null), setMois(todayKey().slice(0, 7)), setBande(false), setVolet(null), setVue('depenses')) }
   // notée pour un autre mois (le loyer du 5 janvier), ou dans un autre budget : la page y va, sinon elle semble perdue
-  const suivre = (d: SaisieDepense) => { const m = d.jour.slice(0, 7), e = d.enveloppe ?? null; if (e !== dans) voir(e); if ((e || tous.etat?.budget) && (m !== mois || e !== dans)) (setMois(m), tous.voirMois(m)); if (filtre && !partDe(d, filtre)) setFiltre(null) }
+  const suivre = (d: SaisieDepense) => { setVue('depenses'); const m = d.jour.slice(0, 7), e = d.enveloppe ?? null; if (e !== dans) voir(e); if ((e || tous.etat?.budget) && (m !== mois || e !== dans)) (setMois(m), tous.voirMois(m)); setFiltre(null) }
   const ajout = useAjoutDepense(tous, suivre, env?.range ? null : dans)
   /** la feuille d'un budget : un nouveau, ou celui-là ; ceux qui sont rangés */
   const [sheet, setSheet] = useState<{ id: string | null } | 'ranges' | null>(null)
@@ -196,6 +200,10 @@ export function Budget({ demande, onPris, actif = true }: { actif?: boolean; /**
   const retraits = useRetraits(), responsable = state.me.role === 'responsable'
   const [mois, setMois] = useState(() => todayKey().slice(0, 7)), [filtre, setFiltre] = useState<Poste | null>(null)
   const [ouverte, setOuverte] = useState<string | null>(null), /** ce qui est déplié dans la carte : le montant, ou qui le voit */ [volet, setVolet] = useState<'montant' | 'qui' | null>(null), [exporte, setExporte] = useState(false), [bande, setBande] = useState(false)
+  /** ce que montre la carte, sous le total : les dépenses, où va l'argent, ou les mois d'un budget « en tout » */
+  const [vue, setVue] = useState<Vue>('depenses')
+  // les bâtons s'ouvrent en entier, et les dépenses d'une catégorie se voient dessous : la page monte jusqu'aux onglets
+  const debutSuite = useRef<HTMLSpanElement>(null), monter = () => window.setTimeout(() => montrerDans(debutSuite.current, 'start'), 60)
   /** « Toutes les dépenses » : tout, ou ce mois-ci et cette catégorie */
   const [toutes, setToutes] = useState<{ p: Bornes | null; poste?: Poste | null; mois?: string; ecrire?: boolean } | null>(null)
   // celle qu'on vient de noter s'éclaire dans la liste
@@ -262,16 +270,54 @@ export function Budget({ demande, onPris, actif = true }: { actif?: boolean; /**
   const auteurDe = (d: Depense) => (d.par && d.par !== moi ? state.members.find((m) => m.id === d.par) : undefined)
   const moisNotes = new Set(comptees.filter((d) => !d.prive).map((d) => d.jour.slice(0, 7))).size
   const moisVus = depenses.map((d) => d.jour.slice(0, 7)), plusieursMois = moisVus.some((m) => m !== courant) || mois !== courant
+  // Une seule carte (Elisa, 28 déc. : « on a les dépenses en bas, on peut fusionner avec le haut ? ») : le total, ajouter, puis les dépenses
+  // juste dessous ; « Catégories » les remplace sur place. Une catégorie touchée déplie ses dépenses sous les bâtons.
+  const lesVues: { key: Vue; label: string }[] = budget ? [{ key: 'depenses', label: 'Dépenses' }, ...(postes.length ? [{ key: 'postes' as const, label: 'Catégories' }] : []), ...(tout && moisNotes > 1 ? [{ key: 'mois' as const, label: 'Mois' }] : [])] : []
+  const montree = lesVues.some((v) => v.key === vue) ? vue : 'depenses'
+  const liste = montree === 'depenses' || (montree === 'postes' && !!filtre)
+  const chercher = depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setToutes({ p: null, mois: budget && !tout ? mois : undefined, ecrire: true }) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#f5f0ff] text-teinte-fonce"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>
+  const pied = 'budget-ligne presse-ligne flex min-h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 px-2 text-sous font-bold text-teinte-fonce'
+  const suite = (!env || depenses.length > 0) && <>
+    <span ref={debutSuite} className="relative -top-13 block h-0" aria-hidden="true" />
+    <div className="mt-4 flex min-h-11 items-center gap-2">
+      {lesVues.length > 1 ? <div className="min-w-0 flex-1"><Segments value={montree} onChange={(v) => { setVue(v); setFiltre(null); if (v !== 'depenses') monter() }} options={lesVues} /></div>
+        : <h3 className="min-w-0 flex-1 font-rond text-corps font-bold">{budget ? 'Dépenses' : 'Tes dépenses'}</h3>}
+      {chercher}
+    </div>
+    {montree !== 'depenses' && <div key={montree} className="anim-fondu mt-3">
+      {montree === 'postes' ? <Batons nom="Les catégories" on={filtre} onChoisir={(k) => (select(), setFiltre(filtre === k ? null : (k as Poste)), monter())} l={postes.map((p) => ({ cle: p.k, nom: p.nom, v: p.total, dit: p.total < 0 ? euroSigne(p.total, true) : prixBarre(p.total), image: <ImagePoste poste={p.k} taille={38} className="mt-2" /> }))} />
+        : <BatonsMois depenses={comptees} onMois={(m) => (tap(), setToutes({ p: duMoisAuMois(m) }))} />}
+    </div>}
+    {/* une catégorie choisie : le mois d'avant à côté, sans avoir à le retenir */}
+    {montree === 'postes' && filtre && <div className="anim-fondu mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+      <h3><button type="button" onClick={() => (select(), setFiltre(null))} aria-label={`${posteDe(filtre).nom}. Tout reprendre`} className="presse budget-choix-on flex min-h-11 items-center gap-2 rounded-full pl-4 pr-3 text-corps font-bold text-teinte-fonce">{posteDe(filtre).nom} <X size={16} strokeWidth={2.8} aria-hidden="true" /></button></h3>
+      {duPoste ? <p className="budget-dit">{euro(duPoste, true)} en {moisDit(moisPlus(mois, -1)).toLowerCase()}</p> : null}
+    </div>}
+    {liste && <div key={filtre ?? 'tout'} className="budget-liste anim-fondu -mx-4 mt-2">
+      {!passees.length && <MochiVide petit pose="note" texte={<>Rien de noté{tout ? ' pour l’instant' : mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</>} />}
+      {lignes.map((d) => ligne(d))}
+      {prevues.length > 0 && <><h3 className="budget-ligne px-4 pb-1 pt-4 font-rond text-corps font-bold">{tout ? 'À venir' : 'À venir ce mois-ci'}</h3>{prevues.map((d) => ligne(d))}</>}
+    </div>}
+    {(liste ? passees.length > lignes.length || comptees.length > 0 : false) && <div className="-mx-4 flex">
+      {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes({ p: budget && !tout ? duMoisAuMois(mois) : null, poste: filtre, mois: budget && !tout ? mois : undefined }))} className={pied}>Tout voir · {passees.length} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" /></button>}
+      {comptees.length > 0 && !filtre && <button type="button" onClick={() => (tap(), setExporte(true))} className={pied}><FileDown size={17} strokeWidth={2.4} aria-hidden="true" /> <span>Exporter</span></button>}
+    </div>}
+  </>
+  const partage = budget && autres.length > 0
   return (
     <div className="flex flex-col gap-4 px-4 pb-6">
       {rangee}
       {budget ? (
-        <section className="budget-carte overflow-hidden px-4 pb-4 pt-2">
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            {tout ? <h2 className="min-w-0 wrap-break-word font-rond text-corps font-bold">{env!.nom}</h2> : plusieursMois ? <button type="button" aria-expanded={bande} aria-label={`${moisDit(mois)}. Voir les autres mois`} onClick={() => { select(); setBande(!bande); b.voirMois(loin) }} className="presse flex min-h-11 items-center gap-1.5 pr-3 font-rond text-corps font-bold">{moisDit(mois)} <ChevronDown size={18} strokeWidth={2.6} className={`text-teinte-fonce transition-transform duration-300 ${bande ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
-              : <span className="font-rond text-corps font-bold">{moisDit(mois)}</span>}
-            {env && <button type="button" aria-label={`Changer « ${env.nom} »`} onClick={() => (tap(), setSheet({ id: env.id }))} className="presse grid h-11 w-9 place-items-center text-teinte-fonce"><MoreHorizontal size={22} strokeWidth={2.4} aria-hidden="true" /></button>}
+        <section className={`budget-carte overflow-hidden px-4 pt-2 ${suite && liste ? '' : 'pb-4'}`}>
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+            {tout ? <h2 className="min-w-0 wrap-break-word font-rond text-corps font-bold">{env!.nom}</h2> : plusieursMois ? <button type="button" aria-expanded={bande} aria-label={`${moisDit(mois)}. Voir les autres mois`} onClick={() => { select(); setBande(!bande); b.voirMois(loin) }} className="presse flex min-h-11 items-center gap-1.5 pr-1 font-rond text-corps font-bold">{moisDit(mois)} <ChevronDown size={18} strokeWidth={2.6} className={`text-teinte-fonce transition-transform duration-300 ${bande ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
+              : <h2 className="font-rond text-corps font-bold">{moisDit(mois)}</h2>}
+            <span className="ml-auto flex min-w-0 items-center gap-0.5">
+              {partage && <QuiLeVoit key={`qui${dans}`} b={b} ouvert={volet === 'qui'} onOuvrir={() => (select(), setVolet(volet === 'qui' ? null : 'qui'))} />}
+              {env && <button type="button" aria-label={`Changer « ${env.nom} »`} onClick={() => (tap(), setSheet({ id: env.id }))} className="presse -mr-1.5 grid h-11 w-10 shrink-0 place-items-center text-teinte-fonce"><MoreHorizontal size={22} strokeWidth={2.4} aria-hidden="true" /></button>}
+            </span>
           </div>
+          {partage && <Etage ouvert={volet === 'qui'}><ChoisirQui key={`choix${dans}`} b={b} /></Etage>}
           <Etage ouvert={bande} deborde={16}><BandeMois depenses={comptees} mois={mois} onChoisir={(m) => { select(); setMois(m); setFiltre(null); window.setTimeout(() => setBande(false), 220) }} /></Etage>
           <p className="budget-dit mt-1">{donne ? (reste < 0 ? 'De plus que prévu' : 'Il reste') : !tout && mois > courant ? 'Déjà noté' : 'Dépensé'}</p>
           <div className="flex flex-wrap items-baseline gap-x-3">
@@ -286,52 +332,27 @@ export function Budget({ demande, onPris, actif = true }: { actif?: boolean; /**
           {/* (dit tel quel, sans rouge ni alerte : au magasin, on ne fait pas la soustraction) */}
           {env?.range && <p className="budget-dit mt-1">{budget.repere && !env.mensuel ? `Sur les ${euro(budget.repere, true)} prévus. ` : ''}Rangé le {new Date(env.range).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.</p>}
           {actuel && !env?.range && (
-<>
-            <button type="button" aria-expanded={volet === 'montant'} onClick={() => (select(), setVolet(volet === 'montant' ? null : 'montant'))} aria-label={donne ? `${euro(total)} dépensés sur ${euro(donne, true)}. Changer le montant` : undefined} className="presse budget-dit flex min-h-11 w-full items-center gap-2 text-left">
-              <span className={donne ? '' : 'font-semibold text-teinte-fonce'}>{donne ? <><b className="font-bold text-encre">{euro(total, true)}</b> {prevues.length ? 'sur' : 'dépensés sur'} {euro(donne, donne % 100 === 0)}{prevues.length > 0 && !tout && ` d’ici le ${finDuMois(mois).slice(8)}`}</> : tout ? 'Fixer un montant' : 'Fixer un budget pour le mois'}</span><PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-            </button>
-            <Etage ouvert={volet === 'montant'} deborde={4}><ReglerMontant key={`${dans}`} b={b} env={env} mois={mois} onFini={() => setVolet(null)} /></Etage>
+            <>
+              <button type="button" aria-expanded={volet === 'montant'} onClick={() => (select(), setVolet(volet === 'montant' ? null : 'montant'))} aria-label={donne ? `${euro(total)} dépensés sur ${euro(donne, true)}. Changer le montant` : undefined} className="presse budget-dit flex min-h-11 w-full items-center gap-2 text-left">
+                <span className={donne ? '' : 'font-semibold text-teinte-fonce'}>{donne ? <><b className="font-bold text-encre">{euro(total, true)}</b> {prevues.length ? 'sur' : 'dépensés sur'} {euro(donne, donne % 100 === 0)}{prevues.length > 0 && !tout && ` d’ici le ${finDuMois(mois).slice(8)}`}</> : tout ? 'Fixer un montant' : 'Fixer un budget pour le mois'}</span><PenLine size={16} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+              </button>
+              <Etage ouvert={volet === 'montant'} deborde={4}><ReglerMontant key={`${dans}`} b={b} env={env} mois={mois} onFini={() => setVolet(null)} /></Etage>
             </>
           )}
           {!tout && mois > courant && <p className="budget-dit mt-1">Tes dépenses « chaque mois » s’ajouteront au début du mois.</p>}
-          {autres.length > 0 && <QuiLeVoit key={`qui${dans}`} b={b} ouvert={volet === 'qui'} onOuvrir={() => (select(), setVolet(volet === 'qui' ? null : 'qui'))} />}
           {env?.range ? <Btn kind="teinte" className="mt-4" onClick={() => { success(); void tous.rangerEnveloppe(env.id, false).then((ok) => ok || toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err')) }}><ArchiveRestore size={19} strokeWidth={2.4} aria-hidden="true" /> Ressortir ce budget</Btn>
             : env && !depenses.length ? <div className="mt-3 border-t border-[rgba(150,122,235,0.14)] pt-5 text-center"><Accueil /><Ajouter ajout={ajout} explique /></div>
-            : <div><Ajouter ajout={ajout} explique={false} /></div>}
+            : <Ajouter ajout={ajout} explique={false} />}
+          {suite}
         </section>
       ) : (
-        <section className="budget-carte px-4 pb-4 pt-3.5">
+        <section className="budget-carte overflow-hidden px-4 pt-3.5">
           {lesMiennes > 0 && <><p className="budget-dit">Ce mois-ci</p><Montant c={lesMiennes} exact={lesMiennes < 10000} className="block font-rond text-[40px] font-extrabold leading-[1.1] tracking-[-0.035em] tabular-nums" /></>}
+          <p className="budget-dit mt-1 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
           <Ajouter ajout={ajout} explique={false} />
-          <p className="budget-dit mt-3 text-balance">{b.etat.ouvert ? (voient.length ? `${listeDeNoms(voient.map((m) => m.display_name))} ${voient.length > 1 ? 'suivent' : 'suit'} le budget de la maison.` : 'Tu vois ici ce que tu ajoutes.') : responsable ? 'Rien que pour toi. Le budget de la maison s’ouvre avec ta première dépense commune.' : 'Tu vois ici ce que tu ajoutes. Le budget de la maison n’est pas encore ouvert.'}</p>
+          {suite}
         </section>
       )}
-
-      {budget && (postes.length > 0 || moisNotes > 1) && <Graphique postes={postes} filtre={filtre} onPoste={(k) => (select(), setFiltre(filtre === k ? null : k))}
-        depenses={comptees} mois={tout ? null : mois} plusieurs={moisNotes > 1} onMois={(m) => { if (tout) return (tap(), setToutes({ p: duMoisAuMois(m) })); select(); setMois(m); setFiltre(null) }} onTous={() => b.voirMois(loin)} />}
-
-      {/* une seule carte, le jour sous chaque nom : un titre par jour faisait un bloc par ticket */}
-      {(!env || depenses.length > 0) && <section>
-        <div className="mb-2.5 flex min-h-11 items-center justify-between gap-3 pl-1">
-          {filtre ? <h3><button type="button" onClick={() => (select(), setFiltre(null))} aria-label={`${posteDe(filtre).nom}. Tout reprendre`} className="presse budget-choix-on anim-fondu flex min-h-11 items-center gap-2 rounded-full pl-4 pr-3 text-corps font-bold text-teinte-fonce">{posteDe(filtre).nom} <X size={16} strokeWidth={2.8} aria-hidden="true" /></button></h3>
-            : <h3 className="min-w-0 font-rond text-titre3">{!budget ? 'Tes dépenses' : actuel ? 'Les dernières dépenses' : `En ${moisDit(mois).toLowerCase()}`}</h3>}
-          {/* une catégorie choisie : le mois d'avant à côté, sans avoir à le retenir */}
-          {filtre && budget && duPoste ? <p className="budget-dit shrink-0">{euro(duPoste, true)} en {moisDit(moisPlus(mois, -1)).toLowerCase()}</p>
-            : !filtre && depenses.length > 4 && <button type="button" aria-label="Chercher une dépense" onClick={() => { tap(); setToutes({ p: null, mois: budget && !tout ? mois : undefined, ecrire: true }) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/80 text-teinte-fonce shadow-[0_0_0_1px_rgba(150,122,235,0.16)]"><Search size={19} strokeWidth={2.5} aria-hidden="true" /></button>}
-        </div>
-        <div className="budget-carte overflow-hidden">
-          {!passees.length && <MochiVide petit pose="note" texte={<>Rien de noté{tout ? ' pour l’instant' : mois === courant ? ' ce mois-ci' : ` en ${moisDit(mois).toLowerCase()}`}.</>} />}
-          {lignes.map((d) => ligne(d))}
-          {passees.length > lignes.length && <button type="button" onClick={() => (tap(), setToutes({ p: budget && !tout ? duMoisAuMois(mois) : null, poste: filtre, mois: budget && !tout ? mois : undefined }))} className="budget-ligne presse-ligne flex min-h-[52px] w-full items-center justify-center gap-1 text-sous font-bold text-teinte-fonce">Tout voir · {passees.length} <ChevronRight size={16} strokeWidth={2.6} aria-hidden="true" /></button>}
-        </div>
-      </section>}
-      {prevues.length > 0 && (
-        <section>
-          <h3 className="mb-2.5 px-1 font-rond text-titre3">{tout ? 'À venir' : 'À venir ce mois-ci'}</h3>
-          <div className="budget-carte overflow-hidden">{prevues.map((d) => ligne(d))}</div>
-        </section>
-      )}
-      {comptees.length > 0 && <button type="button" onClick={() => (tap(), setExporte(true))} className="presse mx-auto -mt-1 flex min-h-11 items-center gap-2 px-4 text-sous font-semibold text-teinte-fonce"><FileDown size={18} strokeWidth={2.3} aria-hidden="true" /> Exporter</button>}
       <p role="status" className="sr-only">{ajout.note ? `${euro(ajout.note.total)} noté.${budget ? `${tout ? ` Total : ${euro(total, true)}.` : ` Total de ${moisDit(mois).toLowerCase()} : ${euro(total, true)}.`}${donne ? (reste < 0 ? ` ${euro(-reste, true)} de plus que prévu.` : ` Il reste ${euro(reste, true)}.`) : ''}` : ''}` : ''}</p>
       {toutes && <ToutesDepenses b={tous} dans={dans} depart={toutes} depenses={depenses} partie={(d) => retraits.has(cleDepense(d.id))} membres={state.members} ligne={(d, v) => ligne(d, { ...v, dehors: true })} onClose={() => setToutes(null)} />}
       {feuilles}
@@ -391,20 +412,10 @@ function Batons({ l, on, nom, onChoisir, versLe }: { l: Baton[]; on: string | nu
     </div>
   )
 }
-/** Où va l'argent : par catégorie, ou mois par mois quand il y en a plusieurs. On touche un bâton, la liste dessous suit. */
-function Graphique({ postes, filtre, onPoste, depenses, mois, plusieurs, onMois, onTous }: { postes: { k: Poste; nom: string; total: number }[]; filtre: Poste | null; onPoste: (k: Poste) => void; depenses: readonly Depense[]; /** null : un budget « en tout » */ mois: string | null; plusieurs: boolean; onMois: (m: string) => void; /** les mois plus anciens */ onTous: () => void }) {
-  const [parMois, setParMois] = useState(false), vue = plusieurs && (parMois || !postes.length) ? 'mois' : 'postes'
-  const notes = depenses.filter((d) => !d.prive).map((d) => d.jour.slice(0, 7)).sort(), courant = todayKey().slice(0, 7)
-  const tous = vue === 'mois' ? moisSuivis([notes[0], mois ?? notes[0]].sort()[0], [notes[notes.length - 1], mois ?? '', mois ? courant : ''].sort()[2]) : [], ans = new Set(tous.map((m) => m.slice(0, 4))).size > 1
-  return (
-    <section className="budget-carte overflow-hidden px-4 pb-3.5 pt-3">
-      {plusieurs && postes.length > 0 ? <Segments value={vue} onChange={(v) => { if (v === 'mois') onTous(); setParMois(v === 'mois') }} options={[{ key: 'postes', label: 'Par catégorie' }, { key: 'mois', label: 'Par mois' }]} /> : <h3 className="font-rond text-corps font-bold">{vue === 'mois' ? 'Par mois' : 'Par catégorie'}</h3>}
-      <div key={vue} className="anim-fondu mt-3">
-        {vue === 'postes' ? <Batons nom="Les catégories" on={filtre} onChoisir={(k) => onPoste(k as Poste)} l={postes.map((p) => ({ cle: p.k, nom: p.nom, v: p.total, dit: p.total < 0 ? euroSigne(p.total, true) : prixBarre(p.total), image: <ImagePoste poste={p.k} taille={38} className="mt-2" /> }))} />
-          : <Batons nom="Les mois" on={mois} versLe={mois ?? tous[tous.length - 1]} onChoisir={onMois} l={tous.map((m) => { const v = totalDuMois(depenses, m); return { cle: m, nom: new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'short' }), entier: moisDit(m), v, dit: v < 0 ? euroSigne(v, true) : prixBarre(v), sous: ans ? m.slice(0, 4) : undefined } })} />}
-      </div>
-    </section>
-  )
+/** Les mois d'un budget « en tout » (des vacances payées en trois fois) : on en touche un, ses dépenses s'ouvrent. */
+function BatonsMois({ depenses, onMois }: { depenses: readonly Depense[]; onMois: (m: string) => void }) {
+  const notes = depenses.filter((d) => !d.prive).map((d) => d.jour.slice(0, 7)).sort(), tous = moisSuivis(notes[0], notes[notes.length - 1]), ans = new Set(tous.map((m) => m.slice(0, 4))).size > 1
+  return <Batons nom="Les mois" on={null} versLe={tous[tous.length - 1]} onChoisir={onMois} l={tous.map((m) => { const v = totalDuMois(depenses, m); return { cle: m, nom: new Date(`${m}-15T12:00`).toLocaleDateString('fr-FR', { month: 'short' }), entier: moisDit(m), v, dit: v < 0 ? euroSigne(v, true) : prixBarre(v), sous: ans ? m.slice(0, 4) : undefined } })} />
 }
 
 // ───── Dans les Courses ─────
@@ -754,11 +765,18 @@ const Papier = ({ vue }: { vue: string | null }) => (vue ? <span className="budg
 /** « 600 € » : il se fixe dans la carte, sans feuille de plus. */
 function ReglerMontant({ b, env, mois, onFini }: { b: BudgetVivant; env: Enveloppe | null; mois: string; onFini: () => void }) {
   const { toast } = useHome()
-  const pas50 = pasDuMois(), avant = moisPlus(mois, -1), depense = env ? 0 : totalDuMois(b.etat?.depenses ?? [], avant)
+  const grand = pasDuMois(), mini = Math.max(100, grand / 50), avant = moisPlus(mois, -1), depense = env ? 0 : totalDuMois(b.etat?.depenses ?? [], avant)
   // la première fois : ce que la maison a dépensé le mois d'avant, arrondi au-dessus ; on n'a plus qu'à ajuster
-  const deja = b.etat?.budget?.repere ?? null, [texte, setTexte] = useState(() => { const x = deja ?? (depense > 0 ? Math.ceil(depense / pas50) * pas50 : null); return x ? ecrireMontant(x) : '' }), c = lireMontant(texte), exemple = ecrireMontant(12 * pas50)
+  const deja = b.etat?.budget?.repere ?? null, depart = deja ?? (depense > 0 ? Math.ceil(depense / grand) * grand : null)
+  const [texte, setTexte] = useState(() => (depart ? ecrireMontant(depart) : '')), c = lireMontant(texte) || null
+  // on touche le montant : la place est libre pour écrire le nouveau, l'ancien reste en gris (rien d'écrit : il revient). Le sélectionner
+  // posait les deux poignées de l'iPhone par-dessus (Elisa, 28 déc.)
+  const [ancien, setAncien] = useState<string | null>(null), exemple = ancien || ecrireMontant(12 * grand)
   const champ = useRef<HTMLInputElement>(null)
-  const pas = (n: number) => { select(); setTexte(ecrireMontant(Math.max(pas50, (n > 0 ? Math.floor((c ?? 11 * pas50) / pas50) + 1 : Math.ceil((c ?? 13 * pas50) / pas50) - 1) * pas50))) }
+  // de 50 € en 50 € au-dessus de 100 €, puis de 10 en 10, et d'euro en euro sous 10 € (« on ne peut pas mettre moins que 50 euros »)
+  const cran = (x: number, monte: boolean) => { const sous = (n: number) => (monte ? x < n : x <= n); return sous(grand / 5) ? mini : sous(grand * 2) ? grand / 5 : grand }
+  const la = c ?? lireMontant(ancien ?? '') ?? null
+  const pas = (n: number) => { select(); champ.current?.blur(); setAncien(null); if (!la) return setTexte(ecrireMontant(12 * grand)); const k = cran(la, n > 0); setTexte(ecrireMontant(Math.max(mini, (n > 0 ? Math.floor(la / k) + 1 : Math.ceil(la / k) - 1) * k))) }
   const regler = async (x: number | null) => {
     success()
     champ.current?.blur()
@@ -768,31 +786,46 @@ function ReglerMontant({ b, env, mois, onFini }: { b: BudgetVivant; env: Envelop
   }
   const rond = 'presse grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce'
   return (
-    <div className="pb-2 pt-1">
+    // (« OK », au-dessus du clavier : le montant est gardé, sans avoir à toucher « Enregistrer » ensuite)
+    <form className="pb-2 pt-1" data-ok-envoie="" onSubmit={(e) => { e.preventDefault(); if (c && c >= mini) void regler(c); else champ.current?.blur() }}>
       <div className="grid grid-cols-[48px_minmax(0,1fr)_48px] items-center gap-2.5">
-        <button type="button" onClick={() => pas(-1)} disabled={!!c && c <= pas50} aria-label={`${euro(pas50, true)} de moins`} className={`${rond} disabled:text-[#b9a6ea]`}><Minus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
-        <label className="budget-nom flex min-h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-[18px] px-3 font-rond text-[26px] font-extrabold tabular-nums">
-          {signeDevant() && <span aria-hidden="true">{signe()}</span>}<input ref={champ} value={texte} onChange={(e) => setTexte(taper(e.target.value))} onFocus={(e) => e.target.select()} onKeyDown={(e) => e.key === 'Enter' && c && void regler(c)} inputMode="decimal" enterKeyHint="done" placeholder={exemple} aria-label="Le montant du budget" className="min-w-0 bg-transparent text-center [font:inherit] outline-none placeholder:text-pale" style={{ width: `${Math.max(3, (texte || exemple).length + 1)}ch` }} />{!signeDevant() && <span aria-hidden="true">{signe()}</span>}
+        <button type="button" onClick={() => pas(-1)} disabled={!!la && la <= mini} aria-label="Moins" className={`${rond} disabled:text-[#b9a6ea]`}><Minus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
+        <label className="budget-nom flex min-h-[52px] min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-[18px] px-3 font-rond text-[26px] font-extrabold tabular-nums">
+          {signeDevant() && <span aria-hidden="true">{signe()}</span>}<span className="budget-montant" data-v={texte || exemple}><input ref={champ} value={texte} onChange={(e) => setTexte(taper(e.target.value))} onFocus={() => { if (texte) (setAncien(texte), setTexte('')) }} onBlur={() => { if (!texte && ancien) setTexte(ancien); setAncien(null) }} inputMode="decimal" enterKeyHint="done" placeholder={exemple} aria-label="Le montant du budget" /></span>{!signeDevant() && <span aria-hidden="true">{signe()}</span>}
         </label>
-        <button type="button" onClick={() => pas(1)} aria-label={`${euro(pas50, true)} de plus`} className={rond}><Plus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
+        <button type="button" onClick={() => pas(1)} aria-label="Plus" className={rond}><Plus size={21} strokeWidth={2.7} aria-hidden="true" /></button>
       </div>
       {depense > 0 && <p className="budget-dit mt-2 text-center">{`En ${moisDit(avant).toLowerCase()}, la maison a dépensé ${euro(depense, true)}.`}</p>}
-      <div className="mt-2.5 flex items-center justify-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
         {deja && <button type="button" onClick={() => void regler(null)} className="presse min-h-11 px-3 text-sous font-semibold text-brume">Ne plus en fixer</button>}
-        <button type="button" onClick={() => (c ? void regler(c) : champ.current?.focus())} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte-doux px-5 text-sous font-bold text-teinte-fonce"><Check size={16} strokeWidth={3} aria-hidden="true" /> Enregistrer</button>
+        <button type="submit" disabled={!c || c < mini} className="presse flex min-h-11 items-center gap-1.5 rounded-full bg-teinte px-5 text-sous font-bold text-white disabled:bg-[#eceaf3] disabled:text-[#77708a]"><Check size={16} strokeWidth={3} aria-hidden="true" /> Enregistrer</button>
       </div>
-    </div>
+    </form>
   )
 }
 
 // ───── Qui le voit, sur place ─────
-/** Une seule ligne dit qui voit ce budget ; on la touche, on coche, c'est gardé tout de suite (Elisa, 28 déc. : « je ne comprends rien au
- *  niveau confidentialité »). Une maison : toute la maison ; un cadenas : toi seule. */
+/** Une pastille en haut de la carte dit qui voit ce budget ; on la touche, on coche, c'est gardé tout de suite (Elisa, 28 déc. : « je ne
+ *  comprends rien au niveau confidentialité »). Une maison : toute la maison ; un cadenas : toi seule. */
 function QuiLeVoit({ b, ouvert, onOuvrir }: { b: BudgetVivant; ouvert: boolean; onOuvrir: () => void }) {
-  const { state, toast } = useHome()
+  const { state } = useHome()
   const moi = state.me.id, autres = autresComptes(state.members, moi), budget = b.etat!.budget!
-  const vrais = autres.filter((m) => voitBudget(budget, m.id)).map((m) => m.id)
-  const [choix, setChoix] = useState<string[] | null>(null), avec = choix ?? vrais
+  const ceux = autres.filter((m) => voitBudget(budget, m.id)), tous = ceux.length === autres.length && autres.length > 1
+  const dit = !ceux.length ? 'Toi uniquement' : tous ? 'Toute la maison' : ceux.length > 2 ? `Toi et ${ceux.length} proches` : listeDeNoms(['Toi', ...ceux.map((m) => m.display_name)])
+  return (
+    <button type="button" aria-expanded={ouvert} aria-label={`Qui voit ce budget : ${dit}`} onClick={onOuvrir} className="presse budget-vu flex min-h-11 min-w-0 items-center text-left">
+      <span className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-2 text-sous font-semibold leading-tight text-teinte-fonce">
+        {!ceux.length ? <Lock size={14} strokeWidth={2.7} className="shrink-0" aria-hidden="true" /> : tous ? <House size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> : <span className="-ml-1 flex shrink-0 -space-x-1.5 max-[359px]:hidden" aria-hidden="true">{ceux.map((m) => <span key={m.id} className="rounded-full shadow-[0_0_0_1.5px_#f3edff]"><Avatar m={m} size={24} /></span>)}</span>}
+        <span className="min-w-0 wrap-break-word">{dit}</span>
+        <ChevronDown size={15} strokeWidth={2.7} className={`shrink-0 transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </span>
+    </button>
+  )
+}
+function ChoisirQui({ b }: { b: BudgetVivant }) {
+  const { state, toast } = useHome()
+  const autres = autresComptes(state.members, state.me.id), budget = b.etat!.budget!
+  const [choix, setChoix] = useState<string[] | null>(null), avec = choix ?? autres.filter((m) => voitBudget(budget, m.id)).map((m) => m.id)
   // une personne après l'autre, dans l'ordre : le dernier choix est celui qui reste
   const suite = useRef<Promise<unknown>>(Promise.resolve()), tour = useRef(0)
   const changer = (l: string[]) => {
@@ -807,20 +840,13 @@ function QuiLeVoit({ b, ouvert, onOuvrir }: { b: BudgetVivant; ouvert: boolean; 
       if (!ok) toast('Pas enregistré. Vérifie ta connexion et réessaie.', 'err')
     })
   }
-  const ceux = autres.filter((m) => avec.includes(m.id)), tous = ceux.length === autres.length && autres.length > 1
-  const dit = !ceux.length ? 'Toi uniquement' : tous ? 'Toute la maison' : ceux.length > 3 ? `Toi et ${ceux.length} proches` : listeDeNoms(['Toi', ...ceux.map((m) => m.display_name)])
-  const ligne = <>
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f3edff] text-teinte-fonce" aria-hidden="true">{!ceux.length ? <Lock size={17} strokeWidth={2.5} /> : tous ? <House size={18} strokeWidth={2.4} /> : <Avatar m={ceux[0]} size={36} />}</span>
-    <span className="min-w-0 flex-1"><span className="budget-dit block">Qui voit ce budget</span><span className="block wrap-break-word text-corps font-bold leading-snug">{dit}</span></span>
-  </>
-  if (!budget.regle) return <div className="budget-partage mt-3 flex min-h-[60px] items-center gap-3 rounded-[20px] px-3 py-2">{ligne}<span className="budget-dit max-w-[42%] shrink-0 text-right">{budget.par ? `Choisi par ${nomDe(budget.par, state.members)}` : ''}</span></div>
   return (
-    <div className="budget-partage mt-3 overflow-hidden rounded-[20px]">
-      <button type="button" aria-expanded={ouvert} onClick={onOuvrir} className="presse-ligne flex min-h-[60px] w-full items-center gap-3 px-3 py-2 text-left">{ligne}<ChevronDown size={18} strokeWidth={2.5} className={`mr-1 shrink-0 text-teinte-fonce transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
-      <Etage ouvert={ouvert}>
-        <p className="budget-dit px-3.5 pb-2.5 text-pretty">Ceux que tu coches voient toutes ses dépenses, sauf celles que tu gardes pour toi.</p>
-        <div className="border-t border-[rgba(150,122,235,0.14)] bg-white"><ChoixPersonnes autres={autres} avec={avec} onChange={changer} /></div>
-      </Etage>
+    <div className="budget-partage mb-3 mt-1 overflow-hidden rounded-[20px]">
+      <p className="px-3.5 pt-3 font-rond text-corps font-bold">Qui voit ce budget</p>
+      {budget.regle ? <>
+        <p className="budget-dit px-3.5 pb-2.5 pt-0.5 text-pretty">Ceux que tu coches voient toutes ses dépenses, sauf celles que tu gardes pour toi.</p>
+        <div className="border-t border-[rgba(150,122,235,0.14)] "><ChoixPersonnes autres={autres} avec={avec} onChange={changer} /></div>
+      </> : <p className="budget-dit px-3.5 pb-3 pt-0.5">{budget.par ? `Choisi par ${nomDe(budget.par, state.members)}` : ''}</p>}
     </div>
   )
 }

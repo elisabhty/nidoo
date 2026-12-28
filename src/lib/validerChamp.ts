@@ -29,6 +29,8 @@ export function gesteEntree(c: Pick<Champ, 'tagName' | 'enterKeyHint'> & { form:
 /** Le champ est fini : le clavier se range, et le bouton qui envoie se montre s'il était plus bas. */
 export function validerChamp(c: Champ, montrer: (el: Element | null) => void) {
   const envoi = [...(c.form?.elements ?? [])].find((b) => b instanceof HTMLButtonElement && b.type === 'submit' && !b.disabled)
+  // (un seul champ à remplir, comme le montant d'un budget : « OK » le garde tout de suite)
+  if (envoi && c.form?.dataset.okEnvoie !== undefined) return void c.form.requestSubmit()
   c.blur()
   if (envoi) window.setTimeout(() => { if (envoi.isConnected && !estChamp(document.activeElement)) montrer(envoi) }, 420)
 }

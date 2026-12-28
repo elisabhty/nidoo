@@ -10,6 +10,9 @@ class NidooViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(NidooPlugin())
         if let page = webView { depart = EcranDepart(page) }
     }
+
+    /// Au retour de l'appareil photo : la page est-elle toujours là ? (EcranDepart.verifier)
+    func verifierLaPage() { depart?.verifier() }
 }
 
 /// Le départ sans page blanche (Elisa, 28 déc. : « en ouvrant, il y a une page blanche, après ça met la page violette »).
@@ -22,6 +25,8 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
     private let clair = UIColor(red: 248.0 / 255, green: 247.0 / 255, blue: 252.0 / 255, alpha: 1)
     private var voile: UIView?
     private var tour = 0
+    /// L'adresse de la page, gardée : une page arrêtée par iOS ne la connaît parfois plus.
+    private var adresse: URL?
 
     init(_ page: WKWebView) {
         self.page = page
@@ -34,9 +39,9 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         switch message.body as? String {
-        case "peint": lever()
+        case "peint": adresse = page?.url ?? adresse; lever()
         case "pret": fond(clair)
-        case "recharge": poser()
+        case "recharge", "commence": poser()
         default: break
         }
     }
@@ -59,6 +64,30 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
         }
     }
 
+    /// L'appareil photo prend beaucoup de mémoire : iOS arrête parfois la page derrière lui, et on revenait sur un écran blanc
+    /// (Elisa, 28 déc. : « quand on quitte, ça devient blanc »). On demande à la page si elle a encore quelque chose à montrer ;
+    /// vide ou muette, elle repart sous l'écran « nidoo ».
+    func verifier() {
+        guard voile == nil, let page else { return }
+        var repondu = false
+        page.evaluateJavaScript("(document.getElementById('root') || {}).childElementCount || 0") { [weak self] r, _ in
+            guard !repondu else { return }
+            repondu = true
+            if ((r as? NSNumber)?.intValue ?? 0) == 0 { self?.relancer() }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            guard !repondu else { return }
+            repondu = true
+            self?.relancer()
+        }
+    }
+
+    private func relancer() {
+        guard voile == nil, let page else { return }
+        poser()
+        if page.url != nil { page.reload() } else if let u = adresse { page.load(URLRequest(url: u)) }
+    }
+
     private func lever() {
         voile?.removeFromSuperview()
         voile = nil
@@ -79,6 +108,7 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
       if (!m) return
       window.nidooDepart = 'violet'
       var t0 = Date.now(), dit = function (x) { try { m.postMessage(x) } catch (e) {} }
+      dit('commence')
       function finir() { if (document.querySelector('.demarrage')) setTimeout(finir, 300); else dit('pret') }
       ;(function voir() {
         if (!document.querySelector('.demarrage') && Date.now() - t0 < 5000) return requestAnimationFrame(voir)

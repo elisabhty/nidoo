@@ -1221,6 +1221,8 @@ extension NidooPlugin: VNDocumentCameraViewControllerDelegate {
             }
             let scanner = VNDocumentCameraViewController()
             scanner.delegate = self
+            // par-dessus la page, sans la retirer de l'écran : en revenant, elle est encore dessinée (Elisa, 28 déc. : « ça devient blanc »)
+            scanner.modalPresentationStyle = .overFullScreen
             self.appelTicket?.resolve(["annule": true])
             self.appelTicket = call
             var dessus = vue
@@ -1262,7 +1264,9 @@ extension NidooPlugin: VNDocumentCameraViewControllerDelegate {
     private func finirTicket(_ scanner: UIViewController, _ rendre: @escaping (CAPPluginCall) -> Void) {
         let appel = appelTicket
         appelTicket = nil
-        scanner.dismiss(animated: true)
+        scanner.dismiss(animated: true) { [weak self] in
+            (self?.bridge?.viewController as? NidooViewController)?.verifierLaPage()
+        }
         if let appel { rendre(appel) }
     }
 

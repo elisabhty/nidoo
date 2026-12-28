@@ -109,10 +109,16 @@ if (typeof window !== 'undefined') {
   }
   window.addEventListener('touchend', leve, { passive: true, capture: true })
   window.addEventListener('touchcancel', leve, { passive: true, capture: true })
-  window.addEventListener('scroll', () => (dernierDefile = Date.now()), { passive: true, capture: true })
+  window.addEventListener('scroll', (e) => { if (e.isTrusted) dernierDefile = Date.now() }, { passive: true, capture: true })
 }
 // (un simple toucher, pour écrire dans un champ, ne compte pas : seul un vrai défilement, ou son élan)
 const onDefile = () => (doigtPose && Date.now() - dernierDefile < 400) || Date.now() - dernierDefile < 250
+
+/** L'iPhone remet parfois la page en haut sans le dire, quand le clavier se ferme : le petit titre de la barre restait affiché par-dessus la
+ *  page (Elisa, 28 déc. : « quand on appuie sur OK, un truc apparaît »). La page redit où elle en est, et la barre se range. */
+function redireOu(box: HTMLElement | null) {
+  if (box?.isConnected) box.dispatchEvent(new Event('scroll'))
+}
 
 function recaler(box: HTMLElement | null) {
   // seulement s'il reste un vide sous le contenu, et jamais pendant qu'on fait défiler (l'élan continue)
@@ -206,7 +212,9 @@ export function useKeyboardViewport() {
         root.classList.remove('kb-ouvert')
         root.style.removeProperty('--app-height')
         recaler(box)
+        redireOu(box)
       })
+      rappels.apres(700, () => redireOu(box))
     })
     return () => {
       rappels.annuler()
@@ -265,7 +273,7 @@ export function useKeyboardViewport() {
           // le clavier se ferme : on recale la zone d'écriture et la page une fois la mise en page refaite,
           // puis on remesure (Safari annonce parfois la vraie zone visible avec du retard)
           const box = zone
-          for (const t of [0, 120, 350, 700]) rappels.apres(t, () => { recaler(box); update() })
+          for (const t of [0, 120, 350, 700]) rappels.apres(t, () => { recaler(box); redireOu(box); update() })
         }
         wasOpen = open
       })
