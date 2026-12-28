@@ -1276,7 +1276,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     }
     phraseDonne.current = donne
     poser(change)
-    setPhrase(p && t.trim() && Object.keys(donne).some((c) => c !== 'journee' && c !== 'rep') || p?.repete ? { p, donne, pareil, brut: t, avant } : null)
+    setPhrase(p && t.trim() && (Object.keys(donne).some((c) => c !== 'journee' && c !== 'rep') || (/^(?:(?:un|mon|le)\s+)?(?:rendez[- ]vous|rdv)\s/i.test(t.trim()) && p.titre !== t.trim())) || p?.repete ? { p, donne, pareil, brut: t, avant } : null)
   }
   /** Le nom raccourci, une fois la phrase finie : on garde de quoi revenir en arrière. */
   const nomFini = () => {
