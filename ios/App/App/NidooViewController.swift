@@ -19,13 +19,12 @@ class NidooViewController: CAPBridgeViewController {
 final class EcranDepart: NSObject, WKScriptMessageHandler {
     private static let violet = UIColor(red: 0x2c / 255, green: 0x1b / 255, blue: 0x70 / 255, alpha: 1)
     private weak var page: WKWebView?
-    private let clair: UIColor?
+    private let clair = UIColor(red: 248.0 / 255, green: 247.0 / 255, blue: 252.0 / 255, alpha: 1)
     private var voile: UIView?
     private var tour = 0
 
     init(_ page: WKWebView) {
         self.page = page
-        clair = page.backgroundColor
         super.init()
         let c = page.configuration.userContentController
         c.addUserScript(WKUserScript(source: Self.guet, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -68,6 +67,8 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
     private func fond(_ c: UIColor?) {
         page?.backgroundColor = c
         page?.scrollView.backgroundColor = c
+        if #available(iOS 15.0, *) { page?.underPageBackgroundColor = c }
+        page?.superview?.backgroundColor = c
     }
 
     /// Dans la page, avant tout le reste : « l'iPhone est déjà violet » (index.html prend la suite dans la même couleur),
@@ -83,7 +84,8 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
         if (!document.querySelector('.demarrage') && Date.now() - t0 < 5000) return requestAnimationFrame(voir)
         requestAnimationFrame(function () { requestAnimationFrame(function () { dit('peint'); finir() }) })
       })()
-      addEventListener('pagehide', function () { dit('recharge') })
+      addEventListener('pagehide', function (e) { if (!e.persisted) dit('recharge') })
+      addEventListener('pageshow', function (e) { if (e.persisted) { dit('peint'); finir() } })
     })()
     """
 }

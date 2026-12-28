@@ -187,6 +187,8 @@ extension View {
 /// Où l'on dessine : dans un vrai widget, ou dans la galerie d'aperçus (qui n'a ni marges ni fond de widget).
 enum Contexte {
     static var galerie = false
+    /// la déco qu'on y essaie (Decos.swift)
+    static var decos: [Deco] = []
 }
 
 extension WidgetFamily {

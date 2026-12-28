@@ -183,6 +183,36 @@ struct ChoisirHumeur: AppIntent, IntentChez {
     }
 }
 
+/// « À faire » et « Sondage » : les cases ou les choix suivants, sans ouvrir Nidoo ni attendre le réseau (Elisa, 28 déc.).
+struct TournerPage: AppIntent, IntentChez {
+    static var title: LocalizedStringResource = "Tourner la page"
+    static var isDiscoverable: Bool = false
+    @Parameter(title: "Maison", default: "") var maison: String
+
+    @Parameter(title: "Liste")
+    var cle: String
+    @Parameter(title: "Page")
+    var page: Int
+
+    init() {}
+    init(cle: String, page: Int) {
+        self.cle = cle
+        self.page = page
+    }
+
+    func perform() async throws -> some IntentResult {
+        await agir { faire() }
+        return .result()
+    }
+
+    private func faire() {
+        var local = Memoire.local
+        local.tourner(cle, vers: page, Date())
+        Memoire.local = local
+        WidgetCenter.shared.reloadTimelines(ofKind: cle.hasPrefix("sondage") ? "NidooSondage" : "NidooAFaire")
+    }
+}
+
 /// « Mon humeur » en petit : les autres humeurs (Elisa, 20 déc. : « pouvoir voir tous les états »). Un widget ne défile
 /// pas : deux flèches changent de page, sans réseau.
 struct PageHumeur: AppIntent, IntentChez {

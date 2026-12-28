@@ -26,7 +26,7 @@ struct QuelsBudgets: EntityQuery {
     /// la maison choisie juste au-dessus : ses budgets à elle
     @IntentParameterDependency<ChoixBudget>(\.$maison) private var choix
 
-    private func tous(_ maison: String?) async -> [BudgetChoisi] {
+    static func tous(_ maison: String?) async -> [BudgetChoisi] {
         await Maison.dans(maison) {
             var e = BudgetMemoire.etat
             if e == nil { e = await BudgetMemoire.actualiser() }
@@ -35,16 +35,16 @@ struct QuelsBudgets: EntityQuery {
     }
 
     func entities(for identifiers: [String]) async throws -> [BudgetChoisi] {
-        var trouves = await tous(choix?.maison.choisie).filter { identifiers.contains($0.id) }
+        var trouves = await Self.tous(choix?.maison.choisie).filter { identifiers.contains($0.id) }
         // (iOS ne dit pas toujours laquelle est choisie : on cherche dans les autres)
         for m in Maison.toutes where trouves.count < identifiers.count {
-            trouves += await tous(m.id).filter { b in identifiers.contains(b.id) && !trouves.contains { $0.id == b.id } }
+            trouves += await Self.tous(m.id).filter { b in identifiers.contains(b.id) && !trouves.contains { $0.id == b.id } }
         }
         // Garder le choix même sans réseau, ou si le budget a disparu : un autre ne prend pas sa place. Le nom reste privé.
         return identifiers.map { id in trouves.first { $0.id == id } ?? BudgetChoisi(id: id, nom: Langue.tr("Budget")) }
     }
 
-    func suggestedEntities() async throws -> [BudgetChoisi] { await tous(choix?.maison.choisie) }
+    func suggestedEntities() async throws -> [BudgetChoisi] { await Self.tous(choix?.maison.choisie) }
 }
 
 struct ChoixBudget: WidgetConfigurationIntent {

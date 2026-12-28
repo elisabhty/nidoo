@@ -63,6 +63,35 @@ s=s[:i]+'''    private static func lire(_ c: ChoixBudget, _ f: WidgetFamily) asy
         return EntreeBudget(date: ici, etat: .exemple(7, ici), choisi: c.budget?.id, vu: BudgetMemoire.vu(f == .systemLarge ? "grand" : "petit"), page: BudgetMemoire.page, sens: BudgetMemoire.sens)
 '''+s[j:]
 open(p,'w').write(s)
+p=S+'/VuesBudget.swift'; s=open(p).read()
+a='(e?.budgets ?? [])'; assert a in s
+open(p,'w').write(s.replace(a,'(e ?? .exemple(7, Date())).budgets'))
+p=S+'/VuesMois.swift'; s=open(p).read()
+i=s.index('    static func lire() async -> EntreeMois {'); j=s.index('    /// Il change tout seul',i)
+s=s[:i]+"""    static func lire() async -> EntreeMois {
+        var e = EntreeMois.exemple(Date())
+        e.etat = .exemple(7, Date())
+        return e
+    }
+
+"""+s[j:]
+open(p,'w').write(s)
+# les flèches : dix tâches et cinq choix
+if any(t in os.environ.get('TESTS','') for t in ('testPages','testSondage')):
+    for f in ('Donnees','Actions'):
+        p=S+f'/{f}.swift'; s=open(p).read(); assert '?? .exemple' in s; open(p,'w').write(s.replace('?? .exemple','?? .longue'))
+    open(S+'/Longue.swift','w').write("""extension Etat {
+    static var longue: Etat {
+        var e = Etat.exemple
+        e.liste = ["Sortir les poubelles", "Ranger la chambre", "Appeler Mamie", "Arroser les plantes", "Réserver le train", "Plier le linge", "Payer la cantine", "Rendre les livres", "Laver la voiture", "Trier les jouets"]
+            .enumerated().map { Chose(id: "t\\($0)", k: "tache", t: $1, p: ["papa", "lea", nil, "tom", "moi"][$0 % 5]) }
+        e.sondage?.choix = ["La patinoire", "Un gâteau", "Le marché de Noël", "Une balade en forêt", "Cinéma"]
+        e.sondage?.voix = [1, 2, 0, 1, 1]
+        e.sondage?.moi = nil
+        return e
+    }
+}
+""")
 # la famille d'exemple sait faire coucou (ses images sont dans ci/galerie), à chaque fois que le widget se redessine
 import glob
 for d in glob.glob('ci/galerie/Galerie.xcassets/coucou-ex-*.imageset')+glob.glob('ci/galerie/Galerie.xcassets/main-ex-*.imageset'): shutil.copytree(d,S+'/Assets.xcassets/'+os.path.basename(d))

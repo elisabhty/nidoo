@@ -29,7 +29,7 @@ struct VueCompagnon: View {
             }
             .bandeau(e)
             // il est assis devant la lune (le jour, devant le soleil)
-            .fond(f) { Decor(date: e.date, astre: f == .systemMedium ? (0.185, 0.36, 0.54) : (0.5, 0.45, 0.54)) }
+            .fond(f) { Decor(date: e.date, astre: f == .systemMedium ? (0.185, 0.36, 0.54) : (0.5, 0.45, 0.54), deco: CouchesDeco.deco(e)) }
             // le toucher ouvre sa page (Elisa, 15 déc.) : le nourrir, le caresser, racheter des friandises, ou en adopter un
             .ouvre("compagnon")
         } else {

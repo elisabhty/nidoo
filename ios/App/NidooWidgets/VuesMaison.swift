@@ -13,6 +13,8 @@ struct Decor: View {
     /// où est le soleil (ou la lune), en part du widget, et sa taille en part de sa hauteur : en haut à droite, sauf quand
     /// quelque chose y est déjà écrit ; derrière le compagnon, en grand.
     var astre: (x: CGFloat, y: CGFloat, t: CGFloat) = (0.84, 0.18, 0.2)
+    /// la déco du jour : ses couleurs d'herbe et de ciel
+    var deco: Deco? = nil
 
     /// (les captures de ci/galerie, à l'heure de la montre : elles ne dépendent ni du Mac, ni de la saison)
     private var ciel: Ciel { Soleil.ciel(date, Contexte.galerie ? nil : Soleil.ici) }
@@ -27,11 +29,26 @@ struct Decor: View {
         }
     }
 
+    private static func herbe(_ c: Ciel) -> [Color] {
+        switch c {
+        case .nuit: return [Color(hex: 0x4E7A5C), Color(hex: 0x3B5F48)]
+        case .soir: return [Color(hex: 0xBFDDAA), Color(hex: 0x9CC68F)]
+        default: return [Color(hex: 0xCFEBC4), Color(hex: 0xA9D69C)]
+        }
+    }
+
+    private static func couleurs(_ l: [String]?) -> [Color]? {
+        let c = (l ?? []).compactMap { UInt32($0.dropFirst(), radix: 16) }.map { Color(hex: $0) }
+        return c.count > 1 ? c : nil
+    }
+
     var body: some View {
         let ciel = ciel, nuit = ciel == .nuit
+        let moment = nuit ? "nuit" : ciel == .soir ? "soir" : ciel == .matin ? "matin" : "jour"
+        let herbe = Self.couleurs(deco?.sol?[moment]) ?? (nuit ? nil : Self.couleurs(deco?.sol?["jour"])) ?? Self.herbe(ciel)
         GeometryReader { g in
             ZStack {
-                LinearGradient(colors: Self.haut(ciel), startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: Self.couleurs(deco?.ciel?[moment]) ?? Self.haut(ciel), startPoint: .top, endPoint: .bottom)
                 // le soleil ou la lune
                 Circle()
                     .fill(nuit ? Color(hex: 0xFFF4C9) : ciel == .soir ? Color(hex: 0xFFD08F) : Color(hex: 0xFFE27A))
@@ -48,7 +65,7 @@ struct Decor: View {
                 }
                 // l'herbe
                 Ellipse()
-                    .fill(LinearGradient(colors: nuit ? [Color(hex: 0x4E7A5C), Color(hex: 0x3B5F48)] : ciel == .soir ? [Color(hex: 0xBFDDAA), Color(hex: 0x9CC68F)] : [Color(hex: 0xCFEBC4), Color(hex: 0xA9D69C)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: herbe, startPoint: .top, endPoint: .bottom))
                     .frame(width: g.size.width * 1.6, height: g.size.height * 0.62)
                     .position(x: g.size.width * 0.5, y: g.size.height * 1.02)
             }
@@ -63,6 +80,85 @@ enum Pied {
         if let ui = UIImage(contentsOfFile: Partage.fichierPerso("pied-" + m.id).path) { return Image(uiImage: ui) }
         return nil
     }
+
+    /// Sa silhouette, en part de la hauteur de son image : le vide au-dessus de sa tête (un enfant n'en prend pas toute la hauteur, et
+    /// son humeur flottait bien au-dessus de lui), et sa vraie largeur (l'image a de grands bords vides, qui écartaient tout le monde).
+    struct Mesure {
+        var vide: CGFloat = 0.6
+        var large: CGFloat = 0.4
+    }
+
+    static func mesure(_ m: Etat.Membre) -> Mesure {
+        let ui = m.a.hasPrefix("exemple:") ? UIImage(named: "pied-" + String(m.a.dropFirst(8))) : UIImage(contentsOfFile: Partage.fichierPerso("pied-" + m.id).path)
+        // (pas encore dessiné : sa pastille ronde, posée en bas)
+        guard let cg = ui?.cgImage, cg.height > 0 else { return Mesure() }
+        let l = 45, h = 66
+        var points = [UInt8](repeating: 0, count: l * h)
+        points.withUnsafeMutableBytes { p in
+            CGContext(data: p.baseAddress, width: l, height: h, bitsPerComponent: 8, bytesPerRow: l, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue)?
+                .draw(cg, in: CGRect(x: 0, y: 0, width: l, height: h))
+        }
+        let pleins = points.indices.filter { points[$0] > 90 }
+        guard let premier = pleins.first else { return Mesure() }
+        let colonnes = pleins.map { $0 % l }
+        let large = CGFloat((colonnes.max() ?? l) - (colonnes.min() ?? 0) + 1) / CGFloat(l) * CGFloat(cg.width) / CGFloat(cg.height)
+        return Mesure(vide: CGFloat(premier / l) / CGFloat(h), large: min(0.66, max(0.3, large)))
+    }
+}
+
+/// Les couches de la déco du jour (Partage/Decos.swift) qui vont à cet endroit, dans une vue de cette taille.
+struct CouchesDeco: View {
+    let e: Entree
+    let ou: String
+    let f: WidgetFamily
+
+    static func deco(_ e: Entree) -> Deco? { Decos.du(e.date, parmi: Contexte.galerie ? Contexte.decos : nil) }
+
+    static func couches(_ e: Entree, _ ou: String, _ f: WidgetFamily) -> [Deco.Couche] {
+        guard let etat = e.etat, let d = deco(e) else { return [] }
+        let nuit = Soleil.ciel(e.date, Contexte.galerie ? nil : Soleil.ici) == .nuit
+        return d.couches.filter { c in
+            c.ou == ou && (c.t == nil || c.t == (f == .systemSmall ? "petit" : "moyen")) && (c.nuit == nil || c.nuit == nuit)
+                && (c.m == nil || c.m == etat.famille.m) && (c.max == nil || min(6, etat.membres.count) <= c.max ?? 6)
+        }
+    }
+
+    static func image(_ nom: String) -> UIImage? {
+        UIImage(contentsOfFile: Contexte.galerie ? Bundle.main.path(forResource: nom, ofType: "webp") ?? "" : Decos.fichier(nom).path)
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            ForEach(Array(Self.couches(e, ou, f).enumerated()), id: \.offset) { _, c in
+                if let ui = Self.image(c.i) {
+                    let h = g.size.height * c.h
+                    Image(uiImage: ui).resizable().couleurs()
+                        .frame(width: c.l.map { g.size.width * $0 } ?? h * ui.size.width / max(1, ui.size.height), height: h)
+                        .position(x: g.size.width * c.x, y: g.size.height * c.y - h / 2)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// La maison, avec ce que la déco y accroche.
+private struct MaisonDecoree: View {
+    @Environment(\.chez) private var chez
+    let e: Entree
+    let etat: Etat
+    let f: WidgetFamily
+    let taille: CGFloat
+
+    var body: some View {
+        let autre = CouchesDeco.couches(e, "maison", f).contains { $0.remplace == true && CouchesDeco.image($0.i) != nil }
+        // (plusieurs maisons : la deuxième a son toit vert)
+        Art(chez.fiche?.image ?? "maison-\(etat.famille.m)")
+            .opacity(autre ? 0 : 1)
+            .overlay { CouchesDeco(e: e, ou: "maison", f: f) }
+            .frame(width: taille, height: taille, alignment: .bottom)
+    }
 }
 
 /// Un proche debout devant la maison, son humeur au-dessus de la tête. Le toucher lui envoie « je pense à toi ».
@@ -73,38 +169,41 @@ struct Habitant: View {
     let hauteur: CGFloat
     /// sa place dans la rangée (pour son coucou)
     var rang = 0
+    let mesure: Pied.Mesure
 
     var body: some View {
-        let bulle = hauteur * 0.3
+        let bulle = hauteur * 0.27
         let salut = e.coucou > 0 ? Coucou.images(m) : nil
-        // le personnage, posé en bas de sa case : rapetissé faute de place, il restait au milieu de sa case et semblait
-        // flotter au-dessus de l'herbe (Elisa, 20 déc.). Son humeur est accrochée au haut de son dessin : elle le suit.
-        let dessin = Group {
-            if let image = Pied.image(m) {
-                image.resizable().couleurs().scaledToFit()
-            } else {
-                Pastille(m: m, taille: hauteur * 0.55, humeur: false)
-            }
-        }
-        .opacity(salut == nil ? 1 : 0)
-        .overlay { if let salut { Salut(vues: salut, battement: e.coucou, rang: rang).transition(.identity) } }
-        .animation(nil, value: salut == nil)
-        .shadow(color: .black.opacity(0.12), radius: 2, y: 2)
-        .overlay(alignment: .top) {
-            ZStack {
-                if e.local.vientDEnvoyer(a: m.id, date: e.date) {
-                    Art("geste-coeur")
-                } else if let h = m.h {
-                    Art("humeur-\(h)")
-                        .padding(2)
-                        .background(Circle().fill(Color.white).shadow(color: .black.opacity(0.12), radius: 2, y: 1))
+        // le personnage, posé en bas de sa case ; son humeur, juste au-dessus de sa tête
+        // (sa case a la largeur de sa silhouette : les bords vides de son image passent sur ses voisins, et le doigt ne touche que lui)
+        let dessin = Color.clear.frame(width: hauteur * mesure.large, height: hauteur)
+            .overlay(alignment: .bottom) {
+                Group {
+                    if let image = Pied.image(m) {
+                        image.resizable().couleurs().scaledToFit().frame(width: hauteur * 180 / 264, height: hauteur, alignment: .bottom)
+                    } else {
+                        Pastille(m: m, taille: hauteur * mesure.large, humeur: false)
+                    }
                 }
+                .opacity(salut == nil ? 1 : 0)
+                .overlay { if let salut { Salut(vues: salut, battement: e.coucou, rang: rang).transition(.identity) } }
+                .animation(nil, value: salut == nil)
+                .shadow(color: .black.opacity(0.12), radius: 2, y: 2)
             }
-            .frame(width: bulle, height: bulle)
-            .offset(y: -bulle * 0.8)
-        }
-        .frame(height: hauteur, alignment: .bottom)
-        .padding(.top, bulle * 0.8)
+            .overlay(alignment: .top) {
+                ZStack {
+                    if e.local.vientDEnvoyer(a: m.id, date: e.date) {
+                        Art("geste-coeur")
+                    } else if let h = m.h {
+                        Art("humeur-\(h)")
+                            .padding(2)
+                            .background(Circle().fill(Color.white).shadow(color: .black.opacity(0.12), radius: 2, y: 1))
+                    }
+                }
+                .frame(width: bulle, height: bulle)
+                .offset(y: mesure.vide * hauteur - bulle * 0.84)
+            }
+            .contentShape(Rectangle())
         // soi-même, ou un proche sans téléphone (il ne verrait pas le « je pense à toi ») : juste sa silhouette
         if m.id == moi || !m.tel {
             dessin
@@ -130,7 +229,7 @@ struct VueMaison: View {
             }
             .bandeau(e)
             .privacySensitive()
-            .fond(f) { Decor(date: e.date, astre: astre(etat)) }
+            .fond(f) { Decor(date: e.date, astre: astre(etat), deco: CouchesDeco.deco(e)).overlay { CouchesDeco(e: e, ou: "fond", f: f) } }
             .ouvre("maison")
         } else {
             VueVide(e: e, f: f, titre: "Notre maison")
@@ -146,21 +245,6 @@ struct VueMaison: View {
         // (en petit, il touchait le nom de la maison : il est à côté du toit, sous lui ; Elisa, 27 déc.)
         if f == .systemSmall { return etat.membres.count > 6 ? (0.13, 0.37, 0.17) : (0.87, 0.33, 0.15) }
         return pris ? (0.1, 0.44, 0.19) : (0.84, 0.18, 0.2)
-    }
-
-    /// Le soir, une lueur douce derrière la maison.
-    private func maisonDuJour(_ etat: Etat, cote: CGFloat) -> some View {
-        let lieu = Contexte.galerie ? nil : Soleil.ici
-        let ciel = Soleil.ciel(e.date, lieu)
-        let soir = ciel == .soir || ciel == .nuit
-        return Art(toit(etat))
-            .frame(width: cote, height: cote)
-            .background {
-                if soir {
-                    Circle().fill(Color(hex: 0xFFD485).opacity(0.52)).blur(radius: 13)
-                }
-            }
-            .accessibilityHidden(true)
     }
 
     private func nom(_ etat: Etat, taille: CGFloat) -> some View {
@@ -205,25 +289,41 @@ struct VueMaison: View {
         }
     }
 
-    /// La maison et, devant, la famille de part et d'autre de la porte.
-    private func scene(_ etat: Etat, maison: CGFloat, perso: CGFloat, nombre: Int) -> some View {
-        let gens = Self.devant(etat, nombre)
-        let gauche = Array(gens.enumerated().filter { $0.offset % 2 == 0 }.map(\.element))
-        let droite = Array(gens.enumerated().filter { $0.offset % 2 == 1 }.map(\.element))
-        return HStack(alignment: .bottom, spacing: -perso * 0.12) {
-            HStack(alignment: .bottom, spacing: -perso * 0.16) {
-                ForEach(Array(gauche.reversed())) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
-            }
-            maisonDuJour(etat, cote: maison)
-                .padding(.bottom, -maison * 0.07)
-            HStack(alignment: .bottom, spacing: -perso * 0.16) {
-                ForEach(droite) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: perso, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
-            }
+    /// Un proche devant la maison, sa silhouette mesurée, et sa place parmi tous.
+    private struct Debout: Identifiable {
+        let m: Etat.Membre
+        let rang: Int
+        let mesure: Pied.Mesure
+        var id: String { m.id }
+    }
+
+    private func debout(_ etat: Etat) -> [Debout] { Self.devant(etat, 6).enumerated().map { Debout(m: $1, rang: $0, mesure: Pied.mesure($1)) } }
+
+    private func rangee(_ etat: Etat, _ l: [Debout], _ h: CGFloat) -> some View {
+        HStack(alignment: .bottom, spacing: 0) {
+            ForEach(l) { d in Habitant(e: e, m: d.m, moi: etat.moi, hauteur: h, rang: d.rang, mesure: d.mesure) }
         }
     }
 
+    private func largeur(_ l: [Debout]) -> CGFloat { l.reduce(0) { $0 + $1.mesure.large } }
+
+    /// Le petit : la famille en rang devant la maison. Elisa, 28 déc. : « agrandir les personnages ». Ils sont serrés l'un contre
+    /// l'autre (avant, le vide de leurs images les écartait) : ils font jusqu'à la moitié du widget, et tiennent toujours à six.
     private func petit(_ etat: Etat) -> some View {
-        VStack(spacing: 4) {
+        let gens = debout(etat)
+        return GeometryReader { g in
+            let u = min(1.06, min(g.size.width, g.size.height) / 138)
+            // aussi grands que possible, sans cacher tout le toit, et sans toucher les bords
+            let h = min((gens.count <= 2 ? 84 : gens.count == 3 ? 82 : 78) * u, (g.size.width + 16) / max(0.4, largeur(gens)))
+            ZStack(alignment: .bottom) {
+                MaisonDecoree(e: e, etat: etat, f: f, taille: 112 * u).padding(.bottom, 4 * u)
+                CouchesDeco(e: e, ou: "sol", f: f)
+                rangee(etat, gens, h).offset(y: 6 * u)
+                CouchesDeco(e: e, ou: "devant", f: f)
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
+        }
+        .overlay(alignment: .top) {
             Text(verbatim: etat.famille.n)
                 .font(rond(12.5))
                 .foregroundStyle(Theme.encre)
@@ -232,28 +332,39 @@ struct VueMaison: View {
                 .padding(.horizontal, 9)
                 .padding(.vertical, 3)
                 .socle(Capsule(), .white.opacity(0.9))
-            Spacer(minLength: 0)
-            // toute la famille, jusqu'à six : ils se serrent un peu plus à chaque proche (Elisa, 20 déc. : à six, on n'en
-            // voyait que trois)
-            let gens = Self.devant(etat, 6)
-            let h: CGFloat = gens.count <= 3 ? 55 : gens.count == 4 ? 48 : gens.count == 5 ? 40 : 35
-            ZStack(alignment: .bottom) {
-                maisonDuJour(etat, cote: 112)
-                HStack(alignment: .bottom, spacing: -h * 0.2) {
-                    ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
-                }
-                .offset(y: 6)
-            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         // « +1 » dans le ciel, à côté du toit : à côté du nom, il le coupait (« Les Vandenbr… » ; les 20 familles, 22 déc.)
         .overlay(alignment: .topTrailing) {
             if etat.membres.count > 6 { enPlus(etat, taille: 11.5).offset(x: 4, y: 27) }
         }
     }
 
+    /// Le moyen : la maison, et la famille de part et d'autre, les pieds devant son seuil ; à six comme à deux, chacun aussi
+    /// grand que la hauteur le permet.
     private func moyen(_ etat: Etat) -> some View {
-        VStack(spacing: 2) {
+        let gens = debout(etat)
+        let gauche = Array(gens.filter { $0.rang % 2 == 0 }.reversed()), droite = gens.filter { $0.rang % 2 == 1 }
+        return GeometryReader { g in
+            let u = min(1.06, min(g.size.width / 332, g.size.height / 138))
+            let h = min(88 * u, (g.size.width + 18 - 112 * u) / max(0.4, largeur(gens)))
+            ZStack(alignment: .bottom) {
+                HStack(alignment: .bottom, spacing: 0) {
+                    Color.clear.frame(width: h * largeur(gauche), height: h)
+                    MaisonDecoree(e: e, etat: etat, f: f, taille: 112 * u).padding(.bottom, 8 * u)
+                    Color.clear.frame(width: h * largeur(droite), height: h)
+                }
+                CouchesDeco(e: e, ou: "sol", f: f)
+                HStack(alignment: .bottom, spacing: 0) {
+                    rangee(etat, gauche, h)
+                    Color.clear.frame(width: 112 * u, height: h).allowsHitTesting(false)
+                    rangee(etat, droite, h)
+                }
+                CouchesDeco(e: e, ou: "devant", f: f)
+            }
+            .offset(y: 6 * u)
+            .frame(width: g.size.width, height: g.size.height, alignment: .bottom)
+        }
+        .overlay(alignment: .top) {
             HStack(spacing: 6) {
                 nom(etat, taille: 13)
                 Spacer(minLength: 0)
@@ -263,13 +374,7 @@ struct VueMaison: View {
                     inviter
                 }
             }
-            Spacer(minLength: 0)
-            // les six de part et d'autre de la porte (on n'en voyait que quatre), un peu plus petits pour tenir aussi sur
-            // un petit iPhone
-            let n = min(6, etat.membres.count)
-            scene(etat, maison: 112, perso: n <= 3 ? 74 : n == 4 ? 68 : n == 5 ? 60 : 56, nombre: 6)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func grand(_ etat: Etat) -> some View {
@@ -290,14 +395,13 @@ struct VueMaison: View {
     /// personnages ne tenaient pas dans la largeur : iOS les rapetissait, et certains semblaient flotter (Elisa, 20 déc.).
     /// Serrés juste ce qu'il faut pour tenir à six, sans que personne ne rapetisse plus que les autres.
     private func devant(_ etat: Etat, maison: CGFloat, perso: CGFloat) -> some View {
-        let gens = Self.devant(etat, 6)
+        let gens = debout(etat)
         let h = gens.count <= 4 ? perso : gens.count == 5 ? perso * 0.94 : perso * 0.88
         return ZStack(alignment: .bottom) {
-            maisonDuJour(etat, cote: maison)
+            Art(toit(etat))
+                .frame(width: maison, height: maison)
                 .padding(.bottom, h * 0.62)
-            HStack(alignment: .bottom, spacing: -h * 0.2) {
-                ForEach(gens) { m in Habitant(e: e, m: m, moi: etat.moi, hauteur: h, rang: gens.firstIndex { $0.id == m.id } ?? 0) }
-            }
+            rangee(etat, gens, h)
         }
     }
 

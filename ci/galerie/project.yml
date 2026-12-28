@@ -13,6 +13,11 @@ targets:
       - path: Galerie.swift
       - path: Coudes.swift
       - path: Galerie.xcassets
+      # les décos, telles que l'appli les donne au widget « Notre maison » (scripts/decos_json.mjs)
+      - path: decos.json
+        buildPhase: resources
+      - path: ../../public/art/decos
+        buildPhase: resources
       - path: ../../ios/App/Partage
       - path: ../../ios/App/NidooWidgets
         excludes:

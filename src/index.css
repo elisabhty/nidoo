@@ -1534,8 +1534,8 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
 .maison-scene { margin-top: -1px; }
 /* derrière une feuille, ou plus haut que l'écran : elle s'arrête là où elle en est (lib/sceneAuRepos.ts) */
 [data-repos] * { animation-play-state: paused !important; }
-.maison-fondu { height: 40px; margin-top: -1px; transition: opacity 0.4s ease; background: linear-gradient(#B4DCB8, #cfe6d3 36%, #F6F3FC); }
-.maison-fondu[data-phase="nuit"] { background: linear-gradient(#57824C, #a6c09b 42%, #F6F3FC); }
+.maison-fondu { height: 40px; margin-top: -1px; transition: opacity 0.4s ease; background: linear-gradient(var(--herbe, #B4DCB8), var(--herbe-claire, #cfe6d3) 36%, #F6F3FC); }
+.maison-fondu[data-phase="nuit"] { background: linear-gradient(var(--herbe, #57824C), var(--herbe-claire, #a6c09b) 42%, #F6F3FC); }
 .nidoo-home-humeur { grid-area: humeur; }
 .nidoo-home-salut { grid-area: salut; display: grid; align-items: center; }
 .nidoo-home-salut > * { grid-area: 1 / 1; transition: opacity 0.25s ease, transform 0.3s var(--ease-ressort); }
