@@ -3762,11 +3762,11 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 .game-room:has(.fin-place) > .ligne-sous:empty { min-height: 0; margin: 0; }
 .game-room > .ligne-sous { transition: min-height 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
 .p4-cadre, .morpion-cadre, .bataille-plateau { transition: max-width 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
-.game-room:has(.fin-place) .morpion-cadre { max-width: clamp(190px, calc(var(--libre) - 372px - var(--serie, 0px)), 340px); }
-.game-room:has(.fin-place) .p4-cadre { max-width: clamp(220px, calc((var(--libre) - var(--serie, 0px)) * 1.167 - 431px), 420px); }
+.game-room:has(.fin-place) .morpion-cadre { max-width: clamp(190px, calc(var(--libre) - 420px - var(--serie, 0px)), 340px); }
+.game-room:has(.fin-place) .p4-cadre { max-width: clamp(220px, calc((var(--libre) - var(--serie, 0px)) * 1.167 - 487px), 420px); }
 .tour-boite { transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
-.game-room:has(.fin-place) .tour-boite { height: clamp(150px, calc(var(--libre) - 432px - var(--serie, 0px)), 520px) !important; }
-.game-room:has(.fin-place) .bataille-plateau { max-width: clamp(190px, calc(var(--libre) - 459px - var(--serie, 0px)), 360px); }
+.game-room:has(.fin-place) .tour-boite { height: clamp(150px, calc(var(--libre) - 480px - var(--serie, 0px)), 520px) !important; }
+.game-room:has(.fin-place) .bataille-plateau { max-width: clamp(190px, calc(var(--libre) - 507px - var(--serie, 0px)), 360px); }
 /* le bandeau du haut (« Tu as gagné ! ») se replie : la carte le dit déjà, et le plateau garde sa taille (23 déc.) */
 .game-room > .game-status { max-height: 110px; transition: max-height 0.46s cubic-bezier(0.32, 0.72, 0, 1), padding 0.46s, margin 0.46s; }
 html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 190px; }
@@ -3778,8 +3778,8 @@ html.grand-texte .game-room:not(:has(.fin-place)) > .game-status { max-height: 1
 @media (max-height: 700px) {
   .plateau-titre { height: 20px; transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1), margin 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s; }
   .game-room:has(.fin-place) .plateau-titre { height: 0; margin: 0; opacity: 0; overflow: hidden; }
-  .game-room:has(.fin-place) .bataille-plateau { max-width: clamp(150px, calc(var(--libre) - 419px - var(--serie, 0px)), 360px); }
-  .game-room:has(.fin-place) .tour-boite { height: clamp(140px, calc(var(--libre) - 466px - var(--serie, 0px)), 520px) !important; }
+  .game-room:has(.fin-place) .bataille-plateau { max-width: clamp(150px, calc(var(--libre) - 467px - var(--serie, 0px)), 360px); }
+  .game-room:has(.fin-place) .tour-boite { height: clamp(140px, calc(var(--libre) - 514px - var(--serie, 0px)), 520px) !important; }
 }
 @keyframes finPlace { from { grid-template-rows: 0fr; margin-top: 0; } to { grid-template-rows: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .fin-place, .fin-place .mot-carte.anim-entre, .serie, .flamme, .flamme-dedans, .serie-braise, .tour-patatras, .game-table[data-neuf] > * { animation: none !important; } .fin-range, .game-room > .ligne-sous, .game-room > .game-status, .p4-cadre, .morpion-cadre, .bataille-plateau, .tour-boite { transition: none; } }

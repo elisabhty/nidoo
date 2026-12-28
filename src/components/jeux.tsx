@@ -266,13 +266,21 @@ export function JeuxPage({ onClose, start, reprise = false }: { onClose: () => v
     const sansGagnant = x.t === 'p' && (x.p.kind === 'dessin' || x.p.kind === 'moitie')
     setFermeture(partie.id)
     try {
+      // Dans le catalogue la partie est déjà rangée. Le seul geste possible ici
+      // est l'arrêt définitif, dont le titre et la conséquence dépendent du jeu.
+      const effet = sansGagnant ? {
+        title: 'Fermer la partie ?',
+        message: `Si tu fermes cette partie de « ${meta(partie.kind).name} », elle s’arrête sans gagnant.`,
+      } : duel ? {
+        title: 'Abandonner la partie ?',
+        message: `Si tu fermes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`,
+      } : {
+        title: 'Sortir de la partie ?',
+        message: `Cette partie de « ${meta(partie.kind).name} » sera terminée pour tout le monde.`,
+      }
       const ok = await confirmer({
-        title: 'Tu veux quitter la partie ?',
-        message: sansGagnant
-          ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », elle s’arrête sans gagnant.`
-          : duel
-            ? `Si tu fermes cette partie de « ${meta(partie.kind).name} », l’autre joueur gagne.`
-            : `Cette partie de « ${meta(partie.kind).name} » sera terminée pour tout le monde.`,
+        ...effet,
+        jeu: true,
         confirm: 'Quitter la partie',
         destructive: true,
       })

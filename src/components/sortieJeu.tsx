@@ -21,7 +21,15 @@ export function useSortieJeu(fermer: () => void, sortie?: Sortie) {
   useLayoutEffect(() => {
     if (!visible) { ouvrir(false); return }
     const el = cadre.current
-    if (el) return encadrerFocus(el, el, rester)
+    if (!el) return
+    const jeu = el.previousElementSibling
+    const bloquer = jeu instanceof HTMLElement && jeu.getAttribute('role') === 'dialog' && !jeu.hasAttribute('inert')
+    if (bloquer) jeu.setAttribute('inert', '')
+    const restaurer = encadrerFocus(el, el, rester)
+    return () => {
+      if (bloquer) jeu.removeAttribute('inert')
+      restaurer()
+    }
   }, [visible])
   const demander = () => {
     if (!sortie) return fermer()

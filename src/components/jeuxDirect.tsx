@@ -446,9 +446,13 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
     : verdictBulle(jeu.id, s, moi.id, gens)
 
   return (
-    <PagePartie title={TITRE_COURT[jeu.id] ?? jeu.name} onClose={sortir} sortie={enPartie && !(derniere && devoile) ? { message: seul ? 'Tu vas quitter cette partie en direct.' : 'Tu quittes le salon. Les autres joueurs seront prévenus.', quitter: partir, occupe: envoi || enAction } : undefined} compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]} trailing={<CompteurEtoiles jeu />}>
+    <PagePartie title={TITRE_COURT[jeu.id] ?? jeu.name} onClose={sortir}
+      sortie={enPartie && !(derniere && devoile) ? {
+        message: seul ? 'Tu vas quitter cette partie en direct.' : 'Tu quittes le salon. Les autres joueurs seront prévenus.',
+        quitter: partir, occupe: envoi || enAction,
+      } : undefined}
+      compact jeu soleil={[jeu.couleurs['--s0'], jeu.couleurs['--s1'], jeu.couleurs['--s2']]} trailing={<CompteurEtoiles jeu />}>
       <div className="flex grow flex-col">
-    {/* la scène remplit l'écran, la carte prend la place qui reste (Elisa, 16 déc. : « tout ce qui reste en blanc ») */}
     <section className="soiree-scene relative flex grow flex-col px-4 pb-1 pt-2" style={jeu.couleurs as CSSProperties}>
       <div className="relative z-10 flex grow flex-col items-center">
         {phase === 'reglages' || phase === 'charge' ? (
@@ -711,10 +715,13 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                     {!seul && serie.n >= 2 && serie.cle === `${s.id}:${s.manche}` && mancheReussie(s, moi.id) && <Serie n={serie.n} genre={jeu.id === 'connait' ? 'trouve' : 'accord'} place="page" />}
                     {derniere ? (
                       // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
-                      <><div className="soiree-suite flex gap-2">
+                      <div className="soiree-suite">
+                        <div className="flex gap-2">
                         <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
                         <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
-                      </div><AutresJeux ouvrir={sortir} disabled={enAction} /></>
+                        </div>
+                        <AutresJeux ouvrir={sortir} disabled={enAction} />
+                      </div>
                     ) : (
                       <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
                     )}

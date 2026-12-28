@@ -649,6 +649,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
     )
   }
 
+  useEffect(() => {
+    if (sortie.visible) { presser('a', false); presser('b', false) }
+  }, [sortie.visible])
   const ecran = useRef<HTMLDivElement>(null)
   const retourJeu = useRef(sortie.demander)
   retourJeu.current = sortie.demander
@@ -670,7 +673,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
       {/* en haut : quitter, le niveau, le temps ; l'équilibre ; le chemin parcouru */}
       <div className="relative z-10 px-4" style={{ paddingTop: 'calc(var(--sat) + 10px)' }}>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => { tap(); presser('a', false); presser('b', false); sortie.demander() }} aria-label="Quitter la partie" className="jeu-barre-bouton min-h-11 w-11 shrink-0 justify-center">
+          <button type="button" onClick={() => { tap(); sortie.demander() }} aria-label="Quitter la partie" className="jeu-barre-bouton min-h-11 w-11 shrink-0 justify-center">
             <X size={20} strokeWidth={2.4} />
           </button>
           <div className="min-w-0 flex-1">
