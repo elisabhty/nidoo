@@ -8,7 +8,7 @@ final class T: XCTestCase {
     func pt(_ x: Double, _ y: Double) -> XCUICoordinate { sb.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     @discardableResult func t(_ l: [String], _ s: Double = 5) -> Bool {
         let f = Date().addingTimeInterval(s)
-        repeat { for n in l { for e in [sb.buttons[n].firstMatch, sb.cells[n].firstMatch, sb.staticTexts[n].firstMatch, sb.otherElements[n].firstMatch] where e.exists && e.frame.width > 4 { print("TOUCHE", n, e.frame); if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }; return true } }; w(0.3) } while Date() < f
+        repeat { for n in l { for e in [sb.cells[n].firstMatch, sb.buttons[n].firstMatch, sb.staticTexts[n].firstMatch, sb.otherElements[n].firstMatch] where e.exists && e.frame.width > 4 { print("TOUCHE", n, e.frame); if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }; return true } }; w(0.3) } while Date() < f
         print("RATÉ", l); return false
     }
     func test1Poser() {
@@ -17,7 +17,9 @@ final class T: XCTestCase {
         t(["Edit"]); w(3); t(["Continue"], 1); p("a1-menu"); t(["Add Widget"]); w(8)
         let c = sb.searchFields.firstMatch
         if c.waitForExistence(timeout: 5) { c.tap(); w(2); t(["Continue"], 1); w(1); c.typeText("Zebulon") }
-        w(5); p("a2-cherche"); t(["Zebulon"]); w(6); p("a3-choix"); 
+        w(5)
+        for k in 0..<8 where !sb.cells["Zebulon"].exists && !sb.staticTexts["Zebulon"].exists { print("PAS ENCORE", k); c.typeText(XCUIKeyboardKey.delete.rawValue); w(6); c.typeText("n"); w(4) }
+        p("a2-cherche"); t(["Zebulon"]); w(6); p("a3-choix"); 
         for b in sb.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex where b.isHittable { b.tap(); break }
         w(6); t(["Done"]); w(6); p("a4-pose")
     }
