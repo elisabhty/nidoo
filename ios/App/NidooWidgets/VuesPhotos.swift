@@ -636,7 +636,7 @@ struct VuePhoto: View {
                 ALaMain(l, largeur: largeur, hauteur: 17 * u, tailles: [17, 16, 15, 14].map { $0 * u }).foregroundStyle(doux)
             } else if l.isEmpty || l == defiDit(p) {
                 prenom
-                Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1 * u)
+                Text(sinon).font(rond(11.5 * u, .semibold)).foregroundStyle(doux).lineLimit(1).minimumScaleFactor(0.62).padding(.top, 1 * u)
             } else if ALaMain.tient(l, largeur: largeur, hauteur: 26 * u, taille: 13.25 * u) {
                 prenom
                 ALaMain(l, largeur: largeur, hauteur: 26 * u, tailles: [13.25 * u]).foregroundStyle(doux)

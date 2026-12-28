@@ -418,7 +418,7 @@ struct VueHumeur: View {
             HStack(spacing: Esp.xs) {
                 // (« Ton humeur » était coupé, « Ton hume… », sur tous les iPhone sauf le Pro Max)
                 MarqueMaison(.dessin, 11.5)
-                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.85)
+                Text("Humeur").font(Txt.titre(f)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 2)
                 if pages > 1 {
                     fleche("chevron.left", vers: (page - 1 + pages) % pages)
