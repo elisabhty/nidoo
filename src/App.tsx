@@ -15,7 +15,7 @@ import type { Ou } from './lib/absence'
 import { ActionSheetHost, Btn, Toasts, type Retour } from './components/ui'
 import { AppareilHote } from './components/appareil'
 import { clavierNatif, useKeyboardViewport } from './lib/useKeyboardViewport'
-import { recevoirPartage, useIncomingShare } from './lib/useIncomingShare'
+import { partageOuvert, recevoirPartage, useIncomingShare } from './lib/useIncomingShare'
 import { partageDuChemin } from './lib/lienImport'
 import { appliPrete } from './lib/majDistance'
 import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
@@ -227,7 +227,7 @@ export default function App() {
     const l = lieuDuCiel(state.endroits)
     try { localStorage.setItem('nidoo.ciel', l ? `${l.lat.toFixed(1)},${l.lon.toFixed(1)}` : 'montre') } catch { /* la prochaine fois, Paris */ }
   }, [state?.endroits]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { partage, fermerPartage } = useIncomingShare()
+  const { partage, dernier, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>(revientAuxReglages() ? 'famille' : 'maison')
   const [visited, setVisited] = useState<Tab[]>(revientAuxReglages() ? ['maison', 'famille'] : ['maison'])
   const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention'; id: string; lu?: boolean } | null>(null)
@@ -765,13 +765,32 @@ export default function App() {
     }
   }
   // L'import attend la maison et la fin du guide ; aucun article n'est écrit sans confirmation.
-  const partageOuvert = useRef<typeof partage>(null)
+  // (plusieurs liens partagés à la suite : le suivant s'ouvre quand on referme celui-ci)
+  const enCours = useRef<{ id: string; maison: string; dernier: string | null } | null>(null)
   useEffect(() => {
-    if (!partage || !state || status !== 'ready' || guide || installe || nid || partageOuvert.current === partage) return
-    partageOuvert.current = partage
-    demanderOrganiser({ seg: 'course', partage: { url: partage.url, fermer: () => fermerPartage(partage) } })
-    navigate('organiser')
-  }, [partage, state, status, guide, installe, nid]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!partage || !state || status !== 'ready' || guide || installe || nid) return
+    const { id, url, le } = partage, maison = state.family.id, avant = enCours.current
+    const demander = () => {
+      demanderOrganiser({ seg: 'course', partage: { id, url, fermer: () => fermerPartage(id) } })
+      navigate('organiser')
+    }
+    // déjà ouvert dans cette maison ; un autre lien arrive derrière : on revient dessus, sans rien perdre de ce qu'on y faisait
+    if (avant?.id === id && avant.maison === maison) {
+      if (avant.dernier !== dernier) (enCours.current = { ...avant, dernier }, demander())
+      return
+    }
+    const suite = !!avant && avant.id !== id && Date.now() - le > 4000
+    const montrer = () => {
+      // (celui d'avant a ouvert une recette ou un événement : on la laisse finir)
+      if (suite && document.querySelector('[role="dialog"], [role="alertdialog"]')) return void (attente = window.setTimeout(montrer, 500))
+      enCours.current = { id, maison, dernier }
+      partageOuvert(id)
+      demander()
+    }
+    let attente = suite ? window.setTimeout(montrer, 500) : 0
+    if (!suite) montrer()
+    return () => window.clearTimeout(attente)
+  }, [partage?.id, dernier, state, status, guide, installe, nid]) // eslint-disable-line react-hooks/exhaustive-deps
   const drawingsUnseen = useUnseenDrawings(state).length
   // la garde alternée : les demandes de l'autre parent, comptées sur Maison elles aussi
   const demandesDeux = useDemandesDeux(state?.family.id, state?.me.id)

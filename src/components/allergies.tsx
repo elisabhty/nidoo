@@ -307,7 +307,7 @@ export function CarteSuggestion({ membre, s, onRien, onSouci }: { membre: string
   return (
     <section className="mb-6 rounded-[22px] bg-[linear-gradient(180deg,#f8f5fe,#f1ebfd)] px-4 pb-1.5 pt-4 shadow-[inset_0_0_0_1px_rgba(150,122,235,0.2)]" aria-label={`Suggestion ${elideDe(s.de)}`}>
       <p className="flex items-center gap-2.5 text-sous font-bold">{s.tete}{s.de} propose</p>
-      <p className="mt-2 text-corps leading-snug wrap-anywhere">{s.texte}</p>
+      <p className="mt-2 whitespace-pre-line text-corps leading-snug wrap-anywhere">{s.texte}</p>
       <div className="mt-1 flex items-center justify-between gap-2">
         <span className="min-w-0 text-note leading-snug text-brume">À vérifier avant de l’ajouter</span>
         <button type="button" onClick={() => { tap(); void api.partagesVus(membre, s.id).then(onRien, (e: unknown) => (warn(), onSouci(errorText(e)))) }} className="presse -mr-1 flex min-h-11 shrink-0 items-center rounded-full px-2 text-note font-bold text-teinte-fonce">Ne rien changer</button>

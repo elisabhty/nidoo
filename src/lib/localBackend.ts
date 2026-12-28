@@ -1606,6 +1606,7 @@ export function createLocalBackend(): Backend {
       const regle = peutReglerAllergies(avant, moi.id)
       f.habitudes = [...(f.habitudes ?? []).filter((x) => x.membre !== membre), ...(liste.length ? [{ membre, liste, par: regle ? moi.id : avant!.par, acces: regle ? acces : avant!.acces, maj_le: new Date().toISOString() }] : [])]
       if (!liste.length) f.partages = (f.partages ?? []).filter((p) => p.membre !== membre || p.contacts.length > 0 || p.quoi.some((k) => k !== 'habitudes'))
+        .map((p) => (p.membre === membre ? { ...p, quoi: p.quoi.filter((k) => k !== 'habitudes') } : p))
       save()
     },
     // La fiche confiée à quelqu'un : partage.html la relit sur cet appareil (lib/partages.ts)

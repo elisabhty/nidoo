@@ -2,6 +2,7 @@
 // lieu où l'on se trouve. Dans l'appli iPhone, elle vient du téléphone (CoreLocation), la rue et la ville du géocodage
 // d'Apple ; sur le web, du navigateur et de la Géoplateforme (IGN). Elle ne part jamais vers la maison (« Où sont mes
 // proches ? » et le suivi des proches sont partis le 25 déc., à la demande d'Elisa).
+import { langueCarte } from './adresses'
 import { NATIF_IOS, pont } from './pont'
 
 /** Ce que le téléphone donne : où, à quelle précision, la rue et la ville, la batterie. */
@@ -83,7 +84,7 @@ async function rueEtVille(lat: number, lon: number): Promise<{ lieu: string | nu
   const b = ban?.features?.[0]?.properties
   if (b?.city) return { lieu: b.street ?? (b.type === 'municipality' ? null : (b.name ?? null)), ville: b.city }
   type Photon = { features?: { properties: { name?: string; street?: string; city?: string; town?: string; village?: string } }[] }
-  const ph = (await lire<Photon>(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=fr`))?.features?.[0]?.properties
+  const ph = (await lire<Photon>(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=${langueCarte()}`))?.features?.[0]?.properties
   return { lieu: ph?.street ?? ph?.name ?? null, ville: ph?.city ?? ph?.town ?? ph?.village ?? null }
 }
 

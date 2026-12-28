@@ -10,7 +10,7 @@ import { Btn, Sheet } from './ui'
 
 /** « Mon personnage » : le prénom, la figurine, la tenue, le fond (depuis Famille › Réglages, ou la carte du moment). */
 export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onSaved?: () => void }) {
-  const { state, run } = useHome()
+  const { state, run, toast } = useHome()
   const { me } = state
   const [name, setName] = useState(me.display_name)
   const [avatar, setAvatar] = useState(me.avatar)
@@ -45,10 +45,16 @@ export function PersonnageSheet({ onClose, onSaved }: { onClose: () => void; onS
               const neuf = { display_name: name.trim(), avatar, color }
               let rate = false
               const t1 = window.setTimeout(() => setEtape('ferme'), 620)
-              const t2 = window.setTimeout(() => { if (!rate) { onSaved?.(); onClose() } }, 960)
+              let fermee = false
+              const t2 = window.setTimeout(() => { if (!rate) { fermee = true; onSaved?.(); onClose() } }, 960)
               // (une image plus tard : « Enregistré » s'affiche d'abord, puis la maison change derrière)
               await new Promise((ok) => requestAnimationFrame(() => window.setTimeout(ok, 0)))
-              if (await run((a) => a.updateMember(me.id, neuf), undefined, (s) => ({ ...s, me: { ...s.me, ...neuf }, members: s.members.map((m) => (m.id === me.id ? { ...m, ...neuf } : m)) }))) return
+              // (l'envoi échoue une fois la feuille refermée : tout ce qu'on venait de choisir était à refaire. Un toucher le renvoie ; 28 déc.)
+              const envoyer = (encore: boolean): Promise<boolean> => run((a) => a.updateMember(me.id, neuf), undefined, (s) => ({ ...s, me: { ...s.me, ...neuf }, members: s.members.map((m) => (m.id === me.id ? { ...m, ...neuf } : m)) }), {
+                erreur: (t) => toast(t, 'err', encore || fermee ? { label: 'Réessayer', run: () => void envoyer(true) } : undefined),
+              })
+              if (await envoyer(false)) return
+              if (fermee) return
               rate = true
               window.clearTimeout(t1); window.clearTimeout(t2)
               setEtape('non')

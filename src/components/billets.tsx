@@ -113,9 +113,11 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     const vu = billetsVus.get(cle)
     return vu && Date.now() - vu.le < FRAIS_MS ? vu.l : null
   })
+  // (sans réseau : « rien » ne se garde pas, on ne sait pas s'il y en a)
+  const [panne, setPanne] = useState(false)
   useEffect(() => {
-    if (liste) billetsVus.set(cle, { l: liste, le: Date.now() })
-  }, [cle, liste])
+    if (liste && !(panne && !liste.length)) billetsVus.set(cle, { l: liste, le: Date.now() })
+  }, [cle, liste, panne])
   const connues = piecesConnues()
   // pas encore lus : combien on en attend (0 si on ne sait pas : la ligne « Ajouter un billet », le cas le plus courant)
   const attendus = liste ? liste.length : (connues?.moi === state.me.id && connues.pieces.get(eventId)?.nombre) || 0
@@ -129,8 +131,18 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   const champ = useRef<HTMLInputElement>(null)
   const vivant = useRef(true)
   useEffect(() => { vivant.current = true; return () => { vivant.current = false } }, [])
+  // une panne n'efface pas ceux qu'on voyait (28 déc. : un billet disparaissait de sa fiche dans le métro), et le retour du réseau relit
+  const enAttente = useRef(attendus)
+  enAttente.current = attendus
   useEffect(() => {
-    void api.billets(state.family.id, eventId).then((l) => vivant.current && setListe(l), () => vivant.current && setListe([]))
+    let ici = true
+    const lire = () => void api.billets(state.family.id, eventId).then(
+      (l) => { if (ici) (setPanne(false), setListe(l)) },
+      () => { if (ici) (setPanne(true), setListe((l) => l ?? (enAttente.current ? null : []))) },
+    )
+    lire()
+    window.addEventListener('online', lire)
+    return () => { ici = false; window.removeEventListener('online', lire) }
   }, [api, state.family.id, eventId])
 
   const ajouter = async (f: File | undefined) => {
@@ -220,7 +232,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           fichiers, car c'est coupé » ; avant, une rangée qu'on faisait glisser, coupée au bord de la carte) */}
       <div ref={grille} className="mt-2.5 grid grid-cols-3 gap-2.5">
         {/* le temps de les lire : leurs places, à leur taille */}
-        {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className="block aspect-square w-full animate-pulse rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none" />)}
+        {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className={`block aspect-square w-full ${panne ? '' : 'animate-pulse'} rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none`} />)}
         {(liste ?? []).map((b) => (
           <div key={b.id} data-retire={`billet:${b.id}`} className={`relative min-w-0 ${arrives.includes(b.id) ? 'anim-pop' : ''}`}>
           <button type="button" onClick={() => ouvrir(b)} className="presse relative flex aspect-square w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl bg-doux ring-1 ring-trait" aria-label={`Ouvrir ${nomPiece(b)}`}>
@@ -250,6 +262,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           {envoi ? 'Envoi…' : 'Ajouter'}
         </button>
       </div>
+      {panne && <p role="status" className="mt-2.5 text-note leading-snug text-brume">Pas de connexion : ce que tu vois peut avoir changé</p>}
       {fichier}
       {vu && <VoirBillet billet={vu} onClose={() => setVu(null)} onRetirer={peutRetirer(vu) ? () => void retirer(vu) : undefined} />}
     </section>

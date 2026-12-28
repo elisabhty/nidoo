@@ -36,6 +36,7 @@ import { hm, type Cours, type CoursEnfant, type CoursLu, type ExceptionCours, ty
 /** La base refuse une catégorie qu'elle ne connaît pas encore (avant 20261129160000_agenda_categories.sql). */
 const refusCategorie = (e: { code?: string; message?: string } | null) => !!e && e.code === '23514' && /events_kind_check/.test(e.message ?? '')
 import { ecrireCopie, effacerCopies, lireCopie } from './cacheEtat'
+import { rangerAllergies } from './copieAllergies'
 import { demanderIdentite } from './connexion'
 
 /** Durée des liens signés des photos, en jours. */
@@ -1434,6 +1435,7 @@ export function createSupabaseBackend(): Backend {
       // plus rien de cette maison ne reste sur l'appareil
       window.clearTimeout(liensTimer)
       await effacerCopies()
+      rangerAllergies()
     },
 
     async attachHouseMemory(fid, memberId, m) {
@@ -2025,6 +2027,7 @@ export function createSupabaseBackend(): Backend {
       oublierCompte()
       window.clearTimeout(liensTimer)
       await effacerCopies()
+      rangerAllergies()
     },
   }
 }

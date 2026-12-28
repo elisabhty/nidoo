@@ -66,10 +66,12 @@ enum LireTicket {
         return (mots, angles.isEmpty ? 0 : angles[angles.count / 2], lettres)
     }
 
-    /// Les pages d'un PDF (un ticket reçu par e-mail), dessinées pour être lues ; cinq au plus.
+    /// Les pages d'un PDF (un ticket reçu par e-mail), dessinées pour être lues : les quatre premières, et les deux dernières, où est le
+    /// total d'une longue facture (la même règle que src/lib/lecture/lecteur.ts, `pagesALire`).
     static func pages(pdf: Data) -> [CGImage] {
         guard let source = CGDataProvider(data: pdf as CFData), let doc = CGPDFDocument(source), !doc.isEncrypted || doc.unlockWithPassword("") else { return [] }
-        return (1...max(1, min(5, doc.numberOfPages))).compactMap { n in
+        let toutes = Array(1...max(1, doc.numberOfPages))
+        return toutes.filter { $0 <= 4 || $0 > doc.numberOfPages - 2 }.compactMap { n in
             guard let page = doc.page(at: n) else { return nil }
             let cadre = page.getBoxRect(.cropBox), e = min(3, 2400 / max(cadre.width, cadre.height, 1))
             guard cadre.width > 1, cadre.height > 1,

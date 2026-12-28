@@ -7,6 +7,7 @@ import { memesObjets } from './memesObjets'
 import { retenirCompagnon } from './compagnonJeu'
 import type { Fournisseur } from './connexionRegles'
 import { rangerNuits } from './copieNuits'
+import { rangerAllergies } from './copieAllergies'
 import { rangerDeux } from './deuxCopie'
 import type { Backend, Circle, FamilyState, MyRequest } from './types'
 import { errorText } from './util'
@@ -29,7 +30,7 @@ const pareil = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON
 // Une seule connexion à la fois, même si l'effet de démarrage est relancé.
 let boot: Promise<string> | null = null
 /** Mon anniversaire et mes contacts d'urgence sont à mon compte, pas au téléphone (lib/perso.ts). */
-const aCeCompte = (compte: string) => { if (persoDe(compte)) partagerAuWidgetUrgences() }
+const aCeCompte = (compte: string) => { if (persoDe(compte)) (rangerAllergies(), partagerAuWidgetUrgences()) }
 
 /** Un bandeau ; `action` : un bouton dedans (« Annuler »), qui le ferme une fois touché. */
 export type ActionToast = { label: string; run: () => void }
@@ -155,6 +156,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCircles((prev) => (pareil(prev, cs) ? prev : cs))
     rangerNuits(cs)
     rangerDeux(cs)
+    rangerAllergies(cs)
     const wanted = current.current && cs.some((c) => c.family.id === current.current) ? current.current : (cs[0]?.family.id ?? null)
     current.current = wanted
     // gardée à chaque fois, pas seulement quand on la choisit : après une reconnexion, ce téléphone se croyait encore à sa

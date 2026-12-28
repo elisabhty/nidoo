@@ -3,7 +3,7 @@
 // et on ne garde la réponse que si elle porte bien ce nom, et que c'est un endroit où manger pour un resto (pas une
 // rue, une station ou un magasin du même nom). Sans réponse sûre : rien, l'adresse écrite reste telle quelle.
 import type { GenreLieu } from './envies'
-import type { Suggestion } from './adresses'
+import { langueCarte, presDici, type Suggestion } from './adresses'
 
 export type Situe = { adresse: string; lat: number; lon: number }
 
@@ -27,6 +27,10 @@ const motsDe = (s: string) =>
 
 type Photon = { features?: { properties: Record<string, string | undefined>; geometry?: { coordinates?: [number, number] } }[] }
 
+/** Le point à garder quand on modifie un lieu. `undefined` : on ne touche pas à celui qu'il a. Corriger son nom sans réseau, ou en un nom
+ *  que la carte ne connaît pas, l'effaçait de la carte (28 déc.) ; une autre adresse, elle, ne va plus avec l'ancien point. */
+export const pointApres = (trouve: Situe | null, autreAdresse: boolean): Situe | null | undefined => trouve ?? (autreAdresse ? null : undefined)
+
 export async function situerEnvie(titre: string, adresse: string, genre: GenreLieu, attente = 6000): Promise<Situe | null> {
   const nom = motsDe(titre)
   if (nom.length < 3) return null
@@ -34,7 +38,7 @@ export async function situerEnvie(titre: string, adresse: string, genre: GenreLi
   const minuterie = window.setTimeout(() => ctrl.abort(), attente)
   try {
     const q = encodeURIComponent([titre, adresse].filter(Boolean).join(', '))
-    const r = await fetch(`https://photon.komoot.io/api/?q=${q}&lang=fr&limit=6&lat=46.6&lon=2.4`, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    const r = await fetch(`https://photon.komoot.io/api/?q=${q}&lang=${langueCarte()}&limit=6${presDici()}`, { signal: ctrl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
     if (!r.ok) return null
     const d = (await r.json()) as Photon
     for (const f of d.features ?? []) {

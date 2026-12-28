@@ -12,8 +12,9 @@ import { ImporterLienSheet } from './importerLien'
 import { ImporterRecetteSheet } from './importerRecette'
 import { SuiteDuLien } from './suiteDuLien'
 
-export function RangerLien({ lien, dejaDansLaListe, onCourses, onRecette, onEvenement, onClose }: {
+export function RangerLien({ lien, partage, dejaDansLaListe, onCourses, onRecette, onEvenement, onClose }: {
   lien?: string
+  partage?: boolean
   dejaDansLaListe: (nom: string) => boolean
   onCourses: (articles: Article[]) => void
   /** la recette est gardée : on l'ouvre */
@@ -23,7 +24,7 @@ export function RangerLien({ lien, dejaDansLaListe, onCourses, onRecette, onEven
   onClose: () => void
 }) {
   const [va, setVa] = useState<{ vers: VersLien; lien: string; choisi: boolean } | null>(null)
-  if (!va) return <ImporterLienSheet lienDeDepart={lien} pour="courses" dejaDansLaListe={dejaDansLaListe} onCourses={onCourses} onVers={(vers, l, choisi = false) => setVa({ vers, lien: l, choisi })} onClose={onClose} />
+  if (!va) return <ImporterLienSheet lienDeDepart={lien} partage={partage} pour="courses" dejaDansLaListe={dejaDansLaListe} onCourses={onCourses} onVers={(vers, l, choisi = false) => setVa({ vers, lien: l, choisi })} onClose={onClose} />
   if (va.vers === 'recette') return <ImporterRecetteSheet lien={va.lien} onAilleurs={va.choisi ? undefined : (vers, l) => setVa({ vers, lien: l, choisi: false })} onClose={onClose} onGardee={onRecette} />
   if (va.vers === 'evenement') return <ImporterEvenementSheet lien={va.lien} onClose={onClose} onLu={onEvenement} />
   return <SuiteDuLien vers={va.vers} lien={va.lien} choisi={va.choisi} onClose={onClose} />

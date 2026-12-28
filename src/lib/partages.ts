@@ -159,7 +159,9 @@ export async function signalerFiche(jeton: string, appareil: string, texte: stri
     const db = JSON.parse(localStorage.getItem('nidoo.demo.v2') ?? '{}') as { families?: Record<string, { partages?: PartageDemo[] }> }
     const p = Object.values(db.families ?? {}).flatMap((x) => x.partages ?? []).find((x) => x.jeton === jeton && x.appareil === appareil)
     if (!p || p.pause) return false
-    Object.assign(p, noter(p, { ...p, signale: texte.trim().slice(0, 300), signale_le: new Date().toISOString() }))
+    const t = texte.trim().slice(0, 300)
+    // (deux de suite avant que le parent ait regardé : les deux restent, comme dans la base)
+    Object.assign(p, noter(p, { ...p, signale: p.signale && p.signale !== t ? `${p.signale}\n${t}` : t, signale_le: new Date().toISOString() }))
     localStorage.setItem('nidoo.demo.v2', JSON.stringify(db))
     return true
   }

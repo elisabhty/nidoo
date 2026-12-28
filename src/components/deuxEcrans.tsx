@@ -6,7 +6,7 @@ import { heureLocale } from '../langues/dates'
 import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Pencil, Send, Square, Undo2 } from 'lucide-react'
-import { appliquerPhrase, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
+import { appliquerPhrase, vendrediDe, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, gardeDe, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
 import { useDictee } from '../lib/dictee'
@@ -531,11 +531,14 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
   const crayonner = (j: string) => { setPas((l) => [...l, v]); setTouchee(j); changer(changerNuit(v, vac, j)) }
   // « ce soir, il dort chez… » ; pendant des vacances partagées, ce soir ne dit rien du rythme : on demande pour la rentrée ;
   // et si ce soir est une exception, on part d'une autre nuit
-  const conge = vacancesDuJour(g, r.auj), repere = autreNuit ?? (conge ? conge.v.fin : r.auj)
+  const conge = vacancesDuJour(g, r.auj), depart = autreNuit ?? (conge ? conge.v.fin : r.auj)
+  // un week-end sur deux : un mardi soir, il dort toujours au même endroit, et répondre l'autre ne changeait rien (28 déc.). On
+  // demande pour un vendredi : là, les deux réponses sont possibles
+  const repereDe = (modele: Planning['modele']) => (modele === 'weekend' ? vendrediDe(depart) : depart), repere = repereDe(v.modele)
   const sansVacances = useMemo<Garde>(() => ({ rythme: { ...v, vacances: 'rythme' }, vacances: [], echanges: [] }), [v])
   const soir = nuit(sansVacances, repere)
   const changer = (n: Planning) => { setTouche(true); setV(n) }
-  const poser = (n: Planning, chezQui: Cote = soir) => { setGestes([]); changer({ ...n, ...calerCeSoir({ ...n, ref: lundiDe(r.auj) }, repere, chezQui), zone: n.zone }) }
+  const poser = (n: Planning, chezQui?: Cote, quand = repereDe(n.modele)) => { setGestes([]); changer({ ...n, ...calerCeSoir({ ...n, ref: lundiDe(r.auj) }, quand, chezQui ?? nuit(sansVacances, quand)), zone: n.zone }) }
   const jp = jourDuPassage(v) ?? 4
   const principal: Cote = [...v.cycle].filter((c) => c === 'a').length >= 7 ? 'a' : 'b', plusSoir = v.modele === 'weekend' ? soirEnPlus(v.cycle) : null
   const lire = (t: string) => {
@@ -545,7 +548,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
     if (!l.modele && l.jour == null && !l.heure && !l.lieu && !l.vacances) return
     // la phrase dit « moi » : c'est mon côté, pas toujours le « a »
     const c = (x?: Cote) => (x ? (moi === 'a' ? x : autreCote(x)) : undefined)
-    poser({ ...appliquerPhrase(v, { ...l, principal: c(l.principal) }), zone: v.zone }, c(l.ceSoir) ?? soir)
+    poser({ ...appliquerPhrase(v, { ...l, principal: c(l.principal) }), zone: v.zone }, c(l.ceSoir), l.ceSoir ? depart : undefined)
   }
   const compris = useMemo(() => { const l = lirePhrase(phrase, a); return !!l.modele }, [phrase, a])
   const exemple = `${p} passe une semaine chez chacun de nous. On se relaie le vendredi à 18 h, à la sortie de l’école.`
@@ -597,7 +600,7 @@ export function Regler({ r, zoneConnue, vert, retour, onFini }: { r: Regard; zon
           <Choix vert={vert} label="Un soir en plus" v={plusSoir ? String(plusSoir.nuit) : 'non'} options={[{ k: 'non', t: 'Non' }, ...[0, 1, 2, 3].map((i) => ({ k: String(i), t: `Le ${JOURS[i]}` }))]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal, nuit: k === 'non' ? null : +k, chaque: plusSoir?.chaque ?? true }) })} />
           {plusSoir && <div className="mt-2"><Choix vert={vert} label="À quelle fréquence" v={plusSoir.chaque ? 'oui' : 'non'} options={[{ k: 'oui', t: 'Chaque semaine' }, { k: 'non', t: 'Une semaine sur deux' }]} onChange={(k) => poser({ ...v, cycle: cycleDe('weekend', { principal, nuit: plusSoir.nuit, chaque: k === 'oui' }) })} /></div>}</Q>}
         {v.modele === 'semaine' && <Q titre="Quel jour de la semaine se fera le relais ?"><div role="radiogroup" aria-label="Quel jour de la semaine se fera le relais" className="grid grid-cols-7 gap-1.5">{JOURS.map((j, i) => <button key={j} type="button" role="radio" aria-checked={jp === i} aria-label={j} onClick={() => (tap(), poser({ ...v, cycle: cycleDe('semaine', { jour: i }) }))} className="presse grid h-11 place-items-center rounded-[14px] text-[14px] font-bold" style={jp === i ? { background: 'var(--ici-doux)', boxShadow: 'inset 0 0 0 2px var(--ici-vif)' } : { boxShadow: 'inset 0 0 0 1.5px #e2daf1' }}>{j.slice(0, 3)}</button>)}</div></Q>}
-        <Q titre={autreNuit ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} le ${direJour(repere)} ?` : conge ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} à la rentrée, le ${direJour(repere)} ?` : `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} ce soir ?`}><Choix vert={vert} label="Où dort-on" v={soir} options={[{ k: moi, t: 'Chez moi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => poser(v, k)} />
+        <Q titre={autreNuit || (repere !== depart && !conge) ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} le ${direJour(repere)} ?` : conge ? `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} à la rentrée, le ${direJour(repere)} ?` : `Chez qui ${p} ${inverse(r.x.fiche, 'dort')} ce soir ?`}><Choix vert={vert} label="Où dort-on" v={soir} options={[{ k: moi, t: 'Chez moi' }, { k: lui, t: `Chez ${a}` }]} onChange={(k) => poser(v, k)} />
           <div className="mt-1.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[15px] font-bold text-(--ici-encre)">
             <label className="presse relative flex min-h-11 items-center">{autreNuit ? 'Changer de date' : 'Partir d’une autre nuit'}<input type="date" aria-label="La nuit de départ" value={autreNuit ?? ''} min={r.auj} max={plus(r.auj, 60)} onChange={(e) => { const j = e.target.value; if (j >= r.auj && j <= plus(r.auj, 60)) { select(); setAutreNuit(j) } }} onClick={(e) => { try { e.currentTarget.showPicker?.() } catch { /* déjà ouvert */ } }} className="absolute inset-0 h-full w-full opacity-0" /></label>
             {autreNuit && <button type="button" onClick={() => (tap(), setAutreNuit(null))} className="presse min-h-11 text-brume">Revenir à ce soir</button>}

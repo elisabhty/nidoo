@@ -2,6 +2,7 @@
 // code postal, ce que demandent le 15 ou le 18 en premier. Ailleurs dans l'appli, on montre la rue sans le numéro
 // (c'est ce qui part à la famille) ; ici, l'adresse reste sur le téléphone. Les coordonnées, en plus : dans un champ
 // ou en montagne, il n'y a pas d'adresse.
+import { langueCarte } from './adresses'
 
 type PropsBan = { name?: string; housenumber?: string; street?: string; postcode?: string; city?: string; type?: string }
 type PropsPhoton = { name?: string; housenumber?: string; street?: string; postcode?: string; city?: string; town?: string; village?: string }
@@ -50,6 +51,6 @@ export async function adresseExacte(lat: number, lon: number): Promise<AdresseEx
   const ban = await lire<{ features?: { properties: PropsBan }[] }>(`https://data.geopf.fr/geocodage/reverse?lat=${lat}&lon=${lon}&limit=1`)
   const b = texteBan(ban?.features?.[0]?.properties)
   if (b) return b
-  const ph = await lire<{ features?: { properties: PropsPhoton }[] }>(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=fr`)
+  const ph = await lire<{ features?: { properties: PropsPhoton }[] }>(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=${langueCarte()}`)
   return textePhoton(ph?.features?.[0]?.properties)
 }

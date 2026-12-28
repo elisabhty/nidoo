@@ -184,6 +184,12 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, onIm
     }
     const surFin = () => finir()
     v.addEventListener('ended', surFin)
+    // l'iPhone reprend parfois la mémoire du dessin pendant qu'on est ailleurs : la toile se vide, sans erreur, et Mochi avait
+    // disparu au retour (son dessin reste caché tant que la vidéo « joue »). On rend la main au dessin (28 déc.)
+    t.addEventListener('webglcontextlost', surFin)
+    // revenu dans l'appli : la vidéo que l'iPhone a mise en pause repart
+    const retour = () => { if (document.visibilityState === 'visible' && montre && !fini && v.paused && !v.ended) v.play().catch(finir) }
+    document.addEventListener('visibilitychange', retour)
     const depart = window.setTimeout(() => {
       v.play().then(suivre, finir)
     }, attente)
@@ -195,6 +201,8 @@ export function ClipPandaJoue({ clip, attente = 0, onDebut, onFondu, onFin, onIm
       window.clearTimeout(filet)
       cancelAnimationFrame(boucle)
       v.removeEventListener('ended', surFin)
+      t.removeEventListener('webglcontextlost', surFin)
+      document.removeEventListener('visibilitychange', retour)
       v.pause()
       v.removeAttribute('src')
       v.load()

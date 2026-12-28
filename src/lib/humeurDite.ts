@@ -4,7 +4,7 @@
 type Dite = { /** « Aujourd'hui, Mamie Jo … » */ debut: string; mot: string; idee: string }
 const DITES: Record<string, Dite> = {
   heureux: { debut: 'est', mot: 'au top', idee: 'Partage sa bonne humeur\u202f!' },
-  fete: { debut: 'est', mot: 'en joie', idee: 'Partage sa bonne humeur\u202f!' },
+  fete: { debut: 'est', mot: 'en joie', idee: 'Et si vous fêtiez ça ensemble\u202f?' },
   motive: { debut: 'déborde', mot: 'd’enthousiasme', idee: 'Partage son enthousiasme\u202f!' },
   serein: { debut: 'se sent', mot: 'zen', idee: 'Et si tu lui envoyais une jolie photo\u202f?' },
   nostalgique: { debut: 'se sent', mot: 'un brin nostalgique', idee: 'Et si tu lui envoyais un joli souvenir\u202f?' },
@@ -12,9 +12,9 @@ const DITES: Record<string, Dite> = {
   fatigue: { debut: 'a', mot: 'un coup de fatigue', idee: 'Un câlin à distance\u202f?' },
   malade: { debut: 'ne se sent', mot: 'pas en forme', idee: 'Envoie-lui un peu de réconfort.' },
   stresse: { debut: 'ressent', mot: 'du stress', idee: 'Et si tu lui envoyais un peu de douceur\u202f?' },
-  agace: { debut: 'ressent', mot: 'un peu d’agacement', idee: 'Un mot gentil peut tout changer.' },
+  agace: { debut: 'ressent', mot: 'un peu d’agacement', idee: 'Un mot gentil, sans rien demander en retour.' },
   triste: { debut: 'a', mot: 'un coup de mou', idee: 'Un peu de courage lui ferait du bien.' },
-  chagrin: { debut: 'se sent', mot: 'triste', idee: 'Un petit mot pourrait lui faire du bien.' },
+  chagrin: { debut: 'se sent', mot: 'triste', idee: 'Et si tu prenais de ses nouvelles\u202f?' },
 }
 /** Rien si l'humeur n'est pas connue (une plus récente que cette version de l'appli). */
 export const humeurDite = (cle: string | null | undefined): Dite | null => (cle && DITES[cle]) || null

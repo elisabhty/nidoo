@@ -33,8 +33,10 @@ export async function outil(nom: string): Promise<ArrayBuffer> {
   const cle = `${VERSION}/${nom}`, garde = await base<ArrayBuffer | undefined>('readonly', (s) => s.get(cle)).catch(() => undefined)
   if (garde) return garde
   for (const a of adresses()) {
+    // (un réseau qui s'endort au milieu : on n'attend pas pour toujours)
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 120_000)
     try {
-      const r = await fetch(`${a}${nom}.bin?${VERSION}`)
+      const r = await fetch(`${a}${nom}.bin?${VERSION}`, { signal: c.signal })
       const b = r.ok ? await r.arrayBuffer() : null
       if (!b || !bon(b)) continue
       // les anciens s'en vont, celui-ci reste (s'il n'y a plus de place, on le reprendra)
@@ -44,6 +46,8 @@ export async function outil(nom: string): Promise<ArrayBuffer> {
       return b
     } catch {
       // l'adresse suivante
+    } finally {
+      clearTimeout(t)
     }
   }
   throw new Error('reseau')

@@ -1,53 +1,57 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { ajouter, ouvert, relire, retirer, type PartageRecu } from './filePartages'
 import { extrairePartage } from './lienImport'
 
-type Partage = { url: string }
-const CLE = 'nidoo.lien.partage'
-const RECU = 'nidoo-lien-partage'
-
-/** Un lien partagé vers NIDOO depuis une autre appli de l'iPhone (partageDuChemin) : le même chemin que le menu Partager
- *  d'Android. Gardé tout de suite : l'appli a pu être ouverte par lui, ou se recharger pour une mise à jour. */
-export function recevoirPartage(url: string) {
-  try { sessionStorage.setItem(CLE, url) } catch { /* stockage indisponible */ }
-  window.dispatchEvent(new CustomEvent(RECU, { detail: url }))
+const CLE = 'nidoo.partages.recus', ANCIENNE = 'nidoo.lien.partage'
+const lireFile = (): PartageRecu[] => {
+  try {
+    const l = relire(localStorage.getItem(CLE), Date.now()), avant = sessionStorage.getItem(ANCIENNE)
+    // (celui qui attendait dans la version d'avant)
+    if (avant) sessionStorage.removeItem(ANCIENNE)
+    return avant && /^https?:/i.test(avant) ? ajouter(l, avant, Date.now()) : l
+  } catch {
+    return []
+  }
+}
+let file: PartageRecu[] = lireFile()
+const ecoutes = new Set<() => void>()
+const abonner = (f: () => void) => { ecoutes.add(f); return () => void ecoutes.delete(f) }
+function poser(l: PartageRecu[]) {
+  if (l === file) return
+  file = l
+  // gardée tout de suite : l'appli a pu être ouverte par ce lien, se recharger pour une mise à jour, ou être fermée par l'iPhone
+  try { if (l.length) localStorage.setItem(CLE, JSON.stringify(l)); else localStorage.removeItem(CLE) } catch { /* stockage indisponible : ils restent le temps de la session */ }
+  ecoutes.forEach((f) => f())
 }
 
-// La session conserve seulement le lien en attente, le temps de charger la maison ou de se mettre à jour.
+/** Un lien partagé vers NIDOO depuis une autre appli de l'iPhone (partageDuChemin) : le même chemin que le menu Partager
+ *  d'Android. Il se met à la suite des autres (lib/filePartages.ts). */
+export const recevoirPartage = (url: string) => poser(ajouter(file, url, Date.now()))
+/** Sa feuille vient de s'ouvrir. */
+export const partageOuvert = (id: string) => poser(ouvert(file, id))
+/** Combien de liens attendent derrière celui qui est ouvert. */
+export const useAutresPartages = () => useSyncExternalStore(abonner, () => Math.max(0, file.length - 1))
+
 // Aucun accès automatique au presse-papiers ; le bouton Coller reste une action volontaire.
+/** Le premier lien en attente ; le suivant vient quand on referme celui-là. */
 export function useIncomingShare() {
-  const [partage, setPartage] = useState<Partage | null>(null)
+  const premier = useSyncExternalStore(abonner, () => file[0]?.id ?? null), dernier = useSyncExternalStore(abonner, () => file[file.length - 1]?.id ?? null)
   useEffect(() => {
     const recevoir = () => {
       const recu = extrairePartage(new URL(window.location.href))
       if (!recu) return
-      if (recu.url) {
-        try { sessionStorage.setItem(CLE, recu.url) } catch { /* stockage indisponible */ }
-        setPartage({ url: recu.url })
-      }
+      if (recu.url) recevoirPartage(recu.url)
+      // (l'adresse ne se nettoie qu'une fois le lien gardé)
       window.history.replaceState(window.history.state, '', recu.chemin)
     }
-    try {
-      const url = sessionStorage.getItem(CLE)
-      if (url) setPartage({ url })
-    } catch { /* stockage indisponible */ }
     recevoir()
-    // (le même lien annoncé deux fois, à l'ouverture et au retour, ne rouvre pas la feuille)
-    const deLIphone = (e: Event) => { const url = (e as CustomEvent<string>).detail; setPartage((p) => (p?.url === url ? p : { url })) }
-    window.addEventListener(RECU, deLIphone)
     window.addEventListener('popstate', recevoir)
     window.addEventListener('pageshow', recevoir)
     return () => {
-      window.removeEventListener(RECU, deLIphone)
       window.removeEventListener('popstate', recevoir)
       window.removeEventListener('pageshow', recevoir)
     }
   }, [])
-
-  const fermerPartage = useCallback((ancien: Partage) => {
-    try {
-      if (sessionStorage.getItem(CLE) === ancien.url) sessionStorage.removeItem(CLE)
-    } catch { /* stockage indisponible */ }
-    setPartage((actuel) => actuel === ancien ? null : actuel)
-  }, [])
-  return { partage, fermerPartage }
+  const fermerPartage = useCallback((id: string) => poser(retirer(file, id)), [])
+  return { partage: premier ? file.find((p) => p.id === premier) ?? null : null, /** le dernier arrivé */ dernier, fermerPartage }
 }
