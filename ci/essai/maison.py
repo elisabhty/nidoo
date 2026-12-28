@@ -79,7 +79,7 @@ assert s.count(a) == 1
 s = s.replace(a, a + '        Journal.dit("ESSAI-DIT \\(tout)")\n        return dire0(tout, court)\n    }\n    private static func dire0(_ tout: String, _ court: String) -> IntentDialog {\n')
 a = "            let r = try await question(IntentDialog(stringLiteral: c.question))\n"
 assert s.count(a) == 1
-s = s.replace(a, '            Journal.dit("ESSAI-DEMANDE \\(c.question)")\n' + a + '            Journal.dit("ESSAI-REPONSE \\(r)")\n')
+s = s.replace(a, '            Journal.dit("ESSAI-DEMANDE \\(c.question)")\n            let r: String\n            do { r = try await question(IntentDialog(stringLiteral: c.question)) } catch { Journal.dit("ESSAI-ERREUR \\(type(of: error)) \\(error) \\((error as NSError).domain) \\((error as NSError).code)"); throw error }\n            Journal.dit("ESSAI-REPONSE \\(r)")\n')
 a = "            do { try await confirmer(IntentDialog(stringLiteral: question), .continue) }"
 assert s.count(a) == 1 or s.count(a) == 2
 b = "                do { try await confirmer(IntentDialog(stringLiteral: question), .continue) }"

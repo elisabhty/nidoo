@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 70
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-26-2'], test: [testJ4, testJ2] }
+      matrix: { ios: ['iOS-26-2'], test: [testJ4] }
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -53,10 +53,10 @@ jobs:
           mkdir -p ~/essai; : > /tmp/essai-nidoo.log; chmod 666 /tmp/essai-nidoo.log; cd ci/essai
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app"
           xcrun simctl privacy "$UDID" grant reminders com.getupworkspace.nidoo || true; xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 10
-          (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process CONTAINS "assistant" OR process CONTAINS "siri" OR process CONTAINS "Siri" OR subsystem CONTAINS "siri" OR subsystem == "essai"' > ~/essai/siri.log 2>&1 &)
+          (xcrun simctl spawn "$UDID" log stream --style compact --predicate 'process CONTAINS "assistant" OR process CONTAINS "siri" OR process CONTAINS "Siri" OR subsystem CONTAINS "siri" OR subsystem == "essai" OR process == "Nidoo" OR process CONTAINS "hortcut" OR subsystem CONTAINS "appintents" OR subsystem CONTAINS "shortcuts"' > ~/essai/siri.log 2>&1 &)
           xcodebuild test-without-building -project Essai.xcodeproj -scheme Essai -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/${{ matrix.test }} 2>&1 | tee ~/essai/test.log | grep -E "ESSAI|error|Failing|TEST" || true
       - if: always()
-        run: cp /tmp/essai-nidoo.log ~/essai/ecrit.log || true
+        run: cp /tmp/essai-nidoo.log ~/essai/ecrit.log || true; mkdir -p ~/essai/crash; ls -la ~/Library/Logs/DiagnosticReports | tail -20; cp ~/Library/Logs/DiagnosticReports/Nidoo* ~/essai/crash/ || true
       - if: always()
         run: cp "$RUNNER_TEMP/essai.log" ~/essai/ || true; grep -i -E "network|offline|error|denied|unavailable|not enabled" ~/essai/siri.log | head -400 > ~/essai/siri-court.log || true; tail -c 14000000 ~/essai/siri.log > ~/essai/siri-fin.log || true; rm -f ~/essai/siri.log
       - if: always()

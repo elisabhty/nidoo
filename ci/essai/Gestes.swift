@@ -103,9 +103,9 @@ final class Gestes: XCTestCase {
         attendre(6); XCUIDevice.shared.press(.home); attendre(60)
         r.launch(); attendre(8)
         for _ in 0..<3 { if touche(["Continuer", "Continue", "Plus tard", "OK"]) { attendre(3) } }
-        for (k, textes, oui) in [("a", ["Supprime mon rendez-vous", "Le dentiste"], true), ("b", ["Ajoute du pain et supprime le lait"], true), ("c", ["Chez qui dort Tom ce soir"], false), ("d", ["Un rendez-vous demain à 7 heures", "Le garagiste"], false)] {
+        for (k, tuile, textes, oui) in [("a", "Demander à N", ["Supprime mon rendez-vous", "Le dentiste"], true), ("e", "Ajouter aux courses", ["Du lait", "Du beurre", "Non"], false), ("d", "Demander à N", ["Un rendez-vous demain à 7 heures", "Le garagiste"], false), ("f", "Ajouter à l", ["Un rendez-vous demain à 7 heures", "Le garagiste"], false)] {
             r.activate(); attendre(2)
-            let q = NSPredicate(format: "label CONTAINS[c] %@", "Demander à N")
+            let q = NSPredicate(format: "label CONTAINS[c] %@", tuile)
             var t = r.descendants(matching: .any).matching(q).firstMatch
             for _ in 0..<5 where !t.exists || !t.isHittable { r.swipeUp(); attendre(1); t = r.descendants(matching: .any).matching(q).firstMatch }
             guard t.exists else { ecrire("PAS DE TUILE"); arbre("rac-\(k)-rien"); return }
