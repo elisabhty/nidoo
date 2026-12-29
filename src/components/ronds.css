@@ -11,6 +11,13 @@
 .rond-geste[data-genre="retirer"] .rond-geste-mot { color: #b3261e; }
 .ronds-gestes[data-vert] .rond-geste:not([data-genre="retirer"]):not([data-genre="gris"]) .rond-geste-image { background: #e0ede5; color: var(--color-vert-fonce); }
 .ronds-gestes[data-vert] .rond-geste[data-genre="plein"] .rond-geste-image { background: var(--color-vert-fonce) !important; color: #fff !important; }
+/* à droite de ce qu'ils changent : .avec-ronds tient les deux sur une ligne, et les passe dessous quand la place manque */
+.avec-ronds { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 10px; }
+.avec-ronds > :first-child { flex: 999 1 190px; min-width: 0; }
+.ronds-gestes[data-serre] { flex: 1 0 auto; flex-wrap: nowrap; gap: 4px; }
+.ronds-gestes[data-serre] .rond-geste { flex: 0 0 auto; gap: 5px; }
+.ronds-gestes[data-serre] .rond-geste-image { width: 46px; height: 46px; }
+.ronds-gestes[data-serre] .rond-geste-image > svg { width: 19px; height: 19px; }
 .rond-geste:disabled { opacity: .5; }
 .rond-geste[aria-busy="true"] { opacity: 1; }
 /* à quatre sur un petit écran : deux et deux */

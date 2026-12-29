@@ -48,8 +48,8 @@ function Rond({ g }: { g: GesteRond }) {
   )
 }
 
-export function Ronds({ gestes, className = '', vert }: { gestes: (GesteRond | false | null | undefined | '')[]; className?: string; /** chez l'autre parent, sur la page du lien */ vert?: boolean }) {
+export function Ronds({ gestes, className = '', vert, serre }: { gestes: (GesteRond | false | null | undefined | '')[]; className?: string; /** plus petits, à droite de ce qu'ils changent, sur la même ligne (Elisa, 29 déc.) ; dessous quand la place manque */ serre?: boolean; /** chez l'autre parent, sur la page du lien */ vert?: boolean }) {
   const l = gestes.filter((g): g is GesteRond => !!g)
   if (!l.length) return null
-  return <div className={`ronds-gestes ${className}`} data-n={l.length} data-vert={vert || undefined}>{l.map((g, i) => <Rond key={g.cle ?? g.mot + i} g={g} />)}</div>
+  return <div className={`ronds-gestes ${className}`} data-n={l.length} data-vert={vert || undefined} data-serre={serre || undefined}>{l.map((g, i) => <Rond key={g.cle ?? g.mot + i} g={g} />)}</div>
 }

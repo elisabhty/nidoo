@@ -588,7 +588,7 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
     <Sheet title={titre} enTete={choixSens || magasin || undefined} onClose={() => void quiter()} cacherBasAuClavier footer={
       depense ? <>
         {change && <Btn onClick={() => void noter()} disabled={occupe}>Enregistrer</Btn>}
-        <Ronds className="pt-2" gestes={[
+        <Ronds className={change ? 'pt-3 pb-3' : '-mt-2 pb-3.5'} gestes={[
           depense.total > 0 && !change && !!onRembourser && { icone: Undo2, mot: 'On m’a remboursé', onClick: onRembourser },
           peutRetirer(depense, !!source?.regle, moi) && { icone: Trash2, mot: 'Retirer', dit: 'Retirer cette dépense', genre: 'retirer', onClick: () => void retirer() },
         ]} />

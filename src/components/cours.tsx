@@ -26,7 +26,7 @@ import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
 import { useAilleurs } from './fuseau'
 import { ArrowLeftRight, CalendarClock, CalendarDays, CalendarSync, Backpack, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, Rows3, ScanQrCode, School, Search, Send, SlidersHorizontal, TreePalm, Trash2, Users, X, type LucideIcon, Link2Off } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
-import { Ronds } from './ronds'
+import { Ronds, type GesteRond } from './ronds'
 import { Rangee } from './rangee'
 import { CarteOrganiser } from './CarteOrganiser'
 import { cleLigne, ListeEcrite } from './listeEcrite'
@@ -1243,14 +1243,26 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
       toast('Pas de réseau : réessaie dans un instant.', 'err')
     }
   }
+  const gestes: GesteRond[] = !modifiable || !c.cours ? [] : [
+      c.exception?.annule
+        ? { icone: RotateCcw, mot: `Remettre le ${leJour}`, dit: `Remettre ce ${estEnfant(enfant) ? 'cours' : 'créneau'} le ${leJour}`, genre: 'plein', onClick: () => void retablir() }
+        : { icone: PenLine, mot: 'Modifier', dit: estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau', onClick: () => setEdition(true) },
+      ...(c.exception && !c.exception.annule ? [{ icone: RotateCcw, mot: 'Comme les autres semaines', onClick: () => void retablir() }] : []),
+      { icone: Trash2, mot: 'Retirer', dit: estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau', genre: 'retirer', onClick: () => void retirer() },
+    ]
+  // Modifier et Retirer, à droite de l'horaire (Elisa, 29 déc.) ; avec un troisième geste ou de longs mots, dessous
+  const surLaLigne = gestes.length === 2 && !c.exception
   return (
     <Sheet title={c.titre} onClose={onClose}>
-      <div className="flex items-center gap-3.5">
-        <Pastille titre={c.titre} genre={c.genre} taille={56} annule={c.annule} />
-        <div className="min-w-0 flex-1">
-          <p className="text-corps font-semibold" style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}>{quandJour(date)} · {heureDite(c.debut)} – {heureDite(c.fin)}</p>
-          <p className="text-sous text-brume">{[c.annule ? '' : dureeDite(c.debut, c.fin), c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? (fichier ? 'Fichier importé' : `Lu dans ${source}`) : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
+      <div className="avec-ronds">
+        <div className="flex items-center gap-3">
+          <Pastille titre={c.titre} genre={c.genre} taille={56} annule={c.annule} />
+          <div className="min-w-0 flex-1">
+            <p className="text-corps font-semibold" style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}><span className="suite-de-mots"><span>{quandJour(date)}</span><span className="whitespace-nowrap">{heureDite(c.debut)} – {heureDite(c.fin)}</span></span></p>
+            <p className="text-sous text-brume">{[c.annule ? '' : dureeDite(c.debut, c.fin), c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? (fichier ? 'Fichier importé' : `Lu dans ${source}`) : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
+          </div>
         </div>
+        {surLaLigne && <Ronds serre gestes={gestes} />}
       </div>
       {c.annule && (
         <p className="mt-4 rounded-2xl bg-peche-doux px-3.5 py-3 text-sous text-peche-fonce">
@@ -1278,13 +1290,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
           <span>C’est {enfant.display_name} qui tient son emploi du temps{c.preparatifs.length > 0 && !c.annule ? ' : tu peux cocher ce qu’il faut dans le sac.' : '.'}{c.pronote ? ` Ce cours vient de ${source}.` : ''}</span>
         </p>
       ) : c.cours ? (
-        <Ronds className="mt-6" gestes={[
-          c.exception?.annule
-            ? { icone: RotateCcw, mot: `Remettre le ${leJour}`, dit: `Remettre ce ${estEnfant(enfant) ? 'cours' : 'créneau'} le ${leJour}`, genre: 'plein', onClick: () => void retablir() }
-            : { icone: PenLine, mot: 'Modifier', dit: estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau', onClick: () => setEdition(true) },
-          !!c.exception && !c.exception.annule && { icone: RotateCcw, mot: 'Comme les autres semaines', onClick: () => void retablir() },
-          { icone: Trash2, mot: 'Retirer', dit: estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau', genre: 'retirer', onClick: () => void retirer() },
-        ]} />
+        !surLaLigne && <Ronds className="mt-6" gestes={gestes} />
       ) : (
         <p className="mt-5 text-note text-brume">
           {fichier

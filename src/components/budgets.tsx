@@ -142,7 +142,7 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
   return (
     <Sheet title={e ? 'Ce budget' : 'Un nouveau budget'} onClose={() => void quitter()} cacherBasAuClavier footer={<>
       {(!e || change) && <Btn onClick={() => void garder()} disabled={occupe} manque={nom ? null : 'son nom'} onManque={() => champ.current?.focus()}>{e ? 'Enregistrer' : 'Créer ce budget'}</Btn>}
-      {e && <Ronds className="pt-2" gestes={[
+      {e && <Ronds className={change ? 'pt-3 pb-3' : '-mt-2 pb-3.5'} gestes={[
         e.range ? { icone: ArchiveRestore, mot: 'Ressortir', onClick: () => void ranger(false) } : { icone: Archive, mot: 'C’est fini, le ranger', onClick: () => void ranger(true) },
         regle && { icone: Trash2, mot: 'Supprimer', dit: 'Supprimer ce budget', genre: 'retirer', onClick: () => void supprimer() },
       ]} />}
