@@ -9,7 +9,7 @@ const reactVide = {
   setup(b) {
     b.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'vide' }))
     b.onLoad({ filter: /.*/, namespace: 'vide' }, () => ({
-      contents: "const non = () => { throw new Error('React est vide dans ce test') }\n" + ['useCallback', 'useEffect', 'useRef', 'useState', 'useSyncExternalStore'].map((h) => `export const ${h} = non`).join('\n'),
+      contents: "const non = () => { throw new Error('React est vide dans ce test') }\n" + ['useCallback', 'useEffect', 'useLayoutEffect', 'useRef', 'useState', 'useSyncExternalStore'].map((h) => `export const ${h} = non`).join('\n'),
     }))
   },
 }
