@@ -56,12 +56,12 @@ type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edit
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
 /** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Photos et dessins », Elisa, 25 déc.). */
-export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, mot = false, onInvite }: { to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; mot?: boolean; onInvite?: () => void }) {
+export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, mot = false, onInvite, onChoixWidget }: { onChoixWidget?: (id: string | null) => void; to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; mot?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
   const others = joignables(members, me.id)
   const draftKey = `${family.id}:${me.id}:${initialTo ?? (pourTous ? 'famille' : 'choisir')}`
-  const draft = liveInit || carte ? undefined : attentionDrafts.get(draftKey)
+  const draft = liveInit || carte || onChoixWidget ? undefined : attentionDrafts.get(draftKey)
   const nomDe = (id: string | null) => (id ? members.find((m) => m.id === id)?.display_name : undefined)
   const modele = carte ? carteDe(carte)?.data(initialTo ? prenom(nomDe(initialTo) ?? '') : undefined) : undefined
 
@@ -448,8 +448,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   useEffect(() => {
-    if (!depart && !live) attentionDrafts.set(draftKey, { strokes, stickers, pic, bg, py, to, fr, col, h: H })
-  }, [draftKey, strokes, stickers, pic, bg, py, to, depart, fr, col, live, H])
+    if (!onChoixWidget && !depart && !live) attentionDrafts.set(draftKey, { strokes, stickers, pic, bg, py, to, fr, col, h: H })
+  }, [onChoixWidget, draftKey, strokes, stickers, pic, bg, py, to, depart, fr, col, live, H])
 
   const recipient = to ? members.find((m) => m.id === to) : null
   // un signe part d'un toucher : leur scène est déjà prête. Repoussé après l'ouverture de la feuille : lancé tout de
@@ -541,6 +541,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             <button
               key={m.id}
               onClick={() => {
+                if (onChoixWidget) return onChoixWidget(m.id)
                 setTo(m.id)
                 // (« Changer », la feuille déjà commencée : on y revient)
                 setPhase(!empty ? 'edition' : petitMot ? 'mot' : 'format')
@@ -553,6 +554,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
           ))}
           <button
             onClick={() => {
+              if (onChoixWidget) return onChoixWidget(null)
               setTo(null)
               setPhase(!empty ? 'edition' : petitMot ? 'mot' : 'format')
             }}

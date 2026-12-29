@@ -416,12 +416,17 @@ struct VueGestes: View {
             }
             .bandeau(e)
             .fondPlein(f) { fond(s.montre) }
-            // toucher la scène : le geste reçu, dans l'appli ; sinon la maison, où l'on touche ses proches
             .privacySensitive()
-            .ouvre(s.montre?.etape == .recu ? "recus" : etat.autresAvecTelephone.isEmpty ? "inviter" : "maison")
+            .ouvre(destination(s, sansDestinataire: etat.autresAvecTelephone.isEmpty))
         } else {
             VueVide(e: e, f: f, titre: "Câlins et bisous")
         }
+    }
+
+    private func destination(_ scene: Gestes.Scene, sansDestinataire: Bool) -> String {
+        if let geste = scene.montre, geste.etape == .recu { return "recus/\(geste.id)" }
+        if sansDestinataire { return "inviter" }
+        return f.surEcranVerrouille ? "attention" : "maison"
     }
 
     private func fond(_ s: Attention?) -> LinearGradient { Geste.teinte(s?.k ?? e.local.aEnvoyer ?? "calin").fond }
@@ -714,7 +719,7 @@ struct VueGestes: View {
         if let m = s.montre, m.etape == .recu {
             libelle = m.proche.n + Langue.tr(" " + Geste.fait(m.k))
         } else {
-            libelle = Langue.tr(sansDestinataire ? "+ Inviter" : "Câlins et bisous")
+            libelle = Langue.tr(sansDestinataire ? "+ Inviter" : "Fais un câlin à quelqu’un")
         }
         return ZStack {
             AccessoryWidgetBackground()

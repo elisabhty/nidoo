@@ -404,7 +404,7 @@ struct VueHumeur: View {
             .privacySensitive()
             .fond(f) { Theme.miel }
             // à côté des humeurs : la maison (avant, l'appli s'ouvrait là où on l'avait laissée)
-            .ouvre("maison")
+            .ouvre(f.surEcranVerrouille ? "humeur" : "maison")
         } else {
             VueVide(e: e, f: f, titre: "Mon humeur")
         }

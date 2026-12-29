@@ -59,7 +59,7 @@ type Open =
   /** la mienne, ou celle d'un proche sans téléphone (`de`) */
   | { k: 'humeur'; de?: Member }
   /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
-  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; photo?: boolean; mot?: boolean }
+  | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; choixWidget?: number; photo?: boolean; mot?: boolean }
   /** absente : celle qu'on a touchée n'est plus là */
   | { k: 'dessins'; start?: Drawing; absente?: boolean }
   | { k: 'etoiles' }
@@ -118,6 +118,7 @@ const HAUT_DU_CIEL: Record<string, string> = { matin: '#ffebda', jour: '#b8dafa'
 export default function Home({ go, ouvrirPublication, onInstaller, active = true }: { /** les questions de la maison, quand on veut */ onInstaller: () => void; go: (t: Go, remonter?: boolean) => void; ouvrirPublication: (id: string) => void; active?: boolean }) {
   const { state, toast, run, api, reload } = useHome()
   const [sheet, setSheet] = useState<Open>(null)
+  const choixWidget = useRef(0)
   // la photo qu'on vient de décrocher (elle tombe), puis le cadre « + » qui fait coucou
   const [tombe, setTombe] = useState<{ place: number; src: string } | null>(null)
   const [appel, setAppel] = useState(false)
@@ -274,13 +275,23 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   })
   // le widget « Les nuits » et l'île dynamique : la feuille de nuit, tout de suite (pas l'accueil, tout blanc à 3 h du matin)
   useDemandeNuits((d) => {
-    const b = bebes.find((x) => x.id === d.bebe) ?? bebes[0]
+    const b = d.bebe ? bebes.find((x) => x.id === d.bebe) : bebes[0]
+    if (!b) toast(d.bebe ? 'Ce profil n’est plus disponible.' : 'Ajoute un bébé à ta famille pour suivre ses nuits.')
     lieux.closeAll()
     setSheet(b ? { k: 'nuits', bebe: b.id } : null)
   })
   // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, ou celle qu'on m'a envoyée
   useDemandePhoto((d) => {
     lieux.closeAll()
+    if (d.k === 'humeur') return setSheet({ k: 'humeur' })
+    if (d.k === 'envoyer' && d.format === 'attention' && !d.pour) {
+      if (!actifs) {
+        setSheet(null)
+        demanderInviter()
+        return go('famille')
+      }
+      return setSheet({ k: 'dessin', depuisAccueil: true, choixWidget: ++choixWidget.current })
+    }
     setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id, relever: d.relever ? Date.now() : undefined }
       : d.k === 'envoyer' && d.format ? {
           k: 'dessin', mot: d.format === 'mot', tous: d.pour === 'tous' && others.length > 0,
@@ -539,6 +550,8 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       {sheet?.k === 'humeur' && <MoodSheet member={sheet.de} onClose={() => setSheet(null)} />}
       {sheet?.k === 'dessin' && (
         <DrawSheet
+          key={sheet.choixWidget}
+          onChoixWidget={sheet.choixWidget ? (to) => setSheet({ k: 'dessin', to, tous: !to, depuisAccueil: true }) : undefined}
           to={sheet.to}
           carte={sheet.carte}
           pourTous={sheet.tous}

@@ -231,7 +231,7 @@ export default function App() {
   const { partage, dernier, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>(revientAuxReglages() ? 'famille' : 'maison')
   const [visited, setVisited] = useState<Tab[]>(revientAuxReglages() ? ['maison', 'famille'] : ['maison'])
-  const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention'; id: string; lu?: boolean } | null>(null)
+  const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention' | 'geste'; id: string; lu?: boolean } | null>(null)
   const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
   const raccourciFil = tab === 'fil' && publication?.maison === state?.family.id ? publication : null
   const panes = useRef<HTMLDivElement>(null)
@@ -435,7 +435,8 @@ export default function App() {
   useEffect(() => {
     if (!state || !aVoir) return
     const { k, id, lu } = aVoir
-    if (!lu && !(k === 'fil' ? state.moments : state.drawings).some((x) => x.id === id)) {
+    const geste = k === 'geste' ? state.thoughts.find((t) => t.id === id && t.to_member === state.me.id) : undefined
+    if (!lu && (k === 'geste' ? !geste : !(k === 'fil' ? state.moments : state.drawings).some((x) => x.id === id))) {
       if (relit.current === aVoir) return
       relit.current = aVoir
       // (sans réseau, on n'attend pas plus de six secondes)
@@ -448,7 +449,10 @@ export default function App() {
     }
     setAVoir(null)
     if (k === 'fil') ouvrirPublication(id)
-    else demanderPhoto({ k: 'voir', id })
+    else if (k === 'geste') {
+      if (geste && !geste.seen_at) setAttention({ dessin: id })
+      else demanderPhoto({ k: 'envoyer', format: 'attention', pour: geste && state.members.some((m) => m.id === geste.from_member && m.user_id) ? geste.from_member : null })
+    } else demanderPhoto({ k: 'voir', id })
   }, [state, aVoir]) // eslint-disable-line react-hooks/exhaustive-deps
   // un geste reçu qui attend sa réponse : dans l'île dynamique et sur l'écran verrouillé, une fois l'appli quittée
   useEffect(() => {
@@ -670,6 +674,7 @@ export default function App() {
       navigate('maison')
       demanderNuits(nuits)
     } else if (photo) {
+      setAttention(null)
       // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
       navigate('maison')
       if (photo.k === 'voir') setAVoir({ k: 'attention', id: photo.id })
@@ -679,6 +684,10 @@ export default function App() {
     } else if (urgence) {
       // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
       setUrgences(urgence)
+    } else if (chemin.startsWith('recus/') && chemin.length > 6) {
+      navigate('maison')
+      setAttention(null)
+      setAVoir({ k: 'geste', id: chemin.slice(6) })
     } else if (chemin === 'recus') {
       navigate('maison')
       setAttention({})

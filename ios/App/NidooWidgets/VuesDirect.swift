@@ -564,7 +564,7 @@ struct GesteEnDirect: Widget {
                 .environment(\.chez, Chez(id: c.attributes.chez))
                 .activityBackgroundTint(Rdv.dessous)
                 .activitySystemActionForegroundColor(.white)
-                .widgetURL(Partage.lien("recus", chez: c.attributes.chez))
+                .widgetURL(Partage.lien("recus/\(c.attributes.id)", chez: c.attributes.chez))
         } dynamicIsland: { c in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
@@ -579,7 +579,7 @@ struct GesteEnDirect: Widget {
                 Art("geste-\(c.state.rendu ?? c.state.k)").frame(width: 22, height: 22)
             }
             .keylineTint(Geste.teinte(c.state.k).bas)
-            .widgetURL(Partage.lien("recus", chez: c.attributes.chez))
+            .widgetURL(Partage.lien("recus/\(c.attributes.id)", chez: c.attributes.chez))
         }
     }
 }
