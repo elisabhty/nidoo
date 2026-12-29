@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageDernierePosition, messageSms114, lienCarte, urgenceDuChemin } = await loadTs('src/lib/urgences.ts')
+const { lireModeleSms, ecrireModeleSms, SECOURS, UTILES, URGENCES, lienUrgence, libelleUrgence, lienPrevenir, messagePrevenir, messageSms114, lienCarte, urgenceDuChemin } = await loadTs('src/lib/urgences.ts')
 const { numeroValable, afficherNational } = await loadTs('src/lib/telephone.ts')
 const { texteBan, textePhoton, coordonnees, phraseSms } = await loadTs('src/lib/adresseExacte.ts')
 const { enregistrerContact, retirerContact, roleContact, initiale, doublonDe, sousTitreContact, LIENS, manqueContact, numeroContactValable } = await loadTs('src/lib/contactsUrgence.ts')
@@ -47,25 +47,26 @@ test('ce que lit VoiceOver', () => {
 })
 
 test('prévenir mes proches : Messages avec eux en destinataires, le message et ma position écrits', () => {
-  const msg = messagePrevenir({ adresse: '3 Rue des Lilas, 74000 Annecy', lat: 45.9029, lon: 6.1269 })
-  assert.equal(msg, 'J’ai besoin d’aide. Je suis ici : 3 Rue des Lilas, 74000 Annecy https://maps.google.com/?q=45.90290,6.12690')
-  assert.equal(messagePrevenir(null), 'J’ai besoin d’aide. Appelle-moi dès que tu peux.')
+  const point = { adresse: '3 Rue des Lilas, 74000 Annecy', lat: 45.9029, lon: 6.1269, quand: new Date().toISOString() }
+  const msg = messagePrevenir(point)
+  assert.equal(msg, 'J’ai besoin d’aide. Peux-tu m’appeler tout de suite ?\n\nMa position\n3 Rue des Lilas, 74000 Annecy\nhttps://maps.google.com/?q=45.90290,6.12690')
+  assert.equal(messagePrevenir(null), 'J’ai besoin d’aide. Peux-tu m’appeler tout de suite ?')
+  for (const numero of ['0612345678', '0698765432']) {
+    assert.equal(lienPrevenir([numero], msg), 'sms:' + numero + '&body=' + encodeURIComponent(msg))
+    assert.doesNotMatch(lienPrevenir([numero], messagePrevenir(null)), /maps|Annecy|45.9029/)
+  }
   assert.equal(lienPrevenir(['06 12 34 56 78'], 'Aide'), 'sms:0612345678&body=Aide')
   assert.equal(lienPrevenir(['06 12 34 56 78', '+33 6 98 76 54 32'], 'Aide'), 'sms://open?addresses=0612345678,+33698765432/&body=Aide')
   assert.equal(lienCarte(-21.1, 55.5), 'https://maps.google.com/?q=-21.10000,55.50000')
 })
 
-test('ancienne position aux proches : horodatage et expiration au bout de cinq minutes', () => {
-  const date = new Date(2026, 11, 3, 20, 24)
-  const ancienne = { lat: 45.9029, lon: 6.1269, quand: date.toISOString() }
-  const msg = messageDernierePosition(ancienne, date.getTime() + 299999)
-  assert.match(msg, /Dernière position connue le 3 déc\. à 20 h 24/)
-  assert.match(msg, /https:\/\/maps\.google\.com\/\?q=/)
-  assert.doesNotMatch(msg, /Je suis ici/)
-  assert.equal(messageDernierePosition(ancienne, date.getTime() + 300000), messagePrevenir(null))
-  assert.equal(messageDernierePosition(ancienne, date.getTime() - 1), messagePrevenir(null))
-  assert.equal(messageDernierePosition({ ...ancienne, quand: '' }, date.getTime()), messagePrevenir(null))
-  assert.equal(messageDernierePosition(null, date.getTime()), messagePrevenir(null))
+test('SMS aux proches : position récente uniquement, même sans adresse', () => {
+  const t = Date.now()
+  const point = { adresse: null, lat: 45.9029, lon: 6.1269, quand: new Date(t).toISOString() }
+  assert.match(messagePrevenir(point, t + 299999), /Ma position\nhttps:/)
+  for (const age of [-1, 300000, 900000]) assert.equal(messagePrevenir(point, t + age), messagePrevenir(null))
+  assert.equal(messagePrevenir({ ...point, quand: '' }), messagePrevenir(null))
+  assert.equal(messagePrevenir({ ...point, lat: NaN }), messagePrevenir(null))
 })
 
 test('mes contacts d’urgence : le principal en tête', () => {
@@ -136,4 +137,31 @@ test('le formulaire exige un nom et un numéro personnel complet, sans doublon',
   assert.equal(manqueContact('Julie', '+33 6 12 34 56 78', liste, 'a'), null)
   assert.equal(manqueContact('Julie', '+44 7911123456', []), null)
   assert.equal(numeroContactValable('+33 06 12 34 56 78'), true)
+})
+
+test('le modèle accepte les émojis et les retours, la position reste hors du texte enregistré', () => {
+  const avant = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const m = new Map()
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    setItem: (k, v) => m.set(k, v), getItem: (k) => m.get(k), removeItem: (k) => m.delete(k),
+  } })
+  try {
+    const texte = 'Appelle-moi ❤️\nJe ne peux pas parler & écrire.'
+    assert.ok(ecrireModeleSms('a', texte))
+    assert.equal(lireModeleSms('b'), null)
+    assert.equal(messagePrevenir(null, Date.now(), lireModeleSms('a')), texte)
+    const t = Date.now()
+    const point = { adresse: 'Annecy', lat: 45.9029, lon: 6.1269, quand: new Date(t).toISOString() }
+    const complet = messagePrevenir(point, t, texte)
+    assert.ok(complet.startsWith(texte + '\n\nMa position\nAnnecy\nhttps://'))
+    assert.equal(decodeURIComponent(lienPrevenir(['0612345678'], complet).split('body=')[1]), complet)
+    assert.equal(messagePrevenir(point, t + 300000, texte), texte)
+    assert.equal(lireModeleSms('a'), texte)
+    assert.ok(ecrireModeleSms('a', '  '))
+    assert.equal(lireModeleSms('a'), null)
+    assert.equal(messagePrevenir(null, t, '  '), messagePrevenir(null))
+  } finally {
+    if (avant) Object.defineProperty(globalThis, 'localStorage', avant)
+    else delete globalThis.localStorage
+  }
 })

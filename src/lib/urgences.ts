@@ -107,23 +107,36 @@ export function lienPrevenir(numeros: readonly string[], texte: string): string 
   return `sms://open?addresses=${n.join(',')}/&body=${corps}`
 }
 
-/** Le message : « J'ai besoin d'aide. Je suis ici : 3 Rue des Lilas, 74000 Annecy https://maps… » */
-export function messagePrevenir(ici: { adresse: string | null; lat: number; lon: number } | null): string {
-  if (!ici) return 'J’ai besoin d’aide. Appelle-moi dès que tu peux.'
-  return `J’ai besoin d’aide. Je suis ici : ${ici.adresse ? `${ici.adresse} ` : ''}${lienCarte(ici.lat, ici.lon)}`
+export const SMS_PAR_DEFAUT = 'J’ai besoin d’aide. Peux-tu m’appeler tout de suite ?'
+
+/** Le modèle seul reste sur ce téléphone. La position n'est jamais enregistrée avec lui. */
+export function lireModeleSms(cle: string): string | null {
+  try { return localStorage.getItem(cle) || null } catch { return null }
+}
+
+export function ecrireModeleSms(cle: string, texte: string): boolean {
+  try {
+    if (texte.trim()) localStorage.setItem(cle, texte)
+    else localStorage.removeItem(cle)
+    return true
+  } catch { return false }
 }
 
 export const DUREE_DERNIERE_POSITION_URGENCE = 5 * 60 * 1000
 
-/** Un ancien relevé récent aide les proches, sans jamais être présenté comme la position actuelle. */
-export function messageDernierePosition(ici: { lat: number; lon: number; quand: string } | null, maintenant = Date.now()): string {
-  if (!ici) return messagePrevenir(null)
-  const date = new Date(ici.quand)
-  const age = maintenant - date.getTime()
-  if (!(age >= 0 && age < DUREE_DERNIERE_POSITION_URGENCE)) return messagePrevenir(null)
-  const jour = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
-  const heure = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')
-  return `${messagePrevenir(null)} Dernière position connue le ${jour} à ${heure} : ${lienCarte(ici.lat, ici.lon)}`
+/** Même brouillon pour chaque contact. Seul un relevé autorisé et récent peut y figurer. */
+export function messagePrevenir(
+  ici: { adresse: string | null; lat: number; lon: number; quand: string } | null,
+  maintenant = Date.now(),
+  modele = '',
+  traduire: (texte: string) => string = (texte) => texte,
+): string {
+  const aide = modele.trim() || traduire(SMS_PAR_DEFAUT)
+  if (!ici) return aide
+  const age = maintenant - Date.parse(ici.quand)
+  if (!(age >= 0 && age < DUREE_DERNIERE_POSITION_URGENCE && Math.abs(ici.lat) <= 90 && Math.abs(ici.lon) <= 180)) return aide
+  return [aide, '', traduire('Ma position'), ici.adresse?.trim() || null, lienCarte(ici.lat, ici.lon)]
+    .filter((ligne) => ligne != null).join('\n')
 }
 
 /** Ce qu'« Urgences » montre en s'ouvrant : « Qui appeler ? » (le bouton de la Carte, et le widget), le message prêt pour

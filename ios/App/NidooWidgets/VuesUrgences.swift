@@ -46,7 +46,7 @@ struct UrgencesWidget: Widget {
             Selon { f in VueUrgences(e: e, f: f) }
         }
         .configurationDisplayName("Urgences")
-        .description("Appeler : choisis qui appeler, tes proches ou les secours. Prévenir : un message à ton contact principal, avec ta position.")
+        .description("Appeler : choisis qui appeler, tes proches ou les secours. Prévenir : un message à ton contact principal, avec ta position si elle est disponible.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }
@@ -63,7 +63,7 @@ struct VueUrgences: View {
         }
     }
 
-    /// Sur l'écran verrouillé : le gyrophare, qui ouvre « Qui appeler ? ».
+    /// Sur l'écran verrouillé : le téléphone, qui ouvre « Qui appeler ? ».
     private var verrouille: some View {
         ZStack {
             DisqueVerrou()
@@ -116,7 +116,7 @@ struct VueUrgences: View {
                 }
                 if let nom {
                     Link(destination: Partage.lien("urgences/prevenir")) {
-                        bouton(icone: "message.fill", titre: "Prévenir", sous: "\(nom) + ma position", sinon: "Avec ma position", fond: Urgence.rose, texte: Urgence.rougeFonce, detail: Urgence.rougeFonce)
+                        bouton(icone: "message.fill", titre: "Prévenir", sous: "SMS · \(nom)", sinon: "SMS", fond: Urgence.rose, texte: Urgence.rougeFonce, detail: Urgence.rougeFonce)
                             .privacySensitive()
                     }
                 } else {
@@ -141,8 +141,7 @@ struct VueUrgences: View {
             }
             Spacer(minLength: 4)
             Text(titre).font(rond(18, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-            // « Tonton Jean-Philippe + ma p… » : un nom trop long laisse la place à « Avec ma position » (son nom est écrit
-            // juste au-dessus)
+            // Le nom complet figure aussi dans le titre.
             ViewThatFits(in: .horizontal) {
                 Text(sous).font(rond(11.5, .semibold)).foregroundStyle(detail).lineLimit(1)
                 Text(sinon ?? sous).font(rond(11.5, .semibold)).foregroundStyle(detail).lineLimit(1).minimumScaleFactor(0.7)

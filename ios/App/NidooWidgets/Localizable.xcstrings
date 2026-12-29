@@ -43,43 +43,43 @@
         }
       }
     },
-    "Appeler : choisis qui appeler, tes proches ou les secours. Prévenir : un message à ton contact principal, avec ta position.": {
+    "Appeler : choisis qui appeler, tes proches ou les secours. Prévenir : un message à ton contact principal, avec ta position si elle est disponible.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Call: choose who to call, your loved ones or emergency services. Alert: a message to your main contact, with your location."
+            "value": "Call: choose who to call, your loved ones or emergency services. Alert: a message to your main contact, with your location if available."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Llamar: elige a quién llamar, a los tuyos o a emergencias. Avisar: un mensaje a tu contacto principal, con tu ubicación."
+            "value": "Llamar: elige a quién llamar, a los tuyos o a emergencias. Avisar: un mensaje a tu contacto principal, con tu ubicación si está disponible."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ligar: escolha para quem ligar, quem você ama ou a emergência. Avisar: uma mensagem ao seu contato principal, com sua localização."
+            "value": "Ligar: escolha para quem ligar, quem você ama ou a emergência. Avisar: uma mensagem ao seu contato principal, com sua localização se disponível."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ligar: escolha para quem ligar, quem você ama ou a emergência. Avisar: uma mensagem ao seu contato principal, com sua localização."
+            "value": "Ligar: escolha para quem ligar, quem você ama ou a emergência. Avisar: uma mensagem ao seu contato principal, com sua localização se disponível."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiama: scegli chi chiamare, i tuoi cari o i soccorsi. Avvisa: un messaggio al tuo contatto principale, con la posizione."
+            "value": "Chiama: scegli chi chiamare, i tuoi cari o i soccorsi. Avvisa: un messaggio al tuo contatto principale, con la posizione se disponibile."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anrufen: Wähle, wen du anrufst, deine Liebsten oder den Notruf. Bescheid geben: eine Nachricht an deinen Hauptkontakt mit deinem Standort."
+            "value": "Anrufen: Wähle, wen du anrufst, deine Liebsten oder den Notruf. Bescheid geben: eine Nachricht an deinen Hauptkontakt mit deinem Standort, sofern verfügbar."
           }
         }
       }

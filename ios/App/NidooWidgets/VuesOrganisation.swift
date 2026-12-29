@@ -22,7 +22,7 @@ struct VueDates: View {
                     case .accessoryRectangular: rectangle(d)
                     case .systemMedium:
                         if etat.datesAVenir(e.date).count > 1 { moyen(etat, d) } else { seule(d) }
-                    default: GeometryReader { c in decompte(d, taille: c.size) }
+                    default: GeometryReader { c in petit(d, taille: c.size) }
                     }
                 } else {
                     rien
@@ -157,7 +157,7 @@ struct VueDates: View {
     }
 
     /// Le petit format garde le titre en haut et le jour dans les vagues.
-    private func decompte(_ d: Etat.Jour, taille: CGSize) -> some View {
+    private func petit(_ d: Etat.Jour, taille: CGSize) -> some View {
         let n = jours(d)
         let u = min(1.1, min(taille.width, taille.height) / 138)
         let action = geste(d)
@@ -447,7 +447,7 @@ struct VueAFaire: View {
     let e: Entree
     let f: WidgetFamily
 
-    private var titre: String { e.liste == "courses" ? "Courses" : e.liste == "tout" ? "À faire et à acheter" : "À faire" }
+    private var titre: String { e.liste == "courses" ? "À acheter" : e.liste == "tout" ? "À faire et à acheter" : "À faire" }
 
     var body: some View {
         if let etat = e.etat {
@@ -464,7 +464,7 @@ struct VueAFaire: View {
                 liste(etat, choses)
             }
         } else {
-            VueVide(e: e, f: f, titre: "À faire", destination: chemin)
+            VueVide(e: e, f: f, titre: titre, destination: chemin)
         }
     }
 

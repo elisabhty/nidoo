@@ -5,6 +5,7 @@
 // entière, à dire aux secours, à copier ou à partager) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
 import { BookOpen, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users, Trash2 } from 'lucide-react'
+import { tr } from '../langues/parole'
 import { elideDe } from '../lib/elision'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adresseExacte, coordonnees, type AdresseExacte } from '../lib/adresseExacte'
@@ -16,7 +17,7 @@ import { partagerTexte } from '../lib/share'
 import { numerosFrancais, paysParDefaut } from '../lib/pays'
 import { useHome } from '../lib/store'
 import { afficherNational, lienAppel, lienMessage, numeroAvecDrapeau, numeroCanonique, numeroValable } from '../lib/telephone'
-import { secoursDe, DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messageDernierePosition, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
+import { ecrireModeleSms, lireModeleSms, SMS_PAR_DEFAUT, secoursDe, DUREE_DERNIERE_POSITION_URGENCE, lienCarte, lienPrevenir, lienUrgence, libelleUrgence, messagePrevenir, messageSms114, SECOURS, UTILES, type ModeUrgences, type Urgence } from '../lib/urgences'
 import { partagerAuWidgetUrgences } from '../lib/urgencesWidget'
 import { AllergiesUrgence } from './allergies'
 import { BoutonContacts, CHAMP, CHOIX, ETIQUETTE, repertoire } from './choisirContact'
@@ -93,7 +94,18 @@ function MaPositionActuelle({ ici, setIci, etat, setEtat }: {
         setVerifie(true)
       }, () => !annule && setVerifie(true))
     }
+    // La permission peut changer dans Réglages pendant que la feuille reste ouverte.
+    const revalider = () => {
+      const id = ++requete.current
+      setEtat('attente')
+      if (document.hidden || demo) return
+      void autorisation().then((a) => {
+        if (!annule && requete.current === id && (a === 'active' || a === 'toujours')) void chercher()
+      }).catch(() => undefined)
+    }
+    document.addEventListener('visibilitychange', revalider)
     return () => {
+      document.removeEventListener('visibilitychange', revalider)
       annule = true
       ++requete.current
     }
@@ -592,7 +604,7 @@ function PrevenirAuto({ contact, etat, lien }: { contact: ContactUrgence; etat: 
     }
   }, [])
   useEffect(() => {
-    if (!fait.current && (etat === 'ok' || etat === 'erreur' || !attendre)) ouvrir()
+    if (!document.hidden && !fait.current && (etat === 'ok' || etat === 'erreur' || !attendre)) ouvrir()
   }, [etat, attendre]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="groupe mb-5 p-4 shadow-carte" aria-live="polite">
@@ -625,20 +637,24 @@ function PrevenirAuto({ contact, etat, lien }: { contact: ContactUrgence; etat: 
  *  position à leur dire. Le widget peut aussi demander (Elisa, 3 déc.) le message prêt pour mon contact principal, posé
  *  au-dessus, ou le formulaire d'un contact quand je n'en ai pas encore. */
 export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => void; mode?: ModeUrgences }) {
-  const { api } = useHome()
+  const { api, state } = useHome()
+  const cle = 'nidoo.urgences.sms.' + (state.me.user_id || state.me.id)
+  const [brouillon, setBrouillon] = useState(() => ({ cle, texte: lireModeleSms(cle) ?? tr(SMS_PAR_DEFAUT), erreur: false }))
+  const modele = brouillon.cle === cle ? brouillon.texte : lireModeleSms(cle) ?? tr(SMS_PAR_DEFAUT)
+  const modifier = (texte: string) => setBrouillon({ cle, texte, erreur: !ecrireModeleSms(cle, texte) })
+  const aideSms = useId()
   const [position, setIci] = useState<Ici | null>(null)
   const [etat, setEtat] = useState<EtatPosition>('attente')
   const demo = api.mode === 'local'
   const ici = !demo && etat === 'ok' ? position : null
-  const ancienne = !demo && etat === 'erreur' ? position : null
   useEffect(() => {
-    if (!ancienne) return
-    const delai = Date.parse(ancienne.quand) + DUREE_DERNIERE_POSITION_URGENCE - Date.now()
-    const expirer = () => setIci((p) => p === ancienne ? null : p)
+    if (!ici) return
+    const delai = Date.parse(ici.quand) + DUREE_DERNIERE_POSITION_URGENCE - Date.now()
+    const expirer = () => { setIci(null); setEtat('attente') }
     if (delai <= 0) return void expirer()
     const timer = window.setTimeout(expirer, delai)
     return () => window.clearTimeout(timer)
-  }, [ancienne])
+  }, [ici])
   const [contacts, setContactsEtat] = useState<ContactUrgence[]>(lireContacts)
   const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), partagerAuWidgetUrgences(l))
   // « Prévenir » sans contact (le widget n'était pas à jour) : d'abord en ajouter un
@@ -646,16 +662,30 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
   const principal = mode === 'prevenir' ? contacts[0] ?? null : null
   const adresse = adresseDe(ici)
   const sms114 = messageSms114(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
-  const messageActuel = messagePrevenir(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
-  const message = () => ancienne ? messageDernierePosition(ancienne) : messageActuel
+  // Vérifier aussi au toucher, même après une mise en veille qui a suspendu les minuteurs.
+  const message = () => messagePrevenir(ici && !document.hidden ? { ...ici, adresse } : null, Date.now(), modele, tr)
   const lienSms = (numero: string) => lienPrevenir([numero], message())
 
   return (
     <FeuilleContacts titre={principal ? 'Urgences' : 'Qui appeler ?'} onClose={onClose} contacts={contacts} setContacts={setContacts} depart={depart}>
       {(ouvrir) => (
         <>
-          {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienPrevenir([principal.numero], message())} />}
+          {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienSms(principal.numero)} />}
           <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
+          <div className="mt-4">
+            <label className="block">
+              <span className="mb-2 flex items-center gap-2 px-1 font-rond text-corps font-bold">
+                <MessageCircle size={18} className="text-teinte-fonce" aria-hidden="true" />
+                Mon SMS d’urgence
+              </span>
+              <textarea rows={2} value={modele} onChange={(e) => modifier(e.currentTarget.value)}
+                onBlur={() => { if (!modele.trim()) setBrouillon({ cle, texte: tr(SMS_PAR_DEFAUT), erreur: !ecrireModeleSms(cle, '') }) }}
+                aria-describedby={aideSms} placeholder={tr(SMS_PAR_DEFAUT)}
+                className="block w-full resize-y rounded-[18px] border border-trait bg-white px-3.5 py-3 text-[16px] leading-snug text-encre shadow-carte focus:border-teinte-fonce focus:outline-none focus:ring-2 focus:ring-teinte-doux" />
+            </label>
+            <p id={aideSms} className="mt-1.5 px-1 text-note text-brume">Ta position s’ajoute au SMS si elle est disponible et récente.</p>
+            {brouillon.cle === cle && brouillon.erreur && <p role="alert" className="px-1 text-note text-peche-fonce">Le texte n’a pas pu être enregistré sur ce téléphone.</p>}
+          </div>
           <h3 className="mb-2 mt-5 px-1 font-rond text-titre3">Les secours</h3>
           {/* hors de France (le pays confirmé à l'accueil) : ces numéros ne sont pas les bons, on le dit avant la liste */}
           {!numerosFrancais(paysParDefaut()) && !secoursDe(paysParDefaut().code) && (
