@@ -51,12 +51,12 @@ export const Tete = ({ m, nom, taille }: { m?: Member; nom: string; taille: numb
   : <span className="grid shrink-0 place-items-center rounded-full bg-white font-rond text-sous font-extrabold text-teinte-fonce shadow-[inset_0_0_0_1.5px_rgba(150,122,235,0.35)]" style={{ width: taille, height: taille }} aria-hidden="true">{initiale(nom)}</span>)
 /** Quelqu'un à prévenir : son visage, son prénom, et l'appel d'un toucher (l'iPhone demande de confirmer). Le numéro d'un
  *  proche de la maison est celui qu'il a donné lui-même, pour les urgences. */
-function APrevenir({ m, nom, numero, moi, priorite }: { m?: Member; nom: string; numero: string | null | undefined; moi: boolean; priorite: boolean }) {
+function APrevenir({ m, nom, numero, moi, priorite, compact = false }: { m?: Member; nom: string; numero: string | null | undefined; moi: boolean; priorite: boolean; compact?: boolean }) {
   const joignable = !moi && numeroValable(numero)
   const sous = [priorite ? 'En priorité' : '', !moi && !joignable ? 'N’a pas encore donné son numéro' : ''].filter(Boolean).join(' · ')
   const dedans = (
     <>
-      <Tete m={m} nom={nom} taille={34} />
+      <Tete m={m} nom={nom} taille={compact ? 30 : 34} />
       <span className="min-w-0 flex-1">
         <span className="block text-corps font-semibold leading-snug wrap-anywhere">{nom}{moi && <span className="font-normal text-brume"> (toi)</span>}</span>
         {sous && <span className="block text-note leading-snug text-brume">{sous}</span>}
@@ -64,11 +64,11 @@ function APrevenir({ m, nom, numero, moi, priorite }: { m?: Member; nom: string;
       {joignable && <span className="appel-icone grid h-9 w-9 shrink-0 place-items-center rounded-full bg-vert-doux text-vert-fonce" aria-hidden="true"><Phone size={16} strokeWidth={2.5} /></span>}
     </>
   )
-  const cadre = 'flex min-h-[50px] w-full items-center gap-3 text-left'
+  const cadre = `flex ${compact ? (joignable ? 'min-h-11' : 'min-h-8') : 'min-h-[50px]'} w-full items-center gap-3 text-left`
   return <li>{joignable ? <a href={lienAppel(numero!)} onClick={() => tap()} aria-label={`Appeler ${nom}`} className={`presse ligne-glisse ${cadre}`}>{dedans}</a> : <div className={cadre}>{dedans}</div>}</li>
 }
-const Rubrique = ({ titre, children }: { titre: string; children: ReactNode }) => (
-  <div className="mt-3.5 first:mt-1"><h4 className="mb-0.5 text-note font-semibold text-brume">{titre}</h4>{children}</div>
+const Rubrique = ({ titre, children, compact = false }: { titre: string; children: ReactNode; compact?: boolean }) => (
+  <div className={compact ? 'mt-1.5 first:mt-0' : 'mt-3.5 first:mt-1'}><h4 className={`${compact ? 'mb-0' : 'mb-0.5'} text-note font-semibold text-brume`}>{titre}</h4>{children}</div>
 )
 const DIT: Record<'aucune' | 'inconnu', string> = { aucune: 'Aucune allergie connue', inconnu: 'Pas encore renseignées' }
 
@@ -114,10 +114,10 @@ export function CarteAllergies({ membre, onModifier, compact = false }: { membre
         <ChevronRight size={18} strokeWidth={2.5} className={`mt-[7px] shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-90' : ''}`} aria-hidden="true" />
       </button>
       <Repli ferme={!ouvert}>
-        <div className="pb-3 pl-[60px] pr-4">
-          {f.consigne && <Rubrique titre="Bon à savoir"><p className="whitespace-pre-line text-corps leading-snug wrap-anywhere">{f.consigne}</p></Rubrique>}
-          {proches.length > 0 && <Rubrique titre="Personnes à prévenir"><ul>{proches.map((x, i) => <APrevenir key={x.k} m={x.m} nom={x.nom} numero={x.numero} moi={x.m?.id === state.me.id} priorite={i === 0 && proches.length > 1} />)}</ul></Rubrique>}
-          <div className="mt-2 flex min-h-11 items-center justify-between gap-2">
+        <div className={`${compact ? 'pb-1' : 'pb-3'} pl-[60px] pr-4`}>
+          {f.consigne && (compact ? <p className="whitespace-pre-line text-sous leading-snug wrap-anywhere"><span className="font-semibold text-brume">Bon à savoir</span>{' : '}{f.consigne}</p> : <Rubrique titre="Bon à savoir"><p className="whitespace-pre-line text-corps leading-snug wrap-anywhere">{f.consigne}</p></Rubrique>)}
+          {proches.length > 0 && <Rubrique titre="Personnes à prévenir" compact={compact}><ul>{proches.map((x, i) => <APrevenir key={x.k} m={x.m} nom={x.nom} numero={x.numero} moi={x.m?.id === state.me.id} priorite={i === 0 && proches.length > 1} compact={compact} />)}</ul></Rubrique>}
+          <div className={`${compact ? 'mt-0' : 'mt-2'} flex min-h-11 items-center justify-between gap-2`}>
             <span className="text-legende text-brume">Modifié {jourDit(f.maj_le)}</span>
             {gere && <ActionModifier nom={`les informations d’urgence ${elideDe(membre.display_name)}`} onClick={onModifier} />}
           </div>
