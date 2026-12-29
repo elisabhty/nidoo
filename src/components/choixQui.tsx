@@ -26,7 +26,7 @@ export function Tetes({ membres: tous, taille, faitPar, juste = false, dit }: { 
   const rang = vus.findIndex((m) => m.id === faitPar)
   const coche = Math.round(taille * 0.52)
   return (
-    <span className="relative flex shrink-0 items-center" role="img" aria-label={dit ?? `Pour ${membres.map((m) => m.display_name).join(', ')}`}>
+    <span className="relative flex shrink-0 items-center" role="img" aria-label={dit ?? `Pour ${membres.map((m) => (m.id === state.me.id ? 'toi' : m.display_name)).join(', ')}`}>
       {vus.map((m, k) => (
         <span key={m.id} className="relative rounded-full ring-2 ring-carte" style={{ marginLeft: k ? -taille * 0.32 : 0, zIndex: vus.length - k }}>
           <Avatar m={m} size={taille} />
@@ -57,6 +57,7 @@ export function Tetes({ membres: tous, taille, faitPar, juste = false, dit }: { 
  * « pourquoi quand je termine une tâche l'autre Ely part »). Faite par quelqu'un d'autre : sa tête les rejoint.
  */
 export function SigneTache({ pour, voient, acces, taille = 28, faitPar, juste }: { pour: Member[]; voient: Member[]; acces: 'famille' | 'prive' | 'selection'; taille?: number; faitPar?: Member; juste?: boolean }) {
+  const { state } = useHome(), dit = (m: Member) => (m.id === state.me.id ? 'toi' : m.display_name)
   const prevues = pour.length ? pour : acces === 'selection' ? voient : []
   const tetes = prevues.length && faitPar && !prevues.some((m) => m.id === faitPar.id) ? [...prevues, faitPar] : prevues
   if (tetes.length)
@@ -64,7 +65,7 @@ export function SigneTache({ pour, voient, acces, taille = 28, faitPar, juste }:
       <span className="flex shrink-0 items-center gap-1">
         {acces === 'prive' && <Lock size={13} strokeWidth={2.5} className="shrink-0 text-pale" aria-hidden="true" />}
         <span className="relative flex shrink-0">
-          <Tetes membres={tetes} taille={taille} faitPar={faitPar?.id} juste={juste} dit={faitPar && `Pour ${prevues.map((m) => m.display_name).join(', ')}, faite par ${faitPar.display_name}`} />
+          <Tetes membres={tetes} taille={taille} faitPar={faitPar?.id} juste={juste} dit={faitPar && `Pour ${prevues.map(dit).join(', ')}, faite par ${dit(faitPar)}`} />
           {acces === 'famille' && (
             <span className={`absolute z-10 grid place-items-center rounded-full bg-teinte-doux text-teinte-fonce ring-2 ring-carte ${tetes.length > 3 ? '-bottom-2 -right-2' : '-bottom-1 -right-1'}`} style={{ width: Math.round(taille * 0.58), height: Math.round(taille * 0.58) }} role="img" aria-label="Toute la maison la voit">
               <House size={Math.round(taille * 0.36)} strokeWidth={2.6} aria-hidden="true" />
@@ -75,7 +76,7 @@ export function SigneTache({ pour, voient, acces, taille = 28, faitPar, juste }:
     )
   return acces === 'famille' ? (
     <span className="flex shrink-0 items-center gap-1.5">
-      {faitPar && <span className={`flex ${juste ? 'anim-pop' : ''}`}><Tetes membres={[faitPar]} taille={taille} faitPar={faitPar.id} dit={`Faite par ${faitPar.display_name}`} /></span>}
+      {faitPar && <span className={`flex ${juste ? 'anim-pop' : ''}`}><Tetes membres={[faitPar]} taille={taille} faitPar={faitPar.id} dit={`Faite par ${dit(faitPar)}`} /></span>}
       <span className="grid shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce" style={{ width: taille, height: taille }}>
         <House size={taille * 0.54} strokeWidth={2.4} aria-hidden="true" />
       </span>

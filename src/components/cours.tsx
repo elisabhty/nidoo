@@ -396,7 +396,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                   <span className="mt-0.5 font-rond text-[19px] font-semibold">{j.jour.getDate()}</span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block wrap-break-word text-corps font-semibold leading-snug">{m.display_name} · {estEnfant(m) ? 'École' : 'Cours'}</span>
+                  <span className="block wrap-break-word text-corps font-semibold leading-snug">{m.id === state.me.id ? 'Toi' : m.display_name} · {estEnfant(m) ? 'École' : 'Cours'}</span>
                   {/* aujourd'hui : en noir, comme les événements (la date violette le dit déjà ; Elisa, 19 déc. : « trop de
                       couleur ») */}
                   <span className={`mt-0.5 block text-note ${auj ? 'font-semibold text-encre' : 'text-brume'}`}>

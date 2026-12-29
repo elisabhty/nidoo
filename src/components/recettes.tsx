@@ -2031,7 +2031,7 @@ export function RecetteSheet({ recette: donnee, onClose, onAjouter, onAjouterUn,
         // « Ajoutée par Léa · Marmiton ↗ · Modifier » : une ligne de mots, plus trois pastilles (Elisa, 11 déc.)
         <div className="mt-2 flex flex-wrap items-center gap-x-3.5">
           <span className="inline-flex min-h-8 items-center gap-1 text-note font-semibold text-brume">
-            <Users size={13} strokeWidth={2.6} aria-hidden="true" /> Ajoutée par {state.members.find((m) => m.id === ligneAjoutee.added_by)?.display_name ?? 'nous'}
+            <Users size={13} strokeWidth={2.6} aria-hidden="true" /> {ligneAjoutee.added_by === state.me.id ? 'Ajoutée par toi' : `Ajoutée par ${state.members.find((m) => m.id === ligneAjoutee.added_by)?.display_name ?? 'nous'}`}
           </span>
           {ligneAjoutee.lien && (
             <a href={ligneAjoutee.lien} target="_blank" rel="noopener noreferrer" className="presse inline-flex min-h-8 items-center gap-1 text-note font-bold text-teinte-fonce">
