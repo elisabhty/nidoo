@@ -11,7 +11,7 @@ import { Check, ChevronDown, ChevronUp, Images, RotateCcw, SwitchCamera, Timer, 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { petille } from '../lib/fete'
-import { taireLesTouches, touche } from '../lib/sons'
+import { prendreLeMicro, taireLesTouches, touche } from '../lib/sons'
 import { rectangleCadre } from '../lib/cadre'
 import { prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
 import { cq } from '../lib/vieilIphone'
@@ -131,9 +131,12 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   const faceRef = useRef<Face>(face)
   faceRef.current = face
 
+  const micro = useRef<(() => void) | null>(null)
   const arreter = () => {
     flux.current?.getTracks().forEach((t) => t.stop())
     flux.current = null
+    micro.current?.()
+    micro.current = null
   }
 
   const demarrer = async (f: Face) => {
@@ -148,6 +151,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     setImagePrete(false)
     setZooms([])
     setZoom(1)
+    if (filmer) micro.current = prendreLeMicro()
     try {
       const s = await navigator.mediaDevices.getUserMedia({
         // une vidéo : le son aussi, et une image plus légère (elle part dans le fil)

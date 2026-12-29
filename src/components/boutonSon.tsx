@@ -2,7 +2,7 @@
 import { Volume2, VolumeX } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { tap } from '../lib/haptic'
-import { activerSons, jouer, sonsActives, suivreSons } from '../lib/sons'
+import { activerSons, jouer, memeEnSilencieux, silencieuxAuChoix, sonsActives, suivreSons } from '../lib/sons'
 import { useHome } from '../lib/store'
 
 export const useSons = () => useSyncExternalStore(suivreSons, sonsActives)
@@ -17,7 +17,7 @@ export function BoutonSonMaison() {
         activerSons(!son)
         if (son) return toast('Sons coupés', 'info')
         jouer('geste-coeur', 0.7)
-        toast('Sons activés. Rien\u00a0? Regarde le mode silencieux de ton iPhone.', 'info')
+        toast(silencieuxAuChoix() && memeEnSilencieux() ? 'Sons activés, même en mode silencieux' : 'Sons activés. Rien\u00a0? Regarde le mode silencieux de ton iPhone.', 'info')
       }}>
       {son ? <Volume2 size={20} strokeWidth={2.3} aria-hidden="true" /> : <VolumeX size={20} strokeWidth={2.3} aria-hidden="true" />}
     </button>

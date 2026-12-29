@@ -19,7 +19,7 @@ import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
 import { select, success, tap, warn } from '../lib/haptic'
-import { activerSons, activerTouches, jouer, touche, touchesActives } from '../lib/sons'
+import { activerSons, activerTouches, jouer, memeEnSilencieux, passerLeSilencieux, silencieuxAuChoix, touche, touchesActives } from '../lib/sons'
 import { useSons } from '../components/boutonSon'
 import { shareInvite } from '../lib/share'
 import { accepteDemandes, codeExpire, codeValable, voitLeCode } from '../lib/invitation'
@@ -1049,6 +1049,7 @@ function RappelRow() {
 function SonsRow() {
   const on = useSons()
   const [boutons, setBoutons] = useState(touchesActives)
+  const [muet, setMuet] = useState(memeEnSilencieux)
   const [saut, sauter] = useSaut()
   return (
     <>
@@ -1064,6 +1065,7 @@ function SonsRow() {
           onChange={(v) => {
             sauter()
             activerSons(v)
+            setMuet(memeEnSilencieux())
             if (v) jouer('geste-coeur')
           }}
         />
@@ -1083,6 +1085,25 @@ function SonsRow() {
               activerTouches(v)
               setBoutons(v)
               if (v) touche('violet')
+            }}
+          />
+        }
+      />
+    )}
+    {on && silencieuxAuChoix() && (
+      <Row
+        icon={<BellOff size={17} strokeWidth={2.4} />}
+        tint="#6D83C9"
+        label="Même en mode silencieux"
+        hint="Met ta musique en pause"
+        value={
+          <Switch
+            on={muet}
+            label="Même en mode silencieux"
+            onChange={(v) => {
+              passerLeSilencieux(v)
+              setMuet(v)
+              if (v) jouer('geste-coeur')
             }}
           />
         }

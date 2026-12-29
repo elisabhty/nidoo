@@ -1,11 +1,12 @@
 // Les petits sons de la maison, générés avec ElevenLabs (public/sons/).
 // Web Audio plutôt que <audio> : départ immédiat, plusieurs sons à la fois,
-// et sur iPhone le bouton silencieux coupe les sons, comme pour les autres apps.
+// et sur iPhone le mode silencieux les coupe, comme pour les autres apps, sauf si on a demandé le son (plus bas).
 
 import { PRISES, RANG, SONS, SUITE_MS, attaque, cranDeSuite, type Prise, type Touche } from './touchesSons'
 
 const PREF = 'nidoo.sons'
 const PREF_TOUCHES = 'nidoo.sons-boutons'
+const PREF_MUET = 'nidoo.sons-silencieux'
 
 export type Son =
   | 'geste-calin' | 'geste-bisou' | 'geste-coeur' | 'geste-courage' | 'geste-mot'
@@ -62,6 +63,64 @@ function fermerAudio() {
   for (const n of buffers.keys()) if (!lus.has(n)) buffers.delete(n)
   for (const n of enPreparation.keys()) if (!pretes.has(n)) enPreparation.delete(n)
   void ancien?.close().catch(() => undefined)
+  reglerLaSession()
+}
+
+// ───────── Le mode silencieux de l'iPhone (Elisa, 29 déc. : « on n'a pas de son, même si j'active le son ») ─────────
+// Sans rien demander, iOS range les petits sons d'une page avec ceux qui se taisent en mode silencieux : la sortie marche,
+// son horloge avance, et on n'entend rien. Quelqu'un qui a touché « Activer les sons » les a demandés exprès : ils passent
+// alors comme une vidéo. En échange, iOS met en pause la musique d'une autre appli : on ne le fait donc pas d'office, et
+// Compte permet de revenir en arrière.
+type SessionAudio = { type: string }
+const session = () => (typeof navigator === 'undefined' ? undefined : (navigator as unknown as { audioSession?: SessionAudio }).audioSession)
+/** Ce téléphone laisse-t-il choisir (iPhone, Safari 16.4 et plus) ? */
+export const silencieuxAuChoix = () => !!session()
+export function memeEnSilencieux() {
+  try {
+    return (localStorage.getItem(PREF_MUET) ?? localStorage.getItem(PREF)) === 'on'
+  } catch {
+    return false
+  }
+}
+export function passerLeSilencieux(on: boolean) {
+  try {
+    localStorage.setItem(PREF_MUET, on ? 'on' : 'off')
+  } catch {
+    /* tant pis : le réglage ne sera pas retenu */
+  }
+  fermerAudio()
+}
+let micros = 0
+let nuit = false
+/** Le micro d'abord (il est refusé quand la page dit « lecture »), puis les sons de la nuit, puis les petits sons demandés. */
+function reglerLaSession(reveille = false) {
+  const s = session()
+  if (!s) return
+  // (bébé s'endort avec un son doux de l'iPhone : on ne lui prend pas la place)
+  const type = !micros && (nuit || (reveille && !silences && memeEnSilencieux())) ? 'playback' : 'auto'
+  try {
+    if (s.type !== type) s.type = type
+  } catch {
+    /* pas de réglage : ils suivront le mode silencieux */
+  }
+}
+/** Les sons doux de la nuit, joués par la page : toujours, même en mode silencieux (src/lib/sonsNuit.ts). */
+export function sessionDeNuit(oui: boolean) {
+  nuit = oui
+  reglerLaSession(ctx?.state === 'running')
+}
+/** Avant d'ouvrir le micro (dictée, vocal, vidéo). On rend la main quand il est refermé ; la sortie est neuve des deux côtés,
+ *  sinon iOS laisse les petits sons dans le réglage « appel » du micro. */
+export function prendreLeMicro() {
+  micros++
+  fermerAudio()
+  let rendu = false
+  return () => {
+    if (rendu) return
+    rendu = true
+    micros--
+    fermerAudio()
+  }
 }
 
 // L'éditeur et son lecteur partagent la réservation. Un toucher hors du diaporama
@@ -104,7 +163,10 @@ export function activerSons(on: boolean) {
 let sommeil: ReturnType<typeof setTimeout> | undefined
 function bientotDormir() {
   clearTimeout(sommeil)
-  sommeil = setTimeout(() => { if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined) }, 30_000)
+  sommeil = setTimeout(() => {
+    if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined)
+    reglerLaSession()
+  }, 30_000)
 }
 
 // Le son perdu (Elisa, 29 déc. : « j'ai plus de son ») : après un appel, Siri, l'appareil photo ou un passage dans une autre
@@ -129,6 +191,8 @@ function audio(): Ctx | null {
   if (lecteurs) return null
   bientotDormir()
   if (ctx && ['interrupted', 'closed'].includes(ctx.state as string)) fermerAudio()
+  // (avant de la créer ou de la réveiller : c'est là qu'iOS choisit)
+  reglerLaSession(true)
   if (ctx) { guetter(ctx); return ctx }
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AC) return null

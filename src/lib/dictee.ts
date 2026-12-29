@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import { ecrireEnParlant, texteDicte, uneSeuleChose } from './ponctuation'
 import { pontSait } from './pont'
+import { prendreLeMicro } from './sons'
 
 export { ecrireEnParlant, enSuspens, suiteDictee, suiteListe } from './ponctuation'
 
@@ -25,7 +26,32 @@ export type Reconnaissance = {
 export function Dictee(): (new () => Reconnaissance) | null {
   if (Capacitor.isNativePlatform() && !pontSait('ecouteDirecte')) return null
   const w = window as unknown as { SpeechRecognition?: new () => Reconnaissance; webkitSpeechRecognition?: new () => Reconnaissance }
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
+  const R = w.SpeechRecognition ?? w.webkitSpeechRecognition
+  return R ? avecLeMicro(R) : null
+}
+
+/** La même, qui prévient les sons de l'appli avant d'ouvrir le micro : quand ils passent le mode silencieux, iOS le refuserait. */
+const enveloppes = new WeakMap<new () => Reconnaissance, new () => Reconnaissance>()
+function avecLeMicro(R: new () => Reconnaissance) {
+  let deja = enveloppes.get(R)
+  if (!deja) {
+    deja = function () {
+      const x = new R() as Reconnaissance & Partial<EventTarget>
+      const [start, stop] = [x.start.bind(x), x.stop.bind(x)]
+      let rendre: (() => void) | undefined
+      const fini = () => { rendre?.(); rendre = undefined }
+      x.addEventListener?.('end', fini)
+      x.start = () => {
+        rendre ??= prendreLeMicro()
+        try { start() } catch (e) { fini(); throw e }
+      }
+      // (une écoute qui n'a jamais démarré ne dit pas toujours sa fin)
+      x.stop = () => { window.setTimeout(fini, 1500); stop() }
+      return x
+    } as unknown as new () => Reconnaissance
+    enveloppes.set(R, deja)
+  }
+  return deja
 }
 
 /** L'écoute se fait-elle dans l'appli iPhone (et non sur le site) ? Là, on surveille qu'elle démarre vraiment. */

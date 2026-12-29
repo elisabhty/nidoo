@@ -10,6 +10,7 @@ import { compressImage, errorText } from '../lib/util'
 import { PhotoEditeur } from './photoEditeur'
 import { Art, Avatar, Btn, Sheet, apresClavier } from './ui'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from './videos'
+import { prendreLeMicro } from '../lib/sons'
 
 export async function photoBlob(url: string) {
   const response = await fetch(url)
@@ -79,6 +80,8 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
   const file = useRef<HTMLInputElement>(null)
   const current = useRef<Recording | null>(null)
   const alive = useRef(true)
+  // le micro ouvert : les sons de l'appli lui laissent la place, et la reprennent quand il se ferme
+  const micro = useRef<(() => void) | null>(null)
   const preview = usePreview(blob)
   // une vidéo est allégée avant l'envoi (720p) ; pas de limite de durée dans un album, 25 Mo au plus une fois prête
   const vid = useVideoAPreparer(null, (m) => setError(m))
@@ -86,6 +89,7 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
   const aGarder = kind === 'video' ? videoPrete : blob
   useEffect(() => { alive.current = true; return () => {
     alive.current = false
+    micro.current?.()
     const r = current.current
     if (r) { r.discard = true; clearInterval(r.timer); if (r.recorder.state !== 'inactive') r.recorder.stop(); r.stream.getTracks().forEach(t => t.stop()) }
   } }, [])
@@ -112,6 +116,7 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
     let stream: MediaStream | null = null
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('MICRO_INDISPONIBLE')
+      micro.current?.(); micro.current = prendreLeMicro()
       stream = await navigator.mediaDevices.getUserMedia({audio:true})
       if (!alive.current) { stream.getTracks().forEach(t => t.stop()); return }
       const mime = ['audio/mp4','audio/webm','audio/ogg'].find(t => MediaRecorder.isTypeSupported(t))
@@ -121,7 +126,7 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
       current.current = r
       recorder.ondataavailable = e => { if (e.data.size) r.chunks.push(e.data) }
       recorder.onstop = () => {
-        clearInterval(r.timer); r.stream.getTracks().forEach(t => t.stop()); current.current = null
+        clearInterval(r.timer); r.stream.getTracks().forEach(t => t.stop()); current.current = null; micro.current?.()
         if (!alive.current) return
         setRecording(false)
         if (!r.discard) {
@@ -134,7 +139,7 @@ export function SouvenirMedia({ folder, kind, onClose, onSaved }: { folder: Fold
       recorder.start(250); setSeconds(0); setRecording(true)
       const began = Date.now()
       r.timer = window.setInterval(() => { const elapsed = Math.floor((Date.now()-began)/1000); if (alive.current) setSeconds(elapsed); if (elapsed >= 120) stop() },250)
-    } catch (e) { stream?.getTracks().forEach(t => t.stop()); setError(e instanceof DOMException && e.name === 'NotAllowedError' ? 'Autorise le micro pour enregistrer ton souvenir, ou importe un audio.' : errorText(e)) }
+    } catch (e) { stream?.getTracks().forEach(t => t.stop()); micro.current?.(); setError(e instanceof DOMException && e.name === 'NotAllowedError' ? 'Autorise le micro pour enregistrer ton souvenir, ou importe un audio.' : errorText(e)) }
     finally { if (alive.current) setStarting(false) }
   }
   const save = () => {
