@@ -67,7 +67,7 @@ import { DeuxPage } from '../components/deuxMaisons'
 import { Tete } from '../components/deuxBase'
 import { useChangements, type Changement } from '../lib/useDeux'
 import { quand as quandChange } from '../lib/garde'
-import { evenementDont, lirePhrase, phraseComprise } from '../lib/phrase'
+import { evenementDont, lirePhrase, phraseComprise, type Phrase } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, jourDeLHeure, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
@@ -858,7 +858,29 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   }, [quiChoisi, quiGarde, pourEvt, evtGarde])
   // la phrase se comprend (Elisa, 21 déc. : « améliore l'intelligence ») : « Papa doit sortir les poubelles demain »,
   // c'est « Sortir les poubelles », pour Papa, demain. Ce qu'on choisit ensuite du doigt passe devant.
-  const phrase = useMemo(() => (tache && title.trim() && !corrige.tout ? lirePhrase(title, { membres: members, moi: me.id, repete: repeteOk, heures: 'dites' }, 'tache') : null), [tache, title, corrige.tout, members, me.id, repeteOk])
+  // dictée, elle se raccourcit dans le champ aussi (Elisa, 29 déc. : « RDV médecin », pas une longue phrase) : le jour, l'heure et la
+  // personne qui viennent de quitter le nom restent acquis, tant que le champ n'est pas vidé ; ce qu'on redit passe devant
+  const [dite, setDite] = useState<{ brut: string; jour: string | null; heure: string | null; repete: Phrase['repete']; qui: string[] } | null>(null)
+  const phrase = useMemo(() => {
+    const p = tache && title.trim() && !corrige.tout ? lirePhrase(title, { membres: members, moi: me.id, repete: repeteOk, heures: 'dites' }, 'tache') : null
+    return p && dite ? { ...p, jour: p.jour ?? dite.jour, heure: p.heure ?? dite.heure, repete: p.repete ?? dite.repete, qui: p.qui.length ? p.qui : dite.qui } : p
+  }, [tache, title, corrige.tout, members, me.id, repeteOk, dite])
+  const rangerLaDictee = () => {
+    if (!tache || !phrase?.titre || phrase.titre.length > title.trim().length - 3) return
+    setDite({ brut: dite?.brut ?? title, jour: phrase.jour, heure: phrase.heure, repete: phrase.repete, qui: phrase.qui })
+    setTitle(phrase.titre)
+  }
+  // la dictée finie : le nom se range (corrigé à la main pendant qu'on parlait, il reste tel quel)
+  const dictait = useRef(false), corrigeALaMain = useRef(false), rangerRef = useRef(rangerLaDictee)
+  rangerRef.current = rangerLaDictee
+  useEffect(() => {
+    if (dictait.current && dicte !== 'ecoute' && !corrigeALaMain.current) rangerRef.current()
+    dictait.current = dicte === 'ecoute'
+  }, [dicte])
+  const annulerLaPhrase = () => {
+    if (dite) (setTitle(dite.brut), setDite(null))
+    setCorrige({ tout: true })
+  }
   const jourLu = !corrige.jour && !echeanceAjout ? phrase?.jour ?? null : null
   // un rythme part d'un jour : « Arroser les plantes chaque semaine », sans jour, commence aujourd'hui
   const rythmeLu = !corrige.rythme && !rythmeAjout ? phrase?.repete ?? null : null
@@ -875,12 +897,12 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   const categorieVoulue = categorieAjout === undefined ? categorieLue : categorieAjout
   // pour qui : ceux que la phrase nomme ; personne de nommé, moi (Elisa, 25 déc. : « Appeler mamie lundi »), sauf une tâche de
   // la maison (lib/ajoutTache.ts). À moi seule, elle est privée, tant qu'on n'en décide pas autrement.
-  const devinesMoi = tache && members.length > 1 && !evenementChoisi && !!title.trim() && pourMoiParDefaut(title, categorieVoulue)
+  const devinesMoi = tache && members.length > 1 && !evenementChoisi && !!title.trim() && pourMoiParDefaut(dite ? `${dite.brut} ${title}` : title, categorieVoulue)
   const destinataires = quiGarde ?? (phrase?.qui.length ? phrase.qui : devinesMoi ? [me.id] : [])
   const acces: Acces = accesChoisi ?? { visibilite: accesOk && members.length > 1 && destinataires.length === 1 && destinataires[0] === me.id ? 'prive' : 'famille', visible_par: [] }
   const accesEnvoye: Acces = { visibilite: acces.visibilite, visible_par: acces.visibilite === 'selection' ? acces.visible_par.filter((id) => members.some((m) => m.id === id)) : [] }
   /** ce qu'on a choisi du doigt ne vaut que pour cette tâche : la suivante se devine de zéro */
-  const oublierChoix = () => { setQuiChoisi(null); setAccesChoisi(null); setCategorieAjout(undefined); setPourEvt(null); setCorrige({}) }
+  const oublierChoix = () => { setQuiChoisi(null); setAccesChoisi(null); setCategorieAjout(undefined); setPourEvt(null); setCorrige({}); setDite(null) }
   useEffect(() => { if (!title.trim()) oublierChoix() }, [!title.trim()]) // eslint-disable-line react-hooks/exhaustive-deps
   const evtDe = (id?: string | null) => (id ? state.events.find((e) => e.id === id) : undefined)
   // la tâche dont on regarde « qui est concerné », et ceux qui la voient quand ce n'est pas toute la maison : son
@@ -1304,11 +1326,13 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
         if (ecoute.current !== r) return
         ecoute.current = null
         s.fin()
+        corrigeALaMain.current = s.corrige
         setDicte((d) => (d === 'ecoute' ? null : d))
         // (corrigé à la main : on est en train d'écrire, rien ne part tout seul)
         if (s.texte.trim() && (s.corrige || !ajouterPlusieurs(dicteNette(s.texte, !tache)))) champ.current?.focus({ preventScroll: true })
       }
       ecoute.current = r
+      corrigeALaMain.current = false
       setDicte('ecoute')
       r.start()
     } catch {
@@ -1413,7 +1437,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
     // sa catégorie : celle qu'on a choisie, sinon celle que dit son nom (une idée touchée : celle que dit l'idée)
     const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso, prenomsEnfants) : categorieAjout) : null
-    const choisis = { quiChoisi, accesChoisi, categorieAjout, pourEvt, corrige }
+    const choisis = { quiChoisi, accesChoisi, categorieAjout, pourEvt, corrige, dite }
     if (tache && texte === undefined) oublierChoix()
     // une catégorie regardée qui n'est pas la sienne : on revient à toutes, la nouvelle tâche se voit
     if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
@@ -1438,7 +1462,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
         if (!texte) {
           setTitle(brut)
           // et ce qu'on avait choisi pour elle
-          if (tache) (setQuiChoisi(choisis.quiChoisi), setAccesChoisi(choisis.accesChoisi), setCategorieAjout(choisis.categorieAjout), setPourEvt(choisis.pourEvt), setCorrige(choisis.corrige))
+          if (tache) (setQuiChoisi(choisis.quiChoisi), setAccesChoisi(choisis.accesChoisi), setCategorieAjout(choisis.categorieAjout), setPourEvt(choisis.pourEvt), setCorrige(choisis.corrige), setDite(choisis.dite))
         }
       },
       // enregistrée : la ligne d'attente reste jusqu'à ce que la vraie arrive dans la liste (elle prend sa place et sa
@@ -1963,6 +1987,8 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
               setTitle(e.target.value)
               setSecoue(0)
             }}
+            // (dictée au micro du clavier : on la range en quittant le champ)
+            onBlur={() => { if (dicte === 'clavier') rangerLaDictee() }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !title.trim()) {
                 e.preventDefault()
@@ -2014,7 +2040,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
           </p>
         </Etage>
         {/* « samedi 20 juin », et c'est un dimanche : on le dit (le reste se lit au bout des lignes, dessous) */}
-        {phrase?.pasLe && jourLu && <Compris className="mt-3 px-1" texte={phraseComprise({ ...phrase, jour: jourLu, repete: null, qui: [] }, () => '', 'tache')} onPointerDown={garderLeClavier} onAnnuler={() => setCorrige({ tout: true })} />}
+        {phrase?.pasLe && jourLu && <Compris className="mt-3 px-1" texte={phraseComprise({ ...phrase, jour: jourLu, repete: null, qui: [] }, () => '', 'tache')} onPointerDown={garderLeClavier} onAnnuler={annulerLaPhrase} />}
         <Etage ouvert={!!saisie && !lesquels?.length && dicte !== 'clavier'}>
           {saisies ? <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-note font-semibold text-teinte-fonce">
             {saisies.slice(0, 5).map((x, n) => (
@@ -2136,7 +2162,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
                 // « Jamais » après « tous les lundis » : le jour lu reste, elle ne revient pas
                 repete={rythmeVu} onRepete={(r) => { setCorrige((c) => ({ ...c, rythme: true })); setRythmeAjout(r) }}
                 evenement={evenementChoisi} onEvenement={(id) => { setCorrige((c) => ({ ...c, evt: true })); setPourEvt(id) }}
-                textePlein={jourLu || rythmeLu || heureLue ? () => setCorrige({ tout: true }) : undefined} />
+                textePlein={jourLu || rythmeLu || heureLue ? annulerLaPhrase : undefined} />
             </div>
           </Volet>
         )}

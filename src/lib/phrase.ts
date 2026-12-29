@@ -6,6 +6,7 @@
 // La règle : dans le doute, on ne devine pas. « 2h de ménage » n'est pas une heure, « un cadeau pour Papa » ne confie
 // rien à Papa, « la semaine prochaine » ne choisit pas un jour. Ce qui est compris se lit sous le champ, et s'annule.
 import { feriesDuNom } from './phraseFetes'
+import { suggererCategorie } from './categories'
 import { ecart, plat, presqueMeme } from './orthographe'
 import type { Endroit, FamEvent, Repete } from './types'
 
@@ -38,6 +39,8 @@ export type Contexte = {
   /** Une tâche a une heure (Elisa, 26 déc. : « rappelle-moi à 18 h » doit sonner à 18 h) : elle quitte son nom. « dites » :
    *  seulement une heure dite ; « moments » : « ce soir » en est une aussi (19 h), quand on demande un rappel. */
   heures?: 'dites' | 'moments'
+  /** La phrase vient d'une autre langue (Siri) : son nom n'est pas un « RDV ». */
+  enFrancais?: boolean
 }
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
@@ -484,6 +487,15 @@ function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tach
     // « Papa s'occupe des courses », « Léa doit pas oublier son sac »
     if (!debut && (x = new RegExp(`^ ?${unNom} s'occupe (?=(?:de|du|des) |d')`).exec(p)) && majuscule(0, x[1])) confier([x[1]], x, 'S’occuper ')
     if (!debut && (x = new RegExp(`^ ?${unNom} (?:ne )?(?:doit|dois) pas (?=[a-z]+(?:er|ir|re) )`).exec(p)) && majuscule(0, x[1])) confier([x[1]], x, 'Ne pas ')
+    // « Il faut que j'aille chez le médecin », « Il faut qu'on fasse les valises » (Siri n'en garde parfois que « j'aille… »)
+    const IL_FAUT = "(?:(?:il )?fau(?:t|drait|dra) (?:que |qu'))"
+    if (!debut && (x = new RegExp(`^ ?${IL_FAUT}?(je |j'|on )([a-z]+) (?=[a-z])`).exec(p)) && (SUBJONCTIFS[x[2]] || (/^ ?(?:il )?fau/.test(p) && verbeJe(x[2])))) {
+      confier(x[1] === 'on ' ? [] : ['moi'], x, `${SUBJONCTIFS[x[2]] ?? verbeJe(x[2])} `)
+    }
+    // « Il faut que Papa aille chercher Tom » : pour Papa
+    if (!debut && (x = new RegExp(`^ ?${IL_FAUT}?${unNom} ([a-z]+) (?=[a-z])`).exec(p)) && x[1] !== 'moi' && majuscule(p.indexOf(x[1]), x[1]) && (SUBJONCTIFS[x[2]] || (/^ ?(?:il )?fau/.test(p) && INFINITIFS[x[2]]))) confier([x[1]], x, `${SUBJONCTIFS[x[2]] ?? INFINITIFS[x[2]]} `)
+    if (!debut && (x = /^ ?(aille|fasse|prenne|mette|rende|reprenne) (?=[a-z])/.exec(p))) confier([], x, `${SUBJONCTIFS[x[1]]} `)
+    if (!debut && (x = /^ ?on va (?=(?:chez|a|au|aux) )/.exec(p))) confier([], x, 'Aller ')
     // « J'appelle la mutuelle demain », « Je m'occupe du dîner » : pour moi
     if (!debut && (x = /^ ?(?:je |j')([a-z]+) (?=[a-z])/.exec(p)) && verbeJe(x[1])) confier(['moi'], x, `${verbeJe(x[1])} `)
     if (!debut && (x = /^ ?je m'occupe (?=(?:de|du|des) |d')/.exec(p))) confier(['moi'], x, 'S’occuper ')
@@ -528,7 +540,7 @@ function lireEnFrancais(texte: string, ctx: Contexte, genre: 'evenement' | 'tach
   // une demande confiée n'est plus une question : « Papa, tu peux acheter du pain stp ? » → « Acheter du pain »
   if (tache && debut) t = t.replace(/[\s,]*(?:stp|svp|s['’]il te pla[iî]t|merci)?[\s?!]*$/i, '')
   r.titre = propre(devant + t)
-  if (!tache) r.titre = titreCourtRdv(r.titre, ctx.membres.filter(m => r.qui.includes(m.id)).map(m => m.display_name))
+  r.titre = titreCourtRdv(r.titre, ctx.membres.map((m) => m.display_name), genre, ctx.enFrancais ?? !autre)
   return r
 }
 
@@ -546,30 +558,105 @@ function propre(t: string): string {
   return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''
 }
 
-/** Titres d'agenda courts, sans changer l'heure, les personnes ou le lieu compris.
- *  On ne touche qu'au préfixe d'un rendez-vous explicite : « Dîner chez Mamie » et les tâches restent entiers. */
-export function titreCourtRdv(titre: string, participants: readonly string[] = []): string {
-  const match = /^(?:(?:un|mon|le)\s+)?(?:rendez[- ]vous|rdv)\s+(chez\s+|à\s+|au\s+|aux\s+)?(.+)$/i.exec(titre)
-  if (!match) return titre
-  const sansArticle = match[2].replace(/^(?:le\s+|la\s+|les\s+|l['’])/i, '').trim()
-  if (!sansArticle || /^(?:chez|à|au|aux|le|la|les|l['’])$/i.test(sansArticle)) return titre
-  // Pour les consultations, le métier suffit. On ne supprime pas un nom de lieu ou un nom commercial interne.
-  if (/^(?:dentiste|orthodontiste|medecin|docteur|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue)?|opticien(?:ne)?|sage[- ]femme|orthophoniste|infirmiere?|podologue|allergologue|radiologue|veterinaire|veto|coiffeu(?:r|se)|barbier|estheticienne?|garagiste|notaire|avocat(?:e)?|psy(?:chologue)?|vaccin|prise de sang)(?:\s|$)/.test(aplatir(sansArticle))) {
-    let court = sansArticle
-    for (const nom of participants) {
-      const fin = new RegExp(`\\s+pour\\s+(${echappe(nom)})$`, 'i')
-      court = court.replace(fin, ' $1')
-    }
-    return propre(court)
+// ───────── Un titre court (Elisa, 29 déc. : « il faut que ça se raccourcisse à chaque fois, pas une longue phrase : RDV médecin ») ─────────
+
+/** Chez qui l'on a rendez-vous : « visite chez le dentiste », « aller chez le médecin » en sont un aussi. */
+const SOIN = '(?:dentiste|orthodontiste|medecin|docteur|generaliste|specialiste|pediatre|kine(?:sitherapeute)?|osteo(?:pathe)?|gyneco(?:logue)?|dermato(?:logue)?|cardiologue|ophtalmo(?:logue|logiste)?|orl|opticien(?:ne)?|sage[- ]femme|orthophoniste|infirmiere?|podologue|pedicure|allergologue|radiologue|chirurgien(?:ne)?|nutritionniste|dieteticien(?:ne)?|veterinaire|veto|coiffeu(?:r|se)|barbier|estheticien(?:ne)?|garagiste|notaire|avocate?|psy(?:chologue|chiatre|chomotricien(?:ne)?)?)(?![a-z])'
+const EXAMEN = '(?:vaccins?|prise de sang|echo(?:graphie)?|radio(?:graphie)?|irm|scanner|bilan|controle|suivi)(?![a-z])'
+/** « Il faut que j'aille », « que je prenne » : le verbe de la tâche. */
+const SUBJONCTIFS: Record<string, string> = { aille: 'Aller', fasse: 'Faire', prenne: 'Prendre', mette: 'Mettre', sorte: 'Sortir', vienne: 'Venir', finisse: 'Finir', rende: 'Rendre', reprenne: 'Reprendre', remplisse: 'Remplir', ecrive: 'Écrire', lise: 'Lire', voie: 'Voir', recoive: 'Recevoir', previenne: 'Prévenir', choisisse: 'Choisir', reflechisse: 'Réfléchir', parte: 'Partir', refasse: 'Refaire', remette: 'Remettre' }
+const DET = "(?:le |la |les |l'|une? |mon |ma |mes |notre |nos |ton |ta |tes |son |sa |ses |votre |vos )"
+const RDV = '(?:rendez[- ]?vous|rdv)(?![a-z])'
+const VERBE_RDV = '(?:prendre|reprendre|annuler|deplacer|reporter|decaler|avancer|confirmer|changer|modifier|fixer|caler|noter|demander|trouver|planifier|programmer|poser|preparer|verifier)'
+/** « Il faut que j'aille », « On va », « Je dois aller »… */
+const ALLER = "(?:je vais|on va|nous allons|(?:il )?faut que j'aille|(?:il )?faut qu'on aille|(?:il faut|faut|je dois|on doit) aller)"
+
+/** Le nom gardé, court : « J'ai rendez-vous chez le médecin » → « RDV médecin », « Prendre rendez-vous chez le dentiste » →
+ *  « Prendre RDV dentiste », « Rendez-vous chez le pédiatre pour Tom » → « RDV pédiatre Tom ». Ce qui n'est pas un rendez-vous
+ *  garde ses mots (« Dîner chez Mamie ») ; seul l'élan s'en va (« J'ai un cours de danse » → « Cours de danse »).
+ *  (sans « regarder en arrière » dans les motifs : les iPhone d'avant iOS 16.4 ne savent pas le lire)
+ *  « RDV » ne se dit qu'en français : à Siri dans une autre langue, il reste chez qui l'on va (« Dentist ») ; dans l'appli,
+ *  c'est src/langues/comprendre.ts qui le fait (`rendre`). */
+export function titreCourtRdv(titre: string, noms: readonly string[] = [], genre: 'evenement' | 'tache' = 'evenement', enFrancais = !autre): string {
+  let t = titre.normalize('NFC').trim()
+  if (!enFrancais) {
+    if (autre) return titre
+    const nu = t.replace(/^(?:un |mon |le )?(?:rendez[- ]vous|rdv)\s*:?\s+(?=\S)/i, '')
+    return nu.charAt(0).toUpperCase() + nu.slice(1)
   }
-  return match[1] ? `RDV ${sansArticle}` : titre
+  let qui = ''
+  const NOM = noms.length ? `(?:${[...noms].sort((a, b) => b.length - a.length).map((n) => echappe(aplatir(n.normalize('NFC').trim()))).join('|')})(?![a-z0-9])` : '(?!)'
+  const est = (motif: string) => new RegExp(`^(?:${motif})`).test(aplatir(t))
+  /** Enlève ce que le motif trouve (lu sans accents ni majuscules, à la même place dans l'original), au début ou après `apres`. */
+  const coupe = (quoi: string, par = '', apres = ''): string | null => {
+    const m = new RegExp(`^(${apres})(?:${quoi})`).exec(aplatir(t))
+    if (!m) return null
+    const [de, a] = [m[1].length, m[0].length], pris = t.slice(de, a)
+    t = t.slice(0, de) + par + t.slice(a)
+    return pris
+  }
+  const nomDe = (x: string | null) => { const m = x && new RegExp(NOM).exec(aplatir(x)); return m ? x!.slice(m.index, m.index + m[0].length) : '' }
+  const grand = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
+
+  // ───── l'élan : « J'ai », « On a », « Léa a », « Il faut que j'aille » ─────
+  const chose = `(?=${RDV}|${SOIN}|${DET}|du |des )`
+  const sujet = coupe(`${NOM} (?:a|aura) (?:pris (?=${DET}?${RDV}))?${chose}`)
+  let elan = !!sujet || !!coupe(`(?:j'ai|j'aurai|on a|on aura|nous avons|nous aurons|il y a|y a|y'a) (?:pris (?=${DET}?${RDV}))?${chose}`)
+  qui = nomDe(sujet)
+  // « Tom a judo mercredi » → « Judo Tom »
+  const a = !elan && new RegExp(`^(?:${NOM} (?:a|aura)|j'ai|on a|nous avons) (?=([a-z]+)(?: [a-z]+){0,2}$)`).exec(aplatir(t))
+  if (a && suggererCategorie(a[1]) === 'activite') {
+    qui = nomDe(t.slice(0, a[0].length))
+    t = t.slice(a[0].length)
+    elan = true
+  }
+  if (!elan && genre === 'evenement') {
+    const chezUnSoin = coupe(`(?:aller|${ALLER}|${NOM} va) (?=chez ${DET}?${SOIN})`)
+    const va = chezUnSoin ?? coupe(`(?:${ALLER}|${NOM} va) (?=chez |(?:a la |a l'|au |aux |a )[a-z])`)
+    if (va) {
+      qui = nomDe(va)
+      if (chezUnSoin) t = `RDV ${t}`
+      else coupe("a la |a l'|au |aux |a ")
+      elan = true
+    }
+  }
+  if (coupe(`(?:visite|consultation)(?: medicale)? (?=(?:chez|avec) ${DET}?${SOIN})`)) t = `RDV ${t}`
+  coupe(`chez ${DET}?(?=${SOIN})`, '', 'controle ')
+  if (elan) coupe(`${DET}|du |des `)
+  const fin = (x: string) => { const y = grand(x.trim()); return qui && !aplatir(y).includes(aplatir(qui)) ? `${y} ${qui}` : y }
+
+  // ───── le rendez-vous : « RDV », puis chez qui, où, ou pourquoi ─────
+  coupe(`(?:il )?faut (?:que je |qu'on )prenne (?=(?:${DET}|ce )?${RDV})`, 'Prendre ')
+  coupe(`(?:(?:il )?faut |je dois |on doit |penser? a |(?:ne pas |n')?oubli(?:er|e|ez|ons) (?:pas )?(?:de |d'))(?=${VERBE_RDV} (?:${DET}|ce )?(?:prochain )?${RDV})`)
+  const verbe = grand(coupe(`${VERBE_RDV} (?=(?:${DET}|ce )?(?:prochain )?${RDV})`) ?? '')
+  if (coupe(`(?:${DET}|ce )?(?:prochain )?${RDV}[ ,:]*`) === null) {
+    // ailleurs dans la phrase : « Appeler le médecin pour prendre RDV »
+    while (coupe('rendez[- ]vous(?![a-z])', 'RDV', '.*? ') !== null) { /* le suivant */ }
+    return t === titre ? titre : fin(t)
+  }
+  // « rendez-vous de Léa chez l'orthodontiste » : Léa, à la fin
+  if (est(`(?:de |d'|pour )${NOM} (?:chez|avec|a|au|aux|pour) `)) qui = nomDe(coupe(`(?:de |d'|pour )${NOM} `))
+  if (!t) return qui || verbe || elan ? fin(`${verbe}${verbe || qui ? 'RDV' : 'Rendez-vous'}`) : titre
+  // « pour Tom », « de Tom », « avec Papa », « à confirmer », « pour signer le bail » : là, le petit mot compte
+  if (!est(`(?:pour |de |d')${NOM}|avec (?!${DET})|(?:a|pour) (?:[a-z]+(?:er|ir|oir)|prendre|rendre|faire|mettre|lire|ecrire|signer)(?![a-z])`)) {
+    coupe(`(?:chez |avec |pour |a |au |aux |de |du |des |d')?${DET}?`)
+    if (!est('en ')) coupe(`(?:chez|avec) ${DET}?(?=${SOIN})`, '', '.*? ')
+    coupe(`pour (?=${NOM})`, '', '.+? ')
+    if (est(`${SOIN}|${EXAMEN}`)) coupe(`(?:de |d')(?=${NOM}$)`, '', '.+? ')
+    // « à la préfecture pour le passeport » → « préfecture, passeport »
+    coupe(` pour ${DET}`, ', ', '.+?')
+  }
+  // « docteur Martin » → « Dr Martin » ; « Médecin » → « médecin »
+  if (/^docteur \p{Lu}/u.test(t.charAt(0).toLowerCase() + t.slice(1))) t = `Dr ${t.slice(8)}`
+  else if (est(SOIN) && !/^\S\p{Lu}/u.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1)
+  return fin(`${verbe}RDV ${t.trim()}`)
 }
 
 // ───────── Comme la dernière fois ─────────
 
 const VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'a', 'au', 'aux', 'chez', 'pour', 'avec', 'et', 'en', 'un', 'une', 'rdv', 'rendez', 'vous', 'the', 's', 'sa', 'son', 'ma', 'mon', 'mes', 'ses'])
 /** Les mots qui comptent dans un nom (« Rdv chez le dentiste de Léa » et « Dentiste Léa » : dentiste, léa). */
-export const motsCles = (t: string) => [...new Set(plat(t).split(' ').filter((w) => w && !VIDES.has(w)))].sort()
+export const motsCles = (t: string) => [...new Set(plat(t).split(' ').filter((w) => w && !VIDES.has(w)).map((w) => (w === 'dr' ? 'docteur' : w)))].sort()
 /** Deux noms du même événement, à l'ordre des mots et aux fautes près. */
 export function memeEvenement(a: string, b: string): boolean {
   const x = motsCles(a)

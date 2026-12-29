@@ -32,6 +32,26 @@ function besoinDit(t: string, l: Exclude<Langue, 'fr'>, mots: ReturnType<typeof 
   return mots.vers(nu) ?? (nu || y)
 }
 
+/** « Rendez-vous », tel que l'appli l'a lu en français : le mot de chaque langue, l'élan (« I have… ») et les articles. */
+const RDV_DIT: Record<Exclude<Langue, 'fr'>, { mot: string; elan: RegExp; article: RegExp }> = {
+  en: { mot: 'appointment', elan: /^(?:(?:i|we)(?:[’']ve got| have(?: got)?)|there[’']s)\s+/i, article: /^(?:the|an?|my|our)\s+/i },
+  es: { mot: 'cita', elan: /^(?:tengo|tenemos|hay)\s+/i, article: /^(?:el|la|los|las|mi|una?)\s+/i },
+  pt: { mot: 'compromisso', elan: /^(?:tenho|temos|tem)\s+/i, article: /^(?:os?|as?|meu|minha|uma?)\s+/i },
+  it: { mot: 'appuntamento', elan: /^(?:ho|abbiamo|c[’']è)\s+/i, article: /^(?:(?:il|lo|la|i|gli|le|mio|mia|una?)\s+|l[’'])/i },
+  de: { mot: 'Termin', elan: /^(?:ich habe|wir haben|es gibt)\s+/i, article: /^(?:der|die|das|dem|den|mein(?:e[mnr]?)?|unser(?:e[mnr]?)?)\s+/i },
+}
+/** Un titre court dans chaque langue (Elisa, 29 déc.) : « I have an appointment with the dentist » → « Dentist », « Make an
+ *  appointment with the dentist » → « Make dentist appointment ». Le mot français n'y reste jamais. */
+export function rdvDit(t: string, l: Exclude<Langue, 'fr'>): string {
+  if (!/rendez[- ]vous/i.test(t)) return t
+  const { mot, elan, article } = RDV_DIT[l], grand = (x: string) => x.charAt(0).toUpperCase() + x.slice(1)
+  const [, avant, apres] = /^(.*?)\s*rendez[- ]vous\s*(.*)$/i.exec(`${t} `.replace(elan, '').trim())!
+  const chez = apres.replace(article, '')
+  // « Termin beim Zahnarzt machen » : en allemand, le verbe est à la fin, et le mot compte
+  if (!avant && chez && !(l === 'de' && /\s(?:machen|ausmachen|vereinbaren|buchen|absagen|verschieben|bestätigen)$/i.test(chez))) return grand(chez)
+  return grand([avant, ...(l === 'en' ? [chez, mot] : [mot, chez])].filter(Boolean).join(' '))
+}
+
 surLangue((l) => {
   if (l === 'fr') { parlerCourses(null); parlerCategories(null); parlerPhrases(null); parlerPlats(null); return }
   const mots = lexiqueDe(l, exact)
@@ -40,7 +60,8 @@ surLangue((l) => {
   parlerPlats({ vers: platsDe(l, LES_RECETTES.map((r) => r.nom), exact), dit: exact })
   parlerPhrases({
     lire: (t) => phraseTapee(t, l),
-    rendre: (t) => {
+    rendre: (brut) => {
+      const t = rdvDit(brut, l)
       const nu = t.replace(/^(?:.* doit )?faire (?=\S)/i, '')
       const r = nu.replace(MOMENTS, (x) => exact(x.toLowerCase()) ?? x).replace(DATES, (x) => exact(x) ?? x)
       return nu === t ? r : r.charAt(0).toUpperCase() + r.slice(1)

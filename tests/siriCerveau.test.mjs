@@ -113,7 +113,7 @@ test('« note dans Nidoo » : la phrase dit où elle va, et dans le doute on dem
 // Elisa, 23 déc., à son iPhone : la phrase entière était devenue le titre
 test('on parle à Siri comme à quelqu’un : la demande s’en va, la chose reste', () => {
   const r = lire('auto', 'Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h')
-  assert.deepEqual([r.titre, r.emoji, sans(r.detail), r.court], ['Médecin', '🩺', 'Demain à 14 h', 'C’est noté dans l’agenda.'])
+  assert.deepEqual([r.titre, r.emoji, sans(r.detail), r.court], ['RDV médecin', '🩺', 'Demain à 14 h', 'C’est noté dans l’agenda.'])
   assert.deepEqual([r.lignes[0].kind, r.lignes[0].starts_at], ['rdv', local('2026-12-24T14:00:00')])
   const choses = [
     ['evenement', 'un rendez-vous chez le médecin demain à 14 h', ['', ' dans l’agenda', ' à mon agenda', ' dans notre calendrier']], ['evenement', 'l’anniversaire de Mamie le 3 mars', ['', ' dans l’agenda de la famille']],
@@ -151,7 +151,7 @@ test('le moment que Siri a compris décide où ça va', () => {
 })
 
 test('ce qui ressemble à une demande et n’en est pas une', () => {
-  for (const [x, genre, titre] of [['mettre la table', 'tache', 'Mettre la table'], ['noter les devoirs de Léa', 'tache', 'Noter les devoirs de Léa'], ['inscrire Tom au judo', 'tache', 'Inscrire Tom au judo'], ['réserver un restaurant samedi', 'tache', 'Réserver un restaurant'], ['garder les enfants samedi', 'tache', 'Garder les enfants'], ['rappeler Papi', 'tache', 'Rappeler Papi'], ['tu peux me rappeler de sortir le chien', 'tache', 'Sortir le chien'], ['dîner au restaurant samedi à 20 h', 'evenement', 'Dîner au restaurant'], ['je voudrais un calendrier de l’avent', 'envie', 'Calendrier de l’avent'], ['j’ai dentiste demain à 9 h', 'evenement', 'Dentiste'], ['Léa a danse mardi à 17 h', 'evenement', 'Danse de Léa'], ['on n’a plus de lait', 'course', 'Lait'], ['tu peux m’acheter du lait', 'course', 'Lait'], ['prendre rendez-vous chez le dentiste', 'tache', 'Prendre rendez-vous chez le dentiste'], ['est-ce que tu peux me prendre un rendez-vous chez le dentiste demain à 14 h', 'evenement', 'Dentiste'], ['ajoute moi rendez vous médecin demain 14h', 'evenement', 'Médecin'], ['que j’ai rendez-vous à la CPAM demain à 14 h', 'evenement', 'RDV CPAM'], ['un rendez-vous à la CPAM lundi à 9 h 30', 'evenement', 'RDV CPAM']])
+  for (const [x, genre, titre] of [['mettre la table', 'tache', 'Mettre la table'], ['noter les devoirs de Léa', 'tache', 'Noter les devoirs de Léa'], ['inscrire Tom au judo', 'tache', 'Inscrire Tom au judo'], ['réserver un restaurant samedi', 'tache', 'Réserver un restaurant'], ['garder les enfants samedi', 'tache', 'Garder les enfants'], ['rappeler Papi', 'tache', 'Rappeler Papi'], ['tu peux me rappeler de sortir le chien', 'tache', 'Sortir le chien'], ['dîner au restaurant samedi à 20 h', 'evenement', 'Dîner au restaurant'], ['je voudrais un calendrier de l’avent', 'envie', 'Calendrier de l’avent'], ['j’ai dentiste demain à 9 h', 'evenement', 'Dentiste'], ['Léa a danse mardi à 17 h', 'evenement', 'Danse de Léa'], ['on n’a plus de lait', 'course', 'Lait'], ['tu peux m’acheter du lait', 'course', 'Lait'], ['prendre rendez-vous chez le dentiste', 'tache', 'Prendre RDV dentiste'], ['est-ce que tu peux me prendre un rendez-vous chez le dentiste demain à 14 h', 'evenement', 'RDV dentiste'], ['ajoute moi rendez vous médecin demain 14h', 'evenement', 'RDV médecin'], ['que j’ai rendez-vous à la CPAM demain à 14 h', 'evenement', 'RDV CPAM'], ['un rendez-vous à la CPAM lundi à 9 h 30', 'evenement', 'RDV CPAM']])
     assert.deepEqual([lire('auto', x).lignes[0]?.genre, lire('auto', x).lignes[0]?.titre], [genre, titre], x)
   assert.deepEqual(lire('auto', 'il n’y a plus de pain ni de beurre').lignes.map((l) => l.titre), ['Pain', 'Beurre'])
   // un mot à la famille garde les siens
@@ -179,7 +179,7 @@ test('les rendez-vous ont un titre court, sans modifier la date, le lieu ou les 
   assert.deepEqual(r.members, [])
   assert.equal(r.starts_at, local('2026-12-29T16:00:00'))
   const med = lire('evenement', 'Rendez-vous chez le médecin pour Léa mardi à 16h').lignes[0]
-  assert.equal(med.titre, 'Médecin Léa')
+  assert.equal(med.titre, 'RDV médecin Léa')
   assert.deepEqual(med.members, ['l'])
   assert.equal(lire('auto', 'Prendre rendez-vous chez le dentiste').lignes[0].genre, 'tache')
 })

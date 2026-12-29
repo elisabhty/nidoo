@@ -52,6 +52,7 @@ export type EvtSiri = Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'al
 export type TacheSiri = { id: string; titre: string; echeance: string | null; heure?: string | null; repete?: Repete | null; qui?: string[]; par?: string | null; modifiable?: boolean }
 export type ContexteSiri = {
   moi: string
+  /** Siri parle une autre langue : « RDV » ne s'y dit pas (« Dentist », et non « RDV dentist ») */ horsFrance?: boolean
   membres: readonly { id: string; nom: string; /** a son téléphone, donc sa propre wishlist */ compte?: boolean }[]
   endroits?: readonly Endroit[]
   evenements?: readonly (Pick<FamEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'all_day' | 'lieu' | 'members' | 'repete'> & Partial<EvtSiri>)[]
@@ -245,7 +246,7 @@ export function devinerGenre(texte: string, ctx: ContexteSiri, now = new Date())
   const apres = enleve(t, FAUT)
   if (apres !== t && ARTICLE.test(apres) && !METIER_SEUL.test(plat(apres)) && estCourse(apres)) return 'course'
   if (TACHE.test(t)) return 'tache'
-  if (/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union|[ée]v[ée]nement)(?=\s|$)/i.test(t)) return 'evenement'
+  if (/(?:^|\s)(?:rendez-vous|rdv|anniversaire|r[ée]union|[ée]v[ée]nement|consultation|visite m[ée]dicale|visite (?:chez|avec) (?:le|la|mon|ma|un|une))(?=\s|$)/i.test(t)) return 'evenement'
   const p = phraseDe(enleve(t, AVOIR), ctx, now)
   if (REPAS.test(t) || PLAT_DE.test(t) || (p.jour && recetteDe(enleve(p.titre, ARTICLE)))) return 'repas'
   if (RESTO.test(t) && !p.jour && !p.heure) return 'lieu'
@@ -274,7 +275,7 @@ const enChiffres = (t: string) => t
   })
   .replace(HEURE_DITE, (tout, a: string, h: string, mn?: string) => (chiffre(h) > 24 || (mn && !(chiffre(mn) >= 5 && chiffre(mn) < 60)) ? tout : /^\d+$/.test(h) && !mn ? tout : chiffre(h) < 13 && !mn ? tout : `${a}${chiffre(h)}h${mn ? String(chiffre(mn)).padStart(2, '0') : ''}`))
 const phraseDe = (t: string, ctx: ContexteSiri, now: Date, genre: 'evenement' | 'tache' = 'evenement', heures: 'dites' | 'moments' = 'dites'): Phrase =>
-  lirePhrase(enChiffres(t), { maintenant: now, membres: ctx.membres.map((m) => ({ id: m.id, display_name: m.nom })), moi: ctx.moi, endroits: ctx.endroits, repete: true, heures }, genre)
+  lirePhrase(enChiffres(t), { maintenant: now, membres: ctx.membres.map((m) => ({ id: m.id, display_name: m.nom })), moi: ctx.moi, endroits: ctx.endroits, repete: true, heures, enFrancais: !ctx.horsFrance }, genre)
 
 /** « midi », « 15 h », « à trois heures et demie » → HH:MM ; « je ne sais pas », « toute la journée » → pas d'heure. */
 function lireHeure(dite: string, ctx: ContexteSiri, now: Date): string | 'journee' | null {
@@ -309,8 +310,8 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, 
     // « L'anniversaire de Mamie » : son prénom, la fiche dit déjà que c'est un anniversaire
     titre = enleve(titre, /^anniversaire\s*(?:de\s+la\s+|de\s+l’|de\s+|du\s+|d’|pour\s+|[àa]\s+)?/i)
     if (!titre) return vide('quoi', 'L’anniversaire de qui ?', '🎂')
-  } else titre = enleve(titre, /^rendez-vous\s+(?!(?:chez|avec|au|aux|[àa]|pour|de|du|d’)(?:\s|$))/i, /^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i, /^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i)
-  titre = couper(majuscule(fete ? titre : titreCourtRdv(enleve(titre, ARTICLE), ctx.membres.filter(m => membres.includes(m.id)).map(m => m.nom))), 60)
+  } else titre = enleve(titre, /^(?:[ée]v[ée]nement|rendez-vous|rdv)\s*:?\s*$/i, /^[ée]v[ée]nement\s*(?::|pour\s|appel[ée]\s|nomm[ée]\s|intitul[ée]\s|qui s’appelle\s)?\s*(?!d[eu]\s|d’)(?=\S)/i)
+  titre = couper(majuscule(fete ? titre : titreCourtRdv(enleve(titre, ARTICLE), ctx.membres.map((m) => m.nom), 'evenement', !ctx.horsFrance)), 60)
   // (« un rendez-vous demain à 7 h » : le jour et l'heure se gardent pour la réponse)
   if (!titre) return { ...vide('quoi', 'Quel rendez-vous ?', '🗓️'), ...(p.jour || p.heure ? { garde: texte } : {}) }
   const kind: EventKind = fete ? 'anniversaire' : /(?:^|\s)(?:r[ée]union|entretien|visio|consultation)(?=\s|$)/i.test(texte) && ['autre', undefined, null].includes(suggererCategorie(texte) as string | null | undefined) ? 'rdv' : suggererCategorie(texte) ?? (p.heure || q?.heure || /rendez-vous|rdv/i.test(texte) ? 'rdv' : 'autre')
@@ -551,7 +552,8 @@ function pourQui(t: string, ctx: ContexteSiri): string {
 
 /** Lire ce qui a été dit. Ce qui manque se demande : Siri pose `question`, et on relit avec la réponse. « Heure de Paris » s'en va
  *  de la phrase d'un rendez-vous ; ailleurs (« mettre la montre à l'heure de Paris »), chaque mot reste. */
-export function lireSiri(d: DemandeSiri, ctx: ContexteSiri): ComprisSiri {
+export function lireSiri(d: DemandeSiri, maison: ContexteSiri): ComprisSiri {
+  const ctx = horsFrance(d) ? { ...maison, horsFrance: true } : maison
   if (d.genre === 'mot') return lire(d, ctx, null)
   if (!['auto', 'course', 'tache', 'evenement', 'repas'].includes(d.genre) || estUnMot(d.texte)) return une(d, ctx)
   const dit = propre(d.texte), pm = petitMot(dit, d, ctx)

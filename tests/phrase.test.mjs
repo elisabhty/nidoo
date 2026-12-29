@@ -14,10 +14,10 @@ const court = (x) => Object.fromEntries(Object.entries({ titre: x.titre, jour: x
 
 const EVENEMENTS = {
   'Dentiste Léa demain 14h30': { titre: 'Dentiste Léa', jour: '2026-12-22', heure: '14:30', qui: 'l' },
-  'Rendez-vous chez le dentiste pour Léa mardi 22 décembre à 14h30': { titre: 'Dentiste Léa', jour: '2026-12-22', heure: '14:30', qui: 'l' },
+  'Rendez-vous chez le dentiste pour Léa mardi 22 décembre à 14h30': { titre: 'RDV dentiste Léa', jour: '2026-12-22', heure: '14:30', qui: 'l' },
   'Rendez-vous chez Mamie Jo samedi à 15 h': { titre: 'RDV Mamie Jo', jour: '2026-12-26', heure: '15:00', lieu: 'Chez Mamie Jo' },
   'Rendez-vous à la mairie mardi à 10 h': { titre: 'RDV mairie', jour: '2026-12-22', heure: '10:00' },
-  'Rendez-vous chez le médecin': { titre: 'Médecin' },
+  'Rendez-vous chez le médecin': { titre: 'RDV médecin' },
   'RDV Mamie Jo samedi à 15 h': { titre: 'RDV Mamie Jo', jour: '2026-12-26', heure: '15:00', lieu: 'Chez Mamie Jo' },
   'Judo Léa tous les mercredis à 17h30': { titre: 'Judo Léa', jour: '2026-12-23', heure: '17:30', repete: 'semaine', qui: 'l' },
   'Dîner chez Mamie Jo samedi soir': { titre: 'Dîner chez Mamie Jo', jour: '2026-12-26', heure: '19:00', lieu: 'Chez Mamie Jo' },
@@ -52,7 +52,7 @@ const TACHES = {
   'Il faudrait nettoyer le four': { titre: 'Nettoyer le four' },
   'Peux-tu étendre le linge': { titre: 'Étendre le linge' },
   'Ajoute une tâche : vider le lave-vaisselle': { titre: 'Vider le lave-vaisselle' },
-  'Prendre rendez-vous chez le dentiste': { titre: 'Prendre rendez-vous chez le dentiste' },
+  'Prendre rendez-vous chez le dentiste': { titre: 'Prendre RDV dentiste' },
   'Appeler le dentiste demain': { titre: 'Appeler le dentiste', jour: '2026-12-22' },
   'Papa sort les poubelles mardi': { titre: 'Sortir les poubelles', jour: '2026-12-22', qui: 'p' },
   'Papa doit sortir les poubelles demain soir': { titre: 'Sortir les poubelles le soir', jour: '2026-12-22', qui: 'p' },

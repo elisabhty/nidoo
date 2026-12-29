@@ -68,7 +68,7 @@ import { Compris } from './compris'
 import { ListeEcrite } from './listeEcrite'
 import { PreparationEvenement } from './preparatifsEvenement'
 import { ideesPreparatifs } from '../lib/preparatifs'
-import { dernierPareil, lirePhrase, memeEvenement, phraseComprise, type Phrase } from '../lib/phrase'
+import { dernierPareil, lirePhrase, memeEvenement, phraseComprise, titreCourtRdv, type Phrase } from '../lib/phrase'
 import { CATEGORIES_PROPOSEES, categorieDe, suggererCategorie } from '../lib/categories'
 import { longueurDuMot, MOT_MAX } from '../lib/petitMot'
 import { prochaineScene, sceneDe } from '../lib/scenesRegles'
@@ -1276,7 +1276,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     }
     phraseDonne.current = donne
     poser(change)
-    setPhrase(p && t.trim() && (Object.keys(donne).some((c) => c !== 'journee' && c !== 'rep') || (/^(?:(?:un|mon|le)\s+)?(?:rendez[- ]vous|rdv)\s/i.test(t.trim()) && p.titre !== t.trim())) || p?.repete ? { p, donne, pareil, brut: t, avant } : null)
+    setPhrase(p && t.trim() && (Object.keys(donne).some((c) => c !== 'journee' && c !== 'rep') || (p.titre && p.titre.length < t.trim().length - 2)) || p?.repete ? { p, donne, pareil, brut: t, avant } : null)
   }
   /** Le nom raccourci, une fois la phrase finie : on garde de quoi revenir en arrière. */
   const nomFini = () => {
@@ -1284,7 +1284,10 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     // la base garde 60 lettres : on coupe à un mot, et on le voit
     return court.length <= 60 ? court : court.slice(0, 60).replace(/\s+\S*$/, '')
   }
+  /** Dans un événement déjà créé : le nom qu'on vient de changer se raccourcit aussi ; le jour et l'heure ne bougent pas. */
+  const nomModifie = () => (event && title.trim() !== event.title ? titreCourtRdv(title.trim(), state.members.map((m) => m.display_name)) : title.trim())
   const rangerLeNom = () => {
+    if (event && title.trim() && nomModifie() !== title.trim()) setTitle(nomModifie())
     if (event || !title.trim()) return
     const court = nomFini()
     if (phrase && phrase.brut === title) {
@@ -1423,7 +1426,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     // noté là-bas : il garde son endroit.
     const fuseau = allDay ? null : dejaNote0?.fuseau && !douTouche.current ? dejaNote0.fuseau : loin && dou === 'maison' ? loin.maison : fuseauDici()
     const r: Repete | null = birthday ? 'annee' : rep
-    const champs = { sticker, title: event ? title.trim() : nomFini(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, fuseau, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
+    const champs = { sticker, title: event ? nomModifie() : nomFini(), kind, starts_at: starts.toISOString(), all_day: allDay, yearly: r === 'annee', weekly: r === 'semaine', ...(repOk ? { repete: r } : {}), ends_on, fuseau, lieu: lieu.trim() || null, visio: visio || null, description: description.trim() || null, members: participants, ...(!event ? acces : {}) }
     setBusy(true)
     let nouveau: string | void = undefined
     const ok = await run(
