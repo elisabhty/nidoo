@@ -73,7 +73,7 @@ const DIT: Record<'aucune' | 'inconnu', string> = { aucune: 'Aucune allergie con
 
 /** Sur la fiche d'une personne : une carte repliée (Elisa, 25 déc. : « trop de place sur le profil de Noé »). Les allergies,
  *  sévères d'abord, restent visibles ; le reste se déplie. À peine rosée quand une allergie est sévère. */
-export function CarteAllergies({ membre, onModifier }: { membre: Member; onModifier: () => void }) {
+export function CarteAllergies({ membre, onModifier, compact = false }: { membre: Member; onModifier: () => void; compact?: boolean }) {
   const { state, api } = useHome()
   const { fiches, connue } = useCuisine(api, state.family.id)
   const [ouvert, setOuvert] = useState(false)
@@ -90,10 +90,10 @@ export function CarteAllergies({ membre, onModifier }: { membre: Member; onModif
     return m ? [{ k: m.id, m, nom: m.display_name, numero: m.telephone }] : []
   })
   const icone = <span className={`vignette grid h-8 w-8 shrink-0 place-items-center rounded-[10px] ${severe ? 'bg-[#FBE0DD] text-[#B03A2E]' : 'bg-teinte-doux text-teinte-fonce'}`} aria-hidden="true"><ShieldAlert size={18} strokeWidth={2.3} /></span>
-  const cadre = `groupe mt-3 ${severe ? 'bg-[#FFF7F6]! shadow-[0_0_0_1px_rgba(214,73,60,0.14),0_3px_10px_-8px_rgba(150,50,40,0.22)]' : 'shadow-carte'}`
+  const cadre = `groupe ${compact ? 'mt-2' : 'mt-3'} ${severe ? 'bg-[#FFF7F6]! shadow-[0_0_0_1px_rgba(214,73,60,0.14),0_3px_10px_-8px_rgba(150,50,40,0.22)]' : 'shadow-carte'}`
   if (!f || f.masquee) return (
     <section className={cadre}>
-      <button type="button" disabled={!!f} onClick={() => (select(), onModifier())} className="presse-ligne ligne-glisse flex min-h-[62px] w-full items-center gap-3 py-2.5 pl-4 pr-3.5 text-left">
+      <button type="button" disabled={!!f} onClick={() => (select(), onModifier())} className={`presse-ligne ligne-glisse flex ${compact ? 'min-h-[54px] py-2' : 'min-h-[62px] py-2.5'} w-full items-center gap-3 pl-4 pr-3.5 text-left`}>
         {icone}
         <span className="min-w-0 flex-1"><span className="block text-corps font-semibold">En cas d’urgence</span><span className="block text-note leading-snug text-brume">{!f ? 'Qui prévenir, ses allergies, bon à savoir' : auteur ? `${auteur.display_name} l’a remplie, sans la partager avec toi` : 'Remplie, mais pas partagée avec toi'}</span></span>
         {f ? <EyeOff size={17} strokeWidth={2.3} className="shrink-0 text-brume" aria-hidden="true" /> : <span className="flex shrink-0 items-center gap-1 text-note font-semibold text-teinte-fonce" aria-hidden="true"><Plus size={15} strokeWidth={2.8} />Ajouter</span>}
@@ -103,7 +103,7 @@ export function CarteAllergies({ membre, onModifier }: { membre: Member; onModif
   return (
     <section ref={carte} className={`${cadre} scroll-mb-6`}>
       <button type="button" aria-expanded={ouvert} onClick={() => { select(); setOuvert((v) => !v); if (!ouvert) window.setTimeout(() => carte.current?.scrollIntoView({ behavior: animationsCalmes() ? 'auto' : 'smooth', block: 'nearest' }), 380) }}
-        className="presse-ligne flex w-full items-start gap-3 py-3 pl-4 pr-3.5 text-left">
+        className={`presse-ligne flex w-full items-start gap-3 ${compact ? 'py-2' : 'py-3'} pl-4 pr-3.5 text-left`}>
         {icone}
         <span className="min-w-0 flex-1">
           <span className="flex min-h-8 items-center text-corps font-semibold">En cas d’urgence</span>

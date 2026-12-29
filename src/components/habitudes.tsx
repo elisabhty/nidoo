@@ -28,7 +28,7 @@ function QuiVoit({ f }: { f: FicheHabitudes }) {
 }
 
 /** Sur la fiche d'une personne : une ligne ou deux de ce qu'on a noté, le reste se déplie. */
-export function CarteHabitudes({ membre, onModifier }: { membre: Member; onModifier: () => void }) {
+export function CarteHabitudes({ membre, onModifier, compact = false }: { membre: Member; onModifier: () => void; compact?: boolean }) {
   const { state, api } = useHome()
   const { charge, de, gardee } = useHabitudes(api, state.family.id)
   const [ouvert, setOuvert] = useState(false)
@@ -40,8 +40,8 @@ export function CarteHabitudes({ membre, onModifier }: { membre: Member; onModif
   // une personne qui a son téléphone les note elle-même et choisit qui les voit. Rien de noté, ou gardé pour elle : la même phrase,
   // on ne dit jamais qu'il y en a (Elisa, 27 déc. : « pourquoi on voit pas les habitudes » ; la carte manquait, sans rien dire)
   if (!l.length && !gere) return (
-    <section className="groupe mt-3 shadow-carte">
-      <div className="flex min-h-[62px] w-full items-center gap-3 py-2.5 pl-4 pr-3.5">
+    <section className={`groupe ${compact ? 'mt-2' : 'mt-3'} shadow-carte`}>
+      <div className={`flex ${compact ? 'min-h-[54px] py-2' : 'min-h-[62px] py-2.5'} w-full items-center gap-3 pl-4 pr-3.5`}>
         {icone}
         <span className="min-w-0 flex-1"><span className="block text-corps font-semibold">Ses petites habitudes</span><span className="block text-note leading-snug text-brume">{membre.user_id ? `${membre.display_name} n’a rien partagé pour l’instant.` : 'Rien de partagé avec toi pour l’instant.'}</span></span>
       </div>
@@ -49,8 +49,8 @@ export function CarteHabitudes({ membre, onModifier }: { membre: Member; onModif
   )
   // un autre parent les garde pour lui : on le dit, pour ne pas écrire par-dessus
   if (cachees) return (
-    <section className="groupe mt-3 shadow-carte">
-      <div className="flex min-h-[62px] w-full items-center gap-3 py-2.5 pl-4 pr-3.5">
+    <section className={`groupe ${compact ? 'mt-2' : 'mt-3'} shadow-carte`}>
+      <div className={`flex ${compact ? 'min-h-[54px] py-2' : 'min-h-[62px] py-2.5'} w-full items-center gap-3 pl-4 pr-3.5`}>
         {icone}
         <span className="min-w-0 flex-1"><span className="block text-corps font-semibold">Ses petites habitudes</span><span className="block text-note leading-snug text-brume">{state.members.find((m) => m.id === cachees.par)?.display_name ?? 'Un proche'} les a notées, sans les partager avec toi</span></span>
         <EyeOff size={17} strokeWidth={2.3} className="shrink-0 text-brume" aria-hidden="true" />
@@ -58,8 +58,8 @@ export function CarteHabitudes({ membre, onModifier }: { membre: Member; onModif
     </section>
   )
   if (!f || !l.length) return (
-    <section className="groupe mt-3 shadow-carte">
-      <button type="button" onClick={() => (select(), onModifier())} className="presse-ligne ligne-glisse flex min-h-[62px] w-full items-center gap-3 py-2.5 pl-4 pr-3.5 text-left">
+    <section className={`groupe ${compact ? 'mt-2' : 'mt-3'} shadow-carte`}>
+      <button type="button" onClick={() => (select(), onModifier())} className={`presse-ligne ligne-glisse flex ${compact ? 'min-h-[54px] py-2' : 'min-h-[62px] py-2.5'} w-full items-center gap-3 pl-4 pr-3.5 text-left`}>
         {icone}
         <span className="min-w-0 flex-1"><span className="block text-corps font-semibold">Ses petites habitudes</span><span className="block text-note leading-snug text-brume">{membre.user_id ? 'Le matin, ses petits bonheurs…' : 'Le coucher, son doudou…'}</span></span>
         <span className="flex shrink-0 items-center gap-1 text-note font-semibold text-teinte-fonce" aria-hidden="true"><Plus size={15} strokeWidth={2.8} />Ajouter</span>
@@ -68,8 +68,8 @@ export function CarteHabitudes({ membre, onModifier }: { membre: Member; onModif
   )
   const seule = peutReglerAllergies(f, state.me.id) && propreAcces(f.acces).visibilite === 'prive'
   return (
-    <section ref={carte} className="groupe mt-3 scroll-mb-6 shadow-carte">
-      <button type="button" aria-expanded={ouvert} onClick={() => { select(); setOuvert((v) => !v); if (!ouvert) window.setTimeout(() => carte.current?.scrollIntoView({ behavior: animationsCalmes() ? 'auto' : 'smooth', block: 'nearest' }), 380) }} className="presse-ligne flex w-full items-start gap-3 py-3 pl-4 pr-3.5 text-left">
+    <section ref={carte} className={`groupe ${compact ? 'mt-2' : 'mt-3'} scroll-mb-6 shadow-carte`}>
+      <button type="button" aria-expanded={ouvert} onClick={() => { select(); setOuvert((v) => !v); if (!ouvert) window.setTimeout(() => carte.current?.scrollIntoView({ behavior: animationsCalmes() ? 'auto' : 'smooth', block: 'nearest' }), 380) }} className={`presse-ligne flex w-full items-start gap-3 ${compact ? 'py-2' : 'py-3'} pl-4 pr-3.5 text-left`}>
         {icone}
         <span className="min-w-0 flex-1">
           <span className="flex min-h-8 items-center gap-1.5 text-corps font-semibold">Ses petites habitudes{seule && <Lock size={14} strokeWidth={2.5} className="text-brume" role="img" aria-label="Privées" />}</span>

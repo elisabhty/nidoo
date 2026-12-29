@@ -15,7 +15,6 @@ import { MoodSheet } from '../components/sheets'
 import { DemandesSheet, nomsDemandes } from '../components/requests'
 import { SecuriteMaisonSheet, useRole } from '../components/securiteMaison'
 import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, BoutonRetour, type Retour, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
-import { Ronds } from '../components/ronds'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
@@ -506,26 +505,31 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
       {sheet === 'demandes' && reponds && <DemandesSheet places={places} onClose={() => setSheet(null)} onBienvenue={(id) => (setSheet(null), setDessin({ to: id }))} />}
       {sheet === 'securite' && admin && <SecuriteMaisonSheet onClose={() => setSheet(null)} onCode={() => setSheet('invitation')} />}
       {proche && (
-        <Sheet title={proche.display_name} basCompact onClose={() => setProcheId(null)}>
+        <Sheet title={proche.display_name} basCompact onClose={() => setProcheId(null)}
+          footer={!proche.user_id && (admin || proche.managed_by === me.id) ? (
+            <button type="button" className="presse flex min-h-11 w-full items-center justify-center gap-2 rounded-[16px] bg-[#FDECEB] px-3 py-2 text-center text-sous font-semibold text-[#B3261E]"
+              onClick={() => { tap(); void retirerPetit(proche) }}>
+              <Trash2 size={19} strokeWidth={2.3} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 wrap-break-word">{`Retirer ${proche.display_name} de la maison`}</span>
+            </button>
+          ) : undefined}>
           {/* la fiche d'un proche (Elisa, 21 déc. : « de manière plus ui ux ») : son personnage en grand, puis son humeur du
               jour, en une vraie phrase. Pas de téléphone ici (Elisa : « on est dans l'app, le téléphone c'est juste pour
               les contacts d'urgence ; nous, c'est attention ») */}
           <FicheProche membre={proche} />
-          <CarteHabitudes membre={proche} onModifier={() => (setProcheId(null), setHabitudesDe(proche))} />
-          <CarteAllergies membre={proche} onModifier={() => (setProcheId(null), setAllergiesDe(proche))} />
-          <LignePartages membre={proche} onOuvrir={(quoi) => (setProcheId(null), setPartage({ de: proche, quoi }))} />
+          <CarteHabitudes compact membre={proche} onModifier={() => (setProcheId(null), setHabitudesDe(proche))} />
+          <CarteAllergies compact membre={proche} onModifier={() => (setProcheId(null), setAllergiesDe(proche))} />
+          <LignePartages compact membre={proche} onOuvrir={(quoi) => (setProcheId(null), setPartage({ de: proche, quoi }))} />
           {proche.user_id && <Btn className="mt-4" onClick={() => (setProcheId(null), setDessin({ to: proche.id }))}>
             <Heart size={18} aria-hidden="true" /> Lui envoyer une petite attention
           </Btn>}
           {!proche.user_id && (
             <>
-            <div className="groupe mt-3 shadow-carte">
+            <div className="groupe mt-2 shadow-carte">
               {relierPossible(proche) && <Row icon={<HouseIcon size={17} strokeWidth={2.4} />} label="Ses deux maisons" hint={deux.liste.some((x) => x.enfant === proche.id) ? direDeux(deux.liste.find((x) => x.enfant === proche.id), proche.display_name) : 'Gérer son planning de garde'} onClick={() => (setProcheId(null), setDeux(proche.id))} />}
               <Row icon={<Smile size={17} strokeWidth={2.4} />} tint="#E3A008" label="Partager son humeur" onClick={() => (setProcheId(null), setHumeurDe(proche))} />
               <Row icon={<Palette size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Personnaliser son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last />
             </div>
-            {/* à part des autres gestes : on ne la touche pas en voulant autre chose (Elisa, 25 déc.) */}
-            {(admin || proche.managed_by === me.id) && <Ronds className="mt-6" gestes={[{ icone: Trash2, mot: `Retirer ${proche.display_name} de la maison`, genre: 'retirer', onClick: () => void retirerPetit(proche) }]} />}
             </>
           )}
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer sa place dans la maison</Btn>}
@@ -688,9 +692,9 @@ function FicheProche({ membre }: { membre: Member }) {
   const nom = membre.display_name
   return (
     <>
-      <div className="flex flex-col items-center text-center">
-        <Avatar m={membre} size={92} mood />
-        <p className="mt-2 text-sous text-brume">
+      <div className="flex items-center gap-3 px-1 py-1">
+        <Avatar m={membre} size={56} mood />
+        <p className="min-w-0 flex-1 text-sous leading-snug text-brume">
           {!membre.user_id ? (
             `${AGES[lookOf(membre.avatar, membre.id).a]} · Profil géré par un adulte`
           ) : membre.role === 'responsable' ? (
@@ -703,9 +707,9 @@ function FicheProche({ membre }: { membre: Member }) {
       {humeur ? (
         // son humeur en grand, et le petit mot qui l'accompagne dans une bulle, comme si son visage le disait (Elisa, 27 déc. :
         // « on doit voir aussi si la personne a mis un p'tit mot sur son humeur »). Avant, il était collé derrière l'humeur, en gris.
-        <section className="groupe mt-4 px-4 py-3.5 shadow-carte">
+        <section className="groupe mt-2 px-4 py-2 shadow-carte">
           <div className="flex items-center gap-3">
-            <Art name={`humeur-${humeur.key}`} size={50} />
+            <Art name={`humeur-${humeur.key}`} size={40} />
             <div className="min-w-0 flex-1">
               <h3 className="text-note text-brume">{membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'}</h3>
               <p className="wrap-break-word text-titre3 font-bold leading-tight text-encre">{humeur.label}</p>
@@ -720,7 +724,7 @@ function FicheProche({ membre }: { membre: Member }) {
           )}
         </section>
       ) : (
-        <div className="groupe mt-4 shadow-carte">
+        <div className="groupe mt-2 shadow-carte">
           <LigneFiche titre={membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'} teinte="#E3A008" icone={<Smile size={19} strokeWidth={2.3} />} last>
             {membre.user_id ? `${nom} n’a pas encore partagé son humeur aujourd’hui.` : `Personne n’a encore donné l’humeur ${elideDe(nom)} aujourd’hui.`}
           </LigneFiche>
@@ -733,10 +737,10 @@ function FicheProche({ membre }: { membre: Member }) {
 function LigneFiche({ titre, teinte, icone, last, children }: { titre: string; teinte: string; icone: ReactNode; last?: boolean; children: ReactNode }) {
   return (
     <div className="flex items-start gap-3 pl-4">
-      <span className="mt-3.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]" style={{ background: nuance(teinte, 0.82), color: nuance(teinte, -0.25) }} aria-hidden="true">
+      <span className="mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]" style={{ background: nuance(teinte, 0.82), color: nuance(teinte, -0.25) }} aria-hidden="true">
         {icone}
       </span>
-      <div className={`min-w-0 flex-1 py-3.5 pr-4 ${last ? '' : 'border-b border-trait'}`}>
+      <div className={`min-w-0 flex-1 py-2 pr-4 ${last ? '' : 'border-b border-trait'}`}>
         <h3 className="text-sous font-bold text-encre">{titre}</h3>
         <p className="mt-0.5 wrap-break-word text-sous leading-snug text-brume">{children}</p>
       </div>
