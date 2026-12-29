@@ -2199,8 +2199,8 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
               onChange={(v) => { setTacheRevelee(null); setFiltre(v) }}
               options={[
                 // les nombres changent sous les yeux quand on coche (Elisa, 4 déc. : les micro-interactions)
-                // (« À faire » est déjà le nom de l'onglet, avec son nombre)
-                { key: 'toutes', label: 'En cours' },
+                // Même compteur que les autres filtres, sur toutes les tâches en cours (avant pagination).
+                { key: 'toutes', label: todo.length ? <>En cours{'\u00a0'}·{'\u00a0'}<Nombre n={todo.length} /></> : 'En cours' },
                 { key: 'moi', label: pourMoi ? <>Pour moi{'\u00a0'}·{'\u00a0'}<Nombre n={pourMoi} /></> : 'Pour moi' },
                 { key: 'terminees', label: done.length ? <>Terminées{'\u00a0'}·{'\u00a0'}<Nombre n={done.length} /></> : 'Terminées' },
               ]}
