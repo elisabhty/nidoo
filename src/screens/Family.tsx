@@ -689,11 +689,10 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
 /** Le haut de la fiche d'un proche : son personnage, son rôle, puis son « Humeur du jour ». */
 function FicheProche({ membre }: { membre: Member }) {
   const humeur = isToday(membre.mood_at) ? moodOf(membre.mood) : null
-  const nom = membre.display_name
   return (
     <>
-      <div className="flex items-center gap-3 px-1 py-1">
-        <Avatar m={membre} size={56} mood />
+      <div className="flex items-center gap-3 px-1 py-0.5">
+        <Avatar m={membre} size={48} mood />
         <p className="min-w-0 flex-1 text-sous leading-snug text-brume">
           {!membre.user_id ? (
             `${AGES[lookOf(membre.avatar, membre.id).a]} · Profil géré par un adulte`
@@ -726,7 +725,7 @@ function FicheProche({ membre }: { membre: Member }) {
       ) : (
         <div className="groupe mt-2 shadow-carte">
           <LigneFiche titre={membre.user_id ? 'Humeur du jour' : 'Son humeur du jour'} teinte="#E3A008" icone={<Smile size={19} strokeWidth={2.3} />} last>
-            {membre.user_id ? `${nom} n’a pas encore partagé son humeur aujourd’hui.` : `Personne n’a encore donné l’humeur ${elideDe(nom)} aujourd’hui.`}
+            Pas encore d’humeur aujourd’hui
           </LigneFiche>
         </div>
       )}

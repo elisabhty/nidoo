@@ -33,9 +33,9 @@ const TON: Record<Gravite | 'non', { point: string; texte: string }> = {
 }
 /** Sur une ligne, les plus graves d'abord ; seule une allergie sévère porte son étiquette (Elisa, 25 déc.) : un point de
  *  couleur, et toujours le mot (la couleur seule ne dit rien à tout le monde). */
-function LigneAllergies({ f }: { f: FicheAllergies }) {
+function LigneAllergies({ f, compact = false }: { f: FicheAllergies; compact?: boolean }) {
   return (
-    <span className="block text-corps font-semibold leading-relaxed">
+    <span className={`block font-semibold ${compact ? 'text-sous leading-snug' : 'text-corps leading-relaxed'}`}>
       {parGravite(f.liste).map((x, i) => (
         <span key={x.k}>{i > 0 && <span className="font-normal text-brume"> · </span>}<span className="wrap-anywhere">{nomAllergie(x.k)}</span>
           {x.gravite === 'severe' && <span className="ml-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FBE0DD] px-2 py-0.5 align-[1px] text-legende font-bold text-[#B03A2E]"><i className={`h-1.5 w-1.5 rounded-full ${TON.severe.point}`} aria-hidden="true" />Sévère</span>}
@@ -107,7 +107,7 @@ export function CarteAllergies({ membre, onModifier, compact = false }: { membre
         {icone}
         <span className="min-w-0 flex-1">
           <span className="flex min-h-8 items-center text-corps font-semibold">En cas d’urgence</span>
-          <span className="block">{f.statut === 'liste' ? <LigneAllergies f={f} /> : <span className="block text-sous text-brume">{f.statut === 'aucune' ? DIT.aucune : 'Allergies pas encore renseignées'}</span>}</span>
+          <span className="block">{f.statut === 'liste' ? <LigneAllergies f={f} compact={compact} /> : <span className="block text-sous text-brume">{f.statut === 'aucune' ? DIT.aucune : 'Allergies pas encore renseignées'}</span>}</span>
           {!ouvert && proches.length > 0 && <span className="mt-0.5 block text-note text-brume">{proches.length} personne{proches.length > 1 ? 's' : ''} à prévenir</span>}
         </span>
         <ChevronRight size={18} strokeWidth={2.5} className={`mt-[7px] shrink-0 text-brume transition-transform duration-300 ${ouvert ? 'rotate-90' : ''}`} aria-hidden="true" />

@@ -857,7 +857,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         >
           {/* la poignée s'élargit et fonce sous le doigt : on voit qu'on tient la feuille */}
           <div className={`poignee mx-auto mt-[6px] h-[5px] rounded-full ${dy > 110 ? 'w-12 bg-brume' : dy > 0 ? 'w-11 bg-brume/70' : 'w-9 bg-pale'}`} />
-          <div className="relative flex min-h-[60px] items-center justify-center px-5 py-2">
+          <div className={`relative flex ${basCompact ? 'min-h-[54px] py-1' : 'min-h-[60px] py-2'} items-center justify-center px-5`}>
             {retour && !action && (
               <button
                 onClick={() => (tap(), retour())}
