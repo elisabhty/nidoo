@@ -321,7 +321,7 @@ struct VueBudget: View {
                     case .accessoryCircular: cercle(premier)
                     case .accessoryRectangular: ligne(premier)
                     case .systemSmall: cadre(CGSize(width: 170, height: 170), "budget/\(l[i].b.id)") { u, _ in petit(l, i, u) }
-                    case .systemMedium: cadre(CGSize(width: 364, height: 170), l.count == 1 ? "budget/\(premier.b.id)" : "budget") { u, t in moyen(l, u, t) }
+                    case .systemMedium: cadre(CGSize(width: 364, height: 170), "budget/\(premier.b.id)") { u, t in moyen(l, u, t) }
                     default: cadre(CGSize(width: 364, height: 382), "budget/\(l[i].b.id)") { u, t in grand(l, i, u, t) }
                     }
                 }
@@ -331,7 +331,7 @@ struct VueBudget: View {
                 rien
             }
         } else {
-            VueVide(e: Entree(date: e.date, etat: nil, branche: e.branche, rebrancher: e.rebrancher), f: f, titre: "Budget", destination: "budget")
+            VueVide(e: Entree(date: e.date, etat: nil, branche: e.branche, rebrancher: e.rebrancher), f: f, titre: "Budget")
         }
     }
 
@@ -350,7 +350,7 @@ struct VueBudget: View {
         let part: Double? = v.flatMap { $0.donne == nil ? nil : $0.part }
         return Group {
             if f == .accessoryCircular {
-                ZStack { DisqueVerrou(); Image(systemName: "lock.fill") }
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "lock.fill") }
             } else {
                 VStack(spacing: f.surEcranVerrouille ? 3 : 9) {
                     if !f.surEcranVerrouille {
@@ -486,11 +486,10 @@ struct VueBudget: View {
                 if pages > 1 {
                     VStack(spacing: 0) {
                         Fleche(symbole: "chevron.up", large: 31 * u, haut: 60 * u, dit: "Voir les budgets d’avant", geste: TournerBudget(id: "\((page + pages - 1) % pages)", place: "moyen", sens: -1))
-                        Text(verbatim: "\(page + 1)/\(pages)").font(rond(11 * u, .heavy)).monospacedDigit().foregroundStyle(encre).frame(maxHeight: .infinity)
+                        Text(verbatim: "\(page + 1)/\(pages)").font(rond(11 * u, .bold)).foregroundStyle(brume).frame(maxHeight: .infinity)
                         Fleche(symbole: "chevron.down", large: 31 * u, haut: 60 * u, dit: "Voir les budgets d’après", geste: TournerBudget(id: "\((page + 1) % pages)", place: "moyen", sens: 1))
                     }
                     .frame(width: 31 * u)
-                    .background(Capsule().fill(.white.opacity(fondVisible ? 0.55 : 0.1)))
                 }
             }
             .padding(bord)
@@ -853,7 +852,7 @@ struct VueBudget: View {
         Group {
             switch f {
             case .accessoryCircular:
-                ZStack { DisqueVerrou(); Image(systemName: "wallet.pass.fill").font(.system(size: 22, weight: .bold)) }
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "eurosign").font(.system(size: 22, weight: .bold)) }
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) { Text("Budget").font(.headline); Text("Touche pour en créer un").font(.caption) }.frame(maxWidth: .infinity, alignment: .leading)
             default:
@@ -878,10 +877,10 @@ struct VueBudget: View {
                 Circle().inset(by: 3).stroke(.primary.opacity(0.25), lineWidth: 6)
                 Circle().inset(by: 3).trim(from: 0, to: v.part).stroke(.primary, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
             } else {
-                DisqueVerrou()
+                AccessoryWidgetBackground()
             }
             VStack(spacing: -1) {
-                Text(verbatim: mots.prix(v.montre)).font(rond(16, .heavy)).monospacedDigit().minimumScaleFactor(0.5)
+                Text(verbatim: mots.prix(v.montre)).font(rond(16, .heavy)).minimumScaleFactor(0.5)
                 Text(v.donne == nil ? "dépensé" : v.trop ? "de plus" : "reste").font(rond(9.5, .semibold)).minimumScaleFactor(0.7).opacity(0.85)
             }
             .lineLimit(1).padding(.horizontal, 11)
@@ -894,9 +893,9 @@ struct VueBudget: View {
 
     private func ligne(_ v: VuBudget) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: v.nom).font(rond(13, .semibold)).opacity(0.88).minimumScaleFactor(0.8)
+            Text(verbatim: v.nom).font(rond(13.5, .bold)).minimumScaleFactor(0.8)
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(verbatim: mots.prix(v.montre)).font(rond(22, .heavy)).monospacedDigit()
+                Text(verbatim: mots.prix(v.montre)).font(rond(21, .heavy))
                 Text(mots.suite(v, .court)).font(rond(12, .semibold)).opacity(0.85)
             }
             .minimumScaleFactor(0.6)

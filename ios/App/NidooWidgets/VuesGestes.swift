@@ -420,14 +420,14 @@ struct VueGestes: View {
             .privacySensitive()
             .ouvre(destination(s, sansDestinataire: etat.autresAvecTelephone.isEmpty))
         } else {
-            VueVide(e: e, f: f, titre: "Câlins et bisous", destination: "attention")
+            VueVide(e: e, f: f, titre: "Câlins et bisous")
         }
     }
 
     private func destination(_ scene: Gestes.Scene, sansDestinataire: Bool) -> String {
         if let geste = scene.montre, geste.etape == .recu { return "recus/\(geste.id)" }
         if sansDestinataire { return "inviter" }
-        return "attention"
+        return f.surEcranVerrouille ? "attention" : "maison"
     }
 
     private func fond(_ s: Attention?) -> LinearGradient { Geste.teinte(s?.k ?? e.local.aEnvoyer ?? "calin").fond }
@@ -610,13 +610,12 @@ struct VueGestes: View {
         let nombre = vus.count + (invitation ? 1 : 0)
         return ZStack(alignment: .topLeading) {
             Art(k == "coeur" ? "geste-coeur" : "picto-coeur").frame(width: (moyen ? 130 : 96) * u, height: (moyen ? 130 : 96) * u)
-                .rotationEffect(.degrees(-14)).opacity(0.19)
+                .rotationEffect(.degrees(-14)).opacity(0.32)
                 .position(x: t.width - (moyen ? 26 : 20) * u, y: (moyen ? 150 : 158) * u)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6 * u) {
-                    if !moyen { Art("geste-\(k)").frame(width: 19 * u, height: 19 * u) }
-                    Text(moyen ? "Envoyer une attention à quelqu’un" : Geste.nom(k))
-                        .font(rond((moyen ? 15 : 13) * u, .heavy)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
+                    Text(moyen ? Geste.question(k) : Geste.questionCourte(k))
+                        .font(rond((moyen ? 15.5 : 13.5) * u, .heavy)).foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
                     Spacer(minLength: 0)
                     MarqueMaison(moyen ? .pastille : .dessin, 12 * u)
                 }
@@ -640,7 +639,7 @@ struct VueGestes: View {
                 if !moyen && nombre < 3 { Spacer(minLength: 0) }
             }
             .padding(.horizontal, (moyen ? 18 : 12) * u)
-            .padding(.top, 15 * u)
+            .padding(.top, (moyen ? 17 : 19) * u)
             .padding(.bottom, (moyen ? 13 : 9) * u)
         }
         .frame(width: t.width, height: t.height)
@@ -655,8 +654,8 @@ struct VueGestes: View {
                         Text(Geste.nom(x)).font(rond(11.5 * u)).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(x == k ? Color.white : Color(hex: 0x4A4560))
-                    .frame(maxWidth: .infinity).frame(height: 30 * u)
-                    .socle(Capsule(), x == k ? Geste.teinte(k).bouton : .white.opacity(0.86))
+                    .frame(maxWidth: .infinity).frame(height: 28 * u)
+                    .socle(Capsule(), x == k ? Geste.teinte(k).bouton : .white.opacity(0.72))
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -724,21 +723,21 @@ struct VueGestes: View {
             libelle = Langue.tr(sansDestinataire ? "+ Inviter" : "Envoyer une attention à quelqu’un")
         }
         return ZStack {
-            DisqueVerrou()
+            AccessoryWidgetBackground()
             if let m = s.montre, m.etape == .recu {
                 VStack(spacing: 0) {
                     Image(systemName: Geste.symbole(m.k)).font(.system(size: 20, weight: .semibold))
-                    Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 11, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, 5)
             } else if sansDestinataire {
                 VStack(spacing: 2) {
                     Image(systemName: "plus").font(.system(size: 20, weight: .semibold))
-                    Text("Inviter").font(.system(size: 11, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text("Inviter").font(.system(size: 10.5, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, 5)
             } else {
-                Image(systemName: "heart.fill").font(.system(size: 25, weight: .bold))
+                Image(systemName: "heart.fill").font(.system(size: 24, weight: .semibold))
             }
         }
         .accessibilityLabel(Text(verbatim: libelle))
@@ -781,7 +780,7 @@ struct VueGestes: View {
             } else if sansDestinataire {
                 Text("+ Inviter").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
             } else {
-                Image(systemName: "heart.fill").font(.system(size: 18, weight: .bold)).frame(width: 32, height: 32).background(Circle().fill(Color.primary.opacity(0.18)))
+                Image(systemName: "heart.fill").font(.system(size: 20, weight: .semibold))
                 Text("Envoyer une attention à quelqu’un").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8).allowsTightening(true)
             }
         }

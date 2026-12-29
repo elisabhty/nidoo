@@ -59,15 +59,7 @@ protocol EntreeChez: TimelineEntry {
 
 /// Ce qu'un widget dessine à un instant donné.
 struct Entree: EntreeChez {
-    var date: Date {
-        didSet {
-            // Les entrées futures sont construites à partir de la même copie, même hors ligne.
-            if !Calendar.current.isDate(date, inSameDayAs: oldValue) {
-                etat?.effacerHumeurs()
-                local.pageHumeur = nil
-            }
-        }
-    }
+    var date: Date
     var chez = Chez()
     var etat: Etat?
     var local = Local()
@@ -125,14 +117,14 @@ enum Source {
         if let le = base.local.erreurLe { instants.append(Date(timeIntervalSince1970: le + Local.dureeErreur)) }
         // à minuit, « demain » devient « aujourd'hui »
         if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
-            instants.append(demain)
+            instants.append(demain.addingTimeInterval(2))
         }
         // un rendez-vous ou un repas est passé
         instants += base.etat?.passages(maintenant) ?? []
         if ciel { instants += Soleil.changements(maintenant, Soleil.ici) }
         let suite = maintenant.addingTimeInterval(15 * 60)
         var entrees = [base]
-        for i in Set(instants).sorted() where i > maintenant {
+        for i in instants.sorted() where i > maintenant {
             var e = base
             e.date = i
             entrees.append(e)
@@ -220,16 +212,11 @@ struct FournisseurListe: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> Entree { .exemple() }
 
     func snapshot(for configuration: ChoixListe, in context: Context) async -> Entree {
-        if context.isPreview {
-            var e = Entree.exemple()
-            e.liste = configuration.liste.rawValue
-            e.nuance = configuration.fondListe
-            return e
-        }
+        if context.isPreview { return .exemple() }
         return await Maison.dans(configuration.maison?.choisie) {
             var e = await Source.entree()
             e.liste = configuration.liste.rawValue
-            e.nuance = configuration.fondListe
+            e.nuance = configuration.nuance
             e.discret = configuration.discret
             e.chez = .ici()
             return e
@@ -241,7 +228,7 @@ struct FournisseurListe: AppIntentTimelineProvider {
             if configuration.maison?.choisie != nil { Maison.epingler() }
             var e = await Source.entree()
             e.liste = configuration.liste.rawValue
-            e.nuance = configuration.fondListe
+            e.nuance = configuration.nuance
             e.discret = configuration.discret
             return chezElle(Source.chronologie(e))
         }

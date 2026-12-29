@@ -22,29 +22,20 @@ struct VueDates: View {
                     case .accessoryRectangular: rectangle(d)
                     case .systemMedium:
                         if etat.datesAVenir(e.date).count > 1 { moyen(etat, d) } else { seule(d) }
-                    default: GeometryReader { c in petit(d, taille: c.size) }
+                    default: GeometryReader { c in petit(d, lien: false, k: min(1, c.size.width / 138)) }
                     }
                 } else {
                     rien
                 }
             }
-            .fond(f) {
-                if f == .systemSmall, etat.datesAVenir(e.date).first != nil {
-                    ZStack {
-                        Theme.degrade(0xFDFBFF, 0xF3EDFF)
-                        GeometryReader { cadre in
-                            VaguesNidoo(y: 121, u: cadre.size.height / 170)
-                        }
-                    }
-                } else {
-                    Opaline()
-                }
-            }
+            // (le même verre lilas pour tous : un fond par sorte d'événement, bleu, vert ou pêche, ne lui plaisait pas ; Elisa,
+            // 26 déc. : « j'aime pas le bleu »)
+            .fond(f) { Opaline() }
             // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien ») ; le
             // petit, le jour même, fait ce que dit son bouton (tout le petit widget est un seul bouton)
             .ouvre(cheminPrincipal(etat))
         } else {
-            VueVide(e: e, f: f, titre: "Prochaines dates", destination: "agenda")
+            VueVide(e: e, f: f, titre: "Prochaines dates")
         }
     }
 
@@ -98,30 +89,25 @@ struct VueDates: View {
         return texte
     }
 
-    private var jourLibre: String {
-        let jour = "aujourd’hui"
-        return Langue.tr("Rien de prévu \(jour).")
-    }
-
     @ViewBuilder
     private var rien: some View {
         switch f {
-        case .accessoryInline: Text(verbatim: jourLibre)
+        case .accessoryInline: Text("Rien de prévu")
         case .accessoryCircular:
             ZStack {
-                DisqueVerrou()
+                AccessoryWidgetBackground()
                 Image(systemName: "calendar").font(.system(size: 22, weight: .semibold))
             }
         case .accessoryRectangular:
             VStack(alignment: .leading) {
-                Text(verbatim: jourLibre).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
+                Text("Rien de prévu").font(.headline)
                 Text("Ajoute une date dans NIDOO").font(.caption)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(spacing: 6) {
                 Art("picto-agenda").frame(width: 52, height: 52)
-                Text(verbatim: jourLibre).font(rond(15)).foregroundStyle(Theme.texte).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                Text("Rien de prévu").font(rond(15)).foregroundStyle(Theme.texte)
                 Text("Ajoute une date dans NIDOO").font(rond(11.5, .medium)).foregroundStyle(Theme.texteDoux).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -156,84 +142,50 @@ struct VueDates: View {
         }
     }
 
-    /// Le petit format garde le titre en haut et le jour dans les vagues.
-    private func petit(_ d: Etat.Jour, taille: CGSize) -> some View {
-        let n = jours(d)
-        let u = min(1.1, min(taille.width, taille.height) / 138)
-        let action = geste(d)
-        let compact = chez.fiche != nil || d.t.count > 14
-        return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2 * u) {
-                if chez.fiche != nil { MarqueMaison(.nue, 10 * u) }
-                Text(verbatim: d.t).font(rond((compact ? 14 : 16) * u))
-                    .foregroundStyle(Theme.texte).lineLimit(2).minimumScaleFactor(0.75)
-                if n > 0 {
-                    HStack(alignment: .firstTextBaseline, spacing: 5 * u) {
-                        Text(verbatim: String(n)).font(rond((compact ? 29 : 40) * u, .heavy))
-                            .contentTransition(.numericText())
-                        Text(n == 1 ? "jour" : "jours").font(rond(16 * u, .bold))
+    /// `lien` : le bouton est un lien à lui (le moyen) ; dans le petit, c'est tout le widget qui le fait.
+    /// Tout au milieu, sans trou entre l'illustration et le titre (Elisa, 25 déc.) ; `k` : la largeur qu'on a, sur 138.
+    private func petit(_ d: Etat.Jour, lien: Bool, k: CGFloat = 0.9) -> some View {
+        let g = geste(d)
+        // (le bouton du jour même prend la place d'une ligne : un long titre la reprend à l'illustration, il ne se coupe pas)
+        let long = d.t.count > 16
+        // (plusieurs maisons : la sienne est dite au-dessus, l'illustration lui laisse la place ; avec le bouton du jour, sur l'illustration)
+        let dite = chez.fiche != nil && g == nil
+        let art = (g == nil ? (dite ? 50 : 74) : long ? 42 : 50) * k, rondeur = (g == nil ? (dite ? 48 : 61) : long ? 44 : 50) * k
+        return VStack(alignment: .leading, spacing: 3) {
+            if dite { MarqueMaison(.pastille, 11.5).padding(.leading, -4) }
+            HStack(alignment: .center, spacing: 0) {
+                Art(Mots.art(date: d.k)).frame(width: art, height: art)
+                    .overlay(alignment: .bottomTrailing) { if g != nil { MarqueMaison(.ronde, 11).offset(x: 5, y: 3) } }
+                Spacer(minLength: 0)
+                compte(d, rond: rondeur)
+            }
+            .padding(.bottom, g == nil && !dite ? 7 : 4)
+            Text(verbatim: d.t).font(rond(d.t.count > 26 || (long && g != nil) ? 13.5 : 15)).foregroundStyle(Theme.texte).lineLimit(d.t.count > 34 && g == nil ? 3 : 2).minimumScaleFactor(0.75)
+            Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1).minimumScaleFactor(0.8)
+            if let g {
+                Group {
+                    if lien {
+                        Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }
+                    } else {
+                        bouton(g)
                     }
-                    .foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.7)
-                } else {
-                    Text("Aujourd’hui").font(rond(22 * u, .heavy)).foregroundStyle(Theme.texte)
-                        .lineLimit(1).minimumScaleFactor(0.65)
                 }
-                if n > 0 || action != nil {
-                    Text(quand(d)).font(rond(12 * u, .semibold)).foregroundStyle(Theme.texteDoux)
-                        .lineLimit(1).minimumScaleFactor(0.72)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .padding(.bottom, 14 * u)
-            HStack(spacing: 4 * u) {
-                if let action { Image(systemName: action.icone).font(.system(size: 12 * u, weight: .bold)) }
-                Text(verbatim: action.map { Langue.tr($0.titre) } ?? (n > 0 ? jourLibre : Langue.tr(quand(d))))
-                    .font(rond((n > 0 ? 12 : 14) * u)).lineLimit(2).minimumScaleFactor(0.72)
-                    .multilineTextAlignment(.center)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 27 * u, alignment: .bottom)
-        }
-        .frame(width: taille.width, height: taille.height)
-    }
-
-    /// La première date du format moyen, à côté des autres rendez-vous.
-    private func premiere(_ d: Etat.Jour) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            if chez.fiche != nil { MarqueMaison(.nue, 11) }
-            Text(verbatim: d.t).font(rond(15)).foregroundStyle(Theme.texte)
-                .lineLimit(2).minimumScaleFactor(0.75)
-            Text(Temps.dansTexte(jours(d))).font(rond(18, .heavy))
-                .foregroundStyle(Theme.texteViolet).lineLimit(1).minimumScaleFactor(0.65)
-            Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux)
-                .lineLimit(1).minimumScaleFactor(0.75)
-            if let g = geste(d) {
-                Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }
-            } else if jours(d) > 0 {
-                libre
+                .padding(.top, 5)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
-    private var libre: some View {
-        Text(verbatim: jourLibre).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux)
-            .lineLimit(2).minimumScaleFactor(0.8).padding(.top, 3)
-    }
-
     /// Une seule date à venir : elle prend tout le widget.
     private func seule(_ d: Etat.Jour) -> some View {
         HStack(spacing: 14) {
-            Art(d.k == "anniversaire" ? "picto-gateau" : "picto-agenda").frame(width: 70, height: 70)
+            Art(Mots.art(date: d.k)).frame(width: 104, height: 104)
             VStack(alignment: .leading, spacing: 3) {
                 MarqueMaison().padding(.leading, -4)
                 Text(verbatim: d.t).font(rond(19)).foregroundStyle(Theme.texte).lineLimit(2).minimumScaleFactor(0.75)
                 Text(quand(d)).font(rond(13, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1).minimumScaleFactor(0.8)
                 if let g = geste(d) {
                     Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }.padding(.top, 6)
-                } else if jours(d) > 0 {
-                    libre
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -244,7 +196,7 @@ struct VueDates: View {
 
     private func moyen(_ etat: Etat, _ d: Etat.Jour) -> some View {
         HStack(spacing: 12) {
-            premiere(d).frame(width: 126)
+            petit(d, lien: true).frame(width: 126)
             VStack(spacing: 6) {
                 let suite = Array(etat.datesAVenir(e.date).dropFirst().prefix(3))
                 ForEach(suite) { s in
@@ -312,7 +264,7 @@ struct VueDates: View {
     private func cercle(_ d: Etat.Jour) -> some View {
         let n = jours(d)
         return ZStack {
-            DisqueVerrou()
+            AccessoryWidgetBackground()
             VStack(spacing: 0) {
                 Image(systemName: Self.icone(d.k)).font(.system(size: 12, weight: .bold))
                 Text(compteCourt(d))
@@ -356,12 +308,7 @@ struct VueDates: View {
         switch k {
         case "anniversaire": return "birthday.cake.fill"
         case "rdv": return "mappin.and.ellipse"
-        case "repas": return "fork.knife"
-        case "vacances": return "suitcase.fill"
-        case "ecole": return "book.fill"
-        case "fete": return "party.popper.fill"
-        case "sortie": return "ticket.fill"
-        default: return "calendar"
+        default: return "party.popper.fill"
         }
     }
 
@@ -384,13 +331,11 @@ struct VueDates: View {
 
 /// Une case à cocher ronde ; cochée, la ligne se raye tout de suite (avant même la réponse du serveur).
 struct CaseACocher: ToggleStyle {
-    var compacte = false
-
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: compacte ? 5 : 8) {
+        HStack(spacing: 8) {
             Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: compacte ? 16 : 19, weight: .semibold))
-                .foregroundStyle(configuration.isOn ? Theme.vert : Theme.violet.opacity(compacte ? 0.85 : 0.6))
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(configuration.isOn ? Theme.vert : Theme.violet.opacity(0.6))
             configuration.label
                 .strikethrough(configuration.isOn)
                 .opacity(configuration.isOn ? 0.45 : 1)
@@ -406,9 +351,8 @@ struct FlechesPage: View {
     let pages: Int
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 7) {
             if pages > 2 || page > 0 { fleche("chevron.left", vers: page - 1, "Page précédente") }
-            Text(verbatim: "\(page + 1)/\(pages)").font(rond(10.5, .bold)).monospacedDigit().foregroundStyle(Theme.encre).fixedSize()
             if pages > 2 || page == 0 { fleche("chevron.right", vers: page + 1, "Page suivante") }
         }
     }
@@ -420,7 +364,7 @@ struct FlechesPage: View {
                 .font(.system(size: 11, weight: .heavy))
                 .foregroundStyle(Theme.violetFonce)
                 .frame(width: 25, height: 25)
-                .socle(Circle(), .white.opacity(0.8))
+                .socle(Circle(), .white.opacity(0.92), ombre: Theme.violetFonce.opacity(0.16), flou: 2, y: 1)
                 // (le doigt est plus large que le rond)
                 .padding(EdgeInsets(top: 10, leading: 3.5, bottom: 6, trailing: 3.5)).contentShape(Rectangle())
                 .padding(EdgeInsets(top: -10, leading: -3.5, bottom: -6, trailing: -3.5))
@@ -447,24 +391,18 @@ struct VueAFaire: View {
     let e: Entree
     let f: WidgetFamily
 
-    private var titre: String { e.liste == "courses" ? "À acheter" : e.liste == "tout" ? "À faire et à acheter" : "À faire" }
+    private var titre: String { e.liste == "courses" ? "Courses" : e.liste == "tout" ? "À faire et à acheter" : "À faire" }
 
     var body: some View {
         if let etat = e.etat {
             let choses = etat.choses(e.liste)
             if e.discret || f.surEcranVerrouille {
                 resume(choses.count)
-            } else if e.liste == "tout", f == .systemMedium, !choses.isEmpty {
-                mixte(etat, choses)
-                    .bandeau(e)
-                    .privacySensitive()
-                    .fond(f) { fond }
-                    .ouvre(chemin)
             } else {
                 liste(etat, choses)
             }
         } else {
-            VueVide(e: e, f: f, titre: titre, destination: chemin)
+            VueVide(e: e, f: f, titre: "À faire")
         }
     }
 
@@ -486,138 +424,17 @@ struct VueAFaire: View {
         return HStack(spacing: 8) {
             Image(systemName: symbole).font(f.surEcranVerrouille ? .title3 : .largeTitle)
             VStack(alignment: .leading, spacing: 0) {
-                Text(titre).font(.system(size: 14, weight: .bold, design: .rounded)).lineLimit(chez.fiche == nil ? 2 : 1).minimumScaleFactor(0.82)
+                Text(titre).font(.headline).lineLimit(chez.fiche == nil ? 2 : 1).minimumScaleFactor(0.82)
                 if let m = chez.fiche { Text(verbatim: m.n).font(.caption).lineLimit(1).minimumScaleFactor(0.8) }
             }
             Spacer(minLength: 0)
-            Text(verbatim: String(n)).font(rond(21, .heavy)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                .padding(.horizontal, 7).background(Capsule().fill(.primary.opacity(0.14))).contentTransition(.numericText())
+            Text(verbatim: String(n)).font(.title.bold()).monospacedDigit().contentTransition(.numericText())
         }
         .foregroundStyle(f.surEcranVerrouille ? Color.primary : Theme.encre)
         .accessibilityElement(children: .combine)
         .privacySensitive()
         .fond(f) { fond }
         .ouvre(chemin)
-    }
-
-    /// Deux de chaque tant que possible, puis la liste la plus longue remplit les places libres.
-    private func mixte(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
-        let taches = choses.filter { $0.k != "course" }
-        let courses = choses.filter { $0.k == "course" }
-        let pages = (choses.count + 3) / 4
-        let cle = "liste-\(e.liste)"
-        let page = e.local.page(cle, sur: pages, e.date)
-        let debut = page * 4
-        let a = min(taches.count, max(debut / 2, debut - courses.count))
-        let b = debut - a
-        let nb = min(taches.count - a, max(2, 4 - (courses.count - b)))
-        let gauche = Array(taches.dropFirst(a).prefix(nb))
-        let droite = Array(courses.dropFirst(b).prefix(4 - gauche.count))
-        let lignes = gauche + droite
-        let double = !gauche.isEmpty && !droite.isEmpty && max(gauche.count, droite.count) <= 2
-            && lignes.allSatisfy { $0.t.count <= 22 && $0.pour.count <= 1 }
-        let fait = e.local.vientDeCocher(e.liste, e.date)
-        return VStack(spacing: 5) {
-            Group {
-                if double {
-                    HStack(spacing: 8) {
-                        colonne(etat, gauche, total: taches.count, courses: false)
-                        colonne(etat, droite, total: courses.count, courses: true)
-                    }
-                } else {
-                    VStack(spacing: 1) {
-                        HStack(spacing: 10) {
-                            Vers("afaire") { enteteMixte(false, taches.count).contentShape(Rectangle()) }.buttonStyle(.plain)
-                            Vers("courses") { enteteMixte(true, courses.count).contentShape(Rectangle()) }.buttonStyle(.plain)
-                        }
-                        ForEach(lignes) { c in
-                            HStack(spacing: 5) {
-                                Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 14, height: 14)
-                                ligneMixte(etat, c, court: false)
-                            }
-                            .frame(maxHeight: .infinity)
-                        }
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.65))
-                }
-            }
-            .pageQuiGlisse(page, e.local)
-            if pages > 1 || chez.fiche != nil || fait {
-                HStack(spacing: 4) {
-                    MarqueMaison(.nue, 11)
-                    if pages > 1 {
-                        HStack(spacing: 0) {
-                            tourner(cle, page - 1, pages, retour: true)
-                            Text(verbatim: "\(page + 1) / \(pages)").font(rond(11.5)).monospacedDigit()
-                                .foregroundStyle(Theme.encre).fixedSize()
-                            tourner(cle, page + 1, pages, retour: false)
-                        }
-                        .socle(Capsule(), .white.opacity(0.74))
-                    }
-                    if fait {
-                        Label(Langue.tr("Fait"), systemImage: "checkmark.circle.fill")
-                            .font(rond(11)).foregroundStyle(Theme.encre).lineLimit(1)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, -5).padding(.vertical, -6)
-    }
-
-    private func tourner(_ cle: String, _ numero: Int, _ pages: Int, retour: Bool) -> some View {
-        let actif = (0..<pages).contains(numero)
-        return BoutonChez(intent: TournerPage(cle: cle, page: numero)) {
-            Image(systemName: retour ? "chevron.left" : "chevron.right")
-                .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.violetFonce)
-                .frame(width: 36, height: 25).contentShape(Rectangle()).opacity(actif ? 1 : 0.28)
-        }
-        .buttonStyle(.plain).disabled(!actif)
-        .accessibilityLabel(retour ? "Page précédente" : "Page suivante")
-    }
-
-    private func enteteMixte(_ courses: Bool, _ total: Int) -> some View {
-        HStack(spacing: 4) {
-            Art(courses ? "picto-courses" : "picto-missions").frame(width: 19, height: 19)
-            Text(courses ? "Courses" : "À faire").font(rond(14.5, .heavy))
-                .foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
-            Text(verbatim: String(total)).font(rond(11.5))
-                .foregroundStyle(courses ? Color(hex: 0x883D1D) : Theme.violetFonce)
-                .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
-                .background(Capsule().fill(Color(hex: courses ? 0xFFDDC9 : 0xEBDFFF)))
-                .contentTransition(.numericText()).invalidatableContent()
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func colonne(_ etat: Etat, _ lignes: [Etat.Chose], total: Int, courses: Bool) -> some View {
-        VStack(spacing: 2) {
-            Vers(courses ? "courses" : "afaire") { enteteMixte(courses, total).contentShape(Rectangle()) }.buttonStyle(.plain)
-            ForEach(lignes) { c in
-                if c.id != lignes.first?.id { Divider().padding(.leading, 22) }
-                ligneMixte(etat, c, court: true).frame(maxHeight: .infinity)
-            }
-        }
-        .padding(.horizontal, 9).padding(.vertical, 6)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .socle(RoundedRectangle(cornerRadius: 17, style: .continuous), .white.opacity(0.65))
-    }
-
-    private func ligneMixte(_ etat: Etat, _ c: Etat.Chose, court: Bool) -> some View {
-        BasculeChez(isOn: false, intent: CocherTache(id: c.id)) {
-            HStack(spacing: 4) {
-                Text(verbatim: c.t).font(rond(13, .semibold)).foregroundStyle(Theme.encre)
-                    .lineLimit(court ? 2 : 1).minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                SigneChose(etat: etat, c: c, taille: 15)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-        }
-        .toggleStyle(CaseACocher(compacte: true))
     }
 
     @ViewBuilder private func liste(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
@@ -716,9 +533,9 @@ struct VueSondage: View {
             .bandeau(e)
             .privacySensitive()
             .fond(f) { Theme.lavande }
-            .ouvre(etat.sondage.map { "fil/\($0.id)" } ?? "fil")
+            .ouvre("fil")
         } else {
-            VueVide(e: e, f: f, titre: "Sondage", destination: "fil")
+            VueVide(e: e, f: f, titre: "Sondage")
         }
     }
 
@@ -794,14 +611,13 @@ struct VueSondage: View {
                 }
                 HStack(spacing: 5) {
                     if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
-                    Text(verbatim: choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(serre || haut < 32 ? 1 : 2).minimumScaleFactor(0.8)
+                    Text(verbatim: choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
                     Spacer(minLength: 2)
-                    if (grand || !serre && choix.count <= 18) && voix > 0 {
+                    if grand && voix > 0 {
                         Text(Double(voix) / Double(total), format: .percent.precision(.fractionLength(0)))
                             .font(Txt.lien).foregroundStyle(Theme.brume).fixedSize()
                     }
-                    Text("\(voix)").font(grand ? rond(taille) : rond(12, .heavy)).monospacedDigit().foregroundStyle(Theme.violetFonce)
-                        .padding(.horizontal, 5).background(Capsule().fill(.white.opacity(0.74))).contentTransition(.numericText()).invalidatableContent()
+                    Text("\(voix)").font(grand ? rond(taille) : rond(13)).foregroundStyle(Theme.violetFonce).contentTransition(.numericText()).invalidatableContent()
                 }
                 .padding(.horizontal, grand ? (haut > 45 ? 16 : 12) : 10)
             }
@@ -855,7 +671,7 @@ struct VueRepas: View {
                 contenu(etat, plats)
             }
         } else {
-            VueVide(e: e, f: f, titre: "Repas de la semaine", destination: "repas")
+            VueVide(e: e, f: f, titre: "Repas de la semaine")
         }
     }
 
@@ -869,9 +685,9 @@ struct VueRepas: View {
         let restants = aServir(plats)
         return VStack(alignment: .leading, spacing: 1) {
             if let p = restants.first {
-                Label { Text(moment(p.j, p.r)) } icon: { Image(systemName: "fork.knife") }.font(.system(size: 12, weight: .semibold, design: .rounded)).opacity(0.86)
+                Label { Text(moment(p.j, p.r)) } icon: { Image(systemName: "fork.knife") }.font(.caption.bold())
                 Text(verbatim: restants.prefix { $0.j == p.j && $0.r == p.r }.map(nom).joined(separator: " · "))
-                    .font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.82)
+                    .font(.headline).lineLimit(2).minimumScaleFactor(0.82)
             } else {
                 Text("Repas de la semaine").font(.headline)
                 Text("Rien de prévu").font(.caption)
@@ -934,7 +750,7 @@ struct VueRepas: View {
         }
         .bandeau(e)
         .fond(f) { Theme.aurore }
-        .ouvre(aServir(plats).first.map { "repas/\($0.j)" } ?? "repas")
+        .ouvre("repas")
         .privacySensitive()
     }
 
@@ -1077,7 +893,7 @@ struct VueRepas: View {
         HStack(spacing: 6) {
             Text(quand).font(prochain ? rond(12) : Txt.detail).foregroundStyle(prochain ? Theme.violetFonce : Theme.brume).lineLimit(1).minimumScaleFactor(0.75).frame(width: 82, alignment: .leading)
             if let emoji = plats.first?.e, !emoji.isEmpty { Text(emoji).font(.system(size: 14)) }
-            Text(verbatim: plats.map(nom).joined(separator: " · ")).font(prochain ? rond(14, .heavy) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.82)
+            Text(verbatim: plats.map(nom).joined(separator: " · ")).font(prochain ? rond(14, .heavy) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(1)
             Spacer(minLength: 0)
         }
     }

@@ -12,9 +12,9 @@ struct VueCompagnon: View {
     var body: some View {
         if f == .accessoryCircular {
             ZStack {
-                DisqueVerrou()
+                AccessoryWidgetBackground()
                 if let c = e.etat?.compagnon, e.branche {
-                    Image(Soins.dessin(c)).resizable().scaledToFit().padding(3).clipShape(Circle())
+                    Image(Soins.dessin(c)).resizable().scaledToFit().padding(4)
                 } else {
                     Image(systemName: "pawprint.fill").font(.title2)
                 }
@@ -33,7 +33,7 @@ struct VueCompagnon: View {
             // le toucher ouvre sa page (Elisa, 15 déc.) : le nourrir, le caresser, racheter des friandises, ou en adopter un
             .ouvre("compagnon")
         } else {
-            VueVide(e: e, f: f, titre: "Notre compagnon", destination: "compagnon")
+            VueVide(e: e, f: f, titre: "Notre compagnon")
         }
     }
 
@@ -239,9 +239,9 @@ struct VueCompagnon: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 6) {
                         MarqueMaison(.dessin, 13.5)
-                        Text(verbatim: c.n).font(rond(19, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(c.n).font(rond(19, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 0)
-                        amour(c, 14).padding(.horizontal, 6).padding(.vertical, 2).socle(Capsule(), Color(hex: 0xFFE9EE))
+                        amour(c, 15)
                     }
                     if let s = soin {
                         reponse(s, 14, lignes: 2).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -270,13 +270,13 @@ struct VueCompagnon: View {
                 ForEach(boutons(c)) { x in
                     touche(x, VStack(spacing: 1) {
                         icone(x).frame(width: 27, height: 25).overlay(alignment: .topTrailing) { pastille(x).fixedSize().offset(x: 9, y: -4) }
-                        Text(x.mot).font(rond(11, .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.65)
+                        Text(x.mot).font(rond(10.5, .bold)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.65)
                     }
                     .opacity(x.fait ? 0.55 : 1)
                     .padding(.horizontal, 4)
                     .frame(maxWidth: .infinity)
                     .frame(height: 45)
-                    .socle(RoundedRectangle(cornerRadius: 15, style: .continuous), soin?.g == x.id ? Color(hex: 0xE2F8E9) : .white.opacity(0.86), ombre: Theme.violetFonce.opacity(0.16), flou: 3, y: 2))
+                    .socle(RoundedRectangle(cornerRadius: 15, style: .continuous), soin?.g == x.id ? .white : .white.opacity(0.9), ombre: Theme.violetFonce.opacity(0.16), flou: 3, y: 2))
                 }
             }
         }
@@ -291,7 +291,7 @@ struct VueCompagnon: View {
                 } else {
                     HStack(spacing: 6) {
                         MarqueMaison(.dessin, 11.5)
-                        Text(verbatim: c.n).font(rond(13, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(c.n).font(rond(13, .heavy)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
                         amour(c, 11.5)
                     }
                     .transition(.opacity)

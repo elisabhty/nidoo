@@ -167,10 +167,6 @@ struct Etat: Codable {
     var moi: String
     var famille: Famille
     var membres: [Membre]
-
-    mutating func effacerHumeurs() {
-        for i in membres.indices { membres[i].h = nil }
-    }
     var recues: [Recue]
     var envoyees: [Envoyee]
     /// la scène de chaque attention reçue, et la dernière que j'ai envoyée à chacun, geste par geste (Scenes, GesteDirect.swift)
@@ -369,8 +365,7 @@ enum Memoire {
     static func etat(moinsDe age: Double = .infinity) -> Etat? {
         let le = Partage.reglages.double(forKey: "etat_le")
         guard Date().timeIntervalSince1970 - le < age, let d = Partage.reglages.data(forKey: "etat") else { return nil }
-        var e = try? JSONDecoder().decode(Etat.self, from: d)
-        if !Calendar.current.isDateInToday(Date(timeIntervalSince1970: le)) { e?.effacerHumeurs() }
+        let e = try? JSONDecoder().decode(Etat.self, from: d)
         if let e { noms(e) }
         return e
     }

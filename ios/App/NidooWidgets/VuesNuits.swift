@@ -365,7 +365,7 @@ struct BoutonNuit: View {
     }
 
     @ViewBuilder private var mot: some View {
-        if let texte { Text(texte).font(rond(taille, .bold)).lineLimit(1).minimumScaleFactor(0.7) }
+        if let texte { Text(texte).font(rond(taille)).lineLimit(1).minimumScaleFactor(0.62) }
     }
 }
 
@@ -532,8 +532,8 @@ struct VueNuits: View {
         if f == .accessoryCircular {
             // Le raccourci reste neutre, même en dehors d’un tour de veille.
             ZStack {
-                DisqueVerrou()
-                Image(systemName: "moon.stars.fill").font(.system(size: 24, weight: .semibold))
+                AccessoryWidgetBackground()
+                Image(systemName: "moon.stars.fill").font(.title2)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Nos nuits")
@@ -554,7 +554,7 @@ struct VueNuits: View {
                 cadre(nuit: true, "nuits") { u in invite(u) }
             }
         } else {
-            VueVide(e: Entree(date: e.date, etat: nil, branche: e.branche, rebrancher: e.rebrancher), f: f, titre: "Nos nuits", destination: "nuits")
+            VueVide(e: Entree(date: e.date, etat: nil, branche: e.branche, rebrancher: e.rebrancher), f: f, titre: "Nos nuits")
         }
     }
 
@@ -656,7 +656,7 @@ struct VueNuits: View {
     /// Depuis combien de temps il a mangé.
     private func temps(_ d: (gros: String, petit: String), _ u: CGFloat, _ c: TeintesNuit) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(d.gros).font(rond(29 * u, .heavy)).monospacedDigit().foregroundStyle(c.encre).minimumScaleFactor(0.5)
+            Text(d.gros).font(rond(29 * u, .heavy)).foregroundStyle(c.encre).minimumScaleFactor(0.5)
             Text(d.petit).font(rond(11.5 * u, .semibold)).foregroundStyle(c.brume)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
@@ -822,7 +822,6 @@ struct VueNuits: View {
             }
             ForEach(Array(l.enumerated()), id: \.offset) { i, b in
                 rang(b, u, (!titre ? 42 : petit ? 46 : 51) * u, c)
-                    .background(RoundedRectangle(cornerRadius: 14 * u, style: .continuous).fill(c.encre.opacity(0.055)).padding(.horizontal, -4 * u))
                 if i < l.count - 1 { Spacer(minLength: 0) }
             }
         }
@@ -841,7 +840,7 @@ struct VueNuits: View {
                 HStack(spacing: (petit ? 7 : 10) * u) {
                     TeteNuit(m: b.membre, taille: haut * (petit ? 0.78 : 0.92))
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 15 : 18) * u, .heavy)).monospacedDigit().foregroundStyle(c.encre)
+                        Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 14.5 : 17) * u, .heavy)).foregroundStyle(c.encre)
                         Text(petit ? b.prenom : "\(b.prenom), \(quoi)").font(rond(11.5 * u, .semibold)).foregroundStyle(c.brume)
                     }
                     .lineLimit(1).minimumScaleFactor(0.7)
