@@ -66,7 +66,7 @@ struct ChoixListe: WidgetConfigurationIntent {
     var nuance: NuanceListe?
 
     // Une couleur choisie explicitement prime sur le fond associé à la liste.
-    var fondListe: NuanceListe { nuance ?? (liste == .tout ? .miel : .menthe) }
+    var fondListe: NuanceListe { nuance ?? (liste == .tout ? .aurore : .menthe) }
 
     @Parameter(title: "Mode discret", default: false)
     var discret: Bool
