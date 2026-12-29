@@ -257,6 +257,14 @@ function laisserFantome(el: HTMLElement | null, ne: number, jouer: (copie: HTMLE
   return copie
 }
 const SORTIE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+/** S'en aller : la fenêtre et son voile gris partent ensemble et finissent ensemble. Avec la courbe d'arrivée, la fenêtre était
+ *  dehors en 0,12 s et le gris restait derrière elle encore 0,2 s (Elisa, 29 déc. : « quand on clique sur les croix pour
+ *  quitter, ça laisse une traîne »). La copie est retirée dès la dernière image, sans attendre. */
+const DEPART = { duration: 270, easing: 'cubic-bezier(0.3, 0.05, 0.65, 0.8)', fill: 'forwards' } as const
+const faireSortir = (copie: HTMLElement, bouge: HTMLElement | undefined, images: Keyframe[]) => {
+  const a = bouge?.animate(images, DEPART)
+  if (a) a.onfinish = () => copie.remove()
+}
 
 /** Une feuille qui part au moment où une autre arrive au même endroit (« Quelle liste ? » qui laisse la place à
  *  « Modifier la liste », la lecture d'un lien qui passe à la feuille d'un cadeau) : la nouvelle prend le relais, sans
@@ -385,7 +393,7 @@ export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guid
       laisserFantome(page.current, ne.current, (c) => {
         // (on change d'onglet : elle s'efface sur place, avec le sien)
         if (ongletQuitte()) return
-        c.animate([{ transform: c.style.transform || 'translateX(0)' }, { transform: 'translateX(100%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
+        faireSortir(c, c, [{ transform: c.style.transform || 'translateX(0)' }, { transform: 'translateX(100%)' }])
       }, ongletQuitte() ? 1500 : 320)
     },
     [],
@@ -790,8 +798,8 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         const voile = c.children[0] as HTMLElement | undefined
         const feuille = c.children[1] as HTMLElement | undefined
         // (la page change dessous : le voile la laisse tout de suite claire, au lieu de la montrer grise)
-        voile?.animate([{ opacity: getComputedStyle(voile).opacity }, { opacity: 0 }], { duration: dessousChange() ? 110 : 280, easing: 'ease-out', fill: 'forwards' })
-        feuille?.animate([{ transform: feuille.style.transform || 'translateY(0)' }, { transform: 'translateY(105%)' }], { duration: 300, easing: SORTIE, fill: 'forwards' })
+        voile?.animate([{ opacity: getComputedStyle(voile).opacity }, { opacity: 0 }], dessousChange() ? { ...DEPART, duration: 110 } : DEPART)
+        faireSortir(c, feuille, [{ transform: feuille?.style.transform || 'translateY(0)' }, { transform: 'translateY(calc(100% + 24px))' }])
       })
     },
     [],
@@ -827,12 +835,12 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
       // posée ailleurs dans la page, elle n'envoie pas ses formulaires à ceux de la feuille du dessous
       onSubmit={cadre.current ? (e) => e.stopPropagation() : undefined}
     >
-      <button data-haptique="non" className={`feuille-voile ${relais ? '' : 'anim-fondu'} absolute inset-0 ${sombre || nuit ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? 'opacity 0.3s ease-out' : undefined }} onClick={onClose} aria-label="Fermer" />
+      <button data-haptique="non" className={`feuille-voile ${relais ? '' : 'anim-fondu'} absolute inset-0 ${sombre || nuit ? 'bg-[#0B0C1C]/55' : 'bg-black/30'}`} style={{ opacity: ferme ? 0 : Math.max(0.3, 1 - dy / 400), transition: ferme ? `opacity ${DEPART.duration}ms ${DEPART.easing}` : undefined }} onClick={onClose} aria-label="Fermer" />
       <div
         ref={panel}
         tabIndex={-1}
         className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} ${rapide ? 'feuille-rapide' : ''} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
-        style={{ paddingBottom: footer ? 'calc(var(--sab) + 14px)' : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1)' : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
+        style={{ paddingBottom: footer ? 'calc(var(--sab) + 14px)' : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? `transform ${DEPART.duration}ms ${DEPART.easing}` : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
           className={`sheet-header touch-none shrink-0 rounded-t-feuille ${contentScrolled ? 'sheet-header-scrolled' : ''}`}
