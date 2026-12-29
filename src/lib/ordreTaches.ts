@@ -20,3 +20,23 @@ export function ordonnerTaches<T extends Tache & { event_id?: string | null }>(l
   const neuve = (a: T, b: T) => Number(fraiche(b)) - Number(fraiche(a)) || (fraiche(a) ? b.created_at.localeCompare(a.created_at) : 0)
   return [...l].sort((a, b) => place(a) - place(b) || (place(a) > 0 ? String(a.event_id).localeCompare(String(b.event_id)) : 0) || (place(a) === 0 ? neuve(a, b) : 0) || comparerTaches(a, b))
 }
+
+/** Le tri place les retards en tête avant pagination. Deux tâches du même événement
+ * peuvent donc être séparées dans la liste, mais doivent partager une seule carte. */
+export function regrouperTaches<T extends { event_id?: string | null }, E extends { id: string }>(
+  taches: readonly T[], evtDe: (id?: string | null) => E | undefined,
+) {
+  const libres: T[] = []
+  const cartes = new Map<string, { evenement: E; taches: T[] }>()
+  for (const t of taches) {
+    const evenement = evtDe(t.event_id)
+    if (!evenement) {
+      libres.push(t)
+      continue
+    }
+    const carte = cartes.get(evenement.id)
+    if (carte) carte.taches.push(t)
+    else cartes.set(evenement.id, { evenement, taches: [t] })
+  }
+  return { libres, groupes: [...cartes.values()] }
+}
