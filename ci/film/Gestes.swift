@@ -281,7 +281,7 @@ final class Gestes: XCTestCase {
 
     /// Plusieurs widgets à la fois, comme chez Elisa (29 déc.).
     func testPlusieurs() {
-        for (nom, t) in [("Câlins et bisous", 1), ("Notre maison", 1), ("À faire", 0), ("Ma famille", 0)] { poser([nom], t); attendre(5) }
+        for (nom, t) in [("Notre maison", 1), ("Sondage", 0), ("Repas de la semaine", 1), ("Repas de la semaine", 0)] { poser([nom], t); attendre(5) }
         XCUIDevice.shared.press(.home); attendre(12); photo("plusieurs")
         sb.swipeLeft(); attendre(3); photo("plusieurs-2")
     }

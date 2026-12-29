@@ -8,7 +8,7 @@ jobs:
   peser:
     strategy:
       fail-fast: false
-      matrix: { version: [f315e2fa, origin/widgets-legers] }
+      matrix: { version: [origin/widgets-legers] }
     runs-on: macos-26
     timeout-minutes: 55
     steps:
