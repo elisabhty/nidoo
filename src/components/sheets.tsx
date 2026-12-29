@@ -629,7 +629,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           <div
             ref={cadrePhoto}
             key={cleOrig}
-            className="relative mx-auto overflow-hidden rounded-groupe bg-remplissage shadow-[0_0_0_6px_#fff,0_16px_34px_-16px_rgba(36,16,110,0.42)]"
+            className="relative mx-auto overflow-hidden rounded-groupe bg-remplissage shadow-[0_0_0_6px_#fff,0_3px_8px_rgba(36,16,110,0.075)]"
             style={{ aspectRatio: `${ratio}`, width: '100%' }}
             onPointerDown={() => {
               if (editionBloquee) return
@@ -732,7 +732,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
         <>
             {!dejaFait && (
               <Btn
-                className="mt-4"
+                className="defi-photo-prendre mt-4"
                 disabled={traitement}
                 onClick={() => (tap(), void releverDefi())}
               >

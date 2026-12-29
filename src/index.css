@@ -1869,12 +1869,13 @@ html.grand-texte .geste { font-size: 15px; }
    regarde est droit et devant, ses voisins un peu penchés et plus petits. La photo garde sa forme (`--forme`). */
 .jour-rail { --jour-h: clamp(190px, 36vh, 330px); display: flex; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; gap: 2px; padding: 14px 13% 22px; }
 .jour-rail[data-seule] { justify-content: center; }
-.jour-tirage { flex: none; width: clamp(196px, calc(var(--jour-h) * var(--forme) + 20px), 100%); scroll-snap-align: center; padding: 10px 10px 8px; border-radius: 22px; background: #fffdf8; box-shadow: 0 14px 30px -14px rgba(49, 32, 83, 0.4), 0 1px 3px rgba(49, 32, 83, 0.12); transform: scale(0.9) rotate(2.2deg); transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.jour-tirage { flex: none; width: clamp(196px, calc(var(--jour-h) * var(--forme) + 20px), 100%); scroll-snap-align: center; padding: 10px 10px 8px; border-radius: 22px; background: #fffdf8; box-shadow: 0 0 0 1px rgba(49, 32, 83, 0.055), 0 3px 8px rgba(49, 32, 83, 0.075); transform: scale(0.9) rotate(2.2deg); transition: transform 0.32s cubic-bezier(0.3, 1.2, 0.5, 1); }
 .jour-tirage:nth-child(even) { transform: scale(0.9) rotate(-2.2deg); }
 .jour-tirage[data-ici] { transform: none; }
 .jour-image { display: block; width: 100%; aspect-ratio: var(--forme); overflow: hidden; border-radius: 14px; background: var(--color-remplissage); }
 .jour-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.jour-coeur { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fff; color: #b52656; box-shadow: 0 2px 8px rgba(49, 32, 83, 0.2); transition: background-color 0.2s, color 0.2s; }
+.jour-coeur { display: grid; flex: none; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #fff; color: #b52656; box-shadow: 0 0 0 1px rgba(49, 32, 83, 0.055), 0 2px 5px rgba(49, 32, 83, 0.07); transition: background-color 0.2s, color 0.2s; }
+.defi-photo-prendre .ios-primary { box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 5px rgba(87,55,182,.09); }
 .jour-coeur[data-plein] { background: #d73565; color: #fff; }
 @media (max-height: 640px) { .jour-rail { --jour-h: 172px; padding-block: 4px 16px; } }
 @media (prefers-reduced-motion: reduce) { .jour-tirage { transition: none; } }
