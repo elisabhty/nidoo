@@ -4,7 +4,7 @@
 // semaine » remplit les trous selon les profils de la maison ; le batch cooking prépare le plan du dimanche ; les
 // courses de toute la semaine arrivent dans la liste en une fois.
 import { MochiVide } from './mochiVide'
-import { Baby, ArrowRight, BookOpen, Trash2, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, Refrigerator, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Users, Wheat, X } from 'lucide-react'
+import { Baby, ArrowRight, BookOpen, Trash2, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, CookingPot, Droplet, Dumbbell, FileDown, Flame, Minus, Moon, MoreHorizontal, Plus, RefreshCw, Refrigerator, ShoppingBasket, SlidersHorizontal, Sun, TriangleAlert, Snowflake, Sparkles, Users, Wheat, X } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { choc, select, success, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
@@ -28,6 +28,7 @@ import { FONDS, RecettesPage, useConvives } from './recettes'
 import { APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { direAbsents, useTablee } from '../lib/useTablee'
 import { avecPersonnes, sansPersonnes } from '../lib/allergies'
+import { partagerFichier } from '../lib/pdfPartage'
 import { QuestionsCuisine, type EtapeCuisine } from './cuisinePrefs'
 import { DeplacerSheet, PlatSouleve, useGlisser } from './deplacerRepas'
 import { BoutonAnnuler } from './gestes'
@@ -356,6 +357,18 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   }
   // les options d'un plat (les trois points) : une feuille rangée, plus une longue liste
   const [optionsDe, setOptionsDe] = useState<string | null>(null)
+  // le menu de la semaine en PDF, à imprimer ou à envoyer (Elisa, 29 déc.)
+  const [pdf, setPdf] = useState(false)
+  const exporter = async () => {
+    // la feuille dit quels plats contiennent une allergie de la maison : sans les connaître, elle ne se fait pas
+    if (pasEncore()) return
+    setPdf(true)
+    try {
+      const { pdfMenu } = await import('../lib/menuPdf')
+      await partagerFichier(await pdfMenu({ debut, jours, menus, allergies: prefs.allergies, famille: state.family.name }))
+    } catch { toast('Le PDF n’a pas pu être préparé. Vérifie ta connexion et réessaie.', 'err') }
+    finally { setPdf(false) }
+  }
   /** les courses d'un seul plat */
   const [coursesDe, setCoursesDe] = useState<Menu | null>(null)
 
@@ -526,16 +539,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       </div>
 
       {/* ce qu'on peut faire de la semaine, remonté au-dessus des repas (Elisa, 14 déc. : « à remonter ») : trois
-          boutons sur une ligne, l'icône à côté du mot (au-dessus, sur un petit écran) */}
-      <div ref={actionsSemaine} className="mt-2.5 grid grid-cols-3 gap-2">
+          boutons sur une ligne, l'icône à côté du mot (au-dessus, sur un petit écran), et le menu en PDF (29 déc.) */}
+      <div ref={actionsSemaine} className="mt-2.5 flex gap-1.5">
         {[
           { k: 'composer', label: menus.length ? 'Compléter' : 'Composer', icone: <Sparkles size={18} strokeWidth={2.4} />, couleur: 'text-[#B9770E]' },
           { k: 'courses', label: 'Courses', icone: <ShoppingBasket size={18} strokeWidth={2.4} />, couleur: 'text-[#3F8A4B]' },
           { k: 'batch', label: 'Batch', icone: <CookingPot size={18} strokeWidth={2.4} />, couleur: 'text-[#D9603A]' },
+          { k: 'pdf', label: 'PDF', icone: <FileDown size={18} strokeWidth={2.4} />, couleur: 'text-teinte-fonce' },
         ].map((t) => (
-          <button key={t.k} type="button" disabled={t.k === 'courses' ? !menus.some((m) => m.recette) : /* une semaine passée ne se compose plus */ jours[6] < aujourdHui} onClick={() => (select(), setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
-            aria-label={t.k === 'batch' ? 'Batch cooking' : t.k === 'courses' ? 'Les courses de la semaine' : t.label}
-            className={`presse flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-[18px] px-1.5 text-center text-[13.5px] font-bold leading-tight ${t.k === 'composer' && !menus.length ? 'ios-primary text-white' : 'bg-carte text-encre shadow-carte'} disabled:opacity-45 max-[359px]:min-h-[58px] max-[359px]:flex-col max-[359px]:gap-1 max-[359px]:text-[12px]`}>
+          <button key={t.k} type="button" disabled={t.k === 'pdf' ? pdf || !semaine.charge || !menus.length : t.k === 'courses' ? !menus.some((m) => m.recette) : /* une semaine passée ne se compose plus */ jours[6] < aujourdHui} onClick={() => (select(), t.k === 'pdf' ? void exporter() : setFeuille(t.k as 'composer' | 'courses' | 'batch'))}
+            aria-label={t.k === 'batch' ? 'Batch cooking' : t.k === 'courses' ? 'Les courses de la semaine' : t.k === 'pdf' ? 'Exporter le menu de la semaine en PDF' : t.label}
+            className={`presse flex min-h-12 min-w-0 flex-auto items-center justify-center gap-1 rounded-[18px] px-1 text-center text-[13.5px] min-[400px]:gap-1.5 font-bold leading-tight ${t.k === 'composer' && !menus.length ? 'ios-primary text-white' : 'bg-carte text-encre shadow-carte'} disabled:opacity-45 max-[374px]:min-h-[58px] max-[374px]:flex-col max-[374px]:text-[12px]`}>
             <span className={`shrink-0 ${t.k === 'composer' && !menus.length ? '' : t.couleur}`}>{t.icone}</span>
             <span className="min-w-0 truncate">{t.label}</span>
           </button>

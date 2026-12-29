@@ -1,9 +1,9 @@
 // « Exporter » (Elisa, 26 déc. : « on peut pas exporter les agendas… export ICS, liste recette, impression de l'agenda ») : l'agenda
 // d'un coup dans le calendrier de l'iPhone, dans un fichier pour Google ou Outlook, ou un mois à imprimer ; et, dans les réglages, les
-// courses, les choses à faire et le budget. (Pas de livre des recettes : « ça sert à rien », Elisa, 26 déc.) Tout se prépare sur le téléphone.
+// courses, les choses à faire, le menu de la semaine et le budget. (Pas de livre des recettes : « ça sert à rien », Elisa, 26 déc.) Tout se prépare sur le téléphone.
 //
 // Une feuille imprimée, toute la maison la voit : ce qui est privé n'y est pas (et on le dit).
-import { CalendarPlus, FileDown, ListChecks, Printer, ReceiptText, ShoppingCart } from 'lucide-react'
+import { CalendarPlus, CookingPot, FileDown, ListChecks, Printer, ReceiptText, ShoppingCart } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { familial } from '../lib/accesAgenda'
@@ -13,6 +13,8 @@ import { baseDuSite, surIos } from '../lib/calendrier'
 import { aExporter, fichierAgenda, pageAgenda } from '../lib/exportAgenda'
 import { tap } from '../lib/haptic'
 import { prechargerPdf } from '../lib/pdfBase'
+import { useCuisine } from '../lib/cuisine'
+import { lundiDe, useMenus } from '../lib/menus'
 import { partagerFichier } from '../lib/pdfPartage'
 import { useHome } from '../lib/store'
 import { dort } from '../lib/tachesRepetees'
@@ -39,6 +41,7 @@ export function Choix({ icone, teinte, nom, dit, occupe, onClick, dernier }: { i
 export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: () => void }) {
   const { state, api, toast } = useHome()
   const { family, me, members, events } = state
+  const [debut] = useState(() => lundiDe()), semaine = useMenus(api, family.id, debut), cuisine = useCuisine(api, family.id)
   const budget = useBudget(api, family.id, me.id), [budgetOuvert, setBudgetOuvert] = useState(false)
   const [occupe, setOccupe] = useState<{ quoi: string; dit: string } | null>(null)
   // ce qui vient déjà du calendrier de cet iPhone n'y repart pas
@@ -92,6 +95,7 @@ export function ExporterSheet({ agenda, onClose }: { agenda?: boolean; onClose: 
   }
   const titre = (t: string) => <h3 className="mb-2 mt-5 font-rond text-titre3 first:mt-0">{t}</h3>
   const autres = [
+    semaine.menus.length > 0 && cuisine.connue && { cle: 'menu', nom: 'Le menu de la semaine', dit: 'Les repas de cette semaine, en PDF', icone: <CookingPot size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#E9A21B', f: () => faire('menu', 'Un instant…', async () => (await import('../lib/menuPdf')).pdfMenu({ debut, jours: semaine.jours, menus: semaine.menus, allergies: cuisine.prefs.allergies, famille: family.name })) },
     courses.length > 0 && { cle: 'courses', nom: 'Les courses', dit: `${courses.length} article${s(courses.length)}, en PDF`, icone: <ShoppingCart size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#4F9A73', f: () => faire('courses', 'Un instant…', async () => (await import('../lib/coursesPdf')).pdfCourses(courses.map((i) => i.title), { famille: family.name })) },
     affichables.length > 0 && { cle: 'taches', nom: 'Les choses à faire', dit: `${affichables.length} tâche${s(affichables.length)} à cocher, en PDF`, icone: <ListChecks size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#7A5AE0', f: () => faire('taches', 'Un instant…', async () => (await import('../lib/tachesPdf')).pdfTaches(affichables, { membres: members, famille: family.name })) },
     !!budget.etat?.depenses.length && { cle: 'budget', nom: 'Le budget', dit: 'Les dates que tu veux, en PDF ou pour Excel', icone: <ReceiptText size={21} strokeWidth={2.2} aria-hidden="true" />, teinte: '#F0764A', f: () => (tap(), setBudgetOuvert(true)) },
