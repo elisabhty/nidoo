@@ -500,47 +500,21 @@ struct VueAFaire: View {
         .ouvre(chemin)
     }
 
-    /// Deux de chaque tant que possible, puis la liste la plus longue remplit les places libres.
+    /// Les deux listes gardent chacune leur colonne. Une page ne peut jamais déplacer les courses sous « À faire ».
     private func mixte(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
         let taches = choses.filter { $0.k != "course" }
         let courses = choses.filter { $0.k == "course" }
-        let pages = (choses.count + 3) / 4
+        let place = 2
+        let pages = max(1, max((taches.count + place - 1) / place, (courses.count + place - 1) / place))
         let cle = "liste-\(e.liste)"
         let page = e.local.page(cle, sur: pages, e.date)
-        let debut = page * 4
-        let a = min(taches.count, max(debut / 2, debut - courses.count))
-        let b = debut - a
-        let nb = min(taches.count - a, max(2, 4 - (courses.count - b)))
-        let gauche = Array(taches.dropFirst(a).prefix(nb))
-        let droite = Array(courses.dropFirst(b).prefix(4 - gauche.count))
-        let lignes = gauche + droite
-        let double = !gauche.isEmpty && !droite.isEmpty && max(gauche.count, droite.count) <= 2
-            && lignes.allSatisfy { $0.t.count <= 22 && $0.pour.count <= 1 }
+        let gauche = Array(taches.dropFirst(page * place).prefix(place))
+        let droite = Array(courses.dropFirst(page * place).prefix(place))
         let fait = e.local.vientDeCocher(e.liste, e.date)
         return VStack(spacing: 5) {
-            Group {
-                if double {
-                    HStack(spacing: 8) {
-                        colonne(etat, gauche, total: taches.count, courses: false)
-                        colonne(etat, droite, total: courses.count, courses: true)
-                    }
-                } else {
-                    VStack(spacing: 1) {
-                        HStack(spacing: 10) {
-                            Vers("afaire") { enteteMixte(false, taches.count).contentShape(Rectangle()) }.buttonStyle(.plain)
-                            Vers("courses") { enteteMixte(true, courses.count).contentShape(Rectangle()) }.buttonStyle(.plain)
-                        }
-                        ForEach(lignes) { c in
-                            HStack(spacing: 5) {
-                                Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 14, height: 14)
-                                ligneMixte(etat, c, court: false)
-                            }
-                            .frame(maxHeight: .infinity)
-                        }
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.65))
-                }
+            HStack(spacing: 8) {
+                colonne(etat, gauche, total: taches.count, courses: false)
+                colonne(etat, droite, total: courses.count, courses: true)
             }
             .pageQuiGlisse(page, e.local)
             if pages > 1 || chez.fiche != nil || fait {
@@ -595,9 +569,27 @@ struct VueAFaire: View {
     private func colonne(_ etat: Etat, _ lignes: [Etat.Chose], total: Int, courses: Bool) -> some View {
         VStack(spacing: 2) {
             Vers(courses ? "courses" : "afaire") { enteteMixte(courses, total).contentShape(Rectangle()) }.buttonStyle(.plain)
-            ForEach(lignes) { c in
-                if c.id != lignes.first?.id { Divider().padding(.leading, 22) }
-                ligneMixte(etat, c, court: true).frame(maxHeight: .infinity)
+            if lignes.isEmpty {
+                // Jusqu'au bout, chaque catégorie garde sa place, son total et son propre accès.
+                if total == 0 {
+                    Text(courses ? "Rien à acheter" : "Tout est fait !")
+                        .font(rond(11, .semibold)).foregroundStyle(Theme.brume)
+                        .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Vers(courses ? "courses" : "afaire") {
+                        Label(Langue.tr("Tout voir"), systemImage: "arrow.up.right")
+                            .font(rond(11, .semibold)).foregroundStyle(Theme.violetFonce)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            } else {
+                ForEach(lignes) { c in
+                    if c.id != lignes.first?.id { Divider().padding(.leading, 22) }
+                    ligneMixte(etat, c, court: true).frame(maxHeight: .infinity)
+                }
             }
         }
         .padding(.horizontal, 9).padding(.vertical, 6)

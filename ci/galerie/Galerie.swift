@@ -639,6 +639,18 @@ struct Planche: View {
         return x
     }
 
+    /// Le widget mixte quand une liste est beaucoup plus longue que l'autre (Elisa, 29 déc.).
+    private func mixteSepare(_ taches: Int, _ courses: Int, page: Int = 0) -> Entree {
+        var x = Entree.exemple()
+        x.liste = "tout"
+        x.nuance = .menthe
+        let t = ["Appeler Mamie", "Préparer le pique-nique de dimanche", "Ranger la chambre"]
+        let c = ["Pain", "Beurre", "Lait", "Pommes de terre"]
+        x.etat?.liste = (0..<taches).map { Etat.Chose(id: "t\($0)", k: "tache", t: t[$0 % t.count], p: nil, v: "famille") }
+            + (0..<courses).map { Etat.Chose(id: "c\($0)", k: "course", t: c[$0 % c.count], p: nil) }
+        return tourne(x, "liste-tout", page)
+    }
+
     /// « À faire » et « Sondage », sur telle page (28 déc.)
     private func tourne(_ base: Entree, _ cle: String, _ page: Int) -> Entree {
         var x = base
@@ -1981,6 +1993,12 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueGestes(e: aDeuxGestes, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: sansPhoto, f: .systemSmall) }
             }
+        case 154:
+            // Un cas déséquilibré, dernière page, liste vide d'un côté et titres longs.
+            Cadre(f: .systemMedium) { VueAFaire(e: mixteSepare(1, 23), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: mixteSepare(1, 23, page: 11), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: mixteSepare(0, 3), f: .systemMedium) }
+            reduit(321, 148) { VueAFaire(e: mixteSepare(4, 4), f: .systemMedium) }
         case 153:
             // Les invitations à la place des proches injoignables (Elisa, 29 déc.).
             Cadre(f: .systemMedium) { VueGestes(e: seulChezSoi, f: .systemMedium) }
