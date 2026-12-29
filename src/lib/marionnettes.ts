@@ -237,7 +237,7 @@ const retenir = (cle: string, m: Marionnette, echelle: number) => {
   }
 }
 const encours = new Map<string, Promise<Marionnette>>()
-const cleDe = (look: Look, e: number) => `${VERSION}/${e}/${cleHabille(look) || persoOf(look).id}`
+const cleDe = (look: Look, e: number) => `${VERSION}/${e}/${cleHabille(look) || persoOf(look).id}${persoOf(look).id === 'fi7' ? '/bras' : ''}`
 
 /** `echelle` : 0.5 pour le jardin (300x440), 1 pour une page où il est en grand. */
 export const marionnettePrete = (look: Look, echelle = 0.5) => faites.get(cleDe(look, echelle))

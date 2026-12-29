@@ -5,6 +5,7 @@ import { Cadrage, imageCadree } from './cadrage'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as PE } from 'react'
 import { createPortal } from 'react-dom'
 import { select, tap } from '../lib/haptic'
+import { sonsActives } from '../lib/sons'
 import type { Moment } from '../lib/types'
 import { dureeEnMots, infosVideo, mmss, preparerVideo, texteErreurVideo, vignettes, type Extrait, type Preparation } from '../lib/video'
 import { useGlisserPourFermer } from '../lib/glisserFermer'
@@ -549,7 +550,8 @@ export function LecteurVideo({ id, url, poster, duree = 0, fond = 'transparent' 
   const [joue, setJoue] = useState(false)
   const [t, setT] = useState(0)
   const [total, setTotal] = useState(duree)
-  const [muet, setMuet] = useState(false)
+  // les sons de l'appli coupés : la vidéo part muette, son haut-parleur la remet
+  const [muet, setMuet] = useState(() => !sonsActives())
   const [ratio, setRatio] = useState<number | null>(() => formes.get(id) ?? null)
   const [enGrand, setEnGrand] = useState(false)
   // arrivée à la fin : « revoir » au milieu (Elisa, 30 nov.)

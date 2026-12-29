@@ -19,7 +19,8 @@ import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
 import { select, success, tap, warn } from '../lib/haptic'
-import { activerSons, activerTouches, jouer, sonsActives, touche, touchesActives } from '../lib/sons'
+import { activerSons, activerTouches, jouer, touche, touchesActives } from '../lib/sons'
+import { useSons } from '../components/boutonSon'
 import { shareInvite } from '../lib/share'
 import { accepteDemandes, codeExpire, codeValable, voitLeCode } from '../lib/invitation'
 import { useHome } from '../lib/store'
@@ -1046,7 +1047,7 @@ function RappelRow() {
 
 /** Les sons de la maison (gestes, compagnon, jardin) et ceux des boutons : on peut tout couper, ou seulement les boutons. */
 function SonsRow() {
-  const [on, setOn] = useState(sonsActives)
+  const on = useSons()
   const [boutons, setBoutons] = useState(touchesActives)
   const [saut, sauter] = useSaut()
   return (
@@ -1063,7 +1064,6 @@ function SonsRow() {
           onChange={(v) => {
             sauter()
             activerSons(v)
-            setOn(v)
             if (v) jouer('geste-coeur')
           }}
         />

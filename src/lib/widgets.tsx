@@ -13,7 +13,8 @@ import { Character } from '../components/Character'
 import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { photographier } from './bustes'
 import { cleDePose, imagesDe, imagesDesAutres, posesAFaire, posesVoulues, scenesPressees, scenesVoulues, type PoseVoulue } from './posesVoulues'
-import { AGE_SCALE, echelleTaille, lookOf } from './look'
+import { AGE_SCALE, echelleCarrure, echelleTaille, lookOf, porteA } from './look'
+import { persoOf } from './persos'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, Circle, FamilyState, Member } from './types'
 import { fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
@@ -38,6 +39,12 @@ const VERSION_CALIN = 'c2'
 const VERSION_SCENE = 's1'
 /** La famille qui fait coucou, devant la maison (« Notre maison »). */
 const VERSION_COUCOU = 'h1'
+/** Les figurines dont l'image vient d'être corrigée (29 déc. : des lunettes glissées sur le côté quand la carrure a été réglée, un bras coupé
+ *  en biais) : elles seules se redessinent, pas toute la famille. */
+const retouche = (avatar: string) => {
+  const l = lookOf(avatar), p = persoOf(l)
+  return `${echelleCarrure(l) !== 1 && (l.j || porteA(l, 'Y')) ? '|lunettes' : ''}${p.id === 'fi7' ? '|bras' : ''}`
+}
 
 const lire = (cle: string) => {
   try {
@@ -230,7 +237,7 @@ async function photographierProches(famille: string, membres: Member[], moi: str
   }
   const ids = membres.map((m) => m.id)
   const garder = aGarder(famille, membres, moi)
-  const signature = (m: Member) => `${VERSION_BUSTE}|${m.avatar}|${m.user_id ?? m.id}`
+  const signature = (m: Member) => `${VERSION_BUSTE}|${m.avatar}|${m.user_id ?? m.id}${retouche(m.avatar)}`
   const aFaire = membres.filter((m) => faits[m.id] !== signature(m) || imagesManquantes(fichiers, m.id))
   const partis = Object.keys(faits).filter((id) => !ids.includes(id))
   if (!aFaire.length && !partis.length) return
@@ -306,7 +313,7 @@ async function dessinerGestes(s: FamilyState): Promise<void> {
   // ce que l'iPhone a vraiment : une image perdue (réinstallation, place libérée) se redessine
   const la = scenes ? await pont.scenes().then((r) => new Set(r.noms), () => null) : null
   if (la) faits = Object.fromEntries(Object.entries(faits).filter(([cle]) => la.has(cle)))
-  const signature = (p: PoseVoulue) => [p.pose === 'scene' ? VERSION_SCENE : p.pose === 'calin' ? VERSION_CALIN : VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|')
+  const signature = (p: PoseVoulue) => [p.pose === 'scene' ? VERSION_SCENE : p.pose === 'calin' ? VERSION_CALIN : VERSION_POSE, p.de.avatar, p.de.user_id ?? p.de.id, p.a?.avatar ?? '', p.a ? p.a.user_id ?? p.a.id : ''].join('|') + retouche(p.de.avatar) + (p.a ? retouche(p.a.avatar) : '') + (p.scene?.k === 'coeur' && p.scene.n !== 1 ? '|main' : '')
   const recents = s.thoughts.filter((t) => t.to_member === s.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at)).map((t) => t.from_member)
   const voulues = scenes ? scenesVoulues(s.members, s.me.id) : posesVoulues(s.members, s.me.id)
   // un proche parti : ses poses sont effacées avec son buste, on les refera s'il revient
@@ -345,7 +352,7 @@ async function dessinerCoucous(s: FamilyState): Promise<void> {
   } catch {
     /* on les refera tous */
   }
-  const signature = (m: Member) => `${VERSION_COUCOU}|${m.avatar}|${m.user_id ?? m.id}`
+  const signature = (m: Member) => `${VERSION_COUCOU}|${m.avatar}|${m.user_id ?? m.id}${retouche(m.avatar)}`
   // ce que l'iPhone a vraiment : une image perdue (réinstallation, place libérée) se redessine
   const la = await pont.scenes().then((r) => new Set(r.noms), () => null)
   faits = Object.fromEntries(Object.entries(faits).filter(([id, f]) => s.members.some((m) => m.id === id) && (!f.coude || !imagesManquantes(la, id, true))))

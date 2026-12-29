@@ -15,13 +15,52 @@ export type Son =
 
 type Ctx = AudioContext
 let ctx: Ctx | null = null
+
+// Tout sort par le même coussin (Elisa, 29 déc. : « les sons ne sont pas très doux ») : l'aigu, ce qui pique dans un petit
+// haut-parleur, est baissé ; le reste ne change pas.
+let coussin: { c: Ctx; entree: AudioNode } | null = null
+function sortie(c: Ctx): AudioNode {
+  if (coussin?.c === c) return coussin.entree
+  const aigu = c.createBiquadFilter()
+  aigu.type = 'highshelf'
+  aigu.frequency.value = 2400
+  aigu.gain.value = -9
+  const bord = c.createBiquadFilter()
+  bord.type = 'lowpass'
+  bord.frequency.value = 6500
+  bord.Q.value = 0
+  aigu.connect(bord)
+  bord.connect(c.destination)
+  coussin = { c, entree: aigu }
+  return aigu
+}
+
+/** Chaque enregistrement ramené au même volume perçu, tout bas : avant, un choix ou un petit mot sonnait dix fois plus fort
+ *  qu'un bisou. (Mesuré sur les fichiers, pondération A, après le coussin.) */
+const NIVEAU: Partial<Record<Son, number>> = {
+  'geste-coeur': 0.75, choix: 0.23, chien: 0.33, 'geste-mot': 0.34, chat: 0.45, hibou: 0.48, 'maison-prete': 0.51, pingouin: 0.6, koala: 0.69,
+  etoiles: 0.77, renard: 0.85, 'geste-courage': 0.88,
+}
+/** Les sons fabriqués par le téléphone (notes, bulle, porte) et ceux des boutons, plus bas eux aussi. */
+const DOUX = 0.6
+const DOUX_TOUCHES = 0.65
+/** Le son se pose au lieu de claquer : il monte en quelques millièmes de seconde. */
+function poserLeSon(g: AudioParam, volume: number, t: number, monte: number) {
+  g.setValueAtTime(0, t)
+  g.linearRampToValueAtTime(volume, t + monte)
+}
 const fichiers = new Map<Son, Promise<ArrayBuffer | null>>()
 const buffers = new Map<Son, Promise<AudioBuffer | null>>()
+const lus = new Set<Son>()
 let lecteurs = 0
 
 function fermerAudio() {
   const ancien = ctx
   ctx = null
+  coussin = null
+  // un son qu'elle était en train de lire peut ne jamais finir : on le relira avec la suivante (les fichiers sont gardés)
+  for (const n of buffers.keys()) if (!lus.has(n)) buffers.delete(n)
+  for (const n of enPreparation.keys()) if (!pretes.has(n)) enPreparation.delete(n)
   void ancien?.close().catch(() => undefined)
 }
 
@@ -34,7 +73,8 @@ export function reserverAudioDiaporama() {
   lecteurs++
   avantDiaporama.forEach((f) => f())
   fermerAudio()
-  return () => { lecteurs-- }
+  let rendu = false
+  return () => { if (!rendu) { rendu = true; lecteurs-- } }
 }
 
 export function sonsActives() {
@@ -45,6 +85,10 @@ export function sonsActives() {
   }
 }
 
+// Le même réglage se voit à plusieurs endroits (l'accueil, Compte, l'arrivée) : ils changent ensemble.
+const ecoutent = new Set<() => void>()
+export const suivreSons = (f: () => void) => { ecoutent.add(f); return () => void ecoutent.delete(f) }
+
 export function activerSons(on: boolean) {
   if (!on) fermerAudio()
   try {
@@ -52,6 +96,7 @@ export function activerSons(on: boolean) {
   } catch {
     /* tant pis : le réglage ne sera pas retenu */
   }
+  ecoutent.forEach((f) => f())
 }
 
 // Avec un son sous chaque bouton, la sortie audio resterait allumée tout le temps : elle s'endort quand plus rien ne joue
@@ -62,10 +107,29 @@ function bientotDormir() {
   sommeil = setTimeout(() => { if (ctx?.state === 'running') void ctx.suspend().catch(() => undefined) }, 30_000)
 }
 
+// Le son perdu (Elisa, 29 déc. : « j'ai plus de son ») : après un appel, Siri, l'appareil photo ou un passage dans une autre
+// appli, iOS garde parfois la sortie « interrompue », ou « en marche » mais muette, et rien ne la réveille. On n'essaie pas :
+// on la jette, et le prochain toucher en ouvre une neuve.
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) fermerAudio() })
+let guet: ReturnType<typeof setTimeout> | undefined
+let guette: Ctx | null = null
+function guetter(c: Ctx) {
+  if (guet && guette === c) return
+  clearTimeout(guet)
+  guette = c
+  const avant = c.currentTime
+  guet = setTimeout(() => {
+    guet = undefined
+    // une seconde après un son, son horloge n'a pas bougé : elle est morte
+    if (c === ctx && c.currentTime === avant) fermerAudio()
+  }, 1000)
+}
+
 function audio(): Ctx | null {
   if (lecteurs) return null
   bientotDormir()
-  if (ctx) return ctx
+  if (ctx && ['interrupted', 'closed'].includes(ctx.state as string)) fermerAudio()
+  if (ctx) { guetter(ctx); return ctx }
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!AC) return null
   try {
@@ -73,6 +137,7 @@ function audio(): Ctx | null {
   } catch {
     return null
   }
+  guetter(ctx)
   return ctx
 }
 
@@ -98,8 +163,9 @@ function load(name: Son, c: Ctx) {
     }).catch(() => null)
     buffers.set(name, p)
     void p.then((buf) => {
-      if (!buf) buffers.delete(name)
-      else fichiers.delete(name)
+      // (relu entre-temps par une autre sortie : on laisse le sien)
+      if (!buf) { if (buffers.get(name) === p) buffers.delete(name) }
+      else { lus.add(name); buffers.set(name, Promise.resolve(buf)); fichiers.delete(name) }
     })
   }
   return p
@@ -129,9 +195,9 @@ export function jouer(name: Son, volume = 0.9) {
     try {
       const src = c.createBufferSource()
       const gain = c.createGain()
-      gain.gain.value = volume
+      poserLeSon(gain.gain, volume * (NIVEAU[name] ?? 1), c.currentTime, 0.015)
       src.buffer = buf
-      src.connect(gain).connect(c.destination)
+      src.connect(gain).connect(sortie(c))
       src.start()
     } catch {
       /* pas de son, pas grave */
@@ -157,9 +223,9 @@ export function note(degre: number, dans = 0, volume = 0.14) {
       o.type = 'sine'
       o.frequency.value = f * k
       g.gain.setValueAtTime(0, t)
-      g.gain.linearRampToValueAtTime(volume * v, t + 0.012)
+      g.gain.linearRampToValueAtTime(volume * DOUX * v, t + 0.025)
       g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7 / k)
-      o.connect(g).connect(c.destination)
+      o.connect(g).connect(sortie(c))
       o.start(t)
       o.stop(t + 1.8 / k)
     }
@@ -180,7 +246,7 @@ export function sonBiscuit(etape: 1 | 2 | 3) {
     const buffer = c.createBuffer(1, taille, c.sampleRate)
     const data = buffer.getChannelData(0)
     for (let i = 0; i < taille; i++) {
-      const grain = Math.random() > 0.35 ? Math.random() * 2 - 1 : 0
+      const grain = Math.random() > 0.35 ? (Math.random() * 2 - 1) * DOUX : 0
       data[i] = grain * (1 - i / taille) ** 2 * (0.25 + 0.1 * etape)
     }
     const bruit = c.createBufferSource()
@@ -189,7 +255,7 @@ export function sonBiscuit(etape: 1 | 2 | 3) {
     filtre.type = 'bandpass'
     filtre.frequency.value = [1500, 2100, 2600][etape - 1]
     filtre.Q.value = 1.4
-    bruit.connect(filtre).connect(c.destination)
+    bruit.connect(filtre).connect(sortie(c))
     bruit.start()
     if (etape !== 3) return
     for (const [i, freq] of [587.33, 880].entries()) {
@@ -198,9 +264,9 @@ export function sonBiscuit(etape: 1 | 2 | 3) {
       const debut = c.currentTime + 0.06 + i * 0.09
       note.frequency.value = freq
       volume.gain.setValueAtTime(0.001, debut)
-      volume.gain.exponentialRampToValueAtTime(0.075, debut + 0.02)
+      volume.gain.exponentialRampToValueAtTime(0.075 * DOUX, debut + 0.02)
       volume.gain.exponentialRampToValueAtTime(0.0001, debut + 0.5)
-      note.connect(volume).connect(c.destination)
+      note.connect(volume).connect(sortie(c))
       note.start(debut)
       note.stop(debut + 0.51)
     }
@@ -236,9 +302,9 @@ export function bulle(sens: 'envoi' | 'arrive') {
     o.frequency.setValueAtTime(a, t)
     o.frequency.exponentialRampToValueAtTime(b, t + 0.09)
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(sens === 'envoi' ? 0.16 : 0.1, t + 0.015)
+    g.gain.exponentialRampToValueAtTime((sens === 'envoi' ? 0.16 : 0.1) * DOUX, t + 0.025)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16)
-    o.connect(g).connect(c.destination)
+    o.connect(g).connect(sortie(c))
     o.start(t)
     o.stop(t + 0.18)
   } catch {
@@ -261,9 +327,9 @@ export function envol() {
     o.frequency.setValueAtTime(260, t)
     o.frequency.exponentialRampToValueAtTime(1500, t + 0.42)
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.12, t + 0.06)
+    g.gain.exponentialRampToValueAtTime(0.12 * DOUX, t + 0.06)
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
-    o.connect(g).connect(c.destination)
+    o.connect(g).connect(sortie(c))
     o.start(t)
     o.stop(t + 0.52)
   } catch {
@@ -287,9 +353,9 @@ export function toc(dans = 0, volume = 0.5) {
       o.frequency.setValueAtTime(f * 1.25, t)
       o.frequency.exponentialRampToValueAtTime(f, t + 0.03)
       g.gain.setValueAtTime(0, t)
-      g.gain.linearRampToValueAtTime(volume * v, t + 0.004)
+      g.gain.linearRampToValueAtTime(volume * DOUX * v, t + 0.008)
       g.gain.exponentialRampToValueAtTime(0.0001, t + d)
-      o.connect(g).connect(c.destination)
+      o.connect(g).connect(sortie(c))
       o.start(t)
       o.stop(t + d + 0.02)
     }
@@ -353,7 +419,7 @@ function preparer(n: Prise, c: Ctx) {
       })
       .catch(() => null)
     enPreparation.set(n, p)
-    void p.then((x) => { if (!x) enPreparation.delete(n) })
+    void p.then((x) => { if (!x && enPreparation.get(n) === p) enPreparation.delete(n) })
   }
   return p
 }
@@ -364,7 +430,7 @@ export function chargerTouches() {
 /** Le doigt se pose : la sortie audio se réveille et les sons se préparent, pour partir quand il se lève. */
 export function preparerTouches() {
   if (silences || lecteurs || !sonsActives() || !touchesActives()) return
-  if (ctx && ctx.state !== 'suspended' && pretes.size === PRISES.length) return
+  if (ctx && ctx.state === 'running' && pretes.size === PRISES.length) return
   const c = audio()
   if (!c) return
   if (c.state === 'suspended') void c.resume().catch(() => undefined)
@@ -428,10 +494,10 @@ export function touche(nom: Touche) {
     try {
       const src = c.createBufferSource()
       const gain = c.createGain()
-      gain.gain.value = volume
+      poserLeSon(gain.gain, volume * DOUX_TOUCHES, c.currentTime, 0.006)
       src.buffer = x.b
       src.playbackRate.value = hauteur * cran
-      src.connect(gain).connect(c.destination)
+      src.connect(gain).connect(sortie(c))
       src.start(0, x.debut)
       celui.joue = { gain, src }
     } catch {

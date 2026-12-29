@@ -21,6 +21,7 @@ import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet } from
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
+import { BoutonSonMaison } from '../components/boutonSon'
 import { CarteDuMoment, momentVu, type ActionMoment } from '../components/carteDuMoment'
 import { BilanSemaine, useArriveeDuDimanche, useBilan } from '../components/bilanSemaine'
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
@@ -383,7 +384,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
 
   return (
     <>
-      <div className="relative h-full">
+      <div className={`relative h-full ${me.display_name.length > 10 ? 'prenom-long' : ''}`}>
         {/* l'en-tête reste en haut : sur le ciel, la salutation ; dès qu'on descend, une barre de verre avec le nom de la
             maison. Mon avatar et les étoiles ne bougent pas (maquette d'Elisa, 15 déc.). */}
         <header className={`nidoo-home-titre ${scrolled ? 'ios-toolbar-active' : ''}`} data-phase={scrolled ? undefined : phase} data-bande={scrolled ? '#F8F7FC' : HAUT_DU_CIEL[phase]}>
@@ -415,6 +416,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
             >
               <Etoiles n={family.stars} />
             </button>
+            <BoutonSonMaison />
           </div>
         </header>
 
