@@ -79,7 +79,7 @@ const PEUT_COLLER = typeof navigator !== 'undefined' && !!navigator.clipboard?.r
 /** Les pages où l'on reprend si l'appli s'est fermée en route. */
 const REPRISES: Step[] = ['code', 'prenom', 'qui', 'anniv', 'figurine', 'compagnon', 'maison', 'connexion']
 /** Les pages qui montrent avant de demander : pas encore de barre, le nom de Nidoo à sa place. */
-const DECOUVERTE: Step[] = ['bonjour', 'moments', 'widget', 'nid', 'revenir']
+const DECOUVERTE: Step[] = ['bonjour', 'widget', 'moments', 'nid', 'revenir']
 
 /** Des idées de nom pour la maison (un toucher remplit le champ). */
 const IDEES_NOMS = (prenom: string) => ['Notre petit cocon', 'Le nid douillet', prenom.trim() ? `La tribu ${elideDe(prenom.trim())}`.slice(0, NAME_MAX) : 'Notre refuge']
@@ -548,8 +548,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   const [widgetsAide, setWidgetsAide] = useState(false)
   const container = useChampAccueil<HTMLDivElement>(step !== 'bonjour')
 
-  // Pendant le film, seules les six images de la page suivante sont utiles.
-  // Les décors et les fenêtres se préparent ensuite, une étape en avance.
+  // Pendant le film, précharger les images de l’écran des widgets.
+  // Les souvenirs, puis les décors et les fenêtres se préparent une étape en avance.
   const preparees = useRef(new Set<string>())
   useEffect(() => {
     const preparer = (src: string) => {
@@ -561,15 +561,17 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       image.src = src
     }
     if (step === 'bonjour') {
-      for (const m of SOUVENIRS) preparer(m.photo)
+      preparer(SOUVENIRS[0].photo) // le portrait de Maman sur le widget
       Object.values(PORTRAITS).forEach(preparer)
+      for (const nom of ['mamie', 'papi', 'tonton']) preparer(`./art/accueil/widget-${nom}.webp`)
       return
     }
-    if (step === 'moments') {
-      for (const nom of ['mamie', 'papi', 'tonton']) preparer(`./art/accueil/widget-${nom}.webp`)
+    if (step === 'widget') {
+      for (const m of SOUVENIRS) preparer(m.photo)
+      return
     }
     if (step === 'choix' || step === 'code' || step === 'nid' || step === 'maison') CALQUES_PLI.forEach(preparer)
-    if (step === 'moments' || step === 'revenir') return
+    if (step === 'revenir') return
     for (const x of ['mochi-photo', 'accueil/ile', 'accueil/coeur-or-1', 'accueil/coeur-or-2', 'deco-arbre', 'deco-fleurs', 'deco-montgolfiere', 'maison-maison', 'maison-appartement', 'maison-chalet']) preparer(`./art/${x}.webp`)
     if (onCancel) return
     for (const x of ['panda-cle', 'cle-or']) preparer(`./art/accueil/${x}.webp`)
@@ -600,9 +602,8 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     // la clé d'abord, puis le geste qui allume la maison (ou qui toque à la porte)
     const fin: Step[] = avecCle ? ['compte', 'connexion'] : ['connexion']
     if (rejoint) return ['bonjour', 'code', ...profil, ...fin]
-    // Elisa, 14 déc. : « Quel sera ton nid ? » vient après « Tes proches, directement sur ton écran d’accueil » ;
-    // « Commencer », sur le film, mène tout de suite à la découverte
-    return ['bonjour', 'moments', 'widget', 'nid', ...profil, 'compagnon', 'maison', ...fin]
+    // Elisa, 29 déc. : les widgets d’abord, puis « Un petit geste, un grand sourire », avant la maison.
+    return ['bonjour', 'widget', 'moments', 'nid', ...profil, 'compagnon', 'maison', ...fin]
   }, [onCancel, rejoint, avecCle])
   const etapes: Step[] = flow.filter((s) => !DECOUVERTE.includes(s))
   const rang = etapes.indexOf(step) + 1
@@ -1166,7 +1167,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   })()
 
   if (step === 'bonjour') {
-    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('moments') }} rejoindre={() => { avantCode.current = 'bonjour'; setPath('rejoindre'); aller('code') }} attendre={filmRevu ? 0 : 450}
+    return <IntroVideo commencer={() => { setFilmRevu(true); setPath('creer'); aller('widget') }} rejoindre={() => { avantCode.current = 'bonjour'; setPath('rejoindre'); aller('code') }} attendre={filmRevu ? 0 : 450}
       dejaCompte={avecCompte ? () => { setFilmRevu(true); setHabite(false); setDernier(lireDernier()); setCle({ la: 'choix' }); aller('revenir') } : undefined} dernier={dernier?.maison ? dernier : null} />
   }
 

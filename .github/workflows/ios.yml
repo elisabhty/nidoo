@@ -134,7 +134,9 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dg/Build/Products/Debug-iphonesimulator/Galerie.app"
           mkdir -p captures
-          [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 11 14 15 16 17 20 21 22 24 25 26 27 28 29 30 31 32 33 34 40 41 42 43 44 45 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 130 131 132 133 134 135 136 137 138 150 151 152"
+          # Branche de revue : la planche demandée, sans relancer toutes les autres captures.
+          if [ "$GITHUB_REF_NAME" = "ios-attentions-inviter" ] && [ -z "$PAGES" ]; then PAGES="153"; fi
+          [ -n "$PAGES" ] || PAGES="1 2 3 4 5 6 7 8 9 11 14 15 16 17 20 21 22 24 25 26 27 28 29 30 31 32 33 34 40 41 42 43 44 45 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 130 131 132 133 134 135 136 137 138 150 151 152 153"
           for l in $LANGUES; do
             case "$l" in fr|en|es|pt|it|de) ;; *) continue ;; esac
             S=""; [ "$l" = fr ] || S="-$l"
@@ -154,12 +156,14 @@ jobs:
           cp page-*.png ../captures-hd/ || true
           for f in page-*.png; do [ -f "$f" ] && sips -Z 1500 "$f" >/dev/null; done
           grep -E "error|warning: |BUILD" "$RUNNER_TEMP/galerie.log" | grep -v "appintentsmetadataprocessor" | head -200 > journal.txt || true
-          git init -q -b tmp-widgets-captures
+          BRANCHE=tmp-widgets-captures
+          if [ "$GITHUB_REF_NAME" = "ios-attentions-inviter" ]; then BRANCHE=tmp-attentions-inviter-captures; fi
+          git init -q -b "$BRANCHE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "Captures des widgets ($GITHUB_SHA)"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" tmp-widgets-captures
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "$BRANCHE"
       - if: always()
         uses: actions/upload-artifact@v4
         with:

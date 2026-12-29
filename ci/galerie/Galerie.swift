@@ -483,6 +483,19 @@ struct Planche: View {
         return x
     }
 
+    /// Des proches existent dans la maison, mais n'ont pas tous un téléphone.
+    private func invitationGestes(mixte: Bool) -> Entree {
+        var x = aucunGeste("calin")
+        if let membres = x.etat?.membres {
+            x.etat?.membres = membres.map { membre in
+                var m = membre
+                m.tel = m.id == "moi" || (mixte && m.id == "papa")
+                return m
+            }
+        }
+        return x
+    }
+
     private var aDeuxGestes: Entree {
         var x = aucunGeste("bisou")
         x.etat?.membres.removeAll { $0.id != "moi" && $0.id != "mamie" && $0.id != "papa" }
@@ -1967,6 +1980,19 @@ struct Planche: View {
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueGestes(e: aDeuxGestes, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: sansPhoto, f: .systemSmall) }
+            }
+        case 153:
+            // Les invitations à la place des proches injoignables (Elisa, 29 déc.).
+            Cadre(f: .systemMedium) { VueGestes(e: seulChezSoi, f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: invitationGestes(mixte: false), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueGestes(e: invitationGestes(mixte: true), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueGestes(e: invitationGestes(mixte: false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueGestes(e: invitationGestes(mixte: true), f: .systemSmall) }
+            }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryCircular) { VueGestes(e: seulChezSoi, f: .accessoryCircular) }
+                Cadre(f: .accessoryRectangular) { VueGestes(e: invitationGestes(mixte: false), f: .accessoryRectangular) }
             }
         case 58:
             // L'écran verrouillé
