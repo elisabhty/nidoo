@@ -30,31 +30,41 @@ export const GAMELLE = { x: 51.8, bottom: 1.5, w: 5.5, z: 9 }
 type Place = { x: number; y: number; k: number }
 /** Combien se voient, au plus. */
 export const PLACES = 6
-const RANG = [{ x: 18.6, y: 3, k: 1 }, { x: 73.6, y: 4.5, k: 0.95 }, { x: 82.2, y: 1.5, k: 0.97 }, { x: 91, y: 4.5, k: 0.95 }]
-/** Les places dehors, selon combien on est : moi d'abord, entre la fontaine et les fleurs ; les autres à droite, sous la
- *  balançoire ; le cinquième et le sixième au pied de la maison, à droite de la porte, derrière le couloir de l'animal. Personne
- *  dans la maison ni devant sa porte (Elisa, 27 déc. au soir ; déjà le 26 nov. : « on ne voit pas la maison »). */
-export const JARDIN: Record<number, Place[]> = {
-  1: [{ x: 18.6, y: 3, k: 1 }],
-  2: [{ x: 18.6, y: 3, k: 1 }, { x: 82, y: 3, k: 1 }],
-  3: [{ x: 18.6, y: 3, k: 1 }, { x: 78, y: 3, k: 1 }, { x: 89, y: 3, k: 1 }],
-  4: RANG,
-  5: [...RANG, { x: 57.8, y: 17, k: 0.84 }],
-  6: [RANG[0], { x: 74.2, y: 4.5, k: 0.95 }, { x: 82.6, y: 1.5, k: 0.97 }, { x: 91.2, y: 4.5, k: 0.95 }, { x: 57.6, y: 17, k: 0.84 }, { x: 66.2, y: 17, k: 0.84 }],
+/** Les places dehors, selon combien on est (Elisa, 29 déc. : « ils sont tous sur le même endroit… il en faut un peu à droite, un peu à
+ *  gauche »). Avant : moi à gauche, trois à droite, puis le cinquième et le sixième serrés près de l'animal. Maintenant, autant que
+ *  possible d'un côté que de l'autre : au premier rang, et au fond à gauche (sous l'arbre). `fleurs` : elles prennent une place à
+ *  gauche. Moi d'abord, le plus près de l'animal ; les suivants une fois à droite, une fois à gauche. Personne dans la maison ni
+ *  devant sa porte (27 déc.). */
+const FOND = { x: 9, y: 18, k: 0.84 }, D = (x: number, y = 4.5): Place => ({ x, y, k: y < 3 ? 0.97 : 0.95 })
+const MOI = { x: 19.2, y: 3, k: 1 }
+/** sans fleurs, moi un peu plus près de la maison : la place d'à côté se libère */
+const PRES = { x: 28.4, y: 3, k: 1 }, GAUCHE = { x: 18.8, y: 2, k: 0.97 }
+export function jardin(n: number, fleurs: boolean): Place[] {
+  if (n <= 1) return [MOI]
+  if (n === 2) return [MOI, { x: 82, y: 3, k: 1 }]
+  if (n === 3) return fleurs ? [MOI, { x: 81, y: 3, k: 1 }, FOND] : [PRES, { x: 81, y: 3, k: 1 }, GAUCHE]
+  if (fleurs) {
+    if (n === 4) return [MOI, D(77), D(89.5, 2.5), FOND]
+    return [MOI, D(73.8), D(82.4, 1.5), D(91), FOND, ...(n > 5 ? [{ x: 57.8, y: 17, k: 0.84 }] : [])].slice(0, n)
+  }
+  if (n === 4) return [PRES, D(77), GAUCHE, D(89.5, 2.5)]
+  if (n === 5) return [PRES, D(77), GAUCHE, D(89.5, 2.5), FOND]
+  return [PRES, D(73.8), GAUCHE, D(82.4, 1.5), D(91), FOND]
 }
+/** Au fond, ou au pied de la maison : derrière ceux du premier rang. */
+export const auFond = (p: { y: number }) => p.y > 10
 
 /** Le couloir de l'animal, en % (là où est son milieu) : `zone`, par où il passe ; `arrets`, où il se pose sans cacher son coin,
  *  sa gamelle, les fleurs, ni personne. `large` : sa largeur. */
 export function couloir({ large, coin, gamelle, fleurs, gens }: { large: number; coin: boolean; gamelle: boolean; fleurs: boolean; /** combien dehors */ gens: number }): { zone: [number, number]; arrets: [number, number] } {
   const demi = large * 0.47 + 0.6
-  const voisin = (JARDIN[Math.min(PLACES, gens)] ?? []).slice(0, 4).filter((p) => p.x > 50).reduce((m, p) => Math.min(m, p.x), 80)
+  const la = jardin(Math.min(PLACES, gens), fleurs), voisin = la.filter((p) => p.x > 50 && !auFond(p)).reduce((m, p) => Math.min(m, p.x), 80)
   const droite = Math.min(69, voisin - 4 - demi)
   const gauche = Math.min(droite, (gamelle ? 54 : coin ? 49.6 : fleurs ? 37.6 : 33) + demi)
   // on vient le caresser par la gauche aussi : il laisse la place entre sa niche et lui
   const pose = coin ? Math.min(droite, Math.max(gauche, COIN.x + 8.8 + large / 2 + 3.8)) : gauche
-  // quelqu'un derrière lui, au pied de la maison : il se pose à côté ; ils sont deux, entre eux (sa bulle ne cache pas leur visage)
-  if (gens === 5) return { zone: [Math.min(39, gauche), droite], arrets: [Math.min(droite, 63.2), droite] }
-  if (gens >= 6) return { zone: [Math.min(39, gauche), droite], arrets: [62, 62] }
+  // quelqu'un derrière lui, au pied de la maison : il se pose à côté
+  if (la.some((p) => auFond(p) && p.x > 50)) return { zone: [Math.min(39, gauche), droite], arrets: [Math.min(droite, 63.2), droite] }
   // (jusqu'à 39 : au bord des fleurs, il vient à celui qui ne peut pas aller plus loin sans passer devant quelqu'un)
   return { zone: [Math.min(39, gauche), droite], arrets: [pose, droite] }
 }

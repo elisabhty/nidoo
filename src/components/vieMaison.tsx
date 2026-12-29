@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { aLEcran, animable } from '../lib/animer'
 import { gesteDe } from '../lib/gestesPersos'
 import { ou as ouAller } from '../lib/vieLibre'
-import { bande, choisir, idees, LARGE, place, pourUnCalin, trajet, type Acteur, type Animal, type Bande, type Idee, type Lieu, type Objet } from '../lib/vieMaison'
+import { bande, ceuxDe, choisir, idees, LARGE, place, pourUnCalin, trajet, type Acteur, type Animal, type Bande, type Idee, type Lieu, type Objet } from '../lib/vieMaison'
 import type { Ordre } from './PersoVivant'
 import type { VieLibre } from './vieLibre'
 
@@ -130,15 +130,18 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
       // on ne passe pas dessus
       const file = Date.now() < piste.current.fin, dispo = !!a?.dispo && !a.vie.occupe && !file && !enCours.current.some((m) => m.quoi === 'course')
       if (lui && !dispo) pris.push(a!.vie.occupe || file ? piste.current.par : place(lui))
-      const libres = idees(gens, dispo ? lui : null, f, pris, vu.current.objets).filter((q) => !pr.has(q.qui) && !(q.avec && pr.has(q.avec)) && (q.quoi !== 'danse' || !pr.size))
+      const libres = idees(gens, dispo ? lui : null, f, pris, vu.current.objets).filter((q) => !ceuxDe(q).some((g) => pr.has(g)) && (q.quoi !== 'danse' || !pr.size))
       const i = choisir(libres, avant, Math.random())
       if (!i) return plusTard(tour, 1.6)
       avant = i
       const id = Date.now() + Math.random()
       const qui = gens.find((g) => g.id === i.qui)
+      // ceux qui le suivent : chacun regarde autour de lui à son moment, pas tous le même geste
+      const suivants = (i.suite ?? []).map((q) => ({ ...q, geste: (['regarde', 'etire', 'coucou'] as const)[Math.floor(Math.random() * 3)], attente: 300 + Math.random() * 1500, de: gens.find((g) => g.id === q.qui)! }))
       // leurs gestes, l'un après l'autre ; rend le temps que ça prend
       const gestes = (): number => {
         let t = 0
+        if (suivants.length) setOrdres((o) => ({ ...o, ...Object.fromEntries(suivants.map((q): [string, Ordre] => [q.qui, { geste: q.geste, cote: i.cote, n: `${id}-${q.qui}`, attente: q.attente }])) }))
         for (const [lui, autre] of i.temps) {
           const d = Math.max(lui ? gesteDe(lui).duree : 0, autre ? gesteDe(autre).duree : 0) / 1000
           plusTard(() => {
@@ -171,11 +174,11 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
       // il devait bouger, et il ne peut pas : on n'y va pas non plus
       if (trotte === null) return plusTard(tour, 0.8)
       if (lui && trotte) piste.current = { par: bande(lui, { x: i.animalVers! }), fin: Date.now() + trotte * 1000 + 80 }
-      reserver(id, i, [qui], lui)
+      reserver(id, i, [qui, ...suivants.flatMap((q) => [q.de, q.vers])], lui)
       if (a && (i.quoi === 'caresse' || court)) tenu.current.add(id)
-      const eux = [i.qui, i.avec].filter((q): q is string => !!q)
+      const eux = ceuxDe(i)
       eux.forEach((q) => pr.set(q, id))
-      setMoments((l) => [...l, { ...i, id, etape: 'aller', s }])
+      setMoments((l) => [...l, { ...i, id, etape: 'aller', s }, ...suivants.map((q): Moment => ({ ...i, id, qui: q.qui, vers: q.vers, suite: undefined, etape: 'aller', s }))])
       plusTard(() => {
         change(id, 'la')
         if (i.quoi === 'caresse' && pr.get(i.qui) === id) plusTard(() => vu.current.caresser(), 0.35)
@@ -187,7 +190,7 @@ export function useVieMaison({ actif, acteurs, animal, fleurs, objets, racine, c
           plusTard(() => {
             change(id, null)
             rendre(id)
-            libre(i.qui, id)
+            for (const q of [i.qui, ...suivants.map((x) => x.qui)]) libre(q, id)
             plusTard(tour, 0.7 + Math.random() * 1.9)
           }, retour + 0.1)
         }, gestes() + 0.15)

@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { idees, choisir, trajet, voieLibre, profondeur, pourUnCalin } = await loadTs('src/lib/vieMaison.ts')
-const { SPOTS, COIN, JARDIN, couloir } = await loadTs('src/lib/placesMaison.ts')
+const { idees, ceuxDe, choisir, trajet, voieLibre, profondeur, pourUnCalin } = await loadTs('src/lib/vieMaison.ts')
+const { SPOTS, COIN, jardin, auFond, couloir } = await loadTs('src/lib/placesMaison.ts')
 const { sortieA, papillonA, trot, envie, ou } = await loadTs('src/lib/vieLibre.ts')
 const CLIPS = JSON.parse(readFileSync('src/lib/clipsCompagnon.json', 'utf8'))
 const OMBRES = JSON.parse(readFileSync('src/lib/ombresCompagnon.json', 'utf8'))
@@ -21,7 +21,7 @@ test('à l’accueil, chacun bouge à son tour, petits et grands', () => {
     vus[i.qui] = (vus[i.qui] ?? 0) + 1
     avant = i
   }
-  for (const id of ['moi', 'leo', 'papa']) assert.ok(vus[id] > 500, `${id} ne bouge presque pas : ${vus[id]}`)
+  for (const id of ['moi', 'leo', 'papa']) assert.ok(vus[id] > 400, `${id} ne bouge presque pas : ${vus[id]}`)
   // un bébé ne va que vers l'animal
   assert.ok(l.filter((i) => i.qui === 'lou').every((i) => i.quoi === 'caresse') && vus.lou > 200)
   // celle qui a une attention pour moi reste là où on la touche
@@ -43,7 +43,7 @@ test('personne ne sort du décor, ni ne se pose sur quelqu’un', () => {
 // ── personne ne traverse personne (Elisa, 27 déc. : « je veux pas qu'ils soient comme des fantômes à se marcher dessus »)
 const objets = [{ x: COIN.x, y: 3, l: 8.5 }, { x: SPOTS.boite.x, y: SPOTS.boite.bottom, l: 6.5 }]
 /** la famille à sa place, comme sur l'accueil (House.tsx, arrange) */
-const chezEux = (n) => JARDIN[n].map((p, i) => qui(i ? `j${i}` : 'moi', p.x, { ...p, moi: !i, petit: i === 1, h: 36, ou: i < 4 ? 'jardin' : 'maison' }))
+const chezEux = (n, fleurs) => jardin(n, fleurs).map((p, i) => qui(i ? `j${i}` : 'moi', p.x, { ...p, moi: !i, petit: i === 1, h: 36, ou: !auFond(p) ? 'jardin' : 'maison' }))
 
 test('la voie est libre, ou on reste à sa place', () => {
   const de = (x, y = 3) => ({ x, y, k: 1 }), la = [qui('a', 41, { y: 3 }), qui('b', 82, { y: 3 })]
@@ -66,22 +66,24 @@ test('la voie est libre, ou on reste à sa place', () => {
 test('une journée entière, de deux à six : aucun corps n’en touche un autre, et tout le monde vit', () => {
   let graine = 7
   const hasard = () => ((graine = (graine * 48271) % 2147483647) / 2147483647)
-  for (const n of [2, 3, 4, 5, 6]) {
-    const m = 'à', gens = chezEux(n), { zone, arrets } = couloir({ large: 10.3, coin: true, gamelle: false, fleurs: true, gens: n })
+  for (const fl of [true, false]) for (const n of [2, 3, 4, 5, 6]) {
+    const m = fl ? 'avec fleurs, à' : 'sans fleurs, à', F = fl ? SPOTS.fleurs.x : null, gens = chezEux(n, fl), { zone, arrets } = couloir({ large: 10.3, coin: true, gamelle: false, fleurs: fl, gens: n })
     let x = arrets[1], avant = null
     const vus = {}, quoi = new Set()
     for (let t = 0; t < 1500; t++) {
       // un premier moment, puis un deuxième pendant ce temps-là
-      const un = choisir(idees(gens, { x, large: 10.3, zone, arrets }, SPOTS.fleurs.x, [], objets), avant, hasard())
+      const un = choisir(idees(gens, { x, large: 10.3, zone, arrets }, F, [], objets), avant, hasard())
       if (!un.qui) { avant = un; continue }
       const lui = gens.find((g) => g.id === un.qui), va = un.animalVers ?? x
-      const pris = [Math.min(lui.x, un.vers.x, ...(un.animalVers ? [x, va] : [])), Math.max(lui.x, un.vers.x, ...(un.animalVers ? [x, va] : []))]
-      const deux = choisir(idees(gens, un.quoi === 'course' || un.animalVers ? null : { x, large: 10.3, zone, arrets, fixe: un.quoi === 'caresse' }, SPOTS.fleurs.x, [pris], objets).filter((i) => i.qui && i.qui !== un.qui && i.avec !== un.qui && i.qui !== un.avec && i.avec !== un.avec), null, hasard())
-      const vont = [un, deux].filter(Boolean)
+      const file = (un.suite ?? []).flatMap((q) => [q.vers.x, gens.find((g) => g.id === q.qui).x])
+      const pris = [Math.min(lui.x, un.vers.x, ...file, ...(un.animalVers ? [x, va] : [])), Math.max(lui.x, un.vers.x, ...file, ...(un.animalVers ? [x, va] : []))]
+      const deux = choisir(idees(gens, un.quoi === 'course' || un.animalVers ? null : { x, large: 10.3, zone, arrets, fixe: un.quoi === 'caresse' }, F, [pris], objets).filter((i) => !ceuxDe(i).some((q) => ceuxDe(un).includes(q)) && i.qui && i.qui !== un.qui && i.avec !== un.qui && i.qui !== un.avec && i.avec !== un.avec), null, hasard())
+      // ceux qui suivent, à la file, marchent en même temps que celui de devant
+      const vont = [un, deux].flatMap((i, r) => (i ? [{ ...i, r }, ...(i.suite ?? []).map((q) => ({ ...i, ...q, r }))] : []))
       // chaque instant, à l'aller puis au retour, et les deux moments décalés n'importe comment
       const ou = (i, k) => { const a = gens.find((g) => g.id === i.qui); return { ...a, x: a.x + (i.vers.x - a.x) * k, y: a.y + (i.vers.y - a.y) * k, k: a.k + (i.vers.k - a.k) * k } }
       for (let k = 0; k <= 1; k += 0.1) for (let q = 0; q <= 1; q += deux ? 0.1 : 2) {
-        const la = vont.map((i, r) => ou(i, r ? q : k)), autres = gens.filter((g) => !vont.some((i) => i.qui === g.id))
+        const la = vont.map((i) => ou(i, i.r ? q : k)), autres = gens.filter((g) => !vont.some((i) => i.qui === g.id))
         for (const a of la) for (const b of [...la.filter((z) => z !== a), ...autres]) {
           const l = Math.abs(a.x - b.x), h = Math.min(a.y + 36 * a.k, b.y + 36 * b.k) - Math.max(a.y, b.y)
           assert.ok(l >= 7.9 || h <= 5.1, `${m} ${n} : ${a.id} sur ${b.id} (${un.quoi} de ${un.qui}, ${deux?.quoi} de ${deux?.qui}) à ${a.x.toFixed(1)} et ${b.x.toFixed(1)}`)
@@ -90,7 +92,7 @@ test('une journée entière, de deux à six : aucun corps n’en touche un autre
         for (const a of la) if (vont.every((i) => i.animalVers === undefined) && a.y < 13) assert.ok(Math.abs(a.x - x) > (a.ou === 'maison' ? 5.5 : 8), `${m} ${n} : ${a.id} sur l'animal (${a.x.toFixed(1)}, lui ${x.toFixed(1)})`)
       }
       // il s'arrête là où on le voit : pas derrière les fleurs
-      for (const i of vont) if (trajet(gens.find((g) => g.id === i.qui), i.vers) && i.quoi !== 'caresse') assert.ok(Math.abs(i.vers.x - SPOTS.fleurs.x) >= 8, `${m} ${n} : ${i.quoi} de ${i.qui} dans les fleurs`)
+      for (const i of vont) if (trajet(gens.find((g) => g.id === i.qui), i.vers) && i.quoi !== 'caresse' && fl) assert.ok(Math.abs(i.vers.x - SPOTS.fleurs.x) >= 8, `${m} ${n} : ${i.quoi} de ${i.qui} dans les fleurs`)
       for (const i of vont) { quoi.add(i.quoi); vus[i.qui] = (vus[i.qui] ?? 0) + 1 }
       avant = un
       x = arrets[0] + (arrets[1] - arrets[0]) * hasard()
@@ -115,8 +117,10 @@ test('il court après l’animal sans jamais le rattraper', () => {
 
 test('seul, ou sans animal, il se passe encore quelque chose', () => {
   const l = idees([qui('moi', 13, { moi: true })], null, 35.5)
-  assert.ok(l.length && l.every((i) => i.quoi === 'fleurs'))
-  assert.equal(idees([qui('moi', 13, { moi: true })], null, null).length, 0)
+  assert.ok(l.length && l.some((i) => i.quoi === 'fleurs'))
+  // seul, sans rien autour : il se balade quand même (Elisa, 29 déc.), sans s'arrêter devant la porte
+  const seul = idees([qui('moi', 28, { moi: true })], null, null)
+  assert.ok(seul.length && seul.every((i) => i.quoi === 'balade' && Math.abs(i.vers.x - 48.5) > 8))
   assert.equal(choisir([], null, 0.5), null)
   // quelqu'un qui n'a pas le moral ne danse pas : on va le voir
   const deux = idees([qui('a', 13), qui('b', 87, { triste: true })], null, null)

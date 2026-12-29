@@ -12,7 +12,7 @@ import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
 import { Marcheur } from './marcheur'
-import { COIN, couloir, GAMELLE, JARDIN, PLACES, SPOTS } from '../lib/placesMaison'
+import { auFond, COIN, couloir, GAMELLE, jardin, PLACES, SPOTS } from '../lib/placesMaison'
 import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
 import { dayPhase, todayKey } from '../lib/util'
@@ -267,7 +267,7 @@ export default function House({
 
   // ───── la maison vit (Elisa, 26 déc. 2026 : « tout le monde vit et ça fait vrai ») : l'animal se promène, trotte, court après
   // un papillon ; les proches vont se voir, le caressent, courent avec lui (vieMaison.tsx)
-  const { placed, extra } = arrange(people)
+  const { placed, extra } = arrange(people, has('fleurs'))
   const vivante = !bare && !enPause
   const luiAnimal = useRef<HTMLSpanElement>(null), figureAnimal = useRef<HTMLSpanElement>(null), ombreAnimal = useRef<HTMLSpanElement>(null)
   const bulleAnimal = useRef<HTMLSpanElement | null>(null), ouAnimal = useRef(0)
@@ -290,7 +290,7 @@ export default function House({
   useSceneAuRepos(racine, enPause)
   const vie = useVieMaison({
     actif: vivante && !scene, acteurs, fleurs: has('fleurs') ? SPOTS.fleurs.x : null, racine,
-    objets: [...(pet?.bed ? [{ x: COIN.x, y: 3, l: 8.5 }] : []), ...(has('boite') ? [{ x: SPOTS.boite.x, y: SPOTS.boite.bottom!, l: 6.5 }] : [])],
+    objets: [...(pet?.bed ? [{ x: COIN.x, y: 3, l: 8.5 }] : []), ...(has('fontaine') || saison ? [{ x: 6.5, y: 1, l: 8.5 }] : []), ...(has('boite') ? [{ x: SPOTS.boite.x, y: SPOTS.boite.bottom!, l: 6.5 }] : [])],
     animal: pet ? { base: baseAnimal, large: largeAnimal, zone: zoneAnimal, arrets: enLui(passage.arrets), vie: vieAnimal, dispo: !ilDort() && !soigne } : null,
     caresser: () => setCaresses((n) => n + 1),
   })
@@ -870,7 +870,7 @@ type Placed = { p: HousePerson; at: At; i: number; scale: number }
 
 /** Répartit la famille (lib/placesMaison.ts) : personne dans la maison, ni devant sa porte (Elisa, 27 déc., au soir) ; avant, à partir
  *  de quatre, il y en avait aux fenêtres et sur le perron. Moi et les petits devant. Six se voient ; au-delà, cinq et « +2 ». */
-function arrange(people: HousePerson[]): { placed: Placed[]; extra: number } {
+function arrange(people: HousePerson[], fleurs: boolean): { placed: Placed[]; extra: number } {
   const age = (p: HousePerson) => lookOf(p.m.avatar, p.m.user_id ?? p.m.id).a
   const rank = (p: HousePerson) => (p.me ? 0 : age(p) >= 2 ? 1 : 2)
   const ordered = [...people].sort((a, b) => rank(a) - rank(b))
@@ -880,7 +880,11 @@ function arrange(people: HousePerson[]): { placed: Placed[]; extra: number } {
     const l = lookOf(p.m.avatar, p.m.user_id ?? p.m.id)
     return (AGE_SCALE[l.a] ?? 1) * echelleTaille(l)
   }
-  return { placed: shown.map((p, i) => ({ p, i, scale: scale(p), at: { ...JARDIN[shown.length][i], where: i < 4 ? 'jardin' as const : 'maison' as const } })), extra: people.length - shown.length }
+  const places = jardin(shown.length, fleurs)
+  // d'un jour à l'autre, les autres changent de place au premier rang (Elisa, 29 déc.) ; moi, on me retrouve toujours au même endroit
+  const devant = places.map((_, i) => i).filter((i) => i > 0 && !auFond(places[i])), tour = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5)
+  const ou = (i: number) => { const n = devant.indexOf(i); return places[n < 0 ? i : devant[(n + tour) % devant.length]] }
+  return { placed: shown.map((p, i) => { const at = ou(i); return { p, i, scale: scale(p), at: { ...at, where: auFond(at) ? 'maison' as const : 'jardin' as const } } }), extra: people.length - shown.length }
 }
 
 /** Seul dans la maison (Elisa, 26 novembre : « s'il est seul, dire : moi je me sens un peu seul… ») : mon personnage
@@ -1011,11 +1015,19 @@ function Jardin({
         ) : p.me && seul ? (
           <BulleSeul m={p.m} x={at.x} />
         ) : p.me ? (
-          // un peu vers la gauche : au-dessus de moi, elle ne cache pas la maison
+          // un peu vers la gauche : au-dessus de moi, elle ne cache pas la maison ; avec quelqu'un à ma gauche, sur deux
+          // lignes et un peu à droite : elle ne cache ni son visage, ni sa bulle à lui (29 déc.)
+          placed.some((q) => q.at.x < at.x && at.x - q.at.x < 14) ? (
+            <span className="relative -mr-[48%] mb-[3px] self-end rounded-[12px] bg-teinte px-[8px] py-[3px] text-center text-[11px] font-bold leading-[13px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)]" style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
+              <span className="block max-w-[58px]">Comment vas-tu ?</span>
+              <span className="absolute bottom-[-3px] left-[18%] h-[7px] w-[7px] rotate-45 bg-teinte" />
+            </span>
+          ) : (
           <span className="relative -ml-[26%] mb-[3px] self-start whitespace-nowrap rounded-full bg-teinte px-[7px] py-[2px] text-[11px] font-bold leading-[15px] text-white shadow-[0_3px_8px_rgba(102,70,204,0.35)] max-[360px]:ml-0 max-[360px]:self-center" style={{ animation: 'flotte 3.6s ease-in-out infinite' }}>
-            Comment vas-tu ?
+            Comment vas-tu ?
             <span className="absolute bottom-[-3px] left-[34%] h-[7px] w-[7px] rotate-45 bg-teinte max-[360px]:left-[48%]" />
           </span>
+          )
         ) : null
         const click = () => {
           onTouch(p.m.id)
