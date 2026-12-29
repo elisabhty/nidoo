@@ -200,41 +200,53 @@ struct VueDates: View {
             VStack(spacing: 6) {
                 let suite = Array(etat.datesAVenir(e.date).dropFirst().prefix(3))
                 ForEach(suite) { s in
-                    HStack(spacing: 8) {
-                        VStack(spacing: -2) {
-                            Text(Temps.numero(s.j)).font(rond(15)).foregroundStyle(Theme.violetFonce)
-                            Text(Temps.mois(s.j)).font(rond(9, .semibold)).foregroundStyle(Theme.brume)
-                        }
-                        .frame(width: 30)
-                        // (un titre qui ne tient pas sur une ligne en prend deux ; à trois dates, à la place de « dans 5 jours » :
-                        // le jour est déjà écrit à gauche)
-                        ViewThatFits(in: .horizontal) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(verbatim: s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
-                                dans(s)
+                    let action = geste(s)
+                    let hauteur: CGFloat = suite.count == 1 ? 74 : suite.count == 2 ? 56 : 38
+                    HStack(spacing: 0) {
+                        Vers("agenda/\(s.id)") {
+                            HStack(spacing: 8) {
+                                VStack(spacing: -2) {
+                                    Text(Temps.numero(s.j)).font(rond(15)).foregroundStyle(Theme.violetFonce)
+                                    Text(Temps.mois(s.j)).font(rond(9, .semibold)).foregroundStyle(Theme.brume)
+                                }
+                                .frame(width: 30)
+                                // (un titre qui ne tient pas sur une ligne en prend deux ; à trois dates, à la place de « dans 5 jours » :
+                                // le jour est déjà écrit à gauche)
+                                ViewThatFits(in: .horizontal) {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(verbatim: s.t).font(rond(12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(1)
+                                        dans(s)
+                                    }
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(verbatim: s.t).font(rond(suite.count == 3 ? 11.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 3 : 2).minimumScaleFactor(0.75)
+                                        if suite.count < 3 { dans(s) }
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(verbatim: s.t).font(rond(suite.count == 3 ? 11.5 : 12.5, .semibold)).foregroundStyle(Theme.encre).lineLimit(suite.count == 1 ? 3 : 2).minimumScaleFactor(0.75)
-                                if suite.count < 3 { dans(s) }
-                            }
+                            .padding(.leading, 7)
+                            .padding(.trailing, action == nil ? 7 : 4)
+                            .padding(.vertical, 4)
+                            .frame(minHeight: hauteur)
+                            .contentShape(Rectangle())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .buttonStyle(.plain)
                         // une autre réunion, un autre rendez-vous aujourd'hui : son petit bouton rond
-                        if let g = geste(s) {
+                        if let g = action {
                             Vers("agenda/\(s.id)/\(g.chemin)") {
                                 Image(systemName: g.icone)
                                     .font(.system(size: 10.5, weight: .bold))
                                     .foregroundStyle(.white)
                                     .frame(width: 24, height: 24)
                                     .background(Circle().fill(Theme.violetFonce))
+                                    .padding(.leading, 4)
+                                    .padding(.trailing, 7)
+                                    .frame(minHeight: hauteur)
+                                    .contentShape(Rectangle())
                             }
                             .accessibilityLabel(g.titre)
                         }
                     }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 4)
-                    // (une ou deux : des cartes plus hautes)
-                    .frame(minHeight: suite.count == 1 ? 74 : suite.count == 2 ? 56 : 38)
                     .socle(RoundedRectangle(cornerRadius: 12, style: .continuous), .white.opacity(0.85))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(hex: 0x967AEB, opacite: 0.14), lineWidth: 1))
                 }
@@ -826,19 +838,24 @@ struct VueRepas: View {
         return HStack(spacing: 4) {
             ForEach(Array(jours.enumerated()), id: \.offset) { i, d in
                 let auj = i == 0
-                VStack(spacing: 0) {
-                    Text(lettre.string(from: d).uppercased()).font(rond(9.5, .semibold))
-                        .foregroundStyle(auj ? Color.white.opacity(0.85) : Theme.brume)
-                    Text("\(Calendar.current.component(.day, from: d))").font(rond(grand ? 14 : 13))
-                        .foregroundStyle(auj ? Color.white : Theme.encre)
-                    Circle()
-                        .fill(prevus.contains(cleDe(d)) ? (auj ? Color.white : Theme.violet) : Color.clear)
-                        .frame(width: 4, height: 4)
-                        .padding(.top, 1)
+                Vers("repas/\(cleDe(d))") {
+                    VStack(spacing: 0) {
+                        Text(lettre.string(from: d).uppercased()).font(rond(9.5, .semibold))
+                            .foregroundStyle(auj ? Color.white.opacity(0.85) : Theme.brume)
+                        Text("\(Calendar.current.component(.day, from: d))").font(rond(grand ? 14 : 13))
+                            .foregroundStyle(auj ? Color.white : Theme.encre)
+                        Circle()
+                            .fill(prevus.contains(cleDe(d)) ? (auj ? Color.white : Theme.violet) : Color.clear)
+                            .frame(width: 4, height: 4)
+                            .padding(.top, 1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 3)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(auj ? Theme.violet : Color.white.opacity(0.7)))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(auj ? Theme.violet : Color.white.opacity(0.7)))
             }
         }
     }
@@ -853,7 +870,12 @@ struct VueRepas: View {
         let montres = Array(groupes.prefix(n).enumerated())
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(montres, id: \.offset) { i, g in
-                ligne(moment(g.j, g.r), g.plats, prochain: i == 0).ecartDessous(i == montres.count - 1, min: Esp.xs, max: Esp.s)
+                Vers("repas/\(g.j)") {
+                    ligne(moment(g.j, g.r), g.plats, prochain: i == 0)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .ecartDessous(i == montres.count - 1, min: Esp.xs, max: Esp.s)
             }
             // seuls les repas d'aujourd'hui étaient prévus, et ils sont passés : la carte ne reste pas vide
             if montres.isEmpty {
