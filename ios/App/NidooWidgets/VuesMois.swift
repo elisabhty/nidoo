@@ -197,8 +197,8 @@ enum Sous {
     static let niveau = LinearGradient(colors: [Color(hex: 0xFDFBFF), Color(hex: 0xF1EAFE)], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let bien = Theme.degrade(0xF2FBF4, 0xCFEBD7)
     static let doucement = Theme.degrade(0xFFF6E4, 0xFBDDB4)
-    static let noter = Theme.degrade(0xFBF8FF, 0xE4D8FB)
-    static let blanc = Color.white.opacity(0.86)
+    static let noter = Theme.aurore
+    static let blanc = Color.white.opacity(0.76)
 
     /// La boulangerie a sa baguette, la cantine son assiette ; sinon, l'image de la catégorie.
     static func image(_ h: MoisEtat.Habitude) -> String {
@@ -333,7 +333,6 @@ struct VueMois: View {
     let f: WidgetFamily
     @Environment(\.chez) private var chez
     @Environment(\.showsWidgetContainerBackground) private var fondVisible
-    @Environment(\.widgetRenderingMode) private var rendu
 
     var body: some View {
         if !e.branche {
@@ -367,9 +366,7 @@ struct VueMois: View {
                     Art("humeur-serein").frame(width: 54 * u, height: 54 * u).padding(.trailing, 14 * u).padding(.bottom, 7 * u)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 } else {
-                    vague(y - 15, 4, Color(hex: 0xC9B4F5, opacite: 0.55), 0.10, u)
-                    vague(y - 8, -3, Color(hex: 0xA688EE, opacite: 0.62), 0.14, u)
-                    Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
+                    VaguesNidoo(y: y, u: u)
                 }
                 VStack(alignment: .leading, spacing: 1 * u) {
                     HStack(spacing: 5 * u) {
@@ -403,10 +400,6 @@ struct VueMois: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [chez.fiche?.n, maison ? Langue.tr(titre) : b.nom, e.mots.prix(b.montre), b.donne.map { Langue.tr("Budget") + " " + e.mots.prix($0) }, mot].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")))
         .privacySensitive()
-    }
-
-    private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
-        Vague(y: y, d: d, u: u).fill(rendu == .accented ? Color.white.opacity(teinte) : c)
     }
 
     /// « 280 € par semaine » ; le dernier jour, il n'y a plus rien à partager.
@@ -495,6 +488,25 @@ struct VueMois: View {
     }
 }
 
+/// Le même motif pour le budget et la prochaine date.
+struct VaguesNidoo: View {
+    let y: Double
+    let u: CGFloat
+    @Environment(\.widgetRenderingMode) private var rendu
+
+    var body: some View {
+        ZStack {
+            vague(y - 15, 4, Color(hex: 0xC9B4F5, opacite: 0.55), 0.10, u)
+            vague(y - 8, -3, Color(hex: 0xA688EE, opacite: 0.62), 0.14, u)
+            Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
+        }
+    }
+
+    private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
+        Vague(y: y, d: d, u: u).fill(rendu == .accented ? Color.white.opacity(teinte) : c)
+    }
+}
+
 /// Une vague, dessinée pour un widget de 170 ; elle glisse d'un niveau à l'autre quand on note une dépense.
 private struct Vague: Shape {
     var y: Double
@@ -556,7 +568,8 @@ struct VueBudgetMochi: View {
             let nom = b.deLaMaison ? Sous.mois("Budget de MOIS", e.date) : b.nom
             CadreMois(f: f, lien: "budget/\(b.b.id)", fond: bien ? Sous.bien : Sous.doucement) { u in
                 VStack(spacing: 0) {
-                    Art(bien ? "humeur-heureux" : "humeur-serein").frame(width: 86 * u, height: 86 * u)
+                    Art(bien ? "humeur-heureux" : "humeur-serein").frame(width: 80 * u, height: 80 * u)
+                        .background(Circle().fill(.white.opacity(0.45)).padding(4 * u))
                         .overlay(alignment: .topTrailing) {
                             Image(systemName: bien ? "sparkles" : "leaf.fill")
                                 .font(.system(size: 17 * u, weight: .semibold))
@@ -564,7 +577,7 @@ struct VueBudgetMochi: View {
                                 .offset(x: 8 * u, y: 5 * u)
                                 .accessibilityHidden(true)
                         }
-                    Text(titre).font(rond(15.5 * u)).tracking(-0.35 * u).foregroundStyle(fondVisible ? Theme.encre : .white).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 2 * u)
+                    Text(titre).font(rond(16 * u, .heavy)).tracking(-0.35 * u).foregroundStyle(fondVisible ? Theme.encre : .white).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 2 * u)
                     Group {
                         if chez.fiche != nil, b.deLaMaison {
                             MarqueMaison(.nue, 12 * u, fondVisible ? Theme.brume : CouleurNuit.doux).padding(.top, 1 * u)
@@ -621,7 +634,8 @@ struct VueBudgetNoter: View {
                 HStack(spacing: 9 * u) {
                     Vers("budget/maison/photo") {
                         VStack(spacing: 9 * u) {
-                            Image(systemName: "camera").font(.system(size: 31 * u, weight: .medium))
+                            Image(systemName: "camera.fill").font(.system(size: 23 * u, weight: .medium))
+                                .frame(width: 41 * u, height: 41 * u).background(Circle().fill(.white.opacity(0.19)))
                             Text("Scanner un\u{00A0}ticket").font(rond(14.5 * u)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.75)
                             // (on sait où part la dépense, avant de la noter)
                             MarqueMaison(.nue, 11 * u, .white)
@@ -629,7 +643,7 @@ struct VueBudgetNoter: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 6 * u)
                         .frame(width: 97 * u).frame(maxHeight: .infinity)
-                        .socle(RoundedRectangle(cornerRadius: 19 * u, style: .continuous), Color(hex: 0x6B45CF), ombre: Color(hex: 0x6441C8, opacite: 0.28), flou: 6, y: 4)
+                        .socle(RoundedRectangle(cornerRadius: 19 * u, style: .continuous), Color(hex: 0x6B45CF), ombre: Color(hex: 0x6441C8, opacite: 0.14), flou: 3, y: 1)
                     }
                     VStack(spacing: 6 * u) {
                         ForEach(Array(l.enumerated()), id: \.element) { index, h in habitude(h, u, index) }

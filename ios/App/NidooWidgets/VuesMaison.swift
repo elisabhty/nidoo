@@ -172,7 +172,7 @@ struct Habitant: View {
     let mesure: Pied.Mesure
 
     var body: some View {
-        let bulle = hauteur * 0.27
+        let bulle = min(hauteur * 0.35, hauteur * mesure.large * 0.94)
         let salut = e.coucou > 0 ? Coucou.images(m) : nil
         // le personnage, posé en bas de sa case ; son humeur, juste au-dessus de sa tête
         // (sa case a la largeur de sa silhouette : les bords vides de son image passent sur ses voisins, et le doigt ne touche que lui)
@@ -192,12 +192,18 @@ struct Habitant: View {
             }
             .overlay(alignment: .top) {
                 ZStack {
-                    if e.local.vientDEnvoyer(a: m.id, date: e.date) {
-                        Art("geste-coeur")
-                    } else if let h = m.h {
+                    if let h = m.h {
                         Art("humeur-\(h)")
                             .padding(2)
-                            .background(Circle().fill(Color.white).shadow(color: .black.opacity(0.12), radius: 2, y: 1))
+                            .background(Circle().fill(Color.white).shadow(color: .black.opacity(0.18), radius: 2, y: 1))
+                            .overlay(alignment: .bottomTrailing) {
+                                if e.local.vientDEnvoyer(a: m.id, date: e.date) {
+                                    Art("geste-coeur").frame(width: bulle * 0.48, height: bulle * 0.48)
+                                        .background(Circle().fill(.white)).offset(x: 2, y: 2)
+                                }
+                            }
+                    } else if e.local.vientDEnvoyer(a: m.id, date: e.date) {
+                        Art("geste-coeur")
                     }
                 }
                 .frame(width: bulle, height: bulle)
@@ -205,7 +211,9 @@ struct Habitant: View {
             }
             .contentShape(Rectangle())
         // soi-même, ou un proche sans téléphone (il ne verrait pas le « je pense à toi ») : juste sa silhouette
-        if m.id == moi || !m.tel {
+        if m.id == moi {
+            Vers("humeur") { dessin }.buttonStyle(.plain).accessibilityLabel("Mon humeur")
+        } else if !m.tel {
             dessin
         } else {
             BoutonChez(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
@@ -251,7 +259,7 @@ struct VueMaison: View {
         HStack(spacing: 4) {
             Text(verbatim: etat.famille.n).font(rond(taille)).foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
             Art("picto-etoile").frame(width: taille, height: taille)
-            Text("\(etat.famille.e)").font(rond(taille - 1.5)).foregroundStyle(Theme.violetFonce)
+            Text("\(etat.famille.e)").font(rond(taille - 1.5, .heavy)).foregroundStyle(Theme.violetFonce).monospacedDigit()
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)

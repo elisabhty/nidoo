@@ -66,8 +66,8 @@ struct VueUrgences: View {
     /// Sur l'écran verrouillé : le gyrophare, qui ouvre « Qui appeler ? ».
     private var verrouille: some View {
         ZStack {
-            AccessoryWidgetBackground()
-            Image(systemName: Urgence.gyrophare).font(.system(size: 24, weight: .semibold))
+            DisqueVerrou()
+            Image(systemName: "phone.fill").font(.system(size: 23, weight: .bold))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Urgences : qui appeler ?")
@@ -80,17 +80,17 @@ struct VueUrgences: View {
         // tout au milieu, un gyrophare plus grand (en haut et en bas, il laissait un trou ; Elisa, 25 déc.)
         VStack(spacing: 0) {
             ZStack {
-                Circle().fill(Urgence.rose)
-                Image(systemName: "phone.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Urgence.rougeFonce)
+                Circle().fill(Urgence.rouge)
+                Image(systemName: "phone.fill").font(.system(size: 28, weight: .bold)).foregroundStyle(.white)
             }
-            .frame(width: 68, height: 68)
+            .frame(width: 61, height: 61).padding(4).overlay(Circle().strokeBorder(Urgence.rouge.opacity(0.2), lineWidth: 2))
             .padding(.bottom, 8)
             Text("Urgences").font(rond(20, .heavy)).foregroundStyle(Urgence.rouge).lineLimit(1).minimumScaleFactor(0.8)
             Text("Qui appeler ?").font(rond(13, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
-        .fond(f) { Color.white }
+        .fond(f) { Theme.degrade(0xFFFFFF, 0xFFF2F2) }
         .widgetURL(Partage.lien("urgences/appeler"))
     }
 
@@ -126,13 +126,19 @@ struct VueUrgences: View {
                 }
             }
         }
-        .fond(f) { Color.white }
+        .fond(f) { Theme.degrade(0xFFFFFF, 0xFFF2F2) }
         .widgetURL(Partage.lien("urgences/appeler"))
     }
 
     private func bouton(icone: String, titre: String, sous: String, sinon: String? = nil, fond: Color, texte: Color, detail: Color) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image(systemName: icone).font(.system(size: 27, weight: .semibold))
+            HStack {
+                Image(systemName: icone).font(.system(size: 23, weight: .semibold))
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                    .frame(width: 21, height: 21).background(Circle().fill(texte.opacity(0.13)))
+                    .accessibilityHidden(true)
+            }
             Spacer(minLength: 4)
             Text(titre).font(rond(18, .heavy)).lineLimit(1).minimumScaleFactor(0.8)
             // « Tonton Jean-Philippe + ma p… » : un nom trop long laisse la place à « Avec ma position » (son nom est écrit
@@ -145,7 +151,7 @@ struct VueUrgences: View {
         .foregroundStyle(texte)
         .padding(11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(fond))
+        .socle(RoundedRectangle(cornerRadius: 17, style: .continuous), fond).contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

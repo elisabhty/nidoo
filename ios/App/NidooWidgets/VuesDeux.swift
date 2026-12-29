@@ -494,21 +494,27 @@ struct VueDeux: View {
         let tete = (trois ? 38 : 50) * u
         return VStack(alignment: .leading, spacing: (trois ? 9 : 14) * u) {
             ForEach(l) { x in
-                HStack(spacing: (trois ? 13 : 16) * u) {
+                Vers("deux/\(x.id)") {
+                    HStack(spacing: (trois ? 9 : 12) * u) {
                     tetes(x, m, tete)
                     VStack(alignment: .leading, spacing: 0) {
                         let d = ligne(x)
                         Text(d.titre).font(rond((trois ? 13 : 14.5) * u, .heavy)).foregroundStyle(encre)
                         Text(d.suite).font(rond((trois ? 11 : 11.5) * u, .semibold)).foregroundStyle(brume)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.68)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 4 * u)
+                    .background(RoundedRectangle(cornerRadius: 13 * u, style: .continuous).fill(.white.opacity(fondVisible ? 0.65 : 0.12)))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(lu(x))
             }
         }
-        .padding(.leading, 13 * u).padding(.trailing, 8 * u)
+        .padding(.horizontal, 9 * u)
     }
 
     private func ligne(_ x: GroupeDeux) -> (titre: String, suite: String) {
@@ -584,6 +590,7 @@ struct VueDeux: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(lu(x))
+                .background(RoundedRectangle(cornerRadius: 12 * u, style: .continuous).fill(.white.opacity(fondVisible ? 0.54 : 0.09)))
                 .padding(.top, i == 0 ? 0 : (trois ? 6 : 9) * u)
             }
         }

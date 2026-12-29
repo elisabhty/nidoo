@@ -91,7 +91,7 @@ struct VuePhoto: View {
                 .fondPlein(f) { LinearGradient(colors: [Color(hex: 0xF6F1FF), Color(hex: 0xD8C9FB)], startPoint: .top, endPoint: .bottom) }
                 .ouvre("maison")
         } else {
-            VueVide(e: e, f: f, titre: "Photos et dessins")
+            VueVide(e: e, f: f, titre: "Photos et dessins", destination: "fil")
         }
     }
 
@@ -120,7 +120,7 @@ struct VuePhoto: View {
         switch dessus(etat).page {
         case .photo(let id): return cheminDe(Pile.photos(etat).first { $0.id == id })
         case .defi: return "defi"
-        case .envoyer: return etat.autres.isEmpty ? "inviter" : "photo"
+        case .envoyer: return etat.autresAvecTelephone.isEmpty ? "inviter" : "photo"
         }
     }
 
@@ -307,7 +307,7 @@ struct VuePhoto: View {
         case .defi:
             invitation("Défi du jour", Defis.duJour(e.date), "Je relève", Color(hex: 0xB75208), etat, t)
         case .envoyer:
-            if etat.autres.isEmpty {
+            if etat.autresAvecTelephone.isEmpty {
                 invitation("Envoyer une photo", "Invite un proche pour partager", "Inviter", Theme.violetFonce, etat, t)
             } else {
                 invitation("Envoyer une photo", "Avec qui partager ton instant\u{00A0}?", "Choisir", Theme.violetFonce, etat, t)
@@ -646,7 +646,7 @@ struct VuePhoto: View {
             }
             .padding(.horizontal, 7 * u)
             .padding(.vertical, 5 * u)
-            .background(Color(hex: 0x1E1430, opacite: 0.42), in: Capsule())
+            .background(Color(hex: 0x1E1430, opacite: 0.58), in: Capsule())
             .animation(.spring(duration: 0.45, bounce: 0.3), value: i)
             .allowsHitTesting(false)
             .accessibilityLabel("\(i + 1) sur \(n)")
@@ -736,7 +736,7 @@ struct VuePhoto: View {
             VStack(alignment: .leading, spacing: 0) {
                 question(etat, u)
                 Spacer(minLength: 5 * u)
-                if etat.autres.isEmpty { inviter(u) } else { destinataires(etat, u) }
+                if etat.autresAvecTelephone.isEmpty { inviter(u) } else { destinataires(etat, u) }
             }
             .padding(.top, 8 * u)
             .padding(.bottom, 6 * u)
@@ -754,7 +754,7 @@ struct VuePhoto: View {
         var membre: Etat.Membre?
     }
     private func cibles(_ etat: Etat) -> [Cible] {
-        let gens = (etat.autresAvecTelephone + etat.autres.filter { !$0.tel }).prefix(5).map { Cible(id: $0.id, nom: $0.n, membre: $0) }
+        let gens = etat.autresAvecTelephone.prefix(5).map { Cible(id: $0.id, nom: $0.n, membre: $0) }
         return gens.count > 1 ? [Cible(id: "tous", nom: "Tous")] + gens : gens
     }
 
@@ -766,7 +766,7 @@ struct VuePhoto: View {
                     .font(rond(11 * u, .heavy)).foregroundStyle(Theme.encre).lineLimit(1)
                 MarqueMaison(.nue, 10.5 * u)
             }
-            if !etat.autres.isEmpty {
+            if !etat.autresAvecTelephone.isEmpty {
                 HStack(spacing: 4 * u) {
                     raccourci("mot", "Mot", "envelope.fill", choisi, u)
                     raccourci("photo", "Photo", "camera.fill", choisi, u)
@@ -779,11 +779,12 @@ struct VuePhoto: View {
     private func raccourci(_ chemin: String, _ titre: String, _ symbole: String, _ cible: Cible?, _ u: CGFloat) -> some View {
         Vers(chemin + (cible.map { "/" + $0.id } ?? "")) {
             HStack(spacing: 3 * u) {
-                Image(systemName: symbole).font(.system(size: 10 * u))
+                Image(systemName: symbole).font(.system(size: 11 * u, weight: .semibold))
                 Text(titre).font(rond(11 * u, .heavy)).lineLimit(1).minimumScaleFactor(0.75)
             }
             .foregroundStyle(Theme.violetFonce).padding(.horizontal, 7 * u)
-            .frame(height: 28 * u).background(Color(hex: 0xEEE7FF), in: Capsule())
+            .frame(maxWidth: .infinity).frame(height: 30 * u)
+            .socle(Capsule(), Color(hex: 0xEEE7FF)).contentShape(Capsule())
         }
     }
 

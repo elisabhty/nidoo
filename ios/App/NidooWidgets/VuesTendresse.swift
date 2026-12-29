@@ -63,10 +63,10 @@ struct VueFamille: View {
     private func humeurs(_ etat: Etat) -> some View {
         HStack(alignment: .top, spacing: 4) {
             ForEach(Array(parHumeur(etat).prefix(4))) { m in
-                VStack(spacing: 1) {
+                VStack(spacing: 4) {
                     ZStack(alignment: .bottomTrailing) {
                         ZStack {
-                            AccessoryWidgetBackground()
+                            DisqueVerrou()
                             if let image = Persos.image(m) {
                                 image.resizable().scaledToFill()
                             } else {
@@ -77,9 +77,9 @@ struct VueFamille: View {
                         .clipShape(Circle())
                         if let sym = Self.symbole(m.h) {
                             Image(systemName: sym)
-                                .font(.system(size: 9, weight: .bold))
-                                .frame(width: 16, height: 16)
-                                .background(Circle().fill(.black.opacity(0.55)))
+                                .font(.system(size: 10, weight: .bold))
+                                .frame(width: 17, height: 17)
+                                .background(Circle().fill(.black.opacity(0.72)))
                                 .offset(x: 4, y: 3)
                         }
                     }
@@ -137,10 +137,13 @@ struct VueFamille: View {
         HStack(spacing: 5) {
             // (plusieurs maisons : sa petite maison devant son nom)
             MarqueMaison(.dessin, 13.5)
-            Text(etat.famille.n).font(rond(15)).foregroundStyle(Theme.encre).lineLimit(1)
+            Text(verbatim: etat.famille.n).font(rond(15, .heavy)).foregroundStyle(Theme.encre).lineLimit(1)
             Spacer(minLength: 4)
-            Art("picto-etoile").frame(width: 15, height: 15)
-            Text("\(etat.famille.e)").font(rond(13)).foregroundStyle(Theme.violetFonce)
+            HStack(spacing: 3) {
+                Art("picto-etoile").frame(width: 15, height: 15)
+                Text("\(etat.famille.e)").font(rond(12, .heavy)).monospacedDigit().foregroundStyle(Theme.violetFonce)
+            }
+            .padding(.horizontal, 7).padding(.vertical, 2).socle(Capsule(), .white.opacity(0.8))
         }
     }
 
@@ -181,7 +184,9 @@ struct VueFamille: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [m.n, Mots.nomHumeur(m.h).map { Langue.tr($0) }].compactMap { $0 }.joined(separator: ", ")))
         // soi-même, ou un proche sans téléphone (il ne verrait pas le « je pense à toi ») : juste sa tête
-        if m.id == etat.moi || !m.tel {
+        if m.id == etat.moi {
+            Vers("humeur") { dessin }.buttonStyle(.plain)
+        } else if !m.tel {
             dessin
         } else {
             BoutonChez(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
@@ -403,10 +408,9 @@ struct VueHumeur: View {
             .bandeau(e)
             .privacySensitive()
             .fond(f) { Theme.miel }
-            // à côté des humeurs : la maison (avant, l'appli s'ouvrait là où on l'avait laissée)
-            .ouvre(f.surEcranVerrouille ? "humeur" : "maison")
+            .ouvre("humeur")
         } else {
-            VueVide(e: e, f: f, titre: "Mon humeur")
+            VueVide(e: e, f: f, titre: "Mon humeur", destination: "humeur")
         }
     }
 
@@ -464,11 +468,11 @@ struct VueHumeur: View {
     /// Sur l'écran verrouillé (20 déc.) : mon humeur du jour, en symbole ; le toucher ouvre NIDOO pour la changer.
     private func cercle(_ mienne: String?) -> some View {
         ZStack {
-            AccessoryWidgetBackground()
+            DisqueVerrou()
             VStack(spacing: 0) {
-                Image(systemName: VueFamille.symbole(mienne) ?? "face.smiling").font(.system(size: 19, weight: .semibold))
+                Image(systemName: VueFamille.symbole(mienne) ?? "face.smiling").font(.system(size: 20, weight: .bold))
                 Text(Mots.nomHumeur(mienne) ?? "Humeur ?")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
@@ -482,7 +486,7 @@ struct VueHumeur: View {
         let active = choisie == h.cle
         return BoutonChez(intent: ChoisirHumeur(h: h.cle)) {
             VStack(spacing: 1) {
-                Art("humeur-\(h.cle)").frame(height: petit ? 26 : 28)
+                Art("humeur-\(h.cle)").frame(height: petit ? 27 : 29)
                 Text(h.nom)
                     .font(rond(petit ? 9.5 : 10.5, .bold))
                     .foregroundStyle(Theme.encre)
@@ -494,7 +498,7 @@ struct VueHumeur: View {
             .padding(.vertical, 4)
             .background(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(active ? (surNoir ? Color(hex: 0xDCF2E3) : Theme.vert.opacity(0.16)) : Color.white.opacity(0.82))
+                    .fill(active ? (surNoir ? Color(hex: 0xDCF2E3) : Theme.vert.opacity(0.20)) : Color.white.opacity(0.7))
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)

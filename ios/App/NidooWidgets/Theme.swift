@@ -46,10 +46,10 @@ enum Theme {
         return LinearGradient(colors: [t.clair, t.soutenu], startPoint: .top, endPoint: .bottom)
     }
 
-    static let lavande = degrade(0xFBF8FF, 0xE9DFFC)
-    static let aurore = degrade(0xFFF3EA, 0xFBD9E6)
-    static let menthe = degrade(0xF2FBF4, 0xD3EEDB)
-    static let miel = degrade(0xFFF9E6, 0xFBE7B0)
+    static let lavande = degrade(0xFFFAFF, 0xE6DCFB)
+    static let aurore = degrade(0xFFF1DE, 0xFFD4E5)
+    static let menthe = degrade(0xF5FFF9, 0xCFEFE4)
+    static let miel = degrade(0xFFFAEE, 0xFFE5AD)
 }
 
 /// La police des textes de l'appli, Plus Jakarta Sans (Elisa, 25 déc. : « j'aime pas du tout la police »). Les fichiers :
@@ -142,7 +142,7 @@ enum Esp {
 /// il ne rapetisse pas tout seul au milieu des autres).
 enum Txt {
     /// le titre d'un widget (« À faire », « Repas de la semaine », « Où sont mes proches ? »)
-    static func titre(_ f: WidgetFamily) -> Font { rond(f == .systemSmall ? 14 : 15) }
+    static func titre(_ f: WidgetFamily) -> Font { rond(f == .systemSmall ? 14 : 15, .heavy) }
     /// une ligne de liste (une tâche, une course, un plat)
     static let ligne = rond(13, .semibold)
     /// ce qui précise une ligne (« il y a 4 min », « Dans 5 jours »)
@@ -287,7 +287,15 @@ struct Socle<S: Shape>: ViewModifier {
 
     func body(content: Content) -> some View {
         // (sur une carte claire, on écrit en foncé comme d'habitude)
-        content.environment(\.surNoir, false).background(forme.fill(rendu == .accented ? couleur.opacity(0.2) : couleur).shadow(color: rendu == .accented ? .clear : ombre, radius: flou, y: y))
+        content.environment(\.surNoir, false)
+            .background(forme.fill(rendu == .accented ? couleur.opacity(0.2) : couleur)
+                .shadow(color: rendu == .accented ? .clear : ombre.opacity(0.6), radius: flou, y: min(1.5, y)))
+            .overlay {
+                if rendu == .fullColor && couleur != .clear {
+                    forme.stroke(LinearGradient(colors: [.white.opacity(0.72), .white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 0.8)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
     }
 }
 
@@ -406,9 +414,9 @@ struct Pastille: View {
             .frame(width: taille, height: taille)
             .clipShape(Circle())
             .overlay(Circle().strokeBorder(Color.white.opacity(0.95), lineWidth: taille >= 40 ? 2 : 1.2))
-            if humeur, taille >= 34, let h = m?.h {
+            if humeur, taille >= 28, let h = m?.h {
                 Art("humeur-\(h)")
-                    .frame(width: taille * 0.4, height: taille * 0.4)
+                    .frame(width: taille * 0.47, height: taille * 0.47)
                     .background(Circle().fill(Color.white).padding(-1.5))
                     .offset(x: taille * 0.06, y: taille * 0.06)
             }
@@ -472,10 +480,22 @@ struct Pilule<Contenu: View>: View {
 }
 
 /// Le widget quand il n'a rien à montrer : l'appli n'a pas encore donné sa clé, ou pas de réseau au premier affichage.
+struct DisqueVerrou: View {
+    var body: some View {
+        AccessoryWidgetBackground()
+            .overlay {
+                Circle().inset(by: 1.5).stroke(.primary.opacity(0.26), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
 struct VueVide: View {
     let e: Entree
     let f: WidgetFamily
     var titre = "NIDOO"
+    var destination = "maison"
 
     var body: some View {
         Group {
@@ -484,12 +504,12 @@ struct VueVide: View {
                 Text("Ouvre NIDOO")
             case .accessoryCircular:
                 ZStack {
-                    AccessoryWidgetBackground()
+                    DisqueVerrou()
                     Image(systemName: "house.fill").font(.system(size: 22, weight: .semibold))
                 }
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(titre).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(titre).font(.system(size: 14, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
                     Text(e.rebrancher ? "Ouvre NIDOO pour rebrancher" : e.branche ? "Pas de réseau" : "Ouvre NIDOO pour commencer")
                         .font(.caption).lineLimit(2)
                 }
@@ -510,7 +530,7 @@ struct VueVide: View {
             }
         }
         .fond(f) { Theme.lavande }
-        .ouvre("maison")
+        .ouvre(e.branche && !e.rebrancher ? destination : "maison")
     }
 }
 
