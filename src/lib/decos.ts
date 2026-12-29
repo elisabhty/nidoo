@@ -25,7 +25,7 @@ export type Deco = {
   loin?: string
   /** dans le coin du jardin, et à côté de la porte */
   coin: string
-  seuil: string
+  seuil?: string
   /** dans le petit widget, l'objet qu'on voit devant, à côté de la famille ; sinon celui du coin */
   petit?: string
 }
@@ -48,7 +48,8 @@ export const DECOS: readonly Deco[] = [
   { id: 'bal', du: '07-10', au: '07-20', saison: true, sol: ['#DDEDA6', '#B9DA80'], chute: 'confettis', guirlande: 'g-lampions', arbre: 'oranger', loin: 'tournesols', coin: 'tournesols', seuil: 'guitare', petit: 'guitare' },
   { id: 'ete', du: '06-21', au: '07-31', saison: true, sol: ['#DDEDA6', '#B9DA80'], chute: 'papillons', arbre: 'oranger', loin: 'tournesols', coin: 'tournesols', seuil: 'arrosoir' },
   { id: 'plage', du: '08-01', au: '08-31', saison: true, sol: ['#FAE9C6', '#EFD29A'], chute: 'papillons', arbre: 'palmier', loin: 'palmier', coin: 'parasol', seuil: 'chateau' },
-  { id: 'rentree', du: '09-01', au: '09-21', saison: true, sol: ['#DCE8AE', '#BACF86'], chute: 'feuilles', guirlande: 'g-fanions', arbre: 'oranger', coin: 'pommes', seuil: 'cartable', petit: 'cartable' },
+  { id: 'rentree', du: '09-01', au: '09-21', saison: true, sol: ['#DCE8AE', '#BACF86'], chute: 'feuilles', guirlande: 'g-fanions', arbre: 'oranger', coin: 'pommes' },
+  // (la rentrée sans cartable devant la porte : Elisa, 29 déc.)
   // ── l'automne (sur du vert, pas du beige : Elisa, 29 déc.)
   { id: 'automne', du: '09-22', au: '11-02', saison: true, sol: ['#D2E8AC', '#A9CC80'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'foin', seuil: 'feuilles' },
   { id: 'foret', du: '11-03', au: '11-30', saison: true, sol: ['#C3DDA0', '#94BB74'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'champignons', seuil: 'herisson' },
@@ -127,7 +128,7 @@ export const TAILLE: Record<string, number> = { herisson: 0.62, feuilles: 0.6, b
 export const taille = (n: string) => TAILLE[n] ?? 1
 /** Dans le petit widget, la famille cache la porte et le coin (Elisa, 29 déc.) : un seul objet, devant, au ras du bord droit. Sa
  *  hauteur, pour qu'il tienne à côté des pieds du dernier. */
-export const PETIT: Record<string, number> = { bonhomme: 0.31, cadeau: 0.24, bouquet: 0.27, oeufs: 0.18, citrouille: 0.245, fleurs: 0.24, arrosoir: 0.2, guitare: 0.24, tournesols: 0.27, parasol: 0.27, cartable: 0.26, foin: 0.23, champignons: 0.245 }
+export const PETIT: Record<string, number> = { bonhomme: 0.31, cadeau: 0.24, bouquet: 0.27, oeufs: 0.18, citrouille: 0.245, fleurs: 0.24, arrosoir: 0.2, guitare: 0.24, tournesols: 0.27, parasol: 0.27, pommes: 0.25, foin: 0.23, champignons: 0.245 }
 const arrondi = (n: number) => Math.round(n * 1000) / 1000
 
 export function couchesDuWidget(d: Deco): Couche[] {
@@ -141,7 +142,7 @@ export function couchesDuWidget(d: Deco): Couche[] {
   if (d.toit) for (const [m, h] of Object.entries(TOIT)) l.push({ i: `noel-toit-${m}`, ou: 'maison', x: 0.5, y: 1, h, l: 1, m })
   if (d.guirlande) for (const [m, g] of Object.entries(GUIRLANDE)) l.push({ i: d.guirlande, ou: 'maison', ...g, m })
   const devant = d.petit ?? d.coin
-  for (const [m, g] of Object.entries(SEUIL)) l.push({ i: d.seuil, ou: 'maison', x: g.x, y: g.y, h: arrondi(g.h * taille(d.seuil)), m, ...(devant === d.seuil ? { t: 'moyen' as const } : {}) })
+  if (d.seuil) for (const [m, g] of Object.entries(SEUIL)) l.push({ i: d.seuil, ou: 'maison', x: g.x, y: g.y, h: arrondi(g.h * taille(d.seuil)), m, ...(devant === d.seuil ? { t: 'moyen' as const } : {}) })
   l.push(
     { i: d.arbre, ou: 'sol', x: 0.05, y: 1, h: 0.55, t: 'moyen', max: 4 },
     { i: d.arbre, ou: 'sol', x: 0.06, y: 1, h: 0.5, t: 'petit', max: 3 },
