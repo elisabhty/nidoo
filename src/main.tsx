@@ -11,6 +11,8 @@ import { preparerClavier } from './lib/useKeyboardViewport'
 import { installerAuLancement } from './lib/majDistance'
 import { appliquerConfort } from './lib/confort'
 import { installerHaptiques } from './lib/haptic'
+import { installerSonsNatifs } from './lib/sons'
+import { pont, pontSait } from './lib/pont'
 import { suivreLaBandeDuHaut } from './lib/bandeDuHaut'
 import { installerCurseurAuBout } from './lib/curseur'
 import { animerLesApparitions } from './lib/apparitions'
@@ -26,6 +28,7 @@ import { languesDuTelephone, suivreLaLangue } from './lib/langueIphone'
 surveillerMiseAJour()
 preparerClavier()
 appliquerConfort()
+if (pontSait('sonCourt')) installerSonsNatifs((o) => pont!.sonCourt(o))
 installerHaptiques()
 suivreLaBandeDuHaut()
 installerCurseurAuBout()

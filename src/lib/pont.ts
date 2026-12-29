@@ -4,6 +4,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import type { Autorisation, PositionLue } from './localisation'
 import type { PieceCarte } from './piecesAgenda'
 import type { Morceau } from './ticket'
+import type { DemandeSonCourt } from './sons'
 
 export type EvenementCalendrier = { titre: string; debut: number; fin: number; journee: boolean; lieu?: string; notes?: string; repete?: string; rappel?: boolean }
 
@@ -119,6 +120,7 @@ export type Pont = {
   /** Les sons doux des nuits du bébé (src/lib/sonsNuit.ts) : joués par l'iPhone lui-même, ils continuent écran verrouillé.
    *  `jouer` reçoit le fichier (`donnees`, en base64), la partie qui boucle (`debut`, `duree`), et dans combien de
    *  `secondes` il s'éteint, avec un `fondu` de fin. Rend toujours ce qui joue (`id` vide : rien). */
+  sonCourt(o: DemandeSonCourt): Promise<{ joue: boolean }>
   sonNuit(o:
     | { action: 'jouer'; id: string; titre: string; donnees: string; debut: number; duree: number; secondes: number; fondu: number }
     | { action: 'minuterie'; secondes: number }
