@@ -141,6 +141,19 @@ function Sondage() {
   )
 }
 
+/** Un rappel fictif qui se manifeste après les autres widgets ; un toucher rejoue le rappel, sans créer d’événement. */
+function RappelAgenda() {
+  const [rappel, rejouer] = useState(0)
+  return (
+    <button type="button" className="pm-rdv" data-rejoue={rappel > 0 || undefined}
+      onClick={() => { tap(); rejouer(n => n + 1) }}>
+      <span key={`icone-${rappel}`} className="pm-rdv-icone" aria-hidden="true"><CalendarDays/></span>
+      <b>RDV dentiste</b>
+      <span key={`jour-${rappel}`} className="pm-rdv-jour">Demain</span>
+    </button>
+  )
+}
+
 /** `aide` : la feuille « Comment les ajouter » (le lien sous le bouton, sur l'iPhone). */
 export function WidgetAccueil({ maman, aide, fermerAide }: { maman: CSSProperties; aide: boolean; fermerAide: () => void }) {
   // Maman pense à toi : on lui répond d'un toucher (une carte des proches était ici ; partie le 25 déc.)
@@ -177,12 +190,7 @@ export function WidgetAccueil({ maman, aide, fermerAide }: { maman: CSSPropertie
             <Tache/>
           </div>
           <Sondage/>
-          {/* Exemple d’agenda : aucun rendez-vous réel n’est lu ni créé. */}
-          <div className="pm-rdv" role="group" aria-label="Rendez-vous">
-            <span className="pm-rdv-icone" aria-hidden="true"><CalendarDays/></span>
-            <b>RDV dentiste</b>
-            <span className="pm-rdv-jour">Demain</span>
-          </div>
+          <RappelAgenda/>
         </div>
       </div>
     </div>
