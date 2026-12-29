@@ -379,11 +379,13 @@ struct VueDates: View {
 
 /// Une case à cocher ronde ; cochée, la ligne se raye tout de suite (avant même la réponse du serveur).
 struct CaseACocher: ToggleStyle {
+    var compacte = false
+
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: compacte ? 5 : 8) {
             Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(configuration.isOn ? Theme.vert : Theme.violet.opacity(0.6))
+                .font(.system(size: compacte ? 16 : 19, weight: .semibold))
+                .foregroundStyle(configuration.isOn ? Theme.vert : Theme.violet.opacity(compacte ? 0.85 : 0.6))
             configuration.label
                 .strikethrough(configuration.isOn)
                 .opacity(configuration.isOn ? 0.45 : 1)
@@ -446,6 +448,12 @@ struct VueAFaire: View {
             let choses = etat.choses(e.liste)
             if e.discret || f.surEcranVerrouille {
                 resume(choses.count)
+            } else if e.liste == "tout", f == .systemMedium, !choses.isEmpty {
+                mixte(etat, choses)
+                    .bandeau(e)
+                    .privacySensitive()
+                    .fond(f) { fond }
+                    .ouvre(chemin)
             } else {
                 liste(etat, choses)
             }
@@ -483,6 +491,126 @@ struct VueAFaire: View {
         .privacySensitive()
         .fond(f) { fond }
         .ouvre(chemin)
+    }
+
+    /// Deux de chaque tant que possible, puis la liste la plus longue remplit les places libres.
+    private func mixte(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
+        let taches = choses.filter { $0.k != "course" }
+        let courses = choses.filter { $0.k == "course" }
+        let pages = (choses.count + 3) / 4
+        let cle = "liste-\(e.liste)"
+        let page = e.local.page(cle, sur: pages, e.date)
+        let debut = page * 4
+        let a = min(taches.count, max(debut / 2, debut - courses.count))
+        let b = debut - a
+        let nb = min(taches.count - a, max(2, 4 - (courses.count - b)))
+        let gauche = Array(taches.dropFirst(a).prefix(nb))
+        let droite = Array(courses.dropFirst(b).prefix(4 - gauche.count))
+        let lignes = gauche + droite
+        let double = !gauche.isEmpty && !droite.isEmpty && max(gauche.count, droite.count) <= 2
+            && lignes.allSatisfy { $0.t.count <= 22 && $0.pour.count <= 1 }
+        let fait = e.local.vientDeCocher(e.liste, e.date)
+        return VStack(spacing: 5) {
+            Group {
+                if double {
+                    HStack(spacing: 8) {
+                        colonne(etat, gauche, total: taches.count, courses: false)
+                        colonne(etat, droite, total: courses.count, courses: true)
+                    }
+                } else {
+                    VStack(spacing: 1) {
+                        HStack(spacing: 10) {
+                            enteteMixte(false, taches.count)
+                            enteteMixte(true, courses.count)
+                        }
+                        ForEach(lignes) { c in
+                            HStack(spacing: 5) {
+                                Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 14, height: 14)
+                                ligneMixte(etat, c, court: false)
+                            }
+                            .frame(maxHeight: .infinity)
+                        }
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.65))
+                }
+            }
+            .pageQuiGlisse(page, e.local)
+            if pages > 1 || chez.fiche != nil || fait {
+                HStack(spacing: 4) {
+                    MarqueMaison(.nue, 11)
+                    if pages > 1 {
+                        HStack(spacing: 0) {
+                            tourner(cle, page - 1, pages, retour: true)
+                            Text(verbatim: "\(page + 1) / \(pages)").font(rond(11.5)).monospacedDigit()
+                                .foregroundStyle(Theme.encre).fixedSize()
+                            tourner(cle, page + 1, pages, retour: false)
+                        }
+                        .socle(Capsule(), .white.opacity(0.74))
+                    }
+                    if fait {
+                        Label(Langue.tr("Fait"), systemImage: "checkmark.circle.fill")
+                            .font(rond(11)).foregroundStyle(Theme.encre).lineLimit(1)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, -5).padding(.vertical, -6)
+    }
+
+    private func tourner(_ cle: String, _ numero: Int, _ pages: Int, retour: Bool) -> some View {
+        let actif = (0..<pages).contains(numero)
+        return BoutonChez(intent: TournerPage(cle: cle, page: numero)) {
+            Image(systemName: retour ? "chevron.left" : "chevron.right")
+                .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.violetFonce)
+                .frame(width: 36, height: 25).contentShape(Rectangle()).opacity(actif ? 1 : 0.28)
+        }
+        .buttonStyle(.plain).disabled(!actif)
+        .accessibilityLabel(retour ? "Page précédente" : "Page suivante")
+    }
+
+    private func enteteMixte(_ courses: Bool, _ total: Int) -> some View {
+        HStack(spacing: 4) {
+            Art(courses ? "picto-courses" : "picto-missions").frame(width: 19, height: 19)
+            Text(courses ? "Courses" : "À faire").font(rond(14.5, .heavy))
+                .foregroundStyle(Theme.encre).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            Text(verbatim: String(total)).font(rond(11.5))
+                .foregroundStyle(courses ? Color(hex: 0x883D1D) : Theme.violetFonce)
+                .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20)
+                .background(Capsule().fill(Color(hex: courses ? 0xFFDDC9 : 0xEBDFFF)))
+                .contentTransition(.numericText()).invalidatableContent()
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func colonne(_ etat: Etat, _ lignes: [Etat.Chose], total: Int, courses: Bool) -> some View {
+        VStack(spacing: 2) {
+            enteteMixte(courses, total)
+            ForEach(lignes) { c in
+                if c.id != lignes.first?.id { Divider().padding(.leading, 22) }
+                ligneMixte(etat, c, court: true).frame(maxHeight: .infinity)
+            }
+        }
+        .padding(.horizontal, 9).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .socle(RoundedRectangle(cornerRadius: 17, style: .continuous), .white.opacity(0.65))
+    }
+
+    private func ligneMixte(_ etat: Etat, _ c: Etat.Chose, court: Bool) -> some View {
+        BasculeChez(isOn: false, intent: CocherTache(id: c.id)) {
+            HStack(spacing: 4) {
+                Text(verbatim: c.t).font(rond(13, .semibold)).foregroundStyle(Theme.encre)
+                    .lineLimit(court ? 2 : 1).minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                SigneChose(etat: etat, c: c, taille: 15)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .toggleStyle(CaseACocher(compacte: true))
     }
 
     @ViewBuilder private func liste(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
