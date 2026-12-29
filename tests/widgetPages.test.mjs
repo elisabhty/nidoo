@@ -140,3 +140,12 @@ test('en moyen, les tâches et courses restent dans deux colonnes quelle que soi
   const galerie = lire('ci/galerie/Galerie.swift')
   assert.match(galerie, /mixteSepare\(1, 23, page: 11\)/)
 })
+
+
+test('Aurore est le fond par défaut dans les trois modes, sans écraser un choix explicite', () => {
+  const actions = lire('ios/App/NidooWidgets/Actions.swift')
+  const choix = actions.slice(actions.indexOf('struct ChoixListe:'), actions.indexOf('struct MaisonChoisie:'))
+  assert.match(choix, /@Parameter\(title: "Fond", default: \.aurore\)/)
+  assert.match(choix, /var fondListe: NuanceListe \{ nuance \?\? \.aurore \}/)
+  assert.match(lire('ios/App/NidooWidgets/Donnees.swift'), /var nuance = NuanceListe\.aurore/)
+})

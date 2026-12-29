@@ -659,7 +659,7 @@ struct Planche: View {
     private func mixteSepare(_ taches: Int, _ courses: Int, page: Int = 0) -> Entree {
         var x = Entree.exemple()
         x.liste = "tout"
-        x.nuance = .menthe
+        x.nuance = .aurore
         let t = ["Appeler Mamie", "Préparer le pique-nique de dimanche", "Ranger la chambre"]
         let c = ["Pain", "Beurre", "Lait", "Pommes de terre"]
         x.etat?.liste = (0..<taches).map { Etat.Chose(id: "t\($0)", k: "tache", t: t[$0 % t.count], p: nil, v: "famille") }
