@@ -2,8 +2,8 @@
 .pm-scene { flex-grow:5; align-items:flex-start }
 .pm-widget-demo {
   --pm-encre:#1f1833; --pm-violet:#6b45d8;
-  position:relative; container-type:inline-size; width:min(100%,360px,calc(var(--h) / 1.24));
-  aspect-ratio:1/1.24; -webkit-tap-highlight-color:transparent;
+  position:relative; container-type:inline-size; width:min(100%,360px,calc(var(--h) / 1.38));
+  aspect-ratio:1/1.38; -webkit-tap-highlight-color:transparent;
 }
 .pm-ecran-widgets {
   --flotte:0 2px 3px #31205312, 0 3cqi 6cqi -2cqi #30164d40;
@@ -116,6 +116,21 @@
 .pm-jauge { position:absolute; inset:0 auto 0 0; z-index:-1; background:var(--rempli); transform-origin:left }
 .pm-score { margin-left:auto; font-size:4.4cqi; font-weight:880 }
 
+/* Un rendez-vous de demain, à part des tâches et du sondage. */
+.pm-rdv {
+  position:absolute; z-index:4; top:121cqi; left:7%; width:86%; min-height:13.8cqi;
+  display:flex; align-items:center; gap:2.5cqi; padding:2cqi 3cqi; text-align:left;
+  border-radius:5.2cqi; color:#223c73; background:linear-gradient(115deg,#f3f8ff,#dceaff);
+  box-shadow:inset 0 0 0 1px #ffffffd9,var(--flotte);
+}
+.pm-rdv-icone {
+  display:grid; place-items:center; flex:none; width:9.6cqi; height:9.6cqi;
+  background:#fff; color:#4779cc; border-radius:3cqi;
+}
+.pm-rdv-icone svg { width:5.8cqi; height:5.8cqi; stroke-width:2.2 }
+.pm-rdv b { flex:1; min-width:0; font-size:max(10px,4.5cqi); line-height:1.13; font-weight:850; letter-spacing:-.02em; overflow-wrap:break-word }
+.pm-rdv-jour { flex:none; border-radius:99px; color:#315da4; background:#fff; padding:1.3cqi 2.4cqi; font-size:max(9px,3.55cqi); font-weight:830; white-space:nowrap }
+
 @container (width < 285px) {
   .pm-message { font-size:4.6cqi }
   .pm-message b { font-size:4.7cqi }
@@ -137,9 +152,10 @@
   .pm-arrivee { animation:pm-notification .62s .62s cubic-bezier(.18,.92,.28,1.15) backwards }
   .pm-geste { animation:pm-point .44s cubic-bezier(.2,.95,.25,1.45) backwards }
   .pm-geste:first-of-type { animation-delay:1s }
-  .pm-photos,.pm-moka,.pm-tache,.pm-sondage { animation:pm-apparait .52s .08s cubic-bezier(.22,.85,.25,1.23) backwards }
+  .pm-photos,.pm-moka,.pm-tache,.pm-sondage,.pm-rdv { animation:pm-apparait .52s .08s cubic-bezier(.22,.85,.25,1.23) backwards }
   .pm-moka { animation-delay:.23s }
   .pm-sondage { animation-delay:.34s }
+  .pm-rdv { animation-delay:.48s }
   .pm-tache { animation:pm-rappel .54s 1.35s cubic-bezier(.21,.91,.32,1.16) backwards }
   .pm-widget-photo { transition:transform .65s cubic-bezier(.25,.84,.27,1.05) }
   .pm-widget-signature { transition:opacity .15s }
