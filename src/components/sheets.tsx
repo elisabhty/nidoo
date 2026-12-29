@@ -10,6 +10,7 @@ import { maisonLoin, useCours } from './cours'
 import { ChoixAcces } from './choixAcces'
 import { accesAgenda, accesCreation, familial, libelleAcces } from '../lib/accesAgenda'
 import { conflitsAgenda } from '../lib/conflitsAgenda'
+import { flushSync } from 'react-dom'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attentionsEnAttente } from '../lib/attentions'
 import { sujet } from '../lib/deuxMots'
@@ -245,14 +246,14 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   // Les miniatures montrent le vrai rendu du filtre, même après une annulation.
   // Une génération ancienne ne doit jamais remplacer celle de la photo courante.
   useEffect(() => {
-    if (!shown) return
+    if (!shown || onglet !== 'cadres' || tray) return
     let actif = true
     chargerImage(shown)
       .then((im) => vignettesCadres(SW, SH, im, 90).finally(() => URL.revokeObjectURL(im.src)))
       .then((v) => { if (actif) setVCadres(v) })
       .catch(() => { if (actif) setVCadres(null) })
     return () => { actif = false }
-  }, [shown, SH])
+  }, [shown, SH, onglet, tray])
   useEffect(() => {
     if (!souvenir?.photo) return
     let actif = true
@@ -328,33 +329,51 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     }
   }, [preview, ratio, tray])
 
-  const pick = async (file: File | undefined) => {
-    if (!file || !vivant.current || verrou.current || gesteAvant.current) return
+  const pick = async (file: File | undefined, depuisViseur = false): Promise<boolean> => {
+    if (!file || !vivant.current || verrou.current || gesteAvant.current) return false
     verrou.current = true
     setTraitement(true)
     setMessage('')
     const version = ++photoVersion.current
     const courant = () => vivant.current && version === photoVersion.current
     try {
-      const blob = await compressImage(file)
+      const blob = depuisViseur ? file : await compressImage(file)
       const img = await chargerImage(blob)
       const nouveauRatio = img.naturalWidth / img.naturalHeight
       URL.revokeObjectURL(img.src)
-      if (!courant()) return
-      setRatio(nouveauRatio)
-      setOrig(blob)
-      setShown(blob)
-      setF('aucun')
-      setFr(undefined)
-      setVCadres(null)
-      setVignettes(null)
-      setStickers([])
-      hist.current = []
-      setHistN(0)
-      setSel(null)
-      vignettesFiltres(blob).then((v) => courant() && setVignettes(v)).catch(() => courant() && setVignettes(null))
+      if (!courant()) return false
+      // Le viseur reste au-dessus pendant que cette feuille prend sa taille finale.
+      flushSync(() => {
+        setHPhoto(null)
+        setRatio(nouveauRatio)
+        setOrig(blob)
+        setShown(blob)
+        setF('aucun')
+        setFr(undefined)
+        setVCadres(null)
+        setVignettes(null)
+        setStickers([])
+        hist.current = []
+        setHistN(0)
+        setSel(null)
+      })
+      if (depuisViseur) {
+        const image = calquePhoto.current?.querySelector('img')
+        if (!image) throw new Error('IMAGE_ILLISIBLE')
+        await image.decode()
+        await new Promise<void>((ok) => {
+          const t = window.setTimeout(ok, 250)
+          requestAnimationFrame(() => requestAnimationFrame(() => { window.clearTimeout(t); ok() }))
+        })
+      }
+      if (!courant()) return false
+      window.setTimeout(() => {
+        if (courant()) vignettesFiltres(blob).then((v) => courant() && setVignettes(v)).catch(() => courant() && setVignettes(null))
+      }, 120)
+      return true
     } catch (e) {
       if (courant()) erreurPhoto(errorText(e))
+      return false
     } finally {
       verrou.current = false
       if (courant()) setTraitement(false)
@@ -362,9 +381,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
   }
   // l'appareil photo de Nidoo (le défi posé sur l'image), sans photothèque : le défi se relève sur le moment
   const releverDefi = async () => {
-    const r = await prendrePhoto({ titre: 'Défi du jour', consigne: challenge, galerie: false })
-    if (r instanceof File) void pick(r)
-    else if (r === 'natif') camera.current?.click()
+    const r = await prendrePhoto({ titre: 'Défi du jour', consigne: challenge, galerie: false, preparerPhoto: (file) => pick(file, true) })
+    if (r === 'natif') camera.current?.click()
   }
   // « Je relève », sur le widget : une seule fois, et pas si c'est déjà fait (Elisa, 27 déc. : « le bouton marche pas très bien »)
   const directe = useRef(relever)
@@ -500,6 +518,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       title={souvenir ? 'Un souvenir dans la maison 📸' : challenge ? (photos.length && !preview ? 'Les photos du jour' : 'Défi du jour') : startWith === 'mot' ? 'Petit mot' : 'Photo surprise'}
       onClose={souvenir ? () => { if (!verrou.current) onClose() } : onClose}
       tall={!!preview}
+      contenuStable
       footer={
         preview ? (
           <>
@@ -595,9 +614,9 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       )}
       {souvenir && <div className="mb-2 flex items-center justify-between gap-2 text-note font-semibold text-brume"><span>Photos accrochées</span><span className="tabular-nums">{souvenir.compteur} / 5</span></div>}
       {challenge && preview && (
-        <div className="mb-2.5 flex items-center gap-2 rounded-full bg-teinte-doux py-1 pl-1 pr-4">
-          <Art name="picto-photo" size={28} />
-          <p className="min-w-0 flex-1 truncate text-sous font-semibold">{challenge}</p>
+        <div className="mb-2.5 flex items-start gap-2 rounded-[18px] bg-teinte-doux py-2 pl-2 pr-3">
+          <span className="shrink-0"><Art name="picto-photo" size={28} /></span>
+          <p className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere] text-sous font-semibold leading-snug">{challenge}</p>
         </div>
       )}
       {!preview && message && <p role="status" className="mt-2 text-center text-note font-semibold text-peche-fonce">{message}</p>}
@@ -610,7 +629,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           <div
             ref={cadrePhoto}
             key={cleOrig}
-            className="tirage-pose relative mx-auto overflow-hidden rounded-groupe bg-remplissage shadow-[0_0_0_6px_#fff,0_16px_34px_-16px_rgba(36,16,110,0.42)]"
+            className="relative mx-auto overflow-hidden rounded-groupe bg-remplissage shadow-[0_0_0_6px_#fff,0_16px_34px_-16px_rgba(36,16,110,0.42)]"
             style={{ aspectRatio: `${ratio}`, width: '100%' }}
             onPointerDown={() => {
               if (editionBloquee) return
@@ -620,7 +639,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
           >
             <div ref={calquePhoto} className="pointer-events-none absolute inset-0">
               <img src={preview} alt="Aperçu de la photo" className="tirage-image absolute inset-0 h-full w-full object-cover" />
-              <CadreCanvas fr={fr} W={SW} H={SH} />
+              {fr && <CadreCanvas fr={fr} W={SW} H={SH} />}
             </div>
             <StickerStage
               W={SW}
@@ -736,9 +755,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
               onClick={async () => {
                 // l'appareil photo de Nidoo (le défi posé sur l'image). Le défi se relève sur le moment : pas de
                 // photothèque (Elisa, 27 novembre : « ne pas pouvoir importer de photo dans le défi du jour »)
-                const r = await prendrePhoto({ titre: challenge ? 'Défi du jour' : 'Photo surprise', consigne: challenge, galerie: !challenge })
-                if (r instanceof File) void pick(r)
-                else if (r === 'galerie' && !challenge) gallery.current?.click()
+                const r = await prendrePhoto({ titre: challenge ? 'Défi du jour' : 'Photo surprise', consigne: challenge, galerie: !challenge, preparerPhoto: (file) => pick(file, true) })
+                if (r === 'galerie' && !challenge) gallery.current?.click()
                 else if (r === 'natif') camera.current?.click()
               }}
               className={`presse-ligne flex h-[52px] w-full items-center gap-3 px-4 text-corps text-teinte ${challenge ? '' : 'border-b border-trait'}`}

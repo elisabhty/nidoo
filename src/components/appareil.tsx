@@ -10,7 +10,6 @@
 import { Check, ChevronDown, ChevronUp, Images, RotateCcw, SwitchCamera, Timer, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
-import { petille } from '../lib/fete'
 import { prendreLeMicro, taireLesTouches, touche } from '../lib/sons'
 import { rectangleCadre } from '../lib/cadre'
 import { prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
@@ -19,7 +18,7 @@ import { cq } from '../lib/vieilIphone'
 /** La photo prise ; « galerie » : la personne préfère sa photothèque ; « natif » : pas de caméra possible ici,
  *  on passe par l'appareil du téléphone ; null : fermé sans photo. */
 export type ReponseAppareil = File | 'galerie' | 'natif' | null
-type Options = { titre?: string; consigne?: string; galerie?: boolean }
+type Options = { titre?: string; consigne?: string; galerie?: boolean; /** Préparer l'éditeur derrière le viseur, avant de le fermer. */ preparerPhoto?: (file: File) => Promise<boolean> }
 type Demande = Options & { video?: { maxS: number }; resolve: (r: ReponseAppareil) => void }
 
 let ouvrir: ((d: Demande) => void) | null = null
@@ -118,9 +117,11 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   // est ce qui est enregistré, et la vidéo se rejoue sans bords noirs (Elisa, 29 nov.)
   const [forme, setForme] = useState(9 / 16)
   const pris = photo ?? clip
-  // la photo qu'on garde fait un petit bond avant de partir, celle qu'on reprend retombe (Elisa, 27 déc.)
-  const [depart, setDepart] = useState<'garde' | 'reprise' | null>(null)
-  const boutonGarder = useRef<HTMLButtonElement>(null)
+  // Pas de double capture ni de retour au viseur pendant que l'éditeur se prépare.
+  const [depart, setDepart] = useState(false)
+  const garde = useRef(false)
+  const photoPrise = useRef(false)
+  const [erreurGarde, setErreurGarde] = useState(false)
   // on filme avec le micro : les boutons se taisent, sinon on les entendrait dans la vidéo
   const sansBruit = filmer && !clip
   useEffect(() => (sansBruit ? taireLesTouches() : undefined), [sansBruit])
@@ -133,8 +134,10 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
   const micro = useRef<(() => void) | null>(null)
   const arreter = () => {
-    flux.current?.getTracks().forEach((t) => t.stop())
+    const s = flux.current
     flux.current = null
+    s?.getTracks().forEach((t) => t.stop())
+    if (video.current) video.current.srcObject = null
     micro.current?.()
     micro.current = null
   }
@@ -161,7 +164,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       if (!vivant.current || generation !== demandeFlux.current) return s.getTracks().forEach((t) => t.stop())
       flux.current = s
       const piste = s.getVideoTracks()[0]
-      piste?.addEventListener('ended', () => vivant.current && flux.current === s && document.visibilityState === 'visible' && void demarrer(f))
+      piste?.addEventListener('ended', () => vivant.current && !photoPrise.current && !occupe.current && flux.current === s && document.visibilityState === 'visible' && void demarrer(f))
       const v = video.current
       if (v) {
         if (filmer) {
@@ -206,6 +209,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         if (enregistreur.current?.state === 'recording') enregistreur.current.stop()
         return
       }
+      if (photoPrise.current || occupe.current || garde.current) return
       const piste = flux.current?.getVideoTracks()[0]
       if (!piste || piste.readyState === 'ended') void demarrer(faceRef.current)
     }
@@ -241,8 +245,12 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     return () => window.clearInterval(t)
   }, [enregistre]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // la photo affichée, libérée quand on la reprend ou qu'on s'en va
-  useEffect(() => () => void (photo && URL.revokeObjectURL(photo.url)), [photo])
+  // Le tirage est en place : arrêter la caméra avant de préparer les filtres de l'éditeur.
+  useEffect(() => {
+    if (!photo) return
+    arreter()
+    return () => URL.revokeObjectURL(photo.url)
+  }, [photo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Échap : on ferme (au clavier, sur ordinateur)
   useEffect(() => {
@@ -256,6 +264,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fermer = () => {
+    if (garde.current) return
     tap()
     fin(null)
   }
@@ -327,8 +336,10 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     const vw = v.videoWidth
     const vh = v.videoHeight
     const { sx, sy, sw, sh } = rectangleCadre(vw, vh, LARGEUR_SUR_HAUTEUR, { z: zoomNatif ? 1 : zoom, x: 0, y: 0 })
-    const cw = Math.max(1, Math.round(sw))
-    const ch = Math.max(1, Math.round(sh))
+    // La photo finale de Nidoo fait au plus 1280 px : inutile de créer une seconde grande image.
+    const k = Math.min(1, 1280 / Math.max(sw, sh))
+    const cw = Math.max(1, Math.round(sw * k))
+    const ch = Math.max(1, Math.round(sh * k))
     const c = document.createElement('canvas')
     c.width = cw
     c.height = ch
@@ -350,10 +361,18 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       setEclair((x) => x + 1)
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92))
       if (!blob || !vivant.current || generation !== demandeFlux.current) return
-      setPhoto({ blob, url: URL.createObjectURL(blob) })
+      const url = URL.createObjectURL(blob)
+      // Ne cacher le viseur qu'une fois le tirage réellement décodé.
+      const image = new Image()
+      image.src = url
+      try { await image.decode() } catch { URL.revokeObjectURL(url); return }
+      if (!vivant.current || generation !== demandeFlux.current) { URL.revokeObjectURL(url); return }
+      photoPrise.current = true
+      setPhoto({ blob, url })
     } catch {
       // Une image peut devenir indisponible pendant le passage en arrière-plan.
     } finally {
+      c.width = c.height = 1 // libérer la surface de capture, surtout dans WebKit
       occupe.current = false
       if (vivant.current) setCaptureEnCours(false)
     }
@@ -441,42 +460,47 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     }, 100)
   }
 
-  /** Le temps de voir la photo bondir, ou retomber ; tout de suite si l'iPhone demande moins d'animations. */
-  const apresDepart = (sens: 'garde' | 'reprise', ms: number, puis: () => void) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return puis()
-    setDepart(sens)
-    window.setTimeout(() => { if (vivant.current) puis() }, ms)
-  }
-
   const reprendre = () => {
-    if (depart) return
+    if (garde.current) return
     tap()
-    if (photo) apresDepart('reprise', 190, revenir)
-    else revenir()
-  }
-  const revenir = () => {
-    setDepart(null)
+    setErreurGarde(false)
     setEclair(0)
+    photoPrise.current = false
+    const etaitPhoto = !!photo
     setPhoto(null)
     setClip(null)
     setGele(false)
     setEcoule(0)
     formeFigee.current = false
+    if (etaitPhoto) void demarrer(faceRef.current)
   }
 
-  const garder = () => {
+  const garder = async () => {
     if (clip) {
       success()
       const ext = clip.type.includes('webm') ? 'webm' : 'mp4'
       return fin(new File([clip.blob], `nidoo-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${ext}`, { type: clip.type.split(';')[0] }))
     }
     if (!photo || depart) return
+    if (garde.current) return
+    garde.current = true
+    setDepart(true)
+    setErreurGarde(false)
     success()
-    // (les étincelles partent du bouton, pas des visages)
-    petille(boutonGarder.current)
     const nom = `nidoo-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`
     const fichier = new File([photo.blob], nom, { type: 'image/jpeg' })
-    apresDepart('garde', 420, () => fin(fichier))
+    try {
+      if (demande.preparerPhoto && !(await demande.preparerPhoto(fichier))) {
+        if (vivant.current) setErreurGarde(true)
+        return
+      }
+      if (vivant.current) fin(fichier)
+    } catch {
+      if (vivant.current) setErreurGarde(true)
+    } finally {
+      garde.current = false
+      if (vivant.current) setDepart(false)
+    }
   }
 
   const dateDuJour = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -484,9 +508,10 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   const fautVoirAilleurs = etat === 'refuse' || etat === 'absent' || etat === 'erreur'
   const tempsRetardateur = retardateur ? `${retardateur} s` : null
 
+  // Ne pas demander une sortie en « fantôme » : le viseur a déjà libéré son flux et son URL.
   return (
     <div
-      data-sortie="bas"
+      data-sans-place=""
       data-boite="haute"
       className="appareil anim-plein absolute inset-0 z-65 flex flex-col bg-fond text-encre"
       role="dialog"
@@ -499,7 +524,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       {/* le titre est centré sur l'écran, quoi qu'il y ait sur les côtés : rien ne bouge quand le retardateur change
           (Elisa, 27 novembre : « le texte bouge ») */}
       <div className="relative flex h-[56px] shrink-0 items-center justify-between px-4">
-        <button onClick={fermer} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte" aria-label="Fermer l’appareil photo">
+        <button onClick={fermer} disabled={depart} className="presse flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-carte text-encre shadow-carte" aria-label="Fermer l’appareil photo">
           <X size={20} strokeWidth={2.6} />
         </button>
         <p className="pointer-events-none absolute inset-x-[72px] truncate text-center text-corps font-semibold">{photo ? 'Ta photo' : clip ? 'Ta vidéo' : titre}</p>
@@ -657,7 +682,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
         {/* la photo prise : un Polaroid qui se pose, net, avec l’éclair du déclic */}
         {photo && (
           <div className="absolute inset-0 flex items-center justify-center">
-          <figure className={`polaroid ${depart ? `polaroid-${depart}` : ''} flex max-h-full min-w-0 flex-col bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]`} style={{ width: 'calc(var(--cadre) - 44px)' }}>
+          <figure className="relative rounded-md flex max-h-full min-w-0 flex-col bg-white p-[10px] pb-0 shadow-[0_22px_48px_-18px_rgba(36,16,110,0.5)]" style={{ width: 'calc(var(--cadre) - 44px)' }}>
             <img src={photo.url} alt="La photo que tu viens de prendre" className="polaroid-image block min-h-0 aspect-3/4 w-full object-contain" />
             <figcaption className="grid min-h-[46px] shrink-0 place-items-center whitespace-normal px-1 py-1.5 text-center font-rond text-sous font-bold leading-snug text-brume [overflow-wrap:anywhere]">{consigne ?? dateDuJour}</figcaption>
           </figure>
@@ -669,13 +694,14 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
       {/* en bas : la photothèque, le déclencheur, la caméra de face ; ou, la photo prise, la garder ou la reprendre */}
       {/* (deux rangées bien distinctes : sinon le déclencheur glissait à gauche en s'effaçant) */}
+      {erreurGarde && <p role="alert" className="px-4 text-center text-note text-encre">Impossible de préparer cette image.</p>}
       {pris ? (
         <div key="prise" className="flex min-h-0 flex-1 items-center gap-3 px-5 py-3">
-          <button onClick={reprendre} className="presse flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-carte text-corps font-bold text-encre shadow-carte">
+          <button onClick={reprendre} disabled={depart} className="presse flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-full bg-carte text-corps font-bold text-encre shadow-carte">
             <RotateCcw size={19} strokeWidth={2.5} /> {clip ? 'Refaire' : 'Reprendre'}
           </button>
-          <button ref={boutonGarder} onClick={garder} className="presse ios-primary flex min-h-[56px] flex-[1.35] items-center justify-center gap-2 rounded-full text-corps font-bold text-white">
-            <Check size={20} strokeWidth={2.8} /> {clip ? 'Utiliser la vidéo' : 'Utiliser la photo'}
+          <button onClick={() => void garder()} disabled={depart} className="presse ios-primary flex min-h-[56px] flex-[1.35] items-center justify-center gap-2 rounded-full text-corps font-bold text-white">
+            <Check size={20} strokeWidth={2.8} /> {clip ? 'Utiliser la vidéo' : depart ? 'Préparation de l’image…' : 'Utiliser la photo'}
           </button>
         </div>
       ) : (
