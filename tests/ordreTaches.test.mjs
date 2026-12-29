@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { enRetard, ordonnerTaches, regrouperTaches } from '../src/lib/ordreTaches.ts'
 
 const AJD = '2026-12-29'
@@ -47,4 +48,11 @@ test('un retard reste dans la carte de son événement, même après Voir plus',
   const { libres, groupes } = regrouperTaches(liste, evt)
   assert.deepEqual(libres, [liste[1], liste[4]])
   assert.deepEqual(groupes.map(g => g.taches.map(x => x.id)), [['retard', 'suite'], ['autre']])
+})
+
+
+test('la vue En cours affiche son nombre, sur les tâches restant à faire (pas seulement la page visible)', () => {
+  const code = readFileSync(new URL('../src/screens/Organize.tsx', import.meta.url), 'utf8')
+  assert.match(code, /key: 'toutes', label: todo\.length \? <>En cours[^\n]*<Nombre n=\{todo\.length\} \/>/)
+  assert.match(code, /todo = todo\.filter\(\(i\) => !retraitDe\(i\)\)/)
 })
