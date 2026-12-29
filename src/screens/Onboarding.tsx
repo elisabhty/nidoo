@@ -1252,7 +1252,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
       {step === 'widget' && <WidgetAccueil maman={cadragePortrait(SOUVENIRS[0].photo, SOUVENIRS[0].portrait)} aide={widgetsAide} fermerAide={() => setWidgetsAide(false)} />}
 
       {step === 'nid' && <>
-        <Titre sous="Elle est encore éteinte. Chacune de tes réponses y allumera une lumière.">Voici ta maison</Titre>
+        <Titre sous="Elle est encore éteinte. Chacune de tes réponses y allumera une lumière.">Choisis ta maison</Titre>
         <div className="pc-scene" data-vue="">{fleches}</div>
         <NomDecor type={houseType} />
       </>}
