@@ -1,0 +1,17 @@
+/Users/runner/work/nidoo/nidoo/ci/galerie/Galerie.swift:1793:14: warning: literal value is already handled by previous pattern; consider removing it
+     |              `- warning: literal value is already handled by previous pattern; consider removing it
+/Users/runner/work/nidoo/nidoo/ci/galerie/Galerie.swift:1793:19: warning: literal value is already handled by previous pattern; consider removing it
+     |                   `- warning: literal value is already handled by previous pattern; consider removing it
+/Users/runner/work/nidoo/nidoo/ios/App/Partage/Maisons.swift:39:35: warning: 'withValue(_:operation:isolation:file:line:)' is deprecated: Prefer the 'nonisolated(nonsending)' overload with stricter execution on caller context semantics: withValue(_:operation:file:line:) [#DeprecatedDeclaration]
+    |                                   `- warning: 'withValue(_:operation:isolation:file:line:)' is deprecated: Prefer the 'nonisolated(nonsending)' overload with stricter execution on caller context semantics: withValue(_:operation:file:line:) [#DeprecatedDeclaration]
+/Users/runner/work/nidoo/nidoo/ios/App/Partage/Fraicheur.swift:77:14: warning: concurrently-executed local function 'pose' must be marked as '@Sendable'; this is an error in the Swift 6 language mode
+    |              `- warning: concurrently-executed local function 'pose' must be marked as '@Sendable'; this is an error in the Swift 6 language mode
+/Users/runner/work/nidoo/nidoo/ios/App/Partage/Fraicheur.swift:77:14: warning: concurrently-executed local function 'pose' must be marked as '@Sendable'; this is an error in the Swift 6 language mode
+    |              `- warning: concurrently-executed local function 'pose' must be marked as '@Sendable'; this is an error in the Swift 6 language mode
+/Users/runner/work/nidoo/nidoo/ci/galerie/Galerie.swift:1793:14: warning: literal value is already handled by previous pattern; consider removing it
+     |              `- warning: literal value is already handled by previous pattern; consider removing it
+/Users/runner/work/nidoo/nidoo/ci/galerie/Galerie.swift:1793:19: warning: literal value is already handled by previous pattern; consider removing it
+     |                   `- warning: literal value is already handled by previous pattern; consider removing it
+/Users/runner/work/nidoo/nidoo/ios/App/Partage/Maisons.swift:39:35: warning: 'withValue(_:operation:isolation:file:line:)' is deprecated: Prefer the 'nonisolated(nonsending)' overload with stricter execution on caller context semantics: withValue(_:operation:file:line:) [#DeprecatedDeclaration]
+    |                                   `- warning: 'withValue(_:operation:isolation:file:line:)' is deprecated: Prefer the 'nonisolated(nonsending)' overload with stricter execution on caller context semantics: withValue(_:operation:file:line:) [#DeprecatedDeclaration]
+** BUILD SUCCEEDED **
