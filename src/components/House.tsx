@@ -12,7 +12,7 @@ import { AGE_SCALE, lookOf, echelleTaille } from '../lib/look'
 import { persoOf } from '../lib/persos'
 import { Character } from './Character'
 import { Marcheur } from './marcheur'
-import { auFond, COIN, couloir, GAMELLE, jardin, PLACES, SPOTS } from '../lib/placesMaison'
+import { auFond, COIN, couloir, GAMELLE, jardin, PLACES, SPOTS, TAILLE } from '../lib/placesMaison'
 import { PersoVivant, type Ordre } from './PersoVivant'
 import { Smiley } from './Smiley'
 import { dayPhase, todayKey } from '../lib/util'
@@ -861,8 +861,6 @@ function Fanion({ c }: { c: [string, string] }) {
 
 // Où se tient chacun : dehors, toujours. Au premier rang du jardin, ou juste derrière, au pied de la maison.
 type Where = 'jardin' | 'maison'
-/** La largeur d'une grande personne au jardin, en % du décor. */
-const TAILLE = 15.5
 
 /** x, y : position dans le décor (en %) ; k : sa taille là-bas. */
 type At = { x: number; y: number; k: number; where: Where }

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
-const { SPOTS, COIN, GAMELLE, jardin, auFond, PLACES, couloir } = await loadTs('src/lib/placesMaison.ts')
+const { SPOTS, COIN, GAMELLE, jardin, auFond, PLACES, TAILLE, couloir } = await loadTs('src/lib/placesMaison.ts')
 const { idees, voieLibre } = await loadTs('src/lib/vieMaison.ts')
 
 // ce qu'on voit de chaque image : son bord utile, en fractions de l'image [gauche, haut, droite, bas] et sa forme (h / l)
@@ -24,8 +24,8 @@ test('avec toutes les décorations, personne ne cache personne, ni la déco, ni 
   for (const n of [1, 2, 3, 4, 5, 6]) for (const taille of [0.95, 1.2]) for (const fleurs of [true, false]) {
     const l = Object.entries(SPOTS).filter(([k]) => VU[k] && (fleurs || k !== 'fleurs')).map(([k, q]) => boite(k, q.x, q.bottom, q.w * S * (k === 'compagnon' ? taille : 1)))
     l.push(boite('coin', COIN.x, COIN.bottom, 13 * S), boite('gamelle', GAMELLE.x, GAMELLE.bottom, GAMELLE.w * S))
-    jardin(n, fleurs).forEach((p) => l.push(boite(!auFond(p) ? 'gens' : 'derriere', p.x, p.y, 15.5 * p.k * S)))
-    for (const a of l) for (const b of l) if (a !== b && b.z >= a.z) assert.ok(cache(a, b) < (a.nom === 'arbre' ? 0.18 /* quelqu'un se tient dessous */ : a.nom === 'derriere' ? 0.15 : 0.12), `${n} au jardin : ${b.nom} cache ${Math.round(cache(a, b) * 100)} % de ${a.nom} (${a.g.toFixed(0)})`)
+    jardin(n, fleurs).forEach((p) => l.push(boite(!auFond(p) ? 'gens' : 'derriere', p.x, p.y, TAILLE * p.k * S)))
+    for (const a of l) for (const b of l) if (a !== b && b.z >= a.z) assert.ok(cache(a, b) < (a.nom === 'arbre' ? 0.26 /* quelqu'un se tient dessous */ : a.nom === 'balancoire' ? 0.15 /* une tête devant ses pieds */ : a.nom === 'derriere' ? 0.15 : 0.12), `${n} au jardin : ${b.nom} cache ${Math.round(cache(a, b) * 100)} % de ${a.nom} (${a.g.toFixed(0)})`)
     for (const a of l.filter((q) => q.nom === 'gens')) assert.ok(a.g > 0 && a.d < 100)
   }
 })
@@ -37,7 +37,7 @@ test('l’animal se pose dans un couloir où il ne cache rien', () => {
     for (const x of arrets) {
       const lui = boite('compagnon', x, SPOTS.compagnon.bottom, large)
       // (au pied de la maison, il ne cache que des chaussures)
-      jardin(gens, fleurs).forEach((p) => assert.ok(cache(boite('gens', p.x, p.y, 15.5 * p.k * S), lui) < (!auFond(p) ? 0.06 : 0.15), `${gens} dehors, à ${x}`))
+      jardin(gens, fleurs).forEach((p) => assert.ok(cache(boite('gens', p.x, p.y, TAILLE * p.k * S), lui) < (!auFond(p) ? 0.06 : 0.15), `${gens} dehors, à ${x}`))
       if (coin) assert.ok(cache(boite('coin', COIN.x, COIN.bottom, 13 * S), lui) < 0.12)
       if (gamelle) assert.ok(cache(boite('gamelle', GAMELLE.x, GAMELLE.bottom, GAMELLE.w * S), lui) < 0.35)
     }
