@@ -250,7 +250,10 @@ test('les mots de la fin : le prénom de l’autre, qui allait trop vite, et l�
   })
   assert.match(P.motsDeFin({ fin: 'tombe', cause: 'devant', pic: 1 }, n, noms, 'a').texte, /^Mochi avançait un peu trop vite pour toi\./)
   assert.match(P.motsDeFin({ fin: 'tombe', cause: 'devant', pic: 1 }, n, noms, 'b').texte, /^Tu avançais un peu trop vite pour Elisa\. Ralentis un peu/)
-  assert.match(P.motsDeFin({ fin: 'tombe', cause: 'derriere', pic: 1 }, n, noms, null).texte, /^Elisa avançait un peu trop vite pour Mochi\./)
+  // à deux sur le même téléphone, on me parle à moi aussi, jamais avec mon prénom (Elisa, 29 déc.)
+  const deux = { a: 'Elisa', b: 'Ely' }
+  assert.equal(P.motsDeFin({ fin: 'tombe', cause: 'devant', pic: 1 }, n, deux, 'a', true).texte, 'Ely avançait un peu trop vite pour toi. Avancez au même rythme pour garder l’équilibre !')
+  assert.equal(P.motsDeFin({ fin: 'tombe', cause: 'derriere', pic: 1 }, n, deux, 'a', true).texte, 'Tu avançais un peu trop vite pour Ely. Avancez au même rythme pour garder l’équilibre !')
   assert.match(P.motsDeFin({ fin: 'tombe', cause: 'secousses', pic: 1 }, n, noms, 'a').texte, /^Trop de secousses pour le gâteau\./)
   // gagné : le titre, et « intact » accordé à l'objet
   assert.deepEqual(P.motsDeFin({ fin: 'gagne', pic: 0.7 }, n, noms, 'a'), { titre: 'Mission accomplie !', texte: 'C’était de justesse, mais vous avez réussi à livrer le gâteau intact !' })

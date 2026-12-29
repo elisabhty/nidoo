@@ -377,9 +377,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
         })
         .catch(() => undefined)
     } else warn()
-    // avec le prénom de l'autre porteur (Mochi quand on joue seul) ; à deux sur ce téléphone, les deux
+    // avec le prénom de l'autre porteur (Mochi quand on joue seul) ; à moi, on dit « toi », même à deux sur ce téléphone
     const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? MOCHI }
-    const { titre, texte } = motsDeFin(p, niv.current, noms, mode.k === 'ensemble' ? null : monCote)
+    const { titre, texte } = motsDeFin(p, niv.current, noms, monCote, mode.k === 'ensemble')
     setBilan({ gagne, e, temps: p.t, titre, mot: texte, gain: 0, record, chemin: Math.max(0, Math.min(1, p.a.x / niv.current.long)) })
     setPhase('fin')
   }
@@ -618,7 +618,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
         <button
           type="button"
           data-appui={enfonce[c] ? '1' : '0'}
-          aria-label={`${qui && !seul ? `${qui.display_name}, avancer` : 'Avancer'} : garder le doigt posé`}
+          aria-label={`${qui && !seul ? `${qui.id === me.id ? 'Toi' : qui.display_name}, avancer` : 'Avancer'} : garder le doigt posé`}
           aria-pressed={enfonce[c]}
           // VoiceOver et les commutateurs ne savent pas garder le doigt posé : leur toucher fait partir, puis arrête
           onClick={(e) => { if (e.detail === 0) presser(c, !appui.current[c]) }}
@@ -641,7 +641,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
         >
           {qui && <span className={`shrink-0 ${seul ? '' : 'max-[359px]:hidden'}`}><Avatar m={qui} size={seul ? 56 : 48} ring /></span>}
           <span className="min-w-0">
-            <span className="block truncate font-rond text-titre3 text-white drop-shadow-xs">{!seul && qui ? qui.display_name : enfonce[c] ? 'Tu avances' : 'Avancer'}</span>
+            <span className="block truncate font-rond text-titre3 text-white drop-shadow-xs">{!seul && qui ? (qui.id === me.id ? 'Toi' : qui.display_name) : enfonce[c] ? 'Tu avances' : 'Avancer'}</span>
             <span className="block text-legende font-semibold text-white">{seul ? (c === 'a' ? 'Tu portes derrière' : 'Tu portes devant') : c === 'a' ? 'Derrière' : 'Devant'}</span>
           </span>
         </button>

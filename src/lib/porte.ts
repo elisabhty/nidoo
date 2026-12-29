@@ -326,9 +326,10 @@ export function enSecondes(t: number): string {
 }
 
 /** Ce qu'on dit à la fin (Elisa, 21 déc. : « Oups, c'est tombé ! », « Mission accomplie ! ») : un titre et une phrase,
- *  avec le prénom de l'autre porteur. noms : a derrière, b devant ; moi : le côté que je porte, ou null quand on joue à
- *  deux sur le même téléphone (on dit alors les deux prénoms). */
-export function motsDeFin(g: Partie, n: Niveau, noms: { a: string; b: string }, moi: 'a' | 'b' | null): { titre: string; texte: string } {
+ *  avec le prénom de l'autre porteur. noms : a derrière, b devant ; moi : le côté que je porte. On me parle à moi, même à deux sur
+ *  le même téléphone (`ensemble`) : avant, on y lisait « Ely avançait trop vite pour Elisa » au lieu de « pour toi » (Elisa, 29 déc.) ;
+ *  le conseil, lui, est alors pour les deux. */
+export function motsDeFin(g: Partie, n: Niveau, noms: { a: string; b: string }, moi: 'a' | 'b', ensemble = false): { titre: string; texte: string } {
   const objet = n.nom.charAt(0).toLowerCase() + n.nom.slice(1)
   const e = /^la /i.test(n.nom) ? 'e' : ''
   if (g.fin === 'gagne') {
@@ -346,13 +347,11 @@ export function motsDeFin(g: Partie, n: Niveau, noms: { a: string; b: string }, 
   // celui qui allait trop vite : derrière (il a poussé) ou devant (il est parti trop tôt)
   const vite = g.cause === 'derriere' ? 'a' : 'b'
   const lent = vite === 'a' ? 'b' : 'a'
-  if (moi === vite) {
-    return { titre, texte: `Tu avançais un peu trop vite pour ${noms[lent]}. ${vite === 'a' ? 'Essaie de suivre son rythme' : 'Ralentis un peu'} pour garder l’équilibre !` }
-  }
-  if (moi === lent) {
-    return { titre, texte: `${noms[vite]} avançait un peu trop vite pour toi. ${lent === 'a' ? 'Essaie de rester à son rythme' : 'Avancez au même rythme'} pour garder l’équilibre !` }
-  }
-  return { titre, texte: `${noms[vite]} avançait un peu trop vite pour ${noms[lent]}. Avancez au même rythme pour garder l’équilibre !` }
+  const conseil = !ensemble && moi === vite
+    ? (vite === 'a' ? 'Essaie de suivre son rythme pour garder l’équilibre !' : 'Ralentis un peu pour garder l’équilibre !')
+    : !ensemble && lent === 'a' ? 'Essaie de rester à son rythme pour garder l’équilibre !' : 'Avancez au même rythme pour garder l’équilibre !'
+  const fait = moi === vite ? `Tu avançais un peu trop vite pour ${noms[lent]}.` : `${noms[vite]} avançait un peu trop vite pour toi.`
+  return { titre, texte: `${fait} ${conseil}` }
 }
 
 /** Sous le temps, ce qu'il faut pour l'étoile suivante. */
