@@ -4,6 +4,8 @@ name: État TestFlight
 
 on:
   workflow_dispatch:
+  push:
+    branches: [etat-testflight-20261229-2232]
 
 permissions:
   contents: read
@@ -15,6 +17,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: a4a3840ea323244c28902973080ae8e5d8264752
       - name: Demander à App Store Connect
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -25,6 +29,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/cles"
           export ASC_KEY="$RUNNER_TEMP/cles/AuthKey_${ASC_KEY_ID}.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$ASC_KEY"
-          python3 scripts/etat_testflight.py
+          set -o pipefail
+          python3 scripts/etat_testflight.py | sed 's/^::notice title=/État /'
       - if: always()
         run: rm -rf "$RUNNER_TEMP/cles"
