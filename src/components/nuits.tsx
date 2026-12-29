@@ -146,8 +146,20 @@ export function useNuits() {
 export function useMaintenant() {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const t = window.setInterval(() => setNow(new Date()), 30000)
-    return () => window.clearInterval(t)
+    // Se caler sur les demi-minutes pour que le jour change à 00:00:00.
+    let t: number
+    const actualiser = () => {
+      window.clearTimeout(t)
+      const date = new Date()
+      setNow(date)
+      t = window.setTimeout(actualiser, 30000 - date.getTime() % 30000)
+    }
+    t = window.setTimeout(actualiser, 30000 - Date.now() % 30000)
+    document.addEventListener('visibilitychange', actualiser)
+    return () => {
+      window.clearTimeout(t)
+      document.removeEventListener('visibilitychange', actualiser)
+    }
   }, [])
   return now
 }

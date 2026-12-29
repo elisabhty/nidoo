@@ -990,13 +990,31 @@ function Jardin({
         const label = p.me
           ? md ? `Moi : ${md.label}. Changer mon humeur` : 'Partager mon humeur'
           : p.attention
-            ? `${p.label} pense à toi. Découvrir son attention`
+            ? `${p.label} pense à toi. ${md ? md.label + '. ' : ''}Découvrir son attention`
             : `${p.label} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. ${p.loin ? 'Voir ses deux maisons' : p.m.user_id ? 'Lui envoyer un câlin' : 'Donner son humeur du jour'}`
         // Les places se mesurent en % du décor. Garder un intervalle entre les bulles
         // même quand trois proches sont côte à côte sur un petit écran.
         const espace = Math.min(14, ...placed.filter(q => q !== x).map(q => Math.abs(q.at.x - at.x)))
         const diametre = cq(`min(${p.me ? 44 : 40}px, calc(${espace.toFixed(2)}cqw - 3px))`)
-        const bubble = p.loin ? (
+        const bubble = md ? (
+          <span
+            className="relative isolate mb-[4px] flex h-8 w-8 shrink-0 rounded-full bg-white p-[3px] shadow-[0_0_0_1px_rgba(54,36,72,.19),0_3px_7px_rgba(40,25,55,.24)]"
+            style={{ width: diametre, height: diametre }}
+          >
+            <Smiley mood={md.key} size="100%" />
+            {p.loin && (
+              <span className="absolute -left-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-white ring-1 ring-[#7cc39a]">
+                <img src={`./art/${p.loin}.webp`} alt="" className="h-3 w-3 object-contain" />
+              </span>
+            )}
+            {p.attention && (
+              <span className="absolute -right-1 bottom-0 grid h-4 w-4 place-items-center rounded-full bg-white ring-1 ring-[#6840CC]">
+                <img src="./art/geste-coeur.webp" alt="" className="h-3 w-3 object-contain" />
+              </span>
+            )}
+            <span className="absolute bottom-[-3px] left-1/2 -z-10 h-2 w-2 -translate-x-1/2 rotate-45 bg-white shadow-[1px_1px_0_rgba(54,36,72,.16)]" />
+          </span>
+        ) : p.loin ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
             <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />
             <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#7cc39a]" />
@@ -1007,14 +1025,6 @@ function Jardin({
           <span className="coeur-bat relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#6840CC,0_3px_8px_rgba(102,70,204,0.4)]">
             <img src="./art/geste-coeur.webp" alt="" className="block object-contain" style={{ width: Math.round(19 * Math.max(0.8, s)), height: Math.round(19 * Math.max(0.8, s)) }} />
             <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6840CC]" />
-          </span>
-        ) : md ? (
-          <span
-            className="relative isolate mb-[4px] flex h-8 w-8 shrink-0 rounded-full bg-white p-[3px] shadow-[0_0_0_1px_rgba(54,36,72,.19),0_3px_7px_rgba(40,25,55,.24)]"
-            style={{ width: diametre, height: diametre }}
-          >
-            <Smiley mood={md.key} size="100%" />
-            <span className="absolute bottom-[-3px] left-1/2 -z-10 h-2 w-2 -translate-x-1/2 rotate-45 bg-white shadow-[1px_1px_0_rgba(54,36,72,.16)]" />
           </span>
         ) : p.me && seul ? (
           <BulleSeul m={p.m} x={at.x} />
@@ -1076,8 +1086,8 @@ function Jardin({
             }}
             aria-label={label}
           >
-            {/* pas de bulle pendant qu'on va voir quelqu'un : elle passerait devant les autres */}
-            {(away || bouge) && !p.attention && !p.loin ? null : bubble}
+            {/* L'humeur suit le personnage. Seule l'invitation à la partager s'efface en chemin. */}
+            {md || p.attention || p.loin || (!away && !bouge) ? bubble : null}
             {/* le personnage, en marionnette : il fait quelques pas, salue, danse selon son humeur, cligne des yeux, saute quand
                 on le touche. En attendant qu'elle soit prête : sa figurine fixe, comme avant. */}
             <PersoVivant
