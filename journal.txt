@@ -1,0 +1,9 @@
+8492	0	UIKitApplication:com.getupworkspace.nidoo[ccc4][rb-legacy]
+143 s : court
+164 s : fini
+167 s : tuee juste avant le retour
+191 s : fini
+216 s : tuee pendant l absence
+255 s : fini
+258 s : court bis
+275 s : fini
