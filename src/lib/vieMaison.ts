@@ -138,7 +138,7 @@ export function idees(acteurs: Acteur[], animal: Animal | null, fleurs: number |
     }
     if (animal) {
       // assis à côté de lui : on tend le bras, sans bouger
-      const pres = Math.abs(animal.x - a.x) < 11.5 && a.ou === 'jardin' ? { cote: (animal.x > a.x ? 1 : -1) as 1 | -1, vers: ici } : versLui(a, animal, animal.large / 2 + 3.8, autres, prises, objets, false)
+      const pres = Math.abs(animal.x - a.x) < 11.5 && a.ou === 'jardin' ? { cote: (animal.x > a.x ? 1 : -1) as 1 | -1, vers: ici } : versLui(a, animal, animal.large / 2 + 4.4, autres, prises, objets, false)
       // (l'appeler jusqu'à soi, moins souvent)
       const loin = pres && 'animalVers' in pres && pres.animalVers !== undefined
       if (pres) l.push({ quoi: 'caresse', qui: a.id, avec: null, ...pres, temps: [['calin', null], ['rire', null]], poids: loin ? 0.7 : 1.8, tour })
@@ -209,7 +209,7 @@ export function choisir(liste: Idee[], avant: Idee | null, hasard: number): Idee
  *  deux, l'animal vient à lui. null : la voie est prise, ce sera la main. */
 export function pourUnCalin(moi: Acteur | undefined, animal: Animal, autres: Acteur[] = [], prises: Bande[] = [], objets: Objet[] = []): Idee | null {
   if (!moi || moi.retenu) return null
-  const la = versLui(moi, animal, animal.large / 2 + 3.2, autres.filter((g) => g.id !== moi.id), prises, objets, true)
+  const la = versLui(moi, animal, animal.large / 2 + 3.7, autres.filter((g) => g.id !== moi.id), prises, objets, true)
   return la && { quoi: 'caresse', qui: moi.id, avec: null, ...la, temps: [['calin', null]], poids: 1, tour: 1 }
 }
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { enRetard, ordonnerTaches } from '../src/lib/ordreTaches.ts'
+import { enRetard, ordonnerTaches, regrouperTaches } from '../src/lib/ordreTaches.ts'
 
 const AJD = '2026-12-29'
 const t = (id, echeance, created_at, plus = {}) => ({ id, echeance, created_at, ...plus })
@@ -30,4 +30,21 @@ test('aujourd’hui n’est pas en retard, sans date non plus', () => {
 test('une tâche ajoutée à l’instant arrive juste après le retard, sans passer devant lui', () => {
   const l = [t('retard', '2026-12-20', '1'), t('ajd', AJD, '2'), t('neuve1', null, '8'), t('neuve2', '2027-02-01', '9'), t('neuve-retard', '2026-12-27', '7')]
   assert.deepEqual(ordonnerTaches(l, () => 0, AJD, (x) => x.id.startsWith('neuve')).map((x) => x.id), ['retard', 'neuve-retard', 'neuve2', 'neuve1', 'ajd'])
+})
+
+test('un retard reste dans la carte de son événement, même après Voir plus', () => {
+  const evt = (id) => ['a', 'b'].includes(id) ? { id } : undefined
+  const liste = [
+    t('retard', '2026-12-21', '1', { event_id: 'a' }),
+    t('maison', null, '2'),
+    t('autre', null, '3', { event_id: 'b' }),
+    t('suite', null, '4', { event_id: 'a' }),
+    t('inaccessible', null, '5', { event_id: 'prive' }),
+  ]
+  const debut = regrouperTaches(liste.slice(0, 2), evt)
+  assert.deepEqual(debut.libres, [liste[1]])
+  assert.deepEqual(debut.groupes[0].taches, [liste[0]])
+  const { libres, groupes } = regrouperTaches(liste, evt)
+  assert.deepEqual(libres, [liste[1], liste[4]])
+  assert.deepEqual(groupes.map(g => g.taches.map(x => x.id)), [['retard', 'suite'], ['autre']])
 })

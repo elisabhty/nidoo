@@ -26,7 +26,7 @@ import { IconeArticle, useIconesPretes } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
 import { isoJour } from '../lib/cours'
-import { enRetard, ordonnerTaches } from '../lib/ordreTaches'
+import { enRetard, ordonnerTaches, regrouperTaches } from '../lib/ordreTaches'
 import { BoutonPlus, MenuPlus, MotsGris } from '../components/ajoutCourses'
 import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
@@ -72,7 +72,7 @@ import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } 
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, jourDeLHeure, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
-import { demanderAlbum, demanderEnvies, segmentDemande, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
+import { demanderAlbum, demanderEnvies, segmentDemande, useAvantWidget, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member, Repete } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
@@ -437,18 +437,6 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
  *  en douceur à sa place, une fois (Elisa, 4 déc. : les micro-interactions). */
 const evtsConnus = new Set<string>()
 let evtsInit = false
-
-/** Découpe une liste de tâches en paquets qui se suivent : celles d'un même événement ensemble, les autres à part. */
-function paquets(taches: ListItem[], evtDe: (id?: string | null) => FamEvent | undefined): { evenement?: FamEvent; taches: ListItem[] }[] {
-  const out: { evenement?: FamEvent; taches: ListItem[] }[] = []
-  for (const t of taches) {
-    const e = evtDe(t.event_id)
-    const dernier = out[out.length - 1]
-    if (dernier && dernier.evenement?.id === e?.id) dernier.taches.push(t)
-    else out.push({ evenement: e, taches: [t] })
-  }
-  return out
-}
 
 /** Le rond à cocher (il saute un peu quand on coche). */
 function Coche({ fait }: { fait: boolean }) {
@@ -1026,7 +1014,10 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     setFiltre('toutes')
     setTacheRevelee(null)
     setEditing(false)
-    if (raccourci.tache) ouvrirGroupe(state.items.find(i => i.id === raccourci.tache)?.event_id)
+    if (raccourci.tache) {
+      setCategorieFiltre(null)
+      ouvrirGroupe(state.items.find(i => i.id === raccourci.tache)?.event_id)
+    }
   }, [raccourci])
   // « Ajouter une tâche » depuis l'accueil : le champ s'ouvre, prêt à écrire
   useEffect(() => {
@@ -1039,16 +1030,26 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   }, [actif, raccourci])
   const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
   useEffect(() => {
-    if (!actif || !cibleVisible || dernierRaccourci.current === raccourci) return
+    if (!regardee || !cibleVisible || dernierRaccourci.current === raccourci) return
     const frame = requestAnimationFrame(() => {
       const bouton = ligneVisee.current
       if (!bouton || !bouton.getClientRects().length) return
       dernierRaccourci.current = raccourci
       montrerDans(bouton, 'center', false)
       bouton.focus({ preventScroll: true })
+      // Depuis l'accueil, repérer la tâche sans garder la ligne colorée tant qu'elle a le focus.
+      const ligne = bouton.closest?.('[data-ligne-tache]')
+      const repere = { boxShadow: 'inset 4px 0 0 #E99A27, inset 0 0 0 100vmax rgba(255, 195, 65, .25)' }
+      const repos = { boxShadow: 'inset 0 0 0 transparent, inset 0 0 0 100vmax transparent' }
+      ligne?.animate?.(
+        calmeMaintenant() ? [repere, repere] : [
+          repos, { ...repere, offset: 0.16 }, { ...repere, offset: 0.58 }, repos,
+        ],
+        { duration: 2000, easing: 'ease-in-out' },
+      )
     })
     return () => cancelAnimationFrame(frame)
-  }, [actif, cibleVisible, raccourci])
+  }, [regardee, cibleVisible, raccourci])
 
   const [pdf, setPdf] = useState(false)
   const exporterCourses = async () => {
@@ -1812,7 +1813,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     return (
       <Ligne key={cleDe(i)} retire={`article:${i.id}`} entre={nouvelles.current.has(cleDe(i)) || rendues.current.has(i.id)} avec={rendues.current.has(i.id)} partant={partants.includes(i.id)} range={ranges.includes(i.id)}>
         <Glisser actif={!tache && !editing && !attente} onRetirer={() => retirerAnime([i.id])}>
-        <div data-ligne-tache={tache ? '' : undefined} className={`trait-ligne flex items-center bg-carte has-[[data-visee]:focus]:bg-teinte-doux ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? 'trait-ligne-fin' : ''}`}>
+        <div data-ligne-tache={tache ? '' : undefined} className={`trait-ligne flex items-center bg-carte ${arrivees.includes(cle(tache ? i.title : art.nom)) ? 'ligne-arrive' : ''} ${barres.includes(i.id) ? 'ligne-faite' : ''} ${dernier || evenement || (!tache && !editing && !attente && estVague(art.nom)) ? 'trait-ligne-fin' : ''}`}>
           {/* le gris du toucher s'arrête avant la quantité, avec un peu d'air (Elisa, 21 novembre) */}
           {tache ? (
             <ZonesTache
@@ -2344,17 +2345,12 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
         : filtre === 'terminees' ? <MochiVide key="terminees" className="anim-entre" pose="note" titre="Rien de terminé pour l’instant" texte="Les tâches cochées apparaîtront ici." />
           : <MochiVide key="fait" className="anim-entre" pose="fait" titre="Tout est fait !" texte="Plus rien à faire à la maison. Profites-en !" />)}
       {/* les tâches : d'abord les libres, dans une carte ; puis celles des événements, une carte par événement sous son
-          nom (un toucher l'ouvre), du plus proche au plus lointain (la relecture du 6 déc.) */}
+          nom (un toucher l'ouvre), en commençant par les événements avec du retard */}
       {tache &&
         (() => {
-          // en retard, une tâche d'événement monte avec les libres : son événement est écrit dessous
-          const libres = todoVisible.filter((t) => tardive(t) || !evtDe(t.event_id))
+          const { libres, groupes } = regrouperTaches(todoVisible, evtDe)
           const progressions = progressionParEvenement(items.filter((i) => !retraitDe(i)))
           blocsMontres.current = []
-          const groupes = paquets(
-            todoVisible.filter((t) => evtDe(t.event_id) && !tardive(t)),
-            evtDe,
-          )
           return (
             <>
               {libres.length > 0 && (
@@ -2374,16 +2370,16 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
                 </Pli>
               )}
               {groupes.map((p, n) => {
-                const e = p.evenement!
+                const e = p.evenement
                 const siennes = choisies.filter(t => t.event_id === e.id && !retraitDe(t))
-                const nb = siennes.filter(t => !tardive(t)).length
-                const enHaut = siennes.length - nb
+                const aFaire = siennes.filter(t => !barres.includes(t.id) && !ranges.includes(t.id))
+                const retards = aFaire.filter(tardive).length
                 const progression = progressions.get(e.id)
                 const anime = p.taches.some(t => barres.includes(t.id) || ranges.includes(t.id))
                 const replie = groupesReplies.includes(e.id) && !anime
                 // ce qui vient d'être coché compte tout de suite : « 0 restante » se lit « Tout est fait »
                 const enCoursDeCocher = p.taches.filter(t => barres.includes(t.id) || ranges.includes(t.id)).length
-                const restantes = Math.max(0, nb - enCoursDeCocher)
+                const restantes = aFaire.length
                 return (
                   <Pli key={`evt:${e.id}`} entre={nouveauBloc(`evt:${e.id}`)} avec={p.taches.every((t) => rendues.current.has(t.id))} className={n ? 'mt-3' : 'mt-2.5'} ferme={p.taches.every(t => quitte(t.id))}>
                   <div className="groupe mx-4 overflow-hidden shadow-carte">
@@ -2396,9 +2392,8 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
                             <span key="fait" className="anim-pop flex items-center gap-1 text-mini font-bold text-vert-fonce"><Check size={12} strokeWidth={3.2} aria-hidden="true" /> Tout est fait</span>
                           ) : (
                             <span className="block text-mini font-semibold text-teinte-fonce">
-                              {/* (une seule ligne : le retard, montré en haut, plutôt que le compte) */}
-                              {jourCourt(nextOccurrence(e))} · {enHaut > 0 ? `${enHaut} en retard` : <>{restantes} restante{restantes > 1 ? 's' : ''}</>}
-                              {enHaut === 0 && progression && ` · ${Math.min(progression.total, progression.faites + enCoursDeCocher)}/${progression.total} faites`}
+                              {jourCourt(nextOccurrence(e))} · {retards > 0 ? `${retards} en retard` : <>{restantes} restante{restantes > 1 ? 's' : ''}</>}
+                              {retards === 0 && progression && ` · ${Math.min(progression.total, progression.faites + enCoursDeCocher)}/${progression.total} faites`}
                             </span>
                           )}
                         </span>
@@ -2886,6 +2881,13 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
     return () => window.clearTimeout(timer)
   }, [actionDate, open, actif, seg])
   // un widget demande l'agenda (et la fiche d'un événement), les tâches ou les courses
+  useAvantWidget(() => {
+    setActionDate(null)
+    setBilletVu(null)
+    setOpen(null)
+    setDeux(null)
+    setRaccourciBudget(undefined)
+  })
   useDemandeOrganiser((recue) => {
     const d = { ...recue, seg: segmentDemande(recue, state.items) }
     choisirSegment(d.seg)
