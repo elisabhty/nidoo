@@ -836,13 +836,19 @@ struct VueNuits: View {
         let quoi = r.repas == nil ? "rien de noté" : Nuits.nomRepas(r.repas?.k ?? "")
         let lettre: String? = l[0].k == "tetee" ? (l[0].cote == "g" ? "G" : "D") : nil
         return HStack(spacing: (petit ? 7 : 10) * u) {
-            TeteNuit(m: b.membre, taille: haut * (petit ? 0.78 : 0.92))
-            VStack(alignment: .leading, spacing: 0) {
-                Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 14.5 : 17) * u, .heavy)).foregroundStyle(c.encre)
-                Text(petit ? b.prenom : "\(b.prenom), \(quoi)").font(rond(11.5 * u, .semibold)).foregroundStyle(c.brume)
+            Vers("nuits/\(b.id)") {
+                HStack(spacing: (petit ? 7 : 10) * u) {
+                    TeteNuit(m: b.membre, taille: haut * (petit ? 0.78 : 0.92))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(r.repas == nil ? "–" : d.gros).font(rond((petit ? 14.5 : 17) * u, .heavy)).foregroundStyle(c.encre)
+                        Text(petit ? b.prenom : "\(b.prenom), \(quoi)").font(rond(11.5 * u, .semibold)).foregroundStyle(c.brume)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(Rectangle())
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
             if let n, n.refus != true {
                 BoutonChez(intent: AnnulerNuit(id: n.id)) {
                     HStack(spacing: 5) {
@@ -1014,12 +1020,18 @@ struct RangGarde: View {
     var body: some View {
         let l = GenreNuit.principal(b.repas, suivant: b.suivant, dernier: b.genre)
         HStack(spacing: 10) {
-            TeteGarde(b: b, taille: 38)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(b.n).font(rond(12.5, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                DepuisNuit(b: b, taille: 16.5, cote: .leading)
+            Vers("nuits/\(b.id)") {
+                HStack(spacing: 10) {
+                    TeteGarde(b: b, taille: 38)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(b.n).font(rond(12.5, .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                        DepuisNuit(b: b, taille: 16.5, cote: .leading)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain)
             if let note, note.bebe == b.id {
                 BoutonChez(intent: AnnulerNuit(id: note.id)) {
                     HStack(spacing: 5) {
