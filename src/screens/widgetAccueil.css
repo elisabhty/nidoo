@@ -152,10 +152,15 @@
   .pm-arrivee { animation:pm-notification .62s .62s cubic-bezier(.18,.92,.28,1.15) backwards }
   .pm-geste { animation:pm-point .44s cubic-bezier(.2,.95,.25,1.45) backwards }
   .pm-geste:first-of-type { animation-delay:1s }
-  .pm-photos,.pm-moka,.pm-tache,.pm-sondage,.pm-rdv { animation:pm-apparait .52s .08s cubic-bezier(.22,.85,.25,1.23) backwards }
+  .pm-photos,.pm-moka,.pm-tache,.pm-sondage { animation:pm-apparait .52s .08s cubic-bezier(.22,.85,.25,1.23) backwards }
   .pm-moka { animation-delay:.23s }
   .pm-sondage { animation-delay:.34s }
-  .pm-rdv { animation-delay:.48s }
+  /* Le rappel se distingue des cartes déjà posées : arrivée visible, puis double signal.
+     Le toucher remonte les deux petits éléments et rejoue le signal sans déplacer la carte. */
+  .pm-rdv { animation:pm-rdv-arrive .68s 1.7s cubic-bezier(.2,.82,.32,1.14) backwards; --rdv-attente:2.4s }
+  .pm-rdv[data-rejoue] { --rdv-attente:0s }
+  .pm-rdv-icone svg { animation:pm-rdv-calendrier 4s var(--rdv-attente) ease-in-out both; transform-origin:50% 70% }
+  .pm-rdv-jour { animation:pm-rdv-jour 4s var(--rdv-attente) ease-in-out both }
   .pm-tache { animation:pm-rappel .54s 1.35s cubic-bezier(.21,.91,.32,1.16) backwards }
   .pm-widget-photo { transition:transform .65s cubic-bezier(.25,.84,.27,1.05) }
   .pm-widget-signature { transition:opacity .15s }
@@ -164,7 +169,7 @@
   .pm-score,.pm-amour,.pm-case svg,.pm-votants img { animation:pm-point .4s cubic-bezier(.23,.94,.33,1.55) }
   .pm-tache b span { transition:background-size .27s ease-out }
   .pm-jauge { transition:width .33s ease; animation:pm-remplit .65s .57s backwards }
-  .pm-moka:active,.pm-tache:active,.pm-sondage button:active { scale:.96 }
+  .pm-moka:active,.pm-tache:active,.pm-sondage button:active,.pm-rdv:active { scale:.96 }
 }
 @keyframes pm-notification {
   from { opacity:0; transform:translateY(-13cqi) scale(.26,.4) }
@@ -184,3 +189,23 @@
 @keyframes pm-rappel { from { opacity:0; translate:16cqi -3cqi; scale:.7 } }
 @keyframes pm-remplit { from { transform:scaleX(0) } }
 @keyframes pm-chat-respire { to { transform:translateY(-3px) rotate(-2deg) } }
+
+/* Deux petites impulsions puis le widget reste calme. Pas de boucle et pas de saut de mise en page. */
+@keyframes pm-rdv-arrive {
+  0% { opacity:0; transform:translateY(4cqi) scale(.8) }
+  65% { opacity:1; transform:translateY(-.8cqi) scale(1.035) }
+  100% { opacity:1; transform:none }
+}
+@keyframes pm-rdv-calendrier {
+  0%,19%,65%,84%,100% { transform:none }
+  5%,70% { transform:rotate(-12deg) scale(1.2) }
+  11%,76% { transform:rotate(12deg) scale(1.2) }
+  15%,80% { transform:rotate(-5deg) scale(1.08) }
+}
+@keyframes pm-rdv-jour {
+  0%,19%,65%,84%,100% { transform:none; background:#fff; color:#315da4 }
+  8%,73% { transform:translateY(-.6cqi) scale(1.08); background:#4779cc; color:#fff }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pm-rdv[data-rejoue] .pm-rdv-jour { background:#315da4; color:#fff }
+}
