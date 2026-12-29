@@ -633,7 +633,7 @@ struct VueGestes: View {
                 if !moyen && nombre < 3 { Spacer(minLength: 0) }
             }
             .padding(.horizontal, (moyen ? 18 : 12) * u)
-            .padding(.top, (moyen ? 14 : 12) * u)
+            .padding(.top, (moyen ? 17 : 19) * u)
             .padding(.bottom, (moyen ? 13 : 9) * u)
         }
         .frame(width: t.width, height: t.height)
@@ -695,7 +695,7 @@ struct VueGestes: View {
         let u = t.height / 170
         return VStack(spacing: 4 * u) {
             Art("geste-calin").frame(height: 58 * u)
-            Text("Les câlins arrivent ici").font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.texte)
+            Text("Les attentions arrivent ici").font(rond(13.5 * u, .heavy)).foregroundStyle(Theme.texte).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.82)
             Vers("inviter") {
                 Text("+ Inviter").font(rond(13 * u, .heavy))
                     .foregroundStyle(Geste.teinte("calin").encre)
