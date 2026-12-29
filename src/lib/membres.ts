@@ -267,8 +267,20 @@ function couperBras(d: Pixels, e: Entree, cote: -1 | 1): Bras | null {
 
   // 1. le pli, de l'aisselle au poignet : dans un repère miroir pour le bras droit, d'où `ligne` et `sens`
   const interieur = wx + hw * 0.62
-  const ligne = (y: number) => X(interieur + (wy - y) * 0.075)
   const connu = e.plis?.[cote < 0 ? 0 : 1]
+  // un bras nu très écarté (une petite robe évasée) : le bord de sa peau, sous la manche, dit de combien il penche. Sinon le pli se
+  // cherchait trop loin du corps, et la manche était coupée en biais (Elisa, 29 déc. : la main du câlin)
+  let ecarte = 0
+  if (!connu) for (let y = yA; y < wy - 60; y += 2) {
+    // (la peau d'un seul tenant, depuis le dehors du bras, pas plus large que lui)
+    let x = dehors(y) + 4
+    if (x < 5 || !pk(x, y)) continue
+    const debut = x
+    while (pk(x + 1, y) && x - debut < hw * 1.7) x++
+    const de = x + 2 - (interieur + (wy - y) * 0.075)
+    if (x - debut > hw * 0.6 && x - debut < hw * 1.6 && de > 20 && de < 46) ecarte = Math.max(ecarte, de / (wy - y))
+  }
+  const ligne = (y: number) => X(interieur + (wy - y) * (0.075 + ecarte))
   const s0 = connu ? null : pli(d, yA, wy, ligne, 27, { peau: e.peau, sens: cote < 0 ? 1 : -1 })
   const autre = s0 ? autreEtoffe(d, s0, yA, X, dehors, pk) : null
   /** l'étoffe du corps (un gilet, une bretelle), au-dessus de l'aisselle : elle reste au corps */

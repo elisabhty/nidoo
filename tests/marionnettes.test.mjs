@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 
 // Les personnages et les compagnons qui bougent (Elisa, 25 déc. 2026) : leurs gestes et la découpe en membres.
@@ -183,4 +183,12 @@ test('derrière la main, un bas large reste entier : une mini-jupe ne devient pa
   const b = m.bassin
   const bord = (y) => { for (let x = 0; x < b.w; x++) if (b.d[((y - b.y) * b.w + x) * 4 + 3] > 128) return b.x + x; return -1 }
   for (const y of [604, 616, 632]) assert.ok(Math.abs(bord(y) - (300 - large(y))) < 4, `à la ligne ${y}, son bord est en ${bord(y)}, pas en ${(300 - large(y)).toFixed(0)}`)
+})
+
+test('sur iPhone, les lunettes suivent la carrure ; la main posée sur le cœur passe devant le voile (Elisa, 29 déc.)', () => {
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+  // getScreenCTM oublie l'élargissement de la figurine sur iPhone : la place se calcule depuis la boîte du dessin
+  assert.doesNotMatch(lire('src/lib/bustes.ts'), /getScreenCTM\(/)
+  const scenes = lire('src/lib/scenesVivantes.ts')
+  assert.equal(scenes.match(/surLeCoeur = mainAuCoeur\(/g).length, 4)
 })
