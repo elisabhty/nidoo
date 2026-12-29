@@ -19,19 +19,22 @@ export type Touche =
 /** De la note enregistrée (un la) à une autre : tant de demi-tons. */
 const demiTons = (n: number) => 2 ** (n / 12)
 
+/** Les sons les plus présents descendent ensemble d'un ton et demi : plus ronds, toujours accordés (Elisa, 29 déc. : « pas très doux »). */
+const PLUS_GRAVE = demiTons(-3)
+
 /** Chaque son : la prise, sa hauteur, son volume (1 : celui de la prise). */
 export const SONS: Record<Touche, { prise: Prise; hauteur: number; volume: number }> = {
   // le bouton violet : trois notes de marimba qui montent. On y va.
-  violet: { prise: 'violet', hauteur: 1, volume: 1 },
+  violet: { prise: 'violet', hauteur: PLUS_GRAVE, volume: 0.85 },
   // un bouton simple : un petit coup sur du bois ; pour revenir, le même, plus grave
   bouton: { prise: 'bouton', hauteur: 1, volume: 1 },
-  retour: { prise: 'bouton', hauteur: demiTons(-5), volume: 1.4 },
+  retour: { prise: 'bouton', hauteur: demiTons(-5), volume: 1.2 },
   // un choix : un petit bouchon ; retiré, plus grave
   choisi: { prise: 'choisi', hauteur: 1, volume: 1 },
   retire: { prise: 'choisi', hauteur: demiTons(-5), volume: 0.85 },
-  reussi: { prise: 'reussi', hauteur: 1, volume: 1 },
+  reussi: { prise: 'reussi', hauteur: PLUS_GRAVE, volume: 0.85 },
   // une tâche cochée, un article qui part : une bulle
-  pris: { prise: 'pris', hauteur: 1, volume: 1 },
+  pris: { prise: 'pris', hauteur: PLUS_GRAVE, volume: 0.9 },
   // pas possible, ou « tu es sûre ? » : deux notes qui descendent
   refus: { prise: 'refus', hauteur: 1, volume: 1 },
   declic: { prise: 'declic', hauteur: 1, volume: 1 },

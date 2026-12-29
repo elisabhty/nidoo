@@ -1506,7 +1506,7 @@ html.kb-visible .editeur-legende.au-clavier { padding-bottom: 10px !important; }
   display: grid;
   grid-template-areas: "humeur salut etoiles";
   grid-template-columns: 44px minmax(0, 1fr) auto;
-  gap: 8px 14px;
+  gap: 8px 10px;
   align-items: center;
   padding: calc(var(--sat) + 8px) 16px 8px 20px;
 }
@@ -1551,7 +1551,7 @@ p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: non
    sous la guirlande (les 20 familles, 22 déc.) */
 .nidoo-home-nom[data-long] { font-size: 18px; }
 .nidoo-home-nom[data-long] > span:first-of-type svg { display: none; }
-.nidoo-home-etoiles { grid-area: etoiles; justify-self: end; max-width: 9.25rem; }
+.nidoo-home-etoiles { grid-area: etoiles; justify-self: end; flex-wrap: nowrap; }
 .nidoo-home-etoiles button {
   min-width: 44px;
   justify-content: center;
@@ -1566,8 +1566,13 @@ p.nidoo-home-parti { opacity: 0; transform: translateY(9px); pointer-events: non
   box-shadow: inset 0 0 0 1px #ffffff40, 0 3px 10px #1c12352b;
 }
 .nidoo-home-titre[data-phase="nuit"] :focus-visible { outline-color: #ffe7b5; }
-@media (min-width: 360px) and (max-width: 389px) {
+/* le bouton du son a pris sa place à droite (Elisa, 29 déc.) : la salutation se fait plus petite, sans son soleil (le ciel l'a
+   déjà) ; un long prénom passe sous l'en-tête, comme sur un petit écran, au lieu de descendre sur la guirlande */
+@media (max-width: 414px) {
   html:not(.grand-texte) .nidoo-home-nom { font-size: var(--t-titre3); }
+  .nidoo-home-nom svg { display: none; }
+  .prenom-long .nidoo-home-nom { display: none; }
+  .prenom-long .nidoo-home-salut-bas { display: block; }
 }
 @media (max-width: 359px) {
   .nidoo-home-nom { display: none; }
