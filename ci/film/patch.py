@@ -164,3 +164,19 @@ p=S+'/Theme.swift'; s=open(p).read()
 a='        contenu(famille)\n'; assert s.count(a)==1
 s=s.replace(a,'        let _ = NSLog("NIDOOESSAI dessine %@ %d, %.1f Mo", String(describing: Contenu.self).prefix(60).description, famille.rawValue, Balance.mesure().0)\n'+a)
 open(p,'w').write(s)
+
+# comme sur un vrai téléphone : les personnages sont des fichiers dessinés par l'appli, pas des images du catalogue
+import glob as g2
+p=S+'/Donnees.swift'; s=open(p).read()
+assert 'a: "exemple:ex-' in s
+s=s.replace('a: "exemple:ex-','a: "vrai:ex-')
+a='    static let fait: Void = {\n'; assert a in s
+s=s.replace(a,a+'''        for (id, n) in [("moi", 1), ("mamie", 2), ("papa", 3), ("lea", 4), ("tom", 5)] {
+            for (nom, image) in [("", "ex-\\(n)"), ("pied-", "pied-ex-\\(n)"), ("calin-", "calin0-ex-2"), ("calin0-", "calin0-ex-2"), ("calin1-", "calin0-ex-2"), ("bisou-", "calin0-ex-2"), ("tient-", "ex-\\(n)"), ("coucou-", "coucou-ex-\\(n)"), ("main-", "main-ex-\\(n)")] {
+                if let d = UIImage(named: image)?.pngData() { try? d.write(to: Partage.fichierPerso(nom + id)) }
+            }
+        }
+''')
+open(p,'w').write(s)
+p=S+'/Modeles.swift'; s=open(p).read()
+s=s.replace('if e.membres.first?.a.hasPrefix("exemple:") == true { return }; ','if e.membres.first?.a.hasPrefix("vrai:") == true { return }; '); open(p,'w').write(s)
