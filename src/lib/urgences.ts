@@ -135,7 +135,7 @@ export function messagePrevenir(
   if (!ici) return aide
   const age = maintenant - Date.parse(ici.quand)
   if (!(age >= 0 && age < DUREE_DERNIERE_POSITION_URGENCE && Math.abs(ici.lat) <= 90 && Math.abs(ici.lon) <= 180)) return aide
-  return [aide, '', traduire('Ma position'), ici.adresse?.trim() || null, lienCarte(ici.lat, ici.lon)]
+  return [aide, '', traduire('Ma position actuelle'), ici.adresse?.trim() || null, lienCarte(ici.lat, ici.lon)]
     .filter((ligne) => ligne != null).join('\n')
 }
 

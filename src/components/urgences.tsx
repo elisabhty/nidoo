@@ -659,7 +659,9 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
   const setContacts = (l: ContactUrgence[]) => (setContactsEtat(l), ecrireContacts(l), partagerAuWidgetUrgences(l))
   // « Prévenir » sans contact (le widget n'était pas à jour) : d'abord en ajouter un
   const [depart] = useState<Fiche | null>(() => (mode === 'contact' || (mode === 'prevenir' && !contacts.length)) && contacts.length < MAX_CONTACTS ? { c: null, rang: contacts.length } : null)
-  const principal = mode === 'prevenir' ? contacts[0] ?? null : null
+  // Un geste explicite sur un autre contact ou sur le modèle annule le lancement différé du widget.
+  const [automatique, setAutomatique] = useState(mode === 'prevenir')
+  const principal = automatique ? contacts[0] ?? null : null
   const adresse = adresseDe(ici)
   const sms114 = messageSms114(ici ? { adresse, lat: ici.lat, lon: ici.lon } : null)
   // Vérifier aussi au toucher, même après une mise en veille qui a suspendu les minuteurs.
@@ -671,14 +673,16 @@ export function UrgencesSheet({ onClose, mode = 'appeler' }: { onClose: () => vo
       {(ouvrir) => (
         <>
           {principal && <PrevenirAuto contact={principal} etat={etat} lien={() => lienSms(principal.numero)} />}
-          <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
+          <div onClickCapture={() => setAutomatique(false)}>
+            <MesContacts contacts={contacts} ouvrir={ouvrir} lienSms={lienSms} />
+          </div>
           <div className="mt-4">
             <label className="block">
               <span className="mb-2 flex items-center gap-2 px-1 font-rond text-corps font-bold">
                 <MessageCircle size={18} className="text-teinte-fonce" aria-hidden="true" />
                 Mon SMS d’urgence
               </span>
-              <textarea rows={2} value={modele} onChange={(e) => modifier(e.currentTarget.value)}
+              <textarea rows={2} onFocus={() => setAutomatique(false)} value={modele} onChange={(e) => modifier(e.currentTarget.value)}
                 onBlur={() => { if (!modele.trim()) setBrouillon({ cle, texte: tr(SMS_PAR_DEFAUT), erreur: !ecrireModeleSms(cle, '') }) }}
                 aria-describedby={aideSms} placeholder={tr(SMS_PAR_DEFAUT)}
                 className="block w-full resize-y rounded-[18px] border border-trait bg-white px-3.5 py-3 text-[16px] leading-snug text-encre shadow-carte focus:border-teinte-fonce focus:outline-none focus:ring-2 focus:ring-teinte-doux" />

@@ -49,7 +49,7 @@ test('ce que lit VoiceOver', () => {
 test('prévenir mes proches : Messages avec eux en destinataires, le message et ma position écrits', () => {
   const point = { adresse: '3 Rue des Lilas, 74000 Annecy', lat: 45.9029, lon: 6.1269, quand: new Date().toISOString() }
   const msg = messagePrevenir(point)
-  assert.equal(msg, 'J’ai besoin d’aide. Peux-tu m’appeler tout de suite ?\n\nMa position\n3 Rue des Lilas, 74000 Annecy\nhttps://maps.google.com/?q=45.90290,6.12690')
+  assert.equal(msg, 'J’ai besoin d’aide. Peux-tu m’appeler tout de suite ?\n\nMa position actuelle\n3 Rue des Lilas, 74000 Annecy\nhttps://maps.google.com/?q=45.90290,6.12690')
   assert.equal(messagePrevenir(null), 'J’ai besoin d’aide. Peux-tu m’appeler tout de suite ?')
   for (const numero of ['0612345678', '0698765432']) {
     assert.equal(lienPrevenir([numero], msg), 'sms:' + numero + '&body=' + encodeURIComponent(msg))
@@ -63,7 +63,7 @@ test('prévenir mes proches : Messages avec eux en destinataires, le message et 
 test('SMS aux proches : position récente uniquement, même sans adresse', () => {
   const t = Date.now()
   const point = { adresse: null, lat: 45.9029, lon: 6.1269, quand: new Date(t).toISOString() }
-  assert.match(messagePrevenir(point, t + 299999), /Ma position\nhttps:/)
+  assert.match(messagePrevenir(point, t + 299999), /Ma position actuelle\nhttps:/)
   for (const age of [-1, 300000, 900000]) assert.equal(messagePrevenir(point, t + age), messagePrevenir(null))
   assert.equal(messagePrevenir({ ...point, quand: '' }), messagePrevenir(null))
   assert.equal(messagePrevenir({ ...point, lat: NaN }), messagePrevenir(null))
@@ -153,7 +153,7 @@ test('le modèle accepte les émojis et les retours, la position reste hors du t
     const t = Date.now()
     const point = { adresse: 'Annecy', lat: 45.9029, lon: 6.1269, quand: new Date(t).toISOString() }
     const complet = messagePrevenir(point, t, texte)
-    assert.ok(complet.startsWith(texte + '\n\nMa position\nAnnecy\nhttps://'))
+    assert.ok(complet.startsWith(texte + '\n\nMa position actuelle\nAnnecy\nhttps://'))
     assert.equal(decodeURIComponent(lienPrevenir(['0612345678'], complet).split('body=')[1]), complet)
     assert.equal(messagePrevenir(point, t + 300000, texte), texte)
     assert.equal(lireModeleSms('a'), texte)
