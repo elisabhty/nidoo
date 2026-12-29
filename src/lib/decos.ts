@@ -127,7 +127,7 @@ export const TAILLE: Record<string, number> = { herisson: 0.62, feuilles: 0.6, b
 export const taille = (n: string) => TAILLE[n] ?? 1
 /** Dans le petit widget, la famille cache la porte et le coin (Elisa, 29 déc.) : un seul objet, devant, au ras du bord droit. Sa
  *  hauteur, pour qu'il tienne à côté des pieds du dernier. */
-export const PETIT: Record<string, number> = { bonhomme: 0.33, cadeau: 0.25, bouquet: 0.29, oeufs: 0.19, citrouille: 0.27, fleurs: 0.27, arrosoir: 0.22, guitare: 0.29, tournesols: 0.31, parasol: 0.31, cartable: 0.28, foin: 0.26, champignons: 0.28 }
+export const PETIT: Record<string, number> = { bonhomme: 0.31, cadeau: 0.24, bouquet: 0.27, oeufs: 0.18, citrouille: 0.245, fleurs: 0.24, arrosoir: 0.2, guitare: 0.24, tournesols: 0.27, parasol: 0.27, cartable: 0.26, foin: 0.23, champignons: 0.245 }
 const arrondi = (n: number) => Math.round(n * 1000) / 1000
 
 export function couchesDuWidget(d: Deco): Couche[] {
@@ -146,7 +146,7 @@ export function couchesDuWidget(d: Deco): Couche[] {
     { i: d.arbre, ou: 'sol', x: 0.05, y: 1, h: 0.55, t: 'moyen', max: 4 },
     { i: d.arbre, ou: 'sol', x: 0.06, y: 1, h: 0.5, t: 'petit', max: 3 },
     { i: d.coin, ou: 'sol', x: 0.95, y: 1.02, h: arrondi(0.36 * taille(d.coin)), t: 'moyen', max: 4 },
-    { i: devant, ou: 'devant', x: 0.985, y: 1.06, h: PETIT[devant] ?? 0.27, t: 'petit', max: 4 },
+    { i: devant, ou: 'devant', x: 0.968, y: 1.035, h: PETIT[devant] ?? 0.24, t: 'petit', max: 4 },
   )
   return l
 }
