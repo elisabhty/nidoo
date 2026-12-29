@@ -36,6 +36,7 @@ const TON: Record<Gravite | 'non', { point: string; texte: string }> = {
 function LigneAllergies({ f, compact = false }: { f: FicheAllergies; compact?: boolean }) {
   return (
     <span className={`block font-semibold ${compact ? 'text-sous leading-snug' : 'text-corps leading-relaxed'}`}>
+      <span className="font-bold">Allergies</span>{' : '}
       {parGravite(f.liste).map((x, i) => (
         <span key={x.k}>{i > 0 && <span className="font-normal text-brume"> · </span>}<span className="wrap-anywhere">{nomAllergie(x.k)}</span>
           {x.gravite === 'severe' && <span className="ml-1.5 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#FBE0DD] px-2 py-0.5 align-[1px] text-legende font-bold text-[#B03A2E]"><i className={`h-1.5 w-1.5 rounded-full ${TON.severe.point}`} aria-hidden="true" />Sévère</span>}
