@@ -119,6 +119,8 @@ struct Etat: Codable {
         var choix: [String]
         var voix: [Int]
         var moi: Int?
+        /// Identifiants des votants, par choix. Absent sur un ancien état ou serveur.
+        var votants: [[String]]? = nil
     }
 
     /// « Photos et dessins » : une photo du fil ou du défi, une photo, un dessin ou une carte reçus (l'image vient à part, voir PhotoWidget).

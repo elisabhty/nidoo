@@ -748,7 +748,7 @@ struct VueSondage: View {
             // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
             VStack(alignment: .leading, spacing: grand ? 0 : serre ? 5 : 9) {
                 ForEach(montres, id: \.offset) { i, choix in
-                    barre(s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
+                    barre(etat, s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
                         .frame(minHeight: grand ? haut : hauts.lowerBound, maxHeight: haut)
                         .ecartDessous(!grand || i == montres.last?.offset, min: 5, max: montres.count <= 3 ? 26 : 14)
                 }
@@ -771,8 +771,10 @@ struct VueSondage: View {
         }
     }
 
-    private func barre(_ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
+    private func barre(_ etat: Etat, _ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
         let voix = s.voix[sur: i] ?? 0
+        let ids = (s.votants?[sur: i] ?? (s.moi == i ? [etat.moi] : []))
+        let personnes = ids.compactMap { etat.membre($0) }
         let part = CGFloat(voix) / CGFloat(total)
         let coin: CGFloat = haut > 45 ? (grand ? 17 : 14) : 11
         let taille: CGFloat = haut > 45 ? 17 : 14.5
@@ -788,7 +790,8 @@ struct VueSondage: View {
                     if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
                     Text(verbatim: choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(serre || haut < 32 ? 1 : 2).minimumScaleFactor(0.8)
                     Spacer(minLength: 2)
-                    if (grand || !serre && choix.count <= 18) && voix > 0 {
+                    portraitsVotants(personnes, taille: serre ? 15 : 18)
+                    if (grand || !serre && choix.count <= 18 && personnes.isEmpty) && voix > 0 {
                         Text(Double(voix) / Double(total), format: .percent.precision(.fractionLength(0)))
                             .font(Txt.lien).foregroundStyle(Theme.brume).fixedSize()
                     }
@@ -806,6 +809,28 @@ struct VueSondage: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(s.moi == i ? .isSelected : [])
     }
+    /// Même principe que le fil : trois têtes au plus, puis un +N sans déplacer le compteur.
+    @ViewBuilder private func portraitsVotants(_ personnes: [Etat.Membre], taille: CGFloat) -> some View {
+        if !personnes.isEmpty {
+            let visibles = Array(personnes.prefix(personnes.count > 3 ? 2 : 3))
+            let reste = personnes.count - visibles.count
+            HStack(spacing: -3) {
+                ForEach(visibles, id: \.id) { m in
+                    Pastille(m: m, taille: taille, humeur: false)
+                }
+                if reste > 0 {
+                    Text(verbatim: "+\(reste)").font(rond(9, .heavy))
+                        .foregroundStyle(Theme.violetFonce)
+                        .padding(.horizontal, 3).frame(minWidth: taille, minHeight: taille)
+                        .background(Capsule().fill(.white))
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: personnes.map(\.n).joined(separator: ", ")))
+        }
+    }
+
 }
 
 // ───────── L'activité en direct : le prochain rendez-vous (écran verrouillé et île dynamique) ─────────
@@ -910,11 +935,11 @@ struct VueRepas: View {
             }
             .font(rond(10.5, .bold)).foregroundStyle(midi ? Color(hex: 0x98561E) : Theme.violetFonce)
             HStack(spacing: 5) {
-                if let photo = PhotosRepas.photo(plats.first) {
+                if seul, let photo = PhotosRepas.photo(plats.first) {
                     Image(uiImage: photo).resizable().scaledToFit()
-                        .frame(width: seul ? 28 : 19, height: seul ? 28 : 19).accessibilityHidden(true)
-                } else if let emoji = plats.first?.e, !emoji.isEmpty {
-                    Text(verbatim: emoji).font(.system(size: seul ? 23 : 15)).accessibilityHidden(true)
+                        .frame(width: 28, height: 28).accessibilityHidden(true)
+                } else if seul, let emoji = plats.first?.e, !emoji.isEmpty {
+                    Text(verbatim: emoji).font(.system(size: 23)).frame(width: 27).accessibilityHidden(true)
                 }
                 Text(verbatim: plats.map(nom).joined(separator: " · "))
                     .font(rond(seul ? 14 : 12, .semibold)).foregroundStyle(Theme.encre)
