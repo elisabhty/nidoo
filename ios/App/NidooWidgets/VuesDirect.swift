@@ -19,7 +19,7 @@ enum EnDirect {
 
     /// Sa tête, à la taille de l'île : iOS refuse une activité dont une image est plus grande que sa place.
     static func tete(_ m: Etat.Membre, _ px: CGFloat) -> Image? {
-        let ui = m.a.hasPrefix("exemple:") ? UIImage(named: String(m.a.dropFirst(8))) : UIImage(contentsOfFile: Partage.fichierPerso(m.id).path)
+        let ui = m.a.hasPrefix("exemple:") ? UIImage(named: String(m.a.dropFirst(8))) : ImageFichier.perso(m.id)
         return ui?.preparingThumbnail(of: CGSize(width: px, height: px)).map { Image(uiImage: $0) }
     }
 }

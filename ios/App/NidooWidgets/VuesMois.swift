@@ -71,7 +71,7 @@ struct ChoixUnBudget: WidgetConfigurationIntent {
 
 /// « Budget du mois » et « Mochi et le budget » : le budget choisi en restant appuyé sur le widget, « Modifier le widget ».
 struct FournisseurUnBudget: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> EntreeMois { .exemple }
+    func placeholder(in context: Context) -> EntreeMois { .exemple.enAttente() }
 
     func snapshot(for c: ChoixUnBudget, in context: Context) async -> EntreeMois {
         if context.isPreview { return .exemple }
@@ -97,7 +97,7 @@ struct FournisseurUnBudget: AppIntentTimelineProvider {
 }
 
 struct FournisseurMois: TimelineProvider {
-    func placeholder(in context: Context) -> EntreeMois { .exemple }
+    func placeholder(in context: Context) -> EntreeMois { .exemple.enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (EntreeMois) -> Void) {
         if context.isPreview { return completion(.exemple) }

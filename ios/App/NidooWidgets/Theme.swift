@@ -383,11 +383,31 @@ struct Art: View {
     }
 }
 
+/// Les images dessinées par l'appli, lues une seule fois. iOS arrête l'extension des widgets quand elle prend trop de mémoire, et tous
+/// les widgets deviennent blancs (Elisa, 29 déc.) : chaque dessin relisait le fichier de chaque proche et en gardait une copie.
+enum ImageFichier {
+    private final class Lue { let ui: UIImage, le: Date?; init(_ ui: UIImage, _ le: Date?) { self.ui = ui; self.le = le } }
+    private static let lues: NSCache<NSString, Lue> = {
+        let c = NSCache<NSString, Lue>()
+        c.totalCostLimit = 5 << 20
+        return c
+    }()
+
+    static func lire(_ chemin: String) -> UIImage? {
+        let le = (try? FileManager.default.attributesOfItem(atPath: chemin))?[.modificationDate] as? Date
+        if let l = lues.object(forKey: chemin as NSString), l.le == le { return l.ui }
+        guard let ui = UIImage(contentsOfFile: chemin) else { return nil }
+        lues.setObject(Lue(ui, le), forKey: chemin as NSString, cost: Int(ui.size.width * ui.scale * ui.size.height * ui.scale) * 4)
+        return ui
+    }
+    static func perso(_ id: String) -> UIImage? { lire(Partage.fichierPerso(id).path) }
+}
+
 enum Persos {
     /// Le buste d'un proche : dessiné par l'appli (groupe d'apps), ou d'exemple (catalogue d'images).
     static func image(_ m: Etat.Membre) -> Image? {
         if m.a.hasPrefix("exemple:") { return Image(String(m.a.dropFirst(8))) }
-        if let ui = UIImage(contentsOfFile: Partage.fichierPerso(m.id).path) { return Image(uiImage: ui) }
+        if let ui = ImageFichier.perso(m.id) { return Image(uiImage: ui) }
         return nil
     }
 }
@@ -491,6 +511,37 @@ struct DisqueVerrou: View {
     }
 }
 
+/// Le temps que le widget se charge. Après une mise à jour, iOS le demande d'un coup pour tous nos widgets, dans toutes leurs tailles :
+/// dessiner la famille d'exemple dans chacun prenait trop de mémoire, et ils restaient blancs (Elisa, 29 déc.). Juste Mochi.
+struct EnAttente: View {
+    let f: WidgetFamily
+
+    var body: some View {
+        Group {
+            switch f {
+            case .accessoryInline: Text(verbatim: "NIDOO")
+            case .accessoryCircular, .accessoryRectangular: Image(systemName: "house.fill").font(.system(size: 22, weight: .semibold))
+            default:
+                Image("panda").resizable().couleurs().scaledToFit().frame(width: 58, height: 58)
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            }
+        }
+        .unredacted()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "NIDOO"))
+        .fond(f) { Theme.lavande }
+    }
+}
+
+extension EntreeChez {
+    func enAttente() -> Self {
+        var e = self
+        e.chez.attente = true
+        return e
+    }
+}
+
 struct VueVide: View {
     let e: Entree
     let f: WidgetFamily
@@ -549,11 +600,15 @@ struct Selon<Contenu: View>: View {
 
     // (les durées et les minuteurs qu'iOS écrit lui-même suivent la même langue)
     var body: some View {
-        contenu(famille)
-            .environment(\.locale, Langue.locale)
-            .environment(\.chez, chez)
-            // (teinté, iOS retire aussi le fond, mais il choisit lui-même la couleur des textes)
-            .environment(\.surNoir, !fondVisible && rendu == .fullColor && !famille.surEcranVerrouille)
+        if chez.attente {
+            EnAttente(f: famille)
+        } else {
+            contenu(famille)
+                .environment(\.locale, Langue.locale)
+                .environment(\.chez, chez)
+                // (teinté, iOS retire aussi le fond, mais il choisit lui-même la couleur des textes)
+                .environment(\.surNoir, !fondVisible && rendu == .fullColor && !famille.surEcranVerrouille)
+        }
     }
 }
 
@@ -564,6 +619,8 @@ struct Selon<Contenu: View>: View {
 struct Chez: Equatable {
     var id: String?
     var fiche: Maison.Fiche?
+    /// rien n'est encore chargé (juste après une mise à jour, ou un widget qu'on vient de poser)
+    var attente = false
 
     static func ici() -> Chez {
         let toutes = Maison.toutes

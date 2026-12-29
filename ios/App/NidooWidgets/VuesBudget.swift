@@ -109,7 +109,7 @@ struct EntreeBudget: EntreeChez {
 }
 
 struct FournisseurBudget: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> EntreeBudget { .exemple() }
+    func placeholder(in context: Context) -> EntreeBudget { .exemple().enAttente() }
 
     func snapshot(for configuration: ChoixBudget, in context: Context) async -> EntreeBudget {
         if context.isPreview { return .exemple() }

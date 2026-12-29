@@ -22,13 +22,14 @@ enum Urgence {
     }
 }
 
-struct EntreeUrgences: TimelineEntry {
-    let date: Date
+struct EntreeUrgences: EntreeChez {
+    var date: Date
+    var chez = Chez()
     let principal: String?
 }
 
 struct FournisseurUrgences: TimelineProvider {
-    func placeholder(in context: Context) -> EntreeUrgences { EntreeUrgences(date: Date(), principal: "Maman") }
+    func placeholder(in context: Context) -> EntreeUrgences { EntreeUrgences(date: Date(), principal: "Maman").enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (EntreeUrgences) -> Void) {
         completion(EntreeUrgences(date: Date(), principal: Urgence.principal ?? (context.isPreview ? "Maman" : nil)))
@@ -43,7 +44,7 @@ struct FournisseurUrgences: TimelineProvider {
 struct UrgencesWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NidooUrgences", provider: FournisseurUrgences()) { e in
-            Selon { f in VueUrgences(e: e, f: f) }
+            Selon(e.chez) { f in VueUrgences(e: e, f: f) }
         }
         .configurationDisplayName("Urgences")
         .description("Appeler : choisis qui appeler, tes proches ou les secours. Prévenir : un message à ton contact principal, avec ta position si elle est disponible.")

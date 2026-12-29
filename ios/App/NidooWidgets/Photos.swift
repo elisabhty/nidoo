@@ -247,7 +247,7 @@ enum PhotoWidget {
 
 /// « Photos et dessins » : l'état de la maison, puis les images de la pile.
 struct FournisseurPhoto: TimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
+    func placeholder(in context: Context) -> Entree { .exemple().enAttente() }
 
     private func entree(_ f: WidgetFamily) async -> Entree {
         var e = await Source.entree()

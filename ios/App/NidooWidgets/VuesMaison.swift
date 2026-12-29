@@ -77,7 +77,7 @@ enum Pied {
     /// Le personnage d'un proche en entier, photographié par l'appli (ou d'exemple dans la galerie).
     static func image(_ m: Etat.Membre) -> Image? {
         if m.a.hasPrefix("exemple:") { return Image("pied-" + String(m.a.dropFirst(8))) }
-        if let ui = UIImage(contentsOfFile: Partage.fichierPerso("pied-" + m.id).path) { return Image(uiImage: ui) }
+        if let ui = ImageFichier.perso("pied-" + m.id) { return Image(uiImage: ui) }
         return nil
     }
 
@@ -89,7 +89,7 @@ enum Pied {
     }
 
     static func mesure(_ m: Etat.Membre) -> Mesure {
-        let ui = m.a.hasPrefix("exemple:") ? UIImage(named: "pied-" + String(m.a.dropFirst(8))) : UIImage(contentsOfFile: Partage.fichierPerso("pied-" + m.id).path)
+        let ui = m.a.hasPrefix("exemple:") ? UIImage(named: "pied-" + String(m.a.dropFirst(8))) : ImageFichier.perso("pied-" + m.id)
         // (pas encore dessiné : sa pastille ronde, posée en bas)
         guard let cg = ui?.cgImage, cg.height > 0 else { return Mesure() }
         let l = 45, h = 66
@@ -124,7 +124,7 @@ struct CouchesDeco: View {
     }
 
     static func image(_ nom: String) -> UIImage? {
-        UIImage(contentsOfFile: Contexte.galerie ? Bundle.main.path(forResource: nom, ofType: "webp") ?? "" : Decos.fichier(nom).path)
+        ImageFichier.lire(Contexte.galerie ? Bundle.main.path(forResource: nom, ofType: "webp") ?? "" : Decos.fichier(nom).path)
     }
 
     var body: some View {

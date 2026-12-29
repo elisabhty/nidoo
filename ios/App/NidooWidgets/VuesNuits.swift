@@ -25,7 +25,7 @@ struct EntreeNuits: EntreeChez {
 }
 
 struct FournisseurNuits: TimelineProvider {
-    func placeholder(in context: Context) -> EntreeNuits { .exemple }
+    func placeholder(in context: Context) -> EntreeNuits { .exemple.enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (EntreeNuits) -> Void) {
         if context.isPreview { return completion(.exemple) }

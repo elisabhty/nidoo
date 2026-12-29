@@ -129,7 +129,7 @@ extension Persos {
             let cle = "\(nom)-\(m.a.dropFirst(8))"
             return UIImage(named: cle) == nil ? nil : Image(cle)
         }
-        guard let ui = UIImage(contentsOfFile: Partage.fichierPerso("\(nom)-\(m.id)").path) else { return nil }
+        guard let ui = ImageFichier.perso("\(nom)-\(m.id)") else { return nil }
         return Image(uiImage: ui)
     }
 }
@@ -241,7 +241,7 @@ enum Gestes {
 }
 
 struct FournisseurGestes: TimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
+    func placeholder(in context: Context) -> Entree { .exemple().enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
         if context.isPreview {

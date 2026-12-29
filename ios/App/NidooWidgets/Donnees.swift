@@ -200,7 +200,7 @@ func chezElle<E: EntreeChez>(_ t: Timeline<E>) -> Timeline<E> {
 
 struct Fournisseur: TimelineProvider {
 
-    func placeholder(in context: Context) -> Entree { .exemple() }
+    func placeholder(in context: Context) -> Entree { .exemple().enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
         if context.isPreview {
@@ -217,7 +217,7 @@ struct Fournisseur: TimelineProvider {
 
 /// Le widget où l'on choisit sa liste.
 struct FournisseurListe: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
+    func placeholder(in context: Context) -> Entree { .exemple().enAttente() }
 
     func snapshot(for configuration: ChoixListe, in context: Context) async -> Entree {
         if context.isPreview {

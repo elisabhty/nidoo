@@ -47,8 +47,8 @@ enum Coucou {
             return (Image("coucou-" + n), Image("main-" + n), c)
         }
         guard let p = (Partage.reglages.dictionary(forKey: "coudes") as? [String: [Double]])?[m.id], p.count == 2,
-              let corps = UIImage(contentsOfFile: Partage.fichierPerso("coucou-" + m.id).path),
-              let main = UIImage(contentsOfFile: Partage.fichierPerso("main-" + m.id).path) else { return nil }
+              let corps = ImageFichier.perso("coucou-" + m.id),
+              let main = ImageFichier.perso("main-" + m.id) else { return nil }
         return (Image(uiImage: corps), Image(uiImage: main), UnitPoint(x: p[0], y: p[1]))
     }
     /// (la famille d'exemple, pour les essais : ci/galerie et ci/film)
@@ -82,7 +82,7 @@ struct Salut: View {
 }
 
 struct FournisseurMaison: TimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
+    func placeholder(in context: Context) -> Entree { .exemple().enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
         if context.isPreview {

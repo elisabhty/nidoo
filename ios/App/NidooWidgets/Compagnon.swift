@@ -76,7 +76,7 @@ enum Soins {
     /// La main qui le caresse : celle de mon personnage, dessinée par l'appli (src/lib/mainCaresse.ts). Pas encore là : nil.
     static func main(_ e: Entree) -> Image? {
         if e.apercu { return Image("main-exemple") }
-        return UIImage(contentsOfFile: Partage.fichierPerso("ma-main").path).map { Image(uiImage: $0) }
+        return ImageFichier.perso("ma-main").map { Image(uiImage: $0) }
     }
 
     /// Les instants où il change de pose, puis se repose.
@@ -98,7 +98,7 @@ enum Soins {
 }
 
 struct FournisseurCompagnon: TimelineProvider {
-    func placeholder(in context: Context) -> Entree { .exemple() }
+    func placeholder(in context: Context) -> Entree { .exemple().enAttente() }
 
     func getSnapshot(in context: Context, completion: @escaping (Entree) -> Void) {
         if context.isPreview {
