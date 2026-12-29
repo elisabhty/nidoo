@@ -384,15 +384,9 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
         })
         .catch(() => undefined)
     } else warn()
-<<<<<<< HEAD
-    // avec le prénom de l'autre porteur (le compagnon quand on joue seul) ; à deux sur ce téléphone, les deux
+    // avec le prénom de l'autre porteur (le compagnon quand on joue seul) ; à moi, on dit « toi », même à deux sur ce téléphone
     const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? compagnonJeu().nom }
-    const { titre, texte } = motsDeFin(p, niv.current, noms, mode.k === 'ensemble' ? null : monCote)
-=======
-    // avec le prénom de l'autre porteur (Mochi quand on joue seul) ; à moi, on dit « toi », même à deux sur ce téléphone
-    const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? MOCHI }
     const { titre, texte } = motsDeFin(p, niv.current, noms, monCote, mode.k === 'ensemble')
->>>>>>> origin/main
     setBilan({ gagne, e, temps: p.t, titre, mot: texte, gain: 0, record, chemin: Math.max(0, Math.min(1, p.a.x / niv.current.long)) })
     setPhase('fin')
   }
