@@ -115,7 +115,7 @@ export function CarteAllergies({ membre, onModifier, compact = false }: { membre
       </button>
       <Repli ferme={!ouvert}>
         <div className={`${compact ? 'pb-1' : 'pb-3'} pl-[60px] pr-4`}>
-          {f.consigne && (compact ? <p className="whitespace-pre-line text-sous leading-snug wrap-anywhere"><span className="font-semibold text-brume">Bon à savoir</span>{' : '}{f.consigne}</p> : <Rubrique titre="Bon à savoir"><p className="whitespace-pre-line text-corps leading-snug wrap-anywhere">{f.consigne}</p></Rubrique>)}
+          {f.consigne && (compact ? <p className="rounded-[12px] border border-dashed border-[#BDADE0] px-2.5 py-1.5 whitespace-pre-line text-sous leading-snug wrap-anywhere"><span className="font-semibold text-brume">Bon à savoir</span>{' : '}{f.consigne}</p> : <Rubrique titre="Bon à savoir"><p className="whitespace-pre-line text-corps leading-snug wrap-anywhere">{f.consigne}</p></Rubrique>)}
           {proches.length > 0 && <Rubrique titre="Personnes à prévenir" compact={compact}><ul>{proches.map((x, i) => <APrevenir key={x.k} m={x.m} nom={x.nom} numero={x.numero} moi={x.m?.id === state.me.id} priorite={i === 0 && proches.length > 1} compact={compact} />)}</ul></Rubrique>}
           <div className={`${compact ? 'mt-0' : 'mt-2'} flex min-h-11 items-center justify-between gap-2`}>
             <span className="text-legende text-brume">Modifié {jourDit(f.maj_le)}</span>
