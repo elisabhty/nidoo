@@ -7,13 +7,12 @@ const PANDAS = new Set(['heureux', 'serein', 'motive', 'fete', 'fatigue', 'stres
 const INK = '#5B3A1E'
 const MOUTH = '#7A3B1E'
 
-export function Smiley({ mood, size = 22 }: { mood: string; size?: number }) {
+export function Smiley({ mood, size = 22 }: { mood: string; size?: number | '100%' }) {
   if (PANDAS.has(mood)) {
     // la tête du panda remplit le rond ; ses oreilles (et le chapeau de fête) dépassent un peu
-    const w = size * 1.18
     return (
       <span aria-hidden className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-        <img src={`./art/humeur-${mood}.webp`} alt="" draggable={false} className="pointer-events-none absolute max-w-none select-none" style={{ width: w, height: w, left: (size - w) / 2, top: (size - w) / 2 }} />
+        <img src={`./art/humeur-${mood}.webp`} alt="" draggable={false} className="pointer-events-none absolute max-w-none select-none" style={{ width: '118%', height: '118%', left: '-9%', top: '-9%' }} />
       </span>
     )
   }

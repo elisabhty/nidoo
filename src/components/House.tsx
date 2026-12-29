@@ -545,7 +545,7 @@ export default function House({
     <div
       ref={racine}
       className={`relative overflow-hidden ${ratio ? '' : 'aspect-16/11'} ${className}`}
-      style={{ background: SKY[phase], aspectRatio: ratio }}
+      style={{ background: SKY[phase], aspectRatio: ratio, containerType: people.length ? 'inline-size' : undefined }}
       role={people.length ? 'group' : 'img'}
       aria-label={people.length ? 'La maison de la famille et l’humeur de chacun' : 'La maison de la famille'}
     >
@@ -990,6 +990,10 @@ function Jardin({
           : p.attention
             ? `${p.label} pense à toi. Découvrir son attention`
             : `${p.label} : ${md ? md.label : 'pas encore d’humeur aujourd’hui'}. ${p.loin ? 'Voir ses deux maisons' : p.m.user_id ? 'Lui envoyer un câlin' : 'Donner son humeur du jour'}`
+        // Les places se mesurent en % du décor. Garder un intervalle entre les bulles
+        // même quand trois proches sont côte à côte sur un petit écran.
+        const espace = Math.min(14, ...placed.filter(q => q !== x).map(q => Math.abs(q.at.x - at.x)))
+        const diametre = `min(${p.me ? 44 : 40}px, calc(${espace.toFixed(2)}cqw - 3px))`
         const bubble = p.loin ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
             <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />
@@ -1003,12 +1007,12 @@ function Jardin({
             <span className="absolute bottom-[-4px] left-1/2 -z-10 h-[8px] w-[8px] -translate-x-1/2 rotate-45 bg-white shadow-[2px_2px_0_0_#6840CC]" />
           </span>
         ) : md ? (
-          // le visage seul, pour moi comme pour les autres (Elisa, 15 déc. : « ou ne pas mettre d'écriture ») : écrite à
-          // côté, une humeur longue (« Un brin nostalgique ») cachait la maison. La mienne, un peu plus grande ; la
-          // toucher l'écrit en toutes lettres.
-          <span className="relative mb-[3px] flex rounded-full bg-white p-[2px] shadow-[0_3px_8px_rgba(29,26,43,0.2)]" style={{ animation: `flotte ${3.6 + i * 0.5}s ease-in-out infinite` }}>
-            <Smiley mood={md.key} size={Math.round((p.me && at.where === 'jardin' ? 26 : 20) * Math.max(0.8, s))} />
-            <span className="absolute bottom-[-3px] left-1/2 -z-10 h-[7px] w-[7px] -translate-x-1/2 rotate-45 bg-white" />
+          <span
+            className="relative isolate mb-[4px] flex h-8 w-8 shrink-0 rounded-full bg-white p-[3px] shadow-[0_0_0_1px_rgba(54,36,72,.19),0_3px_7px_rgba(40,25,55,.24)]"
+            style={{ width: diametre, height: diametre }}
+          >
+            <Smiley mood={md.key} size="100%" />
+            <span className="absolute bottom-[-3px] left-1/2 -z-10 h-2 w-2 -translate-x-1/2 rotate-45 bg-white shadow-[1px_1px_0_rgba(54,36,72,.16)]" />
           </span>
         ) : p.me && seul ? (
           <BulleSeul m={p.m} x={at.x} />
