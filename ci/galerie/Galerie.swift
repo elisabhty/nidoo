@@ -654,6 +654,19 @@ struct Planche: View {
         x.etat?.sondage?.moi = moi
         return tourne(x, "sondage-moyen-s", page)
     }
+    /// Sondage nominatif et grand nombre de votes, comme dans le fil (29 déc.).
+    private func sondageVotants(_ overflow: Bool = false) -> Entree {
+        var x = overflow ? dix : six
+        let membres = x.etat?.membres.map(\.id) ?? []
+        let ids = overflow ? [Array(membres.prefix(5)), [], Array(membres.dropFirst(5).prefix(2)), []]
+            : [Array(membres.prefix(1)), [], Array(membres.dropFirst(1).prefix(3)), Array(membres.dropFirst(4).prefix(1))]
+        let moi = x.etat?.moi ?? "moi"
+        x.etat?.sondage = Etat.Sondage(id: "s-votants", q: "On mange quoi ce soir ?", de: membres.first ?? "moi",
+            choix: ["Pizza", "Raclette", "Crêpes", "Tacos"], voix: ids.map(\.count),
+            moi: ids.firstIndex(where: { $0.contains(moi) }), votants: ids)
+        return x
+    }
+
     /// Le budget choisi dans « Modifier le widget » (28 déc.)
     private func unBudget(_ id: String?, _ change: (inout EntreeMois) -> Void = { _ in }) -> EntreeMois {
         let b = budget(7)
@@ -1993,6 +2006,13 @@ struct Planche: View {
             HStack(spacing: 14) {
                 Cadre(f: .accessoryCircular) { VueGestes(e: seulChezSoi, f: .accessoryCircular) }
                 Cadre(f: .accessoryRectangular) { VueGestes(e: invitationGestes(mixte: false), f: .accessoryRectangular) }
+            }
+        case 156:
+            Cadre(f: .systemMedium) { VueSondage(e: sondageVotants(), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueSondage(e: sondageVotants(true), f: .systemMedium) }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryCircular) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueUrgences(e: EntreeUrgences(date: Date(), principal: nil), f: .accessoryCircular) }
             }
         case 58:
             // L'écran verrouillé
