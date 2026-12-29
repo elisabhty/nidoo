@@ -40,3 +40,14 @@ test('le widget lit les plats comme la base les envoie', () => {
   assert.match(swift, /struct Plat: Codable, Identifiable \{\s+var id: String\s+var j: String\s+var r: String\s+var t: String\?\s+var e: String\?/)
   assert.match(swift, /var menus: \[Plat\]\?/)
 })
+
+
+test('le petit widget affiche aujourd’hui uniquement, même après l’heure du repas', () => {
+  const swift = readFileSync('ios/App/NidooWidgets/VuesOrganisation.swift', 'utf8')
+  const jour = swift.slice(swift.indexOf('private func repasDuJour('), swift.indexOf('private func prochainVerrou('))
+  assert.match(jour, /duJour = plats.filter \{ \$0.j == aujourdHui \}/)
+  assert.match(jour, /midi = duJour.filter/)
+  assert.match(jour, /soir = duJour.filter/)
+  assert.doesNotMatch(jour, /aServir\(/)
+  assert.match(jour, /Rien de prévu aujourd’hui/)
+})

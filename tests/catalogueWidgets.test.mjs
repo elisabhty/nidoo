@@ -12,7 +12,7 @@ test('les 17 widgets de l’appli iPhone, chacun sur l’écran d’accueil ou l
 
 test('le filtre par taille', () => {
   assert.equal(widgetsDe('tous').length, 17)
-  assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Câlins et bisous', 'Photos et dessins', 'Mon humeur', 'Nos nuits', 'Ses deux maisons', 'Urgences', 'Prochaines dates', 'Budget', 'Budget du mois', 'Mochi et le budget', 'Notre compagnon'])
+  assert.deepEqual(widgetsDe('petit').map((w) => w.nom), ['Notre maison', 'Câlins et bisous', 'Photos et dessins', 'Mon humeur', 'Nos nuits', 'Ses deux maisons', 'Urgences', 'Prochaines dates', 'Budget', 'Budget du mois', 'Mochi et le budget', 'Repas de la semaine', 'Notre compagnon'])
   assert.ok(widgetsDe('grand').every((w) => w.tailles.includes('grand')))
   assert.equal(taillesTexte(CATALOGUE.find((w) => w.kind === 'NidooDates')), 'Petit · Moyen · Écran verrouillé')
 })
@@ -87,4 +87,11 @@ test('les formats du catalogue correspondent exactement aux tailles activées da
       assert.equal(tailles.includes(famille), w.tailles.includes(taille), w.kind + ' ' + taille)
     }
   }
+})
+
+
+test('la version petite des repas n’est proposée que si l’extension l’a', () => {
+  assert.ok(catalogueDe('petit', true, true).some(w => w.kind === 'NidooRepas'))
+  assert.ok(!catalogueDe('petit', true, false).some(w => w.kind === 'NidooRepas'))
+  assert.deepEqual(catalogueDe('tous', true, false).find(w => w.kind === 'NidooRepas').tailles, ['moyen'])
 })

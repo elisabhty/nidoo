@@ -843,11 +843,13 @@ struct VueRepas: View {
             let plats = aVenir(etat)
             if f.surEcranVerrouille {
                 prochainVerrou(plats)
+            } else if f == .systemSmall {
+                repasDuJour(plats)
             } else {
                 contenu(etat, plats)
             }
         } else {
-            VueVide(e: e, f: f, titre: "Repas de la semaine", destination: "repas")
+            VueVide(e: e, f: f, titre: f == .systemSmall ? "Repas du jour" : "Repas de la semaine", destination: "repas")
         }
     }
 
@@ -855,6 +857,75 @@ struct VueRepas: View {
         let heure = Calendar.current.component(.hour, from: e.date)
         let auj = cleDe(e.date)
         return plats.filter { $0.j != auj || heure < (Etat.repasPasse[$0.r] ?? 24) }
+    }
+
+    /// Le petit format est le menu d'aujourd'hui, pas une prévision de demain :
+    /// le midi et le soir restent visibles jusqu'à minuit, même après le repas.
+    private func repasDuJour(_ plats: [Etat.Plat]) -> some View {
+        let aujourdHui = cleDe(e.date)
+        let duJour = plats.filter { $0.j == aujourdHui }
+        let midi = duJour.filter { $0.r == "midi" }
+        let soir = duJour.filter { $0.r == "soir" }
+        let deux = !midi.isEmpty && !soir.isEmpty
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Art("picto-repas").frame(width: 19, height: 19)
+                Text("Repas du jour").font(Txt.titre(f)).foregroundStyle(Theme.encre)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                MarqueMaison(.dessin, 9)
+            }
+            if duJour.isEmpty {
+                VStack(spacing: 5) {
+                    Art("picto-repas").frame(width: 36, height: 36)
+                    Text("Rien de prévu aujourd’hui").font(rond(12, .semibold)).foregroundStyle(Theme.brume)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(6)
+                .socle(RoundedRectangle(cornerRadius: 13, style: .continuous), .white.opacity(0.85))
+            } else {
+                VStack(alignment: .leading, spacing: deux ? 3 : 5) {
+                    if !midi.isEmpty { repasPetit(midi, midi: true, seul: !deux) }
+                    if deux { Divider() }
+                    if !soir.isEmpty { repasPetit(soir, midi: false, seul: !deux) }
+                }
+                .padding(.horizontal, 7).padding(.vertical, 5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .socle(RoundedRectangle(cornerRadius: 13, style: .continuous), .white.opacity(0.85))
+            }
+        }
+        .bandeau(e)
+        .fond(f) { Theme.aurore }
+        .ouvre("repas/\(aujourdHui)")
+        .privacySensitive()
+    }
+
+    private func repasPetit(_ plats: [Etat.Plat], midi: Bool, seul: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Label {
+                Text(midi ? "Midi" : "Soir")
+            } icon: {
+                Image(systemName: midi ? "sun.max.fill" : "moon.fill")
+            }
+            .font(rond(10.5, .bold)).foregroundStyle(midi ? Color(hex: 0x98561E) : Theme.violetFonce)
+            HStack(spacing: 5) {
+                if let photo = PhotosRepas.photo(plats.first) {
+                    Image(uiImage: photo).resizable().scaledToFit()
+                        .frame(width: seul ? 28 : 19, height: seul ? 28 : 19).accessibilityHidden(true)
+                } else if let emoji = plats.first?.e, !emoji.isEmpty {
+                    Text(verbatim: emoji).font(.system(size: seul ? 23 : 15)).accessibilityHidden(true)
+                }
+                Text(verbatim: plats.map(nom).joined(separator: " · "))
+                    .font(rond(seul ? 14 : 12, .semibold)).foregroundStyle(Theme.encre)
+                    .lineLimit(seul ? 3 : 2).minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func prochainVerrou(_ plats: [Etat.Plat]) -> some View {
