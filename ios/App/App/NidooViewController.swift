@@ -35,7 +35,69 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
         c.addUserScript(WKUserScript(source: Self.guet, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.add(self, name: "nidooDepart")
         poser()
+        let n = NotificationCenter.default
+        n.addObserver(self, selector: #selector(partir), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        n.addObserver(self, selector: #selector(revenir), name: UIApplication.willEnterForegroundNotification, object: nil)
     }
+
+    // Le retour sans flash blanc (Elisa, 29 déc. : « quand on part et revient sur l'application ça fait un flash blanc »).
+    // Pendant l'absence, iOS jette ce que la page avait dessiné, et parfois arrête la page elle-même : au retour, on voyait le
+    // fond nu le temps qu'elle se redessine. En partant, on garde donc une image de l'écran, posée sur la page ; au retour, elle
+    // reste jusqu'à ce que la page ait vraiment redessiné deux images, puis s'efface doucement.
+    private var souvenir: UIImageView?
+    private var retours = 0
+
+    @objc private func partir() {
+        retours += 1
+        souvenir?.removeFromSuperview()
+        souvenir = nil
+        // (sous l'écran « nidoo », ou derrière l'appareil photo : rien à garder)
+        guard voile == nil, let page, page.window != nil, page.bounds.width > 0 else { return }
+        var entiere = false
+        let image = UIGraphicsImageRenderer(bounds: page.bounds).image { _ in
+            entiere = page.drawHierarchy(in: page.bounds, afterScreenUpdates: false)
+        }
+        guard entiere else { return }
+        let v = UIImageView(image: image)
+        v.frame = page.bounds
+        v.isUserInteractionEnabled = false
+        v.accessibilityElementsHidden = true
+        page.addSubview(v)
+        souvenir = v
+    }
+
+    @objc private func revenir() {
+        guard let page, souvenir != nil else { return }
+        retours += 1
+        let t = retours
+        page.callAsyncJavaScript(Self.redessinee, arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self, self.retours == t else { return }
+            if case .success = r { self.oublier(doucement: true) }
+            // sinon la page vient d'être arrêtée : elle repart, et l'écran « nidoo » prendra la place de l'image (poser)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self, self.retours == t, self.souvenir != nil else { return }
+            self.oublier(doucement: true)
+            self.verifier()
+        }
+    }
+
+    private func oublier(doucement: Bool) {
+        guard let v = souvenir else { return }
+        souvenir = nil
+        guard doucement else { return v.removeFromSuperview() }
+        UIView.animate(withDuration: 0.18, animations: { v.alpha = 0 }, completion: { _ in v.removeFromSuperview() })
+    }
+
+    /// Deux images dessinées, et les photos à l'écran relues (iOS les oublie aussi) ; une demi-seconde au plus.
+    private static let redessinee = """
+    const image = () => new Promise((ok) => requestAnimationFrame(() => ok()))
+    const vues = [...document.images].filter((i) => { const r = i.getBoundingClientRect(); return i.complete && i.naturalWidth && r.width && r.bottom > 0 && r.top < innerHeight })
+    await Promise.race([Promise.all(vues.slice(0, 80).map((i) => i.decode().catch(() => 0))), new Promise((ok) => setTimeout(ok, 500))])
+    await image()
+    await image()
+    return true
+    """
 
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         switch message.body as? String {
@@ -55,6 +117,8 @@ final class EcranDepart: NSObject, WKScriptMessageHandler {
         v.accessibilityElementsHidden = true
         page.addSubview(v)
         voile = v
+        retours += 1
+        oublier(doucement: false)
         fond(Self.violet)
         // la page ne répond pas : on ne la cache pas pour autant (huit secondes, c'était trop court sur un téléphone très lent :
         // le mot s'en allait avant que la page soit là ; les touches, elles, passent au travers)
