@@ -26,6 +26,7 @@ import { IconeArticle, useIconesPretes } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
 import { isoJour } from '../lib/cours'
+import { enRetard, ordonnerTaches } from '../lib/ordreTaches'
 import { BoutonPlus, MenuPlus, MotsGris } from '../components/ajoutCourses'
 import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
@@ -718,7 +719,7 @@ function useAccesTaches(api: Backend, items: ListItem[]): boolean {
   return ok || vu
 }
 
-function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEvenement, onModifierEvenement, onEvenementLu }: { kind: ListKind; actif: boolean; /** l'onglet « Repas » : ce volet (celui des Courses) montre les repas de la semaine à la place de la liste */ repas?: boolean; /** les courses de la semaine sont parties dans la liste : on va la voir */ onVoirCourses?: () => void; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void; /** un lien partagé était un événement : sa fiche, déjà remplie */ onEvenementLu: (m: FamEvent, billet: BilletALier | null, aVerifier: AVerifier) => void }) {
+function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourci, onEvenement, onModifierEvenement, onEvenementLu }: { kind: ListKind; actif: boolean; /** « Organiser » est à l'écran (son onglet reste monté quand on va ailleurs) */ vue?: boolean; /** l'onglet « Repas » : ce volet (celui des Courses) montre les repas de la semaine à la place de la liste */ repas?: boolean; /** les courses de la semaine sont parties dans la liste : on va la voir */ onVoirCourses?: () => void; raccourci?: DemandeOrganiser; onEvenement: (e: FamEvent) => void; onModifierEvenement: (e: FamEvent) => void; /** un lien partagé était un événement : sa fiche, déjà remplie */ onEvenementLu: (m: FamEvent, billet: BilletALier | null, aVerifier: AVerifier) => void }) {
   const { state, api, reload, toast, ecrire } = useHome()
   const { me, members, family } = state
   const [timers] = useState(creerTimersListe)
@@ -904,6 +905,11 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   }, [arrivees_, modifierAjouts])
   // les lignes ajoutées ici, pendant qu'on regarde : elles ouvrent leur place en arrivant
   const nouvelles = useRef(new Set<string>())
+  // et elles restent sous les yeux, juste après le retard, tant qu'on ne quitte pas la page : rangée tout de suite à sa
+  // date, une nouvelle tâche arrivait parfois cachée sous la barre du bas (29 déc.)
+  const [fraiches, setFraiches] = useState<readonly string[]>([])
+  const regardee = actif && vue
+  useEffect(() => { if (!regardee) setFraiches((l) => (l.length ? [] : l)) }, [regardee])
   const items = [
     ...reels
       .filter((i) => !changes[i.id]?.parti)
@@ -918,19 +924,6 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
   // sous « Reviennent bientôt »
   const dormantes = tache ? items.filter((i) => dort(i)).sort((a, b) => (a.echeance ?? '').localeCompare(b.echeance ?? '') || a.title.localeCompare(b.title)) : []
   let todo = items.filter((i) => !i.done && !(tache && dort(i)))
-  if (tache) {
-    todo.sort((a, b) => b.created_at.localeCompare(a.created_at))
-    // les tâches d'un même événement se suivent, à la place de la plus récente d'entre elles (Elisa, 1er déc. :
-    // « réunir les tâches qui sont pour le même événement ») ; les autres gardent leur ordre
-    const premier = new Map<string, number>()
-    todo.forEach((i, k) => {
-      if (i.event_id && evtDe(i.event_id) && !premier.has(i.event_id)) premier.set(i.event_id, k)
-    })
-    todo = todo
-      .map((i, k) => ({ i, k, rang: i.event_id && premier.has(i.event_id) ? premier.get(i.event_id)! : k }))
-      .sort((a, b) => a.rang - b.rang || a.k - b.k)
-      .map((x) => x.i)
-  }
   // ce qu'on vient de retirer garde sa place, barré, le temps d'« Annuler » ; mais il ne compte déjà plus
   const retraits = useRetraits()
   const retraitDe = (i: ListItem) => retraits.get(`article:${i.id}`)
@@ -987,7 +980,10 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     const e = evtDe(t.event_id)
     return e ? nextOccurrence(e).getTime() : 0
   }
-  const enCours = tache ? [...todoAvecRetires].sort((a, b) => quandEvt(a) - quandEvt(b) || (quandEvt(a) ? String(a.event_id).localeCompare(String(b.event_id)) : 0)) : todoAvecRetires
+  // (Elisa, 29 déc.) ce qui est en retard passe devant tout, puis le même ordre que l'accueil et le widget
+  const aujourdhui = isoJour(new Date())
+  const tardive = (t: ListItem) => enRetard(t, aujourdhui)
+  const enCours = tache ? ordonnerTaches(todoAvecRetires, quandEvt, aujourdhui, (t) => fraiches.includes(cleDe(t))) : todoAvecRetires
   const choisiesSansCategorie = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || tachePourMoi(i, me.id))
   // la barre des catégories : celles qui ont des tâches ici (celle qu'on regarde reste, même vide)
   const categoriesIci = tache ? categoriesUtilisees(choisiesSansCategorie.filter((i) => !retraitDe(i)).map((i) => categorieTache(i.categorie, categories)?.cle), categories) : []
@@ -1423,6 +1419,7 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
     if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
     const tmp = { categorie, echeance: pourQuand, ...(sonHeure ? { heure: sonHeure } : {}), ...(rythmeChoisi ? { repete: rythmeChoisi } : {}), id: `attente-${Date.now()}-${Math.random()}`, family_id: family.id, kind, title: t, done: false, done_by: null, ...(tache ? versAssignes(destinataires) : { assigned_to: null }), created_by: me.id, created_at: new Date().toISOString(), event_id: evt, ...(accesAjout ?? {}), connus: new Set(state.items.map((i) => i.id)) }
     if (timers.vivant && !o.enPlace) nouvelles.current.add(tmp.id)
+    if (tache && timers.vivant) setFraiches((l) => [...l, tmp.id])
     // son arrivée ne se joue qu'une fois : redessinée plus tard, la ligne est déjà là
     timers.planifier(() => nouvelles.current.delete(tmp.id), 700)
     // écrit dans le champ : le texte quitte le champ et glisse jusqu'à sa ligne
@@ -2324,11 +2321,12 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
           nom (un toucher l'ouvre), du plus proche au plus lointain (la relecture du 6 déc.) */}
       {tache &&
         (() => {
-          const libres = todoVisible.filter((t) => !evtDe(t.event_id))
+          // en retard, une tâche d'événement monte avec les libres : son événement est écrit dessous
+          const libres = todoVisible.filter((t) => tardive(t) || !evtDe(t.event_id))
           const progressions = progressionParEvenement(items.filter((i) => !retraitDe(i)))
           blocsMontres.current = []
           const groupes = paquets(
-            todoVisible.filter((t) => evtDe(t.event_id)),
+            todoVisible.filter((t) => evtDe(t.event_id) && !tardive(t)),
             evtDe,
           )
           return (
@@ -2351,7 +2349,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
               )}
               {groupes.map((p, n) => {
                 const e = p.evenement!
-                const nb = choisies.filter(t => t.event_id === e.id && !retraitDe(t)).length
+                const siennes = choisies.filter(t => t.event_id === e.id && !retraitDe(t))
+                const nb = siennes.filter(t => !tardive(t)).length
+                const enHaut = siennes.length - nb
                 const progression = progressions.get(e.id)
                 const anime = p.taches.some(t => barres.includes(t.id) || ranges.includes(t.id))
                 const replie = groupesReplies.includes(e.id) && !anime
@@ -2370,8 +2370,9 @@ function Liste({ kind, actif, repas = false, onVoirCourses, raccourci, onEveneme
                             <span key="fait" className="anim-pop flex items-center gap-1 text-mini font-bold text-vert-fonce"><Check size={12} strokeWidth={3.2} aria-hidden="true" /> Tout est fait</span>
                           ) : (
                             <span className="block text-mini font-semibold text-teinte-fonce">
-                              {jourCourt(nextOccurrence(e))} · {restantes} restante{restantes > 1 ? 's' : ''}
-                              {progression && ` · ${Math.min(progression.total, progression.faites + enCoursDeCocher)}/${progression.total} faites`}
+                              {/* (une seule ligne : le retard, montré en haut, plutôt que le compte) */}
+                              {jourCourt(nextOccurrence(e))} · {enHaut > 0 ? `${enHaut} en retard` : <>{restantes} restante{restantes > 1 ? 's' : ''}</>}
+                              {enHaut === 0 && progression && ` · ${Math.min(progression.total, progression.faites + enCoursDeCocher)}/${progression.total} faites`}
                             </span>
                           )}
                         </span>
@@ -3250,7 +3251,7 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
         {seg === 'budget' && <Budget actif={actif} demande={raccourciBudget} onPris={() => setRaccourciBudget(undefined)} />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
-            <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />
+            <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} vue={actif} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />
           </div>
         ))}
       </Screen>

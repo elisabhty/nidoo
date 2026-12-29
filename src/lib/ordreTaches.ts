@@ -1,0 +1,22 @@
+// L'ordre des tâches dans « À faire » (Elisa, 29 déc. : « comme c'est en retard, mettre en évidence en premier non ? »).
+// La page les montrait de la dernière ajoutée à la plus ancienne : une tâche en retard finissait tout en bas, alors que
+// l'accueil et le widget la mettaient déjà en tête. Maintenant, le même ordre partout : ce qui a une date d'abord, de la
+// plus en retard à la plus lointaine, puis les dernières ajoutées.
+type Tache = { echeance?: string | null; heure?: string | null; created_at: string }
+
+/** Son jour est passé (`ajd` : aujourd'hui ici, « AAAA-MM-JJ »). Aujourd'hui n'est pas en retard, même l'heure passée. */
+export const enRetard = (t: Pick<Tache, 'echeance'>, ajd: string) => !!t.echeance && t.echeance.slice(0, 10) < ajd
+
+export function comparerTaches(a: Tache, b: Tache): number {
+  const jour = (t: Tache) => t.echeance?.slice(0, 10) ?? '9999'
+  return jour(a).localeCompare(jour(b)) || (a.echeance && b.echeance ? (a.heure ?? '99').localeCompare(b.heure ?? '99') : 0) || b.created_at.localeCompare(a.created_at)
+}
+
+/** La liste entière : le retard d'abord (même pour un événement), puis les tâches libres, puis celles des événements, du
+ *  plus proche au plus lointain. `quand` : le moment de son événement, 0 pour une tâche libre.
+ *  `fraiche` : libre et ajoutée à l'instant, elle reste devant les autres libres jusqu'à ce qu'on quitte la page. */
+export function ordonnerTaches<T extends Tache & { event_id?: string | null }>(l: readonly T[], quand: (t: T) => number, ajd: string, fraiche: (t: T) => boolean = () => false): T[] {
+  const place = (t: T) => (enRetard(t, ajd) ? -1 : quand(t))
+  const neuve = (a: T, b: T) => Number(fraiche(b)) - Number(fraiche(a)) || (fraiche(a) ? b.created_at.localeCompare(a.created_at) : 0)
+  return [...l].sort((a, b) => place(a) - place(b) || (place(a) > 0 ? String(a.event_id).localeCompare(String(b.event_id)) : 0) || (place(a) === 0 ? neuve(a, b) : 0) || comparerTaches(a, b))
+}
