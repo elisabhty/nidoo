@@ -118,5 +118,5 @@ for m in ('maison', 'appartement'):
 
 # ───── repris de l'appli ─────
 for n, h, nom in (('avent-sapin', 330, 'noel-sapin'), ('deco-guirlande', 162, 'noel-guirlande'), ('deco-arbre', 380, 'oranger'), ('avent-cadeau', 160, 'cadeau'), ('courses/buches-bois', 120, 'buches'),
-                  ('courses/fleurs', 120, 'bouquet'), ('budget/jardin', 200, 'arrosoir'), ('budget/guitare', 220, 'guitare'), ('budget/plage', 260, 'parasol'), ('budget/cartable', 200, 'cartable')):
+                  ('courses/fleurs', 120, 'bouquet'), ('budget/jardin', 200, 'arrosoir'), ('budget/guitare', 220, 'guitare'), ('budget/plage', 260, 'parasol'),):
     reprendre(n, h, nom)
