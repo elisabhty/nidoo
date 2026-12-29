@@ -1,69 +1,41 @@
 name: Film des gestes
 on:
-  push:
-    branches: ['film-*']
   workflow_dispatch:
     inputs:
-      langues: { description: 'Les langues à filmer, par exemple ["fr","de"]', required: false, default: '["fr","en","es","pt","it","de"]' }
-      tests: { description: 'Seulement ces gestes : testAccueil testVerrou testRaccourci testMochi', required: false, default: '' }
-# les photos de chaque langue arrivent sur la branche tmp-film-<langue>
-concurrency: { group: "film-${{ github.ref_name }}", cancel-in-progress: true }
+      langues: { description: 'langues', required: false, default: '["fr"]' }
+      tests: { description: 'gestes', required: false, default: '' }
 jobs:
-  film:
-    strategy: { fail-fast: false, matrix: { langue: "${{ fromJSON(inputs.langues || '[\"en\",\"es\",\"pt\",\"it\",\"de\"]') }}" } }
-    env: { LANGUE: "${{ matrix.langue }}", TESTS: "${{ inputs.tests }}" }
-    runs-on: macos-26
+  construire:
+    name: Construire comme TestFlight (Xcode 27, version finale)
+    runs-on: xcode-27
     timeout-minutes: 45
-    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: python3 ci/film/patch.py && cd ci/film && xcodegen generate
-      - name: L'iPhone, dans la langue
+      - run: xcodebuild -version; ls /Applications | grep -i xcode; xcrun simctl list runtimes; xcodebuild -showsdks | grep -i ios
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund --loglevel=error && npm run build >/dev/null && npx cap sync ios
+      - name: Le vrai téléphone
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          d = json.load(sys.stdin)['devices']
-          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
-          # (iOS 26.5 simulé perd les réglages des widgets quand l'appli n'est pas signée par une équipe : testMaison sur 26.2)
-          if 'testMaison' in '$TESTS': t = [y for y in t if 'iOS-26-2' in y[0]] or t
-          c = [x for k, x in t if x['name'].endswith(' Pro')] or [x for k, x in t]
-          print(c[0]['udid'])")
-          echo "UDID=$UDID" >> $GITHUB_ENV
-          case "$LANGUE" in en) REGION=en-US ;; es) REGION=es-ES ;; pt) REGION=pt-BR ;; it) REGION=it-IT ;; de) REGION=de-DE ;; *) REGION=fr-FR ;; esac
-          xcrun simctl list devices available | grep iPhone | head -12
-          # (le ciel des widgets suit le soleil : à l'heure de Paris, comme le téléphone d'Elisa)
-          case "$TESTS" in *testCoucou*) sudo systemsetup -settimezone Europe/Paris || true ;; esac
-          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array $REGION
-          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string ${REGION/-/_}
-          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --operatorName ' ' || true
-      - name: Construire
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/tel" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > tel.log 2>&1 || { grep -E "error:" tel.log | head; exit 1; }
+          B=$(find "$RUNNER_TEMP/tel/Build/Products/Release-iphoneos" -name "NidooWidgets.appex" -not -path "*App.app*" | head -1); [ -n "$B" ] || B="$RUNNER_TEMP/tel/Build/Products/Release-iphoneos/App.app/PlugIns/NidooWidgets.appex"
+          mkdir -p sortie; X="$B/NidooWidgets"; ls -la "$B" | head -60 > sortie/contenu.txt; du -sh "$B" >> sortie/contenu.txt
+          otool -L "$X" > sortie/bibliotheques.txt; otool -l "$X" | grep -A6 -E "LC_BUILD|LC_LOAD_DYLINKER" > sortie/version.txt; nm -mu "$X" > sortie/symboles.txt; plutil -p "$B/Info.plist" > sortie/info.txt; cp tel.log sortie/
+      - name: L'iPhone simulé
         run: |
-          cd ci/film && set -o pipefail
-          xcodebuild build-for-testing -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/film.log" | grep -E "error|BUILD|\*\*" || true
-          ls "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/"
-      - name: Tourner
-        run: |
-          cd ci/film; mkdir -p ~/film
-          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Nidoo.app" || true
-          xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
-          [ -z "$TESTS" ] || command -v ffmpeg || brew install ffmpeg >/dev/null 2>&1 || true
-          for t in ${TESTS:-testAccueil testVerrou testRaccourci}; do
-            # (des gestes choisis : on les filme aussi, pour voir comment ça bouge)
-            R=""; if [ -n "$TESTS" ]; then xcrun simctl io "$UDID" recordVideo --codec h264 --force ~/film/$t.mov & R=$!; sleep 2; fi
-            TEST_RUNNER_LANGUE="$LANGUE" xcodebuild test-without-building -testLanguage "$LANGUE" -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/$t 2>&1 | tee ~/film/$t.log | grep -E "NOTE|error|failed|passed" || true
-            if [ -n "$R" ]; then kill -INT $R; wait $R || true; ffmpeg -loglevel error -y -i ~/film/$t.mov -vf "scale=402:-2" -fps_mode vfr -crf 22 ~/film/$t.mp4 || true; fi
-          done
-          xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' > ~/film/journal.txt 2>/dev/null || true
-          ls -la ~/film
-      - name: Déposer
-        if: always()
-        run: |
-          mkdir -p ~/film && cd ~/film
-          cp "$RUNNER_TEMP/film.log" . || true; mkdir -p ~/lourd; mv ./*.mov ~/lourd/ 2>/dev/null || true
-          for f in *.log; do tail -c 200000 "$f" > "x$f" && mv "x$f" "$f"; done
-          git init -q -b "tmp-film-$LANGUE"; git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A; git commit -q -m "Film ($GITHUB_SHA)"
-          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "tmp-film-$LANGUE"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:" sim.log | head; exit 1; }
+          cd "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator" && tar czf "$GITHUB_WORKSPACE/sortie/App.tgz" App.app
+      - uses: actions/upload-artifact@v4
+        with: { name: construit, path: sortie }
+  symboles:
+    name: Les fonctions d'iOS 26 y sont-elles toutes ?
+    needs: construire
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: construit, path: sortie }
+      - run: |
+          xcodebuild -version; ls /Applications | grep -i xcode
+          cat sortie/version.txt sortie/contenu.txt | head -80; cat sortie/bibliotheques.txt
+          python3 ci/symboles.py sortie/symboles.txt "$(xcrun --sdk iphoneos --show-sdk-path)"
