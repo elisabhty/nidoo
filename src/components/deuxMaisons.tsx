@@ -326,7 +326,7 @@ function QuiVoit({ x, eux, montrer }: { x: Deux; eux: string; montrer: (oui: boo
   )
 }
 type Fait = (f: () => Promise<unknown>, ok: string | null, fete?: boolean) => Promise<boolean>
-const Voit = ({ icone, t, non }: { icone: ReactNode; t: string; non?: boolean }) => <p className="flex min-w-0 items-center gap-2.5 text-[15.5px] font-semibold leading-tight"><span className="grid h-9 w-9 flex-none place-items-center rounded-[12px]" style={non ? { background: '#f1eff5', color: '#625e70' } : { background: '#dcf0e3', color: '#236345' }}>{icone}</span><span className="min-w-0">{t}</span></p>
+const Voit = ({ icone, t, non }: { icone: ReactNode; t: string; non?: boolean }) => <p className="flex min-w-0 items-center gap-2.5 text-[15.5px] font-semibold leading-tight"><span className="grid h-9 w-9 flex-none place-items-center rounded-[12px]" style={non ? { background: '#f1eff5', color: '#625e70' } : { background: '#dcf0e3', color: '#236345' }}>{icone}</span><span className="min-w-0 text-balance">{t}</span></p>
 /** Tout tient sur un écran (Elisa, 27 déc.) : où en est l'invitation, ce qui se voit et ce qui reste privé dans une seule carte, puis
  *  les gestes. Un nouveau lien se dit sur le bouton, et montre d'un petit battement ce qu'il reste à faire : le partager. */
 function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }: { x: Deux; eux: string; seul: boolean; maisons: [string, string]; expire: boolean; envoyee: boolean; agir: Agir; fait: Fait; envoyer: () => void }) {
@@ -335,7 +335,7 @@ function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }:
   const p = x.fiche.prenom, a = x.autre, acces = (x.appareils ?? []).some((y) => y.etat === 'oui')
   const page = x.cote === 'a' && !x.maison
   const demander = async (o: Parameters<typeof confirmer>[0], action: 'fermer' | 'couper', ok: string | null) => { if (await confirmer(o)) await fait(() => agir(x.id, action), ok) }
-  const autreLien = (message: string) => ({ fait: 'Nouveau lien prêt', avant: () => confirmer({ title: 'Créer un nouveau lien ?', message, confirm: 'Créer le lien' }), onClick: async () => { setNeuf(false); const oui = await fait(() => agir(x.id, 'changer'), null); if (oui) setNeuf(true); return oui } })
+  const autreLien = (message: string) => ({ fait: 'Lien prêt', avant: () => confirmer({ title: 'Créer un nouveau lien ?', message, confirm: 'Créer le lien' }), onClick: async () => { setNeuf(false); const oui = await fait(() => agir(x.id, 'changer'), null); if (oui) setNeuf(true); return oui } })
   const jusque = page && !acces && !expire && x.jeton && x.jeton_fin ? `Le lien est valable jusqu’au ${direDate(jourDe(new Date(x.jeton_fin)))}.` : null
   return (
     <div className="pb-2">
@@ -344,31 +344,33 @@ function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }:
         <h2 className="mb-2.5 text-[16.5px] font-bold leading-tight">Ce que {a} {!page || acces ? 'voit' : 'verra'}</h2>
         <div className="flex flex-col gap-2"><Voit icone={<Eye size={18} strokeWidth={2.3} />} t={`Le planning ${elideDe(eux)}, arrivées et départs`} /><Voit icone={<ArrowLeftRight size={18} strokeWidth={2.3} />} t="Vos demandes et vos réponses" /></div>
         <h2 className="mb-2.5 mt-3.5 border-t border-trait pt-3.5 text-[16.5px] font-bold leading-tight">Ce qui reste privé</h2>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2 max-[359px]:grid-cols-1"><Voit non icone={<MapPin size={18} strokeWidth={2.3} />} t="Ta position" /><Voit non icone={<Images size={18} strokeWidth={2.3} />} t="Tes photos et le fil" /><Voit non icone={<MessageCircle size={18} strokeWidth={2.3} />} t="Tes messages" /><Voit non icone={<Users size={18} strokeWidth={2.3} />} t="Qui vit avec toi" /></div>
+        <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 max-[359px]:grid-cols-1"><Voit non icone={<MapPin size={18} strokeWidth={2.3} />} t="Ta position" /><Voit non icone={<Images size={18} strokeWidth={2.3} />} t="Tes photos et le fil" /><Voit non icone={<MessageCircle size={18} strokeWidth={2.3} />} t="Tes messages" /><Voit non icone={<Users size={18} strokeWidth={2.3} />} t="Qui vit avec toi" /></div>
       </Carte>
       {page && (acces ? (
         <Carte className="mt-3 overflow-hidden">
           <button type="button" aria-expanded={gerer} onClick={() => (tap(), setGerer(!gerer))} className="presse flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[16.5px] font-bold"><Link2 size={19} strokeWidth={2.4} className="text-teinte-fonce" /><span className="flex-1">Gérer le lien</span><ChevronDown size={18} strokeWidth={2.6} className={`transition-transform duration-300 ${gerer ? 'rotate-180' : ''}`} /></button>
-          <div className="deux-depli" data-ouvert={gerer || undefined}><div {...(gerer ? {} : { inert: '' })}><div className="flex flex-col gap-2 px-4 pb-4">
-            <Bouton genre="doux" onClick={envoyer}><Send size={18} strokeWidth={2.4} />Renvoyer le lien</Bouton>
-            <Bouton genre="doux" {...autreLien(`L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu valideras son accès.`)}><RefreshCw size={18} strokeWidth={2.4} />Créer un nouveau lien</Bouton>
+          <div className="deux-depli" data-ouvert={gerer || undefined}><div {...(gerer ? {} : { inert: '' })}><div className="flex flex-wrap gap-2 px-4 pb-4">
+            <Bouton genre="doux" className="deux-cote" onClick={envoyer}><Send size={18} strokeWidth={2.4} />Renvoyer le lien</Bouton>
+            <Bouton genre="doux" className="deux-cote" {...autreLien(`L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu valideras son accès.`)}><RefreshCw size={18} strokeWidth={2.4} />Nouveau lien</Bouton>
           </div></div></div>
         </Carte>
       ) : (
-        <div className="mx-4 mt-4 flex flex-col gap-2">
-          {!expire && x.jeton && <Bouton onClick={envoyer} className={neuf ? 'dbtn-appel' : ''}><Send size={18} strokeWidth={2.4} />{envoyee ? 'Renvoyer le lien' : 'Partager le lien'}</Bouton>}
-          {expire ? <Bouton fait="Nouveau lien prêt" onClick={() => fait(() => agir(x.id, 'changer'), null)}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton> : <Bouton genre="doux" {...autreLien('L’ancien ne fonctionnera plus.')}><RefreshCw size={18} strokeWidth={2.4} />Créer un nouveau lien</Bouton>}
+        <div className="mx-4 mt-4 flex flex-wrap gap-2">
+          {/* côte à côte (Elisa, 29 déc.) ; l'un sous l'autre quand le texte est agrandi */}
+          {!expire && x.jeton && <Bouton onClick={envoyer} className={`deux-cote ${neuf ? 'dbtn-appel' : ''}`}><Send size={18} strokeWidth={2.4} />{envoyee ? 'Renvoyer le lien' : 'Partager le lien'}</Bouton>}
+          {expire ? <Bouton fait="Nouveau lien prêt" onClick={() => fait(() => agir(x.id, 'changer'), null)}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton> : <Bouton genre="doux" className={x.jeton ? 'deux-cote' : ''} {...autreLien('L’ancien ne fonctionnera plus.')}><RefreshCw size={18} strokeWidth={2.4} />{x.jeton ? 'Nouveau lien' : 'Créer un nouveau lien'}</Bouton>}
         </div>
       ))}
       {/* deux gestes bien distincts (Elisa, 24 déc.) : retirer l'accès garde les dates ; supprimer efface tout, pour les deux */}
-      <Carte className="mt-4 px-4">
+      <div className="mx-4 mt-7 flex flex-col gap-4">
         {page && x.relie && <Arret icone={<Link2Off size={19} strokeWidth={2.3} />} titre={`Retirer l’accès ${elideDe(a)}`} dit="Tu gardes ton planning et l’historique." onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique.`, confirm: 'Retirer l’accès' }, 'fermer', null)} />}
         <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={x.piece ? `Il s’arrête pour vous deux. Chacun garde sa copie de l’historique.` : `Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `${x.piece ? `Vous n’aurez plus ce planning, ni l’un ni l’autre. Chacun garde une copie de l’historique : la tienne sera dans Compte, Réglages.` : 'Vous perdrez tous les deux ce planning et l’historique de vos demandes. Pour le garder, télécharge-le d’abord dans « Vos demandes ».'} ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
-      </Carte>
+      </div>
     </div>
   )
 }
-const Arret = ({ icone, titre, dit, rouge, onClick }: { icone: ReactNode; titre: string; dit: string; rouge?: boolean; onClick: () => void }) => <button type="button" onClick={() => (tap(), onClick())} className="deux-ligne presse flex w-full items-center gap-3 py-3 text-left"><span className="grid h-10 w-10 flex-none place-items-center rounded-[13px]" style={rouge ? { background: '#fdeceb', color: '#b3261e' } : { background: '#f1eff5', color: '#625e70' }}>{icone}</span><span className="min-w-0 flex-1"><b className={`block text-[16.5px] leading-tight ${rouge ? 'text-[#b3261e]' : ''}`}>{titre}</b><span className="mt-0.5 block text-[14.5px] leading-snug text-brume">{dit}</span></span></button>
+/** Retirer, supprimer : un bouton qui a l'air d'un bouton, et dessous ce que ça change (Elisa, 29 déc.). */
+const Arret = ({ icone, titre, dit, rouge, onClick }: { icone: ReactNode; titre: string; dit: string; rouge?: boolean; onClick: () => void }) => <div><button type="button" onClick={() => (tap(), onClick())} className={`presse flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[17px] font-bold leading-tight ${rouge ? 'bouton-retirer' : 'bg-[#eceaf1] text-encre'}`} style={{ minHeight: 52 }}>{icone}{titre}</button><p className="mx-4 mt-2 text-center text-[14.5px] leading-snug text-balance text-brume">{dit}</p></div>
 
 // ───── Relier l'autre maison ─────
 const nomDe = (m: Member) => { const g = persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g; return g === 'homme' ? 'Papa' : 'Maman' }

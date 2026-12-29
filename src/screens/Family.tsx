@@ -524,7 +524,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
               <Row icon={<Palette size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Personnaliser son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last />
             </div>
             {/* à part des autres gestes : on ne la touche pas en voulant autre chose (Elisa, 25 déc.) */}
-            {(admin || proche.managed_by === me.id) && <button type="button" onClick={() => void retirerPetit(proche)} className="presse mx-auto mt-5 flex min-h-11 items-center rounded-full px-4 text-sous font-semibold text-rouge">Retirer {proche.display_name} de la maison</button>}
+            {(admin || proche.managed_by === me.id) && <button type="button" onClick={() => void retirerPetit(proche)} className="bouton-retirer presse mx-auto mt-5 flex items-center text-sous">Retirer {proche.display_name} de la maison</button>}
             </>
           )}
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer sa place dans la maison</Btn>}

@@ -163,7 +163,7 @@ function Ecrire({ f, p, aujourdhui, onOk, onRetirer }: { f: Pick<FicheEcole, 'jo
       {estJour(du) && estJour(au) && au >= du && <p className="mt-2 text-note text-brume">{`Reprise le ${direJour(reprise(f, plus(au, 1)))}`}</p>}
       {vu && souci && <p role="alert" className="mt-2 text-note font-semibold text-peche-fonce">{souci}</p>}
       <div className="mt-3 flex items-center gap-2">
-        {onRetirer && <button type="button" onClick={() => (tap(), onRetirer())} className="presse flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sous font-bold text-rouge"><Trash2 size={16} strokeWidth={2.4} aria-hidden="true" />Retirer</button>}
+        {onRetirer && <button type="button" onClick={() => (tap(), onRetirer())} className="bouton-retirer presse flex items-center gap-1.5 text-sous"><Trash2 size={16} strokeWidth={2.4} aria-hidden="true" />Retirer</button>}
         <button type="button" onClick={() => (tap(), souci ? setVu(true) : onOk({ nom: nom.trim() || (genre === 'vacances' ? 'Vacances' : 'Jour sans école'), debut: du, fin: plus(au, 1), genre }))} className="presse ml-auto flex min-h-11 items-center gap-1.5 rounded-full bg-teinte px-5 text-sous font-bold text-white"><Check size={16} strokeWidth={3} aria-hidden="true" />{p ? 'Garder' : 'Ajouter'}</button>
       </div>
     </div>

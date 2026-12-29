@@ -417,7 +417,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         {contact ? 'Enregistrer' : 'Ajouter le contact'}
       </Btn>
       {contact && (
-        <button type="button" onClick={() => (tap(), onFini(null, false))} className="presse mx-auto mt-3 flex min-h-11 items-center px-3 text-sous font-semibold text-rouge">
+        <button type="button" onClick={() => (tap(), onFini(null, false))} className="bouton-retirer presse mx-auto mt-3 flex items-center text-sous">
           Retirer ce contact
         </button>
       )}

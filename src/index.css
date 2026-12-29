@@ -617,6 +617,17 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6646CC; outline-offs
   background: var(--nidoo-primary);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 12px -6px rgba(87,55,182,.38);
 }
+/* retirer, supprimer, arrêter : un vrai bouton, rouge pâle (Elisa, 29 déc. : « on dirait pas que c'est un bouton »). Avant : un texte
+   rouge posé là. Ce qu'on perd se demande encore avant. */
+.bouton-retirer {
+  min-height: 44px;
+  justify-content: center;
+  padding-inline: 20px;
+  border-radius: 9999px;
+  background: #fdeceb;
+  color: #b3261e;
+  font-weight: 700;
+}
 .ios-segments {
   /* un gris neutre, pas un violet de plus (Elisa, 3 déc. : « éviter l'accumulation de nuances violettes ») */
   background: rgba(58,55,70,.075);

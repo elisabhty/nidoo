@@ -105,6 +105,8 @@ button.dm-j:active b { transform:scale(.9) }
 /* de l'histoire à l'invitation : l'une s'efface, l'autre arrive question par question */
 .rl-histoire { transition:opacity .22s ease,transform .24s cubic-bezier(.4,0,1,1) } .rl-histoire[data-part] { opacity:0; transform:translateY(-12px) scale(.985) }
 /* le bouton qui répond lui-même */
+/* deux boutons sur une ligne, chacun sur une seule ligne de texte ; trop longs, ils passent l'un sous l'autre */
+.dbtn.deux-cote { flex:1 1 0; width:auto; min-width:max-content; padding-inline:12px; white-space:nowrap }
 .dbtn-dit, .dbtn-fait { display:inline-flex; align-items:center; justify-content:center; gap:8px }
 .dbtn-fait i { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--color-vert-fonce); color:#fff }
 .ios-primary .dbtn-fait i { background:#fff; color:var(--color-teinte-fonce) }

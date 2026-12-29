@@ -293,7 +293,7 @@ function AutreContact({ depart, onFini, onRetirer, onClose }: { depart: { nom: s
       <input id={id} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} autoComplete="off" enterKeyHint="next" placeholder="Nounou, Papi Jean…" className={`mb-4 ${CHAMP}`} />
       <ChampNumero valeur={numero} onChange={setNumero} label="Son numéro" inputRef={champ} />
       <p className="mt-2.5 px-1 text-note leading-snug text-brume">Pas besoin d’avoir Nidoo. Son numéro se voit seulement sur cette fiche.</p>
-      {depart && <button type="button" onClick={() => (select(), onRetirer())} className="presse mx-auto mt-3 flex min-h-11 items-center rounded-full px-4 text-sous font-semibold text-rouge">Retirer de la fiche</button>}
+      {depart && <button type="button" onClick={() => (select(), onRetirer())} className="bouton-retirer presse mx-auto mt-3 flex items-center text-sous">Retirer de la fiche</button>}
     </Sheet>
   )
 }
@@ -468,7 +468,7 @@ export function UrgenceSheet({ membre, suggestion, onClose }: { membre: Member; 
         {avant && (
           <div className="mt-4 flex flex-col items-center">
             <p className="text-legende text-brume">Modifiée {jourDit(avant.maj_le)}</p>
-            <button type="button" onClick={() => void effacer()} className="presse flex min-h-11 items-center rounded-full px-4 text-sous font-semibold text-rouge">Supprimer cette fiche</button>
+            <button type="button" onClick={() => void effacer()} className="bouton-retirer presse mt-2 flex items-center text-sous">Supprimer cette fiche</button>
           </div>
         )}
         {choix && <ChoixAllergies nom={nom} {...allergies} onClose={() => setChoix(false)} onFini={(statut, liste) => (setAllergies({ statut, liste }), setDeplie(true), setChoix(false))} />}

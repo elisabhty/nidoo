@@ -99,7 +99,7 @@ export function PetitSheet({ depart, onClose, onRetirer }: { depart: Petit; onCl
         enfant={!petit.grand}
       />
       {petit.m && onRetirer && (
-        <button type="button" disabled={etape !== 'non'} onClick={onRetirer} className="presse mx-auto mt-5 flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-sous font-semibold text-rouge">
+        <button type="button" disabled={etape !== 'non'} onClick={onRetirer} className="bouton-retirer presse mx-auto mt-5 flex items-center gap-2 text-sous">
           <Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer de la maison
         </button>
       )}

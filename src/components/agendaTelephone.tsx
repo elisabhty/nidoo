@@ -131,7 +131,7 @@ export function AgendaTelephoneSheet({ onClose, onFait }: { onClose: () => void;
           )}
           {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">La synchronisation n’a pas abouti. Réessaie.</p>}
           {suivi && etat === 'choix' && (
-            <button type="button" onClick={() => (tap(), arreterSync(fid, state.me.id), onClose())} className="presse mt-3 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">Arrêter la synchronisation</button>
+            <button type="button" onClick={() => (tap(), arreterSync(fid, state.me.id), onClose())} className="bouton-retirer presse mt-3 flex w-full items-center text-sous">Arrêter la synchronisation</button>
           )}
         </>
       )}

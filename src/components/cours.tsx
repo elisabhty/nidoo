@@ -1290,7 +1290,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
               )}
             </>
           )}
-          <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-rouge">
+          <button type="button" onClick={() => void retirer()} className="bouton-retirer presse flex items-center gap-1.5 text-sous">
             <Trash2 size={16} strokeWidth={2.4} aria-hidden="true" /> {estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau'}
           </button>
         </div>
@@ -1821,7 +1821,7 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
         <Btn kind="teinte" onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
       </div>
       {relie && (
-        <button type="button" onClick={() => void oublier()} className="presse mt-2 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-rouge">{relie.fichier ? `Retirer le fichier ${relie.nom}` : `Délier ${relie.nom}`}</button>
+        <button type="button" onClick={() => void oublier()} className="bouton-retirer presse mt-2 flex w-full items-center text-sous">{relie.fichier ? `Retirer le fichier ${relie.nom}` : `Délier ${relie.nom}`}</button>
       )}
     </Sheet>
   )
