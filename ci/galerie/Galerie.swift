@@ -1616,6 +1616,13 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueMaison(e: maisonA(6, "chalet"), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueMaison(e: dix, f: .systemSmall) }
             }
+        case 200:
+            // le temps que nos widgets se chargent, juste après une mise à jour (29 déc.)
+            Cadre(f: .systemMedium) { EnAttente(f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { EnAttente(f: .systemSmall) }
+                Cadre(f: .accessoryCircular) { EnAttente(f: .accessoryCircular) }
+            }
         case 179:
             Cadre(f: .systemMedium) { VueMaison(e: maisonA(2), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueMaison(e: maisonA(4, "appartement"), f: .systemMedium) }
