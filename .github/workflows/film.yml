@@ -8,7 +8,7 @@ jobs:
   peser:
     strategy:
       fail-fast: false
-      matrix: { version: [f315e2fa, 8fea93ef, origin/widgets-legers] }
+      matrix: { version: [f315e2fa, origin/widgets-legers] }
     runs-on: macos-26
     timeout-minutes: 55
     steps:
@@ -36,13 +36,18 @@ jobs:
       - name: Installer, et regarder ce qu'iOS demande
         run: |
           mkdir -p ~/film; P="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator"
-          xcrun simctl install "$UDID" "$P/Nidoo.app"; xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film; sleep 170
+          xcrun simctl install "$UDID" "$P/Nidoo.app"; xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film; sleep 60
           xcrun simctl spawn "$UDID" log show --last 6m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' 2>/dev/null | cut -c1-330 > ~/film/attente.txt
           cd ci/film
           TEST_RUNNER_LANGUE=fr xcodebuild test-without-building -configuration Release -testLanguage fr -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/testPlusieurs 2>&1 | grep -E "NOTE|error|passed|failed" | cut -c1-200 || true
-          pkill -9 -f NidooWidgets.appex || true; sleep 3; date +%T > ~/film/heure.txt
-          xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film; sleep 100; xcrun simctl io "$UDID" screenshot ~/film/apres.png
-          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' 2>/dev/null | cut -c1-330 > ~/film/recharge.txt
+          # la mise à jour, comme par TestFlight : l'appli se réinstalle, on l'ouvre, on revient à l'accueil
+          xcrun simctl terminate "$UDID" com.getupworkspace.nidoo.film || true; pkill -9 -f NidooWidgets.appex || true; sleep 5
+          xcrun simctl install "$UDID" "$P/Nidoo.app"
+          for i in 1 2 3; do xcrun simctl io "$UDID" screenshot ~/film/maj-$i.png; sleep 6; done
+          xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film; sleep 6; xcrun simctl launch "$UDID" com.apple.Preferences; sleep 4; xcrun simctl terminate "$UDID" com.apple.Preferences
+          for i in 4 5 6 7; do sleep 25; xcrun simctl io "$UDID" screenshot ~/film/maj-$i.png; done
+          xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' 2>/dev/null | cut -c1-330 > ~/film/recharge.txt
+          grep -c . ~/film/recharge.txt; grep sommet ~/film/recharge.txt | tail -3
           ls -la ~/film; ls ~/Library/Logs/DiagnosticReports | grep -i nidoo || true
       - if: always()
         id: nom
