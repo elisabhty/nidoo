@@ -14,6 +14,7 @@ import { Character } from './Character'
 import { Marcheur } from './marcheur'
 import { auFond, COIN, couloir, GAMELLE, jardin, PLACES, SPOTS, TAILLE } from '../lib/placesMaison'
 import { PersoVivant, type Ordre } from './PersoVivant'
+import { cq } from '../lib/vieilIphone'
 import { Smiley } from './Smiley'
 import { dayPhase, todayKey } from '../lib/util'
 import { collines, type Deco } from '../lib/decos'
@@ -544,6 +545,7 @@ export default function House({
   return (
     <div
       ref={racine}
+      data-boite="large"
       className={`relative overflow-hidden ${ratio ? '' : 'aspect-16/11'} ${className}`}
       style={{ background: SKY[phase], aspectRatio: ratio, containerType: people.length ? 'inline-size' : undefined }}
       role={people.length ? 'group' : 'img'}
@@ -993,7 +995,7 @@ function Jardin({
         // Les places se mesurent en % du décor. Garder un intervalle entre les bulles
         // même quand trois proches sont côte à côte sur un petit écran.
         const espace = Math.min(14, ...placed.filter(q => q !== x).map(q => Math.abs(q.at.x - at.x)))
-        const diametre = `min(${p.me ? 44 : 40}px, calc(${espace.toFixed(2)}cqw - 3px))`
+        const diametre = cq(`min(${p.me ? 44 : 40}px, calc(${espace.toFixed(2)}cqw - 3px))`)
         const bubble = p.loin ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
             <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />

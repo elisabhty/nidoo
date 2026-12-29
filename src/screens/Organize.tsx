@@ -1030,7 +1030,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   }, [actif, raccourci])
   const cibleVisible = !!raccourci?.tache && filtre === 'toutes' && todoVisible.some((i) => i.id === raccourci.tache)
   useEffect(() => {
-    if (!actif || !cibleVisible || dernierRaccourci.current === raccourci) return
+    if (!regardee || !cibleVisible || dernierRaccourci.current === raccourci) return
     const frame = requestAnimationFrame(() => {
       const bouton = ligneVisee.current
       if (!bouton || !bouton.getClientRects().length) return
@@ -1049,7 +1049,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
       )
     })
     return () => cancelAnimationFrame(frame)
-  }, [actif, cibleVisible, raccourci])
+  }, [regardee, cibleVisible, raccourci])
 
   const [pdf, setPdf] = useState(false)
   const exporterCourses = async () => {
