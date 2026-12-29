@@ -1,5 +1,28 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { ModeUrgences } from './urgences'
+
+// Une ouverture externe remplace la précédente, même si son onglet n'a pas encore été monté.
+const avantWidget = new Set<() => void>()
+
+export function useAvantWidget(fermer: () => void) {
+  const actuelle = useRef(fermer)
+  useLayoutEffect(() => { actuelle.current = fermer })
+  useLayoutEffect(() => {
+    const f = () => actuelle.current()
+    avantWidget.add(f)
+    return () => { avantWidget.delete(f) }
+  }, [])
+}
+
+export function commencerWidget() {
+  photoEnAttente = null
+  nuitsEnAttente = null
+  lieuEnAttente = null
+  inviterEnAttente = false
+  urgencesEnAttente = null
+  if (!enAttente?.partage && !enAttente?.ajouter) enAttente = null
+  for (const fermer of avantWidget) fermer()
+}
 
 // Ce qu'un widget demande à l'onglet Organiser (Elisa, 21 novembre : « quand on ouvre, ça nous emmène que rien ») :
 // l'agenda, les tâches ou les courses, et parfois la fiche d'un événement. L'onglet n'est peut-être pas encore

@@ -53,7 +53,7 @@ import { DeuxPage, direDeux, direSoir, HistoriquesDeux, useCopiesDeux } from '..
 import { nomsDe } from '../lib/deuxMaisons'
 import { useDeux } from '../lib/useDeux'
 import { useNuits } from '../components/nuits'
-import { demanderUrgences, useDemandeInviter } from '../lib/demandes'
+import { demanderUrgences, useAvantWidget, useDemandeInviter } from '../lib/demandes'
 import { useInvitationRecue } from '../lib/invitationRecue'
 import { autoActif, connaitLeDirect, etatDirectConnu, prevoirRendezVous, reglerAuto, retirerRendezVous, useEtatDirect } from '../lib/direct'
 import { reglerGrandTexte, useConfort } from '../lib/confort'
@@ -94,6 +94,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
   const lieux = useLieux()
   // depuis l'accueil, « Faire venir tes proches » : l'invitation, tout de suite
   useInvitationRecue(() => setSheet('ajouter'))
+  useAvantWidget(() => setSheet((s) => s === 'invitation' ? null : s))
   useDemandeInviter(() => {
     setSection('proches')
     setSheet('invitation')

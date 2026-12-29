@@ -14,9 +14,9 @@ import { POUR_TOUS } from '../lib/defisFil'
 import { useHome } from '../lib/store'
 import { AUTRE_CHOSE, jeuAuDemarrage } from '../lib/repriseJeu'
 import type { Backend, DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, Member, Sticker, Stroke, ThoughtKind } from '../lib/types'
-import { THOUGHTS } from '../lib/data'
+import { moodOf, THOUGHTS } from '../lib/data'
 import { prochaineScene } from '../lib/scenesRegles'
-import { compressImage, errorText, isToday, uid } from '../lib/util'
+import { compressImage, errorText, todayKey, uid } from '../lib/util'
 import { DrawingCanvas, usePhoto } from './drawing'
 import { PetitMot } from './petitMot'
 import { humeurDite } from '../lib/humeurDite'
@@ -53,6 +53,58 @@ const attentionDrafts = new Map<string, Brouillon>()
 export type Live = { session: string; partner: string; hote: boolean }
 
 type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edition'
+
+/** Le jour local suit celui des personnages de la maison, même si la fiche reste ouverte. */
+function EnteteAttention({ proche }: { proche: Member | null }) {
+  const [jour, setJour] = useState(() => todayKey())
+  useEffect(() => {
+    let timer: number
+    const actualiser = () => {
+      window.clearTimeout(timer)
+      const maintenant = new Date()
+      setJour(todayKey(maintenant))
+      const prochain = new Date(maintenant)
+      prochain.setHours(24, 0, 0, 0)
+      timer = window.setTimeout(actualiser, prochain.getTime() - maintenant.getTime())
+    }
+    actualiser()
+    document.addEventListener('visibilitychange', actualiser)
+    window.addEventListener('pageshow', actualiser)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', actualiser)
+      window.removeEventListener('pageshow', actualiser)
+    }
+  }, [])
+
+  const humeur = proche?.mood_at && todayKey(new Date(proche.mood_at)) === jour ? moodOf(proche.mood) : null
+  if (!proche || !humeur) {
+    const lui = proche ? 'lui' : 'leur'
+    return (
+      <>
+        <h3 className="mb-2 mt-1 font-rond text-titre1">Une petite <span className="whitespace-nowrap">attention <Art name="geste-mot" size={34} className="-mt-1 ml-0.5 inline-block align-middle" /></span></h3>
+        <p className="mb-5 text-corps text-brume">Un petit signe suffit pour {lui} faire plaisir.</p>
+      </>
+    )
+  }
+
+  const mot = proche.mood_note?.trim()
+  return (
+    <div className="mb-5 mt-1 flex items-start gap-3.5 rounded-[22px] bg-carte p-3.5 ring-1 ring-black/5"
+      style={{ backgroundImage: `linear-gradient(110deg, ${humeur.color}18, transparent 82%)` }}>
+      <Avatar m={proche} size={50} mood />
+      <div className="min-w-0 flex-1">
+        <p className="text-legende font-semibold text-brume">Aujourd’hui</p>
+        <h3 className="font-rond text-[19px] font-bold leading-tight text-encre">{humeur.label}</h3>
+        {mot ? (
+          <p translate="no" dir="auto" className="mt-1.5 whitespace-pre-wrap text-corps leading-snug text-encre [overflow-wrap:anywhere]">{mot}</p>
+        ) : (
+          <p className="mt-1 text-sous leading-snug text-brume">{humeurDite(humeur.key)?.idee}</p>
+        )}
+      </div>
+    </div>
+  )
+}
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
 /** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Photos et dessins », Elisa, 25 déc.). */
@@ -612,8 +664,6 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   if (phase === 'format') {
-    // (son humeur du jour, dite en une phrase, et une idée pour y répondre : Elisa, 27 déc.)
-    const humeur = recipient && isToday(recipient.mood_at) ? humeurDite(recipient.mood) : null
     const lui = recipient ? 'lui' : 'leur'
     // revenu de la feuille avec un dessin commencé : « Un dessin » le rend, il ne se perd pas
     const entame = !empty && histN > 0
@@ -627,18 +677,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     ]
     return (
       <Sheet title={titre} onClose={onClose} aCote={changer} rapide>
-        <h3 className="mb-2 mt-1 font-rond text-titre1">Une petite <span className="whitespace-nowrap">attention <Art name="geste-mot" size={34} className="-mt-1 ml-0.5 inline-block align-middle" /></span></h3>
-        {humeur ? (
-          <div className="mb-5 flex items-center gap-3">
-            <Avatar m={recipient!} size={46} mood />
-            <p className="min-w-0 flex-1 text-pretty text-corps leading-snug">
-              <span className="block text-sous text-brume">Aujourd’hui, {recipient!.display_name} {humeur.debut} <span className="whitespace-nowrap font-semibold text-encre">{humeur.mot}.</span></span>
-              <span className="mt-1 block font-semibold">{humeur.idee}</span>
-            </p>
-          </div>
-        ) : (
-          <p className="mb-5 text-corps text-brume">Un petit signe suffit pour {lui} faire plaisir.</p>
-        )}
+        <EnteteAttention proche={recipient ?? null} />
         {/* d'un toucher : c'est envoyé (Elisa, 29 nov. : « Touche un proche pour lui faire signe » fusionné ici) */}
         <p className="mb-2 text-sous font-bold">Envoie-{lui} une pensée en un geste</p>
         <div className="grid grid-cols-4 gap-2" role="group" aria-label="Envoyer un signe">

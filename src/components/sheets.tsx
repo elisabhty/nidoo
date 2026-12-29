@@ -1,3 +1,4 @@
+import { useAvantWidget } from '../lib/demandes'
 import { heureLocale } from '../langues/dates'
 import { enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { peutModifierEvenement } from '../lib/droits'
@@ -88,13 +89,25 @@ import { UneLigne } from './uneLigne'
 
 // ───────── Humeur du jour ─────────
 
-export function MoodSheet({ onClose, member }: { onClose: () => void; member?: Member }) {
+export type BrouillonHumeur = { membre: string; jour: string; date: string | null; mood: string | null; note: string }
+
+export function MoodSheet({ onClose, member, brouillon }: { onClose: () => void; member?: Member; brouillon?: { current: BrouillonHumeur | null } }) {
   const { state, run } = useHome()
   const who = member ?? state.me
   const mine = who.id === state.me.id
   const current = isToday(who.mood_at) ? who.mood : null
-  const [mood, setMood] = useState<string | null>(current)
-  const [note, setNote] = useState(current ? (who.mood_note ?? '') : '')
+  // Une interruption par widget garde la saisie en mémoire pour cette personne et ce jour seulement.
+  const [jour] = useState(() => todayKey())
+  const b = brouillon?.current
+  const reprise = b && b.membre === who.id && b.jour === jour && b.date === who.mood_at ? b : null
+  const [mood, setMood] = useState<string | null>(reprise ? reprise.mood : current)
+  const [note, setNote] = useState(reprise ? reprise.note : current ? (who.mood_note ?? '') : '')
+  useLayoutEffect(() => {
+    if (brouillon) brouillon.current = null
+  }, [brouillon])
+  useAvantWidget(() => {
+    if (brouillon && jour === todayKey()) brouillon.current = { membre: who.id, jour, date: who.mood_at, mood, note }
+  })
   const [busy, setBusy] = useState(false)
 
   const save = async () => {
