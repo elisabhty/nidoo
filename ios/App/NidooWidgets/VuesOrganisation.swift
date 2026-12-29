@@ -500,47 +500,21 @@ struct VueAFaire: View {
         .ouvre(chemin)
     }
 
-    /// Deux de chaque tant que possible, puis la liste la plus longue remplit les places libres.
+    /// Les deux listes gardent chacune leur colonne. Une page ne peut jamais déplacer les courses sous « À faire ».
     private func mixte(_ etat: Etat, _ choses: [Etat.Chose]) -> some View {
         let taches = choses.filter { $0.k != "course" }
         let courses = choses.filter { $0.k == "course" }
-        let pages = (choses.count + 3) / 4
+        let place = 2
+        let pages = max(1, max((taches.count + place - 1) / place, (courses.count + place - 1) / place))
         let cle = "liste-\(e.liste)"
         let page = e.local.page(cle, sur: pages, e.date)
-        let debut = page * 4
-        let a = min(taches.count, max(debut / 2, debut - courses.count))
-        let b = debut - a
-        let nb = min(taches.count - a, max(2, 4 - (courses.count - b)))
-        let gauche = Array(taches.dropFirst(a).prefix(nb))
-        let droite = Array(courses.dropFirst(b).prefix(4 - gauche.count))
-        let lignes = gauche + droite
-        let double = !gauche.isEmpty && !droite.isEmpty && max(gauche.count, droite.count) <= 2
-            && lignes.allSatisfy { $0.t.count <= 22 && $0.pour.count <= 1 }
+        let gauche = Array(taches.dropFirst(page * place).prefix(place))
+        let droite = Array(courses.dropFirst(page * place).prefix(place))
         let fait = e.local.vientDeCocher(e.liste, e.date)
         return VStack(spacing: 5) {
-            Group {
-                if double {
-                    HStack(spacing: 8) {
-                        colonne(etat, gauche, total: taches.count, courses: false)
-                        colonne(etat, droite, total: courses.count, courses: true)
-                    }
-                } else {
-                    VStack(spacing: 1) {
-                        HStack(spacing: 10) {
-                            Vers("afaire") { enteteMixte(false, taches.count).contentShape(Rectangle()) }.buttonStyle(.plain)
-                            Vers("courses") { enteteMixte(true, courses.count).contentShape(Rectangle()) }.buttonStyle(.plain)
-                        }
-                        ForEach(lignes) { c in
-                            HStack(spacing: 5) {
-                                Art(c.k == "course" ? "picto-courses" : "picto-missions").frame(width: 14, height: 14)
-                                ligneMixte(etat, c, court: false)
-                            }
-                            .frame(maxHeight: .infinity)
-                        }
-                    }
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .socle(RoundedRectangle(cornerRadius: 16, style: .continuous), .white.opacity(0.65))
-                }
+            HStack(spacing: 8) {
+                colonne(etat, gauche, total: taches.count, courses: false)
+                colonne(etat, droite, total: courses.count, courses: true)
             }
             .pageQuiGlisse(page, e.local)
             if pages > 1 || chez.fiche != nil || fait {
@@ -595,9 +569,27 @@ struct VueAFaire: View {
     private func colonne(_ etat: Etat, _ lignes: [Etat.Chose], total: Int, courses: Bool) -> some View {
         VStack(spacing: 2) {
             Vers(courses ? "courses" : "afaire") { enteteMixte(courses, total).contentShape(Rectangle()) }.buttonStyle(.plain)
-            ForEach(lignes) { c in
-                if c.id != lignes.first?.id { Divider().padding(.leading, 22) }
-                ligneMixte(etat, c, court: true).frame(maxHeight: .infinity)
+            if lignes.isEmpty {
+                // Jusqu'au bout, chaque catégorie garde sa place, son total et son propre accès.
+                if total == 0 {
+                    Text(courses ? "Rien à acheter" : "Tout est fait !")
+                        .font(rond(11, .semibold)).foregroundStyle(Theme.brume)
+                        .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    Vers(courses ? "courses" : "afaire") {
+                        Label(Langue.tr("Tout voir"), systemImage: "arrow.up.right")
+                            .font(rond(11, .semibold)).foregroundStyle(Theme.violetFonce)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            } else {
+                ForEach(lignes) { c in
+                    if c.id != lignes.first?.id { Divider().padding(.leading, 22) }
+                    ligneMixte(etat, c, court: true).frame(maxHeight: .infinity)
+                }
             }
         }
         .padding(.horizontal, 9).padding(.vertical, 6)
@@ -756,7 +748,7 @@ struct VueSondage: View {
             // les choix se répartissent dans la hauteur (avant : serrés en haut, un vide en bas)
             VStack(alignment: .leading, spacing: grand ? 0 : serre ? 5 : 9) {
                 ForEach(montres, id: \.offset) { i, choix in
-                    barre(s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
+                    barre(etat, s, i, choix, total: total, grand: grand, serre: serre, haut: haut)
                         .frame(minHeight: grand ? haut : hauts.lowerBound, maxHeight: haut)
                         .ecartDessous(!grand || i == montres.last?.offset, min: 5, max: montres.count <= 3 ? 26 : 14)
                 }
@@ -779,8 +771,10 @@ struct VueSondage: View {
         }
     }
 
-    private func barre(_ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
+    private func barre(_ etat: Etat, _ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
         let voix = s.voix[sur: i] ?? 0
+        let ids = (s.votants?[sur: i] ?? (s.moi == i ? [etat.moi] : []))
+        let personnes = ids.compactMap { etat.membre($0) }
         let part = CGFloat(voix) / CGFloat(total)
         let coin: CGFloat = haut > 45 ? (grand ? 17 : 14) : 11
         let taille: CGFloat = haut > 45 ? 17 : 14.5
@@ -796,7 +790,8 @@ struct VueSondage: View {
                     if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
                     Text(verbatim: choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(serre || haut < 32 ? 1 : 2).minimumScaleFactor(0.8)
                     Spacer(minLength: 2)
-                    if (grand || !serre && choix.count <= 18) && voix > 0 {
+                    portraitsVotants(personnes, taille: serre ? 15 : 18)
+                    if (grand || !serre && choix.count <= 18 && personnes.isEmpty) && voix > 0 {
                         Text(Double(voix) / Double(total), format: .percent.precision(.fractionLength(0)))
                             .font(Txt.lien).foregroundStyle(Theme.brume).fixedSize()
                     }
@@ -814,6 +809,28 @@ struct VueSondage: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(s.moi == i ? .isSelected : [])
     }
+    /// Même principe que le fil : trois têtes au plus, puis un +N sans déplacer le compteur.
+    @ViewBuilder private func portraitsVotants(_ personnes: [Etat.Membre], taille: CGFloat) -> some View {
+        if !personnes.isEmpty {
+            let visibles = Array(personnes.prefix(personnes.count > 3 ? 2 : 3))
+            let reste = personnes.count - visibles.count
+            HStack(spacing: -3) {
+                ForEach(visibles, id: \.id) { m in
+                    Pastille(m: m, taille: taille, humeur: false)
+                }
+                if reste > 0 {
+                    Text(verbatim: "+\(reste)").font(rond(9, .heavy))
+                        .foregroundStyle(Theme.violetFonce)
+                        .padding(.horizontal, 3).frame(minWidth: taille, minHeight: taille)
+                        .background(Capsule().fill(.white))
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: personnes.map(\.n).joined(separator: ", ")))
+        }
+    }
+
 }
 
 // ───────── L'activité en direct : le prochain rendez-vous (écran verrouillé et île dynamique) ─────────
@@ -851,11 +868,13 @@ struct VueRepas: View {
             let plats = aVenir(etat)
             if f.surEcranVerrouille {
                 prochainVerrou(plats)
+            } else if f == .systemSmall {
+                repasDuJour(plats)
             } else {
                 contenu(etat, plats)
             }
         } else {
-            VueVide(e: e, f: f, titre: "Repas de la semaine", destination: "repas")
+            VueVide(e: e, f: f, titre: f == .systemSmall ? "Repas du jour" : "Repas de la semaine", destination: "repas")
         }
     }
 
@@ -863,6 +882,75 @@ struct VueRepas: View {
         let heure = Calendar.current.component(.hour, from: e.date)
         let auj = cleDe(e.date)
         return plats.filter { $0.j != auj || heure < (Etat.repasPasse[$0.r] ?? 24) }
+    }
+
+    /// Le petit format est le menu d'aujourd'hui, pas une prévision de demain :
+    /// le midi et le soir restent visibles jusqu'à minuit, même après le repas.
+    private func repasDuJour(_ plats: [Etat.Plat]) -> some View {
+        let aujourdHui = cleDe(e.date)
+        let duJour = plats.filter { $0.j == aujourdHui }
+        let midi = duJour.filter { $0.r == "midi" }
+        let soir = duJour.filter { $0.r == "soir" }
+        let deux = !midi.isEmpty && !soir.isEmpty
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Art("picto-repas").frame(width: 19, height: 19)
+                Text("Repas du jour").font(Txt.titre(f)).foregroundStyle(Theme.encre)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Spacer(minLength: 0)
+                MarqueMaison(.dessin, 9)
+            }
+            if duJour.isEmpty {
+                VStack(spacing: 5) {
+                    Art("picto-repas").frame(width: 36, height: 36)
+                    Text("Rien de prévu aujourd’hui").font(rond(12, .semibold)).foregroundStyle(Theme.brume)
+                        .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(6)
+                .socle(RoundedRectangle(cornerRadius: 13, style: .continuous), .white.opacity(0.85))
+            } else {
+                VStack(alignment: .leading, spacing: deux ? 3 : 5) {
+                    if !midi.isEmpty { repasPetit(midi, midi: true, seul: !deux) }
+                    if deux { Divider() }
+                    if !soir.isEmpty { repasPetit(soir, midi: false, seul: !deux) }
+                }
+                .padding(.horizontal, 7).padding(.vertical, 5)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .socle(RoundedRectangle(cornerRadius: 13, style: .continuous), .white.opacity(0.85))
+            }
+        }
+        .bandeau(e)
+        .fond(f) { Theme.aurore }
+        .ouvre("repas/\(aujourdHui)")
+        .privacySensitive()
+    }
+
+    private func repasPetit(_ plats: [Etat.Plat], midi: Bool, seul: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Label {
+                Text(midi ? "Midi" : "Soir")
+            } icon: {
+                Image(systemName: midi ? "sun.max.fill" : "moon.fill")
+            }
+            .font(rond(10.5, .bold)).foregroundStyle(midi ? Color(hex: 0x98561E) : Theme.violetFonce)
+            HStack(spacing: 5) {
+                if seul, let photo = PhotosRepas.photo(plats.first) {
+                    Image(uiImage: photo).resizable().scaledToFit()
+                        .frame(width: 28, height: 28).accessibilityHidden(true)
+                } else if seul, let emoji = plats.first?.e, !emoji.isEmpty {
+                    Text(verbatim: emoji).font(.system(size: 23)).frame(width: 27).accessibilityHidden(true)
+                }
+                Text(verbatim: plats.map(nom).joined(separator: " · "))
+                    .font(rond(seul ? 14 : 12, .semibold)).foregroundStyle(Theme.encre)
+                    .lineLimit(seul ? 3 : 2).minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func prochainVerrou(_ plats: [Etat.Plat]) -> some View {

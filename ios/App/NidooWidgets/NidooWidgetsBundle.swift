@@ -55,7 +55,7 @@ struct RepasWidget: Widget {
         }
         .configurationDisplayName("Repas de la semaine")
         .description("Les repas prévus cette semaine, directement sur ton écran d’accueil.")
-        .supportedFamilies([.systemMedium, .accessoryRectangular])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
 

@@ -61,7 +61,7 @@ export function CatalogueWidgets({ onClose }: { onClose: () => void }) {
   const [comment, setComment] = useState(false)
   // (une coque d'avant le 28 déc. montre toujours la dernière maison ouverte : on ne promet rien)
   const plusieurs = useStore().circles.length > 1 && (!NATIF_IOS || pontSait('maisons'))
-  const liste = catalogueDe(filtre, !NATIF_IOS || pontSait('widgetsVerrou')).filter(posable)
+  const liste = catalogueDe(filtre, !NATIF_IOS || pontSait('widgetsVerrou'), !NATIF_IOS || pontSait('widgetRepasPetit')).filter(posable)
   // la fiche s'ouvre à la taille qu'on cherchait, sinon à la plus parlante
   // chaque étape commence en haut ; en revenant à la liste, on retrouve la ligne qu'on avait touchée
   const corps = useRef<HTMLDivElement>(null), ligne = useRef(0)

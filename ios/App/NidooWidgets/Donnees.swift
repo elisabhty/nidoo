@@ -75,7 +75,7 @@ struct Entree: EntreeChez {
     var proche: String?
     /// taches, courses ou tout
     var liste = "taches"
-    var nuance = NuanceListe.menthe
+    var nuance = NuanceListe.aurore
     var discret = false
     /// l'appli a-t-elle donné sa clé ?
     var branche = true

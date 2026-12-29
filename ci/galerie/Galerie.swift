@@ -182,6 +182,22 @@ struct Planche: View {
     }
     private var nuit: Entree { vers(22) }
 
+    /// Aujourd'hui, même en fin de soirée ; demain est prévu mais ne doit jamais prendre sa place.
+    private func repasPetitJour(_ midi: Bool, _ soir: Bool, tard: Bool = false) -> Entree {
+        var x = vers(tard ? 23 : 12)
+        let cal = Calendar.current
+        func cle(_ date: Date) -> String {
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+            return f.string(from: date)
+        }
+        let jour = cle(x.date), demain = cle(cal.date(byAdding: .day, value: 1, to: x.date) ?? x.date)
+        var plats = [Etat.Plat(id: "demain", j: demain, r: "soir", t: Langue.tr("Gratin dauphinois"), e: "🍲")]
+        if midi { plats.append(Etat.Plat(id: "midi", j: jour, r: "midi", t: Langue.tr("Salade de lentilles"), e: "🥗")) }
+        if soir { plats.append(Etat.Plat(id: "soir", j: jour, r: "soir", t: Langue.tr("Poulet à la crème et aux champignons"), e: "🍗")) }
+        x.etat?.menus = plats
+        return x
+    }
+
     /// Le pire des cas (20 déc.) : midi et soir les sept jours, aux noms longs, et huit courses.
     private var semainePleine: Entree {
         var x = Entree.exemple()
@@ -639,6 +655,18 @@ struct Planche: View {
         return x
     }
 
+    /// Le widget mixte quand une liste est beaucoup plus longue que l'autre (Elisa, 29 déc.).
+    private func mixteSepare(_ taches: Int, _ courses: Int, page: Int = 0) -> Entree {
+        var x = Entree.exemple()
+        x.liste = "tout"
+        x.nuance = .aurore
+        let t = ["Appeler Mamie", "Préparer le pique-nique de dimanche", "Ranger la chambre"]
+        let c = ["Pain", "Beurre", "Lait", "Pommes de terre"]
+        x.etat?.liste = (0..<taches).map { Etat.Chose(id: "t\($0)", k: "tache", t: t[$0 % t.count], p: nil, v: "famille") }
+            + (0..<courses).map { Etat.Chose(id: "c\($0)", k: "course", t: c[$0 % c.count], p: nil) }
+        return tourne(x, "liste-tout", page)
+    }
+
     /// « À faire » et « Sondage », sur telle page (28 déc.)
     private func tourne(_ base: Entree, _ cle: String, _ page: Int) -> Entree {
         var x = base
@@ -654,6 +682,19 @@ struct Planche: View {
         x.etat?.sondage?.moi = moi
         return tourne(x, "sondage-moyen-s", page)
     }
+    /// Sondage nominatif et grand nombre de votes, comme dans le fil (29 déc.).
+    private func sondageVotants(_ overflow: Bool = false) -> Entree {
+        var x = overflow ? dix : six
+        let membres = x.etat?.membres.map(\.id) ?? []
+        let ids = overflow ? [Array(membres.prefix(5)), [], Array(membres.dropFirst(5).prefix(2)), []]
+            : [Array(membres.prefix(1)), [], Array(membres.dropFirst(1).prefix(3)), Array(membres.dropFirst(4).prefix(1))]
+        let moi = x.etat?.moi ?? "moi"
+        x.etat?.sondage = Etat.Sondage(id: "s-votants", q: "On mange quoi ce soir ?", de: membres.first ?? "moi",
+            choix: ["Pizza", "Raclette", "Crêpes", "Tacos"], voix: ids.map(\.count),
+            moi: ids.firstIndex(where: { $0.contains(moi) }), votants: ids)
+        return x
+    }
+
     /// Le budget choisi dans « Modifier le widget » (28 déc.)
     private func unBudget(_ id: String?, _ change: (inout EntreeMois) -> Void = { _ in }) -> EntreeMois {
         let b = budget(7)
@@ -1988,6 +2029,21 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { VueGestes(e: aDeuxGestes, f: .systemSmall) }
                 Cadre(f: .systemSmall) { VuePhoto(e: sansPhoto, f: .systemSmall) }
             }
+        case 155:
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueRepas(e: repasPetitJour(true, true), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueRepas(e: repasPetitJour(false, true), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueRepas(e: repasPetitJour(false, false), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueRepas(e: repasPetitJour(true, true, tard: true), f: .systemSmall) }
+            }
+        case 154:
+            // Un cas déséquilibré, dernière page, liste vide d'un côté et titres longs.
+            Cadre(f: .systemMedium) { VueAFaire(e: mixteSepare(1, 23), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: mixteSepare(1, 23, page: 11), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueAFaire(e: mixteSepare(0, 3), f: .systemMedium) }
+            reduit(321, 148) { VueAFaire(e: mixteSepare(4, 4), f: .systemMedium) }
         case 153:
             // Les invitations à la place des proches injoignables (Elisa, 29 déc.).
             Cadre(f: .systemMedium) { VueGestes(e: seulChezSoi, f: .systemMedium) }
@@ -2000,6 +2056,13 @@ struct Planche: View {
             HStack(spacing: 14) {
                 Cadre(f: .accessoryCircular) { VueGestes(e: seulChezSoi, f: .accessoryCircular) }
                 Cadre(f: .accessoryRectangular) { VueGestes(e: invitationGestes(mixte: false), f: .accessoryRectangular) }
+            }
+        case 156:
+            Cadre(f: .systemMedium) { VueSondage(e: sondageVotants(), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueSondage(e: sondageVotants(true), f: .systemMedium) }
+            HStack(spacing: 14) {
+                Cadre(f: .accessoryCircular) { VueUrgences(e: EntreeUrgences(date: Date(), principal: "Maman"), f: .accessoryCircular) }
+                Cadre(f: .accessoryCircular) { VueUrgences(e: EntreeUrgences(date: Date(), principal: nil), f: .accessoryCircular) }
             }
         case 58:
             // L'écran verrouillé

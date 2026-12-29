@@ -41,7 +41,7 @@ export const CATALOGUE: readonly WidgetNidoo[] = [
   { kind: 'NidooBudgetMochi', nom: 'Mochi et le budget', court: 'Comment va le mois, sans chiffres', long: 'Mochi te dit si tout va bien ou s’il faut y aller doucement. Aucun montant : personne ne lit rien par-dessus ton épaule. Plusieurs budgets ? Reste appuyé sur le widget, puis « Modifier le widget », pour choisir le sien.', art: 'stickers/panda-serein', tailles: ['petit'] },
   { kind: 'NidooBudgetNoter', nom: 'Noter une dépense', court: 'Un ticket, ou une habitude', long: 'Scanne un ticket, ou touche + pour noter ce que tu achètes souvent. Une dépense notée deux fois vient ici toute seule.', art: 'mochi-photo', tailles: ['moyen'] },
   // (Elisa, 20 déc. : « un widget aussi courses / semaine des menus »)
-  { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours, et combien d’articles il reste à acheter.', art: 'picto-repas', tailles: ['moyen'], verrouille: true },
+  { kind: 'NidooRepas', nom: 'Repas de la semaine', court: 'Les menus et les courses', long: 'Les menus des sept jours, et combien d’articles il reste à acheter.', art: 'picto-repas', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooSondage', nom: 'Sondage', court: 'Vote d’un toucher', long: 'Le sondage du moment. S’il y a plus de quatre choix, les flèches montrent les autres.', art: 'picto-bulle', tailles: ['moyen'] },
   { kind: 'NidooCompagnon', nom: 'Notre compagnon', court: 'Caresse-le, nourris-le, joue avec lui', long: 'Il réagit à chaque geste. En moyen, on voit aussi comment il grandit.', art: 'pet-panda', tailles: ['petit', 'moyen'], verrouille: true },
 ]
@@ -60,8 +60,9 @@ export const taillesTexte = (w: WidgetNidoo) => [...w.tailles.map((t) => NOM_TAI
 
 /** Une mise à jour web peut précéder l’installation de la nouvelle extension iOS. */
 const NOUVEAUX_FORMATS = new Set(['NidooAFaire', 'NidooNuits', 'NidooCompagnon', 'NidooRepas'])
-export function catalogueDe(filtre: Place | 'tous', formatsRecents: boolean): WidgetNidoo[] {
+export function catalogueDe(filtre: Place | 'tous', formatsRecents: boolean, repasPetit = true): WidgetNidoo[] {
   return widgetsDe(filtre)
     .map((w) => !formatsRecents && NOUVEAUX_FORMATS.has(w.kind) ? { ...w, verrouille: false } : w)
-    .filter((w) => filtre !== 'verrouille' || w.verrouille)
+    .map((w) => !repasPetit && w.kind === 'NidooRepas' ? { ...w, tailles: w.tailles.filter(t => t !== 'petit') } : w)
+    .filter((w) => filtre === 'tous' || placesDe(w).includes(filtre))
 }

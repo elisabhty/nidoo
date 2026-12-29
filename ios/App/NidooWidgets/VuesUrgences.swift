@@ -64,11 +64,11 @@ struct VueUrgences: View {
         }
     }
 
-    /// Sur l'écran verrouillé : le téléphone, qui ouvre « Qui appeler ? ».
+    /// Sur l’écran verrouillé : le gyrophare d’origine, qui ouvre « Qui appeler ? ».
     private var verrouille: some View {
         ZStack {
             DisqueVerrou()
-            Image(systemName: "phone.fill").font(.system(size: 23, weight: .bold))
+            Image(systemName: Urgence.gyrophare).font(.system(size: 24, weight: .semibold))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Urgences : qui appeler ?")
