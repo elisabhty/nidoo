@@ -1629,6 +1629,17 @@ struct Planche: View {
             ForEach([["noel", "amour"], ["cerisiers", "plage"], ["halloween", "automne"]], id: \.self) { l in
                 HStack(spacing: 24) { ForEach(l, id: \.self) { d in Cadre(f: .systemSmall) { VueMaison(e: saison(d, d == "amour" ? 2 : d == "plage" ? 1 : d == "automne" ? 5 : 3), f: .systemSmall) } } }
             }
+        case 900, 901, 902, 903, 904, 905, 906:
+            let deux = Array(Contexte.decos.map(\.id).dropFirst((page - 900) * 2).prefix(2))
+            ForEach(deux, id: \.self) { d in Cadre(f: .systemMedium) { VueMaison(e: saison(d, 4), f: .systemMedium) } }
+            ForEach([3, 4], id: \.self) { n in
+                HStack(spacing: 24) { ForEach(deux, id: \.self) { d in Cadre(f: .systemSmall) { VueMaison(e: saison(d, n), f: .systemSmall) } } }
+            }
+        case 907:
+            HStack(spacing: 24) { ForEach(["halloween", "foret"], id: \.self) { d in Cadre(f: .systemSmall) { VueMaison(e: saison(d, 4, "maison", 22), f: .systemSmall) } } }
+            HStack(spacing: 24) { ForEach([1, 2], id: \.self) { n in Cadre(f: .systemSmall) { VueMaison(e: saison("automne", n), f: .systemSmall) } } }
+            HStack(spacing: 24) { ForEach([5, 6], id: \.self) { n in Cadre(f: .systemSmall) { VueMaison(e: saison("jardin", n), f: .systemSmall) } } }
+            Cadre(f: .systemMedium) { VueMaison(e: saison("automne", 4, "maison", 22), f: .systemMedium) }
         case 178:
             // les plus petits iPhone : tout tient aussi
             HStack(spacing: 24) {

@@ -26,6 +26,8 @@ export type Deco = {
   /** dans le coin du jardin, et à côté de la porte */
   coin: string
   seuil: string
+  /** dans le petit widget, l'objet qu'on voit devant, à côté de la famille ; sinon celui du coin */
+  petit?: string
 }
 
 const NEIGE = { sol: ['#FFFFFF', '#DEE6F6'], nuit: ['#B4BEEC', '#7F88C8'] } satisfies Pick<Deco, 'sol' | 'nuit'>
@@ -33,23 +35,23 @@ const NEIGE = { sol: ['#FFFFFF', '#DEE6F6'], nuit: ['#B4BEEC', '#7F88C8'] } sati
 export const DECOS: readonly Deco[] = [
   // ── les fêtes d'abord
   { id: 'nouvel-an', du: '12-31', au: '01-01', ...NEIGE, chute: 'confettis', toit: true, guirlande: 'g-etoiles', arbre: 'noel-sapin', loin: 'sapin-neige', coin: 'bonhomme', seuil: 'cadeau' },
-  { id: 'noel', du: '12-01', au: '01-06', ...NEIGE, chute: 'neige', toit: true, guirlande: 'noel-guirlande', arbre: 'noel-sapin', loin: 'noel-sapin', coin: 'bonhomme', seuil: 'cadeau' },
-  { id: 'amour', du: '02-07', au: '02-14', sol: ['#F9E1EA', '#EFC3D5'], nuit: ['#A880B4', '#876199'], chute: 'coeurs', guirlande: 'g-coeurs', arbre: 'arbre-coeurs', loin: 'arbre-coeurs', coin: 'fleurs', seuil: 'bouquet' },
+  { id: 'noel', du: '12-01', au: '01-06', ...NEIGE, chute: 'neige', toit: true, guirlande: 'noel-guirlande', arbre: 'noel-sapin', loin: 'noel-sapin', coin: 'bonhomme', seuil: 'cadeau', petit: 'cadeau' },
+  { id: 'amour', du: '02-07', au: '02-14', sol: ['#F9E1EA', '#EFC3D5'], nuit: ['#A880B4', '#876199'], chute: 'coeurs', guirlande: 'g-coeurs', arbre: 'arbre-coeurs', loin: 'arbre-coeurs', coin: 'fleurs', seuil: 'bouquet', petit: 'bouquet' },
   { id: 'paques', du: -14, au: 1, sol: ['#D5EFC6', '#ACDCA2'], chute: 'petales', guirlande: 'g-oeufs', arbre: 'cerisier', loin: 'cerisier', coin: 'oeufs', seuil: 'fleurs' },
-  { id: 'halloween', du: '10-18', au: '11-02', sol: ['#EDD6A0', '#D9B270'], chute: 'feuilles', guirlande: 'g-citrouilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'citrouille', seuil: 'citrouille' },
+  { id: 'halloween', du: '10-18', au: '11-02', sol: ['#CBE3A6', '#9FC47B'], chute: 'feuilles', guirlande: 'g-citrouilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'citrouille', seuil: 'citrouille' },
   // ── l'hiver
   { id: 'hiver', du: '12-01', au: '03-19', saison: true, ...NEIGE, chute: 'neige', toit: true, arbre: 'sapin-neige', loin: 'sapin-neige', coin: 'bonhomme', seuil: 'buches' },
   // ── le printemps
   { id: 'cerisiers', du: '03-20', au: '04-30', saison: true, sol: ['#D8F0CB', '#B3DFAA'], chute: 'petales', guirlande: 'g-fleurs', arbre: 'cerisier', loin: 'cerisier', coin: 'fleurs', seuil: 'herisson' },
-  { id: 'jardin', du: '05-01', au: '06-20', saison: true, sol: ['#CDEDB9', '#A0D990'], chute: 'papillons', guirlande: 'g-fanions', arbre: 'oranger', coin: 'fleurs', seuil: 'arrosoir' },
+  { id: 'jardin', du: '05-01', au: '06-20', saison: true, sol: ['#CDEDB9', '#A0D990'], chute: 'papillons', guirlande: 'g-fanions', arbre: 'oranger', coin: 'fleurs', seuil: 'arrosoir', petit: 'arrosoir' },
   // ── l'été
-  { id: 'bal', du: '07-10', au: '07-20', saison: true, sol: ['#DDEDA6', '#B9DA80'], chute: 'confettis', guirlande: 'g-lampions', arbre: 'oranger', loin: 'tournesols', coin: 'tournesols', seuil: 'guitare' },
+  { id: 'bal', du: '07-10', au: '07-20', saison: true, sol: ['#DDEDA6', '#B9DA80'], chute: 'confettis', guirlande: 'g-lampions', arbre: 'oranger', loin: 'tournesols', coin: 'tournesols', seuil: 'guitare', petit: 'guitare' },
   { id: 'ete', du: '06-21', au: '07-31', saison: true, sol: ['#DDEDA6', '#B9DA80'], chute: 'papillons', arbre: 'oranger', loin: 'tournesols', coin: 'tournesols', seuil: 'arrosoir' },
   { id: 'plage', du: '08-01', au: '08-31', saison: true, sol: ['#FAE9C6', '#EFD29A'], chute: 'papillons', arbre: 'palmier', loin: 'palmier', coin: 'parasol', seuil: 'chateau' },
-  { id: 'rentree', du: '09-01', au: '09-21', saison: true, sol: ['#DCE8AE', '#BACF86'], chute: 'feuilles', guirlande: 'g-fanions', arbre: 'oranger', coin: 'pommes', seuil: 'cartable' },
-  // ── l'automne
-  { id: 'automne', du: '09-22', au: '11-02', saison: true, sol: ['#EBDDA4', '#D3BE78'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'foin', seuil: 'feuilles' },
-  { id: 'foret', du: '11-03', au: '11-30', saison: true, sol: ['#E3CF9E', '#C6A76E'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'champignons', seuil: 'herisson' },
+  { id: 'rentree', du: '09-01', au: '09-21', saison: true, sol: ['#DCE8AE', '#BACF86'], chute: 'feuilles', guirlande: 'g-fanions', arbre: 'oranger', coin: 'pommes', seuil: 'cartable', petit: 'cartable' },
+  // ── l'automne (sur du vert, pas du beige : Elisa, 29 déc.)
+  { id: 'automne', du: '09-22', au: '11-02', saison: true, sol: ['#D2E8AC', '#A9CC80'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'foin', seuil: 'feuilles' },
+  { id: 'foret', du: '11-03', au: '11-30', saison: true, sol: ['#C3DDA0', '#94BB74'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'champignons', seuil: 'herisson' },
 ]
 
 export const decoNommee = (id: string) => DECOS.find((d) => d.id === id)
@@ -123,6 +125,9 @@ export const SEUIL: Record<string, { x: number; y: number; h: number }> = {
 /** Les hauteurs qui ne sont pas les mêmes : un arbre, une fleur, un hérisson. */
 export const TAILLE: Record<string, number> = { herisson: 0.62, feuilles: 0.6, buches: 0.62, oeufs: 0.72, bouquet: 1.05, cadeau: 0.86, guitare: 1.08, arrosoir: 0.8, foin: 0.9, parasol: 1.25, tournesols: 1.15, chateau: 0.98 }
 export const taille = (n: string) => TAILLE[n] ?? 1
+/** Dans le petit widget, la famille cache la porte et le coin (Elisa, 29 déc.) : un seul objet, devant, au ras du bord droit. Sa
+ *  hauteur, pour qu'il tienne à côté des pieds du dernier. */
+export const PETIT: Record<string, number> = { bonhomme: 0.33, cadeau: 0.25, bouquet: 0.29, oeufs: 0.19, citrouille: 0.27, fleurs: 0.27, arrosoir: 0.22, guitare: 0.29, tournesols: 0.31, parasol: 0.31, cartable: 0.28, foin: 0.26, champignons: 0.28 }
 const arrondi = (n: number) => Math.round(n * 1000) / 1000
 
 export function couchesDuWidget(d: Deco): Couche[] {
@@ -131,14 +136,17 @@ export function couchesDuWidget(d: Deco): Couche[] {
     { i: `c-${d.chute}-petit`, ou: 'fond', x: 0.5, y: 1, h: 1, l: 1, t: 'petit' },
   ]
   if (d.loin) for (const [x, y, h, t] of [[0.045, 0.79, 0.2, 'moyen'], [0.115, 0.775, 0.15, 'moyen'], [0.895, 0.78, 0.17, 'moyen'], [0.96, 0.8, 0.22, 'moyen'], [0.07, 0.8, 0.2, 'petit'], [0.94, 0.8, 0.16, 'petit']] as const) l.push({ i: d.loin, ou: 'fond', x, y, h, t })
+  // (sans arbres au loin, le petit restait vide à quatre : celui du jardin y pousse aussi)
+  else for (const [x, h] of [[0.07, 0.2], [0.94, 0.16]]) l.push({ i: d.arbre, ou: 'fond', x, y: 0.8, h, t: 'petit' })
   if (d.toit) for (const [m, h] of Object.entries(TOIT)) l.push({ i: `noel-toit-${m}`, ou: 'maison', x: 0.5, y: 1, h, l: 1, m })
   if (d.guirlande) for (const [m, g] of Object.entries(GUIRLANDE)) l.push({ i: d.guirlande, ou: 'maison', ...g, m })
-  for (const [m, g] of Object.entries(SEUIL)) l.push({ i: d.seuil, ou: 'maison', x: g.x, y: g.y, h: arrondi(g.h * taille(d.seuil)), m })
+  const devant = d.petit ?? d.coin
+  for (const [m, g] of Object.entries(SEUIL)) l.push({ i: d.seuil, ou: 'maison', x: g.x, y: g.y, h: arrondi(g.h * taille(d.seuil)), m, ...(devant === d.seuil ? { t: 'moyen' as const } : {}) })
   l.push(
     { i: d.arbre, ou: 'sol', x: 0.05, y: 1, h: 0.55, t: 'moyen', max: 4 },
     { i: d.arbre, ou: 'sol', x: 0.06, y: 1, h: 0.5, t: 'petit', max: 3 },
     { i: d.coin, ou: 'sol', x: 0.95, y: 1.02, h: arrondi(0.36 * taille(d.coin)), t: 'moyen', max: 4 },
-    { i: d.coin, ou: 'sol', x: 0.95, y: 1.03, h: arrondi(0.32 * taille(d.coin)), t: 'petit', max: 2 },
+    { i: devant, ou: 'devant', x: 0.985, y: 1.06, h: PETIT[devant] ?? 0.27, t: 'petit', max: 4 },
   )
   return l
 }
