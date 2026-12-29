@@ -90,12 +90,12 @@ async function contenu(ctx: CanvasRenderingContext2D, el: Element, cs: CSSStyleD
     ctx.restore()
     return
   }
-  if (el instanceof SVGSVGElement) return dessinVectoriel(ctx, el, c)
+  if (el instanceof SVGSVGElement) return dessinVectoriel(ctx, el, c, miroir)
   for (const enfant of Array.from(el.children)) await peindre(ctx, enfant, c, miroir)
 }
 
 /** Un dessin vectoriel (le nez, la bouche, les lunettes) : ses formes d'abord, puis ses images, chacune à sa place. */
-async function dessinVectoriel(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, c: Cadre): Promise<void> {
+async function dessinVectoriel(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, c: Cadre, miroir: boolean): Promise<void> {
   const r = svg.getBoundingClientRect()
   if (!r.width || !r.height) return
   const copie = svg.cloneNode(true) as SVGSVGElement
@@ -109,19 +109,38 @@ async function dessinVectoriel(ctx: CanvasRenderingContext2D, svg: SVGSVGElement
   for (const im of Array.from(copie.querySelectorAll('image'))) im.remove()
   const { x, y, w, h } = boite(svg, c)
   const formes = await charger(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copie))}`)
+  ctx.save()
+  if (miroir) {
+    ctx.translate(2 * x + w, 0)
+    ctx.scale(-1, 1)
+  }
   if (formes) ctx.drawImage(formes, x, y, w, h)
+  // Où tombe un point du dessin, sur la toile : sa boîte (elle compte la carrure choisie au curseur), puis ses propres coordonnées.
+  // getScreenCTM ne le disait pas juste sur iPhone : il oubliait l'élargissement, et les lunettes d'une figurine un peu ronde
+  // glissaient sur le côté, trop étroites (Elisa, 29 déc.)
+  const vb = svg.viewBox.baseVal, cw = svg.clientWidth || r.width, ch = svg.clientHeight || r.height
+  const vl = vb?.width || cw, vh = vb?.height || ch, u = Math.min(cw / vl, ch / vh), ex = w / cw, ey = h / ch
+  const base = new DOMMatrix([u * ex, 0, 0, u * ey, x + ((cw - vl * u) / 2 - (vb?.x ?? 0) * u) * ex, y + ((ch - vh * u) / 2 - (vb?.y ?? 0) * u) * ey])
   for (const im of Array.from(svg.querySelectorAll('image'))) {
     const href = im.getAttribute('href') ?? im.getAttribute('xlink:href')
-    const m = (im as SVGImageElement).getScreenCTM()
-    if (!href || !m) continue
+    if (!href) continue
+    let m = new DOMMatrix()
+    for (let n: Element | null = im; n && n !== svg; n = n.parentElement) {
+      const pas = (n as SVGGraphicsElement).transform?.baseVal
+      let ici = new DOMMatrix()
+      for (let i = 0; pas && i < pas.numberOfItems; i++) { const q = pas.getItem(i).matrix; ici = ici.multiply(new DOMMatrix([q.a, q.b, q.c, q.d, q.e, q.f])) }
+      m = ici.multiply(m)
+    }
+    m = base.multiply(m)
     const img = await charger(new URL(href, document.baseURI).href)
     if (!img) continue
     const nombre = (a: string) => Number.parseFloat(im.getAttribute(a) ?? '0') || 0
     ctx.save()
-    ctx.setTransform(c.k * m.a, c.k * m.b, c.k * m.c, c.k * m.d, c.k * (m.e - c.base.left), c.k * (m.f - c.base.top))
+    ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f)
     ctx.drawImage(img, nombre('x'), nombre('y'), nombre('width') || img.naturalWidth, nombre('height') || img.naturalHeight)
     ctx.restore()
   }
+  ctx.restore()
 }
 
 /** Ne garde du calque que ce que le masque laisse voir (une image à la taille de l'élément, ou un fondu vers le bas). */

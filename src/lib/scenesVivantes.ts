@@ -426,7 +426,7 @@ const rad = (d: number) => (d * Math.PI) / 180
  *  allongement (raccourci, il vient vers nous) ; puis le pli du coude (négatif : vers le cœur), et l'allongement
  *  de l'avant-bras. */
 type Angle = [number, number, number?, number?]
-type Pose = { x: number; y: number; /** son échelle, avant sa taille (un enfant est plus petit) */ e?: number; penche?: number; tete?: number; v?: Visage; g?: Angle; d?: Angle; /** ce bras passe devant la tête */ devant?: Cote[]; sans?: Cote[] }
+type Pose = { x: number; y: number; /** son échelle, avant sa taille (un enfant est plus petit) */ e?: number; penche?: number; tete?: number; v?: Visage; g?: Angle; d?: Angle; /** ce bras passe devant la tête */ devant?: Cote[]; /** cette main se pose sur le voile (ou les cheveux) qui descend sur le cœur */ surLeCoeur?: Cote[]; sans?: Cote[] }
 
 const place = (q: Acteur, p: Pose) => installer(q.f, p.x, p.y, p.penche ?? 0, (p.e ?? 1) * q.taille)
 function dansSonCorps(c: C, q: Acteur, p: Pose, faire: () => void) {
@@ -472,6 +472,22 @@ function visageEn(q: Acteur, p: Pose, u: number, v: number): Point {
 }
 /** Un point de son buste : `u` vers la droite de l'image, `v` sous le menton (pixels de sa photo). */
 const busteEn = (q: Acteur, p: Pose, u: number, v: number) => ou(q, p, [q.menton[0] + u, q.menton[1] + v])
+
+/** Sa main va sur son cœur, à `u`, `v` de son menton : si son voile (ou ses cheveux) descend jusque-là, elle se pose dessus. Elle passait
+ *  dessous, et on ne voyait qu'une manche sans main (Elisa, 29 déc.). */
+const auCoeur = new WeakMap<Acteur, Partial<Record<Cote, Cote[]>>>()
+function mainAuCoeur(q: Acteur, n: Cote, u: number, v: number): Cote[] {
+  const su = auCoeur.get(q) ?? {}
+  auCoeur.set(q, su)
+  if (su[n]) return su[n]!
+  const t = q.tete('doux'), d = crayon(t.im), w = 14
+  let couverts = 0
+  for (const [i, j] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w], [w, -w], [-w, -w]]) {
+    const x = Math.round(q.menton[0] + u + i - t.x), y = Math.round(q.menton[1] + v + j - t.y)
+    if (x >= 0 && y >= 0 && x < t.im.width && y < t.im.height && d.getImageData(x, y, 1, 1).data[3] > 120) couverts++
+  }
+  return (su[n] = couverts > 1 ? [n] : [])
+}
 
 /** L'épaule monte et rentre un peu quand le bras se lève. */
 const HAUSSE = (a: number) => Math.min(1, Math.max(0, (a - 50) / 70))
@@ -647,6 +663,8 @@ function perso(c: C, q: Acteur, p: Pose, bas = 0) {
     if (q.echarpe) poser(c, q.echarpe)
     aLaTete(q.tete(p.v ?? 'joie'))
     for (const n of ici) if (devant(n)) bras(c, q, n, p[n] ?? [0, 1], leve(p[n]) ? 'fondu' : 'tout')
+      // (l'avant-bras seul : le haut du bras, lui, reste sous le voile)
+      else if (p.surLeCoeur?.includes(n) && Math.abs(p[n]?.[2] ?? 0) > 30) bras(c, q, n, p[n]!, 'avant')
   })
 }
 /** Son ombre sur celui de derrière. */
@@ -962,6 +980,7 @@ const BISOUS: Scene[] = [
       const recu = t > 0.58 && t < 0.94
       const b: Pose = cadrer(j.a, { x: 722 + 0.45 * Math.max(0, j.a.cheveux[0] * j.a.taille - 160), y: 398, e: 0.9, penche: k(t, [0.56, 0], [0.62, 2], [0.9, 0]), tete: k(t, [0.56, -3], [0.64, 7], [0.9, 5], [0.98, -3]), v: recu ? 'joie' : 'normal' })
       b.g = vers(plier(j.a, b, 'g', busteEn(j.a, b, 22, 108)), k(t, [0.6, 0], [0.72, 1], [0.88, 1], [0.97, 0]))
+      b.surLeCoeur = mainAuCoeur(j.a, 'g', 22, 108)
       perso(c, j.a, b)
       const a: Pose = cadrer(j.de, { x: 236, y: 376, e: 0.96, penche: k(t, [0.16, -2], [0.4, 5], [0.7, 0]), tete: k(t, [0.1, 0], [0.2, -4], [0.4, 7], [0.7, 0]), v: t > 0.12 && t < 0.5 ? 'bisou' : 'joie' })
       // la main à la bouche, puis tendue vers l'autre
@@ -1008,6 +1027,7 @@ const COEURS: Scene[] = [
       if (f) fond(c, 'coeur', t)
       const a: Pose = cadrer(j.de, { x: 254 - 0.5 * Math.max(0, j.de.cheveux[1] * j.de.taille - 175), y: 392, e: 1.02, penche: 2, tete: 6 + 2 * onde(t, 1), v: 'doux' })
       a.d = plier(j.de, a, 'd', busteEn(j.de, a, -14, 112))
+      a.surLeCoeur = mainAuCoeur(j.de, 'd', -14, 112)
       perso(c, j.de, a)
       const y = 34 + 9 * onde(t, 1, 0.2), va = k(t, [0.93, 1], [0.99, 0])
       const [p1, p2, p3] = [pop(t, 0.03) * va, pop(t, 0.08) * va, pop(t, 0.13, 0.12) * va]
@@ -1072,6 +1092,8 @@ const COEURS: Scene[] = [
       const a: Pose = cadrer(j.de, { x: 226, y: 410, e: 0.92, penche: 2 * parti, tete: 6 * parti, v: 'doux' }), b: Pose = cadrer(j.a, { x: 716, y: 410, e: 0.92, penche: -2 * recu, tete: -6 * recu, v: recu > 0.5 ? 'joie' : 'normal' })
       a.d = vers(plier(j.de, a, 'd', busteEn(j.de, a, -16, 112)), parti)
       b.g = vers(plier(j.a, b, 'g', busteEn(j.a, b, 16, 112)), recu)
+      a.surLeCoeur = mainAuCoeur(j.de, 'd', -16, 112)
+      b.surLeCoeur = mainAuCoeur(j.a, 'g', 16, 112)
       perso(c, j.de, a)
       perso(c, j.a, b)
       const en = (u: number): Point => [(1 - u) ** 2 * 356 + 2 * u * (1 - u) * 471 + u * u * 590, (1 - u) ** 2 * 120 + 2 * u * (1 - u) * -4 + u * u * 120]
