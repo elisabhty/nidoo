@@ -13,6 +13,8 @@ name: TestFlight
 
 on:
   workflow_dispatch:
+  push:
+    branches: [release-testflight-20261229-a4a3840]
 
 permissions:
   contents: read
@@ -29,6 +31,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: a4a3840ea323244c28902973080ae8e5d8264752
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -70,6 +74,18 @@ jobs:
           ASC_KEY: ${{ runner.temp }}/cles/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
           ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
         run: bash scripts/testflight.sh
+      - name: Vérifier la disponibilité auprès d’Apple
+        env:
+          ASC_KEY: ${{ runner.temp }}/cles/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
+          ASC_ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          BUILD=$( /usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleVersion' ios/build/NIDOO.xcarchive/Info.plist 2>/dev/null || true )
+          for i in 1 2 3 4; do
+            python3 scripts/etat_testflight.py > "$RUNNER_TEMP/etat-beta.txt" 2>&1 || true
+            cat "$RUNNER_TEMP/etat-beta.txt"
+            if [ -n "$BUILD" ] && grep -F "title=build $BUILD" "$RUNNER_TEMP/etat-beta.txt" | grep -q 'traitement VALID.*interne IN_BETA_TESTING'; then break; fi
+            [ "$i" = 4 ] || sleep 60
+          done
       - name: Effacer la clé
         if: always()
         run: rm -rf "$RUNNER_TEMP/cles" "$HOME/.appstoreconnect"
