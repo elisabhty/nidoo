@@ -68,7 +68,8 @@ struct SceneGeste: View {
     private var serre: Bool { battement % 2 == 1 }
 
     var body: some View {
-        let vue = large > 0 ? s.vue : nil
+        // Les longs mots ont besoin des quatre lignes de la lettre signée.
+        let vue = large > 0 && signe == nil ? s.vue : nil
         return ZStack {
             if let vue {
                 entiere(vue.n, vue.image)
@@ -742,6 +743,13 @@ struct VueGestes: View {
         .accessibilityLabel(Text(verbatim: libelle))
     }
 
+    private func motVerrou(_ mot: String, _ taille: CGFloat) -> some View {
+        Text(verbatim: mot)
+            .font(.system(size: taille, weight: .semibold, design: .rounded))
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func rectangle(_ s: Gestes.Scene, sansDestinataire: Bool) -> some View {
         HStack(spacing: 6) {
             if let m = s.montre, m.etape == .recu {
@@ -755,7 +763,19 @@ struct VueGestes: View {
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: Mots.prenomCourt(m.de.n)).font(.system(size: 15, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(verbatim: (m.k == "mot" ? m.mot : nil) ?? Langue.tr(Geste.fait(m.k))).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
+                    if m.k == "mot", let mot = m.mot, !mot.isEmpty {
+                        // Mesurer le texte entier avant de choisir la taille, même pour les emoji.
+                        ViewThatFits(in: .vertical) {
+                            motVerrou(mot, 12)
+                            motVerrou(mot, 11)
+                            motVerrou(mot, 10)
+                            Text(verbatim: mot)
+                                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                                .lineLimit(4).allowsTightening(true).minimumScaleFactor(0.8)
+                        }
+                    } else {
+                        Text(verbatim: Langue.tr(Geste.fait(m.k))).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8)
+                    }
                 }
             } else if sansDestinataire {
                 Text("+ Inviter").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
