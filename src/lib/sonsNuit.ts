@@ -4,7 +4,7 @@
 // installée avant lui, la page joue elle-même, tant qu'elle reste ouverte.
 import { useSyncExternalStore } from 'react'
 import { pont, pontSait } from './pont'
-import { quandDiaporama, taireLesTouches } from './sons'
+import { quandDiaporama, sessionDeNuit, taireLesTouches } from './sons'
 import { FONDU, MARGE, MINUTES, duree, sonNuit, volumeA, type IdSonNuit, type Minutes, type SonNuit } from './sonsDoux'
 
 // ───── Ce qui joue ─────
@@ -96,7 +96,6 @@ const natif: Moteur = {
 
 // ───── Le lecteur de la page ─────
 
-type SessionAudio = { type: string }
 type Verrou = { release(): Promise<void> }
 let ctx: AudioContext | null = null
 let voix: { src: AudioBufferSourceNode; entree: GainNode; sortie: GainNode } | null = null
@@ -106,12 +105,7 @@ let finCtx = 0
 
 /** Même avec le bouton silencieux de l'iPhone (Safari 16.4 et plus) : on a demandé ce son, exprès. */
 function enLecture(oui: boolean) {
-  const s = (navigator as unknown as { audioSession?: SessionAudio }).audioSession
-  try {
-    if (s) s.type = oui ? 'playback' : 'auto'
-  } catch {
-    /* pas de réglage : il suivra le bouton silencieux */
-  }
+  sessionDeNuit(oui)
   // sans le lecteur de l'iPhone, l'écran qui se verrouille coupe le son : il reste allumé (la feuille est déjà sombre)
   if (!oui) {
     void verrou?.release().catch(() => undefined)

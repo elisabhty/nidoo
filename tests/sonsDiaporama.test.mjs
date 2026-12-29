@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 
 const traces = []
@@ -114,4 +115,59 @@ test('un son dont la lecture ne finit jamais (la sortie fermée en route) est re
   S.jouer('lapin')
   await attendre()
   assert.deepEqual(traces, ['audio', 'repris', 'son'])
+})
+
+test('les sons demandés passent le mode silencieux ; le micro, lui, a toujours la place (Elisa, 29 déc.)', async () => {
+  const types = []
+  const session = { t: 'auto', get type() { return this.t }, set type(v) { this.t = v; types.push(v) } }
+  Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session })
+  S.reserverAudioDiaporama()()
+  garde.clear()
+  assert.equal(S.silencieuxAuChoix(), true)
+  // jamais touché au réglage : comme les autres applis, le mode silencieux coupe
+  S.jouer('hibou')
+  assert.equal(session.type, 'auto')
+  // « Activer les sons » : réglé avant même d'ouvrir la sortie
+  S.activerSons(false)
+  S.activerSons(true)
+  traces.length = 0
+  types.length = 0
+  S.jouer('pingouin')
+  assert.deepEqual([types, traces], [['playback'], ['audio', 'repris']])
+  // le micro : la sortie se ferme et le réglage est rendu AVANT de le demander, même si un bouton sonne pendant
+  const rendre = S.prendreLeMicro()
+  assert.equal(session.type, 'auto')
+  S.jouer('etoiles')
+  assert.equal(session.type, 'auto')
+  rendre(); rendre()
+  assert.equal(session.type, 'auto')
+  S.jouer('jouet')
+  assert.equal(session.type, 'playback')
+  // bébé s'endort avec un son de l'iPhone : on ne lui prend pas la place
+  S.reserverAudioDiaporama()()
+  const parler = S.taireLesTouches()
+  S.jouer('oiseaux')
+  assert.equal(session.type, 'auto')
+  parler()
+  // on peut revenir en arrière sans couper les sons
+  S.passerLeSilencieux(false)
+  S.jouer('arrosage')
+  assert.equal(session.type, 'auto')
+  assert.equal(S.sonsActives(), true)
+  S.activerSons(true)
+  assert.equal(S.memeEnSilencieux(), false)
+  S.sessionDeNuit(true)
+  assert.equal(session.type, 'playback')
+  S.sessionDeNuit(false)
+  assert.equal(session.type, 'auto')
+  delete navigator.audioSession
+})
+
+test('la dictée prévient les sons avant d’ouvrir le micro, et le rend à la fin', async () => {
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+  for (const f of ['src/components/appareil.tsx', 'src/components/folderSouvenirs.tsx']) {
+    const s = lire(f)
+    assert.ok(s.indexOf('= prendreLeMicro()') > 0 && s.indexOf('= prendreLeMicro()') < s.indexOf('await navigator.mediaDevices.getUserMedia'), f)
+  }
+  assert.match(lire('src/lib/dictee.ts'), /rendre \?\?= prendreLeMicro\(\)\n\s+try \{ start\(\) \}/)
 })
