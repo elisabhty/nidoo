@@ -26,6 +26,7 @@ import { lienDans, lienDurable } from '../lib/lienImport'
 import { liensMedia } from '../lib/lienMedia'
 import { CarteEnvieVide, CarteListeFinie, IllustrationEnvie, TitreDeja } from './CarteEnvieVide'
 import { PartagerFil, RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { Ronds } from './ronds'
 import { CommentReserver, Reservation, SecretReservations } from './reserverCadeau'
 import { PastilleEvenement } from './evenementLie'
 import { signalerLiens } from '../lib/useLiensEvenements'
@@ -184,9 +185,7 @@ function ModifierListeSheet({ cle, n, busy, onClose, onEnregistrer, onSupprimer,
           <p className="mb-1.5 text-sous font-bold">Image de la liste</p>
           <ChoixIconeListe valeur={icone} choisir={setIcone} disabled={busy} />
         </div>
-        <button type="button" disabled={busy} onClick={() => { tap(); onSupprimer() }} className="presse mx-auto flex min-h-11 items-center gap-2 px-4 text-sous font-bold text-[#C0392B] disabled:opacity-50">
-          <Trash2 size={17} strokeWidth={2.4} aria-hidden="true" /> Supprimer la liste
-        </button>
+        <Ronds gestes={[{ icone: Trash2, mot: 'Supprimer la liste', genre: 'retirer', desactive: busy, onClick: onSupprimer }]} />
       </form>
     </Sheet>
   )

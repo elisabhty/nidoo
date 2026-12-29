@@ -2,7 +2,7 @@
 // ses allergies, ce qu'il faut savoir, qui prévenir.
 // Une carte à part sur la fiche d'une personne, une feuille pour la remplir, et la même chose dans les préférences de la
 // maison : on y voit qui a quoi, et on y change ses allergies. Rien n'est coché d'avance, ni la gravité, ni l'accord.
-import { Check, ChevronDown, ChevronRight, EyeOff, Heart, LifeBuoy, NotebookPen, Pencil, Phone, Plus, ShieldAlert, ShieldCheck, Star } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, EyeOff, Heart, LifeBuoy, NotebookPen, Pencil, Phone, Plus, ShieldAlert, ShieldCheck, Star, Trash2 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import type { Acces, AccesTache } from '../lib/accesTaches'
 import { cleContact, estSevere, GRAVITES, MAX_CONSIGNE, MAX_CONTACTS_FICHE, parGravite, peutGererAllergies, peutReglerAllergies, SAISIE_VIDE, type AllergieNotee, type CleAllergie, type Contact, type FicheAllergies, type Gravite, type StatutAllergies } from '../lib/allergies'
@@ -25,6 +25,7 @@ import { BoutonContacts, CHAMP, ETIQUETTE, repertoire } from './choisirContact'
 import { ChoixAcces } from './choixAcces'
 import { Repli } from './gestes'
 import { Avatar, Btn, confirmer, Etage, Sheet } from './ui'
+import { Ronds } from './ronds'
 import { UneLigne } from './uneLigne'
 
 const TON: Record<Gravite | 'non', { point: string; texte: string }> = {
@@ -293,7 +294,7 @@ function AutreContact({ depart, onFini, onRetirer, onClose }: { depart: { nom: s
       <input id={id} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} autoComplete="off" enterKeyHint="next" placeholder="Nounou, Papi Jean…" className={`mb-4 ${CHAMP}`} />
       <ChampNumero valeur={numero} onChange={setNumero} label="Son numéro" inputRef={champ} />
       <p className="mt-2.5 px-1 text-note leading-snug text-brume">Pas besoin d’avoir Nidoo. Son numéro se voit seulement sur cette fiche.</p>
-      {depart && <button type="button" onClick={() => (select(), onRetirer())} className="bouton-retirer presse mx-auto mt-3 flex items-center text-sous">Retirer de la fiche</button>}
+      {depart && <Ronds className="mt-5" gestes={[{ icone: Trash2, mot: 'Retirer de la fiche', genre: 'retirer', onClick: onRetirer }]} />}
     </Sheet>
   )
 }
@@ -468,7 +469,7 @@ export function UrgenceSheet({ membre, suggestion, onClose }: { membre: Member; 
         {avant && (
           <div className="mt-4 flex flex-col items-center">
             <p className="text-legende text-brume">Modifiée {jourDit(avant.maj_le)}</p>
-            <button type="button" onClick={() => void effacer()} className="bouton-retirer presse mt-2 flex items-center text-sous">Supprimer cette fiche</button>
+            <Ronds className="mt-4" gestes={[{ icone: Trash2, mot: 'Supprimer cette fiche', genre: 'retirer', onClick: () => void effacer() }]} />
           </div>
         )}
         {choix && <ChoixAllergies nom={nom} {...allergies} onClose={() => setChoix(false)} onFini={(statut, liste) => (setAllergies({ statut, liste }), setDeplie(true), setChoix(false))} />}

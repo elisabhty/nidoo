@@ -21,6 +21,7 @@ import { ScanQr } from './scanQr'
 import { useTraduction } from '../lib/traduction'
 import { LigneTraduction } from './traduite'
 import { Btn, Sheet, Etage } from './ui'
+import { Ronds } from './ronds'
 
 type Brouillon = {
   nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; difficulte: RecetteEcrite['difficulte']
@@ -674,9 +675,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
           <p className="mt-1 px-1 text-note text-brume">Une durée écrite dans une étape (« laisse mijoter 20 min ») devient un minuteur en cuisinant.</p>
 
           {depart && (
-            <button type="button" onClick={() => void retirer()} className={`presse mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-[16px] text-sous font-bold transition-colors ${retrait ? 'bg-peche-doux text-peche-fonce' : 'text-peche-fonce'}`}>
-              <Trash2 size={17} strokeWidth={2.4} aria-hidden="true" /> {retrait ? 'Touche encore pour la retirer' : 'Retirer de nos recettes'}
-            </button>
+            <Ronds className="mt-6" gestes={[{ icone: Trash2, cle: 'retirer', mot: retrait ? 'Touche encore pour la retirer' : 'Retirer de nos recettes', genre: 'retirer', appel: retrait, onClick: () => void retirer() }]} />
           )}
         </div>
       )}

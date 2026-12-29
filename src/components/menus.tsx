@@ -24,6 +24,7 @@ import {
   bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service, type Ages,
 } from '../lib/menus'
 import { Btn, choisir, focusSansDefiler, Nombre, Segments, Sheet, Switch } from './ui'
+import { Ronds } from './ronds'
 import { FONDS, RecettesPage, useConvives } from './recettes'
 import { APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { direAbsents, useTablee } from '../lib/useTablee'
@@ -55,7 +56,6 @@ const jourEnClair = (jour: string) => {
 
 const ROND_COUVERTS = 'presse cible grid h-8 w-8 shrink-0 place-items-center rounded-full bg-carte text-teinte-fonce shadow-[0_1px_3px_rgba(43,30,70,0.12)] disabled:opacity-40'
 const CHIFFRE = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-fond px-2 py-[3px] text-mini font-semibold text-encre/80'
-const GESTE = 'presse flex min-h-11 min-w-0 flex-auto max-[374px]:[&>svg]:hidden items-center justify-center gap-[5px] whitespace-nowrap rounded-full px-2 text-note font-bold'
 
 /** Le jour, comme on le dit : « aujourd'hui », « demain », sinon « lundi 14 ». */
 const auJour = (jour: string, aujourdHui: string) => (jour === aujourdHui ? 'aujourd’hui' : jour === isoJour(plusJours(dateDe(aujourdHui), 1)) ? 'demain' : jourEnClair(jour))
@@ -834,27 +834,13 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
                   {/* les gestes du repas, écrits en toutes lettres (« ↻ » seul ne disait pas ce qu'il faisait). Avant de le
                       cuisiner : le remplacer, le déplacer, le compléter. Une fois fait, ou passé : garder les restes, ou le
                       remettre à un autre jour (Elisa, 17 déc.) */}
-                  <div className="mt-3.5 flex gap-2 border-t border-trait pt-3">
-                    {fini || (principal?.pret && !principal.batch) ? (
-                      restes && (
-                        <button type="button" onClick={() => (tap(), setVersOu({ lot: [restes], restes: true }))} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
-                          <Refrigerator size={15} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Garder les restes
-                        </button>
-                      )
-                    ) : remplacable && (
-                      <button type="button" onClick={() => choisirALaPlace([remplacable])} aria-label={`Remplacer ${recetteDe(remplacable)?.nom} : choisir une recette`} className={`${GESTE} bg-teinte-doux text-teinte-fonce`}>
-                        <RefreshCw size={15} strokeWidth={2.6} className="shrink-0" aria-hidden="true" /> Remplacer
-                      </button>
-                    )}
-                    <button type="button" onClick={() => (tap(), setVersOu({ lot: repasComplet }))} aria-label={`Déplacer le ${r === 'midi' ? 'déjeuner' : 'dîner'} à un autre jour`} className={`${GESTE} bg-fond text-encre`}>
-                      <CalendarClock size={15} strokeWidth={2.5} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Déplacer
-                    </button>
-                    {!fini && (
-                      <button type="button" onClick={() => void ajouter(jour, r)} aria-label={`Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`} className={`${GESTE} bg-fond text-encre`}>
-                        <Plus size={16} strokeWidth={2.7} className="shrink-0 text-teinte-fonce" aria-hidden="true" /> Ajouter
-                      </button>
-                    )}
-                  </div>
+                  <Ronds className="mt-3.5 border-t border-trait pt-3.5" gestes={[
+                    fini || (principal?.pret && !principal.batch)
+                      ? !!restes && { icone: Refrigerator, mot: 'Garder les restes', onClick: () => setVersOu({ lot: [restes], restes: true }) }
+                      : !!remplacable && { icone: RefreshCw, mot: 'Remplacer', dit: `Remplacer ${recetteDe(remplacable)?.nom} : choisir une recette`, onClick: () => choisirALaPlace([remplacable]) },
+                    { icone: CalendarClock, mot: 'Déplacer', dit: `Déplacer le ${r === 'midi' ? 'déjeuner' : 'dîner'} à un autre jour`, onClick: () => setVersOu({ lot: repasComplet }) },
+                    !fini && { icone: Plus, mot: 'Ajouter', dit: `Ajouter un autre plat ${JOURS[iJour].toLowerCase()} ${r === 'midi' ? 'midi' : 'soir'}`, onClick: () => void ajouter(jour, r) },
+                  ]} />
                 </>
               )}
             </div>

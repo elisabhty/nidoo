@@ -13,6 +13,7 @@ import { todayKey, uid } from '../lib/util'
 import { garderLesMots, tr } from '../langues/parole'
 import { autresComptes, ImageBudget, quitterQuandMeme } from './budgetPieces'
 import { Btn, clavierRange, confirmer, Etage, montrerDans, Segments, Sheet } from './ui'
+import { Ronds } from './ronds'
 import './budget.css'
 
 const mois = () => todayKey().slice(0, 7)
@@ -141,12 +142,10 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
   return (
     <Sheet title={e ? 'Ce budget' : 'Un nouveau budget'} onClose={() => void quitter()} cacherBasAuClavier footer={<>
       {(!e || change) && <Btn onClick={() => void garder()} disabled={occupe} manque={nom ? null : 'son nom'} onManque={() => champ.current?.focus()}>{e ? 'Enregistrer' : 'Créer ce budget'}</Btn>}
-      {e && (
-        <div className="flex justify-center gap-2 pt-1">
-          <button type="button" onClick={() => void ranger(!e.range)} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-teinte-fonce">{e.range ? <><ArchiveRestore size={17} strokeWidth={2.4} aria-hidden="true" /> Ressortir</> : <><Archive size={17} strokeWidth={2.4} aria-hidden="true" /> C’est fini, le ranger</>}</button>
-          {regle && <button type="button" onClick={() => void supprimer()} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-[#4a4458]"><Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Supprimer</button>}
-        </div>
-      )}
+      {e && <Ronds className="pt-2" gestes={[
+        e.range ? { icone: ArchiveRestore, mot: 'Ressortir', onClick: () => void ranger(false) } : { icone: Archive, mot: 'C’est fini, le ranger', onClick: () => void ranger(true) },
+        regle && { icone: Trash2, mot: 'Supprimer', dit: 'Supprimer ce budget', genre: 'retirer', onClick: () => void supprimer() },
+      ]} />}
     </>}>
       <div className="flex flex-col items-center">
         <button type="button" aria-expanded={volet === 'image'} aria-label="Changer l’image" onClick={() => void ouvrir('image')} className="presse relative grid h-[104px] w-[104px] place-items-center rounded-full bg-[#f3edff]">

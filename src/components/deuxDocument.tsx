@@ -12,6 +12,7 @@ import { autreCote, direDate, plus, type Cote } from '../lib/garde'
 import { select, tap } from '../lib/haptic'
 import { ecritDansLePdf, partager, prechargerPdf } from '../lib/pdfBase'
 import { Bouton, Carte, Img, Tete, TeteDe, Titre3, type Perso, type Regard } from './deuxBase'
+import { Ronds } from './ronds'
 
 export type SourceDocument = {
   /** les noms se retiennent par lien, celui de l'enfant par enfant */
@@ -162,7 +163,7 @@ export function Copies({ copies, vert, monPrenom, editer, effacer }: { copies: C
       {copies.length > 1 && <button type="button" onClick={() => (tap(), setQuoi(null))} className="presse mx-5 mb-1 min-h-11 text-[15px] font-bold text-(--ici-encre)">Voir tous les historiques</button>}
       <Carte className="mb-5 flex items-center gap-3 px-4 py-3.5"><span className="grid h-11 w-11 flex-none place-items-center rounded-[14px]" style={{ background: 'var(--ici-doux)', color: 'var(--ici-encre)' }}><FileText size={21} strokeWidth={2.3} /></span><p className="min-w-0 flex-1 text-[15px] leading-snug text-brume"><b className="block text-[16.5px] text-encre">Le planning {elideDe(c.prenom || 'ton enfant')} avec {c.autre}</b>Supprimé le {dateEntiere(c.fini, fuseauDuDocument(c.piece))}. Tu gardes ta copie de l’historique.</p></Carte>
       <Document key={c.id} vert={vert} s={{ lien: `copie.${c.id}`, id: c.id, cote: c.cote, moi: c.moi, autre: c.autre, prenom: c.prenom, monPrenom, tetes: { moi: persoDe(c.moi), lui: persoDe(c.autre), enfant: null, maisons: ['autre-maison', 'maison-maison'] }, cree: c.piece.cree, rythme: c.piece.rythme, fuseau: c.piece.fuseau, historique: async () => ({ demandes: c.piece.demandes, acces: c.piece.acces }), editer: (du, au) => editer(c.id, du, au).catch((e: Error) => { throw new Error(/TROP/.test(e.message) ? 'TROP' : direErreur(e)) }) }} />
-      {effacer && <button type="button" onClick={() => (tap(), effacer(c))} className="bouton-retirer presse mx-auto flex items-center gap-2 text-[15px]"><Trash2 size={17} strokeWidth={2.4} />Effacer ma copie</button>}
+      {effacer && <Ronds className="mt-4" gestes={[{ icone: Trash2, mot: 'Effacer ma copie', genre: 'retirer', onClick: () => effacer(c) }]} />}
     </>
   )
   return (

@@ -1321,7 +1321,6 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
   height: 56px;
 }
 /* les trois actions, dans une seule carte, séparées d'un trait */
-.fiche-rendez-vous-actions { display: grid; }
 @media (max-width: 350px) {
   .fiche-rendez-vous { gap: 8px; padding: 12px; }
   .fiche-rendez-vous-art { width: 48px; height: 48px; }

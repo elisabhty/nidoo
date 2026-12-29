@@ -15,6 +15,7 @@ import { MoodSheet } from '../components/sheets'
 import { DemandesSheet, nomsDemandes } from '../components/requests'
 import { SecuriteMaisonSheet, useRole } from '../components/securiteMaison'
 import { Art, Avatar, Btn, choisir, confirmer, nuance, Nombre, BoutonRetour, type Retour, Row, Screen, SearchField, Segments, Sheet, Switch, ChampRequis, CHAMP_REQUIS, Volet } from '../components/ui'
+import { Ronds } from '../components/ronds'
 import { DECOS, HOUSES, moodOf, PLAN_LIMITS } from '../lib/data'
 import { petille } from '../lib/fete'
 import { garderDernier, lireDernier, oublierDernier, oublierMaison } from '../lib/dernierCompte'
@@ -524,7 +525,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
               <Row icon={<Palette size={17} strokeWidth={2.4} />} tint="#E77BA0" label="Personnaliser son personnage" onClick={() => (setProcheId(null), setPetit(petitDe(proche)))} last />
             </div>
             {/* à part des autres gestes : on ne la touche pas en voulant autre chose (Elisa, 25 déc.) */}
-            {(admin || proche.managed_by === me.id) && <button type="button" onClick={() => void retirerPetit(proche)} className="bouton-retirer presse mx-auto mt-5 flex items-center text-sous">Retirer {proche.display_name} de la maison</button>}
+            {(admin || proche.managed_by === me.id) && <Ronds className="mt-6" gestes={[{ icone: Trash2, mot: `Retirer ${proche.display_name} de la maison`, genre: 'retirer', onClick: () => void retirerPetit(proche) }]} />}
             </>
           )}
           {admin && proche.user_id && <Btn kind="gris" className="mt-2" onClick={() => void manage(proche)}>Gérer sa place dans la maison</Btn>}

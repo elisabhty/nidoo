@@ -11,6 +11,7 @@ import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { ProfilePicker } from './pickers'
 import { Btn, Segments, Sheet } from './ui'
+import { Ronds } from './ronds'
 
 export type Petit = { m?: Member; name: string; avatar: string; color: string; /** un adulte sans téléphone, pas un enfant */ grand?: boolean; /** on demande d'abord : un enfant ou un adulte */ choix?: boolean }
 
@@ -99,9 +100,7 @@ export function PetitSheet({ depart, onClose, onRetirer }: { depart: Petit; onCl
         enfant={!petit.grand}
       />
       {petit.m && onRetirer && (
-        <button type="button" disabled={etape !== 'non'} onClick={onRetirer} className="bouton-retirer presse mx-auto mt-5 flex items-center gap-2 text-sous">
-          <Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer de la maison
-        </button>
+        <Ronds className="mt-6" gestes={[{ icone: Trash2, mot: 'Retirer de la maison', genre: 'retirer', desactive: etape !== 'non', onClick: onRetirer }]} />
       )}
     </Sheet>
   )

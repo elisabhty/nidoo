@@ -4,7 +4,7 @@
 // (le message et ma position déjà écrits, rien ne part tout seul) ; les secours, le 112 en tête ; ma position (l'adresse
 // entière, à dire aux secours, à copier ou à partager) ; les autres numéros utiles, repliés. Chaque numéro appelle d'un toucher (l'iPhone demande
 // de confirmer avant de composer). Ma position et mes contacts restent sur ce téléphone.
-import { BookOpen, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronRight, Copy, FlaskConical, LoaderCircle, LocateFixed, MessageCircle, Phone, Plus, RefreshCw, Share, Siren, Users, Trash2 } from 'lucide-react'
 import { elideDe } from '../lib/elision'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adresseExacte, coordonnees, type AdresseExacte } from '../lib/adresseExacte'
@@ -24,6 +24,7 @@ import { ChampNumero } from './appeler'
 import { useCopie } from './copie'
 import { IconeEndroit } from './iconeEndroit'
 import { Avatar, Btn, Sheet, Switch, Volet } from './ui'
+import { Ronds } from './ronds'
 import { UneLigne } from './uneLigne'
 
 /** Le petit bouton, en haut à droite de Compte (Elisa, 25 déc. : « en icône en haut, avec écrit urgence »). */
@@ -417,9 +418,7 @@ function FormulaireContact({ fiche, contacts, onFini }: { fiche: Fiche; contacts
         {contact ? 'Enregistrer' : 'Ajouter le contact'}
       </Btn>
       {contact && (
-        <button type="button" onClick={() => (tap(), onFini(null, false))} className="bouton-retirer presse mx-auto mt-3 flex items-center text-sous">
-          Retirer ce contact
-        </button>
+        <Ronds className="mt-5" gestes={[{ icone: Trash2, mot: 'Retirer ce contact', genre: 'retirer', onClick: () => onFini(null, false) }]} />
       )}
     </div>
   )

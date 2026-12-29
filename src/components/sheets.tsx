@@ -78,6 +78,7 @@ import { DrawSheet } from './planche'
 import { GESTE_DIT, TEINTE_GESTE } from './scenesGestes'
 import { CadreScene, prechaufferScene, SceneVivante } from './sceneVivante'
 import { ArriveeDouce, Art, Avatar, Btn, choisir, confirmer, Envol, Segments, Sheet, Switch, montrerDans, Volet, Etage } from './ui'
+import { Ronds, type GesteRond } from './ronds'
 import { Rangee, ToutesLesTetes } from './rangee'
 import { MemberStack } from './folder'
 import { devant, quiParticipe } from '../lib/personnes'
@@ -1961,18 +1962,6 @@ function OptionEvt({ icone: I, label, valeur, ouvert, onToggle, children, alerte
 }
 
 /** Les actions de calendrier et de partage se trouvent sous les détails du rendez-vous. */
-function ActionEvt({ icone: I, label, onClick }: { icone: typeof CalendarPlus; label: string; onClick: () => void }) {
-  const [n, setN] = useState(0)
-  return (
-    <button type="button" className="presse-ligne flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-1 py-2.5 text-note font-semibold text-teinte-fonce border-l border-trait first:border-l-0" onClick={() => (tap(), setN((x) => x + 1), onClick())}>
-      <span key={n} className={`flex h-7 items-center justify-center ${n ? 'saut' : ''}`}>
-        <I size={21} strokeWidth={2.3} aria-hidden="true" />
-      </span>
-      <span className="w-full wrap-break-word text-center leading-snug">{label}</span>
-    </button>
-  )
-}
-
 export function BadgeCompteARebours({ at, reference }: { at: Date; reference?: Date }) {
   const label = libelleCompteAReboursAnniversaire(at, reference)
   if (!label) return null
@@ -2119,10 +2108,10 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
   const notes = lireNotes(ev.description)
   const actions = [
     // « Mon calendrier » (Elisa, 3 déc.) : celui du téléphone, pas l'agenda de NIDOO
-    familial(ev) ? <ActionEvt key="cal" icone={CalendarPlus} label="Mon calendrier" onClick={calendrier} /> : null,
-    familial(ev) ? <ActionEvt key="partage" icone={Share} label="Partager" onClick={() => void partager()} /> : null,
-    peutModifier ? <ActionEvt key="modif" icone={PenLine} label="Modifier" onClick={() => setModif(true)} /> : null,
-  ].filter(Boolean)
+    familial(ev) && { icone: CalendarPlus, mot: 'Mon calendrier', onClick: () => void calendrier() },
+    familial(ev) && { icone: Share, mot: 'Partager', onClick: () => void partager() },
+    peutModifier && { icone: PenLine, mot: 'Modifier', onClick: () => setModif(true) },
+  ].filter((g): g is GesteRond => !!g)
   // « ··· » (Elisa, 3 déc.) : la suppression n'est plus un gros bouton rouge en bas, elle attend dans ce menu
   const options = async () => {
     tap()
@@ -2295,9 +2284,7 @@ export function EventDetailSheet({ event, at: choisie, onClose }: { event: FamEv
       {familial(ev) && <LiensEvenement ev={ev} fete={fete} passe={fin < d0} onPartir={onClose} />}
       {peutLier && <ArriveeDouce apres={apresCoup.current}><PreparationEvenement ev={ev} taches={taches} passe={fin < d0} /></ArriveeDouce>}
       {/* les trois actions dans une seule carte (avant : trois cartes) */}
-      {actions.length > 0 && <div className="fiche-rendez-vous-actions groupe mt-3" style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}>
-        {actions}
-      </div>}
+      {actions.length > 0 && <Ronds gestes={actions} className="groupe mt-3 px-2 py-3.5" />}
 
       {/* qui l'a ajouté : en bas, en petit (Elisa, 3 déc.) */}
       {author && (

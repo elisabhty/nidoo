@@ -19,6 +19,7 @@ import { ChampNumero } from './appeler'
 import { numeroCanonique, numeroPropre, numeroValable } from '../lib/telephone'
 import { PastilleEndroit } from './iconeEndroit'
 import { Avatar, Btn, ChampRequis, CHAMP_REQUIS, confirmer, Sheet, Volet, Etage } from './ui'
+import { Ronds } from './ronds'
 
 /** L'événement d'un proche qu'on n'a pas le droit de changer : on passe au suivant (comme avant, sans bruit). */
 const sautAuteur = (e: unknown) => {
@@ -409,9 +410,7 @@ export function EndroitSheet({ endroit, onClose, onFait }: { endroit?: Endroit; 
 
       {/* supprimer : un vrai bouton, bien visible (Elisa, 1ᵉʳ déc.), et toujours une confirmation avant */}
       {endroit && (
-        <button type="button" onClick={() => void retirer()} className="presse mt-6 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[18px] bg-rouge/8 text-corps font-semibold text-rouge">
-          <Trash2 size={18} strokeWidth={2.3} /> Supprimer ce lieu
-        </button>
+        <Ronds className="mt-6" gestes={[{ icone: Trash2, mot: 'Supprimer ce lieu', genre: 'retirer', onClick: () => void retirer() }]} />
       )}
     </Sheet>
   )

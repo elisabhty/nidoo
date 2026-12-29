@@ -35,6 +35,7 @@ import { ExporterBudget } from './exporterBudget'
 import { LigneRetiree, Repli } from './gestes'
 import { ToutesDepenses } from './toutesDepenses'
 import { Avatar, Btn, choisir, clavierRange, Etage, montrerDans, Segments, Sheet, Switch, useFocusPose } from './ui'
+import { Ronds } from './ronds'
 import './budget.css'
 
 export const cleDepense = (id: string) => `depense:${id}`
@@ -587,10 +588,10 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
     <Sheet title={titre} enTete={choixSens || magasin || undefined} onClose={() => void quiter()} cacherBasAuClavier footer={
       depense ? <>
         {change && <Btn onClick={() => void noter()} disabled={occupe}>Enregistrer</Btn>}
-        <div className="flex justify-center gap-2 pt-1">
-          {depense.total > 0 && !change && onRembourser && <button type="button" onClick={onRembourser} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-teinte-fonce"><Undo2 size={17} strokeWidth={2.4} aria-hidden="true" /> On m’a remboursé</button>}
-          {peutRetirer(depense, !!source?.regle, moi) && <button type="button" onClick={() => void retirer()} className="presse flex min-h-11 items-center gap-2 rounded-full px-3 text-sous font-semibold text-[#4a4458]"><Trash2 size={17} strokeWidth={2.3} aria-hidden="true" /> Retirer</button>}
-        </div>
+        <Ronds className="pt-2" gestes={[
+          depense.total > 0 && !change && !!onRembourser && { icone: Undo2, mot: 'On m’a remboursé', onClick: onRembourser },
+          peutRetirer(depense, !!source?.regle, moi) && { icone: Trash2, mot: 'Retirer', dit: 'Retirer cette dépense', genre: 'retirer', onClick: () => void retirer() },
+        ]} />
         {!peutRetirer(depense, !!source?.regle, moi) && !change && <p className="budget-dit pt-1 text-center">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
       </> : <Btn onClick={() => void noter()} disabled={occupe} manque={total ? null : 'le total'} onManque={() => champ.current?.focus()}>{total ? `Noter ${euro(Math.abs(total))}` : 'Noter'}{doute && <span className="sr-only">, total à vérifier</span>}</Btn>
     }>

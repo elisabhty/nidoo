@@ -7,6 +7,7 @@ import { useHome } from '../lib/store'
 import type { Drawing, DrawingData, FamilyState, Member } from '../lib/types'
 import { Ago, ago } from '../lib/util'
 import { Avatar, Btn, confirmer, Sheet } from './ui'
+import { Ronds } from './ronds'
 
 const RATIO = `${DRAW_W} / ${DRAW_H}`
 
@@ -262,36 +263,22 @@ export function DrawingsSheet({ start, absente = false, onClose, onDraw }: { sta
           <p className="truncate text-corps font-semibold">{mine ? `Toi, pour ${toName}` : `${fromName}, pour ${toName}`}</p>
           <p className="text-note text-brume">{Ago(d.created_at)}</p>
         </div>
-        <button
-          onClick={() => {
-            tap()
-            setPlay((n) => n + 1)
-          }}
-          className="presse flex h-10 items-center gap-1.5 rounded-full bg-carte px-3.5 text-sous font-semibold text-teinte shadow-carte"
-        >
-          <RotateCcw size={15} strokeWidth={2.6} /> Revoir
-        </button>
-        {mine && (
-          <button
-            onClick={async () => {
-              if (!(await confirmer({ title: 'Supprimer cette attention ?', message: 'Elle disparaîtra aussi chez ceux qui l’ont reçue.', confirm: 'Supprimer', destructive: true }))) return
-              const next = drawings.find((x) => x.id !== d.id)
-              if (await run((api) => api.deleteDrawing(d.id))) {
-                success()
-                if (next) setId(next.id)
-                else onClose()
-              }
-            }}
-            className="presse flex h-10 w-10 items-center justify-center rounded-full bg-carte text-rouge shadow-carte"
-            aria-label="Supprimer cette attention"
-          >
-            <Trash2 size={16} strokeWidth={2.4} />
-          </button>
-        )}
       </div>
-      <Btn className="mt-4" onClick={() => onDraw(mine ? d.to_member : d.to_member === null ? null : d.from_member)}>
-        <Pencil size={17} strokeWidth={2.4} /> {mine ? 'Créer une autre attention' : d.to_member === null ? 'Répondre à la famille' : `Répondre à ${fromName}`}
-      </Btn>
+      <Ronds className="mt-5" gestes={[
+        { icone: Pencil, mot: mine ? 'Créer une autre attention' : 'Répondre', dit: mine ? undefined : d.to_member === null ? 'Répondre à la famille' : `Répondre à ${fromName}`, genre: 'plein', onClick: () => onDraw(mine ? d.to_member : d.to_member === null ? null : d.from_member) },
+        { icone: RotateCcw, mot: 'Revoir', onClick: () => setPlay((n) => n + 1) },
+        mine && {
+          icone: Trash2, mot: 'Supprimer', dit: 'Supprimer cette attention', genre: 'retirer', onClick: async () => {
+            if (!(await confirmer({ title: 'Supprimer cette attention ?', message: 'Elle disparaîtra aussi chez ceux qui l’ont reçue.', confirm: 'Supprimer', destructive: true }))) return
+            const next = drawings.find((x) => x.id !== d.id)
+            if (await run((api) => api.deleteDrawing(d.id))) {
+              success()
+              if (next) setId(next.id)
+              else onClose()
+            }
+          },
+        },
+      ]} />
 
       {drawings.length > 1 && (
         <>

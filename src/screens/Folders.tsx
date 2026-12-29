@@ -20,6 +20,7 @@ import { accesEnvoye, peutQuitterAlbum, quiVoitAlbum, useAlbumsPrives } from '..
 import type { Acces } from '../lib/accesTaches'
 import { DessinSurPapier } from '../components/dessinPapier'
 import { Avatar, Btn, choisir, confirmer, Rond, Screen, SearchField, Sheet, Vide, ChampRequis, CHAMP_REQUIS, apresClavier, useFocusPose } from '../components/ui'
+import { Ronds } from '../components/ronds'
 import { contentLine, DESCRIPTION_MAX, descriptionPropre, folderStats, membersOf, subtreeIds, whoText } from '../lib/folders'
 import { abandonner, caseDe, rangDe, reessayer, useEnvoisAlbum, type EtatEnvoi } from '../lib/envoisAlbum'
 import { changerCouverture, modifierAlbum, retirerAlbum, useAlbumsDecrits } from '../lib/gererAlbum'
@@ -832,18 +833,12 @@ function NoteSheet({ folder, note, onClose, onSaved }: { folder: Folder; note?: 
         {rienQueToi ? 'Cette note reste dans ton album privé.' : `${lecteurs} Seule la personne qui l’a écrite peut la modifier.`}
       </p>
       {supprimable && (
-        <Btn
-          kind="gris"
-          className="mt-2 [&>button]:text-rouge!"
-          onClick={async () => {
+        <Ronds className="mt-4" gestes={[{ icone: Trash2, mot: 'Supprimer la note', genre: 'retirer', onClick: async () => {
             const sienne = note!.author_id === state.me.id
             if (!(await confirmer({ title: 'Supprimer cette note ?', message: sienne ? 'Elle disparaîtra pour tous les membres.' : `C’est la note ${elideDe(by?.display_name ?? 'un proche')} : elle disparaîtra pour tous les membres.`, confirm: 'Supprimer', destructive: true }))) return
             onClose()
             void retirer(note!)
-          }}
-        >
-          <Trash2 size={17} /> Supprimer la note
-        </Btn>
+          } }]} />
       )}
     </Sheet>
   )

@@ -24,8 +24,9 @@ import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
 import { useAilleurs } from './fuseau'
-import { ArrowLeftRight, CalendarClock, CalendarDays, CalendarSync, Backpack, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, Rows3, ScanQrCode, School, Search, Send, SlidersHorizontal, TreePalm, Trash2, Users, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, CalendarDays, CalendarSync, Backpack, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, Rows3, ScanQrCode, School, Search, Send, SlidersHorizontal, TreePalm, Trash2, Users, X, type LucideIcon, Link2Off } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
+import { Ronds } from './ronds'
 import { Rangee } from './rangee'
 import { CarteOrganiser } from './CarteOrganiser'
 import { cleLigne, ListeEcrite } from './listeEcrite'
@@ -1277,23 +1278,13 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
           <span>C’est {enfant.display_name} qui tient son emploi du temps{c.preparatifs.length > 0 && !c.annule ? ' : tu peux cocher ce qu’il faut dans le sac.' : '.'}{c.pronote ? ` Ce cours vient de ${source}.` : ''}</span>
         </p>
       ) : c.cours ? (
-        <div className="mt-5 flex flex-col gap-2">
-          {c.exception?.annule ? (
-            <Btn kind="teinte" onClick={() => void retablir()}><RotateCcw size={17} strokeWidth={2.4} /> Remettre ce {estEnfant(enfant) ? 'cours' : 'créneau'} le {leJour}</Btn>
-          ) : (
-            <>
-              <Btn kind="teinte" onClick={() => (tap(), setEdition(true))}><PenLine size={17} strokeWidth={2.4} /> {estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau'}</Btn>
-              {c.exception && (
-                <button type="button" onClick={() => void retablir()} className="presse flex min-h-11 items-center justify-center gap-1.5 text-sous font-semibold text-teinte-fonce">
-                  <RotateCcw size={16} strokeWidth={2.4} aria-hidden="true" /> Comme les autres semaines
-                </button>
-              )}
-            </>
-          )}
-          <button type="button" onClick={() => void retirer()} className="bouton-retirer presse flex items-center gap-1.5 text-sous">
-            <Trash2 size={16} strokeWidth={2.4} aria-hidden="true" /> {estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau'}
-          </button>
-        </div>
+        <Ronds className="mt-6" gestes={[
+          c.exception?.annule
+            ? { icone: RotateCcw, mot: `Remettre le ${leJour}`, dit: `Remettre ce ${estEnfant(enfant) ? 'cours' : 'créneau'} le ${leJour}`, genre: 'plein', onClick: () => void retablir() }
+            : { icone: PenLine, mot: 'Modifier', dit: estEnfant(enfant) ? 'Modifier le cours' : 'Modifier le créneau', onClick: () => setEdition(true) },
+          !!c.exception && !c.exception.annule && { icone: RotateCcw, mot: 'Comme les autres semaines', onClick: () => void retablir() },
+          { icone: Trash2, mot: 'Retirer', dit: estEnfant(enfant) ? 'Retirer ce cours' : 'Retirer ce créneau', genre: 'retirer', onClick: () => void retirer() },
+        ]} />
       ) : (
         <p className="mt-5 text-note text-brume">
           {fichier
@@ -1821,7 +1812,7 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
         <Btn kind="teinte" onClick={() => void relier()} disabled={!url.trim() || enCours}><Link size={17} strokeWidth={2.4} /> {enCours ? 'Lecture du calendrier…' : 'Relier'}</Btn>
       </div>
       {relie && (
-        <button type="button" onClick={() => void oublier()} className="bouton-retirer presse mt-2 flex w-full items-center text-sous">{relie.fichier ? `Retirer le fichier ${relie.nom}` : `Délier ${relie.nom}`}</button>
+        <Ronds className="mt-5" gestes={[{ icone: relie.fichier ? Trash2 : Link2Off, mot: relie.fichier ? `Retirer le fichier ${relie.nom}` : `Délier ${relie.nom}`, genre: 'retirer', onClick: () => void oublier() }]} />
       )}
     </Sheet>
   )

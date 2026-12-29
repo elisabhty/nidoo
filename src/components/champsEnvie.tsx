@@ -3,6 +3,7 @@ import { Check, MessageSquareText, Trash2, UsersRound } from 'lucide-react'
 import { select, tap } from '../lib/haptic'
 import { IllustrationEnvie, type SceneEnvie } from './CarteEnvieVide'
 import { Btn, montrerDans } from './ui'
+import { Ronds } from './ronds'
 
 type Option<K extends string> = { key: K; label: string } & ({ scene: SceneEnvie } | { emoji: string } | { icone: ReactNode })
 
@@ -107,5 +108,5 @@ export function ValiderEnvie({ form, disabled, children }: { form: string; disab
 }
 
 export function RetirerEnvie({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className="presse mx-auto flex min-h-11 items-center gap-1.5 px-3 text-sous font-semibold text-[#A53F65]"><Trash2 size={16} aria-hidden="true" /> Retirer de la liste</button>
+  return <Ronds gestes={[{ icone: Trash2, mot: 'Retirer de la liste', genre: 'retirer', desactive: disabled, onClick }]} />
 }

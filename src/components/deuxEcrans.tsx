@@ -5,7 +5,7 @@ import { initialesJours, langue } from '../langues/parole'
 import { heureLocale } from '../langues/dates'
 import { TEINTES, STATUTS, verre } from '../lib/deuxTeintes'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Pencil, Send, Square, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, CalendarPlus, CalendarSync, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Copy, FileText, History, MapPin, Mic, Moon, MoveRight, Pencil, Send, Square, Trash2, Undo2 } from 'lucide-react'
 import { appliquerPhrase, vendrediDe, repriseSansRelais, sejoursDesVacances, autreCote, calerCeSoir, ceQuiBouge, cetteAnnee, cycleDe, direCourt, direDate, direHeure, direJour, direMois, direRythme, ecart, heureUtc, jourDuPassage, jourSemaine, lirePhrase, lundiDe, moities, nuit, nuitsARendre, jourDe, ouEnEst, passages, plus, quand, rythmeDeDepart, soirEnPlus, trajetsEnPlus, vacancesDuJour, type Cote, type Echange, type Garde, type Modele, type Passage, type Rythme, type Vacance } from '../lib/garde'
 import { adresseAgenda, adresseIphone, aGarder, aRepondreTout, enAttente, enReponseA, fuseauDeux, gardeDe, heureDeux, memeDemande, nomsDe, passageGoogle, remplaceePar, type Demande, type Deux } from '../lib/deuxMaisons'
 import type { Zone } from '../lib/cours'
@@ -19,6 +19,7 @@ import { changerNuit, crayonnable, datesAVenir, datesDe, dejaChangee, demandable
 import { colle, congeDe, direDates, direSejour, differences, direAttente, direCeJour, direChangement, direChangements, direEcarts, direEcole, direHabitude, direNuit, direNuits, direPlanning, direQuand, expliquer, inverse, jourCourt, nuitsDe, ouQuand, soitIci, Sujet } from '../lib/deuxMots'
 import { elideDe } from '../lib/elision'
 import { select, success, tap } from '../lib/haptic'
+import { Ronds } from './ronds'
 import { UneLigne } from './uneLigne'
 import { Motif, MotifDit } from './deuxDocument'
 import { copy } from '../lib/share'
@@ -406,7 +407,7 @@ function Depli({ ouvert, onOuvrir, titre, children }: { ouvert: boolean; onOuvri
 }
 
 /** Ma demande, tant que l'autre n'a pas répondu : un seul statut, neutre ; la relancer, la changer, la retirer (en deux gestes). */
-export function Attente({ r, d, vert, court, entete, principal, onRappeler, onModifier, onRetirer }: { /** ce qui se dit à la place du titre et de « En attente de réponse » */ entete?: ReactNode; r: Regard; d: Demande; vert?: boolean; /** le titre est déjà dit au-dessus */ court?: boolean; /** ce qu'il reste à faire, avant un rappel (envoyer le lien) */ principal?: ReactNode; onRappeler?: () => void; onModifier?: () => void; onRetirer: () => unknown }) {
+export function Attente({ r, d, vert, court, entete, inviter, onRappeler, onModifier, onRetirer }: { /** ce qui se dit à la place du titre et de « En attente de réponse » */ entete?: ReactNode; r: Regard; d: Demande; vert?: boolean; /** le titre est déjà dit au-dessus */ court?: boolean; /** ce qu'il reste à faire, avant un rappel : envoyer le lien */ inviter?: { envoyee: boolean; onClick: () => unknown }; onRappeler?: () => void; onModifier?: () => void; onRetirer: () => unknown }) {
   const [sur, setSur] = useState(false)
   const quoi = d.genre === 'rythme' ? 'proposition' : 'demande'
   const Petit = ({ children, onClick, fort }: { children: ReactNode; onClick: () => unknown; fort?: boolean }) => <button type="button" onClick={() => (tap(), void onClick())} className={`presse flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-bold ${fort ? 'bg-[#efecf4] text-encre' : vert ? 'bg-[#e0ede5] text-vert-fonce' : 'bg-[#f3eefb] text-teinte-fonce'}`}>{children}</button>
@@ -428,12 +429,13 @@ export function Attente({ r, d, vert, court, entete, principal, onRappeler, onMo
           {d.motif && <MotifDit de={r.x.moi} className="my-2">{d.motif}</MotifDit>}
           <p className="mt-0.5 text-[15px] leading-snug text-brume">{d.genre === 'echange' ? 'En attendant sa réponse, le planning reste inchangé.' : 'En attente de réponse.'}</p>
           </>}
-          {/* ce qui fait avancer d'abord, en grand ; revenir en arrière, en retrait */}
-          {principal ?? (onRappeler && <div className="mt-3"><Bouton vert={vert} genre="doux" onClick={onRappeler}><Send size={17} strokeWidth={2.4} />Envoyer un rappel à {r.x.autre}</Bouton></div>)}
-          <div className={`flex items-center justify-center gap-2 ${principal || onRappeler ? 'mt-1' : 'mt-2'}`}>
-            {onModifier && <button type="button" onClick={() => (tap(), onModifier())} className={`presse min-h-11 flex-1 rounded-full px-2 text-[15px] font-bold ${vert ? 'text-vert-fonce' : 'text-teinte-fonce'}`}>Modifier</button>}
-            <button type="button" onClick={() => (tap(), setSur(true))} className="presse min-h-11 flex-1 rounded-full px-2 text-[15px] font-semibold text-brume">Retirer la {quoi}</button>
-          </div>
+          {/* ce qui fait avancer d'abord ; revenir en arrière, en dernier */}
+          <Ronds vert={vert} className="mt-3.5 border-t border-trait pt-3.5" gestes={[
+            inviter ? { icone: Send, mot: inviter.envoyee ? 'Renvoyer le lien' : 'Envoyer le lien', dit: inviter.envoyee ? undefined : `Envoyer le lien à ${r.x.autre}`, genre: inviter.envoyee ? 'doux' : 'plein', onClick: inviter.onClick }
+              : onRappeler && { icone: Send, mot: 'Envoyer un rappel', dit: `Envoyer un rappel à ${r.x.autre}`, onClick: onRappeler },
+            onModifier && { icone: Pencil, mot: 'Modifier', onClick: onModifier },
+            { icone: Trash2, mot: 'Retirer', dit: d.genre === 'rythme' ? 'Retirer la proposition' : 'Retirer la demande', genre: 'retirer', onClick: () => setSur(true) },
+          ]} />
         </>
       )}
     </Carte>

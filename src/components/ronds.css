@@ -1,0 +1,24 @@
+/* les gestes en ronds (ronds.tsx) */
+/* un mot n'est jamais coupé en deux : s'il ne tient pas (petit écran, texte agrandi, autre langue), les ronds passent à la ligne */
+.ronds-gestes { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; row-gap: 14px; }
+.rond-geste { display: flex; flex: 1 1 0; min-width: min-content; max-width: 132px; flex-direction: column; align-items: center; gap: 7px; padding: 0 3px; text-align: center; }
+.ronds-gestes[data-n="1"] .rond-geste { flex: 0 1 auto; max-width: 280px; }
+.rond-geste-image { display: grid; width: 56px; height: 56px; flex: none; place-items: center; border-radius: 9999px; background: var(--color-teinte-doux); color: var(--color-teinte-fonce); transition: opacity .2s ease; }
+.rond-geste-mot { max-width: 100%; color: var(--color-encre); font-size: var(--text-note); font-weight: 700; line-height: 1.22; text-wrap: balance; overflow-wrap: break-word; }
+.rond-geste[data-genre="plein"] .rond-geste-image { background: var(--nidoo-primary, var(--color-teinte)); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 8px 16px -8px rgba(87,55,182,.55); }
+.rond-geste[data-genre="gris"] .rond-geste-image { background: #efedf3; color: #4a4458; }
+.rond-geste[data-genre="retirer"] .rond-geste-image { background: #fdeceb; color: #b3261e; }
+.rond-geste[data-genre="retirer"] .rond-geste-mot { color: #b3261e; }
+.ronds-gestes[data-vert] .rond-geste:not([data-genre="retirer"]):not([data-genre="gris"]) .rond-geste-image { background: #e0ede5; color: var(--color-vert-fonce); }
+.ronds-gestes[data-vert] .rond-geste[data-genre="plein"] .rond-geste-image { background: var(--color-vert-fonce) !important; color: #fff !important; }
+.rond-geste:disabled { opacity: .5; }
+.rond-geste[aria-busy="true"] { opacity: 1; }
+/* à quatre sur un petit écran : deux et deux */
+@media (max-width: 359px) {
+  .ronds-gestes[data-n="4"] .rond-geste { flex: 0 0 50%; }
+  .rond-geste-image { width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rond-geste[data-appel] .rond-geste-image { animation: rond-appel .62s .55s cubic-bezier(.3,.7,.3,1) 2; }
+}
+@keyframes rond-appel { 45% { transform: scale(1.09); } }

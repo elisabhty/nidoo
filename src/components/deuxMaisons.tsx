@@ -1,7 +1,7 @@
 // Dans l'appli : un enfant et ses deux maisons (Elisa, 24 déc.). La carte de l'accueil dit où il dort et dans combien de
 // nuits ça change ; sa page montre le mois, les arrivées et les départs, les demandes ; depuis sa fiche, on relie l'autre maison.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeftRight, CalendarPlus, Check, House, KeyRound, ChevronDown, ChevronRight, CircleHelp, Eye, FileText, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
+import { ArrowLeftRight, CalendarPlus, Check, House, KeyRound, ChevronRight, CircleHelp, Eye, FileText, History, Images, Link2, Link2Off, Lock, MapPin, MessageCircle, Moon, MoveRight, Pencil, RefreshCw, Send, Smartphone, Trash2, Users } from 'lucide-react'
 import { direDate, direRythme, jourDe, ouEnEst, type Garde } from '../lib/garde'
 import { gardeAvec, type Planning } from '../lib/gardeDates'
 import { ficheVide } from '../lib/calendrierScolaire'
@@ -21,6 +21,7 @@ import { Abonner, Attention, Attente, Chemin, dire, direDemande, direMoment, Ech
 import { Copies, Document, sourceDe } from './deuxDocument'
 import { AideDeux, type SujetAide } from './deuxAide'
 import { VoirComment } from './demo'
+import { Ronds } from './ronds'
 import { Histoire, type PourHistoire } from './deuxHistoire'
 import { Avatar, confirmer, Page } from './ui'
 
@@ -194,7 +195,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
                   <div className="flex items-center gap-3"><Tete m={x.fiche} size={50} /><div className="min-w-0 flex-1"><h2 className="text-[17.5px] font-bold leading-tight">Ton planning pour {p} est prêt</h2><p className="mt-0.5 text-[15px] leading-snug text-brume">{direBrouillon(x)}</p></div></div>
                   <p className="mt-3 rounded-[18px] bg-[#f6f3fb] px-3.5 py-2.5 text-[14.5px] leading-snug">Tu peux déjà t’en servir ici. Il deviendra votre planning à tous les deux quand {a} l’acceptera.</p>
                 </>}
-                principal={!x.relie && url ? <div className="mt-3"><Bouton genre={envoyee ? 'doux' : 'plein'} onClick={invite}><Send size={18} strokeWidth={2.4} />{envoyee ? 'Renvoyer le lien' : `Envoyer le lien à ${a}`}</Bouton></div> : undefined} />}
+                inviter={!x.relie && url ? { envoyee, onClick: invite } : undefined} />}
               <Mois r={{ ...r, g: br }} g={br} />
               <Titre3>À venir, si {a} est d’accord</Titre3>
               <Passages r={{ ...r, g: br }} g={br} />
@@ -330,47 +331,35 @@ const Voit = ({ icone, t, non }: { icone: ReactNode; t: string; non?: boolean })
 /** Tout tient sur un écran (Elisa, 27 déc.) : où en est l'invitation, ce qui se voit et ce qui reste privé dans une seule carte, puis
  *  les gestes. Un nouveau lien se dit sur le bouton, et montre d'un petit battement ce qu'il reste à faire : le partager. */
 function LeLien({ x, eux, seul, maisons, expire, envoyee, agir, fait, envoyer }: { x: Deux; eux: string; seul: boolean; maisons: [string, string]; expire: boolean; envoyee: boolean; agir: Agir; fait: Fait; envoyer: () => void }) {
-  const [gerer, setGerer] = useState(false)
   const [neuf, setNeuf] = useState(false)
   const p = x.fiche.prenom, a = x.autre, acces = (x.appareils ?? []).some((y) => y.etat === 'oui')
   const page = x.cote === 'a' && !x.maison
   const demander = async (o: Parameters<typeof confirmer>[0], action: 'fermer' | 'couper', ok: string | null) => { if (await confirmer(o)) await fait(() => agir(x.id, action), ok) }
-  const autreLien = (message: string) => ({ fait: 'Lien prêt', avant: () => confirmer({ title: 'Créer un nouveau lien ?', message, confirm: 'Créer le lien' }), onClick: async () => { setNeuf(false); const oui = await fait(() => agir(x.id, 'changer'), null); if (oui) setNeuf(true); return oui } })
+  const renouveler = async () => { setNeuf(false); const oui = await fait(() => agir(x.id, 'changer'), null); if (oui) setNeuf(true); return oui }
+  const autreLien = (message: string) => ({ fait: 'Lien prêt', avant: () => confirmer({ title: 'Créer un nouveau lien ?', message, confirm: 'Créer le lien' }), onClick: renouveler })
   const jusque = page && !acces && !expire && x.jeton && x.jeton_fin ? `Le lien est valable jusqu’au ${direDate(jourDe(new Date(x.jeton_fin)))}.` : null
   return (
     <div className="pb-2">
-      <Carte className="flex items-center gap-3 px-4 py-3"><Img n={maisons[1]} size={50} className="flex-none" /><p className="min-w-0 flex-1 leading-tight"><b className="block text-[17px]">{!page ? `${eux} ${seul ? 'a sa' : 'ont leur'} place dans vos deux maisons Nidoo` : acces ? `${a} a accès au planning ${elideDe(eux)}` : !x.jeton ? `Partage suspendu : ${a} n’a plus accès` : expire ? 'Ton lien a expiré' : envoyee ? `Ton invitation attend ${a}` : 'Ton invitation est prête'}</b>{jusque && <span className="mt-0.5 block text-[14.5px] text-brume">{jusque}</span>}</p></Carte>
+      {/* l'invitation et ses gestes, dans la même carte (Elisa, 29 déc. : « les 3 ronds »). Retirer l'accès et supprimer restent deux
+          gestes distincts (24 déc.) : l'un garde les dates, l'autre efface tout, pour les deux ; chacun le dit avant */}
+      <Carte className="px-4 pb-4 pt-3.5"><div className="flex items-center gap-3.5"><Img n={maisons[1]} size={56} className="flex-none" /><p className="min-w-0 flex-1 leading-tight"><b className="block font-rond text-[19px] font-extrabold text-balance">{!page ? `${eux} ${seul ? 'a sa' : 'ont leur'} place dans vos deux maisons Nidoo` : acces ? `${a} a accès au planning ${elideDe(eux)}` : !x.jeton ? `Partage suspendu : ${a} n’a plus accès` : expire ? 'Ton lien a expiré' : envoyee ? `Ton invitation attend ${a}` : 'Ton invitation est prête'}</b>{jusque && <span className="mt-1 block text-[14.5px] text-brume">{jusque}</span>}</p></div>
+        <Ronds className="mt-4 border-t border-trait pt-4" gestes={[
+          page && !expire && !!x.jeton && { icone: Send, mot: envoyee || acces ? 'Renvoyer le lien' : 'Partager le lien', genre: acces ? 'doux' : 'plein', appel: neuf, onClick: envoyer },
+          page && (expire || !x.jeton) && { icone: RefreshCw, mot: 'Nouvelle invitation', genre: 'plein', fait: 'Lien prêt', onClick: renouveler },
+          page && !expire && !!x.jeton && { icone: RefreshCw, mot: 'Nouveau lien', ...autreLien(acces ? `L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu valideras son accès.` : 'L’ancien ne fonctionnera plus.') },
+          page && x.relie && { icone: Link2Off, mot: 'Retirer l’accès', dit: `Retirer l’accès ${elideDe(a)}`, genre: 'gris', onClick: () => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique.`, confirm: 'Retirer l’accès' }, 'fermer', null) },
+          { icone: Trash2, mot: 'Supprimer', dit: 'Supprimer le planning partagé', genre: 'retirer', onClick: () => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `${x.piece ? `Vous n’aurez plus ce planning, ni l’un ni l’autre. Chacun garde une copie de l’historique : la tienne sera dans Compte, Réglages.` : 'Vous perdrez tous les deux ce planning et l’historique de vos demandes. Pour le garder, télécharge-le d’abord dans « Vos demandes ».'} ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé') },
+        ]} />
+      </Carte>
       <Carte className="mt-3 px-4 pb-4 pt-3.5">
         <h2 className="mb-2.5 text-[16.5px] font-bold leading-tight">Ce que {a} {!page || acces ? 'voit' : 'verra'}</h2>
         <div className="flex flex-col gap-2"><Voit icone={<Eye size={18} strokeWidth={2.3} />} t={`Le planning ${elideDe(eux)}, arrivées et départs`} /><Voit icone={<ArrowLeftRight size={18} strokeWidth={2.3} />} t="Vos demandes et vos réponses" /></div>
         <h2 className="mb-2.5 mt-3.5 border-t border-trait pt-3.5 text-[16.5px] font-bold leading-tight">Ce qui reste privé</h2>
         <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 max-[359px]:grid-cols-1"><Voit non icone={<MapPin size={18} strokeWidth={2.3} />} t="Ta position" /><Voit non icone={<Images size={18} strokeWidth={2.3} />} t="Tes photos et le fil" /><Voit non icone={<MessageCircle size={18} strokeWidth={2.3} />} t="Tes messages" /><Voit non icone={<Users size={18} strokeWidth={2.3} />} t="Qui vit avec toi" /></div>
       </Carte>
-      {page && (acces ? (
-        <Carte className="mt-3 overflow-hidden">
-          <button type="button" aria-expanded={gerer} onClick={() => (tap(), setGerer(!gerer))} className="presse flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[16.5px] font-bold"><Link2 size={19} strokeWidth={2.4} className="text-teinte-fonce" /><span className="flex-1">Gérer le lien</span><ChevronDown size={18} strokeWidth={2.6} className={`transition-transform duration-300 ${gerer ? 'rotate-180' : ''}`} /></button>
-          <div className="deux-depli" data-ouvert={gerer || undefined}><div {...(gerer ? {} : { inert: '' })}><div className="flex flex-wrap gap-2 px-4 pb-4">
-            <Bouton genre="doux" className="deux-cote" onClick={envoyer}><Send size={18} strokeWidth={2.4} />Renvoyer le lien</Bouton>
-            <Bouton genre="doux" className="deux-cote" {...autreLien(`L’ancien ne fonctionnera plus, et le calendrier auquel ${a} est abonné non plus. Tu lui enverras le nouveau, et tu valideras son accès.`)}><RefreshCw size={18} strokeWidth={2.4} />Nouveau lien</Bouton>
-          </div></div></div>
-        </Carte>
-      ) : (
-        <div className="mx-4 mt-4 flex flex-wrap gap-2">
-          {/* côte à côte (Elisa, 29 déc.) ; l'un sous l'autre quand le texte est agrandi */}
-          {!expire && x.jeton && <Bouton onClick={envoyer} className={`deux-cote ${neuf ? 'dbtn-appel' : ''}`}><Send size={18} strokeWidth={2.4} />{envoyee ? 'Renvoyer le lien' : 'Partager le lien'}</Bouton>}
-          {expire ? <Bouton fait="Nouveau lien prêt" onClick={() => fait(() => agir(x.id, 'changer'), null)}><RefreshCw size={18} strokeWidth={2.4} />Créer une nouvelle invitation</Bouton> : <Bouton genre="doux" className={x.jeton ? 'deux-cote' : ''} {...autreLien('L’ancien ne fonctionnera plus.')}><RefreshCw size={18} strokeWidth={2.4} />{x.jeton ? 'Nouveau lien' : 'Créer un nouveau lien'}</Bouton>}
-        </div>
-      ))}
-      {/* deux gestes bien distincts (Elisa, 24 déc.) : retirer l'accès garde les dates ; supprimer efface tout, pour les deux */}
-      <div className="mx-4 mt-7 flex flex-col gap-4">
-        {page && x.relie && <Arret icone={<Link2Off size={19} strokeWidth={2.3} />} titre={`Retirer l’accès ${elideDe(a)}`} dit="Tu gardes ton planning et l’historique." onClick={() => demander({ title: `Retirer l’accès ${elideDe(a)} ?`, message: `${a} ne verra plus le planning ${elideDe(eux)}, et son calendrier ne se mettra plus à jour. Tu garderas ton planning et l’historique.`, confirm: 'Retirer l’accès' }, 'fermer', null)} />}
-        <Arret rouge icone={<Trash2 size={19} strokeWidth={2.3} />} titre="Supprimer le planning partagé" dit={x.piece ? `Il s’arrête pour vous deux. Chacun garde sa copie de l’historique.` : `Il s’efface pour vous deux. ${p} reste dans ta maison.`} onClick={() => demander({ title: `Supprimer le planning partagé ${elideDe(p)} ?`, message: `${x.piece ? `Vous n’aurez plus ce planning, ni l’un ni l’autre. Chacun garde une copie de l’historique : la tienne sera dans Compte, Réglages.` : 'Vous perdrez tous les deux ce planning et l’historique de vos demandes. Pour le garder, télécharge-le d’abord dans « Vos demandes ».'} ${p} restera dans ta maison${x.maison || x.cote === 'b' ? ` et dans celle ${elideDe(a)}` : ''}.`, confirm: 'Supprimer le planning', destructive: true }, 'couper', 'Planning partagé supprimé')} />
-      </div>
     </div>
   )
 }
-/** Retirer, supprimer : un bouton qui a l'air d'un bouton, et dessous ce que ça change (Elisa, 29 déc.). */
-const Arret = ({ icone, titre, dit, rouge, onClick }: { icone: ReactNode; titre: string; dit: string; rouge?: boolean; onClick: () => void }) => <div><button type="button" onClick={() => (tap(), onClick())} className={`presse flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center text-[17px] font-bold leading-tight ${rouge ? 'bouton-retirer' : 'bg-[#eceaf1] text-encre'}`} style={{ minHeight: 52 }}>{icone}{titre}</button><p className="mx-4 mt-2 text-center text-[14.5px] leading-snug text-balance text-brume">{dit}</p></div>
 
 // ───── Relier l'autre maison ─────
 const nomDe = (m: Member) => { const g = persoOf(lookOf(m.avatar, m.user_id ?? m.id)).g; return g === 'homme' ? 'Papa' : 'Maman' }
