@@ -719,7 +719,7 @@ struct VueGestes: View {
         if let m = s.montre, m.etape == .recu {
             libelle = m.proche.n + Langue.tr(" " + Geste.fait(m.k))
         } else {
-            libelle = Langue.tr(sansDestinataire ? "+ Inviter" : "Fais un câlin à quelqu’un")
+            libelle = Langue.tr(sansDestinataire ? "+ Inviter" : "Envoyer une attention à quelqu’un")
         }
         return ZStack {
             AccessoryWidgetBackground()
@@ -761,7 +761,7 @@ struct VueGestes: View {
                 Text("+ Inviter").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
             } else {
                 Image(systemName: "heart.fill").font(.system(size: 20, weight: .semibold))
-                Text("Fais un câlin à quelqu’un").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(2)
+                Text("Envoyer une attention à quelqu’un").font(.system(size: 13, weight: .semibold, design: .rounded)).lineLimit(2).minimumScaleFactor(0.8).allowsTightening(true)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
