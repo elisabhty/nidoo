@@ -111,3 +111,18 @@ test('l’appli n’envoie que les images qui manquent, une seule fois', async (
     delete globalThis.__sait
   }
 })
+
+test('le petit widget montre un objet devant, à côté de la famille ; l’automne est sur du vert (Elisa, 29 déc.)', () => {
+  for (const d of DECOS) {
+    const petit = couchesDuWidget(d).filter((c) => c.t !== 'moyen')
+    const devant = petit.filter((c) => c.ou === 'devant')
+    assert.equal(devant.length, 1, d.id)
+    // une seule fois dans le petit : pas aussi caché derrière la famille
+    assert.equal(petit.filter((c) => c.i === devant[0].i && c.ou !== 'fond').length, 1, d.id)
+    assert.ok(petit.some((c) => c.ou === 'fond' && c.i === (d.loin ?? d.arbre)), d.id)
+  }
+  for (const id of ['automne', 'halloween', 'foret']) for (const h of DECOS.find((d) => d.id === id).sol) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
+    assert.ok(g > r + 15 && g > b + 30, `${id} ${h}`)
+  }
+})
