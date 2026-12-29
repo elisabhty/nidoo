@@ -48,7 +48,7 @@ enum QuelleListe: String, AppEnum {
 }
 
 enum NuanceListe: String, AppEnum {
-    case menthe, lavande, aurore, miel
+    case aurore, menthe, lavande, miel
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Fond"
     static var caseDisplayRepresentations: [NuanceListe: DisplayRepresentation] = [
         .menthe: "Menthe", .lavande: "Lavande", .aurore: "Aurore", .miel: "Miel"
@@ -62,7 +62,7 @@ struct ChoixListe: WidgetConfigurationIntent {
     @Parameter(title: "Liste", default: .taches)
     var liste: QuelleListe
 
-    @Parameter(title: "Fond")
+    @Parameter(title: "Fond", default: .aurore)
     var nuance: NuanceListe?
 
     @Parameter(title: "Mode discret", default: false)
@@ -71,8 +71,8 @@ struct ChoixListe: WidgetConfigurationIntent {
     @Parameter(title: "Maison")
     var maison: MaisonChoisie?
 
-    // Une couleur choisie explicitement prime sur le fond associé à la liste.
-    var fondListe: NuanceListe { nuance ?? (liste == .tout ? .aurore : .menthe) }
+    // Aurore par défaut dans les trois modes ; une couleur choisie explicitement est conservée.
+    var fondListe: NuanceListe { nuance ?? .aurore }
 }
 
 /// Quelle maison ce widget montre (Elisa, 28 déc.) : la dernière ouverte, comme avant, ou toujours la même.

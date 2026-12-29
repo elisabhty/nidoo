@@ -75,9 +75,9 @@ struct Essais {
             ("auto", Dit.demande("lasagnes demain soir au menu"), nil, nil, "C’est au menu : lasagnes bolognaise, demain soir."),
             ("auto", Dit.demande("aller aux courses"), nil, nil, "C’est noté : aller aux courses."),
             ("auto", "un casque", nil, nil, "?C’est pour les courses, l’agenda, les tâches ou la wishlist ?"),
-            ("auto", "Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h", nil, nil, "C’est noté : médecin, demain à 14\u{a0}h."),
+            ("auto", "Est-ce que tu peux m’ajouter un rendez-vous chez le médecin demain à 14 h", nil, nil, "C’est noté : RDV médecin, demain à 14\u{a0}h."),
             ("auto", "tu peux me rajouter du lait et des œufs s'il te plaît", nil, nil, "C’est noté : lait et œufs."),
-            ("course", "ajoute un rendez-vous chez le médecin demain à 14 heures", nil, nil, "C’est noté : médecin, demain à 14\u{a0}h."),
+            ("course", "ajoute un rendez-vous chez le médecin demain à 14 heures", nil, nil, "C’est noté : RDV médecin, demain à 14\u{a0}h."),
             // l'heure d'un autre endroit : le moteur de l'iPhone connaît les fuseaux
             ("evenement", "Dentiste le 5 janvier à 10 heures heure de Bangkok", nil, nil, "C’est noté : dentiste, mardi 5 janvier à 10\u{a0}h à Bangkok, 4\u{a0}h ici."),
             ("evenement", "Dentiste", "le 5 janvier 2027 à 22 h fuseau America/New_York", nil, "C’est noté : dentiste, mardi 5 janvier à 22\u{a0}h à New York, 4\u{a0}h le lendemain ici."),

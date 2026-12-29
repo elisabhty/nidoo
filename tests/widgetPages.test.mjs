@@ -126,3 +126,26 @@ test('le petit widget montre un objet devant, à côté de la famille ; l’auto
     assert.ok(g > r + 15 && g > b + 30, `${id} ${h}`)
   }
 })
+
+
+test('en moyen, les tâches et courses restent dans deux colonnes quelle que soit la page', () => {
+  const mixte = ORGA.slice(ORGA.indexOf('private func mixte('), ORGA.indexOf('private func tourner('))
+  assert.match(mixte, /let place = 2/)
+  assert.match(mixte, /max\(1, max\(\(taches.count \+ place - 1\) \/ place, \(courses.count \+ place - 1\) \/ place\)\)/)
+  assert.match(mixte, /gauche = Array\(taches.dropFirst\(page \* place\).prefix\(place\)\)/)
+  assert.match(mixte, /droite = Array\(courses.dropFirst\(page \* place\).prefix\(place\)\)/)
+  assert.match(mixte, /colonne\(etat, gauche, total: taches.count, courses: false\)/)
+  assert.match(mixte, /colonne\(etat, droite, total: courses.count, courses: true\)/)
+  assert.doesNotMatch(mixte, /gauche \+ droite|if double|ForEach\(lignes\)/)
+  const galerie = lire('ci/galerie/Galerie.swift')
+  assert.match(galerie, /mixteSepare\(1, 23, page: 11\)/)
+})
+
+
+test('Aurore est le fond par défaut dans les trois modes, sans écraser un choix explicite', () => {
+  const actions = lire('ios/App/NidooWidgets/Actions.swift')
+  const choix = actions.slice(actions.indexOf('struct ChoixListe:'), actions.indexOf('struct MaisonChoisie:'))
+  assert.match(choix, /@Parameter\(title: "Fond", default: \.aurore\)/)
+  assert.match(choix, /var fondListe: NuanceListe \{ nuance \?\? \.aurore \}/)
+  assert.match(lire('ios/App/NidooWidgets/Donnees.swift'), /var nuance = NuanceListe\.aurore/)
+})
