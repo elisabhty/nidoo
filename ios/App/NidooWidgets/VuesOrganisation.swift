@@ -22,15 +22,24 @@ struct VueDates: View {
                     case .accessoryRectangular: rectangle(d)
                     case .systemMedium:
                         if etat.datesAVenir(e.date).count > 1 { moyen(etat, d) } else { seule(d) }
-                    default: GeometryReader { c in petit(d, lien: false, k: min(1, c.size.width / 138)) }
+                    default: GeometryReader { c in decompte(d, taille: c.size) }
                     }
                 } else {
                     rien
                 }
             }
-            // (le même verre lilas pour tous : un fond par sorte d'événement, bleu, vert ou pêche, ne lui plaisait pas ; Elisa,
-            // 26 déc. : « j'aime pas le bleu »)
-            .fond(f) { Opaline() }
+            .fond(f) {
+                if f == .systemSmall, etat.datesAVenir(e.date).first != nil {
+                    ZStack {
+                        Theme.degrade(0xFDFBFF, 0xF3EDFF)
+                        GeometryReader { cadre in
+                            VaguesNidoo(y: 121, u: cadre.size.height / 170)
+                        }
+                    }
+                } else {
+                    Opaline()
+                }
+            }
             // toucher : la fiche de cet événement dans l'agenda (Elisa, 21 novembre : « ça nous emmène que rien ») ; le
             // petit, le jour même, fait ce que dit son bouton (tout le petit widget est un seul bouton)
             .ouvre(cheminPrincipal(etat))
@@ -89,10 +98,15 @@ struct VueDates: View {
         return texte
     }
 
+    private var jourLibre: String {
+        let jour = "aujourd’hui"
+        return Langue.tr("Rien de prévu \(jour).")
+    }
+
     @ViewBuilder
     private var rien: some View {
         switch f {
-        case .accessoryInline: Text("Rien de prévu")
+        case .accessoryInline: Text(verbatim: jourLibre)
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
@@ -100,14 +114,14 @@ struct VueDates: View {
             }
         case .accessoryRectangular:
             VStack(alignment: .leading) {
-                Text("Rien de prévu").font(.headline)
+                Text(verbatim: jourLibre).font(.headline).lineLimit(2).minimumScaleFactor(0.8)
                 Text("Ajoute une date dans NIDOO").font(.caption)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(spacing: 6) {
                 Art("picto-agenda").frame(width: 52, height: 52)
-                Text("Rien de prévu").font(rond(15)).foregroundStyle(Theme.texte)
+                Text(verbatim: jourLibre).font(rond(15)).foregroundStyle(Theme.texte).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                 Text("Ajoute une date dans NIDOO").font(rond(11.5, .medium)).foregroundStyle(Theme.texteDoux).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -142,50 +156,84 @@ struct VueDates: View {
         }
     }
 
-    /// `lien` : le bouton est un lien à lui (le moyen) ; dans le petit, c'est tout le widget qui le fait.
-    /// Tout au milieu, sans trou entre l'illustration et le titre (Elisa, 25 déc.) ; `k` : la largeur qu'on a, sur 138.
-    private func petit(_ d: Etat.Jour, lien: Bool, k: CGFloat = 0.9) -> some View {
-        let g = geste(d)
-        // (le bouton du jour même prend la place d'une ligne : un long titre la reprend à l'illustration, il ne se coupe pas)
-        let long = d.t.count > 16
-        // (plusieurs maisons : la sienne est dite au-dessus, l'illustration lui laisse la place ; avec le bouton du jour, sur l'illustration)
-        let dite = chez.fiche != nil && g == nil
-        let art = (g == nil ? (dite ? 50 : 74) : long ? 42 : 50) * k, rondeur = (g == nil ? (dite ? 48 : 61) : long ? 44 : 50) * k
-        return VStack(alignment: .leading, spacing: 3) {
-            if dite { MarqueMaison(.pastille, 11.5).padding(.leading, -4) }
-            HStack(alignment: .center, spacing: 0) {
-                Art(Mots.art(date: d.k)).frame(width: art, height: art)
-                    .overlay(alignment: .bottomTrailing) { if g != nil { MarqueMaison(.ronde, 11).offset(x: 5, y: 3) } }
-                Spacer(minLength: 0)
-                compte(d, rond: rondeur)
-            }
-            .padding(.bottom, g == nil && !dite ? 7 : 4)
-            Text(verbatim: d.t).font(rond(d.t.count > 26 || (long && g != nil) ? 13.5 : 15)).foregroundStyle(Theme.texte).lineLimit(d.t.count > 34 && g == nil ? 3 : 2).minimumScaleFactor(0.75)
-            Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1).minimumScaleFactor(0.8)
-            if let g {
-                Group {
-                    if lien {
-                        Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }
-                    } else {
-                        bouton(g)
+    /// Le petit format garde le titre en haut et le jour dans les vagues.
+    private func decompte(_ d: Etat.Jour, taille: CGSize) -> some View {
+        let n = jours(d)
+        let u = min(1.1, min(taille.width, taille.height) / 138)
+        let action = geste(d)
+        let compact = chez.fiche != nil || d.t.count > 14
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2 * u) {
+                if chez.fiche != nil { MarqueMaison(.nue, 10 * u) }
+                Text(verbatim: d.t).font(rond((compact ? 14 : 16) * u))
+                    .foregroundStyle(Theme.texte).lineLimit(2).minimumScaleFactor(0.75)
+                if n > 0 {
+                    HStack(alignment: .firstTextBaseline, spacing: 5 * u) {
+                        Text(verbatim: String(n)).font(rond((compact ? 29 : 40) * u, .heavy))
+                            .contentTransition(.numericText())
+                        Text(n == 1 ? "jour" : "jours").font(rond(16 * u, .bold))
                     }
+                    .foregroundStyle(Theme.texte).lineLimit(1).minimumScaleFactor(0.7)
+                } else {
+                    Text("Aujourd’hui").font(rond(22 * u, .heavy)).foregroundStyle(Theme.texte)
+                        .lineLimit(1).minimumScaleFactor(0.65)
                 }
-                .padding(.top, 5)
+                if n > 0 || action != nil {
+                    Text(quand(d)).font(rond(12 * u, .semibold)).foregroundStyle(Theme.texteDoux)
+                        .lineLimit(1).minimumScaleFactor(0.72)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .padding(.bottom, 14 * u)
+            HStack(spacing: 4 * u) {
+                if let action { Image(systemName: action.icone).font(.system(size: 12 * u, weight: .bold)) }
+                Text(verbatim: action.map { Langue.tr($0.titre) } ?? (n > 0 ? jourLibre : Langue.tr(quand(d))))
+                    .font(rond((n > 0 ? 12 : 14) * u)).lineLimit(2).minimumScaleFactor(0.72)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 27 * u, alignment: .bottom)
+        }
+        .frame(width: taille.width, height: taille.height)
+    }
+
+    /// La première date du format moyen, à côté des autres rendez-vous.
+    private func premiere(_ d: Etat.Jour) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if chez.fiche != nil { MarqueMaison(.nue, 11) }
+            Text(verbatim: d.t).font(rond(15)).foregroundStyle(Theme.texte)
+                .lineLimit(2).minimumScaleFactor(0.75)
+            Text(Temps.dansTexte(jours(d))).font(rond(18, .heavy))
+                .foregroundStyle(Theme.texteViolet).lineLimit(1).minimumScaleFactor(0.65)
+            Text(quand(d)).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux)
+                .lineLimit(1).minimumScaleFactor(0.75)
+            if let g = geste(d) {
+                Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }
+            } else if jours(d) > 0 {
+                libre
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
+    private var libre: some View {
+        Text(verbatim: jourLibre).font(rond(11.5, .semibold)).foregroundStyle(Theme.texteDoux)
+            .lineLimit(2).minimumScaleFactor(0.8).padding(.top, 3)
+    }
+
     /// Une seule date à venir : elle prend tout le widget.
     private func seule(_ d: Etat.Jour) -> some View {
         HStack(spacing: 14) {
-            Art(Mots.art(date: d.k)).frame(width: 104, height: 104)
+            Art(d.k == "anniversaire" ? "picto-gateau" : "picto-agenda").frame(width: 70, height: 70)
             VStack(alignment: .leading, spacing: 3) {
                 MarqueMaison().padding(.leading, -4)
                 Text(verbatim: d.t).font(rond(19)).foregroundStyle(Theme.texte).lineLimit(2).minimumScaleFactor(0.75)
                 Text(quand(d)).font(rond(13, .semibold)).foregroundStyle(Theme.texteDoux).lineLimit(1).minimumScaleFactor(0.8)
                 if let g = geste(d) {
                     Vers("agenda/\(d.id)/\(g.chemin)") { bouton(g) }.padding(.top, 6)
+                } else if jours(d) > 0 {
+                    libre
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -196,7 +244,7 @@ struct VueDates: View {
 
     private func moyen(_ etat: Etat, _ d: Etat.Jour) -> some View {
         HStack(spacing: 12) {
-            petit(d, lien: true).frame(width: 126)
+            premiere(d).frame(width: 126)
             VStack(spacing: 6) {
                 let suite = Array(etat.datesAVenir(e.date).dropFirst().prefix(3))
                 ForEach(suite) { s in

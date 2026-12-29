@@ -333,7 +333,6 @@ struct VueMois: View {
     let f: WidgetFamily
     @Environment(\.chez) private var chez
     @Environment(\.showsWidgetContainerBackground) private var fondVisible
-    @Environment(\.widgetRenderingMode) private var rendu
 
     var body: some View {
         if !e.branche {
@@ -367,9 +366,7 @@ struct VueMois: View {
                     Art("humeur-serein").frame(width: 54 * u, height: 54 * u).padding(.trailing, 14 * u).padding(.bottom, 7 * u)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 } else {
-                    vague(y - 15, 4, Color(hex: 0xC9B4F5, opacite: 0.55), 0.10, u)
-                    vague(y - 8, -3, Color(hex: 0xA688EE, opacite: 0.62), 0.14, u)
-                    Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
+                    VaguesNidoo(y: y, u: u)
                 }
                 VStack(alignment: .leading, spacing: 1 * u) {
                     HStack(spacing: 5 * u) {
@@ -403,10 +400,6 @@ struct VueMois: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [chez.fiche?.n, maison ? Langue.tr(titre) : b.nom, e.mots.prix(b.montre), b.donne.map { Langue.tr("Budget") + " " + e.mots.prix($0) }, mot].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")))
         .privacySensitive()
-    }
-
-    private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
-        Vague(y: y, d: d, u: u).fill(rendu == .accented ? Color.white.opacity(teinte) : c)
     }
 
     /// « 280 € par semaine » ; le dernier jour, il n'y a plus rien à partager.
@@ -492,6 +485,25 @@ struct VueMois: View {
         .padding(.horizontal, 3 * u).padding(.top, 7 * u).padding(.bottom, 8 * u)
         .frame(maxWidth: .infinity)
         .socle(RoundedRectangle(cornerRadius: 17 * u, style: .continuous), Sous.blanc)
+    }
+}
+
+/// Le même motif pour le budget et la prochaine date.
+struct VaguesNidoo: View {
+    let y: Double
+    let u: CGFloat
+    @Environment(\.widgetRenderingMode) private var rendu
+
+    var body: some View {
+        ZStack {
+            vague(y - 15, 4, Color(hex: 0xC9B4F5, opacite: 0.55), 0.10, u)
+            vague(y - 8, -3, Color(hex: 0xA688EE, opacite: 0.62), 0.14, u)
+            Vague(y: y, d: 2, u: u).fill(rendu == .accented ? AnyShapeStyle(Color.white.opacity(0.24)) : AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x8E6FF0), Color(hex: 0x7A58E2)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom)))
+        }
+    }
+
+    private func vague(_ y: Double, _ d: Double, _ c: Color, _ teinte: Double, _ u: CGFloat) -> some View {
+        Vague(y: y, d: d, u: u).fill(rendu == .accented ? Color.white.opacity(teinte) : c)
     }
 }
 

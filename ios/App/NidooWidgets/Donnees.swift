@@ -212,11 +212,16 @@ struct FournisseurListe: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> Entree { .exemple() }
 
     func snapshot(for configuration: ChoixListe, in context: Context) async -> Entree {
-        if context.isPreview { return .exemple() }
+        if context.isPreview {
+            var e = Entree.exemple()
+            e.liste = configuration.liste.rawValue
+            e.nuance = configuration.fondListe
+            return e
+        }
         return await Maison.dans(configuration.maison?.choisie) {
             var e = await Source.entree()
             e.liste = configuration.liste.rawValue
-            e.nuance = configuration.nuance
+            e.nuance = configuration.fondListe
             e.discret = configuration.discret
             e.chez = .ici()
             return e
@@ -228,7 +233,7 @@ struct FournisseurListe: AppIntentTimelineProvider {
             if configuration.maison?.choisie != nil { Maison.epingler() }
             var e = await Source.entree()
             e.liste = configuration.liste.rawValue
-            e.nuance = configuration.nuance
+            e.nuance = configuration.fondListe
             e.discret = configuration.discret
             return chezElle(Source.chronologie(e))
         }

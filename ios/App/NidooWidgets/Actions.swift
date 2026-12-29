@@ -62,8 +62,11 @@ struct ChoixListe: WidgetConfigurationIntent {
     @Parameter(title: "Liste", default: .taches)
     var liste: QuelleListe
 
-    @Parameter(title: "Fond", default: .menthe)
-    var nuance: NuanceListe
+    @Parameter(title: "Fond")
+    var nuance: NuanceListe?
+
+    // Une couleur choisie explicitement prime sur le fond associé à la liste.
+    var fondListe: NuanceListe { nuance ?? (liste == .tout ? .miel : .menthe) }
 
     @Parameter(title: "Mode discret", default: false)
     var discret: Bool
