@@ -76,7 +76,7 @@ const REVIENT = '.lucide-x, .lucide-chevron-left, .lucide-arrow-left, .lucide-ro
 const coche = (el: Element) => ['aria-checked', 'aria-pressed', 'aria-selected'].some((a) => el.getAttribute(a) === 'true') || (el instanceof HTMLInputElement && el.checked && el.type === 'checkbox')
 /** Le son de ce bouton, avant qu'il n'agisse : il dit ce qui va se passer. */
 export function sonDuBouton(el: Element): Touche | null {
-  if (el.closest(NUIT) || el.querySelector('.lucide-mic')) return null
+  if (el.closest(NUIT) || el.closest('[data-son="non"]') || el.querySelector('.lucide-mic')) return null
   if (el.matches('.nidoo-nav-bouton')) {
     const n = [...(el.parentElement?.querySelectorAll('.nidoo-nav-bouton') ?? [])].indexOf(el)
     return `onglet${Math.min(5, Math.max(1, n + 1))}` as Touche

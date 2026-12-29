@@ -297,3 +297,127 @@ final class SonNuit: NSObject {
         return .success
     }
 }
+
+// Les petits sons : un vrai lecteur iOS, indépendant d'une sortie Web Audio de WKWebView qui peut rester muette.
+// Les fichiers déjà inclus dans public/sons sont les seuls autorisés ; pas de téléchargement, ni d'accès arbitraire aux fichiers.
+extension NidooPlugin {
+    @objc func sonCourt(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let sons = SonsCourts.partage
+            switch call.getString("action") {
+            case "arreter": sons.arreter(); call.resolve(["joue": false])
+            case "arreterTouche": sons.arreterTouche(); call.resolve(["joue": false])
+            case "jouer":
+                guard let fichier = call.getString("fichier") else { call.resolve(["joue": false]); return }
+                let joue = sons.jouer(fichier, volume: call.getDouble("volume") ?? 0.6,
+                                      vitesse: call.getDouble("vitesse") ?? 1, silencieux: call.getBool("silencieux") ?? false,
+                                      touche: call.getBool("touche") ?? false)
+                call.resolve(["joue": joue])
+            default: call.resolve(["joue": false])
+            }
+        }
+    }
+}
+
+final class SonsCourts: NSObject, AVAudioPlayerDelegate {
+    static let partage = SonsCourts()
+    private static let maison: Set<String> = [
+        "geste-calin", "geste-bisou", "geste-coeur", "geste-courage", "geste-mot",
+        "chat", "chien", "lapin", "renard", "panda", "koala", "pingouin", "hibou",
+        "croquettes", "oiseaux", "arrosage", "etoiles", "jouet", "avent", "choix", "maison-prete", "bienvenue"
+    ]
+    private static let boutons: Set<String> = ["boutons/violet", "boutons/bouton", "boutons/choisi", "boutons/reussi",
+                                                "boutons/pris", "boutons/note", "boutons/declic", "boutons/refus"]
+    private var lecteurs: [AVAudioPlayer] = []
+    private var bouton: AVAudioPlayer?
+    private var avant: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
+    private var categorie: AVAudioSession.Category?
+    private override init() {
+        super.init()
+        let n = NotificationCenter.default
+        n.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in self?.arreter() }
+        n.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] info in
+            if (info.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue {
+                self?.arreter()
+            }
+        }
+    }
+
+    private func preparer(_ silencieux: Bool) throws {
+        let session = AVAudioSession.sharedInstance()
+        let choix: AVAudioSession.Category = silencieux ? .playback : .ambient
+        if avant == nil { avant = (session.category, session.mode, session.categoryOptions) }
+        if session.category != choix || session.mode != .default {
+            try session.setCategory(choix, mode: .default)
+        }
+        categorie = choix
+        try session.setActive(true)
+    }
+
+    func jouer(_ fichier: String, volume: Double, vitesse: Double, silencieux: Bool, touche: Bool) -> Bool {
+        guard UIApplication.shared.applicationState == .active,
+              SonNuit.partage.etat["pause"] as? Bool != false,
+              (touche ? Self.boutons.contains(fichier) : Self.maison.contains(fichier)),
+              volume.isFinite, vitesse.isFinite else { return false }
+        let nom = (fichier as NSString).lastPathComponent
+        let dossier = touche ? "public/sons/boutons" : "public/sons"
+        guard let url = Bundle.main.url(forResource: nom, withExtension: "mp3", subdirectory: dossier) else { return false }
+        do {
+            // Les boutons n'empilent pas leurs sons. Une attention chasse le bouton du même geste.
+            if let ancien = bouton { retirer(ancien) }
+            while lecteurs.count >= 4 { retirer(lecteurs[0]) }
+            let lecteur = try AVAudioPlayer(contentsOf: url)
+            lecteur.delegate = self
+            lecteur.volume = Float(min(1, max(0, volume * 0.8)))
+            lecteur.enableRate = true
+            lecteur.rate = Float(min(2, max(0.5, vitesse)))
+            try preparer(silencieux)
+            lecteur.prepareToPlay()
+            lecteurs.append(lecteur)
+            if touche { bouton = lecteur }
+            if lecteur.play() { return true }
+            retirer(lecteur)
+        } catch { }
+        rendreSiFini()
+        return false
+    }
+
+    func arreterTouche() {
+        if let bouton { retirer(bouton) }
+        rendreSiFini()
+    }
+
+    func arreter() {
+        lecteurs.forEach { $0.stop() }
+        lecteurs.removeAll()
+        bouton = nil
+        rendreSiFini()
+    }
+
+    private func retirer(_ lecteur: AVAudioPlayer) {
+        lecteur.stop()
+        lecteurs.removeAll { $0 === lecteur }
+        if bouton === lecteur { bouton = nil }
+    }
+
+    private func rendreSiFini() {
+        guard lecteurs.isEmpty, let avant else { return }
+        self.avant = nil
+        let session = AVAudioSession.sharedInstance()
+        // Ne pas reprendre la main si la vidéo, le son de nuit ou le micro ont déjà changé la catégorie.
+        guard session.category == categorie, session.mode == .default else { categorie = nil; return }
+        categorie = nil
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setCategory(avant.0, mode: avant.1, options: avant.2)
+    }
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        retirer(player)
+        rendreSiFini()
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        retirer(player)
+        rendreSiFini()
+    }
+}

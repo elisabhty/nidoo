@@ -75,6 +75,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ticketLire", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lireSurTele", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sonNuit", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sonCourt", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "nuits", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deux", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "budget", returnType: CAPPluginReturnPromise),

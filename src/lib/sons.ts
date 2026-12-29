@@ -55,7 +55,21 @@ const buffers = new Map<Son, Promise<AudioBuffer | null>>()
 const lus = new Set<Son>()
 let lecteurs = 0
 
+// Dans la coque iPhone récente, AVAudioPlayer prend le relais de Web Audio pour les fichiers courts.
+export type DemandeSonCourt =
+  | { action: 'jouer'; fichier: string; volume: number; vitesse: number; silencieux: boolean; touche: boolean }
+  | { action: 'arreter' | 'arreterTouche' }
+let jouerNatif: ((o: DemandeSonCourt) => Promise<unknown>) | undefined
+export function installerSonsNatifs(f: (o: DemandeSonCourt) => Promise<unknown>) { jouerNatif = f }
+function demanderSonNatif(o: DemandeSonCourt) {
+  if (!jouerNatif) return false
+  void jouerNatif(o).catch(() => undefined)
+  return true
+}
+
 function fermerAudio() {
+  demanderSonNatif({ action: 'arreter' })
+  derniere = null
   const ancien = ctx
   ctx = null
   coussin = null
@@ -74,7 +88,7 @@ function fermerAudio() {
 type SessionAudio = { type: string }
 const session = () => (typeof navigator === 'undefined' ? undefined : (navigator as unknown as { audioSession?: SessionAudio }).audioSession)
 /** Ce téléphone laisse-t-il choisir (iPhone, Safari 16.4 et plus) ? */
-export const silencieuxAuChoix = () => !!session()
+export const silencieuxAuChoix = () => !!jouerNatif || !!session()
 export function memeEnSilencieux() {
   try {
     return (localStorage.getItem(PREF_MUET) ?? localStorage.getItem(PREF)) === 'on'
@@ -149,7 +163,7 @@ const ecoutent = new Set<() => void>()
 export const suivreSons = (f: () => void) => { ecoutent.add(f); return () => void ecoutent.delete(f) }
 
 export function activerSons(on: boolean) {
-  if (!on) fermerAudio()
+  if (!on) { fermerAudio(); last.clear() }
   try {
     localStorage.setItem(PREF, on ? 'on' : 'off')
   } catch {
@@ -188,7 +202,7 @@ function guetter(c: Ctx) {
 }
 
 function audio(): Ctx | null {
-  if (lecteurs) return null
+  if (lecteurs || micros) return null
   bientotDormir()
   if (ctx && ['interrupted', 'closed'].includes(ctx.state as string)) fermerAudio()
   // (avant de la créer ou de la réveiller : c'est là qu'iOS choisit)
@@ -244,14 +258,19 @@ export function precharger(...names: Son[]) {
 /** Joue un son (sans effet si les sons sont coupés ou si le navigateur ne sait pas). */
 const last = new Map<Son, number>()
 export function jouer(name: Son, volume = 0.9) {
-  if (lecteurs || !sonsActives()) return
+  if (lecteurs || micros || (jouerNatif && silences) || !sonsActives()) return
   // plusieurs maisons à l'écran (aperçus des widgets…) : un seul son, pas un écho
   const now = Date.now()
   if (now - (last.get(name) ?? 0) < 300) return
   last.set(name, now)
+  laisserLaPlace()
+  if (jouerNatif) {
+    // Le son natif ne réveille pas la session WebKit ; les fichiers sont déjà dans la coque.
+    demanderSonNatif({ action: 'jouer', fichier: name, volume: volume * (NIVEAU[name] ?? 1), vitesse: 1, silencieux: memeEnSilencieux(), touche: false })
+    return
+  }
   const c = audio()
   if (!c) return
-  laisserLaPlace()
   // Sur iPhone, demander la lecture dans le geste, avant d'attendre le fichier.
   if (c.state !== 'running') void c.resume().catch(() => undefined)
   void load(name, c).then((buf) => {
@@ -440,6 +459,7 @@ export function touchesActives() {
   }
 }
 export function activerTouches(on: boolean) {
+  if (!on) couper()
   try {
     localStorage.setItem(PREF_TOUCHES, on ? 'on' : 'off')
   } catch {
@@ -451,6 +471,7 @@ export function activerTouches(on: boolean) {
 let silences = 0
 export function taireLesTouches() {
   silences++
+  if (jouerNatif) { demanderSonNatif({ action: 'arreter' }); derniere = null }
   let rendu = false
   return () => { if (!rendu) { rendu = true; silences-- } }
 }
@@ -489,11 +510,11 @@ function preparer(n: Prise, c: Ctx) {
 }
 /** Au lancement, une fois l'appli affichée : les huit petits fichiers (50 Ko), sans allumer la sortie audio. */
 export function chargerTouches() {
-  if (sonsActives() && touchesActives()) PRISES.forEach((n) => void fichierTouche(n))
+  if (!jouerNatif && sonsActives() && touchesActives()) PRISES.forEach((n) => void fichierTouche(n))
 }
 /** Le doigt se pose : la sortie audio se réveille et les sons se préparent, pour partir quand il se lève. */
 export function preparerTouches() {
-  if (silences || lecteurs || !sonsActives() || !touchesActives()) return
+  if (jouerNatif || silences || lecteurs || micros || !sonsActives() || !touchesActives()) return
   if (ctx && ctx.state === 'running' && pretes.size === PRISES.length) return
   const c = audio()
   if (!c) return
@@ -509,6 +530,7 @@ function couper() {
   const j = derniere?.joue
   const depuis = derniere ? performance.now() - derniere.t : 0
   derniere = null
+  if (jouerNatif) { demanderSonNatif({ action: 'arreterTouche' }); return }
   if (!j || !ctx) return
   try {
     // il n'a pas encore sonné (le même toucher en demande un plus parlant) : on ne l'entend pas du tout
@@ -529,7 +551,7 @@ function laisserLaPlace() {
 
 /** Le son d'un bouton. Dans un même geste, un seul : le plus parlant. */
 export function touche(nom: Touche) {
-  if (silences || lecteurs || !sonsActives() || !touchesActives()) return
+  if (silences || lecteurs || micros || !sonsActives() || !touchesActives()) return
   const t = performance.now()
   if (t - place < GESTE_MS) return
   // cinq articles cochés d'affilée ne font pas cinq fois la petite fanfare : après la première, une bulle qui monte la gamme
@@ -541,9 +563,6 @@ export function touche(nom: Touche) {
     if (RANG[nom] <= derniere.rang) return
     couper()
   }
-  const c = audio()
-  if (!c) return
-  if (c.state !== 'running') void c.resume().catch(() => undefined)
   const { prise, hauteur, volume } = SONS[nom]
   let cran = 1
   if (nom === 'pris') {
@@ -551,7 +570,15 @@ export function touche(nom: Touche) {
     cran = cranDeSuite(suite.n)
   }
   const celui: NonNullable<typeof derniere> = { t, rang: RANG[nom] }
+  if (jouerNatif) {
+    derniere = celui
+    demanderSonNatif({ action: 'jouer', fichier: `boutons/${prise}`, volume: volume * DOUX_TOUCHES, vitesse: hauteur * cran, silencieux: memeEnSilencieux(), touche: true })
+    return
+  }
+  const c = audio()
+  if (!c) return
   derniere = celui
+  if (c.state !== 'running') void c.resume().catch(() => undefined)
   const partir = (x: Prete | null) => {
     // (il a pu être remplacé, ou arriver trop tard : un son en retard gêne plus qu'un silence)
     if (!x || c !== ctx || derniere !== celui || performance.now() - t > 250) return
