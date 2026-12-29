@@ -1,12 +1,15 @@
 import { useSortieJeu, AutresJeux } from './sortieJeu'
 // « À deux, on porte ! » : deux porteurs, une planche, un objet fragile et un parcours d'obstacles.
 // Trois façons de jouer : à deux sur le même téléphone (un pouce chacun), chacun sur son téléphone
-// (en direct, par le canal de « Dessiner à deux »), ou avec Mochi, le panda roux, quand on est seul
-// (Elisa, 21 déc. : ici c'est forcément Mochi, pas l'animal de compagnie de la famille : c'est le seul qui tient debout).
+// (en direct, par le canal de « Dessiner à deux »), ou avec le compagnon de la famille quand on est seul (Elisa, 29 déc. :
+// « est-ce qu'on peut mettre le compagnon debout ? », « le nom qu'ils ont choisi avec la tête du compagnon, dans tous les
+// jeux »). Chaque compagnon a son dessin debout : lib/compagnonDebout.ts.
 // Le moteur est dans src/lib/porte.ts ; ici, l'écran, les commandes et les nouvelles entre les deux téléphones.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { placePrenom } from '../lib/elision'
 import { ArrowRight, Check, Hand, Lightbulb, Lock, OctagonAlert, Pointer, RotateCcw, Smartphone, Star, Timer, TriangleAlert, Trophy, UsersRound, X } from 'lucide-react'
+import { debout, passant } from '../lib/compagnonDebout'
+import { compagnonJeu } from '../lib/compagnonJeu'
 import { CORPS } from '../lib/corps'
 import { select, success, tap, warn } from '../lib/haptic'
 import { lookOf, type Look } from '../lib/look'
@@ -23,6 +26,7 @@ import { Character } from './Character'
 import { GameTile, type Joueurs } from './gamePresentation'
 import { Avatar, Btn, Confettis, encadrerFocus, Page } from './ui'
 import { Serie, SeriePetite } from './serie'
+import { TeteCompagnon } from './teteCompagnon'
 import { duelGarde, garderDuel } from '../lib/repriseJeu'
 import { garderSerie, serieGardee } from '../lib/series'
 import { Rangee } from './rangee'
@@ -71,7 +75,7 @@ function fusion(x: Records, y: Records): Records {
 // ───────── Qui porte ─────────
 
 export type ModePorte =
-  /** seul : je porte derrière, Mochi devant */
+  /** seul : je porte derrière, le compagnon devant */
   | { k: 'panda' }
   /** à deux sur ce téléphone : moi à gauche, l'autre à droite */
   | { k: 'ensemble'; avec: Member }
@@ -80,9 +84,12 @@ export type ModePorte =
 
 /** Un porteur à l'écran : sa largeur, la hauteur de ses mains au-dessus du sol. */
 type Tenue = { l: number; mains: number; look?: Look }
-/** seul, c'est Mochi qui porte devant, debout */
-const MOCHI = 'Mochi'
-const PANDA_TENUE: Tenue = { l: 86, mains: 44 }
+/** seul, c'est le compagnon de la famille qui porte devant, debout */
+const HAUT_COMPAGNON = 105
+function tenueCompagnon(): Tenue {
+  const d = debout()
+  return { l: HAUT_COMPAGNON * d.haut * d.large, mains: HAUT_COMPAGNON * d.haut * d.mains }
+}
 function tenue(m: Member): Tenue {
   const look = lookOf(m.avatar, m.user_id ?? m.id)
   const p = persoOf(look)
@@ -231,7 +238,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
   const gauche = hote ? me : autre!
   const droite = hote ? autre : me
   const tA = useMemo(() => tenue(gauche), [gauche])
-  const tB = useMemo(() => (droite ? tenue(droite) : PANDA_TENUE), [droite])
+  const tB = useMemo(() => (droite ? tenue(droite) : tenueCompagnon()), [droite])
 
   // ───── l'état du jeu, hors de React (60 images par seconde) ─────
   const g = useRef<Partie>(nouvellePartie())
@@ -377,8 +384,8 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
         })
         .catch(() => undefined)
     } else warn()
-    // avec le prénom de l'autre porteur (Mochi quand on joue seul) ; à deux sur ce téléphone, les deux
-    const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? MOCHI }
+    // avec le prénom de l'autre porteur (le compagnon quand on joue seul) ; à deux sur ce téléphone, les deux
+    const noms = { a: gauche?.display_name ?? '', b: droite?.display_name ?? compagnonJeu().nom }
     const { titre, texte } = motsDeFin(p, niv.current, noms, mode.k === 'ensemble' ? null : monCote)
     setBilan({ gagne, e, temps: p.t, titre, mot: texte, gain: 0, record, chemin: Math.max(0, Math.min(1, p.a.x / niv.current.long)) })
     setPhase('fin')
@@ -602,7 +609,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
 
   const touche = (c: 'a' | 'b', qui: Member | null, teinte: [string, string], seul: boolean) => {
     // à deux sur ce téléphone, chacun n'a que la moitié de la largeur : « l'autre » se passe de prénom
-    const attendu = !seul ? '' : c === 'a' ? (droite?.display_name ?? MOCHI) : (gauche?.display_name ?? '')
+    const attendu = !seul ? '' : c === 'a' ? (droite?.display_name ?? compagnonJeu().nom) : (gauche?.display_name ?? '')
     const consigne = consigneMarche(allure[c], enfonce[c], attendu)
     const arret = allure[c] === 'vite' || allure[c] === 'bloque'
     return (
@@ -659,7 +666,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
     const el = ecran.current
     if (el) return encadrerFocus(el, el, () => retourJeu.current())
   }, [])
-  const nomAutre = autre?.display_name ?? MOCHI
+  const nomAutre = autre?.display_name ?? compagnonJeu().nom
   const suivant = idx + 1 < NIVEAUX.length ? idx + 1 : null
   const rejouer = (i: number) => {
     if (seance.current) suivre(seance.current.relancer(i))
@@ -732,7 +739,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
               z.k === 'animal' ? (
                 <div key={i} ref={(el) => { animaux.current[i] = el }} data-etat="non" className="porte-animal absolute" style={{ left: z.x - 25, bottom: base + sol(n, z.x).h - 6, width: 50 }}>
                   <span className="absolute -top-6 left-1/2 grid h-6 w-6 -translate-x-1/2 place-items-center rounded-full bg-white font-rond text-sous text-[#E5484D] shadow-carte">!</span>
-                  <img src={`./art/pet-${z.qui}.webp`} alt="" draggable={false} className="block w-full" />
+                  <img src={`./art/pet-${passant(z.qui, mode.k === 'panda')}.webp`} alt="" draggable={false} className="block w-full" />
                 </div>
               ) : null,
             )}
@@ -747,7 +754,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
                 <img src="./art/stickers/papillon.webp" alt="" className="h-5 w-5" /> Oh, un papillon…
               </div>
               <div className={bilan?.gagne ? 'porte-joie' : ''} style={{ animationDelay: '0.12s' }}>
-                {tB.look ? <Character look={tB.look} still className="block w-full" /> : <img src="./art/porte-panda.webp" alt="" draggable={false} className="block w-full" />}
+                {tB.look ? <Character look={tB.look} still className="block w-full" /> : <img src={debout().dessin} alt="" draggable={false} className="block w-full" />}
               </div>
             </div>
             <div
@@ -820,7 +827,7 @@ export function PorteJeu({ mode, niveau: depart, onClose, autresJeux = onClose, 
                 <img src={`./art/${n.objet}.webp`} alt="" className="h-[62px] w-[62px] object-contain" style={bilan.gagne ? undefined : { transform: 'rotate(-28deg) translateY(4px)', filter: 'saturate(0.8)' }} />
               </div>
               <span className="absolute -bottom-1 -left-3 rounded-full ring-[3px] ring-fond"><Avatar m={me} size={34} /></span>
-              <span className="absolute -bottom-1 -right-3 rounded-full ring-[3px] ring-fond">{autre ? <Avatar m={autre} size={34} /> : <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[34px] w-[34px] rounded-full bg-[#FFEDE2]" />}</span>
+              <span className="absolute -bottom-1 -right-3 rounded-full ring-[3px] ring-fond">{autre ? <Avatar m={autre} size={34} /> : <TeteCompagnon taille={34} />}</span>
             </div>
             <p className="font-rond text-titre1 leading-tight">{bilan.titre}</p>
             <p className={`mx-auto mt-1 max-w-[320px] text-sous leading-snug text-brume [text-wrap:balance] ${bilan.gagne && suite >= 2 ? 'porte-secondaire' : ''}`}>{bilan.mot}</p>
@@ -998,7 +1005,7 @@ export function PortePage({ onClose, repris = false }: { onClose: () => void; /*
 
         <h2 className="mt-6 text-center font-rond text-titre3">Avec qui ?</h2>
         <Rangee ecart={16} choisi={proche ? proche.id : 'panda'} className="rangee-persos mt-1 px-5">
-          {choix('panda', MOCHI, <img src="./art/stickers/panda-heureux.webp" alt="" className="h-[58px] w-[58px] rounded-full bg-[#FFEDE2]" />)}
+          {choix('panda', compagnonJeu().nom, <TeteCompagnon taille={58} />)}
           {autres.map((m) => choix(m.id, m.display_name, <Avatar m={m} size={58} />))}
         </Rangee>
         <Repli ferme={!proche}>
@@ -1062,7 +1069,7 @@ export function PortePage({ onClose, repris = false }: { onClose: () => void; /*
         </div>
 
         <div className="porte-bas">
-          <Btn disabled={occupe} onClick={() => void jouerNiveau(niveau)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : MOCHI}`}</Btn>
+          <Btn disabled={occupe} onClick={() => void jouerNiveau(niveau)}>{occupe ? 'Un instant…' : proche && ou === 'direct' ? `Inviter ${proche.display_name}` : `Jouer avec ${proche ? proche.display_name : compagnonJeu().nom}`}</Btn>
         </div>
       </Page>
       {partie && <PorteJeu key={`${partie.mode.k}-${partie.niveau}-${'session' in partie.mode ? partie.mode.session : ''}`} mode={partie.mode} niveau={partie.niveau} onClose={() => setPartie(null)} autresJeux={onClose} onNiveau={garderNiveau} onRecords={setRecords} />}

@@ -85,7 +85,7 @@ const meta = (k: GameKind | PartieKind) => (k in GAMES ? GAMES[k as GameKind] : 
 // Solo : avec le compagnon de la famille. La tour est un duel (Elisa, 29 nov.) : elle était rangée « En famille ».
 // Puissance 4, morpion et bataille navale se jouent aussi contre lui (21 déc.).
 const JOUEURS: Record<string, Joueurs> = {
-  tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, avec: 'Mochi', min: 2, max: 2 },
+  tour: { solo: true, min: 2, max: 2 }, porte: { solo: true, min: 2, max: 2 },
   puissance4: { solo: true, min: 2, max: 2 }, morpion: { solo: true, min: 2, max: 2 }, bataille: { solo: true, min: 2, max: 2 }, dessin: { min: 2, max: 2 },
   moitie: { min: 2, max: 2 },
   ...Object.fromEntries(jeuxDirect.map((j) => [j.id, { min: 2, tel: 'chacun', ...(j.id === 'connait' ? {} : { solo: true, essai: true }) } satisfies Joueurs])),

@@ -106,7 +106,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   const qui = (id?: string) => state.members.find((m) => m.id === id)
 
   // ── un mot arrive, le mien ou celui d'un proche : ses lettres se retournent d'abord ; tout le reste (à qui le tour, le
-  // clavier, les étoiles, Panda) attend qu'elles aient fini
+  // clavier, les étoiles, le compagnon) attend qu'elles aient fini
   const vus = useRef(n)
   const [revelation, setRevelation] = useState<number | null>(null)
   const enRevelation = revelation !== null || n > vus.current
@@ -395,7 +395,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** La fin de la grille (Elisa, 22 déc. : « mettre bravo, trouvé… de manière UI UX ») : Panda tend les étoiles gagnées, le
+/** La fin de la grille (Elisa, 22 déc. : « mettre bravo, trouvé… de manière UI UX ») : le compagnon tend les étoiles gagnées, le
  *  bravo dit comment on l'a trouvé, et le partage est juste dessous. Pas trouvé : le mot, et un mot gentil. */
 function CarteFinie({ grille, seul, partagee, partage, onPartager }: { grille: MotMaison; seul: boolean; partagee: boolean; partage: boolean; onPartager: () => void }) {
   return (

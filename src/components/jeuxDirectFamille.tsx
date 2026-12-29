@@ -187,7 +187,7 @@ export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; 
   )
 }
 
-/** Ce que dit Mochi une fois tout révélé. */
+/** Ce que dit le compagnon une fois tout révélé. */
 export function bulleFamille(jeu: JeuDirect, s: SalonDirect, moi: string, gens: Gens): string {
   const r = Object.entries(s.reponses ?? {})
   if (jeu === 'probable') {

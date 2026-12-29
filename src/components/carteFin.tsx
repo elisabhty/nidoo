@@ -1,13 +1,14 @@
 import { AutresJeux } from './sortieJeu'
 import { RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { debout } from '../lib/compagnonDebout'
 import { tap } from '../lib/haptic'
 import { Serie } from './serie'
 import type { GenreSerie } from '../lib/series'
 
-// La fin d'un jeu, la même partout : une petite carte au bas de la page, avec Panda (Elisa, 23 déc., en montrant celle du
+// La fin d'un jeu, la même partout : une petite carte au bas de la page, avec le compagnon de la famille (Elisa, 23 déc., en montrant celle du
 // mot mystère : « je veux juste comme le petit message que t'as mis en bas »). Plus d'écran violet, ni de grande carte
-// posée sur le plateau : on voit toujours comment la partie s'est finie. Gagné, Panda tend l'étoile.
+// posée sur le plateau : on voit toujours comment la partie s'est finie. Gagné, il tend l'étoile (Elisa, 29 déc. : le compagnon, dans tous les jeux).
 
 export type IssueFin = 'gagne' | 'perdu' | 'egal' | 'ensemble' | 'arret'
 /** Ce que dit la carte : le titre, une phrase, ce que la maison a reçu (le même nombre chez tous les joueurs), et un mot en
@@ -17,14 +18,15 @@ export type Fin = { issue: IssueFin; titre: string; texte?: string; etoiles?: nu
 /** Au-delà du plafond du jour, la maison ne reçoit plus rien : on le dit, au lieu d'annoncer des étoiles qui n'arrivent pas. */
 export const PLUS_D_ETOILES = 'Tu as déjà gagné toutes tes étoiles de jeu pour aujourd’hui.'
 
-/** Panda, un titre, une phrase, les étoiles gagnées ; en dessous, un seul bouton. */
+/** Le compagnon, un titre, une phrase, les étoiles gagnées ; en dessous, un seul bouton. */
 export function CartePanda({ gagne, titre, texte, etoiles, note, children }: { gagne: boolean; titre: ReactNode; texte?: string; etoiles?: number; note?: string; children?: ReactNode }) {
+  const d = debout()
   return (
     <div className="mot-carte anim-entre">
       <div className="flex items-center gap-3">
         <span className="mot-carte-panda" aria-hidden="true">
-          <img src="./art/porte-panda.webp" alt="" width={316} height={386} draggable={false} />
-          {gagne && <img className="mot-carte-etoile" src="./art/picto-etoile.webp" alt="" draggable={false} />}
+          <img src={d.dessin} alt="" draggable={false} />
+          {gagne && <img className="mot-carte-etoile" style={{ bottom: `${d.mains * 100}%` }} src="./art/picto-etoile.webp" alt="" draggable={false} />}
         </span>
         <div className="min-w-0 flex-1" role="status">
           <p className="font-rond text-titre2 font-extrabold leading-[1.08] text-encre [text-wrap:balance]">{titre}</p>

@@ -27,18 +27,19 @@ import { CompteurEtoiles } from './stars'
 import { GrilleJoueurs, NOMBREUX, TeteDeBarre, Visages } from './joueursNombreux'
 import { nomsEnsemble } from '../lib/personnes'
 import { ToutesLesTetes } from './rangee'
+import { TeteCompagnon } from './teteCompagnon'
 
 // Les jeux de soirée en direct (Elisa, 10 déc. : ses maquettes « T’avoues ou pas ? », « Classe-moi ça ! »,
 // « Donne les rôles », « C’est grave ou pas ? », et « Temps réel ») : chacun répond sur son téléphone, on voit qui a
 // répondu, et tout le monde découvre les réponses en même temps. Un jeu = une tuile, comme les autres (pas de barre
-// pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec le Panda à la place de la mascotte.
+// pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec la tête du compagnon de la famille qui commente (Elisa, 29 déc.).
 
 export const jeuxDirect = [
-  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Votez pour l’un de vous.', art: 'stickers/panda-rire', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
-  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/panda-nostalgique', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
+  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Votez pour l’un de vous.', art: 'stickers/emo-mdr', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
+  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/emo-reflechit', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
   { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
   { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
-  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/panda-stresse', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
+  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/emo-surpris', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
   { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
   // retirés (Elisa, 21 déc.) : « Qui l'a écrit ? », « Deux vérités, un mensonge », « Classe-moi ça ! » et « Garde, échange ou zappe ? »
 ] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
@@ -295,7 +296,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
   // avant le verdict, pour que tout le monde le découvre ensemble. Seul (mode essai), le verdict vient tout de suite.
   // on n'a plus attendu quelqu'un (« Ne plus attendre Ely ») : ceux qui n'ont pas répondu à cette manche
   const manquants = phase === 'revele' && !seul && jeu.id !== 'connait' && s?.reponses ? joueurs.filter((j) => !(j in s.reponses!)) : []
-  // quelqu'un part ou arrive en pleine partie : Mochi le dit, quelques secondes (21 déc. : une joueuse partie, l'autre
+  // quelqu'un part ou arrive en pleine partie : le compagnon le dit, quelques secondes (21 déc. : une joueuse partie, l'autre
   // se retrouvait « En solo » sans savoir pourquoi)
   const [annonce, setAnnonce] = useState<{ texte: string; k: number } | null>(null)
   const joueursAvant = useRef<{ salon: string; ids: string[] } | null>(null)
@@ -775,7 +776,7 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
           {/* pendant toute la partie, la bulle reste à sa place (seul son texte change) : la carte garde la même hauteur de
               la question au verdict, au lieu de raccourcir quand la bulle apparaît (21 déc.) */}
           <div className={`flex items-center gap-2 ${(phase === 'charge' || phase === 'reglages') && !(erreur && s) ? 'hidden' : ''}`}>
-            <img src="./art/stickers/panda-rire.webp" alt="" className="h-12 w-12 shrink-0 object-contain drop-shadow-[0_3px_0_#111]" />
+            <TeteCompagnon taille={48} className="ring-2 ring-[#111]" />
             <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#FEF9EE] px-3 py-2">
               <p className="text-note font-bold leading-snug text-[#111]" aria-live="polite">{bulle}</p>
             </div>
