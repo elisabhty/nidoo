@@ -17,7 +17,7 @@ import { myTurns } from '../components/jeux'
 import { useLieux, type Lieu } from '../components/lieux'
 import { PetFigure } from '../components/pet'
 import { PreparatifsSheet } from '../components/preparatifsEvenement'
-import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet } from '../components/sheets'
+import { ComposeSheet, EventDetailSheet, EventIcon, EventSheet, MoodSheet, type BrouillonHumeur } from '../components/sheets'
 import { MonAnniversaireSheet } from '../components/monAnniversaire'
 import { anniversaireAujourdhui } from '../lib/feteMaison'
 import { naissanceProfil } from '../lib/naissance'
@@ -31,7 +31,7 @@ import { Art, Avatar, choisir, Etoiles, montrerDans, Volet } from '../components
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, nextStage, petStage } from '../lib/data'
-import { demanderInviter, demanderOrganiser, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
+import { demanderInviter, demanderOrganiser, useAvantWidget, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
@@ -267,6 +267,12 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     go('organiser', !tache)
   }
   const lieux = useLieux()
+  const brouillonHumeur = useRef<BrouillonHumeur | null>(null)
+  useAvantWidget(() => {
+    setSheet(null)
+    setMoment(null)
+    lieux.closeAll()
+  })
   // le widget « Notre compagnon » : sa page, à la place de ce qui était ouvert
   useDemandeCompagnon((lieu) => {
     setSheet(null)
@@ -547,7 +553,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
         </div>
       </div>
 
-      {sheet?.k === 'humeur' && <MoodSheet member={sheet.de} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'humeur' && <MoodSheet member={sheet.de} brouillon={brouillonHumeur} onClose={() => setSheet((actuelle) => actuelle === sheet ? null : actuelle)} />}
       {sheet?.k === 'dessin' && (
         <DrawSheet
           key={sheet.choixWidget}

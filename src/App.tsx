@@ -38,7 +38,7 @@ import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
 import { fenetreOuverte, noterDepart } from './lib/sousLaFeuille'
 import { suivreGestes } from './lib/gesteDirect'
-import { demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
+import { commencerWidget, demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { FinDuPartage } from './components/finDuPartage'
@@ -407,6 +407,7 @@ export default function App() {
   const [attention, setAttention] = useState<{ dessin?: string; /** depuis le récap : par-dessus n'importe quel onglet */ partout?: boolean } | null>(null)
   // les urgences : par-dessus tout le reste, depuis Compte ou le widget
   const [urgences, setUrgences] = useState<ModeUrgences | null>(null)
+  const [numeroUrgence, setNumeroUrgence] = useState(0)
   useDemandeUrgences(setUrgences)
   // « Sa wishlist » sur un anniversaire de l'agenda : l'onglet Wishlist, qui s'ouvre sur ce proche
   useDemandeEnviesVue(() => navigate('envies', true, 'pousse'))
@@ -663,18 +664,29 @@ export default function App() {
     if (enfant) { navigate('maison'); return recevoirEnfant({ jeton: enfant }) }
     // le widget « Ses deux maisons » : la page de cet enfant
     const deux = deuxDuChemin(chemin)
-    if (deux) { navigate('maison'); return recevoirEnfant({ enfant: deux }) }
     const demande = demandeDuChemin(chemin)
     const urgence = urgenceDuChemin(chemin)
     const photo = photoDuChemin(chemin)
     const publication = publicationDuChemin(chemin)
     const nuits = nuitsDuChemin(chemin)
+    // Les feuilles de Maison sont rendues en dehors de leur onglet. Un simple changement
+    // de page ne les ferme pas, notamment quand Urgences s'ouvre depuis la même page.
+    if (deux || demande || urgence || photo || publication || nuits || chemin === 'recus' ||
+        chemin.startsWith('recus/') || chemin === 'compagnon' || chemin === 'inviter' ||
+        ANCIENS[chemin] || TABS.some((t) => t.key === chemin)) {
+      relit.current = null
+      commencerWidget()
+      setAttention(null)
+      setPublication(null)
+      if (!urgence) setUrgences(null)
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    }
+    if (deux) { navigate('maison'); return recevoirEnfant({ enfant: deux }) }
     if (nuits) {
       // le widget « Les nuits », l'île dynamique ou l'écran verrouillé : la feuille de nuit de ce bébé
       navigate('maison')
       demanderNuits(nuits)
     } else if (photo) {
-      setAttention(null)
       // le widget « Photos et dessins » : le défi du jour, une photo à envoyer, celle qu'on m'a envoyée
       navigate('maison')
       if (photo.k === 'voir') setAVoir({ k: 'attention', id: photo.id })
@@ -683,10 +695,10 @@ export default function App() {
       setAVoir({ k: 'fil', id: publication })
     } else if (urgence) {
       // le widget « Urgences » : « Qui appeler ? », le message prêt, ou un contact
+      setNumeroUrgence((n) => n + 1)
       setUrgences(urgence)
     } else if (chemin.startsWith('recus/') && chemin.length > 6) {
       navigate('maison')
-      setAttention(null)
       setAVoir({ k: 'geste', id: chemin.slice(6) })
     } else if (chemin === 'recus') {
       navigate('maison')
@@ -964,7 +976,11 @@ export default function App() {
               }}
               onEntrer={() => setNid(null)} />)}
             <LiveInvites pause={installe || auNid} />
-            {urgences && <UrgencesSheet key={urgences} mode={urgences} onClose={() => setUrgences(null)} />}
+            {urgences && (
+              <div className="absolute inset-0 z-50">
+                <UrgencesSheet key={`${numeroUrgence}-${urgences}`} mode={urgences} onClose={() => setUrgences(null)} />
+              </div>
+            )}
           </>
         )}
         {/* l'appareil photo de Nidoo, par-dessus les feuilles */}
