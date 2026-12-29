@@ -133,3 +133,34 @@ a='{ toutes.filter { identifiers.contains($0.id) } }'
 assert a in s
 s=s.replace(a,'{ NSLog("NIDOOESSAI on demande %@, trouvees %d", identifiers.joined(separator: ","), toutes.filter { identifiers.contains($0.id) }.count); return toutes.filter { identifiers.contains($0.id) } }')
 open(p,'w').write(s)
+
+# ce que pèse l'extension (29 déc.) : iOS l'arrête à 30 Mo sur un vrai iPhone, jamais sur un iPhone simulé
+p=S+'/NidooWidgetsBundle.swift'; s=open(p).read()
+a='struct LotNidoo: WidgetBundle {\n'; assert a in s
+s=s.replace(a,a+'    init() { Balance.poser() }\n')
+s+='''
+import Darwin
+enum Balance {
+    static func mesure() -> (Double, Double) {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        _ = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+        return (Double(i.phys_footprint) / 1048576, Double(i.ledger_phys_footprint_peak) / 1048576)
+    }
+    static func poser() {
+        Thread.detachNewThread {
+            var haut = 0.0
+            NSLog("NIDOOESSAI poids depart %.1f", mesure().0)
+            while true {
+                let (m, p) = mesure()
+                if p > haut + 0.7 { haut = p; NSLog("NIDOOESSAI poids %.1f sommet %.1f pid %d", m, p, getpid()) }
+                usleep(60_000)
+            }
+        }
+    }
+}
+'''
+open(p,'w').write(s)
+p=S+'/Theme.swift'; s=open(p).read()
+a='        contenu(famille)\n'; assert s.count(a)==1
+s=s.replace(a,'        let _ = NSLog("NIDOOESSAI dessine %@ %d, %.1f Mo", String(describing: Contenu.self).prefix(60).description, famille.rawValue, Balance.mesure().0)\n'+a)
+open(p,'w').write(s)

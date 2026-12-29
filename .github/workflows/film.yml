@@ -5,21 +5,16 @@ on:
       langues: { description: 'langues', required: false, default: '["fr"]' }
       tests: { description: 'gestes', required: false, default: '' }
 jobs:
-  poser:
+  peser:
     strategy:
       fail-fast: false
-      matrix:
-        mac: [macos-26, xcode-27]
-        lot:
-          - "À faire:0|Notre maison:1|Prochaines dates:1|Budget:1|Budget:0"
-          - "Noter une dépense:0|Ses deux maisons:1|Ses deux maisons:0|Budget du mois:1|Budget du mois:0"
-          - "Notre compagnon:1|Repas de la semaine:0|Câlins et bisous:1|Ma famille:0|Photos et dessins:0"
-          - "Sondage:0|Nos nuits:1|Mon humeur:1|Urgences:1|Prochaines dates:0"
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 45
+      matrix: { version: [f315e2fa, 8fea93ef, 0028a25f] }
+    runs-on: macos-26
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
+        with: { fetch-depth: 0 }
+      - run: git checkout ${{ matrix.version }} -- ios/App/NidooWidgets ios/App/Partage ios/App/App && brew install xcodegen
       - run: python3 ci/film/patch.py && cd ci/film && xcodegen generate
       - name: L'iPhone
         run: |
@@ -28,7 +23,7 @@ jobs:
           d = json.load(sys.stdin)['devices']
           t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
           c = [(k,x) for k, x in t if x['name'].endswith(' Pro')] or t
-          print(c[0][0], c[0][1]['name'], file=sys.stderr); print(c[0][1]['udid'])")
+          print(c[0][1]['udid'])")
           echo "UDID=$UDID" >> $GITHUB_ENV
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array fr-FR
@@ -37,26 +32,13 @@ jobs:
       - name: Construire, version finale
         run: |
           cd ci/film && set -o pipefail
-          xcodebuild build-for-testing -project Film.xcodeproj -scheme Film -configuration Release ENABLE_TESTABILITY=YES -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/film.log" | grep -E "error|BUILD|\*\*" || true
-          ls "$RUNNER_TEMP/dd/Build/Products/"
-      - name: Poser chaque widget
-        env: { LOT: "${{ matrix.lot }}" }
+          xcodebuild build -project Film.xcodeproj -scheme Film -configuration Release -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" > "$RUNNER_TEMP/film.log" 2>&1 || { grep -E "error" "$RUNNER_TEMP/film.log" | head -20; exit 1; }
+      - name: Installer, et regarder ce qu'iOS demande
         run: |
-          cd ci/film; mkdir -p ~/film
-          P=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator); xcrun simctl install "$UDID" "$P/Nidoo.app"; xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
-          IFS='|'; for w in $LOT; do
-            echo "== $w $(date +%T)" | tee -a ~/film/morts.txt
-            TEST_RUNNER_LANGUE=fr TEST_RUNNER_WIDGET="${w%:*}" TEST_RUNNER_TAILLE="${w##*:}" xcodebuild test-without-building -configuration Release -testLanguage fr -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/testBlanc 2>&1 | grep -E "NOTE|error|passed|failed" | cut -c1-200 || true
-            ls ~/Library/Logs/DiagnosticReports | grep -i nidoo | tee -a ~/film/morts.txt || true
-            xcrun simctl shutdown "$UDID"; rm -rf ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/SpringBoard/IconState*; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
-          done
-          cp ~/Library/Logs/DiagnosticReports/*idoo* ~/film/ 2>/dev/null || true
-          rm -f ~/film/*budget-galerie*; ls -la ~/film
-      - if: always()
-        run: xcrun simctl spawn "$UDID" log show --last 40m --style compact --predicate 'process == "chronod" AND (eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "too large" OR eventMessage CONTAINS[c] "fail") AND eventMessage CONTAINS[c] "nidoo"' 2>/dev/null | cut -c1-400 | tail -150 > ~/film/chronod.txt || true
-      - if: always()
-        id: nom
-        run: echo "n=$(echo '${{ matrix.mac }} ${{ matrix.lot }}' | md5 | cut -c1-6)" >> $GITHUB_OUTPUT
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "poses-${{ matrix.mac }}-${{ steps.nom.outputs.n }}", path: ~/film }
+          mkdir -p ~/film; P="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator"
+          xcrun simctl install "$UDID" "$P/Nidoo.app"; xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film; sleep 150
+          xcrun simctl install "$UDID" "$P/Nidoo.app"; xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film; sleep 120
+          xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI" OR (process == "chronod" AND eventMessage CONTAINS "getPlaceholders" AND eventMessage CONTAINS "nidoo")' 2>/dev/null | cut -c1-330 > ~/film/poids.txt
+          grep -c . ~/film/poids.txt; grep "sommet" ~/film/poids.txt | tail -5
+      - uses: actions/upload-artifact@v4
+        with: { name: "poids-${{ matrix.version }}", path: ~/film }
