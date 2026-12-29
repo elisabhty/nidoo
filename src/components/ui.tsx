@@ -612,7 +612,7 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, basCompact = false, hors, onglet }: {
+function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, basCompact = false, contenuStable = false, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
@@ -643,7 +643,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
    *  la feuille « Une petite attention » semblait lente, dernier bloc visible à ~0,62 s). */
   rapide?: boolean
   /** Marge réduite sous une fiche de consultation, en gardant la zone sûre iPhone. */
-  basCompact?: boolean }) {
+  basCompact?: boolean; /** La photo est préparée derrière son viseur : ne pas animer à nouveau sa taille. */ contenuStable?: boolean }) {
   const nuit = useContext(DansLeParcours)
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
@@ -704,7 +704,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
   useEffect(() => {
     const p = panel.current
     const c = contenuSuivi.current
-    if (!p || !c || typeof ResizeObserver === 'undefined') return
+    if (contenuStable || !p || !c || typeof ResizeObserver === 'undefined') return
     const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     // le cadre bouge (le clavier monte ou descend) : la feuille le suit, sans glisser en plus. Le bouton du bas qui revient en
     // même temps passait pour du contenu : elle tombait de 190 px puis remontait (Elisa, 27 déc. : « saut quand je clique sur
@@ -828,6 +828,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
     <div
       ref={root}
       data-nidoo-sheet=""
+      data-sans-place={contenuStable ? "" : undefined}
       hidden={cachee || undefined}
       className={`absolute inset-0 z-40 flex flex-col justify-end ${ferme ? 'pointer-events-none' : ''}`}
       style={cachee ? { display: 'none' } : undefined}
@@ -842,7 +843,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         ref={panel}
         tabIndex={-1}
         className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} ${rapide ? 'feuille-rapide' : ''} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
-        style={{ paddingBottom: footer ? (basCompact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 14px)') : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? `transform ${DEPART.duration}ms ${DEPART.easing}` : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
+        style={{ paddingBottom: footer ? (basCompact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 14px)') : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? `transform ${DEPART.duration}ms ${DEPART.easing}` : start.current === null ? contenuStable ? 'transform 0.35s var(--ressort)' : 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
           className={`sheet-header touch-none shrink-0 rounded-t-feuille ${contentScrolled ? 'sheet-header-scrolled' : ''}`}
