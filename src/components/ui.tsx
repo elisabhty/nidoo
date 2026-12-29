@@ -612,7 +612,7 @@ export function Sheet(props: ProprietesFeuille) {
   return <FeuilleIci {...props} hors={hors} onglet={onglet} />
 }
 
-function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, hors, onglet }: {
+function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, cacherBasAuClavier = false, ferme = false, action, retour, guide, enTete, sansFilet = false, sombre = false, aCote, lieu, rapide = false, basCompact = false, hors, onglet }: {
   /** le cadre hors de la zone qui défile (voir cadreHorsDefilement), ou null pour rester où elle est */
   hors: HTMLElement | null
   /** l'onglet d'où elle vient : elle se cache quand il n'est plus à l'écran */
@@ -641,7 +641,9 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
   lieu?: MutableRefObject<number>
   /** Ouverture rapide : montée plus courte et pas de fondu en cascade des blocs par-dessus (Elisa, 27 déc. :
    *  la feuille « Une petite attention » semblait lente, dernier bloc visible à ~0,62 s). */
-  rapide?: boolean }) {
+  rapide?: boolean
+  /** Marge réduite sous une fiche de consultation, en gardant la zone sûre iPhone. */
+  basCompact?: boolean }) {
   const nuit = useContext(DansLeParcours)
   const [dy, setDy] = useState(0)
   const [contentScrolled, setContentScrolled] = useState(false)
@@ -888,7 +890,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre).
             Sans bouton en bas, ce qu'on lit file jusqu'au bord de l'écran : la marge est dans la zone qui défile, plus sous elle, où
             elle tranchait la liste au-dessus d'une bande vide (Elisa, 27 déc. : « pas top la barre blanche en bas ») */}
-        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : 'pb-[calc(var(--sab)+30px)]'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : basCompact ? 'pb-[calc(var(--sab)+12px)]' : 'pb-[calc(var(--sab)+30px)]'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
         {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>

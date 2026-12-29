@@ -506,7 +506,7 @@ export default function Family({ onGuide, retour }: { onGuide: () => void; /** o
       {sheet === 'demandes' && reponds && <DemandesSheet places={places} onClose={() => setSheet(null)} onBienvenue={(id) => (setSheet(null), setDessin({ to: id }))} />}
       {sheet === 'securite' && admin && <SecuriteMaisonSheet onClose={() => setSheet(null)} onCode={() => setSheet('invitation')} />}
       {proche && (
-        <Sheet title={proche.display_name} onClose={() => setProcheId(null)}>
+        <Sheet title={proche.display_name} basCompact onClose={() => setProcheId(null)}>
           {/* la fiche d'un proche (Elisa, 21 déc. : « de manière plus ui ux ») : son personnage en grand, puis son humeur du
               jour, en une vraie phrase. Pas de téléphone ici (Elisa : « on est dans l'app, le téléphone c'est juste pour
               les contacts d'urgence ; nous, c'est attention ») */}
