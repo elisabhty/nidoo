@@ -343,14 +343,14 @@ function usePartages(membre: Member) {
 
 /** Sur le profil : une seule ligne, avec les visages. Tout le reste est dans « Gérer les partages » (Elisa, 25 déc. : « le profil
  *  de Noé resterait avant tout dédié à sa personnalité, à ses humeurs et à sa vie de famille »). */
-export function LignePartages({ membre, onOuvrir }: { membre: Member; onOuvrir: (quoi: 'gerer' | 'nouveau') => void }) {
+export function LignePartages({ membre, onOuvrir, compact = false }: { membre: Member; onOuvrir: (quoi: 'gerer' | 'nouveau') => void; compact?: boolean }) {
   const { possible, liste } = usePartages(membre)
   if (!possible || !liste) return null
   const l = liste.filter(enCours)
   const attente = liste.filter((p) => p.signale).length, neuf = !attente && liste.some((p) => p.annonce)
   return (
-    <section className="groupe mt-3 shadow-carte">
-      <button type="button" onClick={() => (select(), onOuvrir(liste.length ? 'gerer' : 'nouveau'))} className="presse-ligne ligne-glisse flex min-h-[62px] w-full items-center gap-3 py-2.5 pl-4 pr-3.5 text-left">
+    <section className={`groupe ${compact ? 'mt-2' : 'mt-3'} shadow-carte`}>
+      <button type="button" onClick={() => (select(), onOuvrir(liste.length ? 'gerer' : 'nouveau'))} className={`presse-ligne ligne-glisse flex ${compact ? 'min-h-[54px] py-2' : 'min-h-[62px] py-2.5'} w-full items-center gap-3 pl-4 pr-3.5 text-left`}>
         <span className="vignette relative grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-teinte-doux text-teinte-fonce" aria-hidden="true"><Link2 size={18} strokeWidth={2.3} />{attente > 0 ? <b className="anim-pop absolute -right-1.5 -top-1.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-teinte px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white">{attente}</b> : neuf && <i className="anim-pop absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-teinte ring-2 ring-white" />}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-corps font-semibold">{l.length ? 'Fiche partagée' : 'Partager sa fiche'}</span>

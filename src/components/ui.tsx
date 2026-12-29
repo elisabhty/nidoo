@@ -842,7 +842,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         ref={panel}
         tabIndex={-1}
         className={`ios-sheet ${relais ? 'feuille-relais' : 'anim-monte'} ${rapide ? 'feuille-rapide' : ''} relative outline-hidden flex flex-col rounded-t-feuille ${sombre ? 'feuille-sombre' : nuit ? 'feuille-parcours' : 'bg-fond text-encre'} ${tall ? 'h-[92%]' : 'max-h-[92%]'}`}
-        style={{ paddingBottom: footer ? 'calc(var(--sab) + 14px)' : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? `transform ${DEPART.duration}ms ${DEPART.easing}` : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
+        style={{ paddingBottom: footer ? (basCompact ? 'calc(var(--sab) + 8px)' : 'calc(var(--sab) + 14px)') : 0, transform: ferme ? 'translateY(105%)' : dy ? `translateY(${dy}px)` : undefined, transition: ferme ? `transform ${DEPART.duration}ms ${DEPART.easing}` : start.current === null ? 'transform 0.35s var(--ressort), padding-bottom 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1), max-height 0.26s cubic-bezier(0.38, 0.7, 0.125, 1)' : 'none' }}
       >
         <div
           className={`sheet-header touch-none shrink-0 rounded-t-feuille ${contentScrolled ? 'sheet-header-scrolled' : ''}`}
@@ -857,7 +857,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         >
           {/* la poignée s'élargit et fonce sous le doigt : on voit qu'on tient la feuille */}
           <div className={`poignee mx-auto mt-[6px] h-[5px] rounded-full ${dy > 110 ? 'w-12 bg-brume' : dy > 0 ? 'w-11 bg-brume/70' : 'w-9 bg-pale'}`} />
-          <div className="relative flex min-h-[60px] items-center justify-center px-5 py-2">
+          <div className={`relative flex ${basCompact ? 'min-h-[54px] py-1' : 'min-h-[60px] py-2'} items-center justify-center px-5`}>
             {retour && !action && (
               <button
                 onClick={() => (tap(), retour())}
@@ -890,8 +890,8 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
         {/* de l'air sous le dernier champ : il ne colle plus au bouton du bas, même clavier ouvert (Elisa, 21 novembre).
             Sans bouton en bas, ce qu'on lit file jusqu'au bord de l'écran : la marge est dans la zone qui défile, plus sous elle, où
             elle tranchait la liste au-dessus d'une bande vide (Elisa, 27 déc. : « pas top la barre blanche en bas ») */}
-        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? 'pb-8' : basCompact ? 'pb-[calc(var(--sab)+12px)]' : 'pb-[calc(var(--sab)+30px)]'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
-        {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 pt-4 ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
+        <div ref={defile} className={`nidoo-sheet-scroll no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-0.5 ${footer ? (basCompact ? 'pb-2' : 'pb-8') : basCompact ? 'pb-[calc(var(--sab)+12px)]' : 'pb-[calc(var(--sab)+30px)]'}`} onScroll={e => { const b = e.currentTarget; if (lieu) lieu.current = b.scrollTop; setContentScrolled(b.scrollTop > 8); if (footer) setDessous(b.scrollHeight - b.scrollTop - b.clientHeight > 6) }}><div ref={(el) => { contenuSuivi.current = el; contenu.current = footer ? el : null }} className="flow-root">{children}</div></div>
+        {footer && <div ref={basSuivi} className={`sheet-footer shrink-0 px-5 ${basCompact ? 'pt-2' : 'pt-4'} ${dessous && !sansFilet ? 'sheet-footer-dessous' : ''} ${sansFilet ? 'sheet-footer-fondu' : ''} ${cacherBasAuClavier ? 'sheet-footer-clavier' : ''}`}>{cacherBasAuClavier ? <div className="sheet-footer-dedans">{footer}</div> : footer}</div>}
       </div>
     </div>
   )
