@@ -5,37 +5,58 @@ on:
       langues: { description: 'langues', required: false, default: '["fr"]' }
       tests: { description: 'gestes', required: false, default: '' }
 jobs:
-  construire:
-    name: Construire comme TestFlight (Xcode 27, version finale)
-    runs-on: xcode-27
+  poser:
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, xcode-27]
+        lot:
+          - "À faire:0|Notre maison:1|Prochaines dates:1|Budget:1|Budget:0"
+          - "Noter une dépense:0|Ses deux maisons:1|Ses deux maisons:0|Budget du mois:1|Budget du mois:0"
+          - "Notre compagnon:1|Repas de la semaine:0|Câlins et bisous:1|Ma famille:0|Photos et dessins:0"
+          - "Sondage:0|Nos nuits:1|Mon humeur:1|Urgences:1|Prochaines dates:0"
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: xcodebuild -version; ls /Applications | grep -i xcode; xcrun simctl list runtimes; xcodebuild -showsdks | grep -i ios
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --no-audit --no-fund --loglevel=error && npm run build >/dev/null && npx cap sync ios
-      - name: Le vrai téléphone
+      - run: brew install xcodegen
+      - run: python3 ci/film/patch.py && cd ci/film && xcodegen generate
+      - name: L'iPhone
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/tel" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > tel.log 2>&1 || { grep -E "error:" tel.log | head; exit 1; }
-          B=$(find "$RUNNER_TEMP/tel/Build/Products/Release-iphoneos" -name "NidooWidgets.appex" -not -path "*App.app*" | head -1); [ -n "$B" ] || B="$RUNNER_TEMP/tel/Build/Products/Release-iphoneos/App.app/PlugIns/NidooWidgets.appex"
-          mkdir -p sortie; X="$B/NidooWidgets"; ls -la "$B" | head -60 > sortie/contenu.txt; du -sh "$B" >> sortie/contenu.txt
-          otool -L "$X" > sortie/bibliotheques.txt; otool -l "$X" | grep -A6 -E "LC_BUILD|LC_LOAD_DYLINKER" > sortie/version.txt; nm -mu "$X" > sortie/symboles.txt; plutil -p "$B/Info.plist" > sortie/info.txt; cp tel.log sortie/
-      - name: L'iPhone simulé
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          c = [(k,x) for k, x in t if x['name'].endswith(' Pro')] or t
+          print(c[0][0], c[0][1]['name'], file=sys.stderr); print(c[0][1]['udid'])")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array fr-FR
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string fr_FR
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+      - name: Construire, version finale
         run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:" sim.log | head; exit 1; }
-          cd "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator" && tar czf "$GITHUB_WORKSPACE/sortie/App.tgz" App.app
-      - uses: actions/upload-artifact@v4
-        with: { name: construit, path: sortie }
-  symboles:
-    name: Les fonctions d'iOS 26 y sont-elles toutes ?
-    needs: construire
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: construit, path: sortie }
-      - run: |
-          xcodebuild -version; ls /Applications | grep -i xcode
-          cat sortie/version.txt sortie/contenu.txt | head -80; cat sortie/bibliotheques.txt
-          python3 ci/symboles.py sortie/symboles.txt "$(xcrun --sdk iphoneos --show-sdk-path)"
+          cd ci/film && set -o pipefail
+          xcodebuild build-for-testing -project Film.xcodeproj -scheme Film -configuration Release ENABLE_TESTABILITY=YES -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" 2>&1 | tee "$RUNNER_TEMP/film.log" | grep -E "error|BUILD|\*\*" || true
+          ls "$RUNNER_TEMP/dd/Build/Products/"
+      - name: Poser chaque widget
+        env: { LOT: "${{ matrix.lot }}" }
+        run: |
+          cd ci/film; mkdir -p ~/film
+          P=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator); xcrun simctl install "$UDID" "$P/Nidoo.app"; xcrun simctl launch "$UDID" com.getupworkspace.nidoo.film || true; sleep 8
+          IFS='|'; for w in $LOT; do
+            echo "== $w $(date +%T)" | tee -a ~/film/morts.txt
+            TEST_RUNNER_LANGUE=fr TEST_RUNNER_WIDGET="${w%:*}" TEST_RUNNER_TAILLE="${w##*:}" xcodebuild test-without-building -configuration Release -testLanguage fr -project Film.xcodeproj -scheme Film -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" -only-testing:Gestes/Gestes/testBlanc 2>&1 | grep -E "NOTE|error|passed|failed" | cut -c1-200 || true
+            ls ~/Library/Logs/DiagnosticReports | grep -i nidoo | tee -a ~/film/morts.txt || true
+            xcrun simctl shutdown "$UDID"; rm -rf ~/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/SpringBoard/IconState*; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b >/dev/null
+          done
+          cp ~/Library/Logs/DiagnosticReports/*idoo* ~/film/ 2>/dev/null || true
+          rm -f ~/film/*budget-galerie*; ls -la ~/film
+      - if: always()
+        run: xcrun simctl spawn "$UDID" log show --last 40m --style compact --predicate 'process == "chronod" AND (eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "too large" OR eventMessage CONTAINS[c] "fail") AND eventMessage CONTAINS[c] "nidoo"' 2>/dev/null | cut -c1-400 | tail -150 > ~/film/chronod.txt || true
+      - if: always()
+        id: nom
+        run: echo "n=$(echo '${{ matrix.mac }} ${{ matrix.lot }}' | md5 | cut -c1-6)" >> $GITHUB_OUTPUT
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "poses-${{ matrix.mac }}-${{ steps.nom.outputs.n }}", path: ~/film }

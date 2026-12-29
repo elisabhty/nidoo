@@ -273,6 +273,12 @@ final class Gestes: XCTestCase {
         }
     }
 
+    /// Pourquoi ce widget est-il blanc ? (29 déc.) On le pose, et on le regarde.
+    func testBlanc() {
+        let nom = ProcessInfo.processInfo.environment["WIDGET"] ?? "À faire", taille = Int(ProcessInfo.processInfo.environment["TAILLE"] ?? "0") ?? 0
+        poser([nom], taille); attendre(14); photo("blanc \(nom) \(taille)")
+    }
+
     /// « Modifier le widget » : la maison que ce widget montre (Elisa, 28 déc.).
     func testMaison() {
         rodage()
