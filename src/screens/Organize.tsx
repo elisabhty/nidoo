@@ -1037,12 +1037,16 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
       dernierRaccourci.current = raccourci
       montrerDans(bouton, 'center', false)
       bouton.focus({ preventScroll: true })
-      if (!calmeMaintenant()) {
-        bouton.firstElementChild?.animate?.(
-          [{ scale: '1' }, { scale: '1.14' }, { scale: '1' }],
-          { duration: 360, easing: 'ease-in-out' },
-        )
-      }
+      // Depuis l'accueil, repérer la tâche sans garder la ligne colorée tant qu'elle a le focus.
+      const ligne = bouton.closest?.('[data-ligne-tache]')
+      const repere = { boxShadow: 'inset 4px 0 0 #E99A27, inset 0 0 0 100vmax rgba(255, 195, 65, .25)' }
+      const repos = { boxShadow: 'inset 0 0 0 transparent, inset 0 0 0 100vmax transparent' }
+      ligne?.animate?.(
+        calmeMaintenant() ? [repere, repere] : [
+          repos, { ...repere, offset: 0.16 }, { ...repere, offset: 0.58 }, repos,
+        ],
+        { duration: 2000, easing: 'ease-in-out' },
+      )
     })
     return () => cancelAnimationFrame(frame)
   }, [actif, cibleVisible, raccourci])
