@@ -457,7 +457,7 @@ export function ImporterLienSheet({
                 </div>
               </div>
             )}
-            <button type="button" onClick={() => (tap(), setEtape({ k: 'quoi', l: { ...lu, pour: 'rien' } }))} className="presse mx-auto mt-4 block min-h-11 px-4 text-note font-semibold text-brume">C’est autre chose</button>
+            <button type="button" onClick={() => (tap(), setEtape({ k: 'quoi', l: { ...lu, pour: 'rien' } }))} className="presse mx-auto mt-4 flex min-h-11 items-center gap-1 px-4 text-note font-semibold text-brume">C’est autre chose <ChevronRight size={16} strokeWidth={2.2} aria-hidden="true" /></button>
           </div>
         )}
       </div>
