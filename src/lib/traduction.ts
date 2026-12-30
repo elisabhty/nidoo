@@ -45,7 +45,7 @@ export async function recetteTraduite(r: RecetteEcrite, sauf: string): Promise<R
   if (!dits) return r
   const d = [...dits], nom = r.nomBrut ? d.shift()! : r.nom
   const nI = new Map(ing.map(({ k }) => [k, d.shift()!])), nE = new Map(etapes.map(({ k }) => [k, d.shift()!]))
-  return { ...r, nom: nom.slice(0, 60), ingredients: r.ingredients.map(({ brut: _, ...i }, k) => ({ ...i, nom: (nI.get(k) ?? i.nom).slice(0, 60) })), etapes: r.etapes.map((x, k) => (nE.get(k) ?? x).slice(0, 400)), langue: undefined, nomBrut: undefined, etapesBrutes: undefined }
+  return { ...r, nom: nom.slice(0, 60), ingredients: r.ingredients.map(({ brut: _, ...i }, k) => ({ ...i, nom: (nI.get(k) ?? i.nom).slice(0, 60) })), etapes: r.etapes.map((x, k) => nE.get(k) ?? x), langue: undefined, nomBrut: undefined, etapesBrutes: undefined }
 }
 /** Pareil pour ce qu'on montre d'un lien : les ingrédients à acheter, une liste de repas, leur titre. */
 export async function lectureTraduite(l: LectureLien): Promise<LectureLien> {

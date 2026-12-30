@@ -14,7 +14,7 @@ export type TexteLien = {
   page: string
   /** une adresse écrite dans la page, avec les lignes juste au-dessus (le nom du lieu) */
   adresse: string
-  recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
+  recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number; minutesEstimees?: boolean } | null
   produit: { nom: string; prix: string } | null
   catalogue?: boolean; guide?: boolean
   menu?: { nom: string; jour?: number; repas?: 'midi' | 'soir' }[]
@@ -195,6 +195,7 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
   const titreVisible = !tiktok && !instagram && !youtube ? propre(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, ' '), 120) : ''
   const nomEvenement = nomLieuEvt && nomEvt.toLowerCase() === nomLieuEvt.toLowerCase() && titreVisible && !PORTE.test(titreVisible) ? titreVisible : nomEvt
   const tarif = prix(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
+  const totalRecette=minutesDe(r.objet?.totalTime), prepRecette=minutesDe(r.objet?.prepTime), cuissonRecette=minutesDe(r.objet?.cookTime)
   const prixActuel = (produit || typeProduit) && !variantes.length && prixActuels.length === 1 ? prix(prixActuels[0], 'EUR') : ''
   return {
     site: hote, lien: ici.href, titre: PORTE.test(titre) ? '' : titre,
@@ -204,7 +205,7 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
     lieu: tt?.lieu ? { nom: tt.poi?.nom ?? '', adresse: tt.poi?.adresse ?? '' } : null,
     page,
     adresse: tiktok || youtube || instagram || !html ? '' : adresses(html),
-    recette: range || r.etapes.length ? { nom: propre(r.nom, 120), ingredients: r.ingredients, etapes: r.etapes, parts: r.parts, minutes: minutesDe(r.objet?.totalTime) || minutesDe(r.objet?.prepTime) + minutesDe(r.objet?.cookTime) } : null,
+    recette: range || r.etapes.length ? { nom: propre(r.nom, 120), ingredients: r.ingredients, etapes: r.etapes, parts: r.parts, minutes: totalRecette || prepRecette + cuissonRecette, ...(!totalRecette && (!prepRecette || !cuissonRecette) ? {minutesEstimees:true} : {}) } : null,
     ...(menu.length ? { menu } : {}),
     ...(guide ? {guide:true} : {}), ...(catalogue ? {catalogue:true} : {}),
     produit: !hebergement && !catalogue && (produit || typeProduit || (produits.length<=1||/^product$/i.test(m.get('og:type')??'')) && (m.get('product:price:amount') || m.get('og:price:amount'))) ? { nom: titreProduit(propre(produit?.name, 120) || propre(m.get('og:title'), 120)), prix: variantes.length && !produit ? '' : tarif || prixActuel } : null,

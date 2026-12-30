@@ -11,7 +11,7 @@ import { RECETTES_TENDANCES } from './recettesTendances'
 import { BRUNCH, etiquettes, grossesseDe, regimesDeduits, type Objectif, type Regime } from './regimes'
 import { preparationDe, tempsDe } from './etapes'
 
-export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac'
+export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac' | 'boite' | 'sachet' | 'paquet' | 'barquette' | 'bouteille' | 'pincee'
 export type Ingredient = { nom: string; qty?: number; unit?: Unite; placard?: boolean; base?: boolean; parTete?: boolean }
 export type Categorie = 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete' | 'liste' | 'bebe'
 export type Occasion = 'noel' | 'nouvelan' | 'epiphanie' | 'chandeleur' | 'saintvalentin' | 'mardigras' | 'paques' | 'parents' | 'halloween' | 'anniversaire'
@@ -230,18 +230,18 @@ function versBase(qty: number, unit: Unite): { n: number; dim: 'g' | 'cl' | 'pce
   }
 }
 /** « 1 cuillère à soupe », « 1,5 cuillère à café », « 4 cuillères à soupe » (à la demi-cuillère près) */
-export function cuilleres(n: number, unit: 'cas' | 'cac'): string {
-  const a = Math.max(0.5, Math.round(n * 2) / 2)
+export function cuilleres(n: number, unit: 'cas' | 'cac', exact = false): string {
+  const a = exact ? n : Math.max(0.5, Math.round(n * 2) / 2)
   return `${nb(a)} ${a >= 2 ? 'cuillères' : 'cuillère'} à ${unit === 'cas' ? 'soupe' : 'café'}`
 }
 /** Au-dessus, sans compter les miettes : 4 courgettes pour 6, remises pour 6, restent 4 (0,667 × 6 = 4,002 en demandait 4 et demie). */
 const entier = (n: number) => Math.ceil(n - 1e-4)
 function texteBesoin(n: number, dim: string, unit: Unite, exact = false): string {
-  if (dim === 'g') return n >= 1000 ? `${nb(n / 1000)} kg` : `${Math.round(n)} g`
-  if (dim === 'cl') return n >= 100 ? `${nb(n / 100)} L` : `${nb(Math.round(n * 10) / 10)} cl`
-  if (dim === 'tranche') return pluriel(entier(n), 'tranche')
-  if (dim === 'gousse') return pluriel(entier(n), 'gousse')
-  const mot = unit === 'rouleau' ? ['rouleau', 'rouleaux'] : unit === 'boule' ? ['boule', 'boules'] : unit === 'pot' ? ['pot', 'pots'] : unit === 'botte' ? ['botte', 'bottes'] : ['pièce', 'pièces']
+  if (dim === 'g') return n >= 1000 ? `${nb(n / 1000)} kg` : `${exact ? nb(n) : Math.round(n)} g`
+  if (dim === 'cl') return n >= 100 ? `${nb(n / 100)} L` : `${nb(exact?n:Math.round(n * 10) / 10)} cl`
+  if (dim === 'tranche') return pluriel(exact?n:entier(n), 'tranche')
+  if (dim === 'gousse') return pluriel(exact?n:entier(n), 'gousse')
+  const mot = unit === 'rouleau' ? ['rouleau', 'rouleaux'] : unit === 'boule' ? ['boule', 'boules'] : unit === 'pot' ? ['pot', 'pots'] : unit === 'botte' ? ['botte', 'bottes'] : unit==='boite'?['boîte','boîtes']:unit==='sachet'?['sachet','sachets']:unit==='paquet'?['paquet','paquets']:unit==='barquette'?['barquette','barquettes']:unit==='bouteille'?['bouteille','bouteilles']:unit==='pincee'?['pincée','pincées']:['pièce', 'pièces']
   // Une préparation pour bébé peut demander un quart d'œuf ou un huitième de légume.
   if (exact) return `${String(Math.round(n * 1000) / 1000).replace('.', ',')} ${n >= 2 ? mot[1] : mot[0]}`
   const arrondi = entier(n * 2) / 2
@@ -271,9 +271,14 @@ export function ligneDe(ing: Ingredient, parts: number, convives: number, exact 
   if (ing.qty === undefined || !ing.unit) return { nom: ing.nom, besoin: '', qte: '', achat: '', coche: !ing.placard, placard: !!ing.placard }
   const brut = versBase(ing.qty * (ing.parTete ? convives : parts), ing.unit)
   // en cuillères, ça se dit en cuillères (Elisa, 5 déc. : « Graines de chia — 2 cl », non : « 4 cuillères à café »)
-  const besoin = ing.unit === 'cas' || ing.unit === 'cac' ? cuilleres(ing.qty * (ing.parTete ? convives : parts), ing.unit) : texteBesoin(brut.n, brut.dim, ing.unit, exact)
+  const besoin = ing.unit === 'cas' || ing.unit === 'cac' ? cuilleres(ing.qty * (ing.parTete ? convives : parts), ing.unit,exact) : texteBesoin(brut.n, brut.dim, ing.unit, exact)
   // les produits de placard : sans quantité (on vérifie qu'il en reste)
   if (ing.placard) return { nom: ing.nom, besoin, qte: '', achat: '', coche: false, placard: true }
+  // Un emballage déclaré dans la source compte en emballages, pas en pièces d'aliment.
+  if(['boite','sachet','paquet','barquette','bouteille'].includes(ing.unit)) {
+    const achat=texteBesoin(entier(brut.n),'pce',ing.unit,true)
+    return {nom:ing.nom,besoin,qte:achat,achat,coche:true,placard:false}
+  }
   // un peu de beurre, de lait, un ou deux œufs : on en a sûrement
   const peu = ing.base && ((brut.dim === 'g' && brut.n <= 30) || (brut.dim === 'cl' && brut.n <= 20) || (brut.dim === 'pce' && brut.n <= 2))
   const u = f?.u ?? ''
@@ -395,10 +400,10 @@ export function lignesDe(r: Recette, personnes: number, ratio = 1): { lignes: Li
     // un gâteau, une quiche : des plats entiers (chaque convive, enfant compris, compte pour une part)
     // (un convive de plus que les parts : un seul plat quand même, 7 pour une quiche de 6)
     const plats = Math.max(1, Math.ceil((personnes - 1) / r.parts))
-    return { lignes: r.ingredients.map((i) => ligneDe(i, plats, plats)), plats }
+    return { lignes: r.ingredients.map((i) => ligneDe(i, plats, plats,r.id.startsWith('ajout-'))), plats }
   }
   const parts = Math.max(1, Math.ceil(personnes * ratio * 2 - 1e-9) / 2)
-  return { lignes: r.ingredients.map((i) => ligneDe(i, parts, personnes)), plats: null }
+  return { lignes: r.ingredients.map((i) => ligneDe(i, parts, personnes,r.id.startsWith('ajout-'))), plats: null }
 }
 
 // ───────── Trouver une recette ─────────

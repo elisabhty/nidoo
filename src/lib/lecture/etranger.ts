@@ -254,34 +254,45 @@ export function legendeEtrangere(brute: string, l: LangueLue): Legende {
 
 // ───── Les mesures des quatre autres langues ─────
 const UNITES: Partial<Record<LangueLue, [RegExp, string][]>> = {
-  es: [[/^(?:cucharadas?(?: soperas?)?|cdas?|cs)\b\.?/i, 'tbsp'], [/^(?:cucharaditas?|cdtas?|cditas?|cc)\b\.?/i, 'tsp'], [/^tazas?\b/i, 'cup'], [/^dientes?\b/i, 'clove'], [/^(?:lonchas?|rebanadas?|rodajas?)\b/i, 'slice'], [/^manojos?\b/i, 'bunch'], [/^(?:pizcas?|pu[nñ]ados?|chorritos?|un poco)\b/i, 'pinch'], [/^(?:latas?|paquetes?|botes?|bolsas?)\b/i, 'can']],
-  pt: [[/^colher(?:es)?\s?(?:\(?(?:de )?sopa\)?|s\.)/i, 'tbsp'], [/^colher(?:es)?\s?\(?(?:de )?(?:ch[aá]|caf[eé])\)?/i, 'tsp'], [/^x[ií]caras?(?: \(?(?:de )?ch[aá]\)?)?/i, 'cup'], [/^dentes?\b/i, 'clove'], [/^fatias?\b/i, 'slice'], [/^ma[cç]os?\b/i, 'bunch'], [/^(?:pitadas?|punhados?|fios?|um pouco)\b/i, 'pinch'], [/^(?:latas?|pacotes?|caixinhas?|caixas?)\b/i, 'can']],
+  es: [[/^(?:cucharadas?(?: soperas?)?|cdas?|cs)\b\.?/i, 'tbsp'], [/^(?:cucharaditas?|cdtas?|cditas?|cc)\b\.?/i, 'tsp'], [/^tazas?\b/i, 'cup'], [/^dientes?\b/i, 'clove'], [/^(?:lonchas?|rebanadas?|rodajas?)\b/i, 'slice'], [/^manojos?\b/i, 'bunch'], [/^(?:pizcas?|pu[nñ]ados?|chorritos?|un poco)\b/i, 'pinch'], [/^latas?\b/i,'can'],[/^paquetes?\b/i,'pack'],[/^botes?\b/i,'jar'],[/^bolsas?\b/i,'bag']],
+  pt: [[/^colher(?:es)?\s?(?:\(?(?:de )?sopa\)?|s\.)/i, 'tbsp'], [/^colher(?:es)?\s?\(?(?:de )?(?:ch[aá]|caf[eé])\)?/i, 'tsp'], [/^x[ií]caras?(?: \(?(?:de )?ch[aá]\)?)?/i, 'cup'], [/^dentes?\b/i, 'clove'], [/^fatias?\b/i, 'slice'], [/^ma[cç]os?\b/i, 'bunch'], [/^(?:pitadas?|punhados?|fios?|um pouco)\b/i, 'pinch'], [/^latas?\b/i,'can'],[/^pacotes?\b/i,'pack'],[/^(?:caixinhas?|caixas?)\b/i,'box']],
   it: [[/^(?:cucchiai[oa]?)\b/i, 'tbsp'], [/^cucchiain[oi]\b/i, 'tsp'], [/^tazz[ae]\b/i, 'cup'], [/^spicchi?o?\b/i, 'clove'], [/^fett[ae]\b/i, 'slice'], [/^mazzett[oi]\b/i, 'bunch'], [/^(?:pizzic[oh]i?|filo|manciat[ae]|un po')\b/i, 'pinch'], [/^(?:scatolett?[ae]|lattin[ae]|confezion[ei]|bust[ae]|vasett[oi])\b/i, 'can']],
   de: [[/^(?:EL|Essl[oö]ffel)\b\.?/i, 'tbsp'], [/^(?:TL|Teel[oö]ffel)\b\.?/i, 'tsp'], [/^Tassen?\b/i, 'cup'], [/^(?:Knoblauch)?zehen?\b/i, 'clove'], [/^Scheiben?\b/i, 'slice'], [/^Bund\b/i, 'bunch'], [/^(?:Prisen?|Handvoll|Schuss|etwas)\b/i, 'pinch'], [/^(?:Dosen?|Packung(?:en)?|P[aä]ckchen|Becher|Gl[aä]s(?:er)?|St[uü]ck)\b/i, 'can']],
 }
 const NOMBRES: Record<string, string> = { un: '1', una: '1', uno: '1', um: '1', uma: '1', ein: '1', eine: '1', einen: '1', dos: '2', duas: '2', dois: '2', due: '2', zwei: '2', tres: '3', três: '3', tre: '3', drei: '3', cuatro: '4', quatro: '4', quattro: '4', vier: '4', medio: '1/2', media: '1/2', meia: '1/2', meio: '1/2', mezzo: '1/2', mezza: '1/2', halbe: '1/2', halber: '1/2', '½': '1/2' }
 const LIEN = /^(?:de l[ao]s?|del|de|da|do|dos|das|di|della|dello|degli|delle|dei|d['’]|von)\s*/i
 /** Le reste d'un nom, une fois l'aliment reconnu : ce qui le prépare, pas ce qui en fait un autre (« harina de almendras » n'est pas de la farine). */
-const FACON = /^(?:grandes?|peque[nñ]\S+|median\S+|pequen\S+|m[eé]di\S+|grand[ei]|piccol[aeio]|medi[aeio]|gro(?:ss|ß)e?[rn]?|klein\S*|fresc\S+|frisch\S*|en|em|a|al|alla|in|y|e|und|o|bien|bem|ben|muy|finamente|fein|cubos|cubitos|dados|cubetti|tiras|rodajas|fette|w[uü]rfel|scheiben|temperatura|ambiente|gusto|gosto|blend|\p{L}+(?:ad|id|at|ut)[oaei]s?|ge\p{L}+(?:t|en)\p{L}*)$/iu
+const FACON = /^(?:grandes?|peque[nñ]\S+|median\S+|pequen\S+|m[eé]di\S+|grand[ei]|piccol[aeio]|medi[aeio]|gro(?:ss|ß)e?[rn]?|klein\S*|fresc\S+|frisch\S*|en|em|a|al|alla|in|y|e|und|o|bien|bem|ben|muy|finamente|fein|cubos|cubitos|dados|cubetti|tiras|rodajas|fette|w[uü]rfel|scheiben|temperatura|ambiente|gusto|gosto|picadinh[ao]s?|sem|pele|sementes|gross[ao]s?|blend|\p{L}+(?:ad|id|at|ut)[oaei]s?|ge\p{L}+(?:t|en)\p{L}*)$/iu
 function mesureEtrangere(ligne: string, l: LangueLue): Mesure {
-  let t = ligne.replace(/^[\s•·*–—-]+/, '').replace(/\s*\([^)]*\)?/g, ' ').replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/\s+/g, ' ').trim().replace(/^(\p{L}+)(?=\s)/u, (m) => NOMBRES[m.toLowerCase()] ?? m)
+  let t = ligne.replace(/^[\s•·*–—-]+/, '').replace(/\b(colher(?:es)?|x[ií]caras?)\s*\(\s*(?:de\s+)?(sopa|ch[aá]|caf[eé])\s*\)/gi,'$1 $2').replace(/\b(\d+)\s+(?:e|y|and)\s+(\d+\s*\/\s*\d+)/i,'$1 $2').replace(/\s*\([^)]*\)?/g, ' ').replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/\s+/g, ' ').trim().replace(/^(\p{L}+)(?=\s)/u, (m) => NOMBRES[m.toLowerCase()] ?? m)
   const q = /^(\d+(?:[.,]\d+)?(?!\s?[/%]))?\s?(?:(\d)\s?\/\s?(\d+))?\s?(?:[-–]\s?\d+(?:[.,]\d+)?)?\s*/.exec(t)!, n = (Number(q[1]?.replace(',', '.')) || 0) + (q[2] ? Number(q[2]) / Number(q[3]) : 0)
-  t = n ? t.slice(q[0].length) : t
+  t = n ? t.slice(q[0].length).replace(/^count\b\s*/i,'') : t
   const metre = /^(kg|kilos?|g|gr|gramos?|gramas?|grammi|gramm|ml|cl|l|litros?|litri|liter)\b\.?\s*/i.exec(t)
   if (n && metre) { const m = metre[1].toLowerCase(), u = /^k/.test(m) ? 'kg' : /^g/.test(m) ? 'g' : /^l/.test(m) ? 'l' : m; return { n: u === 'cl' ? n * 10 : n, u: u === 'cl' ? 'ml' : u, reste: t.slice(metre[0].length).replace(LIEN, '') } }
+  if(l==='de') {
+    if(/^(?:gro(?:ss|ß)e?[rn]?\s+)?Knoblauchzehe(?:n)?\b/i.test(t))return {n:n||1,u:'clove',reste:'Knoblauch'}
+    if(/^Becher\b/i.test(t))return {n:n||1,u:'jar',reste:t.replace(/^Becher\s*/i,'')}
+    if(/^Stange(?:\/n)?\s+/i.test(t))return {n:n||1,u:'stalk',reste:t.replace(/^Stange(?:\/n)?\s+/i,'')}
+    if(/^Pck\.\s*/i.test(t))return {n:n||1,u:'pack',reste:t.replace(/^Pck\.\s*/i,'')}
+  }
   const u = UNITES[l]?.find(([r]) => r.test(t))
   if (u) return { n: n || 1, u: u[1], reste: t.replace(u[0], '').trim().replace(LIEN, '') }
   return { n, u: '', reste: t.replace(/^(?:el|la|los|las|il|lo|i|gli|le|os|as|der|die|das)\s/i, '').replace(LIEN, '') }
 }
 /** « 2 cucharadas de aceite de oliva » → « Huile d'olive », 2 c. à soupe. */
+const ALIAS_ECRITS: Partial<Record<LangueLue,Record<string,string>>> = {
+  es: {'cebolleta':'ciboule','caldo de pollo':'bouillon de volaille','pimienta negra molida':'poivre noir moulu','aceite de oliva virgen extra':'huile d’olive vierge extra','tomillo seco':'thym séché','pimiento rojo':'poivron rouge','pimiento verde':'poivron vert','diente de ajo':'gousse d’ail'},
+  pt: {'oleo de soja':'huile de soja','oleo':'huile','pimenta dedo de moca':'piment dedo de moça','pimenta do reino':'poivre','pimenta vermelha':'piment rouge','caldo de galinha':'bouillon de volaille','cubo de caldo de galinha':'cube de bouillon de volaille','tablete de caldo de galinha':'cube de bouillon de volaille','fermento em po':'levure chimique','chocolate em po':'chocolat en poudre','leite de vaca':'lait de vache','salsa':'persil','coentro':'coriandre','pimentao verde':'poivron vert','pimentao vermelho':'poivron rouge','frango em pedacos':'poulet en morceaux','azeite de dende':'huile de palme','leite de coco':'lait de coco','farinha de trigo':'farine de blé','manteiga':'beurre','queijo ralado':'fromage râpé'},
+  de: {'saure sahne':'crème fraîche','knoblauchzehe':'ail','knoblauchzehen':'ail','sahneschmelzkase':'fromage fondu à la crème','krauterschmelzkase':'fromage fondu aux herbes','lauch':'poireau','majoran':'marjolaine','paprikapulver':'paprika','kase':'fromage'},
+}
 function produitEtranger(nom: string, l: LangueLue): string | null {
-  const vers = R.mots[l], m = nom.replace(/\s*,.*$/, '').replace(/\s+(?:al gusto|a gosto|q\.?\s?b\.?|nach (?:geschmack|belieben))[\s.]*$/i, '').trim().split(/\s+/)
+  const vers = R.mots[l], m = nom.replace(/\s*,.*$/, '').replace(/\s+(?:em|en)\s+(?:rodelas|tiras|cubos)(?:\s+(?:grossas|finas|pequenos|grandes))?\s*$/i,'').replace(/\s+sem pele e sem sementes\s*$/i,'').replace(/\s+picadinhas?\s*$/i,'').replace(/\s+ou margarina\s*$/i,'').replace(/\s+(?:al gusto|[aáà] gosto|q\.?\s?b\.?|nach (?:geschmack|belieben))[\s.]*$/i, '').trim().split(/\s+/)
   if (!vers) return null
   for (let n = m.length; n > 0; n--) {
-    const f = vers(m.slice(0, n).join(' '))
+    const cle= m.slice(0,n).join(' '), f = ALIAS_ECRITS[l]?.[plat(cle)] ?? vers(cle)
     if (f && m.slice(n).every((x) => FACON.test(x))) return f
     // (l'allemand met ses adjectifs devant : « rote Zwiebeln », « gehackte Tomaten »)
-    const g = l === 'de' ? vers(m.slice(m.length - n).join(' ')) : null
+    const g = l === 'de' ? (ALIAS_ECRITS.de?.[plat(m.slice(m.length-n).join(' '))] ?? vers(m.slice(m.length - n).join(' '))) : null
     if (g && m.slice(0, m.length - n).every((x) => FACON.test(x) || /^\p{Ll}+e[rnsm]?$/u.test(x))) return g
   }
   return null
@@ -305,20 +316,28 @@ function nomPour(fr: string, ecrit: string, l: LangueLue): { nom: string; brut?:
 const garde = (ecrit: string, l: LangueLue): { nom: string; brut?: string } => ({ nom: majuscule(ecrit), ...(l !== R.langue ? { brut: ecrit } : {}) })
 const ecritNet = (t: string) => t.replace(/\s*,.*$/, '').replace(/[\s.;:]+$/, '').trim().slice(0, 60)
 /** Une ligne d'ingrédient d'une autre langue → un ou deux ingrédients de l'appli. */
-export function ingredientsEtrangers(ligne: string, l: LangueLue): IngredientEcrit[] {
+export function ingredientsEtrangers(ligne: string, l: LangueLue, fiche = false): IngredientEcrit[] {
   if (l === 'en') {
     const m = mesureAnglaise(ligne), lus = lignesAnglaises(ligne)
     if (lus) return lus.map((x) => { const i = ingredientDe(x.fr); return { ...i, ...nomPour(i.nom, ecritNet(x.en), l) } })
     const nom = ecritNet(sansEmojis(m.reste))
-    if (!/\p{L}{2}/u.test(nom) || nom.split(' ').length > 7) return []
+    if (!/\p{L}{2}/u.test(nom) || nom.split(' ').length > 7 && !(fiche && m.n)) return []
     const q = mesureDite(m)
     return [{ ...ingredientDe(q ? (/\d$/.test(q) ? `${q} x` : `${q} de x`) : 'x'), ...garde(nom, l), placard: false }]
   }
-  const m = mesureEtrangere(ligne, l), bouts = m.reste.split(/\s+(?:y|e|ed|und)\s+|\s*\/\s*/)
+  if(l==='es'||l==='pt') {
+    const jus=/^(?:suco|zumo|jugo)\s+d[eao]\s+(\d+(?:[.,]\d+)?|(?:um|un|una))\s+(lim[aã]o|lim[oó]n)\b/i.exec(ligne.trim())
+    if(jus) return ingredientsEtrangers(jus[1]+' '+jus[2],l)
+    if(l==='pt') {
+      const diluido=/^(.*?)\s+dilu[ií]d[oa]\s+em\s+(.+[áa]gua)\s*$/i.exec(ligne.trim())
+      if(diluido)return [...ingredientsEtrangers(diluido[1],l),...ingredientsEtrangers(diluido[2],l)]
+    }
+  }
+  const m = mesureEtrangere(ligne, l), bouts = m.reste.replace(/\s+(?:al gusto|[aáà] gosto)\s*$/i,'').split(/\s+(?:y|e|ed|und)\s+|\s*\/\s*/)
   const lus = bouts.map((b) => produitEtranger(b, l)), tous = lus.every(Boolean) ? bouts : [m.reste]
   return tous.flatMap((b, k) => {
     const fr = tous.length > 1 ? lus[k] : produitEtranger(b, l), nom = ecritNet(sansEmojis(b))
-    if (!/\p{L}{2}/u.test(nom) || nom.split(' ').length > 8) return []
+    if (!/\p{L}{2}/u.test(nom) || nom.split(' ').length > 8 && !(fiche && m.n)) return []
     const q = k ? '' : mesureDite(m, fr ?? '')
     const i = ingredientDe(q ? (/\d$/.test(q) ? `${q} ${fr ?? 'x'}` : `${q} de ${fr ?? 'x'}`) : fr ?? 'x')
     return [{ ...i, ...(fr ? nomPour(fr, nom, l) : garde(nom, l)), placard: fr ? i.placard : false }]

@@ -43,7 +43,7 @@ test('une recette anglaise : chaque ingrédient, sa mesure, et rien de perdu', (
 test('les gestes anglais restent des gestes, dans leurs mots ; les tasses deviennent des grammes', () => {
   const r = lire('Creamy garlic chicken 🍗\nServes 2\nIngredients:\n- 2 chicken breasts\n- 1 cup heavy cream\n- 3 cloves garlic, minced\n- 1/2 cup parmesan\n- 1 can chickpeas, drained and rinsed\n- 2 tbsp TJ’s umami dust\nMethod:\n1. Season the chicken with salt.\n2. Cook for 6 minutes on each side.\nEnjoy! Follow for more')
   assert.deepEqual(noms(r), ['Blancs de poulet', 'Crème liquide', 'Ail', 'Parmesan', 'Pois chiches', 'Tj\'s umami dust'])
-  assert.deepEqual(r.ingredients.map((i) => `${i.qty} ${i.unit}`), ['2 pce', '24 cl', '3 gousse', '55 g', '1 pce', '2 cas'])
+  assert.deepEqual(r.ingredients.map((i) => `${i.qty} ${i.unit}`), ['2 pce', '24 cl', '3 gousse', '55 g', '1 boite', '2 cas'])
   assert.deepEqual(r.etapes, ['Season the chicken with salt.', 'Cook for 6 minutes on each side.'])
   assert.equal(r.parts, 2)
 })
