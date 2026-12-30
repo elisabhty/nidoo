@@ -46,12 +46,14 @@ export function IdeesRepasSheet({ lien, onClose, onGardee }: { lien: string; onC
   const plats = useMemo(() => (l?.plats ?? []).map((p) => ({ ...p, r: recetteDe(p.nom) })), [l])
   const ou = useMemo(() => placerRepas(plats.map((p, i) => (sans.has(i) ? null : p)), libres ?? []), [plats, libres, sans])
   const n = plats.length - sans.size
+  const places = ou.filter(Boolean).length
+  const sansPlace = n - places
   const basculer = (i: number) => {
     select()
     setSans((s) => { const x = new Set(s); if (x.has(i)) x.delete(i); else x.add(i); return x })
   }
   const poser = async () => {
-    if (envoi !== 'non' || !n) return
+    if (envoi !== 'non' || !places) return
     setEnvoi('envoi')
     setEchec(false)
     try {
@@ -72,8 +74,8 @@ export function IdeesRepasSheet({ lien, onClose, onGardee }: { lien: string; onC
   const site = nomDuSite(l?.site ?? '')
   return (
     <Sheet title="Idées de repas" onClose={onClose} tall sansFilet
-      footer={<Btn disabled={!n || !libres || envoi === 'envoi'} onClick={() => void poser()}>
-        {envoi === 'fait' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Dans le menu</> : envoi === 'envoi' ? 'Ajout…' : !n ? 'Coche au moins un repas' : n > 1 ? `Mettre ${n} repas au menu` : 'Mettre 1 repas au menu'}
+      footer={<Btn disabled={!places || !libres || envoi === 'envoi'} onClick={() => void poser()}>
+        {envoi === 'fait' ? <><Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Dans le menu</> : envoi === 'envoi' ? 'Ajout…' : !n ? 'Coche au moins un repas' : !places ? 'Aucun créneau libre' : places > 1 ? `Mettre ${places} repas au menu` : 'Mettre 1 repas au menu'}
       </Btn>}>
       {l && (
         <div className="anim-entre pb-2">
@@ -110,6 +112,7 @@ export function IdeesRepasSheet({ lien, onClose, onGardee }: { lien: string; onC
           <p className="mt-3 px-1 text-note text-brume">Chacun prend le prochain repas libre. Tu peux les déplacer dans le menu.</p>
         </div>
       )}
+      {libres && sansPlace > 0 && <p role="status" className="mt-3 rounded-[18px] bg-peche-doux px-4 py-3 text-sous font-semibold text-peche-fonce">{sansPlace === 1 ? '1 repas sélectionné n’a pas de créneau libre.' : `${sansPlace} repas sélectionnés n’ont pas de créneau libre.`} Aucun repas déjà prévu ne sera remplacé.</p>}
       {echec && <p role="alert" className="mt-3 rounded-[18px] bg-peche-doux px-4 py-3 text-sous font-semibold text-peche-fonce">Vérifie ta connexion et réessaie.</p>}
     </Sheet>
   )

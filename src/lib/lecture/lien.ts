@@ -25,7 +25,8 @@ export type TexteLien = {
   legende: string; paroles: string; /** les photos d'un diaporama TikTok (leurs adresses), et ce que le téléphone y a lu */ photos?: string[]; surPhotos?: string[]; lieu: { nom: string; adresse: string } | null; page: string; /** une adresse écrite dans la page, et les lignes juste au-dessus */ adresse: string
   recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
   produit: { nom: string; prix: string } | null
-  menu?: { nom: string; jour?: number }[]
+  catalogue?: boolean; guide?: boolean
+  menu?: { nom: string; jour?: number; repas?: 'midi' | 'soir' }[]
   endroit: { nom: string; adresse: string; genre: 'resto' | 'lieu' } | null
   evenement: { nom: string; debut: string; fin: string; lieu: string; genre: string } | null
 }
@@ -237,10 +238,14 @@ const diapoRepas = (t: TexteLien) => !!t.photos?.length && !t.recette && !t.prod
 export const photosALire = (t: TexteLien) => !!t.photos?.length && !platsDuLien(t).length && (diapoRepas(t) || (!(endroitsDans(t.legende).filter((e) => e.titre && e.adresse).length > (t.photos.length > 4 ? 1 : 0)) && !(parleDeCuisine(t) && recetteDuLien(t))))
 /** « Idées de recettes pour la semaine » : des repas à mettre au menu, pas les ingrédients d'un seul (Elisa, 27 déc.). */
 const videoMenu = (t: TexteLien) => !t.recette && !t.produit && /youtu/.test(t.site) && collectionRepas(t.titre)
-export const platsDuLien = (t: TexteLien): PlatLu[] => (t.menu?.length && !t.recette && !t.produit && !t.endroit ? t.menu.map(p => ({ nom: majuscule(p.nom).slice(0, 80), ...(p.jour === undefined ? {} : { jour: p.jour }) })) : videoMenu(t) ? platsDeVideo(t.titre, t.legende) : t.recette || t.produit || !/tiktok|insta|youtu|facebook|pinterest/.test(t.site) || endroitsDans(t.legende).length ? [] : platsDe({ titre: t.titre, legende: t.legende, photos: t.surPhotos }))
+const menuLu = (t:TexteLien):PlatLu[] => {
+  const langue=langueLue(t.titre+' '+(t.menu??[]).map(x=>x.nom).join(' '))
+  return (t.menu??[]).map(p=>{const nom=platDit(p.nom,langue);return {...nom,nom:nom.nom.slice(0,80),...(p.jour===undefined?{}:{jour:p.jour}),...(p.repas?{repas:p.repas}:{})}})
+}
+export const platsDuLien = (t: TexteLien): PlatLu[] => (t.menu?.length && !t.recette && !t.produit && !t.endroit ? menuLu(t) : videoMenu(t) ? platsDeVideo(t.titre, t.legende) : t.recette || t.produit || !/tiktok|insta|youtu|facebook|pinterest/.test(t.site) || endroitsDans(t.legende).length ? [] : platsDe({ titre: t.titre, legende: t.legende, photos: t.surPhotos }))
 /** La recette d'un lien ; celle d'un diaporama est parfois écrite sur ses photos. */
 export function recetteDuLien(t: TexteLien): RecetteEcrite | null {
-  if (platsDuLien(t).length || videoMenu(t)) return null
+  if (platsDuLien(t).length || videoMenu(t) || t.catalogue || t.guide || t.evenement && !t.recette) return null
   // « 📍 14 rue Saint-Maur, 75011 Paris » : l'adresse d'un restaurant n'est pas une liste d'ingrédients
   const lue = recetteDite(t)
   if (lue && !t.recette && lue.ingredients.filter((i) => alimentsDans(i.nom).length).length < 2 && endroitsDans(t.legende).length) return null
@@ -381,6 +386,9 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   // (la description d'une vidéo YouTube finit en liens et en listes : son début et ses mots-dièse suffisent)
   const reseau = /tiktok|insta|youtu/.test(t.site), debut = /youtu/.test(t.site) ? `${t.legende.split('\n').slice(0, 4).join(' ')} ${(t.legende.match(/#\S+/g) ?? []).join(' ')}` : t.legende
   const p = plat(`${t.titre} ${debut}`), dit = plat(t.paroles)
+  if (t.catalogue) return vide
+  if (t.guide) return { ...vide, genre:'lieu', titre:couper(t.titre), adresse:villeDans(t.titre) }
+  if (t.evenement && !t.recette && !t.produit) return { ...vide, genre:/Food|Restaurant/.test(t.evenement.genre)?'resto':'lieu', titre:couper(t.evenement.nom || t.titre), adresse:t.evenement.lieu }
   if (videoMenu(t)) return vide
   if (!reseau && !t.endroit && !t.produit && !t.recette && (t.menu?.length || annonceRepas(t.titre) && /menu[s]? (?:de la )?semaine|weekly meal plan|men[uú] (?:semanal|de la semana)/i.test(t.titre))) return vide
   if (t.recette && t.recette.ingredients.length > 1) return { ...vide, recette: true }
@@ -469,6 +477,8 @@ const aAcheter = (nom: string) => { const x = nom.replace(/\s(?:rôti|grillé|sa
 /** Les ingrédients pour la liste, ou le cadeau pour la wishlist. */
 export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new Date()): LectureLien {
   const base = { site: t.site, lien: t.lien, image: t.image, via: 'page' as const, articles: [], cadeaux: [] }
+  if(t.catalogue) return { ...base, pour:'rien', titre:titreVu(t) }
+  if(t.guide) return { ...base, pour:'rien', titre:couper(t.titre), vers:'lieu' }
   const r = t.produit && !t.recette && prefere === 'wishlist' ? null : recetteDuLien(t)
   const plats = prefere === 'courses' ? platsDuLien(t) : []
   if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats, ...enAutreLangue(t) }
@@ -493,8 +503,9 @@ const jours = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 864000
 /** L'événement d'un lien : ce que le site range, sinon ce que dit la légende ; une expo ouverte des semaines n'a que sa fin. */
 export function evenementDuLien(t: TexteLien, maintenant = new Date()): EvenementLu {
   const base = { image: t.image, lien: t.lien, site: t.site }
+  if(t.catalogue || t.guide) return { ...base, genre:'rien', titre:'', date:'', heure:'', date_fin:'', heure_fin:'', lieu:'', note:'' }
   if (t.evenement?.debut) {
-    const d = jourHeure(t.evenement.debut), f = jourHeure(t.evenement.fin), nom = sansEmojis(sansHashtags(t.evenement.nom)).slice(0, 50), long = d.date && f.date && jours(d.date, f.date) > 14
+    const d = jourHeure(t.evenement.debut), f = jourHeure(t.evenement.fin), nom = couper(sansEmojis(sansHashtags(t.evenement.nom))), long = d.date && f.date && jours(d.date, f.date) > 14
     return { ...base, genre: GENRE_SITE.find(([r]) => r.test(t.evenement!.genre))?.[1] ?? 'sortie', titre: nom, date: long ? '' : d.date, heure: long ? '' : d.heure, date_fin: f.date && f.date !== d.date ? f.date : '', heure_fin: long ? '' : f.heure, lieu: t.evenement.lieu, note: '' }
   }
   const lignes = sansHashtags(`${t.titre}\n${t.legende || t.page}`).replace(/[\p{Extended_Pictographic}](?<![\d©®™])\uFE0F?/gu, '\n').replace(/\s{3,}/g, '\n'), e = lireEvenement(lignes, maintenant)

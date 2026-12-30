@@ -627,11 +627,15 @@ export function creneauxLibres(menus: Menu[], c: Creneaux, d: Date, jours = 14):
 }
 /** Des repas, chacun à sa place : celui dont on sait le jour (0 : lundi) d'abord, les autres dans l'ordre des repas libres. null : on
  *  n'en veut pas, ou il n'y a plus de place. */
-export function placerRepas(plats: ({ jour?: number } | null)[], libres: Creneau[]): (Creneau | null)[] {
+export function placerRepas(plats: ({ jour?: number; repas?: Repas } | null)[], libres: Creneau[]): (Creneau | null)[] {
   const pris = new Set<Creneau>(), ou = plats.map(() => null as Creneau | null)
   const prendre = (i: number, va: (c: Creneau) => boolean) => { const c = libres.find((x) => !pris.has(x) && va(x)); if (c) { pris.add(c); ou[i] = c } }
-  plats.forEach((p, i) => { if (p?.jour !== undefined) prendre(i, (c) => (dateDe(c.jour).getDay() + 6) % 7 === p.jour && c.repas === 'soir') })
-  plats.forEach((p, i) => { if (p && !ou[i]) prendre(i, () => true) })
+  // Réserver d'abord les deux indications explicites (jour et déjeuner/dîner) pour que les idées
+  // sans créneau ne les délogent pas.
+  plats.forEach((p,i)=>{if(p?.jour!==undefined&&p.repas) prendre(i,c=>(dateDe(c.jour).getDay()+6)%7===p.jour&&c.repas===p.repas)})
+  plats.forEach((p, i) => { if (p?.jour !== undefined && !p.repas) prendre(i, (c) => (dateDe(c.jour).getDay() + 6) % 7 === p.jour && c.repas === 'soir') })
+  plats.forEach((p,i)=>{if(p&&p.jour===undefined&&p.repas&&!ou[i]) prendre(i,c=>c.repas===p.repas)})
+  plats.forEach((p, i) => { if (p && !p.repas && !ou[i]) prendre(i, () => true) })
   return ou
 }
 /** Le premier jour où il reste un repas à prendre : aujourd'hui, ou demain une fois le dîner passé. */

@@ -108,48 +108,77 @@ export function texteUtile(html: string, max = 7000): string {
 /** Un article « Menu de la semaine » : les plats sont souvent les liens sous les titres Lundi, Mardi…,
  *  pas une recette JSON-LD. Uniquement les intitulés de recettes réellement présents, sur au moins trois jours.
  *  Pas de menus de restaurants (traités séparément), ni d'éléments de navigation ou de prix devinés. */
-export function menuDeLaPage(html: string, titre: string, lien: URL): { nom: string; jour?: number }[] {
+export type IdeeMenu = { nom: string; jour?: number; repas?: 'midi' | 'soir' }
+const cheminRecette = (u: URL) => !/^\/recipes\/\d+\//i.test(u.pathname) && /\/(?:recettes?|recipes?|recetas?(?:-[\w-]+)?|videos-recetas|postres|curso-de-cocina)\/[^/]+|\/recetario\/[^/]*receta[^/]*$|[-/]recipe-\d+\/?$/i.test(u.pathname)
+export function menuDeLaPage(html: string, titre: string, lien: URL): IdeeMenu[] {
   const entete = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)
   const titreArticle = entete ? enLignes(entete[1]).replace(/\n/g, ' ') : titre
-  const listeAnnoncee = [titreArticle, titre].map(x => x.match(/\b(\d{1,2})\s+(?:recettes?|repas|plats?|d[îi]ners?|dinners?|meals?|recipes?|lunches?|id[ée]es?|propositions?)\b/i)).find(Boolean)
+  const listeAnnoncee = [titreArticle, titre].map(x => x.match(/\b(\d{1,2})\s+(?:[\p{L},-]+\s+){0,3}(?:recettes|repas|plats|d[îi]ners|dinners|meals|recipes|lunches|id[ée]es|propositions|men[uú]s)\b/iu)).find(Boolean)
   const nombre = Number(listeAnnoncee?.[1] ?? 0)
-  const collection = nombre >= 3 && nombre <= 14 && /recettes?|repas|plats?|d[îi]ners?|meal|dinners?|recipes?|lunches?|menus?|batchcooking/i.test(titreArticle+' '+titre)
+  const collection = nombre >= 3 && nombre <= 28 && /recettes?|repas|plats?|d[îi]ners?|meal|dinners?|recipes?|lunches?|men[uú]s?|batchcooking/i.test(titreArticle+' '+titre)
   if (!collection && !/(?:menu[s]? (?:de la )?semaine|menu[s]? hebdomadaire[s]?|id[ée]es? de repas|weekly meal plan|men[uú] (?:semanal|de la semana)|\b\d{1,2}\s+(?:recettes?|repas|plats?|d[îi]ners?)\b[^.!?]{0,100}\b(?:semaine|jours?)\b|\b\d{1,2}\s+(?:dinners?|meals?|recipes?|lunches?)\b[^.!?]{0,100}\b(?:week|days?)\b)/i.test(titre)) return []
+  const memeSite = (u:URL) => u.hostname.replace(/^www\./,'') === lien.hostname.replace(/^www\./,'') && u.pathname !== lien.pathname
+  const liensDe = (bloc:string) => [...bloc.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].flatMap(a=>{
+    let u:URL;try{u=new URL(decoder(a[1]),lien)}catch{return []}
+    return memeSite(u)&&cheminRecette(u) ? [{u,nom:enLignes(a[2]).replace(/\n/g,' ').trim()}] : []
+  })
+  // Un recueil mensuel peut intégrer une recette de base en JSON-LD. Les menus annoncés
+  // sont distincts : prendre les plats principaux réellement nommés, sans leur attribuer de semaine inventée.
+  if(collection && /\bmen[uú]s?\b.*\b(?:mes|mois|month)\b/i.test(titreArticle)) {
+    const plats=[...html.matchAll(/<li\b[^>]*>\s*<strong>\s*(?:Segundo plato|Plat principal|Main course)\s*<\/strong>([\s\S]*?)<\/li>/gi)].flatMap(x=>{
+      const a=liensDe(x[1])[0];return a&&a.nom.length>=3 ? [{nom:a.nom}] : []
+    })
+    if(plats.length===nombre)return plats
+  }
   const jours = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s*[:–—-]\s*[^\n]{3,110})?$/i
   const jourDe = (x: string) => ['lundi monday lunes','mardi tuesday martes','mercredi wednesday miercoles','jeudi thursday jueves','vendredi friday viernes','samedi saturday sabado','dimanche sunday domingo'].findIndex((j) => j.split(' ').includes(x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')))
   const corps = html.replace(/<(script|style|noscript|nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ')
   const h = [...corps.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)]
-  const r: { nom: string; jour: number }[] = []
+  const r: IdeeMenu[] = []
   for (let k = 0; k < h.length; k++) {
     const j = enLignes(h[k][1]).trim()
     const jourLu = jours.exec(j)
     if (!jourLu) continue
     const jour = jourDe(jourLu[1])
-    const section = corps.slice(h[k].index! + h[k][0].length, Math.min(h[k+1]?.index ?? corps.length, h[k].index! + 2600))
+    const section = corps.slice(h[k].index! + h[k][0].length, Math.min(h[k+1]?.index ?? corps.length, h[k].index! + 12000))
+    const etiquettes = [...section.matchAll(/<li\b[^>]*>\s*(?:<strong>\s*)?(Comida|Almuerzo|Cena|D[ée]jeuner|D[îi]ner|Lunch|Dinner|Supper)\s*(?:[.:]\s*(?:<\/strong>)?|<\/strong>\s*[.:]?)([\s\S]*?)<\/li>/gi)]
+    if(etiquettes.length) {
+      for(const x of etiquettes) {
+        const repas = /^(?:comida|almuerzo|d[ée]jeuner|lunch)$/i.test(x[1]) ? 'midi' : 'soir'
+        const a = liensDe(x[2])[0]
+        if (a && a.nom.length>=3 && !r.some(y=>y.jour===jour&&y.repas===repas))r.push({nom:a.nom,jour,repas})
+      }
+      continue
+    }
     for (const a of section.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
       let u: URL
       try { u = new URL(decoder(a[1]), lien) } catch { continue }
-      if (u.hostname.replace(/^www\./, '') !== lien.hostname.replace(/^www\./, '') || !/\/(?:recettes?|recipes?|recetas?)\/|\/20\d{2}\/\d{2}\//i.test(u.pathname) || u.pathname === lien.pathname || /menu-de-la-semaine|weekly-meal-plan/i.test(u.pathname)) continue
+      if (u.hostname.replace(/^www\./, '') !== lien.hostname.replace(/^www\./, '') || !cheminRecette(u) && !/\/20\d{2}\/\d{2}\//i.test(u.pathname) || u.pathname === lien.pathname || /menu-de-la-semaine|weekly-meal-plan/i.test(u.pathname)) continue
       const nom = enLignes(a[2]).trim()
       if (nom.length < 6 || nom.length > 100 || !/\p{L}{2}\s+\p{L}/u.test(nom) || /^(?:ici|lire|clique|voir|en savoir|recette|source|d[eé]couvrir)\b/i.test(nom) || /[€£$]|\bprix\b/i.test(nom)) continue
       if (!r.some(x => x.jour === jour || x.nom.toLowerCase() === nom.toLowerCase())) r.push({nom, jour})
       break
     }
   }
-  if (new Set(r.map(p => p.jour)).size >= 3) return r.slice(0, 7)
+  if (new Set(r.map(p => p.jour)).size >= 3) return r.slice(0, 14)
   // Les collections sans jour (« 5 idées de repas ») contiennent plusieurs fiches, pas un dîner.
   // Exiger le nombre annoncé et exactement autant de liens de recettes uniques dans le corps éditorial.
   // Les suggestions après le bloc commentaires sont délibérément exclues.
   if (!collection || !entete) return []
   const article = html.slice(entete.index! + entete[0].length).replace(/<(script|style|noscript|nav|header|footer|aside)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-  const fin = [...article.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)].find(x => /^(?:commentaires?|(?:[àa] )?lire aussi|[àa] lire [ée]galement|vous aimerez|derniers dossiers|related (?:recipes|posts))\b|^comments?\s*(?:\(\d+\))?$/i.test(enLignes(x[1]).trim()))
+  const fin = [...article.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)].find(x => /^(?:commentaires?|(?:[àa] )?lire aussi|[àa] lire [ée]galement|vous aimerez|derniers dossiers|related (?:recipes|posts)|you.ll also love|you may also like)\b|^comments?\s*(?:\(\d+\))?$/i.test(enLignes(x[1]).trim()))
   const bloc = fin ? article.slice(0, fin.index) : article
   const plats = new Map<string, { nom: string }>()
   for (const a of bloc.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
     let u: URL
     try { u = new URL(decoder(a[1]), lien) } catch { continue }
-    if (u.hostname.replace(/^www\./, '') !== lien.hostname.replace(/^www\./, '') || !/\/(?:recettes?|recipes?|recetas?)\/[^/]+/i.test(u.pathname) || u.pathname === lien.pathname) continue
-    const nom = enLignes(a[2]).replace(/\n/g, ' ').trim()
+    if (u.hostname.replace(/^www\./, '') !== lien.hostname.replace(/^www\./, '') || !cheminRecette(u) || u.pathname === lien.pathname) continue
+    let nom = enLignes(a[2]).replace(/\n/g, ' ').trim()
+    // « View Recipe » pointe vers une fiche précise : le titre H2 de cette section en donne le nom.
+    if (/^(?:view (?:the )?recipe|get (?:the )?recipe|voir (?:la )?recette)$/i.test(nom)) {
+      const t=[...bloc.slice(0,a.index).matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)].pop()
+      nom=t?enLignes(t[1]).replace(/\n/g,' ').trim():''
+    }
     if (nom.length < 6 || nom.length > 130 || !/\p{L}{2}\s+\p{L}/u.test(nom) || /^(?:ici|lire|clique|voir|en savoir|recette|source|d[eé]couvrir)\b/i.test(nom) || /[€£$]|\bprix\b/i.test(nom)) continue
     if (!plats.has(u.pathname)) plats.set(u.pathname, { nom })
   }
