@@ -55,16 +55,16 @@ export function useSortieJeu(fermer: () => void, sortie?: Sortie) {
   const bloque = attente || sortie?.occupe
   const question = visible && sortie && (
     <div ref={cadre} tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby="titre-sortie-jeu" aria-describedby="effet-sortie-jeu"
-      data-sans-place="" className="absolute inset-0 z-[65] flex overflow-y-auto bg-black/40 px-6 outline-hidden anim-fondu"
+      data-sans-place="" className={`absolute inset-0 z-[65] flex overflow-y-auto px-6 outline-hidden anim-fondu bg-[#31224e]/30`}
       style={{ paddingTop: 'calc(var(--sat) + 16px)', paddingBottom: 'calc(var(--sab) + 16px)' }}
       onClick={e => { if (e.target === e.currentTarget) rester() }}>
-      <div className="jeu-dialogue dialogue-entre m-auto w-full max-w-[320px] px-5 pb-3 pt-6 text-center">
-        <h2 id="titre-sortie-jeu" className="font-rond text-[22px] font-extrabold leading-tight text-[#111]">Tu veux quitter la partie ?</h2>
-        <p id="effet-sortie-jeu" className="mt-2 text-sous font-semibold text-[#55505f]">{sortie.message}</p>
+      <div className={`dialogue-entre m-auto w-full max-w-[320px] px-5 pt-6 text-center rounded-[26px] border border-[#E6DDF4] bg-[#F9F6FF] pb-5 shadow-[0_6px_24px_rgba(74,49,133,0.12)]`}>
+        <h2 id="titre-sortie-jeu" className={`font-rond text-[22px] font-extrabold leading-tight text-encre`}>Tu veux quitter la partie ?</h2>
+        <p id="effet-sortie-jeu" className={`mt-2 text-sous font-semibold text-brume`}>{sortie.message}</p>
         {erreur && <p role="alert" className="mt-2 text-note text-[#a62d31]">{erreur}</p>}
         <div className="mt-5 grid gap-3">
-          <button type="button" className="jeu-dialogue-bouton bg-[#fde047]" disabled={attente} onClick={rester}>Continuer à jouer</button>
-          {sortie.garder && <button type="button" className="jeu-dialogue-bouton mb-1 bg-white disabled:opacity-50" disabled={bloque} onClick={() => void partir(true)}>Reprendre plus tard</button>}
+          <button type="button" className="presse btn-fondu min-h-12 rounded-full bg-[#E9E0FA] px-4 py-2.5 text-corps font-bold text-teinte-fonce ring-1 ring-inset ring-[#DCD0F1] disabled:opacity-50" disabled={attente} onClick={rester}>Continuer à jouer</button>
+          {sortie.garder && <button type="button" className="presse btn-fondu min-h-12 rounded-full border border-[#E6DDF4] bg-white px-4 py-2.5 text-corps font-bold text-teinte-fonce disabled:opacity-50" disabled={bloque} onClick={() => void partir(true)}>Reprendre plus tard</button>}
           {sortie.quitter && <button type="button" className="presse min-h-11 rounded-full text-sous font-bold text-[#ad3035] disabled:opacity-50" disabled={bloque} onClick={() => void partir(false)}>{attente ? 'Un instant…' : 'Quitter la partie'}</button>}
         </div>
       </div>

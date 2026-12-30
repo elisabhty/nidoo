@@ -35,12 +35,12 @@ import { TeteCompagnon } from './teteCompagnon'
 // pour passer de l'un à l'autre). Le style BD des autres jeux de soirée, avec la tête du compagnon de la famille qui commente (Elisa, 29 déc.).
 
 export const jeuxDirect = [
-  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6b21a8' }, name: 'Qui de nous… ?', hint: 'Votez pour l’un de vous.', art: 'stickers/emo-mdr', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
-  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#1e3a8a' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/emo-reflechit', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
-  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6b21a8' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
-  { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#b91c1c' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
-  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#c2410c' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/emo-surpris', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
-  { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#0f766e' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
+  { id: 'probable', couleurs: { '--s0': '#f5a524', '--s1': '#f7b53e', '--s2': '#e0910f', '--accent': '#6840CC' }, name: 'Qui de nous… ?', hint: 'Votez pour l’un de vous.', art: 'stickers/emo-mdr', haut: 'QUI DE', bas: 'NOUS… ?', sous: 'À chaque question, vote pour la personne qui correspond le mieux à la situation. Et découvre ce que les autres pensent de toi ! 👀' },
+  { id: 'dilemme', couleurs: { '--s0': '#e2502b', '--s1': '#ea6440', '--s2': '#c8411f', '--accent': '#6840CC' }, name: 'Tu préfères ?', hint: 'Deux choix, un seul possible.', art: 'stickers/emo-reflechit', haut: 'TU', bas: 'PRÉFÈRES ?', sous: 'Choisis ton camp !' },
+  { id: 'avoues', couleurs: { '--s0': '#e03a85', '--s1': '#ea4b93', '--s2': '#cc2c75', '--accent': '#6840CC' }, name: 'T’avoues ou pas ?', hint: 'Avoue ou nie, en direct.', art: 'stickers/emo-timide', haut: 'T’AVOUES', bas: 'OU PAS ?', sous: 'Qui parmi vous l’a déjà fait ? C’est le moment de passer aux aveux ! 👀' },
+  { id: 'roles', couleurs: { '--s0': '#f0a20c', '--s1': '#f6b021', '--s2': '#de920a', '--accent': '#6840CC' }, name: 'Donne les rôles', hint: 'Trois rôles, à qui ?', art: 'stickers/couronne', haut: 'DONNE', bas: 'LES RÔLES 👑', sous: 'Qui ferait quoi dans cette situation ?' },
+  { id: 'grave', couleurs: { '--s0': '#0e9bb5', '--s1': '#13acc7', '--s2': '#0b879f', '--accent': '#6840CC' }, name: 'C’est grave ou pas ?', hint: 'Note de 0 à 10.', art: 'stickers/emo-surpris', haut: 'C’EST GRAVE', bas: 'OU PAS ? 🌡️', sous: 'Compare ta note à celle des autres.' },
+  { id: 'connait', couleurs: { '--s0': '#a21caf', '--s1': '#b42ac2', '--s2': '#8f159b', '--accent': '#6840CC' }, name: 'Qui me connaît ?', hint: 'Devine la réponse de la vedette.', art: 'stickers/etoile', haut: 'QUI ME', bas: 'CONNAÎT ? ⭐', sous: 'Réponds comme la vedette du tour.' },
   // retirés (Elisa, 21 déc.) : « Qui l'a écrit ? », « Deux vérités, un mensonge », « Classe-moi ça ! » et « Garde, échange ou zappe ? »
 ] as const satisfies readonly { id: JeuDirect; couleurs: Record<string, string>; name: string; hint: string; art: string; haut: string; bas: string; sous: string }[]
 type Def = (typeof jeuxDirect)[number]
@@ -483,28 +483,28 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                 au-dessus (Elisa, 21 déc. : « quand on rentre dans le jeu, ça saute au tout début ») */}
             <img ref={vedetteRef} src={`./art/${jeu.art}.webp`} alt="" className="soiree-vedette mt-1 object-contain" style={tailleVedette != null ? { width: tailleVedette, height: tailleVedette } : undefined} />
             <div className="flex select-none flex-col items-center" aria-hidden="true">
-              <span className="soiree-contour soiree-titre-haut z-10 -mb-0.5 font-rond font-extrabold leading-none text-white">{jeu.haut}</span>
+              <span className="soiree-contour soiree-titre-haut z-10 -mb-0.5 font-rond font-extrabold leading-none text-teinte-fonce">{jeu.haut}</span>
               <span className="soiree-cadre -rotate-2 rounded-lg bg-(--accent) px-4 py-1"><span className="soiree-contour soiree-titre-bas block font-rond font-extrabold leading-none text-white">{jeu.bas}</span></span>
             </div>
             {/* les phrases longues (« À chaque question, vote pour… ») un peu plus petites, pour que tout tienne sur l'écran */}
-            <p className={`soiree-sous mx-auto mt-1.5 max-w-[350px] text-center font-rond font-bold leading-snug text-white drop-shadow-[0_2px_0_#111] [text-wrap:balance] ${jeu.sous.length > 90 ? 'text-[12.5px]' : 'text-note'}`}>{jeu.sous}</p>
+            <p className={`soiree-sous mx-auto mt-1.5 max-w-[350px] text-center font-rond font-bold leading-snug text-teinte-fonce [text-wrap:balance] ${jeu.sous.length > 90 ? 'text-[12.5px]' : 'text-note'}`}>{jeu.sous}</p>
           </>
         ) : (
           // en partie : une ligne, pour laisser la place au jeu (tout tient dans l'écran)
           <div className="flex w-full items-center gap-1.5">
             <span className="soiree-cadre -rotate-1 whitespace-nowrap rounded-lg bg-(--accent) px-2.5 py-1 font-rond text-[14px] font-extrabold text-white">{Math.min(k + 1, total)} / {total}</span>
             {couple && (
-              <span className="soiree-petit shrink-0 rounded-2xl bg-[#FCE7F3] px-1.5 py-1 text-center text-[11px] font-extrabold leading-tight text-[#111]">
+              <span className="soiree-petit shrink-0 rounded-2xl bg-[#FCE7F3] px-1.5 py-1 text-center text-[11px] font-extrabold leading-tight text-[#372B52]">
                 💞 Couple
                 {EN_LIGNE && <span className="block text-[10px] font-bold">Partie familiale</span>}
               </span>
             )}
             {/* seul, on joue pour essayer : le résultat vient tout de suite, sans attendre personne */}
-            {seul && !couple && !deux && <span className="ml-1 shrink-0 whitespace-nowrap font-rond text-[14px] font-extrabold text-white drop-shadow-[0_2px_0_#111]">En solo</span>}
+            {seul && !couple && !deux && <span className="ml-1 shrink-0 whitespace-nowrap font-rond text-[14px] font-extrabold text-teinte-fonce">En solo</span>}
             <span className="flex-1" />
-            {jeu.id === 'connait' && phase === 'revele' && !suspense && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#FEF9EE] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#111] disabled:opacity-60">⭐<span className={couple ? 'ml-1 max-[360px]:hidden' : 'ml-1'}>Changer de vedette</span></button>}
+            {jeu.id === 'connait' && phase === 'revele' && !suspense && <button type="button" disabled={!s || joueurs.length < 2} onClick={() => { tap(); if (s) void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit flex h-10 items-center rounded-full bg-[#F9F6FF] px-3 text-[12.5px] font-extrabold whitespace-nowrap text-[#372B52] disabled:opacity-60">⭐<span className={couple ? 'ml-1 max-[360px]:hidden' : 'ml-1'}>Changer de vedette</span></button>}
             {seulAuJeu && absents.length > 0 && (
-              <button type="button" disabled={!aPrevenir.length} onClick={() => void prevenir(aPrevenir)} className="soiree-petit flex min-h-10 shrink-0 items-center rounded-full bg-white px-3.5 text-[13px] font-extrabold text-[#111] disabled:opacity-70">
+              <button type="button" disabled={!aPrevenir.length} onClick={() => void prevenir(aPrevenir)} className="soiree-petit flex min-h-10 shrink-0 items-center rounded-full bg-white px-3.5 text-[13px] font-extrabold text-[#372B52] disabled:opacity-70">
                 {aPrevenir.length ? '+ Inviter la famille' : '✓ Invitations envoyées'}
               </button>
             )}
@@ -526,23 +526,23 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
             // à six et plus : toute la famille sur une ligne, sans les prénoms (à dix, ils prenaient trois lignes)
             if (nombreux) return <TeteDeBarre key={j} m={m} etat={etat} signe={signe} fait={fait} bulle={bulles[j]} moi={j === moi.id} />
             return (
-              <span key={j} className="soiree-petit flex min-w-0 max-w-[132px] items-center gap-1.5 rounded-full bg-[#FEF9EE] py-0.5 pl-0.5 pr-2.5" aria-label={`${nomDe(m, moi.id)} : ${etat}`}>
+              <span key={j} className="soiree-petit flex min-w-0 max-w-[132px] items-center gap-1.5 rounded-full bg-[#F9F6FF] py-0.5 pl-0.5 pr-2.5" aria-label={`${nomDe(m, moi.id)} : ${etat}`}>
                 <span className="relative shrink-0">
-                  {bulles[j] && <span key={bulles[j].k} aria-hidden="true" className="reac-pop pointer-events-none absolute -top-8 left-1/2 z-30 text-[26px] leading-none drop-shadow-[0_2px_0_rgba(17,17,17,0.35)]">{bulles[j].e}</span>}
+                  {bulles[j] && <span key={bulles[j].k} aria-hidden="true" className="reac-pop pointer-events-none absolute -top-8 left-1/2 z-30 text-[26px] leading-none drop-shadow-sm">{bulles[j].e}</span>}
                   {m ? <Avatar m={m} size={28} /> : <span className="block h-7 w-7 rounded-full bg-neutral-300" />}
-                  <span aria-hidden="true" className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-[#111] text-[9px] font-black ${fait ? 'bg-[#34D399] text-[#111]' : 'bg-white text-neutral-500'}`}>
+                  <span aria-hidden="true" className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full border-[1.5px] border-[#DCD0F1] text-[9px] font-black ${fait ? 'bg-[#34D399] text-[#372B52]' : 'bg-white text-neutral-500'}`}>
                     {fait ? <Check size={10} strokeWidth={4} /> : signe}
                   </span>
                 </span>
-                <span className="truncate font-rond text-[12px] font-extrabold text-[#111]">{nomDe(m, moi.id)}</span>
+                <span className="truncate font-rond text-[12px] font-extrabold text-[#372B52]">{nomDe(m, moi.id)}</span>
               </span>
             )
           })}
           {nombreux && aPrevenir.length > 0 && !couple && (
-            <button type="button" onClick={() => void prevenir(aPrevenir)} aria-label="Inviter le reste de la famille" className="presse relative ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#111] bg-white text-[#111] after:absolute after:-inset-1.5"><Plus size={16} strokeWidth={3.2} aria-hidden="true" /></button>
+            <button type="button" onClick={() => void prevenir(aPrevenir)} aria-label="Inviter le reste de la famille" className="presse relative ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-[#DCD0F1] bg-white text-[#372B52] after:absolute after:-inset-1.5"><Plus size={16} strokeWidth={3.2} aria-hidden="true" /></button>
           )}
           {!nombreux && absents.length > 0 && !duoDemo && (!couple || seul) && (
-            <button type="button" disabled={couple ? invitationEnCours : !aPrevenir.length} onClick={() => couple ? void inviterUnePersonne() : void prevenir(aPrevenir)} className="soiree-petit flex min-h-10 items-center rounded-full bg-white px-3 text-[12px] font-extrabold text-[#111] disabled:opacity-70">
+            <button type="button" disabled={couple ? invitationEnCours : !aPrevenir.length} onClick={() => couple ? void inviterUnePersonne() : void prevenir(aPrevenir)} className="soiree-petit flex min-h-10 items-center rounded-full bg-white px-3 text-[12px] font-extrabold text-[#372B52] disabled:opacity-70">
               {couple ? (invitationEnCours ? '✓ Invitation envoyée' : '+ Inviter une personne') : aPrevenir.length ? '+ Inviter la famille' : '✓ Invitations envoyées'}
             </button>
           )}
@@ -562,15 +562,15 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
           )}
           {/* pendant la connexion aussi : la même carte, boutons en attente (une erreur s'affiche dans la salle) */}
           {!s || phase === 'reglages' ? (
-            <div className="soiree-grande soiree-reglages -mt-3 rounded-3xl bg-[#FEF9EE] px-3.5 pb-4 pt-3.5" aria-busy={!s}>
+            <div className="soiree-grande soiree-reglages -mt-3 rounded-3xl bg-[#F9F6FF] px-3.5 pb-4 pt-3.5" aria-busy={!s}>
               {/* la salle d'attente (Elisa, 21 déc. : « il faudrait qu'il y ait les personnages… comment ils vont savoir que
                   j'ai ouvert un jeu ? ») : les personnages de ceux qui sont là, ceux à inviter en pointillés (un toucher les
                   invite : une notification arrive sur leur téléphone, même l'appli fermée), et les réactions dès qu'on est deux */}
               <div className="mb-3 border-b-2 border-dashed border-black/15 pb-2.5" aria-label="La salle d’attente">
                 <div className="flex min-h-10 items-center gap-2">
-                  <p className="flex-1 font-rond text-[15px] font-extrabold text-[#111]">Qui participe ?{dansSalle.length > 1 && <span className="font-bold text-neutral-600"> · {dansSalle.length} joueurs</span>}</p>
+                  <p className="flex-1 font-rond text-[15px] font-extrabold text-[#372B52]">Qui participe ?{dansSalle.length > 1 && <span className="font-bold text-neutral-600"> · {dansSalle.length} joueurs</span>}</p>
                   {!seul && !couple && aPrevenir.length > 0 && (
-                    <button type="button" disabled={!s} onClick={inviterSalle} aria-label="Inviter les autres" className="soiree-petit flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#111] disabled:opacity-60"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter</button>
+                    <button type="button" disabled={!s} onClick={inviterSalle} aria-label="Inviter les autres" className="soiree-petit flex min-h-10 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-extrabold text-[#372B52] disabled:opacity-60"><Plus size={13} strokeWidth={3} aria-hidden="true" />Inviter</button>
                   )}
                   <ReactionsJeu session={s && joueurs.length > 1 ? s.id : null} onRecu={reagi} petit />
                 </div>
@@ -584,24 +584,24 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                 {/* (toujours la place de deux lignes : la phrase change à chaque invitation, et les thèmes sautaient dessous) */}
                 <p className="mt-2 grid min-h-[2.75em] place-items-center text-center text-[12px] font-bold leading-snug text-neutral-600" aria-live="polite"><span>{statutSalle}</span></p>
                 {erreur && !s && rpc && (
-                  <button type="button" onClick={() => { tap(); setErreur(''); setTentative((t) => t + 1) }} className="soiree-petit mx-auto mt-2 flex min-h-10 items-center rounded-full bg-[#FDE047] px-4 text-[12.5px] font-extrabold text-[#111]">Réessayer</button>
+                  <button type="button" onClick={() => { tap(); setErreur(''); setTentative((t) => t + 1) }} className="soiree-petit mx-auto mt-2 flex min-h-10 items-center rounded-full bg-[#E9E0FA] px-4 text-[12.5px] font-extrabold text-[#372B52]">Réessayer</button>
                 )}
                 {/* 1. aux réglages aussi, on peut changer de vedette avant de lancer */}
                 {jeu.id === 'connait' && s && joueurs.length > 1 && (
-                  <button type="button" onClick={() => { tap(); void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit mx-auto mt-2 flex min-h-10 items-center rounded-full bg-white px-4 text-[12.5px] font-extrabold text-[#111]">⭐ Changer de vedette</button>
+                  <button type="button" onClick={() => { tap(); void agir('suivante', avecVedette(s.contenu, true)) }} className="soiree-petit mx-auto mt-2 flex min-h-10 items-center rounded-full bg-white px-4 text-[12.5px] font-extrabold text-[#372B52]">⭐ Changer de vedette</button>
                 )}
               </div>
               {ambiances.length > 1 && (
                 <>
-                  <p className="mb-2 font-rond text-[15px] font-extrabold text-[#111]">Choisis ton thème</p>
+                  <p className="mb-2 font-rond text-[15px] font-extrabold text-[#372B52]">Choisis ton thème</p>
                   <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Thème">
                     {ambiances.map((a) => (
-                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-h-[50px] min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 text-left max-[360px]:gap-1.5 max-[360px]:px-1.5" style={{ background: ambReglee === a.cle ? '#FDE047' : '#fff' }}>
-                        {ambReglee === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#111] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#111] text-base max-[360px]:h-6 max-[360px]:w-6 max-[360px]:text-[13px]" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
+                      <button key={a.cle} type="button" role="radio" aria-checked={ambReglee === a.cle} onClick={() => { select(); setAmbChoix(a.cle) }} className="soiree-carte relative flex min-h-[50px] min-w-0 items-center gap-2 rounded-2xl px-2 py-1.5 text-left max-[360px]:gap-1.5 max-[360px]:px-1.5" style={{ background: ambReglee === a.cle ? '#E9E0FA' : '#fff' }}>
+                        {ambReglee === a.cle && <span className="absolute -right-1.5 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[#DCD0F1] bg-[#1C1917] text-white" aria-hidden="true"><Check size={13} strokeWidth={3.5} /></span>}
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[2.5px] border-[#DCD0F1] text-base max-[360px]:h-6 max-[360px]:w-6 max-[360px]:text-[13px]" style={{ background: a.fond }} aria-hidden="true">{a.emoji}</span>
                         <span className="flex min-w-0 flex-col leading-tight">
                           {/* (plus de « 35 questions » sous chaque thème : quatre fois la même chose, 26 déc.) */}
-                          <span className={`font-rond font-extrabold leading-[1.15] tracking-[-0.015em] text-[#111] [text-wrap:balance] ${a.label.length > 15 ? 'text-[13px] max-[360px]:text-[11.5px]' : 'text-[14px] max-[360px]:text-[12px]'}`}>{a.label}</span>
+                          <span className={`font-rond font-extrabold leading-[1.15] tracking-[-0.015em] text-[#372B52] [text-wrap:balance] ${a.label.length > 15 ? 'text-[13px] max-[360px]:text-[11.5px]' : 'text-[14px] max-[360px]:text-[12px]'}`}>{a.label}</span>
                         </span>
                       </button>
                     ))}
@@ -614,13 +614,13 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                 <>
                   {/* sur une ligne : le mot, puis les nombres (l'écran tenait cinq étages) */}
                   <div className={`flex items-center gap-3 ${ambiances.length > 1 ? 'mt-4' : ''}`}>
-                  <p className="shrink-0 font-rond text-[15px] font-extrabold text-[#111] first-letter:uppercase">{unite[jeu.id]}</p>
+                  <p className="shrink-0 font-rond text-[15px] font-extrabold text-[#372B52] first-letter:uppercase">{unite[jeu.id]}</p>
                   <div className="grid min-w-0 flex-1 gap-2" style={{ gridTemplateColumns: `repeat(${choixLongueur.length}, minmax(0, 1fr))` }} role="radiogroup" aria-label={`Nombre de ${unite[jeu.id]}`}>
                     {choixLongueur.map((nn) => {
                       const pris = Math.min(longueur, dispo) === nn
                       return (
                         <button key={nn} type="button" role="radio" aria-checked={pris} onClick={() => { select(); setLongueur(nn) }}
-                          className="soiree-carte flex min-h-11 items-center justify-center rounded-2xl py-1 font-rond text-[18px] font-extrabold text-[#111]" style={{ background: pris ? '#FDE047' : '#fff' }}>
+                          className="soiree-carte flex min-h-11 items-center justify-center rounded-2xl py-1 font-rond text-[18px] font-extrabold text-[#372B52]" style={{ background: pris ? '#E9E0FA' : '#fff' }}>
                           {nn}
                         </button>
                       )
@@ -636,29 +636,29 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                   (textes d'Elisa, 21 déc. : « Qui participe ? », « Choisis ton thème », « Essayer en solo », « Lancer la partie »).
                   Une seule rangée, toujours de la même hauteur : la carte ne bouge pas quand on invite ou qu'un proche arrive */}
               {couple && joueurs.length > 2 && (
-                <p className="mt-3 rounded-2xl border-[2.5px] border-dashed border-black/30 px-3 py-2 text-center font-rond text-[13px] font-extrabold leading-snug text-[#111]" role="status">💞 Ce thème se joue à deux : vous êtes {joueurs.length} dans la salle. Choisis un autre thème pour jouer tous ensemble.</p>
+                <p className="mt-3 rounded-2xl border-[2.5px] border-dashed border-black/30 px-3 py-2 text-center font-rond text-[13px] font-extrabold leading-snug text-[#372B52]" role="status">💞 Ce thème se joue à deux : vous êtes {joueurs.length} dans la salle. Choisis un autre thème pour jouer tous ensemble.</p>
               )}
               {!seul || duoDemo ? (
-                <button type="button" disabled={!s || (couple && joueurs.length > 2)} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="disabled:opacity-60 soiree-bouton mt-3 h-14 w-full rounded-2xl bg-[#FDE047] font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">Lancer la partie</button>
+                <button type="button" disabled={!s || (couple && joueurs.length > 2)} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))} className="disabled:opacity-60 soiree-bouton mt-3 h-14 w-full rounded-2xl bg-[#E9E0FA] font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#372B52]">Lancer la partie</button>
               ) : (
                 <div className="mt-3 flex gap-2">
                   {/* pas de mode essai pour « Qui me connaît ? » : seul, la partie ne peut pas avancer (il faut deux joueurs) */}
                   {!deux && !couple && (
                     <button type="button" disabled={!s} onClick={() => lancer(ambReglee, Math.min(longueur, dispo))}
-                      className="disabled:opacity-60 soiree-bouton h-14 min-w-0 flex-1 rounded-2xl bg-white px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#111]">
+                      className="disabled:opacity-60 soiree-bouton h-14 min-w-0 flex-1 rounded-2xl bg-white px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#372B52]">
                       Essayer en solo
                     </button>
                   )}
                   {deux && !peutInviter && !invites.length && (
-                    <p className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-2xl border-[2.5px] border-dashed border-black/30 px-2 text-center font-rond text-[14px] font-extrabold leading-tight text-[#111]">Il faut au moins deux joueurs</p>
+                    <p className="flex h-14 min-w-0 flex-1 items-center justify-center rounded-2xl border-[2.5px] border-dashed border-black/30 px-2 text-center font-rond text-[14px] font-extrabold leading-tight text-[#372B52]">Il faut au moins deux joueurs</p>
                   )}
                   {peutInviter ? (
                     <button type="button" disabled={!s} onClick={inviterSalle}
-                      className="disabled:opacity-60 soiree-bouton flex h-14 min-w-0 flex-[1.7] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#111]">
+                      className="disabled:opacity-60 soiree-bouton flex h-14 min-w-0 flex-[1.7] items-center justify-center gap-1.5 rounded-2xl bg-[#E9E0FA] px-1 font-rond text-[14.5px] font-extrabold uppercase leading-tight text-[#372B52]">
                       <BellRing size={18} strokeWidth={2.6} aria-hidden="true" className="shrink-0 max-[360px]:hidden" />{couple ? 'Inviter une personne' : 'Inviter la famille'}
                     </button>
                   ) : invites.length > 0 ? (
-                    <p className="flex h-14 min-w-0 flex-[1.7] items-center justify-center gap-2 rounded-2xl border-[2.5px] border-dashed border-black/30 px-1 text-center font-rond text-[14px] font-extrabold leading-tight text-[#111]" aria-live="polite">
+                    <p className="flex h-14 min-w-0 flex-[1.7] items-center justify-center gap-2 rounded-2xl border-[2.5px] border-dashed border-black/30 px-1 text-center font-rond text-[14px] font-extrabold leading-tight text-[#372B52]" aria-live="polite">
                       <span className="soiree-pense shrink-0 text-(--accent)" aria-hidden="true"><i /><i /><i /></span>On attend {invites.length > 1 ? 'tes proches' : nomDe(gens.get(invites[0]), moi.id)}
                     </p>
                   ) : null}
@@ -666,10 +666,10 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
               )}
             </div>
           ) : sansVedette ? (
-            <div className="soiree-grande flex grow flex-col items-center justify-center gap-4 rounded-3xl bg-[#FEF9EE] px-5 py-8 text-center">
-              <p role="status" className="font-rond text-titre3 font-extrabold text-[#111]">La vedette n’est plus disponible.</p>
+            <div className="soiree-grande flex grow flex-col items-center justify-center gap-4 rounded-3xl bg-[#F9F6FF] px-5 py-8 text-center">
+              <p role="status" className="font-rond text-titre3 font-extrabold text-[#372B52]">La vedette n’est plus disponible.</p>
               <button type="button" disabled={enAction || envoi} onClick={relancerManche}
-                className="soiree-bouton min-h-12 w-full rounded-2xl bg-[#FDE047] px-3 py-3 font-rond text-sous font-extrabold text-[#111] disabled:opacity-60">Relancer cette manche</button>
+                className="soiree-bouton min-h-12 w-full rounded-2xl bg-[#E9E0FA] px-3 py-3 font-rond text-sous font-extrabold text-[#372B52] disabled:opacity-60">Relancer cette manche</button>
             </div>
           ) : (
             // Une seule carte pour toute la partie (Elisa, 21 déc. : « étudie bien les transitions… que ça fasse pas bizarre,
@@ -703,19 +703,19 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
               ) : suspense ? (
                 // tout le monde a répondu : 3, 2, 1… et le verdict s'affiche en même temps chez chacun
                 <div key={`suspense-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center" role="status">
-                  <p className="font-rond text-titre3 font-extrabold text-[#111]">{jeu.id === 'connait' ? 'La vedette a choisi !' : deux ? 'Tous les votes sont là !' : 'Tout le monde a répondu !'}</p>
+                  <p className="font-rond text-titre3 font-extrabold text-[#372B52]">{jeu.id === 'connait' ? 'La vedette a choisi !' : deux ? 'Tous les votes sont là !' : 'Tout le monde a répondu !'}</p>
                   <span className="mt-3 flex -space-x-2" aria-hidden="true">
-                    {joueurs.slice(0, joueurs.length > 8 ? 7 : 8).map((j) => { const m = gens.get(j); return m ? <span key={j} className="rounded-full ring-[2.5px] ring-[#111]"><Avatar m={m} size={34} /></span> : null })}
-                    {joueurs.length > 8 && <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#FDE047] font-rond text-[13px] font-extrabold text-[#111] ring-[2.5px] ring-[#111]">+{joueurs.length - 7}</span>}
+                    {joueurs.slice(0, joueurs.length > 8 ? 7 : 8).map((j) => { const m = gens.get(j); return m ? <span key={j} className="rounded-full ring-[2.5px] ring-[#DCD0F1]"><Avatar m={m} size={34} /></span> : null })}
+                    {joueurs.length > 8 && <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-[#E9E0FA] font-rond text-[13px] font-extrabold text-[#372B52] ring-[2.5px] ring-[#DCD0F1]">+{joueurs.length - 7}</span>}
                   </span>
-                  <span key={decompte} className="soiree-chiffre soiree-cadre mt-6 flex h-28 w-28 items-center justify-center rounded-full bg-white font-rond text-[64px] font-extrabold leading-none text-[#111]" aria-label={`Révélation dans ${decompte}`}>{decompte}</span>
-                  <p className="mt-5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#111]">Le verdict arrive…</p>
+                  <span key={decompte} className="soiree-chiffre soiree-cadre mt-6 flex h-28 w-28 items-center justify-center rounded-full bg-white font-rond text-[64px] font-extrabold leading-none text-[#372B52]" aria-label={`Révélation dans ${decompte}`}>{decompte}</span>
+                  <p className="mt-5 font-rond text-sous font-extrabold uppercase tracking-wide text-[#372B52]">Le verdict arrive…</p>
                 </div>
               ) : vue === 'attente' ? (
                 // plus de bouton « Révéler » (Elisa, 12 déc.) : tout se dévoile seul quand chacun a répondu. Les personnages
                 // de la partie : qui a répondu, qui réfléchit encore (21 déc.)
                 <div key={`attente-${s.manche}`} className="soiree-zone soiree-zone-entre flex grow flex-col items-center justify-center text-center">
-                  <h3 className="font-rond text-titre3 font-extrabold text-[#111]">{etape === 2 ? 'Ton choix est envoyé !' : 'Ta réponse est envoyée !'}</h3>
+                  <h3 className="font-rond text-titre3 font-extrabold text-[#372B52]">{etape === 2 ? 'Ton choix est envoyé !' : 'Ta réponse est envoyée !'}</h3>
                   {!seul && etape !== 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">{((n) => `${n} réponse${n > 1 ? 's' : ''} sur ${joueurs.length}`)(nbReponses)}</p>}
                   {!seul && etape === 2 && <p className="mt-1 font-rond text-sous font-extrabold text-(--accent)">La vedette a choisi : le verdict arrive…</p>}
                   {!seul && (
@@ -726,13 +726,13 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                   {(!seul || deux) && <p className="mt-4 text-note font-bold text-neutral-600">{deux && etape === 1 ? (jeu.id === 'connait' ? 'Les réponses s’affichent dès que tout le monde a écrit.' : 'Les votes commencent dès que tout le monde a écrit.') : 'Le verdict s’affiche chez tout le monde en même temps, dès la dernière réponse.'}</p>}
                   {revelableSeul(s, moi.id, deux) && !envoi && (
                     <button type="button" disabled={enAction} onClick={() => { tap(); void agir('reveler') }}
-                      className="soiree-bouton mt-3 min-h-11 rounded-2xl bg-[#FDE047] px-4 font-rond text-sous font-extrabold text-[#111]">Voir le résultat</button>
+                      className="soiree-bouton mt-3 min-h-11 rounded-2xl bg-[#E9E0FA] px-4 font-rond text-sous font-extrabold text-[#372B52]">Voir le résultat</button>
                   )}
                   {patience && vedetteEnAttente && (
                     <div>
                     <p className="mt-2 text-note font-bold text-neutral-600">Les réponses de cette manche seront effacées.</p>
                     <button type="button" disabled={enAction} onClick={relancerManche}
-                      className="soiree-petit mt-3 min-h-11 rounded-full bg-white px-4 text-note font-extrabold text-[#111]">Relancer avec une autre vedette</button>
+                      className="soiree-petit mt-3 min-h-11 rounded-full bg-white px-4 text-note font-extrabold text-[#372B52]">Relancer avec une autre vedette</button>
                     </div>
                   )}
                   {patience && peutForcer && (
@@ -756,13 +756,13 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
                       // la fin de la partie : on rejoue (un nouveau tirage), ou on change les réglages
                       <div className="soiree-suite">
                         <div className="flex gap-2">
-                        <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#111]">Réglages</button>
-                        <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#111]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
+                        <button type="button" onClick={reglages} className="soiree-bouton flex-1 rounded-2xl bg-white py-3.5 font-rond text-sous font-extrabold uppercase text-[#372B52]">Réglages</button>
+                        <button type="button" onClick={() => lancer(s.contenu.amb ?? ambReglee, total)} className="soiree-bouton flex flex-[2] items-center justify-center gap-1.5 rounded-2xl bg-[#E9E0FA] py-3.5 font-rond text-titre3 font-extrabold uppercase text-[#372B52]"><RotateCcw size={18} strokeWidth={2.8} aria-hidden="true" /> Rejouer</button>
                         </div>
                         <AutresJeux ouvrir={sortir} disabled={enAction} />
                       </div>
                     ) : (
-                      <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#FDE047] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#111]">{SUIVANT[jeu.id]}</button>
+                      <button type="button" onClick={() => { select(); void agir('suivante', avecVedette(suivanteDansPartie(jeu.id, s.contenu) ?? prochaine(jeu.id, s.contenu), true)) }} className="soiree-suite soiree-bouton w-full rounded-2xl bg-[#E9E0FA] py-3.5 font-rond text-titre3 font-extrabold uppercase tracking-wide text-[#372B52]">{SUIVANT[jeu.id]}</button>
                     )}
                   </div>
                 </div>
@@ -776,9 +776,9 @@ export function JeuDirectPage({ jeu, fermer }: { jeu: Def; fermer: () => void })
           {/* pendant toute la partie, la bulle reste à sa place (seul son texte change) : la carte garde la même hauteur de
               la question au verdict, au lieu de raccourcir quand la bulle apparaît (21 déc.) */}
           <div className={`flex items-center gap-2 ${(phase === 'charge' || phase === 'reglages') && !(erreur && s) ? 'hidden' : ''}`}>
-            <TeteCompagnon taille={48} className="ring-2 ring-[#111]" />
-            <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#FEF9EE] px-3 py-2">
-              <p className="text-note font-bold leading-snug text-[#111]" aria-live="polite">{bulle}</p>
+            <TeteCompagnon taille={48} className="ring-2 ring-[#DCD0F1]" />
+            <div className="soiree-bulle relative flex-1 rounded-2xl bg-[#F9F6FF] px-3 py-2">
+              <p className="text-note font-bold leading-snug text-[#372B52]" aria-live="polite">{bulle}</p>
             </div>
           </div>
         </div>
@@ -815,7 +815,7 @@ const consigneDe = (jeu: JeuDirect, seul: boolean) => {
  *  seule sa taille change, en douceur (grande pour répondre, plus petite à côté du verdict). */
 function QuestionManche({ jeu, c, taille }: { jeu: JeuDirect; c: ContenuDirect; taille: 'grand' | 'moyen' | 'petit' | 'verdict' }) {
   const texte = JEUX_FAMILLE.includes(jeu) ? texteQuestionFamille(jeu, c) : jeu === 'grave' ? `${c.q} C’est grave ou pas ?` : c.q
-  return <p data-taille={taille} className="soiree-q soiree-q-entre mb-3 font-rond font-extrabold leading-snug text-[#111]">{texteCarte(texte)}</p>
+  return <p data-taille={taille} className="soiree-q soiree-q-entre mb-3 font-rond font-extrabold leading-snug text-[#372B52]">{texteCarte(texte)}</p>
 }
 
 const gros = 'soiree-bouton w-full rounded-2xl py-3 font-rond text-sous font-extrabold uppercase tracking-wide disabled:opacity-55'
@@ -824,8 +824,8 @@ function JouerAvoues({ c, repondre }: { c: ContenuDirect; repondre: (v: boolean)
   return (
     <>
       <div className="soiree-duo mt-4 grid grid-cols-2 gap-3 border-t-2 border-black/15 pt-3.5">
-        <button type="button" onClick={() => repondre(true)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#FB7185] py-3.5 font-rond text-titre3 font-extrabold text-[#111]"><span className="soiree-emoji" aria-hidden="true">🫣</span>J’AVOUE</button>
-        <button type="button" onClick={() => repondre(false)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#34D399] py-3.5 font-rond text-titre3 font-extrabold text-[#111]"><span className="soiree-emoji" aria-hidden="true">😇</span>JAMAIS</button>
+        <button type="button" onClick={() => repondre(true)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#FB7185] py-3.5 font-rond text-titre3 font-extrabold text-[#372B52]"><span className="soiree-emoji" aria-hidden="true">🫣</span>J’AVOUE</button>
+        <button type="button" onClick={() => repondre(false)} className="soiree-bouton flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#34D399] py-3.5 font-rond text-titre3 font-extrabold text-[#372B52]"><span className="soiree-emoji" aria-hidden="true">😇</span>JAMAIS</button>
       </div>
     </>
   )
@@ -837,15 +837,15 @@ function JouerGrave({ c, repondre }: { c: ContenuDirect; repondre: (v: number) =
   const choisir = (v: number) => { select(); setN(v) }
   return (
     <>
-      <div className="soiree-cadre mt-3 rounded-2xl bg-[#FEF9EE] p-3">
+      <div className="soiree-cadre mt-3 rounded-2xl bg-[#F9F6FF] p-3">
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <span className="soiree-petit rounded-full px-3 py-1 font-rond text-note font-extrabold uppercase text-[#111]" style={{ background: t.fond }}>{t.label}</span>
-          <span className="flex items-baseline gap-1"><span className="font-rond text-[40px] font-extrabold leading-none text-[#111]">{n}</span><span className="font-rond text-sous font-bold text-neutral-600">/ 10</span></span>
+          <span className="soiree-petit rounded-full px-3 py-1 font-rond text-note font-extrabold uppercase text-[#372B52]" style={{ background: t.fond }}>{t.label}</span>
+          <span className="flex items-baseline gap-1"><span className="font-rond text-[40px] font-extrabold leading-none text-[#372B52]">{n}</span><span className="font-rond text-sous font-bold text-neutral-600">/ 10</span></span>
         </div>
         <input type="range" min={0} max={10} step={1} value={n} onChange={(e) => choisir(Number(e.target.value))} aria-label="Ta note, de 0 à 10" className="soiree-curseur mb-3" />
         <div className="grid grid-cols-11 gap-1 max-[360px]:gap-0.5">
           {Array.from({ length: 11 }, (_, k) => (
-            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border-2 border-[#111] px-0 py-1.5 font-rond text-[12px] font-extrabold tracking-[-0.04em] max-[360px]:text-[10.5px] ${k === n ? 'bg-(--accent) text-white' : 'bg-white text-[#111]'}`}>{k}</button>
+            <button key={k} type="button" aria-pressed={k === n} onClick={() => choisir(k)} className={`flex min-h-11 min-w-0 items-center justify-center whitespace-nowrap rounded-lg border-2 border-[#DCD0F1] px-0 py-1.5 font-rond text-[12px] font-extrabold tracking-[-0.04em] max-[360px]:text-[10.5px] ${k === n ? 'bg-(--accent) text-white' : 'bg-white text-[#372B52]'}`}>{k}</button>
           ))}
         </div>
       </div>
@@ -882,12 +882,12 @@ function JouerRolesNombreux({ c, joueurs, gens, moi, repondre }: PropsRoles) {
           const on = actif === r
           return (
             <button key={r} type="button" aria-pressed={on} onClick={() => { tap(); setActif(r) }} aria-label={`${texteCarte(role)} : ${m ? nomDe(m, moi) : 'personne pour l’instant'}`}
-              className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border-[2.5px] border-[#111] py-1.5 pl-2 pr-3 text-left transition-[background-color,box-shadow] duration-150 ${on ? 'bg-white shadow-[0_0_0_3px_var(--accent)]' : 'bg-[#FEF9EE] shadow-[2px_3px_0_#111]'}`}>
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 ${m ? 'border-[#111] bg-white' : `border-dashed ${on ? 'border-(--accent) text-(--accent)' : 'border-neutral-400 text-neutral-500'}`} font-rond text-sous font-extrabold`} aria-hidden="true">
+              className={`flex min-h-[54px] items-center gap-2.5 rounded-2xl border-[2.5px] border-[#DCD0F1] py-1.5 pl-2 pr-3 text-left transition-[background-color,box-shadow] duration-150 ${on ? 'bg-white shadow-[0_0_0_3px_var(--accent)]' : 'bg-[#F9F6FF] shadow-[0_3px_10px_rgba(74,49,133,0.10)]'}`}>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 ${m ? 'border-[#DCD0F1] bg-white' : `border-dashed ${on ? 'border-(--accent) text-(--accent)' : 'border-neutral-400 text-neutral-500'}`} font-rond text-sous font-extrabold`} aria-hidden="true">
                 {m ? <span key={m.id} className="anim-pop"><Avatar m={m} size={36} /></span> : r + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-rond text-sous font-extrabold leading-tight text-[#111]">{texteCarte(role)}</span>
+                <span className="block font-rond text-sous font-extrabold leading-tight text-[#372B52]">{texteCarte(role)}</span>
                 <span className={`block truncate text-[12px] font-bold ${m || on ? 'text-(--accent)' : 'text-neutral-600'}`}>{m ? nomDe(m, moi) : on ? 'Touche une personne' : 'À attribuer'}</span>
               </span>
             </button>
@@ -897,7 +897,7 @@ function JouerRolesNombreux({ c, joueurs, gens, moi, repondre }: PropsRoles) {
       <div className="mt-3">
         <GrilleJoueurs joueurs={devantMoi(joueurs, moi)} gens={gens} moi={moi} choisi={valides[actif]} ailleurs={(j) => (valides.includes(j) ? valides.indexOf(j) + 1 : null)} onChoisir={donner} dit={`Qui : ${texteCarte(roles[actif] ?? '')}`} />
       </div>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-3 ${fait < 3 ? 'bg-[#F9F6FF] text-[#372B52]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
     </>
   )
 }
@@ -918,14 +918,14 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: PropsRoles) {
     <>
       <div className="-mt-1 flex grow flex-col gap-2">
         {roles.map((role, r) => (
-          <div key={r} className="soiree-cadre flex grow flex-col justify-center rounded-2xl bg-[#FEF9EE] px-2.5 py-2">
-            <p className="mb-1.5 font-rond text-sous font-extrabold text-[#111]">{texteCarte(role)}</p>
+          <div key={r} className="soiree-cadre flex grow flex-col justify-center rounded-2xl bg-[#F9F6FF] px-2.5 py-2">
+            <p className="mb-1.5 font-rond text-sous font-extrabold text-[#372B52]">{texteCarte(role)}</p>
             <div className={`grid gap-1 ${joueurs.length <= 2 ? 'grid-cols-2' : joueurs.length === 3 ? 'grid-cols-3' : joueurs.length === 4 ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))]'}`}>
               {joueurs.map((j) => {
                 const ici = valides[r] === j
                 const ailleurs = !ici && distincts && valides.includes(j)
                 return (
-                  <button key={j} type="button" aria-pressed={ici} aria-label={`${nomDe(gens.get(j), moi)}${ailleurs ? ' (déjà placé : le toucher ici déplacera son rôle)' : ''}`} onClick={() => donner(r, j)} className={`flex min-h-11 min-w-0 items-center rounded-xl border-2 font-extrabold ${longs ? 'flex-col gap-0 px-0.5 py-1 text-[10.5px]' : 'gap-1 py-0.5 pl-0.5 pr-1 text-[11.5px]'} max-[360px]:flex-col max-[360px]:gap-0 max-[360px]:px-0.5 max-[360px]:py-1 max-[360px]:text-[10.5px] ${ici ? 'border-[#111] bg-(--accent) text-white shadow-[2px_2px_0_#111]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#111] bg-white text-[#111] shadow-[2px_2px_0_#111]'}`}>
+                  <button key={j} type="button" aria-pressed={ici} aria-label={`${nomDe(gens.get(j), moi)}${ailleurs ? ' (déjà placé : le toucher ici déplacera son rôle)' : ''}`} onClick={() => donner(r, j)} className={`flex min-h-11 min-w-0 items-center rounded-xl border-2 font-extrabold ${longs ? 'flex-col gap-0 px-0.5 py-1 text-[10.5px]' : 'gap-1 py-0.5 pl-0.5 pr-1 text-[11.5px]'} max-[360px]:flex-col max-[360px]:gap-0 max-[360px]:px-0.5 max-[360px]:py-1 max-[360px]:text-[10.5px] ${ici ? 'border-[#DCD0F1] bg-(--accent) text-white shadow-[0_3px_10px_rgba(74,49,133,0.10)]' : ailleurs ? 'border-neutral-400 bg-neutral-200/80 text-neutral-500' : 'border-[#DCD0F1] bg-white text-[#372B52] shadow-[0_3px_10px_rgba(74,49,133,0.10)]'}`}>
                     {gens.get(j) ? <Avatar m={gens.get(j)!} size={22} /> : null}
                     <span className={longs ? 'prenom-2' : 'min-w-0 max-w-full truncate'}>{nomDe(gens.get(j), moi)}</span>
                   </button>
@@ -936,7 +936,7 @@ function JouerRoles({ c, joueurs, gens, moi, repondre }: PropsRoles) {
         ))}
       </div>
       <p className="mt-1.5 h-[14px] text-center text-[11px] font-bold leading-tight text-neutral-600" aria-live="polite">{distincts && fait > 0 ? 'Un joueur déjà placé ? Le toucher ici déplacera son rôle.' : ''}</p>
-      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-2 ${fait < 3 ? 'bg-[#FEF9EE] text-[#111]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
+      <button type="button" disabled={fait < 3} onClick={() => repondre(valides as string[])} className={`${gros} mt-2 ${fait < 3 ? 'bg-[#F9F6FF] text-[#372B52]' : 'bg-(--accent) text-white'}`}>{fait < 3 ? `Attribue les 3 rôles (${fait}/3)` : 'Envoyer mon vote'}</button>
     </>
   )
 }
@@ -954,18 +954,18 @@ function Perso({ m, nom, etat, bulle, onClick, taille = 46, sous }: { m: Member 
   const contenu = (
     <>
       <span className={`relative ${etat === 'pense' ? 'soiree-attendu' : ''}`}>
-        {bulle && <span key={bulle.k} aria-hidden="true" className="reac-pop pointer-events-none absolute -top-8 left-1/2 z-30 text-[30px] leading-none drop-shadow-[0_2px_0_rgba(17,17,17,0.35)]">{bulle.e}</span>}
-        <span className={`block rounded-full border-[2.5px] border-[#111] bg-white ${loin ? 'soiree-invite opacity-60 grayscale' : 'shadow-[1px_2px_0_#111]'}`}>
+        {bulle && <span key={bulle.k} aria-hidden="true" className="reac-pop pointer-events-none absolute -top-8 left-1/2 z-30 text-[30px] leading-none drop-shadow-sm">{bulle.e}</span>}
+        <span className={`block rounded-full border-[2.5px] border-[#DCD0F1] bg-white ${loin ? 'soiree-invite opacity-60 grayscale' : 'shadow-[0_3px_10px_rgba(74,49,133,0.10)]'}`}>
           {m ? <Avatar m={m} size={taille} /> : <span className="block rounded-full bg-neutral-300" style={{ width: taille, height: taille }} />}
         </span>
         {etat !== 'la' && (
-          <span aria-hidden="true" className={`absolute -bottom-1 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-[#111] ${etat === 'fait' || etat === 'vote' ? 'bg-[#34D399]' : etat === 'absent' ? 'bg-[#FDE047]' : 'bg-white'} text-[#111]`}>
+          <span aria-hidden="true" className={`absolute -bottom-1 -right-1.5 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-[#DCD0F1] ${etat === 'fait' || etat === 'vote' ? 'bg-[#34D399]' : etat === 'absent' ? 'bg-[#E9E0FA]' : 'bg-white'} text-[#372B52]`}>
             {etat === 'fait' || etat === 'vote' ? <Check size={12} strokeWidth={4} /> : etat === 'absent' ? <Plus size={13} strokeWidth={3.5} /> : etat === 'invite' ? <BellRing size={11} strokeWidth={3} /> : <span className="soiree-pense flex text-neutral-500"><i /><i /><i /></span>}
           </span>
         )}
-        {etat === 'la' && <span aria-hidden="true" className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-[#111] bg-[#34D399]" />}
+        {etat === 'la' && <span aria-hidden="true" className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-[#DCD0F1] bg-[#34D399]" />}
       </span>
-      <span className="prenom-2 mt-1 font-rond text-[12px] font-extrabold text-[#111]">{nom}</span>
+      <span className="prenom-2 mt-1 font-rond text-[12px] font-extrabold text-[#372B52]">{nom}</span>
       <span className={`w-full truncate text-center text-[10.5px] font-bold leading-tight ${etat === 'absent' && !sous ? 'text-(--accent) underline underline-offset-2' : 'text-neutral-500'}`}>{sous ?? SOUS_PERSO[etat]}</span>
     </>
   )
@@ -979,7 +979,7 @@ function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
   const r = entrees(s)
   const oui = r.filter(([, v]) => v === true).map(([k]) => k)
   const non = r.filter(([, v]) => v === false).map(([k]) => k)
-  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a répondu à celle-là.</p>
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#F9F6FF] p-3 text-center font-rond text-sous font-extrabold text-[#372B52]">Personne n’a répondu à celle-là.</p>
   if (r.length === 1) return <SeuleReponse qui={r[0][0]} moi={moi} gens={gens} emoji={oui.length ? '🫣' : '😇'} fond={oui.length ? '#FB7185' : '#34D399'} texte={oui.length ? 'J’avoue' : 'Jamais'} />
   const pcts = pourcentages([oui.length, non.length])
   const lignes = [
@@ -991,17 +991,17 @@ function VerdictAvoues({ s, moi, gens }: PropsVerdict) {
       {lignes.map((l, i) => {
         const pct = pcts[i]
         return (
-          <div key={l.label} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#FEF9EE] p-3" style={{ opacity: l.moiIci || !r.some(([k]) => k === moi) ? 1 : 0.8 }}>
+          <div key={l.label} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#F9F6FF] p-3" style={{ opacity: l.moiIci || !r.some(([k]) => k === moi) ? 1 : 0.8 }}>
             <span className="soiree-barre soiree-remplit absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: l.fond }} aria-hidden="true" />
             <span className="relative flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-2">
                 <span aria-hidden="true">{l.emoji}</span>
-                <span className="font-rond text-sous font-extrabold uppercase text-[#111]">{l.label}</span>
-                {l.moiIci && <span className="soiree-sticker shrink-0 max-[359px]:sr-only whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
+                <span className="font-rond text-sous font-extrabold uppercase text-[#372B52]">{l.label}</span>
+                {l.moiIci && <span className="soiree-sticker shrink-0 max-[359px]:sr-only whitespace-nowrap rounded-full bg-[#5D468E] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#F4EFFC]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
               </span>
               <Voix n={l.ids.length} sur={r.length} />
             </span>
-            {l.ids.length > 0 && <span className={`relative mt-1.5 flex items-center gap-x-2 gap-y-1 text-[11.5px] font-bold leading-snug text-[#111] ${l.ids.length > 4 ? 'flex-wrap' : ''}`}><Visages ids={l.ids} gens={gens} max={12} /><span className="min-w-0">{l.ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></span>}
+            {l.ids.length > 0 && <span className={`relative mt-1.5 flex items-center gap-x-2 gap-y-1 text-[11.5px] font-bold leading-snug text-[#372B52] ${l.ids.length > 4 ? 'flex-wrap' : ''}`}><Visages ids={l.ids} gens={gens} max={12} /><span className="min-w-0">{l.ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></span>}
           </div>
         )
       })}
@@ -1014,39 +1014,39 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
   const moy = r.length ? r.reduce((t, x) => t + x.n, 0) / r.length : 0
   const mienne = r.find((x) => x.id === moi)?.n
   const loin = mienne === undefined ? undefined : r.filter((x) => x.id !== moi).sort((a, b) => Math.abs(b.n - mienne) - Math.abs(a.n - mienne))[0]
-  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a donné de note à celle-là.</p>
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#F9F6FF] p-3 text-center font-rond text-sous font-extrabold text-[#372B52]">Personne n’a donné de note à celle-là.</p>
   const parNote = new Map<number, typeof r>()
   for (const x of r) parNote.set(x.n, [...(parNote.get(x.n) ?? []), x])
   return (
     <>
-      <div className="soiree-cadre mb-3 rounded-2xl bg-[#FDE047] p-3">
+      <div className="soiree-cadre mb-3 rounded-2xl bg-[#E9E0FA] p-3">
         <div className="flex items-center justify-between">
           {/* seul (en solo), pas de « moyenne de la famille » : c'est sa propre note (Elisa, 21 déc. : une moyenne
               d'une seule note ne veut rien dire) */}
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-800">{r.length > 1 ? 'Moyenne de la famille' : 'Ta note'}</span>
-          {mienne !== undefined && r.length > 1 && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
-          {r.length === 1 && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#111] px-2 py-0.5 text-[11px] font-extrabold" style={{ background: thermo(moy).fond }}>{thermo(moy).label}</span>}
+          {mienne !== undefined && r.length > 1 && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#DCD0F1] bg-white px-2 py-0.5 text-[11px] font-extrabold">Ta note : {mienne}/10</span>}
+          {r.length === 1 && <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-[#DCD0F1] px-2 py-0.5 text-[11px] font-extrabold" style={{ background: thermo(moy).fond }}>{thermo(moy).label}</span>}
         </div>
-        <p className="my-1 text-center font-rond text-[36px] font-extrabold leading-none text-[#111]">{r.length > 1 ? moy.toFixed(1).replace('.', ',') : moy} / 10</p>
+        <p className="my-1 text-center font-rond text-[36px] font-extrabold leading-none text-[#372B52]">{r.length > 1 ? moy.toFixed(1).replace('.', ',') : moy} / 10</p>
         <div className="relative px-2 pb-1 pt-8">
           <div className="absolute inset-x-2 top-0 h-8">
             {[...parNote.entries()].flatMap(([note, xs]) => [
               ...xs.slice(0, 3).map((x, k) => {
                 const m = gens.get(x.id)
-                return m ? <span key={x.id} className="absolute -translate-x-1/2 rounded-full ring-2 ring-[#111]" style={{ left: `${note * 10}%`, top: -k * 7 }} title={`${nomDe(m, moi)} : ${note}/10`}><Avatar m={m} size={24} /></span> : null
+                return m ? <span key={x.id} className="absolute -translate-x-1/2 rounded-full ring-2 ring-[#DCD0F1]" style={{ left: `${note * 10}%`, top: -k * 7 }} title={`${nomDe(m, moi)} : ${note}/10`}><Avatar m={m} size={24} /></span> : null
               }),
               xs.length > 3 ? (
-                <span key={`plus-${note}`} className="absolute flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-full bg-[#111] px-1 text-[10px] font-extrabold text-white ring-2 ring-[#111]" style={{ left: `${note * 10}%`, top: -21 }} title={xs.slice(3).map((x) => nomDe(gens.get(x.id), moi)).join(', ') + ` : ${note}/10`}>+{xs.length - 3}</span>
+                <span key={`plus-${note}`} className="absolute flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-full bg-[#5D468E] px-1 text-[10px] font-extrabold text-white ring-2 ring-[#DCD0F1]" style={{ left: `${note * 10}%`, top: -21 }} title={xs.slice(3).map((x) => nomDe(gens.get(x.id), moi)).join(', ') + ` : ${note}/10`}>+{xs.length - 3}</span>
               ) : null,
             ])}
           </div>
-          <div className="relative h-4 overflow-hidden rounded-full border-[2.5px] border-[#111]" style={{ background: 'linear-gradient(90deg, #6EE7B7 0%, #FDE047 50%, #FB7185 100%)' }}>
-            <span className="soiree-barre absolute inset-y-0 w-1.5 bg-[#111]" style={{ left: `calc(${moy * 10}% - 3px)` }} aria-hidden="true" />
+          <div className="relative h-4 overflow-hidden rounded-full border-[2.5px] border-[#DCD0F1]" style={{ background: 'linear-gradient(90deg, #6EE7B7 0%, #FDE047 50%, #FB7185 100%)' }}>
+            <span className="soiree-barre absolute inset-y-0 w-1.5 bg-[#5D468E]" style={{ left: `calc(${moy * 10}% - 3px)` }} aria-hidden="true" />
           </div>
           <div className="mt-1 flex justify-between text-[10px] font-extrabold text-neutral-800"><span>0 · Chill</span><span>5 · Moyen</span><span>10 · Grave</span></div>
         </div>
         {loin && mienne !== undefined && Math.abs(loin.n - mienne) > 0 && (
-          <p className="mt-1.5 rounded-xl border-2 border-[#111] bg-[#FB7185] px-2.5 py-1 text-center font-rond text-[12.5px] font-extrabold leading-snug text-[#111]">⚡ Plus grand écart avec toi : {nomDe(gens.get(loin.id), moi)} ({loin.n}/10)</p>
+          <p className="mt-1.5 rounded-xl border-2 border-[#DCD0F1] bg-[#FB7185] px-2.5 py-1 text-center font-rond text-[12.5px] font-extrabold leading-snug text-[#372B52]">⚡ Plus grand écart avec toi : {nomDe(gens.get(loin.id), moi)} ({loin.n}/10)</p>
         )}
       </div>
       {/* les notes des autres, en pastilles (la mienne est en haut de la jauge, leurs visages sur la jauge) */}
@@ -1055,9 +1055,9 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
           {[...r].filter((x) => x.id !== moi).sort((a, b) => b.n - a.n).map((x) => {
             const m = gens.get(x.id)
             return (
-              <span key={x.id} className="flex min-w-0 items-center gap-1.5 rounded-full border-2 border-[#111] bg-white py-0.5 pl-2 pr-0.5">
-                <span className="max-w-[112px] truncate font-rond text-[12.5px] font-extrabold text-[#111]">{nomDe(m, moi)}</span>
-                <span className="shrink-0 rounded-full border border-[#111] px-1.5 font-rond text-[12px] font-extrabold text-[#111]" style={{ background: thermo(x.n).fond }}>{x.n}/10</span>
+              <span key={x.id} className="flex min-w-0 items-center gap-1.5 rounded-full border-2 border-[#DCD0F1] bg-white py-0.5 pl-2 pr-0.5">
+                <span className="max-w-[112px] truncate font-rond text-[12.5px] font-extrabold text-[#372B52]">{nomDe(m, moi)}</span>
+                <span className="shrink-0 rounded-full border border-[#DCD0F1] px-1.5 font-rond text-[12px] font-extrabold text-[#372B52]" style={{ background: thermo(x.n).fond }}>{x.n}/10</span>
               </span>
             )
           })}
@@ -1071,7 +1071,7 @@ function VerdictGrave({ s, moi, gens }: PropsVerdict) {
 function VerdictRoles({ s, moi, gens }: PropsVerdict) {
   const roles = s.contenu.roles ?? []
   const r = entrees(s).filter(([, v]) => Array.isArray(v)) as [string, string[]][]
-  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a attribué les rôles à celui-là.</p>
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#F9F6FF] p-3 text-center font-rond text-sous font-extrabold text-[#372B52]">Personne n’a attribué les rôles à celui-là.</p>
   return (
     <div className="space-y-2">
       {roles.map((role, i) => {
@@ -1084,9 +1084,9 @@ function VerdictRoles({ s, moi, gens }: PropsVerdict) {
           <div key={i} className="soiree-cadre rounded-2xl bg-white p-2">
             <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-(--accent)">{texteCarte(role)}</p>
             {max > 0 && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#111] bg-[#FDE047] px-2.5 py-1.5">
-                <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><span className={elus.length > 1 ? 'max-[360px]:hidden' : ''}><Visages ids={elus} gens={gens} max={4} /></span><span className={`min-w-0 font-rond font-extrabold leading-tight text-[#111] [text-wrap:balance] ${elus.length > 1 ? 'text-note' : 'text-sous max-[360px]:text-note'}`}>{enPhrase(elus.map((e) => nomDe(gens.get(e), moi)))}</span></span>
-                {r.length > 1 && <span className="shrink-0 rounded-full bg-[#111] px-2 py-0.5 text-[10.5px] font-extrabold text-[#FDE047]">{max} voix sur {r.length}</span>}
+              <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#DCD0F1] bg-[#E9E0FA] px-2.5 py-1.5">
+                <span className="flex min-w-0 items-center gap-1.5"><span aria-hidden="true">👑</span><span className={elus.length > 1 ? 'max-[360px]:hidden' : ''}><Visages ids={elus} gens={gens} max={4} /></span><span className={`min-w-0 font-rond font-extrabold leading-tight text-[#372B52] [text-wrap:balance] ${elus.length > 1 ? 'text-note' : 'text-sous max-[360px]:text-note'}`}>{enPhrase(elus.map((e) => nomDe(gens.get(e), moi)))}</span></span>
+                {r.length > 1 && <span className="shrink-0 rounded-full bg-[#5D468E] px-2 py-0.5 text-[10.5px] font-extrabold text-[#F4EFFC]">{max} voix sur {r.length}</span>}
               </div>
             )}
             {/* les autres personnes choisies, sur une ligne (le détail « par … » prenait trop de place : la carte

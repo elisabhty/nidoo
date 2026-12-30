@@ -814,8 +814,8 @@ function Carte({ m, me, face = true, on = false, dim = false, small = false, gra
       style={{
         // le style BD des jeux (10 déc.) : contour noir, ombre décalée, la carte choisie en jaune
         background: on ? '#FDE047' : face ? '#FFFDF8' : 'linear-gradient(150deg, #B9A6F5, #7A5AE0)',
-        border: '2.5px solid #111',
-        boxShadow: on ? '3px 4px 0 #111, 0 0 0 3px #fff' : '2px 3px 0 #111',
+        border: '1.5px solid #DCD0F1',
+        boxShadow: on ? '0 3px 10px rgba(74,49,133,.12), 0 0 0 3px #fff' : '0 3px 10px rgba(74,49,133,.12)',
         animation: 'carteRetourne 0.35s ease-out',
       }}
     >

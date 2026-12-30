@@ -1052,83 +1052,80 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
   color: #70697F;
   font-size: 14px;
 }
-/* ——— Les parties dans le style BD des jeux de soirée (Elisa, 10 déc. : « fais le reste des jeux dans la même DA ») :
-   le fond rayonnant à la couleur du jeu, des cartes crème à gros contour noir et ombre décalée, celui qui joue en jaune,
-   des boutons qui s'enfoncent. ——— */
+/* ——— Une DA commune aux jeux : lavande pastel, contours fins, tour actif en lavande plus marqué. ——— */
 .game-room {
   position: relative;
   width: calc(100% - 24px);
   margin: 4px auto 0;
   padding: 2px 0 22px;
   border-radius: 28px;
-  background-color: var(--s0, #2563eb);
-  background-image: repeating-conic-gradient(from 0deg at 50% 12%, var(--s1, #3571f0) 0deg 9deg, var(--s2, #1d53d2) 9deg 18deg);
+  background: linear-gradient(160deg, #F9F6FF, #EDE5F8);
 }
 .game-room .game-status {
   margin: 14px 14px 12px;
-  border: 3px solid #111;
+  border: 1px solid #DCD0F1;
   border-radius: 22px;
-  background: #fef9ee;
-  box-shadow: 3px 4px 0 #111;
-  color: #111;
+  background: #F9F6FF;
+  box-shadow: 0 3px 12px rgba(74,49,133,.10);
+  color: #372B52;
 }
 .game-room .game-status p { font-weight: 800; }
-.game-room .game-status[data-active="true"], .game-room .game-status[data-finished="true"] { background: #fde047; color: #111; }
-.game-room .game-status-art img { filter: drop-shadow(0 3px 0 rgba(17, 17, 17, .85)); }
+.game-room .game-status[data-active="true"], .game-room .game-status[data-finished="true"] { background: #E9E0FA; color: #372B52; }
+.game-room .game-status-art img { filter: drop-shadow(0 3px 6px rgba(74,49,133,.12)); }
 .game-room .game-players { margin: 0 14px; gap: 8px; }
 .game-room .game-player {
-  border: 2.5px solid #111;
+  border: 1px solid #DCD0F1;
   border-radius: 16px;
-  background: #fef9ee;
-  box-shadow: 2px 3px 0 #111;
-  color: #111;
+  background: #F9F6FF;
+  box-shadow: 0 3px 12px rgba(74,49,133,.10);
+  color: #372B52;
 }
 .game-room .game-player .text-brume { color: #55505f; }
-.game-room .game-player[data-active="true"] { border-color: #111; background: #fde047; box-shadow: 2px 3px 0 #111; }
-.game-room .game-player[data-winner="true"] { border-color: #111; background: #fde047; box-shadow: 2px 3px 0 #111; }
+.game-room .game-player[data-active="true"] { border-color: #B5A2E3; background: #E9E0FA; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.game-room .game-player[data-winner="true"] { border-color: #B5A2E3; background: #E9E0FA; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 .game-room .game-table {
   margin: 16px 14px 0;
-  border: 3.5px solid #111;
+  border: 1px solid #DCD0F1;
   border-radius: 26px;
-  background: #fef9ee;
-  box-shadow: 4px 6px 0 #111;
+  background: #F9F6FF;
+  box-shadow: 0 3px 12px rgba(74,49,133,.10);
 }
 .game-room[data-kind="tour"] .game-table { overflow: hidden; }
-/* ce qui est écrit à même le fond : en blanc, contouré de noir */
-.game-room > p, .game-room > p.text-brume { color: #fff; font-weight: 800; text-shadow: 0 1px 1px rgba(17, 17, 17, 0.9), 0 0 5px rgba(17, 17, 17, 0.55); letter-spacing: 0.005em; }
+/* Texte sur fond lavande : violet foncé pour le contraste. */
+.game-room > p, .game-room > p.text-brume { color: #493883; font-weight: 800; text-shadow: none; letter-spacing: 0.005em; }
 .game-room .game-actions { margin: 22px 14px 0; }
 .game-room .game-actions button {
   min-height: 52px;
-  border: 3px solid #111;
+  border: 1px solid #DCD0F1;
   border-radius: 18px;
-  background: #fde047;
-  box-shadow: 0 5px 0 #111;
-  color: #111;
+  background: #E9E0FA;
+  box-shadow: 0 3px 12px rgba(74,49,133,.10);
+  color: #372B52;
   font-family: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .02em;
   transition: transform .14s cubic-bezier(.34, 1.56, .64, 1), box-shadow .14s ease;
 }
-.game-room .game-actions button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #111; }
-.game-room .game-actions .bg-remplissage { background: #fef9ee; }
+.game-room .game-actions button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.game-room .game-actions .bg-remplissage { background: #F9F6FF; }
 .game-room .game-actions .game-quit > button {
   min-height: 44px;
-  border: 2.5px solid rgba(255, 255, 255, .85);
-  background: rgba(17, 17, 17, .18);
+  border: 1px solid #DCD0F1;
+  background: #F4EFFC;
   box-shadow: none;
-  color: #fff;
+  color: #493883;
   font-size: 14px;
   text-transform: none;
 }
 @media (prefers-reduced-motion: reduce) { .game-room .game-actions button { transition: none; } }
-/* dans la table : les cartes et les boutons prennent aussi le contour noir */
-.game-room .game-table .shadow-carte { border: 2px solid #111; box-shadow: 2px 3px 0 #111; }
-.game-room .game-table button.ios-primary { border: 3px solid #111; background: #fde047; color: #111; box-shadow: 0 4px 0 #111; font-weight: 800; }
-.game-room .game-table button.bg-teinte-doux { border: 2.5px solid #111; background: #fff; color: #111; box-shadow: 0 3px 0 #111; }
-.game-room .game-table button.ios-primary:active:not(:disabled), .game-room .game-table button.bg-teinte-doux:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #111; }
-.game-room .memo-dos, .game-room .memo-face { border: 2.5px solid #111; }
-.game-room[data-kind="morpion"] .game-table button.presse { border: 2.5px solid #111; }
+/* Cartes et boutons sur le plateau : contours lavande. */
+.game-room .game-table .shadow-carte { border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.game-room .game-table button.ios-primary { border: 1px solid #DCD0F1; background: #E9E0FA; color: #372B52; box-shadow: 0 3px 12px rgba(74,49,133,.10); font-weight: 800; }
+.game-room .game-table button.bg-teinte-doux { border: 1px solid #DCD0F1; background: #fff; color: #372B52; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.game-room .game-table button.ios-primary:active:not(:disabled), .game-room .game-table button.bg-teinte-doux:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.game-room .memo-dos, .game-room .memo-face { border: 1px solid #DCD0F1; }
+.game-room[data-kind="morpion"] .game-table button.presse { border: 1px solid #DCD0F1; }
 /* tout tient dans l'écran, sans défiler (Elisa, 12 déc.) : le titre est dans la barre, « Abandonner » aussi ; l'état,
    les joueurs et la table se serrent */
 .game-room { margin-top: 2px; padding-bottom: 12px; }
@@ -1142,17 +1139,17 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
 .game-room .game-table { margin: 10px 12px 0; padding: 12px 10px; }
 .game-room .game-actions { margin: 14px 14px 0; }
 .game-actions:empty { display: none; }
-/* la question « Sortir de la partie ? » au style BD des jeux (Elisa, 12 déc. : « le message n'est pas dans la DA du jeu ») */
-.jeu-dialogue { border: 3.5px solid #111; border-radius: 26px; background: #fef9ee; box-shadow: 5px 7px 0 #111; }
-.jeu-dialogue-icone { border: 3px solid #111; border-radius: 99px; background: #fde047; color: #111; box-shadow: 2px 3px 0 #111; transform: rotate(-6deg); }
+/* Les confirmations des jeux utilisent le même lavande pastel. */
+.jeu-dialogue { border: 1px solid #DCD0F1; border-radius: 26px; background: #F9F6FF; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.jeu-dialogue-icone { border: 1px solid #DCD0F1; border-radius: 99px; background: #E9E0FA; color: #372B52; box-shadow: 0 3px 12px rgba(74,49,133,.10); transform: rotate(-6deg); }
 .jeu-dialogue-icone svg { width: 26px; height: 26px; }
 .jeu-dialogue-bouton {
-  min-height: 50px; padding: 0 12px; border: 3px solid #111; border-radius: 16px; box-shadow: 0 4px 0 #111; color: #111;
+  min-height: 50px; padding: 0 12px; border: 1px solid #DCD0F1; border-radius: 999px; box-shadow: 0 3px 12px rgba(74,49,133,.10); color: #372B52;
   font-family: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif; font-size: 16px; font-weight: 800;
   transition: transform .14s cubic-bezier(.34, 1.56, .64, 1), box-shadow .14s ease;
 }
-.jeu-dialogue-bouton:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
-.jeu-dialogue-rouge { background: #f0503c; color: #fff; text-shadow: 0 1.5px 0 #111; }
+.jeu-dialogue-bouton:active { transform: translateY(3px); box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.jeu-dialogue-rouge { background: #FCE8EB; color: #AD3035; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .jeu-dialogue-bouton { transition: none; } .jeu-dialogue-icone { transform: none; } }
 /* la salle descend jusqu'en bas de l'écran et la table prend la hauteur qui reste (Elisa, 12 déc. : « ça fait la moitié
    de l'écran ») ; ce qui est dedans se centre, ou grandit quand le jeu le prévoit (.jeu-grandit) */
@@ -1187,7 +1184,7 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
 .moitie-temps[data-fin='true'] > i { background: #E5484D; }
 @media (prefers-reduced-motion: reduce) { .moitie-entre-g, .moitie-entre-d, .moitie-entre-ligne { animation: none; } }
 /* la mer : une grille dans le style des autres plateaux, et des bateaux d'un seul tenant posés dessus */
-.mer { display: grid; gap: 3px; padding: 8px; border: 3px solid #111; border-radius: 24px; background: linear-gradient(160deg, #7CC6F6, #4A98DE); box-shadow: 4px 5px 0 #111, inset 0 2px 0 rgba(255, 255, 255, 0.4); }
+.mer { display: grid; gap: 3px; padding: 8px; border: 1px solid #DCD0F1; border-radius: 24px; background: linear-gradient(160deg, #7CC6F6, #4A98DE); box-shadow: 0 3px 12px rgba(74,49,133,.10), inset 0 2px 0 rgba(255, 255, 255, 0.4); }
 .mer-case { aspect-ratio: 1; border-radius: 7px; background: rgba(255, 255, 255, 0.2); transition: background-color 0.15s; }
 .mer-case:not(:disabled):active { background: rgba(255, 255, 255, 0.6); }
 .mer-case:disabled { cursor: default; }
@@ -1200,44 +1197,44 @@ html.grand-texte .jour-duo { grid-template-columns: 1fr; }
 .bataille-fenetre { margin: -2px -10px 0; padding: 2px 0 8px; }
 .bataille-fenetre .bataille-piste > * { padding-inline: 10px; }
 /* ce qui vient d'arriver, dans le style du jeu (plus de pastille violette) */
-.annonce-jeu { padding: 4px 15px; border: 2.5px solid #111; border-radius: 99px; background: #fff; box-shadow: 2px 3px 0 #111; color: #111; font-family: var(--font-rond); font-size: var(--t-note); font-weight: 800; line-height: 1.3; text-align: center; }
+.annonce-jeu { padding: 4px 15px; border: 1px solid #DCD0F1; border-radius: 99px; background: #fff; box-shadow: 0 3px 12px rgba(74,49,133,.10); color: #372B52; font-family: var(--font-rond); font-size: var(--t-note); font-weight: 800; line-height: 1.3; text-align: center; }
 .annonce-jeu[data-ton='touche'] { background: #f0503c; color: #fff; }
-.annonce-jeu[data-ton='coule'] { background: #fde047; }
+.annonce-jeu[data-ton='coule'] { background: #E9E0FA; }
 /* la consigne et le dernier coup : une bulle, comme dans les jeux de soirée ; la même hauteur à chaque tour */
 .consigne-rangee { display: flex; align-items: center; gap: 13px; height: 54px; margin-bottom: 6px; padding-inline: 2px 4px; transition: opacity 0.2s; }
 .consigne-rangee[data-vide] { opacity: 0; }
-.consigne-rangee > :first-child:not(.bulle-duel) { flex: none; box-shadow: 0 0 0 2.5px #111; }
-.bulle-duel { position: relative; display: flex; min-width: 0; flex: 1; min-height: 46px; align-items: center; padding: 5px 13px; border: 2.5px solid #111; border-radius: 17px; background: #fff; color: #111; font-size: var(--t-note); font-weight: 600; line-height: 1.25; }
+.consigne-rangee > :first-child:not(.bulle-duel) { flex: none; box-shadow: 0 0 0 2px #DCD0F1; }
+.bulle-duel { position: relative; display: flex; min-width: 0; flex: 1; min-height: 46px; align-items: center; padding: 5px 13px; border: 1px solid #DCD0F1; border-radius: 17px; background: #fff; color: #372B52; font-size: var(--t-note); font-weight: 600; line-height: 1.25; }
 @media (max-width: 350px) { .bulle-duel { padding-inline: 10px; font-size: 12px; line-height: 1.18; } .bulle-duel > span { -webkit-line-clamp: 3; } .game-room .bataille-plateau { max-width: min(360px, calc(var(--libre) - 382px)); } }
-.bulle-duel::before { content: ''; position: absolute; left: -7.5px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border-bottom: 2.5px solid #111; border-left: 2.5px solid #111; background: #fff; transform: rotate(45deg); }
+.bulle-duel::before { content: ''; position: absolute; left: -7.5px; top: 50%; width: 11px; height: 11px; margin-top: -6px; border-bottom: 1px solid #DCD0F1; border-left: 1px solid #DCD0F1; background: #fff; transform: rotate(45deg); }
 .consigne-rangee > .bulle-duel:first-child::before { display: none; }
 /* la hauteur libre se partage autour du plateau, au lieu de tout laisser au-dessus et au-dessous */
 .game-room[data-kind='puissance4'] > .game-table, .game-room[data-kind='morpion'] > .game-table { justify-content: space-evenly; }
 /* la tour : sa scène et ses boutons ont leur marge dans la carte (ils touchaient ses bords) */
 .game-room[data-kind='tour'] .game-table { padding: 10px 11px 13px; }
 .game-room .tour-boite { border-radius: 20px; }
-.tour-mesure { position: absolute; left: 10px; top: 10px; display: flex; align-items: baseline; gap: 7px; padding: 4px 11px; border: 2px solid #111; border-radius: 99px; background: #fff; color: #55505f; font-size: 12.5px; font-weight: 700; line-height: 1.35; }
-.tour-mesure b { color: #111; font-family: var(--font-rond); font-size: 15px; font-weight: 800; }
+.tour-mesure { position: absolute; left: 10px; top: 10px; display: flex; align-items: baseline; gap: 7px; padding: 4px 11px; border: 1px solid #DCD0F1; border-radius: 99px; background: #fff; color: #55505f; font-size: 12.5px; font-weight: 700; line-height: 1.35; }
+.tour-mesure b { color: #372B52; font-family: var(--font-rond); font-size: 15px; font-weight: 800; }
 /* les boutons d'un jeu, quand on ne peut pas encore les toucher : jaune pâle (ils devenaient lilas, blanc sur clair) */
-.game-room button.bg-teinte-doux:disabled { border-color: rgba(17, 17, 17, 0.32) !important; background: #fff !important; box-shadow: none !important; color: rgba(17, 17, 17, 0.4) !important; }
-.game-room button.ios-primary:disabled { border-color: rgba(17, 17, 17, 0.32) !important; background: #fbf0b4 !important; box-shadow: none !important; color: rgba(17, 17, 17, 0.62) !important; opacity: 1 !important; }
+.game-room button.bg-teinte-doux:disabled { border-color: rgba(103,77,151,.22) !important; background: #fff !important; box-shadow: none !important; color: rgba(17, 17, 17, 0.4) !important; }
+.game-room button.ios-primary:disabled { border-color: rgba(103,77,151,.22) !important; background: #F3EEF9 !important; box-shadow: none !important; color: rgba(17, 17, 17, 0.62) !important; opacity: 1 !important; }
 /* la carte de fin, dans le style du jeu qu'on vient de finir */
-.game-room .fin-place button.ios-primary { border: 3px solid #111; background: #fde047; box-shadow: 0 4px 0 #111; color: #111; font-weight: 800; }
-.game-room .fin-place button.ios-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+.game-room .fin-place button.ios-primary { border: 1px solid #DCD0F1; background: #E9E0FA; box-shadow: 0 3px 12px rgba(74,49,133,.10); color: #372B52; font-weight: 800; }
+.game-room .fin-place button.ios-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 .game-room .fin-place .text-teinte-fonce { color: #55505f; }
 /* l'ardoise : sur un écran haut, les douze couleurs se voient d'un coup, sur deux rangées */
 .ardoise-trait { will-change: transform; }
 /* le même bord que la feuille, transparent : le trait ne se décale pas quand on lâche le doigt */
 .game-room .game-table .ardoise-trait { border: 2px solid transparent; }
-.game-room .ardoise-epaisseurs button[aria-pressed='true'] { border: 2px solid #111; background: #fde047; box-shadow: none; }
+.game-room .ardoise-epaisseurs button[aria-pressed='true'] { border: 1px solid #DCD0F1; background: #E9E0FA; box-shadow: none; }
 @media (min-height: 760px) {
   .game-room .ardoise-outils:not([data-moitie]) { margin-top: 14px; flex-direction: column; gap: 8px; align-items: stretch; }
   .game-room .ardoise-outils:not([data-moitie]) .ardoise-couleurs { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; gap: 4px 0; padding: 2px 0; overflow: visible; }
   .game-room .ardoise-outils:not([data-moitie]) .ardoise-epaisseurs { justify-content: center; gap: 14px; padding: 6px 0 0; border: 0; }
   .game-room .ardoise-outils:not([data-moitie]) .ardoise-epaisseurs button { width: 56px; height: 38px; }
 }
-.bataille-onglet { border: 2px solid #111; background: #fff; color: #111; }
-.bataille-onglet-on { border: 2px solid #111; background: #fde047; color: #111; box-shadow: 1px 2px 0 #111; }
+.bataille-onglet { border: 1px solid #DCD0F1; background: #fff; color: #372B52; }
+.bataille-onglet-on { border: 1px solid #DCD0F1; background: #E9E0FA; color: #372B52; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 /* les deux grilles glissent l'une vers l'autre (21 déc.) */
 .bataille-piste { transition: transform .5s cubic-bezier(.3, .8, .25, 1); }
 /* la consigne au-dessus d'un plateau, quand elle change d'un tour à l'autre */
@@ -3123,22 +3120,21 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .ob-salon-piece, .ob-salon-balle, .ob-salon-compagnon > span, .ob-salon-bulle, .ob-salon-gamelle-pleine { animation: none; } .ob-salon-miam { animation: none; } .ob-lien i { transition: none; }
 }
 
-/* Les jeux de soirée (Elisa, 9 déc. : la maquette « Party Games Trio ») : le style bande dessinée, gros traits noirs
-   et ombres franches, fond rayonnant, écran coupé en deux avec une trame de points */
+/* Les jeux de soirée : cartes lavande, contours fins et ombres douces. */
 .soiree-contour {
-  text-shadow: -2.5px -2.5px 0 #111, 2.5px -2.5px 0 #111, -2.5px 2.5px 0 #111, 2.5px 2.5px 0 #111, 0 4.5px 0 #111;
+  text-shadow: none;
 }
-.soiree-cadre { border: 3px solid #111; box-shadow: 3px 4px 0 #111; }
-.soiree-grande { border: 3.5px solid #111; box-shadow: 4px 6px 0 #111; }
+.soiree-cadre { border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.soiree-grande { border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 .soiree-carte, .soiree-bouton {
-  border: 3.5px solid #111;
-  box-shadow: 0 5px 0 #111;
+  border: 1px solid #DCD0F1;
+  box-shadow: 0 3px 12px rgba(74,49,133,.10);
   transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
 }
-.soiree-carte:active, .soiree-bouton:active { transform: translateY(3px); box-shadow: 0 2px 0 #111; }
-.soiree-petit { border: 2px solid #111; box-shadow: 2px 2px 0 #111; }
-.soiree-petit:active { transform: translateY(2px); box-shadow: 0 0 0 #111; }
-.soiree-bulle { border: 3px solid #111; box-shadow: 3px 4px 0 #111; }
+.soiree-carte:active, .soiree-bouton:active { transform: translateY(3px); box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.soiree-petit { border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.soiree-petit:active { transform: translateY(2px); box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.soiree-bulle { border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 .soiree-bulle::before {
   content: '';
   position: absolute;
@@ -3147,9 +3143,9 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   width: 14px;
   height: 14px;
   margin-top: -7px;
-  background: #fef9ee;
-  border-left: 3px solid #111;
-  border-bottom: 3px solid #111;
+  background: #F9F6FF;
+  border-left: 1px solid #DCD0F1;
+  border-bottom: 1px solid #DCD0F1;
   transform: rotate(45deg);
 }
 .soiree-corail, .soiree-bleu { position: relative; }
@@ -3164,26 +3160,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   pointer-events: none;
 }
 .soiree-bleu::after { background-image: radial-gradient(rgba(15, 45, 140, 0.14) 1.25px, transparent 1.25px); }
-/* Un jeu prend tout l'écran (Elisa, 16 déc. : « t'as vu tout ce qui reste en blanc ? ») : ses rayons vont d'un bord à
-   l'autre, derrière l'heure et la barre aussi, avec une trame de points en bas, comme une case de BD. La scène et la salle
-   n'ont plus leur carte à elles : elles sont posées dessus. */
-.page-soleil {
-  background-color: var(--s0);
-  background-image: radial-gradient(rgba(17, 17, 17, 0.16) 1.6px, transparent 1.8px), repeating-conic-gradient(from 0deg at 50% 42%, var(--s1) 0deg 9deg, var(--s2) 9deg 18deg);
-  background-size: 11px 11px, 100% 100%;
-}
-/* la trame ne tient que le bas de l'écran : le haut reste net sous les boutons */
-.page-soleil::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: repeating-conic-gradient(from 0deg at 50% 42%, var(--s1) 0deg 9deg, var(--s2) 9deg 18deg);
-  -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 96%);
-  mask-image: linear-gradient(180deg, #000 52%, transparent 96%);
-  pointer-events: none;
-}
-.page-soleil .ios-toolbar-active { background: var(--s0); border-bottom: 3px solid #111; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-.jeu-titre { color: #fff; text-shadow: -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111, 1px 1px 0 #111, 0 2.5px 0 #111; }
+/* Un fond lavande très clair d’un bord à l’autre, derrière la barre et la salle. */
+.page-soleil { background: linear-gradient(160deg, #F9F6FF 0%, #F4EFFC 44%, #EDE5F8 100%); }
+.page-soleil .ios-toolbar-active { background: #F4EFFC; border-bottom: 1px solid #E6DDF4; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.jeu-titre { color: #493883; text-shadow: none; }
 .page-soleil .game-room { width: 100%; margin: 0; border-radius: 0; background: none; padding-inline: 4px; }
 /* ce qui grandit avec l'écran : la question, les réponses, Panda (--libre : la hauteur sans les barres du système) */
 .soiree-scene { --libre: calc(100dvh - var(--sat, 0px) - var(--sab, 0px)); }
@@ -3205,7 +3185,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-titre-bas { font-size: 21px; }
 }
 /* une première taille ; à l'arrivée, jeuxDirect.tsx la règle sur la place qui reste vraiment */
-.soiree-vedette { width: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); height: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); filter: drop-shadow(0 3px 0 #111); }
+.soiree-vedette { width: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); height: clamp(0px, calc((var(--libre) - 710px) * 1.1), 72px); filter: drop-shadow(0 3px 6px rgba(74,49,133,.12)); }
 .jeu-signe { font-size: clamp(36px, 7.4dvh, 64px); }
 @keyframes soiree-colle {
   0% { transform: scale(0.25) rotate(-14deg); opacity: 0; }
@@ -3230,7 +3210,7 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .soiree-envoi [data-choisi] { position: relative; z-index: 2; animation: soiree-choisi .5s cubic-bezier(.2, .8, .3, 1.25) both; }
 .soiree-envoi [data-choisi]::after {
   content: '✓'; position: absolute; top: -10px; right: -8px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
-  border-radius: 9999px; border: 2.5px solid #111; background: #111; color: #FDE047; font-size: 15px; font-weight: 900; line-height: 1;
+  border-radius: 9999px; border: 1px solid #DCD0F1; background: #6840CC; color: #fff; font-size: 15px; font-weight: 900; line-height: 1;
   animation: soiree-coche .32s .12s cubic-bezier(.2, .8, .3, 1.4) both;
 }
 @keyframes soiree-choisi { 0% { transform: scale(1); } 40% { transform: scale(1.07) rotate(-1.5deg); } 100% { transform: scale(1.04) rotate(-1deg); } }
@@ -3238,8 +3218,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* Une seule carte pour toute la partie (21 déc. : « étudie bien les transitions… pas trop brutal ») : le fond passe en
    douceur du jaune (répondre) au crème (attendre, découvrir) ; la question garde sa place et change de taille en
    douceur ; seul le bas de la carte change, en fondu, et une nouvelle question arrive en fondu. */
-.soiree-manche { background-color: #FDE047; transition: background-color .5s ease; }
-.soiree-manche[data-etat="apres"] { background-color: #FEF9EE; }
+.soiree-manche { background-color: #E9E0FA; transition: background-color .5s ease; }
+.soiree-manche[data-etat="apres"] { background-color: #F9F6FF; }
 .soiree-q {
   font-size: clamp(20px, calc(20px + (var(--libre) - 600px) * 0.055), 29px);
   transition: font-size .45s cubic-bezier(.2, .8, .3, 1);
@@ -3263,10 +3243,10 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 @keyframes soiree-suite { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 .soiree-barre { transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), left 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 /* le curseur de « Grave à combien ? » : un thermomètre vert, jaune, rouge, à gros bouton blanc */
-.soiree-curseur { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; border-radius: 9999px; border: 3px solid #111; box-shadow: 0 3px 0 #111; background: linear-gradient(90deg, #6EE7B7 0%, #FDE047 50%, #FB7185 100%); outline: none; }
-.soiree-curseur::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 3.5px solid #111; box-shadow: 0 3px 0 #111; }
-.soiree-curseur::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 3.5px solid #111; box-shadow: 0 3px 0 #111; }
-.soiree-curseur:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.soiree-curseur { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; border-radius: 9999px; border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); background: linear-gradient(90deg, #6EE7B7 0%, #FDE047 50%, #FB7185 100%); outline: none; }
+.soiree-curseur::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.soiree-curseur::-moz-range-thumb { width: 32px; height: 32px; border-radius: 50%; background: #fff; border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
+.soiree-curseur:focus-visible { outline: 3px solid #6840CC; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .soiree-sticker { animation: none; transform: rotate(var(--rot, 0deg)); }
   .soiree-entre { animation: none; }
@@ -3449,25 +3429,25 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 /* Les salles de jeu en direct (12 déc.) : qui est là (point vert), qui on attend, « Prévenir » */
 .salle-etat {
   display: flex; align-items: center; gap: 8px; margin: 10px 16px 0; min-height: 44px; padding: 5px 6px 5px 12px;
-  border: 2px solid #111; border-radius: 999px; background: #fef9ee; box-shadow: 2px 3px 0 #111;
-  font-size: 13.5px; font-weight: 800; color: #111;
+  border: 1px solid #DCD0F1; border-radius: 999px; background: #F9F6FF; box-shadow: 0 3px 12px rgba(74,49,133,.10);
+  font-size: 13.5px; font-weight: 800; color: #372B52;
 }
-.salle-point { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 1.5px solid #111; background: #f5b83d; }
+.salle-point { width: 10px; height: 10px; flex: none; border-radius: 50%; border: 1px solid #DCD0F1; background: #f5b83d; }
 .salle-etat[data-complete="true"] .salle-point, .salle-joueur[data-la="true"] .salle-avatar i { background: #22c55e; }
 .salle-prevenir {
-  display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 34px; padding: 0 12px; border: 2px solid #111;
-  border-radius: 999px; background: var(--color-teinte); color: #fff; font-size: 12.5px; font-weight: 800; box-shadow: 1px 2px 0 #111;
+  display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 34px; padding: 0 12px; border: 1px solid #DCD0F1;
+  border-radius: 999px; background: var(--color-teinte); color: #fff; font-size: 12.5px; font-weight: 800; box-shadow: 0 3px 12px rgba(74,49,133,.10);
 }
 .salle-prevenir:disabled { background: #e7f8ec; color: #166534; box-shadow: none; }
 /* relancer un joueur pas encore là, dans sa pastille (21 déc.) : rond, à la place de la coche « a joué » */
 .salle-relancer {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 27px; height: 27px; border: 2px solid #111;
-  border-radius: 999px; background: var(--color-teinte); color: #fff; box-shadow: 1px 2px 0 #111;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 27px; height: 27px; border: 1px solid #DCD0F1;
+  border-radius: 999px; background: var(--color-teinte); color: #fff; box-shadow: 0 3px 12px rgba(74,49,133,.10);
 }
 .salle-relancer:disabled { background: #e7f8ec; color: #166534; box-shadow: none; }
 /* la pastille fait un peu de place au bouton : « Pas encore là » tient en entier */
 .game-room .game-player:has(.salle-relancer) { gap: 6px; padding-right: 5px; }
-.salle { margin: 10px 16px 0; padding: 10px 12px 12px; border: 2px solid #111; border-radius: 20px; background: #fef9ee; box-shadow: 3px 4px 0 #111; color: #111; }
+.salle { margin: 10px 16px 0; padding: 10px 12px 12px; border: 1px solid #DCD0F1; border-radius: 20px; background: #F9F6FF; box-shadow: 0 3px 12px rgba(74,49,133,.10); color: #372B52; }
 .salle-titre { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; }
 .salle[data-complete="true"] .salle-titre svg { color: #16a34a; }
 .salle-joueurs { display: grid; gap: 6px; margin-top: 8px; }
@@ -3480,8 +3460,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
 .salle-avatar i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border: 2px solid #fef9ee; border-radius: 50%; background: #c9c3d3; }
 .salle-attente {
   position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  padding: 20px; text-align: center; color: #111; border-radius: inherit;
-  background: rgba(254, 249, 238, .9); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  padding: 20px; text-align: center; color: #372B52; border-radius: inherit;
+  background: rgba(249,246,255,.94); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 }
 .salle-attente-points { display: flex; gap: 6px; margin-bottom: 6px; }
 .salle-attente-points i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-teinte); animation: salleAttend 1.2s ease-in-out infinite; }
@@ -3505,8 +3485,8 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   70% { transform: translate(calc(-50% - 10px), -42vh) scale(1); opacity: 1; }
   100% { transform: translate(-50%, -60vh) scale(.9); opacity: 0; }
 }
-.reac-bouton { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; color: #111; }
-.reac-rond { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #111; border-radius: 99px; background: #fef9ee; box-shadow: 1px 2px 0 #111; }
+.reac-bouton { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; color: #372B52; }
+.reac-rond { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #DCD0F1; border-radius: 99px; background: #F9F6FF; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 .reac-bouton[data-clair] .reac-rond { width: 40px; height: 40px; background: #fff; }
 .reac-mot { font-size: 11px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
 .reac-rangee { animation: reacRangee .22s var(--ressort, ease-out); transform-origin: top right; }
@@ -3548,13 +3528,13 @@ html.kb-ouvert .nidoo-toasts .anim-hud, html.sans-onglets .nidoo-toasts .anim-hu
   .soiree-chiffre { animation: none; }
 }
 
-/* La barre du haut des jeux : le retour et « Abandonner » en pastilles BD, comme les boutons du jeu (12 déc.) */
+/* La barre du haut des jeux : pastilles lavande, comme les confirmations. */
 .jeu-barre-bouton {
-  display: inline-flex; align-items: center; gap: 2px; height: 38px; border: 2px solid #111; border-radius: 999px;
-  background: #FEF9EE; box-shadow: 2px 2px 0 #111; color: #111; font-family: var(--font-rond, inherit); font-size: 14.5px; font-weight: 800;
+  display: inline-flex; align-items: center; gap: 2px; height: 38px; border: 1px solid #DCD0F1; border-radius: 999px;
+  background: #F4EFFC; box-shadow: 0 3px 12px rgba(74,49,133,.10); color: #493883; font-family: var(--font-rond, inherit); font-size: 14.5px; font-weight: 800;
   white-space: nowrap; transition: transform .12s ease, box-shadow .12s ease;
 }
-.jeu-barre-bouton:active { transform: translate(2px, 2px); box-shadow: 0 0 0 #111; }
+.jeu-barre-bouton:active { transform: scale(.96); box-shadow: 0 1px 5px rgba(74,49,133,.08); }
 @media (prefers-reduced-motion: reduce) { .jeu-barre-bouton { transition: none; } }
 /* un petit iPhone, en pleine partie : le retour, les étoiles et « Abandonner » prennent la barre ; le nom du jeu (déjà sur
    le plateau) s'efface plutôt que de passer sous les étoiles (Elisa, 19 déc.) */
@@ -3716,7 +3696,7 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 /* ── la fin d'un jeu (Elisa, 23 déc. : « juste comme le petit message en bas ») : la carte de Panda se fait sa place sous le
    plateau, qui remonte d'autant, sans saut ; page plus longue que l'écran, elle reste en vue au bas ── */
 .fin-place { position: sticky; bottom: 6px; z-index: 5; display: grid; grid-template-rows: 1fr; margin: 12px 12px 6px; animation: finPlace 0.46s cubic-bezier(0.32, 0.72, 0, 1); }
-.fin-place .mot-carte { margin: 0; border: 3.5px solid #111; box-shadow: 4px 6px 0 #111; }
+.fin-place .mot-carte { margin: 0; background: #F9F6FF; border: 1px solid #DCD0F1; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 /* elle monte du bas, pleine : à demi transparente sur le bleu, elle faisait comme un éclair (Elisa, 27 déc. : « ça a flashé ») */
 .fin-place .mot-carte.anim-entre { animation: finMonte 0.46s cubic-bezier(0.32, 0.72, 0, 1) both; }
 @keyframes finMonte { from { transform: translateY(70px); } to { transform: none; } }
@@ -3740,7 +3720,7 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 .game-room[data-vide]:not([data-kind='tour'], [data-kind='puissance4'], [data-kind='morpion']) > .game-table > :not(.annonce-jeu) { opacity: 0; }
 .game-room:not([data-kind='tour'], [data-kind='puissance4'], [data-kind='morpion']) > .game-table[data-neuf] > :not(.annonce-jeu) { animation: finDoux 0.24s ease; }
 /* les victoires d'affilée (serie.tsx) : une étiquette tamponnée en haut de la carte, la flamme devant */
-.serie { position: absolute; z-index: 2; top: -19px; left: 50%; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 5px 15px 5px 7px; border: 3px solid #111; border-radius: 99px; background: linear-gradient(180deg, #ffd84a, #ff9f3d); box-shadow: 3px 4px 0 #111; color: #111; font: 800 17px/1.1 var(--font-rond); white-space: nowrap; transform: translateX(-50%) rotate(-2deg); animation: serieTampon 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s both; }
+.serie { position: absolute; z-index: 2; top: -19px; left: 50%; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 5px 15px 5px 7px; border: 1px solid #DCD0F1; border-radius: 99px; background: linear-gradient(180deg, #ffd84a, #ff9f3d); box-shadow: 0 3px 12px rgba(74,49,133,.10); color: #111; font: 800 17px/1.1 var(--font-rond); white-space: nowrap; transform: translateX(-50%) rotate(-2deg); animation: serieTampon 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s both; }
 .serie .flamme { flex: none; margin: -20px 0 -3px; }
 /* posée dans la page, au-dessus du bouton ; `doux` : hors du style BD */
 .serie[data-place='page'] { position: relative; top: auto; left: auto; width: fit-content; margin: 22px auto 0; transform: rotate(-2deg); animation-name: serieTamponPage; }
@@ -3752,7 +3732,7 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 .serie[data-doux][data-n='5'] { box-shadow: 0 6px 18px -6px rgba(90, 50, 200, 0.55); }
 .serie[data-doux] .flamme-dehors, .serie-petite[data-doux] .flamme-dehors { stroke: #fff; }
 .serie-petite[data-doux] { min-height: 32px; padding: 0 10px 0 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.8); color: var(--color-encre); }
-.soiree-scene .serie-petite { min-height: 34px; padding: 0 9px 0 7px; border: 2px solid #111; border-radius: 99px; background: #fff; box-shadow: 1px 2px 0 #111; }
+.soiree-scene .serie-petite { min-height: 34px; padding: 0 9px 0 7px; border: 1px solid #DCD0F1; border-radius: 99px; background: #fff; box-shadow: 0 3px 12px rgba(74,49,133,.10); }
 .serie[data-n='4'] { background: linear-gradient(180deg, #ffc53d, #ff7a3d); }
 .serie[data-n='5'] { background: linear-gradient(180deg, #d9c2ff, #a98bff); }
 
@@ -3774,8 +3754,8 @@ html.grand-texte .mot-essais-nombre { font-size: var(--t-legende); }
 .serie-petite { display: inline-flex; flex: none; align-items: center; gap: 1px; font: 800 15px/1 var(--font-rond); color: #111; }
 @media (max-width: 350px) { .serie { font-size: 13.5px; padding-right: 11px; } }
 @media (max-height: 700px) { .fin-place:has(.serie) .mot-carte { padding-top: 26px; } .game-room:has(.serie) { --serie: 15px; } }
-.game-room .fin-place .mot-carte { background: #fef9ee; }
-.game-room .fin-place .mot-carte-gain { border: 2px solid #111; background: #fde047; color: #111; }
+.game-room .fin-place .mot-carte { background: #F9F6FF; }
+.game-room .fin-place .mot-carte-gain { border: 1px solid #DCD0F1; background: #E9E0FA; color: #372B52; }
 /* la partie finie, ce qui ne sert plus se replie (la consigne, la place du jeton tenu) et le plateau rapetisse juste ce qu'il
    faut : on le voit en entier au-dessus de la carte */
 .fin-range { transition: height 0.46s cubic-bezier(0.32, 0.72, 0, 1), margin 0.46s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s; }
