@@ -109,16 +109,17 @@ export function texteUtile(html: string, max = 7000): string {
  *  pas une recette JSON-LD. Uniquement les intitulés de recettes réellement présents, sur au moins trois jours.
  *  Pas de menus de restaurants (traités séparément), ni d'éléments de navigation ou de prix devinés. */
 export function menuDeLaPage(html: string, titre: string, lien: URL): { nom: string; jour: number }[] {
-  if (!/(?:menu[s]? (?:de la )?semaine|menu[s]? hebdomadaire[s]?|id[ée]es? de repas|weekly meal plan|men[uú] (?:semanal|de la semana))/i.test(titre)) return []
-  const jours = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)$/i
+  if (!/(?:menu[s]? (?:de la )?semaine|menu[s]? hebdomadaire[s]?|id[ée]es? de repas|weekly meal plan|men[uú] (?:semanal|de la semana)|\b\d{1,2}\s+(?:recettes?|repas|plats?|d[îi]ners?)\b[^.!?]{0,100}\b(?:semaine|jours?)\b|\b\d{1,2}\s+(?:dinners?|meals?|recipes?|lunches?)\b[^.!?]{0,100}\b(?:week|days?)\b)/i.test(titre)) return []
+  const jours = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s*[:–—-]\s*[^\n]{3,110})?$/i
   const jourDe = (x: string) => ['lundi monday lunes','mardi tuesday martes','mercredi wednesday miercoles','jeudi thursday jueves','vendredi friday viernes','samedi saturday sabado','dimanche sunday domingo'].findIndex((j) => j.split(' ').includes(x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')))
   const corps = html.replace(/<(script|style|noscript|nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ')
   const h = [...corps.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)]
   const r: { nom: string; jour: number }[] = []
   for (let k = 0; k < h.length; k++) {
     const j = enLignes(h[k][1]).trim()
-    if (!jours.test(j)) continue
-    const jour = jourDe(j)
+    const jourLu = jours.exec(j)
+    if (!jourLu) continue
+    const jour = jourDe(jourLu[1])
     const section = corps.slice(h[k].index! + h[k][0].length, Math.min(h[k+1]?.index ?? corps.length, h[k].index! + 2600))
     for (const a of section.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
       let u: URL
