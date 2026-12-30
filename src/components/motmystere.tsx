@@ -266,7 +266,7 @@ export function MotPage({ onClose }: { onClose: () => void }) {
 
   return (
     // les étoiles de la maison en haut à droite : celles du mot trouvé y volent (Elisa, 19 déc.)
-    <PagePartie
+    <PagePartie pastel
       sortie={grilleFinie ? undefined : {
         message: 'Les essais validés restent sur la grille du jour. Tu peux revenir avant minuit.',
         garder: () => true, occupe: busy,
