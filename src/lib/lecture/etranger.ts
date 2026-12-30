@@ -61,10 +61,34 @@ const GESTE: Partial<Record<LangueLue, RegExp>> = {
   it: /^(?:in una?|quando|poi|dopo|nel frattempo|aggiung|mescol|cuoc|inforn|scald|tagli|trit|frigg|serv|mett|lasci|sbatt|vers|preriscald|soffrigg|un(?:ire|isci|ite)|amalgam|copr|lav|sbucci|impast|stend|condi|togli|decor)/i,
   de: /^(?:in eine[rmn]?|dann|danach|w[aä]hrend|wenn|alles|den? |die |das |geb|gib|misch|koch|back|erhitz|schneid|hack|brat|servier|leg|lass|r[uü]hr|verquirl|gie[sß]|vorheiz|anbrat|w[uü]rz|deck|wasch|sch[aä]l|knet|roll|bestreich|bestreu|verteil)/i,
 }
+// Certains partages TikTok perdent tous leurs retours à la ligne, y compris devant « Method ».
+function recetteEnContinu(texte: string): string {
+  const sections = /\bIngredients\b\s*:?\s*([\s\S]+?)\s+\b(?:Method|Instructions|Directions)\b\s*:?\s*/i.exec(texte)
+  if (!sections || sections[1].trim().includes('\n')) return texte
+  const liste = sections[1]
+    .replace(/\s+(?=(?:\d+(?:[.,/]\d+)?(?:[-–]\d+[½¼¾]?)?|[½¼¾⅓⅔])\s*\p{L})/gu, '\n')
+    .split('\n')
+  if (liste.filter(x => /^[\d½¼¾⅓⅔]/.test(x)).length < 3) return texte
+  const ingredients = liste.flatMap((ligne, i) => {
+    if (!i && /^[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}$/.test(ligne) && liste[1].toLowerCase().includes(ligne.toLowerCase())) return []
+    return ligne
+      .replace(/([a-z)])\s+(?:[A-Z][a-z]+ ){1,3}(?:Sauce|Potatoes|Chicken|Dressing|Marinade|Topping)\b/g, '$1\n')
+      .replace(/(\d+)[–-]\d+[½¼¾]/g, '$1')
+      .replace(/\bgarlic cloves?\b/gi, 'cloves garlic')
+      .replace(/,\s*(?:very\s+)?finely chopped\b/gi, '')
+      .split(/\n|(?<=[a-z)])(?<!\b(?:tbsp|tsp|cup|cups|g|kg|ml|oz))\s+(?=(?:Salt\b|Black pepper\b|Extra crushed\b|Parsley\b))/)
+      .map(x => x.trim().replace(/^Extra crushed black pepper\b.*$/i, 'black pepper')).filter(Boolean)
+  })
+  const suite = texte.slice(sections.index + sections[0].length).split(/\s+#/)[0]
+    .replace(/([.!?])\s+(?=[A-Z])/g, '$1\n')
+    .replace(/^(?:[A-Z][a-z]+ ){1,3}(?=(?:Pat|Groove|In the|Heat|Cook|Add|Boil|Mix|Preheat)\b)/gm, '')
+  return [texte.slice(0, sections.index), 'Ingredients:', ...ingredients, 'Method:', suite].join('\n')
+}
+
 /** La légende d'une recette étrangère, rangée comme les nôtres : ses titres (« Method », « Zubereitung »), ses puces, ses gestes. */
 export function legendeEtrangere(brute: string, l: LangueLue): Legende {
   // les titres sur leur ligne, même quand tout est à la suite
-  const mis = brute.replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')
+  const mis = (l === 'en' ? recetteEnContinu(brute) : brute).replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')
   const { texte } = lignesDeLegende(mis), r: Legende = { tete: [], ingredients: [], etapes: [], infos: [] }, geste = GESTE[l]
   let zone: 'tete' | 'ing' | 'pas' | 'fin' = 'tete', puces = 0
   for (const brut of texte.split('\n')) {
