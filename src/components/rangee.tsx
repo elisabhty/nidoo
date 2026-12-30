@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type RefObject, type ReactNode, type PointerEvent } from 'react'
+import { Plus, X } from 'lucide-react'
 import { colonnesEgales, ecartQuiDepasse } from '../lib/personnes'
 
 /**
@@ -108,4 +109,34 @@ export function ToutesLesTetes({ n, large, className = '', style, children, ...r
       {children}
     </div>
   )
+}
+
+/** Les choix personnalisables : une seule ligne qui défile, et le + toujours à portée du pouce.
+ * La puce choisie revient dans la partie visible, sans déplacer verticalement la feuille. */
+export function RangeeAvecPlus({ choisi, contenuCle, nom, role = 'radiogroup', ajout, children, className = '' }: {
+  choisi: string; contenuCle: string; nom: string; role?: 'group' | 'radiogroup'; className?: string; children: ReactNode
+  ajout?: { nom: string; ferme?: string; actif?: boolean; disabled?: boolean; onClick: () => void; onPointerDown?: (e: PointerEvent<HTMLButtonElement>) => void }
+}) {
+  const rangee = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = rangee.current, puce = el?.querySelector<HTMLElement>('[aria-pressed="true"], [aria-checked="true"]')
+    if (!el || !puce) return
+    const placer = () => {
+      const gauche = puce.offsetLeft, droite = gauche + puce.offsetWidth
+      if (droite > el.scrollLeft + el.clientWidth) el.scrollLeft = droite - el.clientWidth
+      else if (gauche < el.scrollLeft) el.scrollLeft = gauche
+    }
+    placer()
+    const frame = requestAnimationFrame(placer)
+    return () => cancelAnimationFrame(frame)
+  }, [choisi, contenuCle])
+  return <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+    <div ref={rangee} className="no-bar relative flex min-w-0 shrink gap-2 overflow-x-auto overscroll-x-contain py-0.5" role={role} aria-label={nom}>
+      {children}
+    </div>
+    {ajout && <button type="button" aria-label={ajout.actif ? ajout.ferme ?? ajout.nom : ajout.nom} title={ajout.actif ? ajout.ferme ?? ajout.nom : ajout.nom} aria-expanded={ajout.actif === undefined ? undefined : ajout.actif}
+      disabled={ajout.disabled} onPointerDown={ajout.onPointerDown} onClick={ajout.onClick} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce disabled:opacity-50">
+      {ajout.actif ? <X size={18} strokeWidth={2.6} aria-hidden="true" /> : <Plus size={20} strokeWidth={2.6} aria-hidden="true" />}
+    </button>}
+  </div>
 }
