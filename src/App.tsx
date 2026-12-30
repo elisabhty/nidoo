@@ -12,7 +12,7 @@ import Guide from './components/Guide'
 import { Incoming } from './components/sheets'
 import { AbsenceSheet, useAbsence } from './components/absence'
 import type { Ou } from './lib/absence'
-import { ActionSheetHost, Btn, Toasts, type Retour } from './components/ui'
+import { ActionSheetHost, Btn, FeuillesEnPause, Toasts, type Retour } from './components/ui'
 import { AppareilHote } from './components/appareil'
 import { clavierNatif, useKeyboardViewport } from './lib/useKeyboardViewport'
 import { partageOuvert, recevoirPartage, useIncomingShare } from './lib/useIncomingShare'
@@ -38,7 +38,7 @@ import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
 import { fenetreOuverte, noterDepart } from './lib/sousLaFeuille'
 import { suivreGestes } from './lib/gesteDirect'
-import { commencerWidget, demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences } from './lib/demandes'
+import { commencerWidget, demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences, type DemandeOrganiser } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { FinDuPartage } from './components/finDuPartage'
@@ -174,7 +174,7 @@ export default function App() {
   const { keyboard, decale } = useKeyboardViewport()
   // l'appli s'affiche : cette version marche (mise à jour à distance), puis on regarde s'il y a plus récent
   useEffect(() => appliPrete(), [])
-  const { status, error, state, retry, requests, api, reload, circles, open } = useStore()
+  const { status, error, state, retry, requests, api, reload, circles, open, toast } = useStore()
   // une maison quittée, un compte supprimé : ses rappels déjà posés sur cet iPhone ne sonnent plus
   const mesMaisons = circles.map((c) => c.family.id).sort().join()
   useEffect(() => { if (status === 'ready') void rangerRappels(mesMaisons ? mesMaisons.split(',') : []) }, [status, mesMaisons])
@@ -231,7 +231,10 @@ export default function App() {
   const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>(revientAuxReglages() ? 'famille' : 'maison')
   const [visited, setVisited] = useState<Tab[]>(revientAuxReglages() ? ['maison', 'famille'] : ['maison'])
-  const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention' | 'geste'; id: string; lu?: boolean } | null>(null)
+  const [aVoir, setAVoir] = useState<(
+    | { k: 'fil' | 'attention' | 'geste' }
+    | { k: 'agenda'; demande: DemandeOrganiser }
+  ) & { id: string; lu?: boolean } | null>(null)
   const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
   const raccourciFil = tab === 'fil' && publication?.maison === state?.family.id ? publication : null
   const panes = useRef<HTMLDivElement>(null)
@@ -437,7 +440,8 @@ export default function App() {
     if (!state || !aVoir) return
     const { k, id, lu } = aVoir
     const geste = k === 'geste' ? state.thoughts.find((t) => t.id === id && t.to_member === state.me.id) : undefined
-    if (!lu && (k === 'geste' ? !geste : !(k === 'fil' ? state.moments : state.drawings).some((x) => x.id === id))) {
+    const collection = k === 'fil' ? state.moments : k === 'agenda' ? state.events : state.drawings
+    if (!lu && (k === 'geste' ? !geste : !collection.some((x) => x.id === id))) {
       if (relit.current === aVoir) return
       relit.current = aVoir
       // (sans réseau, on n'attend pas plus de six secondes)
@@ -449,10 +453,12 @@ export default function App() {
       return
     }
     setAVoir(null)
-    if (k === 'fil') ouvrirPublication(id)
+    if (k === 'agenda') demanderOrganiser(aVoir.demande)
+    else if (k === 'fil') ouvrirPublication(id)
     else if (k === 'geste') {
-      if (geste && !geste.seen_at) setAttention({ dessin: id })
-      else demanderPhoto({ k: 'envoyer', format: 'attention', pour: geste && state.members.some((m) => m.id === geste.from_member && m.user_id) ? geste.from_member : null })
+      if (!geste) return void toast('Cette attention n’est plus disponible.', 'info')
+      if (!geste.seen_at) setAttention({ dessin: id })
+      else demanderPhoto({ k: 'envoyer', format: 'attention', pour: state.members.some((m) => m.id === geste.from_member && m.user_id) ? geste.from_member : null })
     } else demanderPhoto({ k: 'voir', id })
   }, [state, aVoir]) // eslint-disable-line react-hooks/exhaustive-deps
   // un geste reçu qui attend sa réponse : dans l'île dynamique et sur l'écran verrouillé, une fois l'appli quittée
@@ -542,11 +548,11 @@ export default function App() {
   const ouvrirPush = useRef<(o: OuvrirPush) => void>(() => undefined)
   const suiteDuPush = (o: OuvrirPush) => {
     if (o.chemin) return ouvrirWidget(o.chemin)
+    if (o.ecran === 'recus') return ouvrirWidget(o.geste ? 'recus/' + o.geste : 'recus')
+    if (o.ecran === 'attention' && o.attention && (!state || o.maison === state.family.id)) return ouvrirWidget('attentions/' + o.attention)
+    if (o.ecran === 'afaire') return ouvrirWidget('afaire')
     autreChose.current()
-    if (o.ecran === 'afaire') {
-      demanderOrganiser({ seg: 'tache' })
-      navigate('organiser')
-    } else if (o.ecran === 'fil') {
+    if (o.ecran === 'fil') {
       if (o.publication && state && o.maison === state.family.id) setAVoir({ k: 'fil', id: o.publication })
       else navigate('fil')
     } else if (o.ecran === 'jeux' && o.jeu && (!state || o.maison === state.family.id)) {
@@ -567,15 +573,6 @@ export default function App() {
       try { sessionStorage.setItem('nidoo.ouvrir-partages', o.enfant) } catch { /* rien */ }
       navigate('famille')
       window.dispatchEvent(new CustomEvent('nidoo-ouvrir-partages'))
-    } else if (o.ecran === 'recus') {
-      // un câlin, un bisou : la figurine qui le fait, et « Rendre » (relu d'abord : l'appli dormait)
-      navigate('maison')
-      if (o.geste) setAVoir({ k: 'geste', id: o.geste })
-      else void reload().catch(() => undefined).finally(() => setAttention({}))
-    } else if (o.ecran === 'attention' && o.attention && (!state || o.maison === state.family.id)) {
-      // la photo (ou le dessin) qu'un proche m'a envoyée
-      navigate('maison')
-      setAVoir({ k: 'attention', id: o.attention })
     } else if (o.ecran === 'bienvenue') {
       // ma demande est acceptée : sa porte s'ouvre toute seule (ArriveeMaison), rien ne passe devant
       if (state && o.maison && o.maison !== state.family.id) void open(o.maison)
@@ -601,7 +598,7 @@ export default function App() {
     if (o.maison !== state.family.id && !passe && circles.some((c) => c.family.id === o.maison)) {
       setAOuvrir({ o, passe: true })
       // (pas de réseau : on n'attend pas qu'elle s'ouvre un autre jour)
-      return void open(o.maison!).catch(() => undefined).finally(() => window.setTimeout(() => setAOuvrir((x) => (x?.passe ? null : x)), 1500))
+      return void open(o.maison!).catch(() => undefined).finally(() => window.setTimeout(() => setAOuvrir((x) => (x?.passe && x.o === o ? null : x)), 1500))
     }
     if (o.maison !== state.family.id && passe) return
     setAOuvrir(null)
@@ -704,6 +701,7 @@ export default function App() {
     } else if (chemin === 'recus') {
       navigate('maison')
       setAttention({})
+      void reload().catch(() => undefined)
     } else if (chemin === 'compagnon') {
       // « Notre compagnon » : sa page, par-dessus la Maison
       navigate('maison')
@@ -714,8 +712,12 @@ export default function App() {
       navigate('famille')
     } else if (demande) {
       // l'agenda (et la fiche de l'événement), les tâches ou les courses
-      demanderOrganiser(demande)
       navigate('organiser')
+      if (demande.evt && !state?.events.some(e => e.id === demande.evt)) {
+        // Le widget peut connaître un rendez-vous avant le cache local.
+        demanderOrganiser({ seg: 'agenda' })
+        setAVoir({ k: 'agenda', id: demande.evt, demande })
+      } else demanderOrganiser(demande)
     } else if (ANCIENS[chemin]) navigate(ANCIENS[chemin])
     else if (chemin === 'famille' || TABS.some((t) => t.key === chemin)) navigate(chemin as Tab)
   })
@@ -883,16 +885,18 @@ export default function App() {
             <SuiviAgenda key={`agenda-${state.family.id}`} />
             {/* ce qui a été dit à Siri sans réseau */}
             <SuiviSiri key={`siri-${state.family.id}`} />
-            <div ref={panes} data-sans-place="ici" className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
-              <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><PageMaison vue={tab === 'maison'} go={allerFixe} ouvrirPublication={publicationFixe} onInstaller={installerFixe} active={tab === 'maison' && !installe && !auNid} /></div>
-              {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
-                <PageFil vue={tab === 'fil'} raccourci={raccourciFixe} retour={retourDe('fil')} />
-              </div>}
-              {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><PageOrganiser vue={tab === 'organiser'} retour={retourDe('organiser')} /></div>}
-              {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><PageEnvies vue={tab === 'envies'} retour={retourDe('envies')} /></div>}
-              {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><PageFamille vue={tab === 'famille'} onGuide={guider} retour={retourDe('famille')} /></div>}
-              {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
-            </div>
+            <FeuillesEnPause pause={!!urgences}>
+              <div ref={panes} data-sans-place="ici" className="nidoo-panes relative h-full" key={state.family.id} data-sens={sens ?? undefined}>
+                <div id="nidoo-tab-maison" data-tab="maison" hidden={tab !== 'maison' && parti?.tab !== 'maison'} className={`h-full ${ongletClasse('maison')}`}><PageMaison vue={tab === 'maison'} go={allerFixe} ouvrirPublication={publicationFixe} onInstaller={installerFixe} active={tab === 'maison' && !installe && !auNid} /></div>
+                {visited.includes('fil') && <div id="nidoo-tab-fil" data-tab="fil" hidden={tab !== 'fil' && parti?.tab !== 'fil'} className={`h-full ${ongletClasse('fil')}`}>
+                  <PageFil vue={tab === 'fil'} raccourci={raccourciFixe} retour={retourDe('fil')} />
+                </div>}
+                {visited.includes('organiser') && <div id="nidoo-tab-organiser" data-tab="organiser" hidden={tab !== 'organiser' && parti?.tab !== 'organiser'} className={`h-full ${ongletClasse('organiser')}`}><PageOrganiser vue={tab === 'organiser'} retour={retourDe('organiser')} /></div>}
+                {visited.includes('envies') && <div id="nidoo-tab-envies" data-tab="envies" hidden={tab !== 'envies' && parti?.tab !== 'envies'} className={`h-full ${ongletClasse('envies')}`}><PageEnvies vue={tab === 'envies'} retour={retourDe('envies')} /></div>}
+                {visited.includes('famille') && <div id="nidoo-tab-famille" data-tab="famille" hidden={tab !== 'famille' && parti?.tab !== 'famille'} className={`h-full ${ongletClasse('famille')}`}><PageFamille vue={tab === 'famille'} onGuide={guider} retour={retourDe('famille')} /></div>}
+                {venuDe && !parti && <BordRetour key={tab} page={() => pan(tab)} dessous={() => pan(venuDe)} onRetour={() => navigate(venuDe, false, 'glisse')} />}
+              </div>
+            </FeuillesEnPause>
 
             {/* Barre d'onglets flottante en verre */}
             {/* clavier ouvert : la barre s'efface ; elle ne revient qu'une fois l'appli revenue à sa taille, en glissant

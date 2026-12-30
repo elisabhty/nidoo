@@ -61,8 +61,7 @@ type Open =
   | { k: 'humeur'; de?: Member }
   /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; choixWidget?: number; photo?: boolean; mot?: boolean }
-  /** absente : celle qu'on a touchée n'est plus là */
-  | { k: 'dessins'; start?: Drawing; absente?: boolean }
+  | { k: 'dessins'; start: Drawing }
   | { k: 'etoiles' }
   | { k: 'decor' }
   | { k: 'question' }
@@ -301,8 +300,10 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       // Un nouveau toucher doit remplacer la feuille précédente, même pour le même proche.
       return setSheet({ k: 'dessin', ...cible, depuisAccueil: true, choixWidget: ++choixWidget.current })
     }
-    setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id, relever: d.relever ? Date.now() : undefined }
-      : state.drawings.length ? { k: 'dessins', start: state.drawings.find((x) => x.id === d.id), absente: !state.drawings.some((x) => x.id === d.id) } : null)
+    if (d.k === 'defi') return setSheet({ k: 'defiPhoto', depart: d.id, relever: d.relever ? Date.now() : undefined })
+    const start = state.drawings.find((x) => x.id === d.id)
+    if (!start) toast('Cette attention n’est plus disponible.', 'info')
+    setSheet(start ? { k: 'dessins', start } : null)
   })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à la maison' } }))
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
@@ -566,7 +567,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           onInvite={sheet.depuisAccueil && actifs > 0 && actifs < 3 ? () => (setSheet(null), void inviter()) : undefined}
         />
       )}
-      {sheet?.k === 'dessins' && <DrawingsSheet start={sheet.start} absente={sheet.absente} onClose={() => setSheet(null)} onDraw={(to) => setSheet({ k: 'dessin', to })} />}
+      {sheet?.k === 'dessins' && <DrawingsSheet key={sheet.start.id} start={sheet.start} onClose={() => setSheet(null)} onDraw={(to) => setSheet({ k: 'dessin', to })} />}
       {sheet?.k === 'etoiles' && (
         <StarsSheet
           onClose={() => setSheet(null)}

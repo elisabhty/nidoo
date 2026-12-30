@@ -11,6 +11,7 @@ import { Check, ChevronDown, ChevronUp, Images, RotateCcw, SwitchCamera, Timer, 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { prendreLeMicro, taireLesTouches, touche } from '../lib/sons'
+import { useAvantWidget } from '../lib/demandes'
 import { rectangleCadre } from '../lib/cadre'
 import { attendrePhoto, prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
 import { cq } from '../lib/vieilIphone'
@@ -44,6 +45,12 @@ export function filmerVideo(o: Options & { maxS: number }): Promise<ReponseAppar
 export function AppareilHote() {
   const [demande, setDemande] = useState<Demande | null>(null)
   const [n, setN] = useState(0)
+  // L'appareil est au-dessus des onglets. Un raccourci (notamment Urgences)
+  // doit aussi l'annuler et libérer la caméra au démontage.
+  useAvantWidget(() => {
+    demande?.resolve(null)
+    setDemande(null)
+  })
   useEffect(() => {
     ouvrir = (d) => {
       setDemande((avant) => {
@@ -63,7 +70,7 @@ export function AppareilHote() {
       demande={demande}
       fin={(r) => {
         demande.resolve(r)
-        setDemande(null)
+        setDemande((actuelle) => actuelle === demande ? null : actuelle)
       }}
     />
   )

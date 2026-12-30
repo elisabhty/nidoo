@@ -44,7 +44,7 @@ import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
 import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
-import { Art, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
+import { Art, FeuillesEnPause, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
 import { GuideMaison } from '../components/guideMaison'
 import { CompteurEtoiles } from '../components/stars'
 import { CarteOrganiser } from '../components/CarteOrganiser'
@@ -2838,11 +2838,11 @@ function VuesSoulignees<T extends string>({ nom, value, options, onChange, class
 }
 
 export default function Organize({ retour, actif = true }: { actif?: boolean; /** ouvert depuis la carte de l'accueil : « ‹ Accueil » y ramène */ retour?: Retour }) {
-  const { state, run } = useHome()
+  const { state, run, toast } = useHome()
   // les rendez-vous dont le compte à rebours est sur l'écran verrouillé et dans l'île dynamique
   const enDirect = useSuivisDirect()
-  const [idEvenementEnEdition, setIdEvenementEnEdition] = useState<string | null>(null)
-  const evenementEnEdition = state.events.find(e => e.id === idEvenementEnEdition)
+  const [edition, setEdition] = useState<{ id: string; origine: Seg } | null>(null)
+  const evenementEnEdition = state.events.find(e => e.id === edition?.id)
   const [seg, setSeg] = useState<Seg>('agenda')
   const [listesVisitees, setListesVisitees] = useState<ListKind[]>([])
   const choisirSegment = (suivant: Seg) => {
@@ -2883,6 +2883,7 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
   const lienEcole = useLienScolaire(state.me.id)
   const [modeleLien, setModeleLien] = useState<{ m: FamEvent; billet: BilletALier | null; aVerifier: AVerifier } | null>(null)
   const [open, setOpen] = useState<Ouvert | null>(null)
+  const pauseAgenda = seg !== 'agenda' || !!open || !!billetVu
   /** l'enfant dont on ouvre « Ses deux maisons » */
   const [deux, setDeux] = useState<string | null>(null)
   const [raccourciTaches, setRaccourciTaches] = useState<DemandeOrganiser>()
@@ -2922,12 +2923,11 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
     if (d.seg === 'agenda') { setVue('liste'); setFiltreAnniv(false) }
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
+    if (d.evt && !e) toast('Cet événement n’est plus disponible.', 'info')
     if (e && d.faire === 'billet') {
       // l'île, l'heure venue : « Ton billet » s'ouvre en grand (plusieurs billets ou un PDF : sa fiche, où ils sont tous)
-      setAdding(null)
       setBilletVu({ e, at: nextOccurrence(e) })
     } else if (e) {
-      setAdding(null)
       const fiche = { e, at: nextOccurrence(e) }
       setOpen(fiche)
       // « Rejoindre », « Y aller » (le widget « Prochaines dates », Elisa, 18 déc.) : sa fiche s'ouvre, et la visio ou
@@ -3084,10 +3084,12 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
             )}
           </div>
         )}
-        {exporte && <ExporterSheet agenda onClose={() => setExport(false)} />}
-        {lienAgenda && <ImporterEvenementSheet onClose={() => setLienAgenda(false)} onLu={(m, billet, aVerifier) => (setLienAgenda(false), setModeleLien({ m, billet, aVerifier }))} />}
+        <FeuillesEnPause pause={pauseAgenda}>
+          {exporte && <ExporterSheet agenda onClose={() => setExport(false)} />}
+          {lienAgenda && <ImporterEvenementSheet onClose={() => setLienAgenda(false)} onLu={(m, billet, aVerifier) => (setLienAgenda(false), setModeleLien({ m, billet, aVerifier }))} />}
+          {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} aVerifier={modeleLien.aVerifier} onClose={() => setModeleLien(null)} />}
+        </FeuillesEnPause>
         {billetVu && <BilletDirect eventId={billetVu.e.id} onClose={() => setBilletVu(null)} onFiche={() => (setOpen(billetVu), setBilletVu(null))} />}
-        {modeleLien && <EventSheet modele={modeleLien.m} kind={modeleLien.m.kind} billet0={modeleLien.billet} aVerifier={modeleLien.aVerifier} onClose={() => setModeleLien(null)} />}
 
         {seg === 'agenda' && vue === 'cours' ? (
           <VueCours enfant0={enfantDemande} onEnfant={setEnfantCours} onRaccourci={setRaccourciCours} onAjouter={(id, mode) => setAjoutCours({ enfant: id, mode })} />
@@ -3302,15 +3304,21 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
         {seg === 'budget' && <Budget actif={actif} demande={raccourciBudget} onPris={() => setRaccourciBudget(undefined)} />}
         {listesVisitees.map((kind) => (
           <div key={kind} hidden={!(seg === kind || (kind === 'course' && seg === 'repas')) || undefined}>
-            <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} vue={actif} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setIdEvenementEnEdition(e.id)} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />
+            <FeuillesEnPause pause={!(seg === kind || (kind === 'course' && seg === 'repas'))}>
+              <Liste kind={kind} actif={seg === kind || (kind === 'course' && seg === 'repas')} vue={actif} repas={kind === 'course' && seg === 'repas'} onVoirCourses={() => setSeg('course')} raccourci={kind === 'tache' ? raccourciTaches : raccourciCourses} onEvenement={(e) => setOpen({ e, at: nextOccurrence(e) })} onModifierEvenement={e => setEdition({ id: e.id, origine: seg })} onEvenementLu={(m, billet, aVerifier) => (choisirSegment('agenda'), setModeleLien({ m, billet, aVerifier }))} />
+            </FeuillesEnPause>
           </div>
         ))}
       </Screen>
       {/* (hors de l'écran qui défile : elle le couvre en entier) */}
       {deux && <DeuxPage enfant={deux} onClose={() => setDeux(null)} />}
-      {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} mode0={ajoutCours.mode} onClose={() => setAjoutCours(null)} />}
-      {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
-      {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setIdEvenementEnEdition(null)} />}
+      <FeuillesEnPause pause={pauseAgenda}>
+        {ajoutCours && <AjoutCoursSheet enfant0={ajoutCours.enfant} mode0={ajoutCours.mode} onClose={() => setAjoutCours(null)} />}
+        {adding && <EventSheet day={adding.day} kind={adding.pour ? 'anniversaire' : adding.kind} titre0={adding.pour?.display_name} qui0={adding.pour ? [adding.pour.id] : undefined} onClose={() => setAdding(null)} />}
+      </FeuillesEnPause>
+      <FeuillesEnPause pause={seg !== edition?.origine || !!open || !!billetVu}>
+        {evenementEnEdition && peutModifierEvenement(evenementEnEdition, state.members, state.me) && <EventSheet event={evenementEnEdition} onClose={() => setEdition(null)} />}
+      </FeuillesEnPause>
       {open && <EventDetailSheet key={open.e.id} event={state.events.find((x) => x.id === open.e.id) ?? open.e} at={open.at} onClose={() => setOpen(null)} />}
     </>
   )

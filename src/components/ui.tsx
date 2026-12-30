@@ -533,6 +533,14 @@ const CadreDesFeuilles = createContext<(() => HTMLElement | null) | null>(null)
  *  cet onglet n'est plus à l'écran (un widget ou une notification mène ailleurs), comme quand elle était dedans. */
 const OngletDesFeuilles = createContext<Element | null>(null)
 
+// Les portails sortent du conteneur masqué. Suspendre aussi leurs dialogues
+// et leur gestion du focus, sans démonter les champs ni perdre la saisie.
+const PauseFeuilles = createContext(false)
+export function FeuillesEnPause({ pause, children }: { pause: boolean; children: ReactNode }) {
+  const parent = useContext(PauseFeuilles)
+  return <PauseFeuilles.Provider value={parent || pause}>{children}</PauseFeuilles.Provider>
+}
+
 /** Cet onglet est-il parti (caché, ou en train de s'effacer) ? */
 function useOngletParti(onglet: Element | null) {
   const parti = (o: Element | null) => !!o && (o.hasAttribute('hidden') || o.classList.contains('onglet-part'))
@@ -775,7 +783,8 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const close = useRef(onClose)
   close.current = onClose
-  const cachee = useOngletParti(onglet)
+  const pause = useContext(PauseFeuilles)
+  const cachee = useOngletParti(onglet) || pause
   useEffect(() => {
     if (cachee) return
     if (root.current && panel.current) {
