@@ -9,7 +9,7 @@ import { loadTs } from './loadTs.mjs'
 const lire = (f) => readFileSync(f, 'utf8')
 const ORGA = lire('ios/App/NidooWidgets/VuesOrganisation.swift'), MOIS = lire('ios/App/NidooWidgets/VuesMois.swift'), MAISON = lire('ios/App/NidooWidgets/VuesMaison.swift')
 const PLUGIN = lire('ios/App/App/NidooPlugin.swift'), DECOS_SWIFT = lire('ios/App/Partage/Decos.swift')
-const { DECOS, couchesDuWidget, decoDuJour, decosDuWidget, solDeNuit } = await loadTs('src/lib/decos.ts')
+const { DECOS, couchesDuWidget, decoDuJour, decosDuWidget, enFete, solDeNuit } = await loadTs('src/lib/decos.ts')
 
 test('« À faire » et « Sondage » : tout se voit sans ouvrir Nidoo', () => {
   const liste = ORGA.slice(ORGA.indexOf('struct VueAFaire'), ORGA.indexOf('private func ligne(', ORGA.indexOf('struct VueAFaire')))
@@ -40,7 +40,7 @@ test('les décos : chaque image existe, chaque champ est lu par le widget', () =
     for (const c of [...d.sol, ...solDeNuit(d)]) assert.match(c, /^#[0-9A-F]{6}$/)
   }
   // rien d'oublié dans le dossier
-  const vus = new Set(DECOS.flatMap((d) => couchesDuWidget(d).map((c) => c.i)))
+  const vus = new Set([...DECOS, enFete(DECOS[0])].flatMap((d) => couchesDuWidget(d).map((c) => c.i)))
   assert.deepEqual(readdirSync('public/art/decos').map((f) => f.replace('.webp', '')).filter((n) => !vus.has(n)), [])
 })
 
@@ -63,7 +63,19 @@ test('l’iPhone reçoit la suite d’avance : elle change à sa date, même si 
     const d = new Date(2026, 11, 28 + k, 12), j = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     assert.equal(l.find((x) => x.du <= j && j <= x.au)?.id, decoDuJour(d).id, j)
   }
-  assert.ok(DECOS_SWIFT.includes('.first { $0.du <= j && j <= $0.au }'))
+  assert.ok(DECOS_SWIFT.includes('.first { $0.du <= j && j <= $0.au && ($0.f == nil || $0.f == maison) }'))
+})
+
+test('un anniversaire : la fête par-dessus la saison, ce jour-là, sur le widget de sa maison seulement (30 déc.)', () => {
+  const l = decosDuWidget(new Date(2026, 11, 28, 12), false, [{ jour: '2027-01-12', maison: 'm1' }])
+  assert.deepEqual([l[0].id, l[0].du, l[0].au, l[0].f], ['anniversaire', '2027-01-12', '2027-01-12', 'm1'])
+  assert.ok(l.slice(1).every((x) => !x.f))
+  // la neige de janvier reste, avec le gâteau, les ballons et les cadeaux
+  const i = l[0].couches.map((c) => c.i)
+  for (const n of ['noel-toit-maison', 'sapin-neige', 'gateau', 'ballons', 'cadeaux', 'g-anniversaire', 'c-confettis']) assert.ok(i.includes(n), n)
+  assert.equal(decoDuJour(new Date(2027, 0, 12, 12), false, true).id, 'anniversaire')
+  const plugin = PLUGIN
+  assert.ok(plugin.includes('CAPPluginMethod(name: "decoParMaison"') && lire('src/lib/decoWidget.ts').includes("!pontSait('decoParMaison')"))
 })
 
 test('l’accueil et le widget lisent les mêmes décos, et les captures sont à jour (sinon : node scripts/decos_json.mjs)', () => {

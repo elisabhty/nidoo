@@ -28,6 +28,8 @@ export type Deco = {
   seuil?: string
   /** dans le petit widget, l'objet qu'on voit devant, à côté de la famille ; sinon celui du coin */
   petit?: string
+  /** un anniversaire : des ballons de chaque côté de la maison ; dans le widget, à gauche, à la place de l'arbre */
+  ballons?: string
 }
 
 const NEIGE = { sol: ['#FFFFFF', '#DEE6F6'], nuit: ['#B4BEEC', '#7F88C8'] } satisfies Pick<Deco, 'sol' | 'nuit'>
@@ -55,6 +57,10 @@ export const DECOS: readonly Deco[] = [
   { id: 'foret', du: '11-03', au: '11-30', saison: true, sol: ['#C3DDA0', '#94BB74'], chute: 'feuilles', guirlande: 'g-feuilles', arbre: 'arbre-automne', loin: 'arbre-automne', coin: 'champignons', seuil: 'herisson' },
 ]
 
+/** Un anniversaire dans la maison (Elisa, 30 déc. : « pareil, widget + écran »). La saison reste là (la neige, l'herbe, les arbres) : la
+ *  fête s'installe par-dessus. */
+export const enFete = (d: Deco): Deco => ({ ...d, id: 'anniversaire', chute: 'confettis', guirlande: 'g-anniversaire', coin: 'gateau', seuil: 'cadeaux', petit: 'gateau', ballons: 'ballons' })
+
 export const decoNommee = (id: string) => DECOS.find((d) => d.id === id)
 export const jourDe = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
@@ -79,7 +85,10 @@ export function decosAutour(d: Date, apres: number, sud = false): Datee[] {
   const ici = jourDe(d), bientot = jourDe(new Date(d.getFullYear(), d.getMonth(), d.getDate() + apres)), an = d.getFullYear()
   return DECOS.flatMap((x) => [an - 1, an, an + 1].map((a) => datee(x, a, sud)).filter((y) => y.fin >= ici && y.debut <= bientot))
 }
-export const decoDuJour = (d: Date, sud = false): Deco | null => decosAutour(d, 0, sud)[0] ?? null
+export const decoDuJour = (d: Date, sud = false, fete = false): Deco | null => {
+  const x = decosAutour(d, 0, sud)[0]
+  return x ? (fete ? enFete(x) : x) : null
+}
 
 // ───────── Les couleurs ─────────
 
@@ -124,11 +133,11 @@ export const SEUIL: Record<string, { x: number; y: number; h: number }> = {
   chalet: { x: 0.17, y: 1.02, h: 0.27 },
 }
 /** Les hauteurs qui ne sont pas les mêmes : un arbre, une fleur, un hérisson. */
-export const TAILLE: Record<string, number> = { herisson: 0.62, feuilles: 0.6, buches: 0.62, oeufs: 0.72, bouquet: 1.05, cadeau: 0.86, guitare: 1.08, arrosoir: 0.8, foin: 0.9, parasol: 1.25, tournesols: 1.15, chateau: 0.98 }
+export const TAILLE: Record<string, number> = { herisson: 0.62, feuilles: 0.6, buches: 0.62, oeufs: 0.72, bouquet: 1.05, cadeau: 0.86, guitare: 1.08, arrosoir: 0.8, foin: 0.9, parasol: 1.25, tournesols: 1.15, chateau: 0.98, 'g-anniversaire': 0.74, gateau: 1.12, cadeaux: 1.1 }
 export const taille = (n: string) => TAILLE[n] ?? 1
 /** Dans le petit widget, la famille cache la porte et le coin (Elisa, 29 déc.) : un seul objet, devant, au ras du bord droit. Sa
  *  hauteur, pour qu'il tienne à côté des pieds du dernier. */
-export const PETIT: Record<string, number> = { bonhomme: 0.31, cadeau: 0.24, bouquet: 0.27, oeufs: 0.18, citrouille: 0.245, fleurs: 0.24, arrosoir: 0.2, guitare: 0.24, tournesols: 0.27, parasol: 0.27, pommes: 0.25, foin: 0.23, champignons: 0.245 }
+export const PETIT: Record<string, number> = { bonhomme: 0.31, cadeau: 0.24, bouquet: 0.27, oeufs: 0.18, citrouille: 0.245, fleurs: 0.24, arrosoir: 0.2, guitare: 0.24, tournesols: 0.27, parasol: 0.27, pommes: 0.25, foin: 0.23, champignons: 0.245, gateau: 0.29 }
 const arrondi = (n: number) => Math.round(n * 1000) / 1000
 
 export function couchesDuWidget(d: Deco): Couche[] {
@@ -140,12 +149,14 @@ export function couchesDuWidget(d: Deco): Couche[] {
   // (sans arbres au loin, le petit restait vide à quatre : celui du jardin y pousse aussi)
   else for (const [x, h] of [[0.07, 0.2], [0.94, 0.16]]) l.push({ i: d.arbre, ou: 'fond', x, y: 0.8, h, t: 'petit' })
   if (d.toit) for (const [m, h] of Object.entries(TOIT)) l.push({ i: `noel-toit-${m}`, ou: 'maison', x: 0.5, y: 1, h, l: 1, m })
-  if (d.guirlande) for (const [m, g] of Object.entries(GUIRLANDE)) l.push({ i: d.guirlande, ou: 'maison', ...g, m })
-  const devant = d.petit ?? d.coin
+  if (d.guirlande) for (const [m, g] of Object.entries(GUIRLANDE)) l.push({ i: d.guirlande, ou: 'maison', ...g, h: arrondi(g.h * taille(d.guirlande)), m })
+  // (les ballons, derrière la maison : on les voit même quand la famille est nombreuse)
+  if (d.ballons) l.push({ i: d.ballons, ou: 'fond', x: 0.7, y: 0.74, h: 0.56, t: 'moyen' }, { i: d.ballons, ou: 'fond', x: 0.86, y: 0.72, h: 0.46, t: 'petit' })
+  const devant = d.petit ?? d.coin, grand = d.ballons ?? d.arbre
   if (d.seuil) for (const [m, g] of Object.entries(SEUIL)) l.push({ i: d.seuil, ou: 'maison', x: g.x, y: g.y, h: arrondi(g.h * taille(d.seuil)), m, ...(devant === d.seuil ? { t: 'moyen' as const } : {}) })
   l.push(
-    { i: d.arbre, ou: 'sol', x: 0.05, y: 1, h: 0.55, t: 'moyen', max: 4 },
-    { i: d.arbre, ou: 'sol', x: 0.06, y: 1, h: 0.5, t: 'petit', max: 3 },
+    { i: grand, ou: 'sol', x: 0.05, y: 1, h: d.ballons ? 0.7 : 0.55, t: 'moyen', max: 4 },
+    { i: grand, ou: 'sol', x: 0.06, y: 1, h: d.ballons ? 0.6 : 0.5, t: 'petit', max: 3 },
     { i: d.coin, ou: 'sol', x: 0.95, y: 1.02, h: arrondi(0.36 * taille(d.coin)), t: 'moyen', max: 4 },
     { i: devant, ou: 'devant', x: 0.968, y: 1.035, h: PETIT[devant] ?? 0.24, t: 'petit', max: 4 },
   )
@@ -154,5 +165,12 @@ export function couchesDuWidget(d: Deco): Couche[] {
 
 /** Ce que l'iPhone reçoit : la déco du jour et celles des deux mois qui viennent. Elles arrivent et repartent à leur date, même si on
  *  n'ouvre pas Nidoo ce jour-là. */
-export const decosDuWidget = (d: Date, sud = false) =>
-  decosAutour(d, 60, sud).map((x) => ({ id: x.id, du: x.debut, au: x.fin, sol: { jour: x.sol, nuit: solDeNuit(x) }, couches: couchesDuWidget(x) }))
+export const decosDuWidget = (d: Date, sud = false, fetes: readonly { jour: string; maison: string }[] = []) => [
+  // les anniversaires passent devant ; `f` : seulement sur le widget de cette maison
+  ...fetes.flatMap(({ jour, maison }) => {
+    const x = decoDuJour(new Date(`${jour}T12:00`), sud, true)
+    return x ? [{ ...pourWidget({ ...x, debut: jour, fin: jour }), f: maison }] : []
+  }),
+  ...decosAutour(d, 60, sud).map(pourWidget),
+]
+const pourWidget = (x: Datee) => ({ id: x.id, du: x.debut, au: x.fin, sol: { jour: x.sol, nuit: solDeNuit(x) }, couches: couchesDuWidget(x) })

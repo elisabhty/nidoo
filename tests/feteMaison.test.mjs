@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { anniversaireAujourdhui, fanions } = await loadTs('src/lib/feteMaison.ts')
+const { anniversaireAujourdhui, fanions, joursDeFete } = await loadTs('src/lib/feteMaison.ts')
 
 const evt = (kind, d) => ({ id: 'e', kind, title: 'x', starts_at: d.toISOString(), all_day: true, yearly: true })
 
@@ -20,4 +20,9 @@ test('les fanions laissent la place aux photos', () => {
   assert.ok(xs.length > 4)
   for (const x of xs) for (const p of [25, 50, 75]) assert.ok(Math.abs(x - p) >= 7.5)
   assert.equal(fanions([]).length, 16)
+})
+
+test('les jours de fête qui viennent, pour le widget', () => {
+  const m = new Date(2026, 11, 28, 9)
+  assert.deepEqual(joursDeFete([evt('anniversaire', new Date(2015, 11, 28)), evt('anniversaire', new Date(2019, 0, 12)), evt('repas', new Date(2027, 0, 5)), evt('anniversaire', new Date(2012, 5, 1))], '01-20', m), ['2026-12-28', '2027-01-12', '2027-01-20'])
 })

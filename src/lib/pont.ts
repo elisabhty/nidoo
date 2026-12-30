@@ -44,6 +44,8 @@ export type Pont = {
   ciel(o: { maison: string }): Promise<void>
   /** La déco de « Notre maison » (decoWidget.ts) ; rend les images qui manquent encore. */
   deco(o: { json: string; images?: Record<string, string> }): Promise<{ manquent: string[] }>
+  /** Cette coque sait qu'une déco peut n'être que pour une maison (un anniversaire) : il suffit qu'elle la connaisse. */
+  decoParMaison(): Promise<void>
   /** Le coude de chacun (en part de son image), pour la famille qui fait coucou devant la maison (lib/scenesVivantes.ts) ; vide : il
    *  n'a plus d'image de coucou. */
   coucou(o: { coudes: Record<string, number[]> }): Promise<void>

@@ -168,7 +168,9 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   const jour = useJourLocal()
   // la déco du moment, la même que dans le widget (Elisa, 28 déc.)
   const sud = useMemo(() => auSud(state.endroits), [state.endroits])
-  const deco = useMemo(() => decoDuJour(new Date(`${jour}T12:00`), sud), [jour, sud])
+  // un anniversaire aujourd'hui : la fête s'installe par-dessus la saison (30 déc.)
+  const fete = anniversaireAujourdhui(state.events, naissanceProfil())
+  const deco = useMemo(() => decoDuJour(new Date(`${jour}T12:00`), sud, fete), [jour, sud, fete])
   const bas = deco && herbeDuBas(deco, phase === 'nuit')
   useEffect(() => {
     const cle = `nidoo.jour.${me.id}`
@@ -309,7 +311,6 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   // les trois lieux de la maison, chacun avec un mot sur ce qui l'attend
   const nourri = state.cares.some((c) => c.item_key === 'compagnon' && c.day === jour)
   // un anniversaire aujourd'hui (de l'agenda, ou le mien) : la maison fait la fête (Elisa, 4 déc.)
-  const fete = anniversaireAujourdhui(state.events, naissanceProfil())
   const stade = state.pet ? petStage(state.pet.love) : null
   const suite = state.pet ? nextStage(state.pet.love) : null
   // où en est chaque univers (maquette d'Elisa, 15 déc.) ; « attend » : il y a quelque chose à y faire

@@ -36,6 +36,8 @@ struct Deco: Codable, Equatable {
     /// moment qui n'y est pas prend celles du jour (l'herbe) ou celles d'origine (le ciel)
     var sol: [String: [String]]?
     var ciel: [String: [String]]?
+    /// seulement pour cette maison (un anniversaire) ; rien : toutes
+    var f: String?
 }
 
 enum Decos {
@@ -58,10 +60,10 @@ enum Decos {
     }
 
     /// Celle du jour.
-    static func du(_ d: Date, parmi l: [Deco]? = nil) -> Deco? {
+    static func du(_ d: Date, parmi l: [Deco]? = nil, maison: String? = nil) -> Deco? {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: d)
         let j = String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-        return (l ?? lire(Partage.commun.string(forKey: cle) ?? "")).first { $0.du <= j && j <= $0.au }
+        return (l ?? lire(Partage.commun.string(forKey: cle) ?? "")).first { $0.du <= j && j <= $0.au && ($0.f == nil || $0.f == maison) }
     }
 
     /// Range ce que l'appli donne. Rend les images qui manquent encore, et si quelque chose a changé.

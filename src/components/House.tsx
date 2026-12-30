@@ -630,7 +630,7 @@ export default function House({
             aria-label="Des ballons pour l’anniversaire"
           >
             <span className="block" style={{ animation: 'pousse 0.7s var(--ressort) backwards', transformOrigin: '50% 100%' }}>
-              <img src="./art/stickers/ballons.webp" alt="" className="block w-full" style={{ transform: cote > 0 ? 'scaleX(-1)' : undefined, filter: night ? 'brightness(0.82)' : undefined }} />
+              <img src="./art/decos/ballons.webp" alt="" className="block w-full" style={{ transform: cote > 0 ? 'scaleX(-1)' : undefined, filter: night ? 'brightness(0.82)' : undefined }} />
             </span>
           </button>
         ))}

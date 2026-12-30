@@ -4,6 +4,8 @@
 //  • le buste de chaque proche, photographié ici (les widgets ne savent pas composer une figurine).
 // (Quand l'appli passe derrière, le pont dit de lui-même aux widgets de se remettre à jour.)
 // En retour, un widget touché dit à l'appli où s'ouvrir (« organiser », « recus »…).
+import { joursDeFete } from './feteMaison'
+import { naissanceProfil } from './naissance'
 import type { PluginListenerHandle } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { NATIF_IOS, pont, pontSait } from './pont'
@@ -438,7 +440,7 @@ export function synchroniserWidgets(api: Backend, state: FamilyState, circles: r
       }
       await donnerMaison(s, actif)
       if (!actif()) return
-      if (pontSait('deco')) await import('./decoWidget').then((m) => m.donnerDeco(auSud(s.endroits), (f) => deposer(actif, f))).catch(() => undefined)
+      if (pontSait('deco')) await import('./decoWidget').then((m) => m.donnerDeco(auSud(s.endroits), (f) => deposer(actif, f), { maison: famille, jours: joursDeFete(s.events, naissanceProfil()), toutes: mesMaisons.map((c) => c.family.id) })).catch(() => undefined)
       if (!actif()) return
       const fichiers = verifier && coqueAScenes() ? await pont!.scenes().then(r => new Set(r.noms), () => null) : null
       if (!actif()) return

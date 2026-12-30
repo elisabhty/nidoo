@@ -67,6 +67,7 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "scenes", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ciel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "deco", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "decoParMaison", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "coucou", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "jetonDirect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "choisirContact", returnType: CAPPluginReturnPromise),
@@ -345,6 +346,9 @@ public class NidooPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
     }
+
+    /// Dit seulement que cette coque sait garder une déco pour une seule maison (Decos.swift, `f`).
+    @objc func decoParMaison(_ call: CAPPluginCall) { call.resolve() }
 
     /// La déco de « Notre maison » (Elisa, 28 déc. : Noël sans TestFlight) : le mode d'emploi (`json`), et les images { nom : base64 }.
     /// Rend celles qui manquent encore : l'appli ne les envoie qu'une fois.

@@ -112,7 +112,7 @@ struct CouchesDeco: View {
     let ou: String
     let f: WidgetFamily
 
-    static func deco(_ e: Entree) -> Deco? { Decos.du(e.date, parmi: Contexte.galerie ? Contexte.decos : nil) }
+    static func deco(_ e: Entree) -> Deco? { Decos.du(e.date, parmi: Contexte.galerie ? Contexte.decos : nil, maison: e.etat?.famille.id) }
 
     static func couches(_ e: Entree, _ ou: String, _ f: WidgetFamily) -> [Deco.Couche] {
         guard let etat = e.etat, let d = deco(e) else { return [] }

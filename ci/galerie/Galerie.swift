@@ -1664,6 +1664,22 @@ struct Planche: View {
                 Cadre(f: .systemSmall) { EnAttente(f: .systemSmall) }
                 Cadre(f: .accessoryCircular) { EnAttente(f: .accessoryCircular) }
             }
+        case 201:
+            // un anniversaire dans la maison (30 déc.)
+            Cadre(f: .systemMedium) { VueMaison(e: saison("anniversaire-noel", 4), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: saison("anniversaire-noel", 6, "maison", 23), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: saison("anniversaire-noel", 3), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: saison("anniversaire-noel", 4), f: .systemSmall) }
+            }
+        case 202:
+            // un anniversaire dans la maison (30 déc.)
+            Cadre(f: .systemMedium) { VueMaison(e: saison("anniversaire-jardin", 4), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueMaison(e: saison("anniversaire-jardin", 6, "maison", 15), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueMaison(e: saison("anniversaire-jardin", 3), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueMaison(e: saison("anniversaire-jardin", 4), f: .systemSmall) }
+            }
         case 179:
             Cadre(f: .systemMedium) { VueMaison(e: maisonA(2), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueMaison(e: maisonA(4, "appartement"), f: .systemMedium) }

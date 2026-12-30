@@ -22,7 +22,7 @@ export function SurLaMaison({ deco, type, seuil, filtre }: { deco: Deco; type: H
   return (
     <span className="pointer-events-none absolute block" style={{ ...BORDS[type], filter: filtre }} aria-hidden="true">
       {deco.toit && h && <img src={img(`noel-toit-${type}`)} alt="" className={rien} style={{ left: 0, bottom: 0, width: '100%', height: `${h * 100}%` }} />}
-      {deco.guirlande && <img src={img(deco.guirlande)} alt="" className={`${rien} w-auto max-w-none`} style={pose(GUIRLANDE[type])} />}
+      {deco.guirlande && <img src={img(deco.guirlande)} alt="" className={`${rien} w-auto max-w-none`} style={pose({ ...GUIRLANDE[type], h: GUIRLANDE[type].h * taille(deco.guirlande) })} />}
       {seuil && deco.seuil && <img src={img(deco.seuil)} alt="" className={`${rien} w-auto max-w-none drop-shadow-[0_2px_2px_rgba(29,26,43,0.14)]`} style={pose({ ...SEUIL[type], h: SEUIL[type].h * taille(deco.seuil) })} />}
     </span>
   )

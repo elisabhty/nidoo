@@ -12,6 +12,12 @@ export function anniversaireAujourdhui(events: FamEvent[], monMmjj: string | nul
   return events.some((e) => e.kind === 'anniversaire' && todayKey(nextOccurrence({ ...e, yearly: true }, true, maintenant)) === jour)
 }
 
+/** Les jours de fête qui viennent, aujourd'hui compris (« AAAA-MM-JJ »), pour le widget. */
+export function joursDeFete(events: FamEvent[], monMmjj: string | null = null, maintenant = new Date(), apres = 60): string[] {
+  return Array.from({ length: apres + 1 }, (_, k) => new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + k, 12))
+    .filter((d) => anniversaireAujourdhui(events, monMmjj, d)).map((d) => todayKey(d))
+}
+
 /** Les fanions sur le fil à photos : un tous les 6 % de la largeur, sauf là où pend une photo (ou sa place libre). */
 export function fanions(photos: number[], ecart = 6, garde = 7.5): number[] {
   const xs: number[] = []
