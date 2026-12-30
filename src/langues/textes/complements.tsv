@@ -923,7 +923,7 @@ Ajouter un critère : {0}	Add a filter: {0}	Añadir un criterio: {0}	Adicionar u
 Ajouter un créneau	Add a time slot	Añadir una franja	Adicionar um horário	Aggiungi una fascia oraria	Zeitfenster hinzufügen
 Ajouter un enfant sans compte	Add a child without an account	Añadir un niño sin cuenta	Adicionar uma criança sem conta	Aggiungi un bambino senza account	Kind ohne Konto hinzufügen
 Ajouter un lieu	Add a place	Añadir un lugar	Adicionar um lugar	Aggiungi un luogo	Ort hinzufügen
-Ajouter un participant ne lui donne pas automatiquement accès à l’événement.	Adding a participant doesn’t automatically give them access to the event.	Añadir un participante no le da acceso automático al evento.	Adicionar um participante não dá a ele acesso automático ao evento.	Aggiungere un partecipante non gli dà automaticamente accesso all’evento.	Wer als Teilnehmer hinzugefügt wird, bekommt nicht automatisch Zugriff auf den Termin.
+Participer ne donne pas automatiquement accès à l’événement.	Taking part does not automatically give access to the event.	Participar no da acceso automático al evento.	Participar não dá acesso automático ao evento.	Partecipare non dà automaticamente accesso all’evento.	Die Teilnahme gewährt nicht automatisch Zugriff auf den Termin.
 Ajouter une réponse	Add an answer	Añadir una respuesta	Adicionar uma resposta	Aggiungi una risposta	Antwort hinzufügen
 Ajouter à l’agenda	Add to calendar	Añadir a la agenda	Adicionar à agenda	Aggiungi all’agenda	Zum Kalender hinzufügen
 Itinéraire vers {0}	Directions to {0}	Cómo llegar a {0}	Como chegar a {0}	Indicazioni per {0}	Route nach {0}
@@ -3225,3 +3225,4 @@ Supprimer ce budget	Delete this budget	Eliminar este presupuesto	Excluir este or
 Remettre le {0}	Put back on {0}	Volver a poner el {0}	Colocar de volta em {0}	Rimetti il {0}	Am {0} wieder eintragen
 Remettre ce cours le {0}	Put this class back on {0}	Volver a poner esta clase el {0}	Colocar esta aula de volta em {0}	Rimetti questa lezione il {0}	Unterricht am {0} wieder eintragen
 Remettre ce créneau le {0}	Put this slot back on {0}	Volver a poner este hueco el {0}	Colocar este horário de volta em {0}	Rimetti questa fascia il {0}	Zeitfenster am {0} wieder eintragen
+Heure	Time	Hora	Hora	Ora	Uhrzeit

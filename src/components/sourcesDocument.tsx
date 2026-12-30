@@ -16,7 +16,7 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
   const choisi = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
-    if (f) onFichier(f)
+    if (f) { setScan(false); onFichier(f) }
   }
   const tuiles = [
     { k: 'photo', Icone: Images, label: compact ? 'Photo' : 'Photo ou capture', onClick: () => photo.current?.click() },

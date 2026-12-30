@@ -128,6 +128,10 @@
   }
 }
 
+/* Même règle pour les anciens « text-pretty » explicites : Safari coupait les lignes de prose trop tôt.
+   Les titres et libellés intentionnellement équilibrés (text-balance) gardent leur réglage. */
+.text-pretty { text-wrap: wrap; }
+
 /* l'approche de la police ronde : dans « components », pour qu'un tracking-… écrit sur l'élément garde le dessus */
 @layer components {
   /* L'ombre au sol d'un personnage, de l'animal, de la maison (Elisa, 26 déc. 2026 : « elle devient noire et après moins noire,
