@@ -52,3 +52,19 @@ test('la fonction lire-lien garde le prix et la photo de la variante exacte, san
     delete globalThis.__clientLienTest
   }
 })
+
+test('une fiche produit sans offre JSON-LD garde seulement un prix actuel explicite', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://www.example.com/p/sac-gris/123')
+  const head = '<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:'Sac gris'})+'</script>'
+  const lire = (texte) => texteDeLaPage(head+'<main><h1>Sac gris</h1><p>'+texte+'</p></main>',url,url,null,(p,devise)=>p==null?'':String(p)+' '+devise)
+  assert.equal(lire('Prix actuel 19,99 € Prix initial 29,99 € remise 33 %').produit.prix,'19.99 EUR')
+  assert.equal(lire('Prix initial 29,99 €').produit.prix,'')
+  assert.equal(lire('Prix actuel 19,99 € Prix actuel 25,99 €').produit.prix,'')
+  const variante = new URL(url.href+'?sku=SKU-BLEU')
+  const htmlVariante = '<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:'Sac bleu',sku:'SKU-BLEU'})+'</script><p>Prix actuel 19,99 €</p>'
+  assert.equal(texteDeLaPage(htmlVariante,variante,url,null,(p,devise)=>p==null?'':String(p)+' '+devise).produit.prix,'', 'un prix général ne garantit pas la variante')
+})

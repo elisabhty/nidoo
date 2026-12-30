@@ -61,7 +61,8 @@ export function nomDuPseudo(pseudo: string, legende = ''): string {
 }
 const net = (t: string) => sansEmojis(sansHashtags(t)).replace(/^\s*[«“"]\s*|\s*[»”"]\s*$/g, '').replace(/^(?:adresse|lieu|o[ùu]|address|nom du (?:restaurant|lieu|resto)|restaurant|resto)\s*:\s*/i, '').replace(/^[\s\-–—:,;.|•*]+|[\s\-–—:,;.…|•*(]+$/g, '').replace(/\s+/g, ' ')
 const PAS_UN_NOM = /^(?:adresse|adresses|lieu|o[ùu]|ici|paris|france|au|[àa]|et|une?|le|la|les|dans|r[ée]servation|m[ée]tro|infos?(?: pratiques?)?|p[ée]pites?(?: .*)?|horaires?|tarifs?|prix|ouvert|collab.*|invitation|partenariat|\d.*|plusieurs adresses?|nouvelle adresse|[àa] tester|bonne adresse|situ[ée]e?|on se retrouve|rdv|direction)$/i
-const bonNom = (n: string) => n.length > 1 && n.length < 52 && /\p{L}{2}/u.test(n) && !PAS_UN_NOM.test(n) && n.split(' ').length < 9 && !/[!?]|https?:|^[([]|^(?:mais|et|ou|puis|aussi|également|avec|pour|par)\s/i.test(n)
+const MESSAGE_SOCIAL = /^(?:sauvegarde[rz]?|enregistre[rz]?|partage[rz]?|abonne(?:-toi|z-vous)?|suis|suivez|save|share|follow|guarda|comparte|sígueme|salva|segui)(?:\s|$)/i
+const bonNom = (n: string) => !MESSAGE_SOCIAL.test(n) && n.length > 1 && n.length < 52 && /\p{L}{2}/u.test(n) && !PAS_UN_NOM.test(n) && n.split(' ').length < 9 && !/[!?]|https?:|^[([]|^(?:mais|et|ou|puis|aussi|également|avec|pour|par)\s/i.test(n)
 /** Un nom d'endroit plausible, pas un mot de tout le monde. */
 export const nomPropre = (n: string) => bonNom(n) && !COMMUN.test(plat(n)) && !PAS_LA_LIGNE.test(n) && villeDans(n) !== n
 /** Un nom crié (« LAZY DAY BRUNCH ») s'écrit comme un nom ; un nom écrit normalement reste. */
@@ -122,6 +123,7 @@ export function endroitsDans(brute: string): Endroit[] {
     if (i < fait) continue
     const suite = t.slice(i, pins[k + 1] ?? i + 260), debutPin = i
     const bout = suite.split(/\n|\s{3,}|(?=#)|(?=[\p{Extended_Pictographic}](?<![\d©®™]))/u).find((x) => x.trim()) ?? ''
+    if (MESSAGE_SOCIAL.test(net(bout))) { fait = i + bout.length; continue }
     const a = [...suite.slice(0, Math.max(bout.length + 60, 150)).matchAll(ADRESSE)][0]
     if (a && a.index! < Math.max(bout.length, 90)) {
       const devant = net(suite.slice(0, a.index!).split(/\n/).pop() || suite.slice(0, a.index!)).replace(/\s(?:au|à|situ[ée]e? (?:au|à))$/, '')

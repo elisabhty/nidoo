@@ -97,16 +97,22 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
   const titre = propre(r.nom, 120) || propre(produit?.name, 120) || (tiktok ? propre(tt?.titre, 120) : instagram ? '' : propre(vid?.title, 200) || propre(m.get('og:title') ?? m.get('twitter:title'), 200) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200)).replace(/^\s*-?\s*YouTube$/i, '')
   const legende = tiktok ? (tt?.desc || String(vid?.title ?? '')) : youtube ? descriptionYoutube(html) : ig ? ig.legende : ''
   const range = r.ingredients.length > 0
+  const page = tiktok || youtube || instagram || (range && r.etapes.length) || !html ? '' : texteUtile(html)
+  // Une page produit peut omettre l'offre de son JSON-LD. Seul un prix actuel explicite et unique
+  // (pas un ancien prix, ni un article associé) est alors assez fiable.
+  const prixActuels = [...new Set([...page.matchAll(/\b(?:prix actuel|prix de vente)\s*:?\s*(\d{1,5}(?:[.,]\d{2})?)\s*€/gi)].map((m) => m[1].replace(',', '.')))]
+  const tarif = prix(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
+  const prixActuel = produit && !variantes.length && prixActuels.length === 1 ? prix(prixActuels[0], 'EUR') : ''
   return {
     site: hote, lien: ici.href, titre: PORTE.test(titre) ? '' : titre,
     auteur: propre(tt?.nom || ig?.auteur || vid?.author_name, 60),
     legende: (legende || (tiktok || youtube || instagram ? '' : m.get('og:description') || m.get('description') || '')).slice(0, 5000),
     ...(tt?.images?.length ? { photos: tt.images } : {}),
     lieu: tt?.lieu ? { nom: tt.poi?.nom ?? '', adresse: tt.poi?.adresse ?? '' } : null,
-    page: tiktok || youtube || instagram || (range && r.etapes.length) || !html ? '' : texteUtile(html),
+    page,
     adresse: tiktok || youtube || instagram || !html ? '' : adresses(html),
     recette: range || r.etapes.length ? { nom: propre(r.nom, 120), ingredients: r.ingredients, etapes: r.etapes, parts: r.parts, minutes: minutesDe(r.objet?.totalTime) || minutesDe(r.objet?.prepTime) + minutesDe(r.objet?.cookTime) } : null,
-    produit: produit || m.get('product:price:amount') ? { nom: titreProduit(propre(produit?.name, 120) || propre(m.get('og:title'), 120)), prix: variantes.length && !produit ? '' : prix(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency')) } : null,
+    produit: produit || m.get('product:price:amount') || m.get('og:price:amount') ? { nom: titreProduit(propre(produit?.name, 120) || propre(m.get('og:title'), 120)), prix: variantes.length && !produit ? '' : tarif || prixActuel } : null,
     endroit: etablissement ? { nom: propre(etablissement.name, 80), adresse: adresseDe(etablissement.address), genre: RESTO.some((t) => estDeType(etablissement, t)) ? 'resto' : 'lieu' } : null,
     evenement: evt ? {
       nom: propre(sujet?.name ?? evt.name, 120), debut: propre(evt.checkinTime ?? sujet?.startDate ?? evt.startTime, 40), fin: propre(evt.checkoutTime ?? sujet?.endDate, 40),

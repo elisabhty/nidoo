@@ -58,6 +58,7 @@ function ingredientsDe(ligne: string): IngredientEcrit[] {
   // « 1ère préparation : 15 g de farine »
   if (/^\d+\s?(?:g|kg|ml|cl|l)\b/.test(brut)) return ingredientsDe(brut)
   if (/\p{L}{2}/u.test(brut) === false || /^(?:et|ou|pour|recette|cuisson|pr[ée]paration)\b/i.test(brut) || /\bje\b|\bj'/i.test(brut)) return []
+  if (!i.qty && /^(?:fondu|fondue|fondus|fondues|hach[ée]e?s?|r[âa]p[ée]e?s?|tamis[ée]e?s?|ramolli[e]?s?|[ée]minc[ée]e?s?|coup[ée]e?s?)$/i.test(brut) && !/^fondue$/i.test(brut)) return []
   // ce qui n'est ni compté, ni un aliment connu, ne s'achète pas : « Les quantités sont à adapter », « 0 charge mentale »
   const connus = alimentsDans(brut)
   if ((!connus.length && ((!i.qty && brut.split(' ').length > 2) || /^0\s/.test(ligne) || /\b(?:semaines?|jours?|menus?|recettes?|ustensiles?|minutes?|charge|offre)\b/i.test(brut))) || pasUnAliment(brut)) return []
@@ -109,13 +110,16 @@ function nomDePage(titre: string): string {
   const nom = l.find((x) => plats.test(x) && !/^(?:recettes?|cuisine|la recette)$/i.test(x)) ?? l[0] ?? ''
   return couper(majuscule(sansCrier(nom)))
 }
-const PLATS = 'gâteaux?|cake|tarte|tartelettes?|quiche|cookies?|cupcakes?|biscuits?|sablés?|crêpes?|pancakes?|gaufres?|mousse|moelleux|fondant|brownie|muffins?|madeleines?|brioche|tiramisu|crumble|clafoutis|flan|cheesecake|pizza|lasagnes?|gratin|soupe|velouté|salade|risotto|curry|dahl|tajine|couscous|burgers?|tacos|wraps?|sandwich|croque-monsieur|omelette|poke bowl|buddha bowl|nouilles|ramen|pad thaï|poulet|saumon|boulettes?|chili|ratatouille|houmous|guacamole|pains?|naans?|focaccia|fajitas|enchiladas|parmentier|blanquette|bourguignon|carbonara|bolognaise|pâtes|gnocchis?|riz|raclette|fondue|tartiflette|granola|energy balls|porridge|smoothie|compote|confiture|glace|sorbet|shortbread|panna cotta|crème brûlée|riz au lait|samoussas?|nems?|falafels?|beignets?|donuts?|churros|éclairs?|choux|macarons?|meringues?|galette|bûche|tourte|cordon bleu|nuggets|frites|purée|kebabs?|koft[eaëé]s?|kefta|baklavas?|msemen|harira|shakshuka|chakchouka|bruschettas?|croquettes?|gyozas?|bao|onigiris?|sushis?|corn dogs?|saumon gravlax|pâte à [\\p{L}]+(?: [\\p{L}]+)?|feuilletés?|roulés?|pommes d.amour'
+const PLATS = 'gâteaux?|cake|tarte|tartelettes?|quiche|cookies?|cupcakes?|biscuits?|sablés?|crêpes?|pancakes?|gaufres?|mousse|moelleux|fondant|brownie|muffins?|madeleines?|brioche|tiramisu|crumble|clafoutis|flan|cheesecake|pizza|lasagnes?|gratin|soupe|velouté|salade|risotto|curry|dahl|tajine|couscous|burgers?|tacos|wraps?|sandwich|croque-monsieur|omelette|poke bowl|buddha bowl|nouilles|ramen|pad thaï|poulet|saumon|boulettes?|chili|ratatouille|houmous|guacamole|pains?|naans?|focaccia|fajitas|enchiladas|parmentier|blanquette|bourguignon|carbonara|bolognaise|pâtes|gnocchis?|riz|raclette|fondue|tartiflette|granola|energy balls|porridge|smoothie|citronnade|limonade|compote|confiture|glace|sorbet|shortbread|panna cotta|crème brûlée|riz au lait|samoussas?|nems?|falafels?|beignets?|donuts?|churros|éclairs?|choux|macarons?|meringues?|galette|bûche|tourte|cordon bleu|nuggets|frites|purée|kebabs?|koft[eaëé]s?|kefta|baklavas?|msemen|harira|shakshuka|chakchouka|bruschettas?|croquettes?|gyozas?|bao|onigiris?|sushis?|corn dogs?|saumon gravlax|pâte à [\\p{L}]+(?: [\\p{L}]+)?|feuilletés?|roulés?|pommes d.amour'
 const VAGUE = /^(?:la |ma |une |cette |ta |voici |id[ée]e |recettes? )*(?:recettes?|ingr[ée]dients?|r[ée]ponse|enregistre|save|id[ée]es? (?:repas|recette|d[îi]ner|d[ée]jeuner|go[ûu]ter|rapide)|repas|astuce|pov|nouveau|nouvelle|partie|part|[ée]pisode|jour \d|en description|full|today|on en a|regarde|qui |quand |si tu|si vous|vous |tu |je |j'|elle est|il est|c'est|trop |tout le monde|avec (?:juste|seulement)|elle |l'essayer|marre|un (?:d[ée]lice|vrai|r[ée]gal|plat)|simple|facile|rapide|-? ?youtube|tr[èe]s facile|pr[ée]parez|le meilleur|la meilleure recette)/i
 const DEBUT_NOM = /^(?:(?:la |ma |une )?(?:vraie |meilleure |fameuse |bonne )?recettes?\s*(?:facile|rapide|simple|inratable|express)?\s*(?:du |de la |des |de l['’]|de |d['’]|:|-)?\s*(?:mon |ma |mes )?|(?:le|la|les) (?=\p{Lu}))/iu
 function nomDuPlat(l: Legende | null, t: TexteLien, ing: readonly IngredientEcrit[]): string {
-  const net = (x: string) => majuscule(baisser(accentuer(sansEmojis(sansHashtags(x)).replace(/\s*[|•·–—].*$/, '').replace(DEBUT_NOM, '').replace(/\s*(?:[!?.:…]+|\(.*)$/, '').trim()))).replace(/,?\s+en (?:seulement )?\d.*$/i, '').replace(/\s+(?:un d[ée]lice|un r[ée]gal|inratables?|trop bons?|facile et rapide|de la f[êe]te foraine)\b.*$/i, '').replace(/\s+pour (?:ce soir|le (?:go[ûu]ter|soir|midi|d[îi]ner)|les enfants)$/i, '').replace(/^(?:une?|mes|ma|mon|la|le|les) (?=\p{Ll}|\p{Lu}\p{Ll})/iu, '').replace(/\s+(?:de|du|des|et|à|au|aux|avec|la|le|les)$/i, '').replace(/[\s,;:!-]+$/, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase())
+  const net = (x: string) => majuscule(baisser(accentuer(sansEmojis(sansHashtags(x)).replace(/\s*[|•·–—].*$/, '').replace(DEBUT_NOM, '').replace(/\s*(?:[!?.:…]+|\(.*)$/, '').trim()))).replace(/\s+que (?:tu|vous|on)\s+(?:vas?|allez|voudras?|voulez|va)\b.*$/i, '').replace(/,?\s+en (?:seulement )?\d.*$/i, '').replace(/\s+(?:un d[ée]lice|un r[ée]gal|inratables?|trop bons?|facile et rapide|de la f[êe]te foraine)\b.*$/i, '').replace(/\s+pour (?:ce soir|le (?:go[ûu]ter|soir|midi|d[îi]ner)|les enfants)$/i, '').replace(/^(?:une?|mes|ma|mon|la|le|les) (?=\p{Ll}|\p{Lu}\p{Ll})/iu, '').replace(/\s+(?:de|du|des|et|à|au|aux|avec|la|le|les)$/i, '').replace(/[\s,;:!-]+$/, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase())
   const plats = new RegExp(`(?:^|[^\\p{L}])((?:${PLATS}))(?![\\p{L}])`, 'iu')
-  const candidats = [t.titre.replace(/#\S+/g, '').replace(/^\s*-?\s*YouTube\s*$|\s+-\s+YouTube$/i, ''), ...(l?.tete ?? []).flatMap((x) => x.split(/(?<=[!?.:])\s+/))].map(net).filter((x) => x.length > 3 && x.length < 64 && !/^et |ingr[ée]dient/i.test(x) && !VAGUE.test(x) && !/^@/.test(x))
+  const candidats = [t.titre.replace(/#\S+/g, '').replace(/^\s*-?\s*YouTube\s*$|\s+-\s+YouTube$/i, ''), ...(l?.tete ?? []).flatMap((x) => x.split(/(?<=[!?.:])\s+/))].map(net).filter((x) => x.length > 3 && x.length < 64 && !/^et |ingr[ée]dient/i.test(x) && !VAGUE.test(x) && !/^(?:@|moule\b|plat (?:à|au)\b|four\b)/i.test(x))
+  // Une introduction de recette peut donner son vrai nom dans une phrase longue.
+  const annonce = sansEmojis(sansHashtags(t.legende)).slice(0, 250).match(/\brecette\s+d(?:u|e la|e l['’]|e)\s*((?:g[âa]teau|cake|tarte|soupe|salade|gratin|poulet|citronnade)[\p{L}\s'’-]{1,60}?)(?=\s+(?:tout|pour|qui|que|avec les|et voici|aujourd'hui)\b|[.!?:,]|\s+\d|$)/iu)
+  if (annonce) return couper(net(annonce[1]))
   // une première ligne courte est un titre : « KOFTË », « Pâte à tout faire »
   const avec = candidats.find((x) => plats.test(x) && x.split(' ').length < 10) ?? candidats.slice(0, 2).find((x) => x.split(' ').length < 4 && !/vid[ée]o/i.test(x)) ?? candidats.find((x) => alimentsDans(x).length && x.split(' ').length < 9 && x.split(' ').length > 1)
   if (avec) return couper(avec)
@@ -136,6 +140,10 @@ function nomDuPlat(l: Legende | null, t: TexteLien, ing: readonly IngredientEcri
 /** Le nom d'une recette écrite dans une autre langue, dans celle du téléphone quand on sait le dire en entier. */
 const ACCROCHE = /^(?:recipe|save|follow|pov|day \d|part \d|episode|this|these|that|if you|when|i |i'|we |my |you|how|comment|sometimes|let|not |it|here|ingredients?|full|receta|guarda|esta|este|ricetta|salva|questa|rezept|speicher|receita)\b/i
 function nomEtranger(l: Legende | null, t: TexteLien, ing: readonly IngredientEcrit[], langueDite: LangueLue): { nom: string; brut?: string } {
+  const debut = sansEmojis(sansHashtags(t.titre || t.legende)).slice(0, 250)
+  // Un accompagnement décrit seul ne devient pas le plat complet annoncé dans la vidéo.
+  if (langueDite === 'en' && /\b(?:cream(?:y|ed)|cheesy)\s+(?:cheesy\s+)?spinach\b/i.test(debut) && ing.some((i) => /[ée]pinard/i.test(i.nom)) && !ing.some((i) => /poulet|chicken|pomme de terre|potato/i.test(i.nom))) return { nom: 'Épinards à la crème' }
+  if (langueDite === 'es' && (/\bsopa(?:\s+casera)?\s+de\s+pollo\b/i.test(t.legende) || /#sopadepollo\b/i.test(t.legende))) return { nom: 'Sopa de pollo', brut: 'Sopa de pollo' }
   const net = (x: string) => sansEmojis(sansHashtags(x)).replace(/\s*[|•·–—].*$/, '').replace(/^(?:the (?:best|ultimate|perfect) |(?:easy|quick) recipe\s*:?\s*)/i, '').replace(/\s*(?:[!?.:…]+|\(.*)$/, '').trim()
   const c = [t.titre.replace(/\s+-\s+YouTube$/i, ''), ...(l?.tete ?? []).flatMap((x) => x.split(/(?<=[!?.:])\s+/))].map(net).filter((x) => x.length > 3 && x.length < 90 && x.split(' ').length < 13)
   const dit = c.map((x) => ({ x, fr: platPour(x, langueDite) })), sur = dit.find(({ x, fr }) => fr !== majuscule(x)) ?? dit.find(({ x }) => !ACCROCHE.test(x) && x.split(' ').length < 9)
@@ -345,6 +353,13 @@ const nomDuTitre = (t: string) => PORTE_FERMEE.test(t.trim()) ? '' : majuscule(a
 const villeDe = (a: string) => a.replace(/,?\s*(?:Île-de-France|France)\b/gi, '').replace(/^[\s,]+|[\s,]+$/g, '')
 
 /** Un article de blog se dit parfois « produit » pour montrer ses étoiles : sans prix, dans un blog ou sur une recette, rien n'est à vendre. */
+// Les pages déjà en cache peuvent avoir un produit sans offre structurée : ne retenir qu'un prix actuel explicite et unique.
+const prixProduit = (t: TexteLien): string => {
+  if (t.produit?.prix) return t.produit.prix
+  if (!t.produit?.nom || /[?&](?:[^&=]*_)?(?:style|sku|variant|variantid|variation|mpn|color|colour|colorway|colourway|coloris)=/i.test(t.lien)) return ''
+  const prix = [...new Set([...t.page.matchAll(/\b(?:prix actuel|prix de vente)\s*:?\s*(\d{1,5}(?:[.,]\d{2})?)\s*€/gi)].map(m => m[1].replace('.', ',')))]
+  return prix.length === 1 ? `${prix[0]} €` : ''
+}
 const aVendre = (t: TexteLien) => !!t.produit?.nom && (!!t.produit.prix || !/\/blog\/|recettes?|recipes?/i.test(t.lien))
 // le titre d'un diaporama photo TikTok (« 5 restos à tester à Paris ») dit souvent tout, quand la légende n'a que des mots-dièse
 const TITRE_RESTO = /\b(?:restos?|restaurants?|brunchs?|bruncher|cafes|coffee ?shops?|bistrots?|brasseries?|pizzerias?|creperies?|rooftops?|ou (?:manger|diner|dejeuner|bruncher))\b/
@@ -356,7 +371,7 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   const reseau = /tiktok|insta|youtu/.test(t.site), debut = /youtu/.test(t.site) ? `${t.legende.split('\n').slice(0, 4).join(' ')} ${(t.legende.match(/#\S+/g) ?? []).join(' ')}` : t.legende
   const p = plat(`${t.titre} ${debut}`), dit = plat(t.paroles)
   if (t.recette && t.recette.ingredients.length > 1) return { ...vide, recette: true }
-  if (t.produit && aVendre(t) && !t.endroit) return { ...vide, genre: 'cadeau', titre: t.produit.nom.slice(0, 60), prix: t.produit.prix }
+  if (t.produit && aVendre(t) && !t.endroit) return { ...vide, genre: 'cadeau', titre: t.produit.nom.slice(0, 60), prix: prixProduit(t) }
   const vrai = t.lieu && /\d/.test(t.lieu.adresse) && !/^\d{5}\s[\p{L} '-]+(?:,|$)/u.test(t.lieu.adresse) ? { titre: accentsDesLieux(t.lieu.nom).replace(/(?<=\s)(?:De|Des|Du|La|Les|Et|Aux?)(?=\s)/g, (m) => m.toLowerCase()).replace(/\s(?:Paris|Lyon|France)$/, ''), adresse: villeDe(t.lieu.adresse) } : null
   let l: (Endroit | { titre: string; adresse: string })[] = reseau ? endroitsDans(t.legende) : endroitsDans(t.adresse).filter((e) => /\d/.test(e.adresse)).slice(0, 1)
   // « le panozzo chez @amoremio » : à manger, chez quelqu'un
@@ -441,7 +456,7 @@ export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new 
   if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats, ...enAutreLangue(t) }
   const recette = r && parleDeCuisine(t)
   if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, nbEtapes: r.etapes.filter((e) => e !== VOIR_LA_VIDEO).length, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '', ...(i.brut ? { brut: i.brut } : {}) })), ...(r.langue ? { langue: r.langue, ...(r.nomBrut ? { titreBrut: r.nomBrut } : {}) } : {}) }
-  if (t.produit && aVendre(t)) return { ...base, pour: 'wishlist', titre: t.produit.nom, cadeaux: [{ nom: t.produit.nom, prix: t.produit.prix }] }
+  if (t.produit && aVendre(t)) return { ...base, pour: 'wishlist', titre: t.produit.nom, cadeaux: [{ nom: t.produit.nom, prix: prixProduit(t) }] }
   const e = envieDuLien(t)
   // un spa, un resto, dans une liste de cadeaux : son nom
   if (prefere === 'wishlist' && e.titre) return { ...base, pour: 'wishlist', titre: e.titre, cadeaux: [{ nom: e.titre, prix: e.prix }] }

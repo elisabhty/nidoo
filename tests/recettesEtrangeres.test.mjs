@@ -241,3 +241,44 @@ test('les gestes courts prélever, filtrer, récupérer et ôter ne disparaissen
   assert.equal(r.ingredients.length, 4)
   for (const geste of ['Prélève', 'Ôte', 'Mixe', 'Filtre', 'Récupér', 'Sers']) assert.ok(r.etapes.join(' ').includes(geste), geste + ' : ' + r.etapes.join(' | '))
 })
+
+test('un CTA épinglé ne transforme pas une recette de boisson en restaurant', () => {
+  telephone('fr')
+  const legende = 'Citronnade maison que tu vas vouloir refaire. Ingrédients : • 4 citrons • Eau • Menthe • Sucre. Préparation : ➡️ Prélève le zeste. ➡️ Mixe avec 400 ml d’eau. ➡️ Filtre. ➡️ Sers sur des glaçons. 📌 Sauvegarde cette vidéo. #foodtok'
+  const r = lire(legende)
+  assert.match(r.nom, /^Citronnade maison$/i)
+  assert.equal(X.lectureDuLien(T({ legende }), 'courses').pour, 'courses')
+  assert.equal(r.ingredients.length, 4)
+})
+
+test('liste espagnole précédée d’une annonce, sans personnes dans les ingrédients', () => {
+  telephone('fr')
+  const legende = 'INGREDIENTES ⬇️ Hoy hacemos una sopa de pollo para el invierno. INGREDIENTES PARA 3-4 PERSONAS 2 jamoncitos de pollo 100-120 g de garbanzos 1 zanahoria 1-1,2 litros de agua 100 g de fideos PREPARACIÓN Ponemos los ingredientes en la olla. Cocinamos 25 minutos. Añadimos los fideos. #SopaDePollo'
+  const r = lire(legende)
+  assert.equal(r.parts, 3)
+  assert.match(r.nom, /sopa de pollo/i)
+  assert.equal(r.ingredients.length, 5)
+  assert.ok(!r.ingredients.some(i => /personas/i.test(i.nom)))
+})
+
+test('drapeaux bilingues sans titres de sections : seulement la version française', () => {
+  telephone('fr')
+  const legende = '🇫🇷 Voici notre recette du gâteau au chocolat mi-cuit pour ce dimanche. 250 g de beurre 180 g de sucre 200 g d’œufs 70 g de farine 250 g de chocolat. Mélange les ingrédients. Verse dans le moule à cake. Fais cuire 35 min à 180°C. 🇬🇧 Here is our chocolate cake for Sunday. 250 g butter 180 g sugar 200 g eggs 70 g flour 250 g chocolate. Mix everything. Bake for 35 minutes.'
+  const r = lire(legende, { site: 'instagram.com' })
+  assert.match(r.nom, /^Gâteau au chocolat mi-cuit/i)
+  assert.equal(r.ingredients.length, 5)
+  assert.equal(r.minutes, 50)
+})
+
+test('épinards en crème : seul l’accompagnement détaillé devient recette', () => {
+  telephone('fr')
+  const r = lire('Creamy cheesy spinach with mash and chicken. Recipe 300 g spinach 1 tbsp butter 1 onion 100 ml cream 30 g cheddar Cook onion in butter. Add spinach. Stir cream and simmer 2 minutes.')
+  assert.equal(r.nom, 'Épinards à la crème')
+})
+
+test('un produit déjà en cache reprend le prix actuel unique, jamais le prix initial', () => {
+  const produit = { nom: 'Sac gris', prix: '' }
+  const t = T({ site: 'example.com', lien: 'https://example.com/p/sac-gris', produit, page: 'Prix actuel 19,99 € Prix initial 29,99 €' })
+  assert.equal(X.lectureDuLien(t, 'courses').cadeaux[0].prix, '19,99 €')
+  assert.equal(X.lectureDuLien({...t, page: 'Prix actuel 19,99 € Prix actuel 24,99 €'}, 'courses').cadeaux[0].prix, '')
+})
