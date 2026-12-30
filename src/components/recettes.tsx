@@ -1,3 +1,4 @@
+import { cuissonCourte } from '../lib/etapes/cuissonCourte'
 import { MochiLa, MochiVide } from './mochiVide'
 import { Baby, BellRing, Bookmark, CalendarPlus, House, TriangleAlert, ExternalLink, FileDown, Pencil, Check, CheckCheck, ChefHat, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock, CookingPot, Croissant, Flame, Hourglass, Snowflake, ListChecks, ListOrdered, Minus, Pause, Play, Plus, Search, SlidersHorizontal, Sparkles, Split, Timer, UserPlus, Users, Volume2, VolumeX, X, Link2 } from 'lucide-react'
 import { elideDe } from '../lib/elision'
@@ -397,6 +398,7 @@ function numerosDe(prep: Preparation): number[] {
  *  minuteur. */
 function Etapes({ recette, prep, faites, basculer, astuces, aide }: { recette: Recette; prep: Preparation; faites: number[]; basculer: (i: number) => void; astuces: Astuce[]; aide: AideCourses }) {
   // les blocs : une étape, ou plusieurs à faire en même temps
+  const prep = useMemo(() => ({ ...initiale, attentes: initiale.attentes.map((a, i) => a ?? cuissonCourte(initiale.etapes[i])) }), [initiale])
   const blocs: number[][] = []
   prep.etapes.forEach((_, i) => (prep.ensemble[i] && blocs.length ? blocs[blocs.length - 1].push(i) : blocs.push([i])))
   const numeros = numerosDe(prep)
@@ -1002,7 +1004,7 @@ const tailleMaxCuisine = (largeur: number) => (largeur >= 420 ? 32 : largeur >= 
  *  la recette » s'ouvre d'en haut ou depuis « Ensuite » sans rien quitter ; on glisse du doigt (la page suit) ; la voix
  *  lit chaque étape avec ses quantités, la relit, et annonce un minuteur fini ; les minuteurs en cours restent en
  *  haut ; à la fin, « Bon appétit ! ». L'écran reste allumé quand l'iPhone le permet, même après un détour hors de l'appli. */
-function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, basculer, onClose, astuces, aide }: { recette: Recette; prep: Preparation; lignes: Ligne[]; personnes: number; faites: number[]; cocher: (is: number[]) => void; basculer: (i: number) => void; onClose: () => void; astuces: Astuce[]; aide: AideCourses }) {
+function ModeCuisine({ recette, prep: initiale, lignes, personnes, faites, cocher, basculer, onClose, astuces, aide }: { recette: Recette; prep: Preparation; lignes: Ligne[]; personnes: number; faites: number[]; cocher: (is: number[]) => void; basculer: (i: number) => void; onClose: () => void; astuces: Astuce[]; aide: AideCourses }) {
   const blocs: number[][] = []
   prep.etapes.forEach((_, i) => (prep.ensemble[i] && blocs.length ? blocs[blocs.length - 1].push(i) : blocs.push([i])))
   const numeros = numerosDe(prep)
@@ -1278,11 +1280,11 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
         ici={b ?? []}
         aller={(i) => aller(blocs.findIndex((x) => x.includes(i)))}
         avant={
-          voix && peutParler ? (
+          peutParler ? (
             <button
               type="button"
               onClick={() => (parle ? (tap(), taire()) : (select(), lire(page)))}
-              aria-label={parle ? 'Arrêter la lecture' : 'Réécouter cette étape'}
+              aria-label={parle ? 'Arrêter la lecture' : voix ? 'Réécouter cette étape' : 'Écouter cette étape'}
               className="presse anim-pop inline-flex h-8 min-w-[116px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-encre shadow-carte"
             >
               {parle ? (
@@ -1294,7 +1296,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               ) : (
                 <Volume2 size={14} strokeWidth={2.6} className="text-teinte" aria-hidden="true" />
               )}
-              {parle ? 'Lecture…' : 'Réécouter'}
+              {parle ? 'Lecture…' : voix ? 'Réécouter' : 'Écouter'}
             </button>
           ) : undefined
         }
