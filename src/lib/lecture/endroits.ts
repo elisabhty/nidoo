@@ -79,10 +79,25 @@ function ligneNom(brute: string): string {
 }
 /** Un compte cité pour remercier (« 📽️ @x (TikTok) », « crédit : @y ») n'est pas l'endroit. */
 export const sansCredits = (t: string) => t.replace(/(?:[📽🎥📸📷🎬🎞]\uFE0F?|cr[ée]dits?|vid[ée]o de|photos? (?:de|by)|via|by|avec|son insta|leur compte)\s*:?\s*@[\w.]+/giu, ' ')
+/** Le nom affiché après @ peut contenir des espaces. On ne l'étend que si la légende
+ * l'écrit aussi sans @ : ainsi « @Centre Culturel Coréen Une exposition… » n'avale pas la phrase. */
+function compteAfficheConfirme(t: string, pseudo?: string): string {
+  const sans = plat(t.replace(/@[\p{L}\d._-]+(?:\s+\p{Lu}[\p{L}'-]*){0,4}/gu, ' '))
+  for (const m of t.matchAll(/@(\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*){1,4})/gu)) {
+    const mots = m[1].split(/\s+/)
+    if (pseudo && plat(mots[0]) !== plat(pseudo)) continue
+    for (let n = mots.length; n >= 2; n--) {
+      const nom = mots.slice(0,n).join(' '), p = plat(nom)
+      if (bonNom(nom) && new RegExp(`(?:^|[^a-z])${p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?:$|[^a-z])`,'i').test(sans)) return enseigne(nom)
+    }
+  }
+  return ''
+}
+
 /** Le nom d'un endroit, dans le texte qui le précède : « Nom du restaurant : X », « ☕️LAZY DAY BRUNCH Brunch très… », « bienvenue chez Kahio ». */
 function nomAvant(t: string): string {
   // « @Braise & Beurre c'est validé 📍 » : le nom du compte, en entier
-  const cite = compteNomme(t)
+  const cite = compteAfficheConfirme(t) || compteNomme(t)
   if (/\s(?:&\s)?\p{Lu}/u.test(cite)) return cite
   // la ligne du dessus : « 1- La Compagnie du Café ⏎ @lacompagnieducafe 📍 », « Kapé - Café philippin @kapeparis ⏎ 📍 »
   const lignes = t.replace(/[📍📌]\s*$/u, '').split('\n').map((x) => x.trim()).filter((x) => /[\p{L}\d@]/u.test(x)), der = lignes[lignes.length - 1] ?? '', seul = der.match(/^\W*@([\w.]{3,40})\W*$/)?.[1]
@@ -182,7 +197,7 @@ export function nomCroise(brute: string, auteur = '', deja = ''): string {
   const comptes = [...t.matchAll(/@([\w.]{3,40})/g)].filter((m) => !CREDIT.test(t.slice(Math.max(0, m.index! - 22), m.index!).split('\n').pop()!))
   for (const m of comptes) {
     const avant = t.slice(Math.max(0, m.index! - 24), m.index!), groupe = /@[\w.]+[\s,]*$/.test(avant) || /^[\s,]*@/.test(t.slice(m.index! + m[0].length, m.index! + m[0].length + 4))
-    const ecrit = nomEcrit(m[1], t), lieu = /(?:chez|\bà|\bau|\bdu|\bde|terrasse|adresse|compte\s?:?|insta\s?:?|👉\S*|📲|📍|➡️?)\s*$/iu.test(avant) || /(?:^|\n)\W*$/.test(avant)
+    const ecrit = compteAfficheConfirme(t, m[1]) || nomEcrit(m[1], t), lieu = /(?:chez|\bà|\bau|\bdu|\bde|terrasse|adresse|compte\s?:?|insta\s?:?|👉\S*|📲|📍|➡️?)\s*$/iu.test(avant) || /(?:^|\n)\W*$/.test(avant)
     dire(ecrit || nomDuPseudo(m[1], t), (ecrit ? 4 : 1) + (lieu ? 1.5 : 0) + (comptes.length === 1 ? 1 : 0) + (/resto|restaurant|cafe|pizz|bar|bistro|brunch|coffee|hotel|musee|paris|lyon|marseille|bordeaux|lille/i.test(m[1]) ? 1 : 0) - (groupe ? 2.5 : 0))
   }
   for (const m of t.matchAll(/#([\p{L}\d_]{5,40})/gu)) { const e = COMMUN.test(plat(m[1])) ? '' : nomEcrit(m[1].replace(/_/g, ''), t); if (e && (/\s/.test(e) || new RegExp(`[\\p{Ll},]\\s${e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(t))) dire(e, /\s/.test(e) ? 3 : 2) }

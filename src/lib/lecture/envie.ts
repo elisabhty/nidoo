@@ -1,5 +1,6 @@
 // Une capture d'écran, une affiche, une fiche produit → une envie : un resto, une sortie, ou un cadeau avec son prix.
 import { dArgent } from '../facture'
+import { paiementSansJustificatif } from '../paiementCode'
 import type { EnvieLue } from '../envies'
 import type { EvenementLu } from '../lienImport'
 import { evenementAgenda } from '../agendaLu'
@@ -41,6 +42,7 @@ export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
   if (ecrit) return envieDeLAgenda(ecrit)
   const l = suivies(typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source)), t = l.map((x) => x.t).join('\n'), p = plat(t)
   const vide: EnvieLue = { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: '', site: '' }
+  if (paiementSansJustificatif(l.map((x) => x.t))) return vide
   // ce qu'on a déjà payé n'est pas une envie, sauf la table où l'on veut retourner ; un billet de train non plus
   const argent = dArgent(l.map((x) => x.t))
   const tableDejaPayee = argent === 'ticket' && /couverts?\b|\btable\s+(?:n[°o]?\s*)?\d+|\bmenu\b|(?:^|[^e] )restaurant|brasserie|bistrot|pizzeria|creperie/m.test(p)

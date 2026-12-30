@@ -175,9 +175,27 @@ function legendeEspagnoleAplatie(brute: string): Legende | null {
   return { tete: [t.slice(0, debut).trim().replace(/^ingr[eé]dientes\s*[⬇️👇: ]*/i, '')].filter(Boolean), ingredients, etapes, infos: m[1] ? [`Pour ${m[1]} personnes`] : [] }
 }
 
+/** Une pâte portugaise : ses ingrédients liquides et secs explicitement séparés, même aplatis. */
+function legendePortugaiseAplatie(brute: string): Legende | null {
+  if ((brute.match(/\n/g)?.length ?? 0) > 5) return null
+  const t = sansHashtags(brute)
+  const m = /(?:^|\s)(?:massa\s+)?parte\s+l[ií]quida\s*:?\s*([\s\S]+?)\s+parte\s+seca\s*:?\s*([\s\S]+?)\s+modo\s+de\s+preparo\s*:?\s*([\s\S]+)/i.exec(t)
+  if (!m) return null
+  const ingredients = [m[1], m[2]].map((liste) => {
+    const positions = [...liste.matchAll(COMPTE_EN)].map(x => x.index!)
+    // Quantités explicites seulement : ne pas traiter le titre ou une publicité comme ingrédient.
+    return positions.map((i,k) => liste.slice(i, positions[k+1]).replace(/^[\s+;,•-]+|[\s+;,•-]+$/g,'').trim()).filter(Boolean)
+  })
+  if (ingredients.some(x => x.length < 3)) return null
+  const etapes = m[3].trim().split(/\n+|(?<=[.!?])\s+(?=\p{Lu})/u).map(x => x.trim())
+    .filter(x => x && !FINI.test(x) && !/^(?:cupom|compre|link|publicidade|mercado livre|cr[eé]dito)/i.test(x))
+  if (!etapes.length) return null
+  return { tete: [t.slice(0, m.index).trim()].filter(Boolean), ingredients: ingredients.flat(), etapes, infos: [], multiParties: true }
+}
+
 /** La légende d'une recette étrangère, rangée comme les nôtres : ses titres (« Method », « Zubereitung »), ses puces, ses gestes. */
 export function legendeEtrangere(brute: string, l: LangueLue): Legende {
-  const aplatie = l === 'en' ? legendeAnglaiseAplatie(brute) : l === 'es' ? legendeEspagnoleAplatie(brute) : null
+  const aplatie = l === 'en' ? legendeAnglaiseAplatie(brute) : l === 'es' ? legendeEspagnoleAplatie(brute) : l === 'pt' ? legendePortugaiseAplatie(brute) : null
   if (aplatie) return aplatie
   // les titres sur leur ligne, même quand tout est à la suite
   const mis = brute.replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')

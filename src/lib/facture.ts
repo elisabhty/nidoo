@@ -1,6 +1,7 @@
 // Une facture n'est pas un ticket (Elisa, 27 déc. : « si on met facture, ça prend en compte ? ») : le nom de celui qui l'envoie est à côté
 // de celui qui la reçoit, les prix sont d'abord hors taxes, et ce qu'on paie n'est pas toujours le total (un acompte, un avoir). Ici, ce
 // qui la reconnaît et ce qu'elle dit de plus ; src/lib/ticket.ts s'en sert. (Pas de « regarder en arrière » : iPhone d'avant iOS 16.4.)
+import { paiementSansJustificatif } from './paiementCode'
 import type { Poste } from './budget'
 import { deviseDu, enMotsDeCaisse, langueDuPapier, montantsEntiers, type LangueTicket } from './ticketLangues'
 
@@ -31,6 +32,7 @@ export function papierDe(lignes: readonly string[], cle: Cle = cleDe(lignes)): P
 
 /** Un papier d'argent donné ailleurs que dans le budget (l'agenda, une envie, une recette) : on le reconnaît, on n'en fait pas autre chose. */
 export function dArgent(lignes: readonly string[]): 'facture' | 'ticket' | null {
+  if (paiementSansJustificatif(lignes)) return null
   const cle = cleDe(lignes)
   if (papierDe(lignes, cle) !== 'ticket') return 'facture'
   const devise = deviseDu(lignes.map(plat).join('\n')) ?? 'EUR'
@@ -38,7 +40,8 @@ export function dArgent(lignes: readonly string[]): 'facture' | 'ticket' | null 
   const total = L.some((l) => /\bT[O0]TAL\b|A PAYER/.test(l))
   // Un ticket explicitement identifié ne devient pas un rendez-vous ni un cadeau, même s'il n'y a qu'un article.
   const recu = L.slice(0, 14).some((l) => /\bTICKET\s+(?:DE CAISSE|DE PAIEMENT|DE CARTE)|^(?:RECU(?: D'ACHAT| DE PAIEMENT)?|TICKET|RECEIPT)(?:\s+(?:N[°O]|#)?\s*\d+)?\s*$/.test(l)) || lignes.slice(0, 14).some((l) => /\b(?:KASSENBON|SCONTRINO FISCALE|CUPOM FISCAL|FACTURA SIMPLIFICADA)\b/i.test(l))
-  return total && ((recu && prix > 0) || (prix > 2 && L.some((l) => /\bC\.?B\b|\bCARTE\b|ESPECES|\bT\.?V\.?A\b|\bRENDU\b|SANS CONTACT/.test(l)))) ? 'ticket' : null
+  const recuCaisse = L.slice(0, 14).some((l) => /\bTICKET\s+(?:DE CAISSE|DE PAIEMENT|DE CARTE)\b/.test(l)) || lignes.slice(0, 14).some((l) => /\b(?:KASSENBON|SCONTRINO FISCALE|CUPOM FISCAL|FACTURA SIMPLIFICADA)\b/i.test(l))
+  return recuCaisse || (recu && prix > 0) || (total && prix > 2 && L.some((l) => /\bC\.?B\b|\bCARTE\b|ESPECES|\bT\.?V\.?A\b|\bRENDU\b|SANS CONTACT/.test(l))) ? 'ticket' : null
 }
 
 /** Évite de transformer une facture acquittée ou un reste à payer nul en rappel de paiement. */

@@ -15,7 +15,7 @@ import { lireEvenement } from './evenement'
 import { lignesDeLegende, lireLegende, mesuresEcrites, sansEmojis, sansHashtags, type Legende } from './legende'
 import { ingredientsEtrangers, legendeDansMaLangue, langueEtrangere, langueLue, legendeEtrangere, platDit, platPour, titrePour, type LangueLue } from './etranger'
 import { lireParoles } from './paroles'
-import { platsDe, type PlatLu } from './plats'
+import { annonceRepas, platsDe, type PlatLu } from './plats'
 import { auTutoiement, duree, finirRecette, ingredientDe, pave, vraiesEtapes } from './recette'
 import { majuscule, plat, sansCrier } from './texte'
 import { verbeDe } from './verbes'
@@ -25,6 +25,7 @@ export type TexteLien = {
   legende: string; paroles: string; /** les photos d'un diaporama TikTok (leurs adresses), et ce que le téléphone y a lu */ photos?: string[]; surPhotos?: string[]; lieu: { nom: string; adresse: string } | null; page: string; /** une adresse écrite dans la page, et les lignes juste au-dessus */ adresse: string
   recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
   produit: { nom: string; prix: string } | null
+  menu?: { nom: string; jour: number }[]
   endroit: { nom: string; adresse: string; genre: 'resto' | 'lieu' } | null
   evenement: { nom: string; debut: string; fin: string; lieu: string; genre: string } | null
 }
@@ -224,9 +225,11 @@ export function recetteDansPage(page: string): string {
 
 /** La recette d'un lien, ou null : il n'y a pas de quoi cuisiner (ni liste, ni geste). */
 /** Faut-il lire les photos ? Oui, sauf si la légende donne déjà la recette, ou les adresses. */
-export const photosALire = (t: TexteLien) => !!t.photos?.length && !platsDuLien(t).length && !(endroitsDans(t.legende).filter((e) => e.titre && e.adresse).length > (t.photos.length > 4 ? 1 : 0)) && !(parleDeCuisine(t) && recetteDuLien(t))
+// Une vidéo qui annonce un menu de la semaine reste un menu, même quand les noms ne sont que sur les photos.
+const diapoRepas = (t: TexteLien) => !!t.photos?.length && !t.recette && !t.produit && /tiktok|insta/.test(t.site) && annonceRepas(`${t.titre} ${t.legende}`) && !endroitsDans(t.legende).some((e) => e.adresse)
+export const photosALire = (t: TexteLien) => !!t.photos?.length && !platsDuLien(t).length && (diapoRepas(t) || (!(endroitsDans(t.legende).filter((e) => e.titre && e.adresse).length > (t.photos.length > 4 ? 1 : 0)) && !(parleDeCuisine(t) && recetteDuLien(t))))
 /** « Idées de recettes pour la semaine » : des repas à mettre au menu, pas les ingrédients d'un seul (Elisa, 27 déc.). */
-export const platsDuLien = (t: TexteLien): PlatLu[] => (t.recette || t.produit || !/tiktok|insta|youtu|facebook|pinterest/.test(t.site) || endroitsDans(t.legende).length ? [] : platsDe({ titre: t.titre, legende: t.legende, photos: t.surPhotos }))
+export const platsDuLien = (t: TexteLien): PlatLu[] => (t.menu?.length && !t.recette && !t.produit && !t.endroit ? t.menu.map(p => ({ nom: majuscule(p.nom).slice(0, 80), jour: p.jour })) : t.recette || t.produit || !/tiktok|insta|youtu|facebook|pinterest/.test(t.site) || endroitsDans(t.legende).length ? [] : platsDe({ titre: t.titre, legende: t.legende, photos: t.surPhotos }))
 /** La recette d'un lien ; celle d'un diaporama est parfois écrite sur ses photos. */
 export function recetteDuLien(t: TexteLien): RecetteEcrite | null {
   if (platsDuLien(t).length) return null
@@ -370,10 +373,15 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   // (la description d'une vidéo YouTube finit en liens et en listes : son début et ses mots-dièse suffisent)
   const reseau = /tiktok|insta|youtu/.test(t.site), debut = /youtu/.test(t.site) ? `${t.legende.split('\n').slice(0, 4).join(' ')} ${(t.legende.match(/#\S+/g) ?? []).join(' ')}` : t.legende
   const p = plat(`${t.titre} ${debut}`), dit = plat(t.paroles)
+  if (!reseau && !t.endroit && !t.produit && !t.recette && (t.menu?.length || annonceRepas(t.titre) && /menu[s]? (?:de la )?semaine|weekly meal plan|men[uú] (?:semanal|de la semana)/i.test(t.titre))) return vide
   if (t.recette && t.recette.ingredients.length > 1) return { ...vide, recette: true }
   if (t.produit && aVendre(t) && !t.endroit) return { ...vide, genre: 'cadeau', titre: t.produit.nom.slice(0, 60), prix: prixProduit(t) }
   const vrai = t.lieu && /\d/.test(t.lieu.adresse) && !/^\d{5}\s[\p{L} '-]+(?:,|$)/u.test(t.lieu.adresse) ? { titre: accentsDesLieux(t.lieu.nom).replace(/(?<=\s)(?:De|Des|Du|La|Les|Et|Aux?)(?=\s)/g, (m) => m.toLowerCase()).replace(/\s(?:Paris|Lyon|France)$/, ''), adresse: villeDe(t.lieu.adresse) } : null
   let l: (Endroit | { titre: string; adresse: string })[] = reseau ? endroitsDans(t.legende) : endroitsDans(t.adresse).filter((e) => /\d/.test(e.adresse)).slice(0, 1)
+  if (!reseau && l.length === 1 && /^(?:acc[eè]s|contact|adresse|horaires?|tarifs?|renseignements?|information(?:s pratiques)?)$/i.test(l[0].titre)) {
+    const titre = nomDuTitre(t.titre)
+    if (titre) l = [{ ...l[0], titre }]
+  }
   // « le panozzo chez @amoremio » : à manger, chez quelqu'un
   const chezQui = reseau && /chez\s@/i.test(t.legende) && /\b(?:pizzas?|sandwich\w*|pates|pasta|burgers?|smash|glaces?|cookies?|croissants?|gaufres?|crepes?|kebabs?|ramen|matcha|italian ?food|patisserie|tiramisu|poke|bagels?)\b/.test(p) ? 1.5 : 0
   // les noms écrits sur les photos, quand la légende n'en dit rien
@@ -436,7 +444,7 @@ function titreVu(t: TexteLien): string {
 const enAutreLangue = (t: TexteLien) => { const l = langueEtrangere(`${t.titre} ${t.legende}`), brut = l && enTete(t); return l ? { langue: l, ...(brut && titreDeListe(t) !== brut ? {} : brut ? { titreBrut: brut } : {}) } : {} }
 /** « IDÉES DE RECETTES POUR LA SEMAINE » : ce que la vidéo dit d'elle-même, avant ses plats. */
 const enTete = (t: TexteLien) => { const l = lignesDeLegende(t.titre || t.legende).texte.split('\n').map((x) => x.trim()).find((x) => /\p{L}{3}/u.test(x) && !/^-/.test(x)) ?? ''; return couper(majuscule(sansCrier(accentsDesLieux(sansEmojis(sansHashtags(l))))).replace(/[\s:.!…]+$/, '').replace(/\bla semaines\b/i, 'la semaine')) }
-const titreDeListe = (t: TexteLien) => titrePour(enTete(t), langueLue(`${t.titre} ${t.legende}`)) || enTete(t) || sansEmojis(t.auteur)
+const titreDeListe = (t: TexteLien) => t.menu?.length && /menu[s]? (?:de la )?semaine/i.test(t.titre) ? 'Menu de la semaine' : titrePour(enTete(t), langueLue(`${t.titre} ${t.legende}`)) || enTete(t) || sansEmojis(t.auteur)
 /** Ni ingrédients ni produit (Elisa, 27 déc. : une vidéo de resto partagée finissait en « Aucun ingrédient ni produit ») :
  *  un concert avec sa date va dans l'agenda, un resto ou une sortie dans les envies. */
 function versDuLien(t: TexteLien, e: EnvieLue, maintenant: Date): VersLien | undefined {
@@ -454,6 +462,9 @@ export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new 
   const r = t.produit && !t.recette && prefere === 'wishlist' ? null : recetteDuLien(t)
   const plats = prefere === 'courses' ? platsDuLien(t) : []
   if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats, ...enAutreLangue(t) }
+  // Aucun nom déchiffré : laisser l’utilisateur choisir, plutôt que ranger son supermarché dans les restaurants
+  // ou transformer le diaporama en une seule recette inventée.
+  if (diapoRepas(t)) return { ...base, pour: 'rien', titre: titreDeListe(t), repasIllisibles: true, ...enAutreLangue(t) }
   const recette = r && parleDeCuisine(t)
   if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, nbEtapes: r.etapes.filter((e) => e !== VOIR_LA_VIDEO).length, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '', ...(i.brut ? { brut: i.brut } : {}) })), ...(r.langue ? { langue: r.langue, ...(r.nomBrut ? { titreBrut: r.nomBrut } : {}) } : {}) }
   if (t.produit && aVendre(t)) return { ...base, pour: 'wishlist', titre: t.produit.nom, cadeaux: [{ nom: t.produit.nom, prix: prixProduit(t) }] }

@@ -1,3 +1,4 @@
+import { codeDePaiement } from './paiementCode'
 // « Depuis un lien » (Elisa, 9 déc.) : on colle une recette, une vidéo TikTok, Instagram ou YouTube, ou une fiche
 // produit ; la fonction lire-lien (supabase/functions/lire-lien) rend les ingrédients pour les courses ou le cadeau
 // pour la wishlist. Ici : reconnaître un lien dans ce qu'on tape, et ranger les ingrédients comme la liste les aime.
@@ -43,6 +44,8 @@ export type LectureLien = {
   vers?: VersLien
   /** « plats » : une liste de repas (« idées de recettes pour la semaine »), chacun son nom ; `jour` : 0 pour lundi, si la vidéo le dit */
   plats?: { nom: string; jour?: number; brut?: string }[]
+  /** Diaporama d’idées de repas, mais aucun nom fiable n’a été lu. */
+  repasIllisibles?: boolean
   /** écrite dans une autre langue que celle du téléphone ; `titreBrut`, `brut` : ce que l'appli n'a pas su dire, à traduire */
   langue?: string
   titreBrut?: string
@@ -59,7 +62,7 @@ export function lienDans(texte: string): string | null {
   if (!brut) return null
   try {
     const u = new URL(/^https?:\/\//i.test(brut) ? brut : `https://${brut}`)
-    if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.')) return null
+    if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.') || codeDePaiement(u.href)) return null
     return u.href
   } catch {
     return null
@@ -70,6 +73,7 @@ export function lienDans(texte: string): string | null {
  *  numéro d'un billet, un Wi-Fi, une carte de visite). */
 export function lienDuCode(texte: string): string {
   const t = texte.trim()
+  if (codeDePaiement(t)) return ''
   const l = lienDans(t)
   if (l && (/^https?:\/\//i.test(t) || /^www\./i.test(t))) return l
   if (!/^(?:[a-z\d-]+\.)+[a-z]{2,24}(?:\/\S*)?$/i.test(t)) return ''

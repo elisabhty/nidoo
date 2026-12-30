@@ -282,3 +282,59 @@ test('un produit déjà en cache reprend le prix actuel unique, jamais le prix i
   assert.equal(X.lectureDuLien(t, 'courses').cadeaux[0].prix, '19,99 €')
   assert.equal(X.lectureDuLien({...t, page: 'Prix actuel 19,99 € Prix actuel 24,99 €'}, 'courses').cadeaux[0].prix, '')
 })
+
+test('un diaporama de repas d’un supermarché attend ses photos au lieu de devenir un restaurant', () => {
+  telephone('fr')
+  const t = T({ titre: 'Our dinners from Aldi for the week', legende: 'Our dinners from Aldi for the week #cheapdinnerideas', photos: ['a','b','c','d'], lieu: {nom:'ALDI', adresse:'12 Market Street, London'} })
+  assert.equal(X.photosALire(t), true)
+  const vide = X.lectureDuLien(t, 'courses')
+  assert.equal(vide.pour, 'rien')
+  assert.equal(vide.vers, undefined, 'ne pas inventer un resto ni des plats')
+  const complet = X.lectureDuLien({...t, surPhotos:['Garlic Butter Chicken','Beef and Broccoli','Mushroom Risotto','Chicken Alfredo']}, 'courses')
+  assert.equal(complet.vers, 'plats')
+  assert.ok(complet.plats.length >= 3)
+})
+
+test('un menu web déjà identifié conserve jours et noms, et une rubrique accès ne devient pas le nom d’un lieu', () => {
+  telephone('fr')
+  const t = T({ site:'cuisine.example', lien:'https://cuisine.example/menu-de-la-semaine', titre:'Menu de la semaine : recettes faciles', menu:[{nom:'quiche aux légumes',jour:0},{nom:'Curry de légumes',jour:1},{nom:'Poisson au four',jour:2}] })
+  const r = X.lectureDuLien(t,'courses')
+  assert.equal(r.vers,'plats')
+  assert.deepEqual(r.plats.map(x=>[x.nom,x.jour]),[['Quiche aux légumes',0],['Curry de légumes',1],['Poisson au four',2]])
+  assert.equal(X.envieDuLien(t).genre,'rien')
+  assert.notEqual(X.lectureDuLien({...t,menu:undefined},'courses').vers,'resto')
+  const s = T({site:'musee.example',lien:'https://musee.example/serres',titre:'Grandes Serres du Jardin des Plantes',adresse:'Accès 57 rue Cuvier, 75005 Paris'})
+  assert.equal(X.envieDuLien(s).titre,'Grandes Serres du Jardin des Plantes')
+})
+test('une pâte portugaise aplatie distingue les ingrédients liquides et secs', () => {
+  telephone('fr')
+  const legende = 'Bolo Red Velvet Massa PARTE LÍQUIDA 250ml de leite + 12ml de vinagre 150g de óleo 4 ovos 20 ml de corante 5g de essência de baunilha PARTE SECA 300g de farinha de trigo 300g de açúcar 10g de cacau 6g de fermento 3g de sal MODO DE PREPARO Misture os líquidos. Adicione os secos. Asse por 35 minutos.'
+  const r = lire(legende)
+  assert.equal(r.ingredients.length, 11)
+  assert.equal(r.etapes.length, 3)
+  assert.match(r.nom, /Red Velvet/i)
+  assert.equal(X.lectureDuLien(T({legende}), 'courses').pour, 'courses')
+})
+
+test('le nom affiché multi-mots est retenu seulement lorsque la légende le confirme', () => {
+  telephone('fr')
+  const legende = 'Activité gratuite à Paris au Centre Culturel Coréen 🇰🇷 ✨ @Centre Culturel Coréen Une exposition autour de Seokguram. Je recommande ! 📍20 rue de la Boétie, 75008 Paris #activité'
+  const e = X.envieDuLien(T({legende}))
+  assert.equal(e.genre, 'lieu')
+  assert.equal(e.titre, 'Centre Culturel Coréen')
+  assert.match(e.adresse, /20 rue de la Boétie/)
+})
+test('les titres de repas sur les photos ignorent les jours, le bruit OCR, les quantités et la publicité', () => {
+  telephone('fr')
+  const t = T({ titre:'Easy dinner ideas for the week', photos:['a','b','c','d'], surPhotos:[
+    'a>\nSunday\nGround Beef Pasta\nINGREDIENTS:\n300 g beef',
+    'Saturday\nChicken Rice Bowls\nINGREDIENTS:\n250 g chicken',
+    'No need to save\nUse our app and screenshot\nFake Chicken Pasta',
+    'Monday\nMushroom Risotto\nINGREDIENTS:\n200 g rice'
+  ]})
+  const lu = X.lectureDuLien(t,'courses')
+  assert.equal(lu.vers,'plats')
+  assert.equal(lu.plats.length,3)
+  assert.deepEqual(lu.plats.map(x=>x.jour),[6,5,0])
+  assert.ok(lu.plats.every(x=>!/Fake|ingredient|300|Saturday|Monday|Sunday/i.test(x.nom)))
+})

@@ -4,6 +4,7 @@ import './ancien'
 import type { EvenementLu } from '../lienImport'
 import { evenementAgenda } from '../agendaLu'
 import { dArgent, paiementTermine } from '../facture'
+import { paiementSansJustificatif } from '../paiementCode'
 import { devise, prix } from '../devise'
 import { langueDite } from '../../langues/dates'
 import { lireTicket } from '../ticket'
@@ -263,6 +264,7 @@ export function lireEvenement(source: readonly Morceau[] | string, maintenant = 
   const ecrit = typeof source === 'string' ? evenementAgenda(source) : null
   if (ecrit) return avecGenre(ecrit, maintenant)
   const l = typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source)
+  if (paiementSansJustificatif(l.map((x) => x.t))) return { genre: 'rien', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: '', site: '' }
   const t = l.map((x) => x.t).join('\n'), p = plat(t), h = heures(p)
   // (une phrase coupée en fin de ligne : « le mercredi 3 / février »)
   const lues = dates(p.replace(/\n/g, ' '), maintenant).length > dates(p, maintenant).length ? dates(p.replace(/\n/g, ' '), maintenant) : dates(p, maintenant)

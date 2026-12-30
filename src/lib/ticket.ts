@@ -1,6 +1,7 @@
 // Lire un ticket de caisse (Elisa, 26 déc.). L'iPhone donne les mots et leur place (NidooPlugin.swift, ticketScanner et
 // ticketLire) ; ici, on retrouve le magasin, le jour, le total et les articles. Rien ne part ailleurs. Un total n'est jamais
 // deviné : sans une ligne qui le dit, il reste à écrire ; et s'il n'est confirmé par rien d'autre, on demande de le vérifier.
+import { codeDePaiement, paiementSansJustificatif } from './paiementCode'
 import type { ArticleTicket, Poste } from './budget'
 import { bouts, cleDe, enClair, papierDe, plat, pourQuoi, quiEnvoie, SUITE, type Bout, type Cle, type Papier } from './facture'
 import { DEVISES } from './devises'
@@ -84,7 +85,7 @@ const PAS_TOTAL = /S[O0]US.?T[O0]TA|T[O0]TA[L1I]\s*(?:TVA|H\.?T\b|T\.V\.A|REMISE
 /** « Cotisation annuelle TTC 214,56 € » : taxes comprises, c'est ce qu'on paie, même si le mot total n'y est pas. */
 const COMPRIS = /\bT\.?T\.?C\b/, PAS_COMPRIS = /PRIX|\bP\.? ?U\b|\bDONT\b|\bA PARTIR\b/
 const PAYE = /\bC\.?B\.?\b|CARTE (?:BANC|BLEUE|EMV|CREDIT)|VISA|MASTERCARD|ESPECES?|CHEQUE|PAIEMENT|REGLEMENT|SANS CONTACT|TITRES?.?REST|TICKET.?RESTAU|^\s*CARTE\s+-?\d|REGLE (?:CE JOUR|PAR)|PAID BY/
-const PAS_ARTICLE = /T[O0]TA|TVA|T\.V\.A|\bCB\b|CARTE|VISA|MASTERCARD|ESPECE|RENDU|MONNAIE|PAYER|MONTANT|SIRET|SIREN|\bTEL\b|CLIENT|FIDEL|CAISS|TICKET|TRANSACTION|AUTORIS|NOMBRE|ARTICLES?\s*:|MERCI|BIENVENUE|DUPLICATA|\bVOLUME\b|\bPOMPE\b|PRIX\/L|^PRIX\b|DEBIT|^DONT\b|ECO.?PART|\bA RENDRE\b|\bEUR\/KG|€\/KG|\bTAUX\b|POINTS?\b|CAGNOT|AVANTAGE/
+const PAS_ARTICLE = /HTTPS?:\/\/|\bWWW\.|T[O0]TA|TVA|T\.V\.A|\bCB\b|CARTE|VISA|MASTERCARD|ESPECE|RENDU|MONNAIE|PAYER|MONTANT|SIRET|SIREN|\bTEL\b|CLIENT|FIDEL|CAISS|TICKET|TRANSACTION|AUTORIS|NOMBRE|ARTICLES?\s*:|MERCI|BIENVENUE|DUPLICATA|\bVOLUME\b|\bPOMPE\b|PRIX\/L|^PRIX\b|DEBIT|^DONT\b|ECO.?PART|\bA RENDRE\b|\bEUR\/KG|€\/KG|\bTAUX\b|POINTS?\b|CAGNOT|AVANTAGE/
 const REMISE = /REMISE|REDUC|PROMO|\bBON\b|OFFERT|IMMEDIATE/
 const PAS_NOM = /CARTE BANC|CARTE BLEUE|SANS CONTACT|\bEMV\b|COMMERCANT|\b\d{5}\b|\bZAC?\b|CENTRE COM|C\.?CIAL|\bTEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|\bMERCI\b|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|\bTABLE (?:N|\d)|^TABLE$|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI(?!CES?\b)|^SERVICE\b|SERVICE CLIENT|^RECU\b|^RECEIPT\b|^JUSTIF|^VOTRE\b|RETOUR|^EXPLOIT|^(?:MME|MLLE|MR|MONSIEUR|MADAME)\b/
 
@@ -264,7 +265,10 @@ function presque(a: number, b: number): boolean {
 /** « 36,87 » peut être 36,07 : tout ce qu'un montant peut vouloir dire si ses zéros se lisent comme des 8. */
 const possibles8 = (n: number) => [...String(n)].reduce<string[]>((l, c, i) => l.flatMap((d) => (c === '8' && i ? [`${d}8`, `${d}0`] : [d + c])), ['']).map(Number)
 export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string, appli: LangueTicket = 'fr', maison = 'EUR', /** celle qu'on a choisie pour ce ticket */ choisie: string | null = null): TicketLu {
-  const lignes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]).map(enClair) : enLignes(morceaux as readonly Morceau[]).map(enClair)
+  const brutes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]) : enLignes(morceaux as readonly Morceau[])
+  if (paiementSansJustificatif(brutes)) return { ou: '', jour: null, total: null, sur: false, poste: 'autres', articles: [], papier: 'ticket', devise: null }
+  // Un lien ou un QR de paiement au bas d'une vraie facture ne compte ni comme article, ni comme montant.
+  const lignes = brutes.filter((l) => !codeDePaiement(l)).map(enClair)
   // (le taux de TVA, au milieu des colonnes, n'aide pas à compter)
   const cle = cleDe(lignes, appli), genre = papierDe(lignes, cle), ecrit = lignes.map(plat).join('\n'), dite = deviseDu(ecrit, maison), lieu = deviseDuLieu(lignes)
   // (« $ » à Mexico est un peso : le même signe, et le pays le précise ; à Londres, « £ » se lit souvent « € »)
@@ -411,7 +415,7 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
   const sur = total !== null && !signe && !(louche && !zerosRemis) && !refait && !loin && (zerosRemis || seul !== null || (total === 0 && zeroDit) || (choisi ? confirme(total) || (vrai && choisi.fort && new Set(dits.filter((d) => d.fort).map((d) => d.c)).size === 1) : somme === total)) && !(articles.length > 1 && (presque(somme, total) || (!facture && somme > total && !L.some((l) => /REMISE|REDUC|AVANTAGE|PROMO|OFFERT|FIDEL|\bPART AM|\bBON\b/.test(l) || montants(l).some((x) => x < 0)))))
   // (l'Amérique met le mois d'abord : ses dollars, ou « TX 78701 » dans l'adresse, le disent)
   const etats = devise === 'USD' || /\b[A-Z]{2},? \d{5}\b/.test(ecrit), anglais = devise === 'GBP' || devise === 'EUR' || /\bVAT\b/.test(ecrit)
-  const exactes = typeof morceaux[0] !== 'string' ? enLignes((morceaux as readonly Morceau[]).filter((m) => m.vrai)).map(cle) : []
+  const exactes = typeof morceaux[0] !== 'string' ? enLignes((morceaux as readonly Morceau[]).filter((m) => m.vrai)).filter((l) => !codeDePaiement(l)).map(cle) : []
   const jourExact = exactes.length ? jourLu(exactes, aujourdhui, cle.l, etats, anglais, true) : null
   const jour = vrai ? jourExact : jourExact ?? jourLu(L, aujourdhui, cle.l, etats, anglais, false, facture)
   if (facture) {
