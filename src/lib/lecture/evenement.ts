@@ -3,7 +3,7 @@
 import './ancien'
 import type { EvenementLu } from '../lienImport'
 import { evenementAgenda } from '../agendaLu'
-import { dArgent } from '../facture'
+import { dArgent, paiementTermine } from '../facture'
 import { devise, prix } from '../devise'
 import { langueDite } from '../../langues/dates'
 import { lireTicket } from '../ticket'
@@ -273,7 +273,7 @@ export function lireEvenement(source: readonly Morceau[] | string, maintenant = 
   const auj = iso(maintenant), argent = dArgent(l.map((x) => x.t))
   if (argent && !(r && (r.genre === 'vacances' || r.genre === 'sortie') && bon && bon.jour >= auj)) {
     const lu = lireTicket(source.length && typeof source !== 'string' ? source : l.map((x) => x.t), auj, langueDite() as LangueTicket, devise())
-    const payer = argent === 'facture' && lu.papier === 'facture' && lues.map((x) => ({ x, avant: p.slice(Math.max(0, x.de - 46), x.de).replace(/\n/g, ' ') })).find(({ x, avant }) => x.jour >= auj && (Date.parse(x.jour) - Date.parse(auj)) / 864e5 < 120 && !/(prochain|controle|garantie|valable)/.test(avant) && /(avant le|echeance|prelev|au plus tard|limite|exigible)[^.;]{0,30}$/.test(avant))
+    const payer = argent === 'facture' && lu.papier === 'facture' && !paiementTermine(l.map((x) => x.t)) && lu.total !== 0 && lues.map((x) => ({ x, avant: p.slice(Math.max(0, x.de - 46), x.de).replace(/\n/g, ' ') })).find(({ x, avant }) => x.jour >= auj && (Date.parse(x.jour) - Date.parse(auj)) / 864e5 < 120 && !/(prochain|controle|garantie|valable)/.test(avant) && /(avant le|echeance|prelev|au plus tard|limite|exigible|a (?:regler|payer|verser) (?:le|avant)|due (?:date|by|on))[^.;]{0,30}$/.test(avant))
     if (!payer || !lu.ou) return { genre: 'rien', titre: '', date: '', heure: '', date_fin: '', heure_fin: '', lieu: '', note: '', image: null, lien: '', site: '', argent }
     return { genre: 'evenement', titre: court(`${/prelev/.test(payer.avant) ? 'Prélèvement' : 'Facture'} ${lu.ou}`), date: payer.x.jour, heure: '', date_fin: '', heure_fin: '', lieu: '', note: lu.total && lu.total > 0 ? prix(lu.total, false, lu.devise ?? devise()) : '', image: null, lien: '', site: '', argent }
   }
