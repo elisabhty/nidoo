@@ -25,8 +25,8 @@ import { Btn, Sheet, Etage, montrerDans } from './ui'
 import { Ronds } from './ronds'
 
 type Brouillon = {
-  nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; difficulte: RecetteEcrite['difficulte']
-  ingredients: { cle: number; nom: string; qte: string; placard: boolean; brut?: string; /** ce qui est écrit à l'écran, dans la langue du téléphone, et ce qu'il veut dire */ vrai?: { nom: string; qte: string; ditNom: string; ditQte: string } }[]
+  nom: string; emoji: string; cat: RecetteEcrite['cat']; plat: boolean; parts: number; minutes: number; partsEstimees?: boolean; minutesEstimees?: boolean; difficulte: RecetteEcrite['difficulte']
+  ingredients: { cle: number; nom: string; qte: string; placard: boolean; brut?: string; /** ce qui est écrit à l'écran, dans la langue du téléphone, et ce qu'il veut dire */ vrai?: { nom: string; qte: string; ditNom: string; ditQte: string; qty: number; unit: string } }[]
   etapes: { cle: number; texte: string; vrai?: { texte: string; dit: string } }[]
   site: string; image: string | null; lien: string
   /** ce qui est resté dans la langue de la vidéo, et que l'iPhone peut traduire */ langue?: string; nomBrut?: string; etapesBrutes?: boolean
@@ -65,9 +65,9 @@ const GENRES: { key: RecetteEcrite['cat']; label: string }[] = [
 
 let cles = 0
 const brouillonDe = (r: RecetteEcrite, image: string | null, lien: string): Brouillon => ({
-  nom: r.nom, emoji: r.emoji, cat: r.cat, plat: r.plat, parts: r.parts, minutes: r.minutes, difficulte: r.difficulte, site: r.site, image, lien, langue: r.langue, nomBrut: r.nomBrut, etapesBrutes: r.etapesBrutes,
+  nom: r.nom, emoji: r.emoji, cat: r.cat, plat: r.plat, parts: r.parts, minutes: r.minutes, partsEstimees:r.partsEstimees, minutesEstimees:r.minutesEstimees, difficulte: r.difficulte, site: r.site, image, lien, langue: r.langue, nomBrut: r.nomBrut, etapesBrutes: r.etapesBrutes,
   // (« Œufs », « 2 c. à soupe » : dans la langue de l'appli ; le nom français, celui de toute la maison, revient à l'enregistrement)
-  ingredients: r.ingredients.map((i) => { const qte = ecrireQuantite(i.qty, i.unit), ditNom = exact(i.nom) ?? i.nom, ditQte = exact(qte) ?? qte; return { cle: ++cles, nom: ditNom, qte: ditQte, placard: i.placard, brut: i.brut, vrai: { nom: i.nom, qte, ditNom, ditQte } } }),
+  ingredients: r.ingredients.map((i) => { const qte = ecrireQuantite(i.qty, i.unit), ditNom = exact(i.nom) ?? i.nom, ditQte = exact(qte) ?? qte; return { cle: ++cles, nom: ditNom, qte: ditQte, placard: i.placard, brut: i.brut, vrai: { nom: i.nom, qte, ditNom, ditQte, qty:i.qty, unit:i.unit } } }),
   etapes: r.etapes.map((texte) => { const dit = exact(texte) ?? texte; return { cle: ++cles, texte: dit, vrai: { texte, dit } } }),
 })
 const recetteDe = (b: Brouillon): RecetteEcrite => ({
@@ -77,10 +77,11 @@ const recetteDe = (b: Brouillon): RecetteEcrite => ({
   plat: b.plat,
   parts: b.parts,
   minutes: b.minutes,
+  ...(b.partsEstimees?{partsEstimees:true}:{}), ...(b.minutesEstimees?{minutesEstimees:true}:{}),
   difficulte: b.difficulte,
   site: b.site,
-  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: (i.nom === i.vrai?.ditNom ? i.vrai.nom : i.nom).trim().slice(0, 60), ...lireQuantite(i.qte === i.vrai?.ditQte ? i.vrai.qte : i.qte), placard: i.placard })),
-  etapes: b.etapes.map((e) => (e.texte === e.vrai?.dit ? e.vrai.texte : e.texte).replace(/\s+/g, ' ').trim()).filter(Boolean).map((e) => e.slice(0, 400)),
+  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: (i.nom === i.vrai?.ditNom ? i.vrai.nom : i.nom).trim().slice(0, 60), ...(i.vrai && i.qte===i.vrai.ditQte ? {qty:i.vrai.qty,unit:i.vrai.unit} : lireQuantite(i.qte)), placard: i.placard })),
+  etapes: b.etapes.map((e) => (e.texte === e.vrai?.dit ? e.vrai.texte : e.texte).replace(/\s+/g, ' ').trim()).filter(Boolean),
 })
 
 /** Un champ de texte qui grandit avec ce qu'on écrit (une étape sur deux ou trois lignes). */
@@ -305,8 +306,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
     maj((x) => ({
       ...x,
       nom: x.nom === lue?.nom ? (d.get('nom') ?? x.nom).slice(0, 60) : x.nom,
-      ingredients: x.ingredients.map((i) => { const t = d.get(`i${i.cle}`), avant = lue?.ingredients.find((y) => y.cle === i.cle); return t && i.nom === avant?.nom ? { ...i, nom: t.slice(0, 60), vrai: undefined } : i }),
-      etapes: x.etapes.map((e) => { const t = d.get(`e${e.cle}`), avant = lue?.etapes.find((y) => y.cle === e.cle); return t && e.texte === avant?.texte ? { ...e, texte: t.slice(0, 400), vrai: undefined } : e }),
+      ingredients: x.ingredients.map((i) => { const t = d.get(`i${i.cle}`), avant = lue?.ingredients.find((y) => y.cle === i.cle); return t && i.nom === avant?.nom ? { ...i, nom: t.slice(0, 60), vrai: i.vrai ? {...i.vrai,nom:t.slice(0,60),ditNom:t.slice(0,60)} : undefined } : i }),
+      etapes: x.etapes.map((e) => { const t = d.get(`e${e.cle}`), avant = lue?.etapes.find((y) => y.cle === e.cle); return t && e.texte === avant?.texte ? { ...e, texte: t, vrai: undefined } : e }),
     }))
   })
   const final = b ? recetteDe(b) : null
@@ -586,18 +587,18 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
 
           <div className="mt-3 grid gap-2">
             <Pas
-              label={b.plat ? 'Un plat pour' : 'Les quantités pour'}
+              label={b.partsEstimees ? 'Portions à vérifier' : b.plat ? 'Un plat pour' : 'Les quantités pour'}
               valeur={String(b.parts)}
               unite={b.plat ? 'parts' : b.parts > 1 ? 'pers.' : 'pers.'}
-              moins={() => (b.parts > 1 ? (select(), maj((x) => ({ ...x, parts: x.parts - 1 }))) : choc())}
-              plus={() => (b.parts < 24 ? (select(), maj((x) => ({ ...x, parts: x.parts + 1 }))) : choc())}
+              moins={() => (b.parts > 1 ? (select(), maj((x) => ({ ...x, parts: x.parts - 1, partsEstimees:false }))) : choc())}
+              plus={() => (b.parts < 24 ? (select(), maj((x) => ({ ...x, parts: x.parts + 1, partsEstimees:false }))) : choc())}
             />
             <Pas
-              label="Temps total"
+              label={b.minutesEstimees?'Temps estimé':'Temps total'}
               valeur={b.minutes >= 60 ? `${Math.floor(b.minutes / 60)}h${b.minutes % 60 ? String(b.minutes % 60).padStart(2, '0') : ''}` : String(b.minutes)}
               unite={b.minutes >= 60 ? '' : 'min'}
-              moins={() => (b.minutes > 5 ? (select(), maj((x) => ({ ...x, minutes: x.minutes - 5 }))) : choc())}
-              plus={() => (select(), maj((x) => ({ ...x, minutes: Math.min(1440, x.minutes + 5) })))}
+              moins={() => (b.minutes > 5 ? (select(), maj((x) => ({ ...x, minutes: x.minutes - 5, minutesEstimees:false }))) : choc())}
+              plus={() => (select(), maj((x) => ({ ...x, minutes: Math.min(1440, x.minutes + 5), minutesEstimees:false })))}
             />
           </div>
           <div className="no-bar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" role="group" aria-label="Le genre de recette">
@@ -651,7 +652,7 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
                     {n + 1}
                   </span>
                   <span className="min-w-0 flex-1 pt-px">
-                    <Zone value={e.texte} onChange={(v) => maj((x) => ({ ...x, etapes: x.etapes.map((y) => (y.cle === e.cle ? { ...y, texte: v } : y)) }))} label={`Étape ${n + 1}`} placeholder="Ce qu’on fait" autoFocus={nouvelle === e.cle} />
+                    <Zone value={e.texte} onChange={(v) => maj((x) => ({ ...x, etapes: x.etapes.map((y) => (y.cle === e.cle ? { ...y, texte: v } : y)) }))} label={`Étape ${n + 1}`} max={Math.max(4000,e.texte.length)} placeholder="Ce qu’on fait" autoFocus={nouvelle === e.cle} />
                   </span>
                   <div className="sticky top-1 -my-2 flex shrink-0 items-center">
                     {b.etapes.length > 1 && ([-1, 1] as const).map((sens) => {

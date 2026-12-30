@@ -8,7 +8,7 @@ import { inscrireAjoutees, type Recette, type Unite } from './recettes'
 import { regimesDeduits } from './regimes'
 import type { Backend, RecetteAjoutee, RecetteEcrite } from './types'
 
-const UNITES: Unite[] = ['g', 'kg', 'cl', 'ml', 'l', 'pce', 'tranche', 'gousse', 'botte', 'rouleau', 'boule', 'pot', 'cas', 'cac']
+const UNITES: Unite[] = ['g', 'kg', 'cl', 'ml', 'l', 'pce', 'tranche', 'gousse', 'botte', 'rouleau', 'boule', 'pot', 'cas', 'cac', 'boite', 'sachet', 'paquet', 'barquette', 'bouteille', 'pincee']
 
 /** Une recette gardée, en recette de l'appli : par personne (ou par plat entier), toute l'année. */
 export function enRecette(a: RecetteAjoutee): Recette {
@@ -116,7 +116,7 @@ const MOTS_UNITE: [RegExp, Unite][] = [
   [/^bottes?$/, 'botte'],
   [/^rouleaux?$/, 'rouleau'],
   [/^boules?$/, 'boule'],
-  [/^pots?$/, 'pot'],
+  [/^pots?$/, 'pot'], [/^bo[îi]tes?$/, 'boite'], [/^sachets?$/, 'sachet'], [/^paquets?$/, 'paquet'], [/^barquettes?$/, 'barquette'], [/^bouteilles?$/, 'bouteille'], [/^pinc[ée]es?$/, 'pincee'],
   [/^(?:pces?|pièces?|x)?$/, 'pce'],
 ]
 /** « 200 g » → 200, 'g' ; « 1,5 l » ; « ½ » ; « 2 c. à soupe » → 2, 'cas' ; rien de lisible → 0, '' (sans quantité). */
@@ -133,7 +133,7 @@ export function lireQuantite(texte: string): { qty: number; unit: string } {
 const NOMS_UNITE: Record<string, [string, string]> = {
   g: ['g', 'g'], kg: ['kg', 'kg'], cl: ['cl', 'cl'], ml: ['ml', 'ml'], l: ['l', 'l'], pce: ['', ''],
   tranche: ['tranche', 'tranches'], gousse: ['gousse', 'gousses'], botte: ['botte', 'bottes'], rouleau: ['rouleau', 'rouleaux'],
-  boule: ['boule', 'boules'], pot: ['pot', 'pots'], cas: ['c. à soupe', 'c. à soupe'], cac: ['c. à café', 'c. à café'],
+  boule: ['boule', 'boules'], pot: ['pot', 'pots'], boite:['boîte','boîtes'], sachet:['sachet','sachets'], paquet:['paquet','paquets'], barquette:['barquette','barquettes'], bouteille:['bouteille','bouteilles'], pincee:['pincée','pincées'], cas: ['c. à soupe', 'c. à soupe'], cac: ['c. à café', 'c. à café'],
 }
 /** 200, 'g' → « 200 g » ; 0 → « » */
 export function ecrireQuantite(qty: number, unit: string): string {

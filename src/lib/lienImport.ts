@@ -189,7 +189,7 @@ export function articlesPourCourses(l: Pick<LectureLien, 'articles'>): Article[]
     }
     out.push({ nom, qte: x.qte.slice(0, 20) })
   }
-  return out.slice(0, 30)
+  return out.slice(0, 60)
 }
 
 /** Ce qu'on dit quand ça n'a pas marché. */

@@ -474,7 +474,7 @@ export type FamilyState = {
 export type IngredientEcrit = { nom: string; qty: number; unit: string; placard: boolean; /** resté dans la langue de la vidéo : ce que l'iPhone peut traduire (jamais enregistré) */ brut?: string }
 export type RecetteEcrite = {
   nom: string; emoji: string; cat: 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete'; plat: boolean; parts: number
-  minutes: number; difficulte: 'facile' | 'moyen'; ingredients: IngredientEcrit[]; etapes: string[]; site: string
+  minutes: number; difficulte: 'facile' | 'moyen'; partsEstimees?: boolean; minutesEstimees?: boolean; ingredients: IngredientEcrit[]; etapes: string[]; site: string
   /** Écrite dans une autre langue que celle du téléphone (`langue`) : son nom et ses étapes, s'ils restent à traduire (src/lib/traduction.ts). */
   langue?: string; nomBrut?: string; etapesBrutes?: boolean
 }

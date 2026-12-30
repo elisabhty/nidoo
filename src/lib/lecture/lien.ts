@@ -23,7 +23,7 @@ import { verbeDe } from './verbes'
 export type TexteLien = {
   site: string; lien: string; titre: string; auteur: string; image: string | null
   legende: string; paroles: string; /** les photos d'un diaporama TikTok (leurs adresses), et ce que le téléphone y a lu */ photos?: string[]; surPhotos?: string[]; lieu: { nom: string; adresse: string } | null; page: string; /** une adresse écrite dans la page, et les lignes juste au-dessus */ adresse: string
-  recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
+  recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number; minutesEstimees?: boolean } | null
   produit: { nom: string; prix: string } | null
   catalogue?: boolean; guide?: boolean
   menu?: { nom: string; jour?: number; repas?: 'midi' | 'soir' }[]
@@ -163,11 +163,11 @@ function nomEtranger(l: Legende | null, t: TexteLien, ing: readonly IngredientEc
 const couper = (x: string) => (x.length <= 50 ? x : x.slice(0, 51).replace(/\s+\S*$/, '').replace(/\s+(?:de|du|des|et|à|au|aux|avec|la|le|les|&)$/i, ''))
 
 /** « Pour 4 personnes » compte des gens ; « 24 cookies », des pièces : trois chacun (un seul burger). Sans rien, 4. */
-function partsDe(t: string): number {
+function partsDe(t: string, defaut = 4): number {
   const combien = (mots: string) => Number(t.match(new RegExp(String.raw`(?<![\d,.])(\d{1,2})\s*(?:(?:à|-|\/)\s*\d+\s*)?(?:petite?s? |grande?s? |grosses? |beaux |belles )?(?:${mots})`, 'i'))?.[1] ?? 0)
-  const gens = combien('pers|part|portion|convive|gourmand') || combien('burger|wrap|sandwich|muffin|cupcake|naan|panini|bagel'), pieces = combien('cr[êe]pe|pancake|cookie|gaufre|galette|biscuit|sabl[ée]|boulette|koft|beignet|nem|samoussa|pi[èe]ce|bouch[ée]e|truffe')
+  const gens = combien('pers|part|portion|por[cç][oõ]es|porci[oó]n|raci[oó]n|porzion|convive|gourmand') || combien('burger|wrap|sandwich|muffin|cupcake|naan|panini|bagel'), pieces = combien('cr[êe]pe|pancake|cookie|gaufre|galette|biscuit|sabl[ée]|boulette|koft|beignet|nem|samoussa|pi[èe]ce|bouch[ée]e|truffe')
   const n = gens || (pieces ? Math.max(1, Math.round(pieces / 3)) : 0) || Number(t.match(/pour\s+(?:environ\s+)?(\d{1,2})\b(?!\s*(?:min|h\b|g\b|°|euros?|€))/i)?.[1] ?? 0)
-  return n || 4
+  return n || defaut
 }
 
 /** On y parle de cuisine à refaire, pas d'un restaurant ni d'un concert. */
@@ -265,9 +265,9 @@ function recetteDite(t: TexteLien): RecetteEcrite | null {
   if (t.recette) {
     // (« 1 cup plain flour » : en anglais, aliment par aliment)
     const anglais = ici === 'en' || enAnglais(t.recette.etapes.join(' ')) || /\b(?:cups?|tbsp|tsp|flour|sugar|butter|chopped|large eggs?)\b/i.test(t.recette.ingredients.join(' '))
-    ingredients = anglais ? t.recette.ingredients.flatMap((x) => deLaFiche(x, ingredientsEtrangers(x, 'en'))) : ailleurs ? t.recette.ingredients.flatMap((x) => ingredientsEtrangers(x, ici)) : t.recette.ingredients.flatMap(ingredientsDe)
+    ingredients = anglais ? t.recette.ingredients.flatMap((x) => deLaFiche(x, ingredientsEtrangers(x, 'en',true))) : ailleurs ? t.recette.ingredients.flatMap((x) => ingredientsEtrangers(x, ici,true)) : t.recette.ingredients.flatMap(ingredientsDe)
     // (« Étaler la pâte dans un moule, » puis « la piquer à la fourchette » ; « Préchauffer le four » puis « à 190 °C » : un seul geste, coupé en deux par le site)
-    etapes = t.recette.etapes.reduce<string[]>((a, x) => { const d = a[a.length - 1]; if (d && (/[,;]\s*$/.test(d) || (!/[.!?:]\s*$/.test(d) && /^\s*\p{Ll}/u.test(x)))) a[a.length - 1] = `${d.trim()} ${x.trim()}`; else a.push(x); return a }, []).flatMap(pave).map(enEtape)
+    etapes = ailleurs ? t.recette.etapes.map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean) : t.recette.etapes.reduce<string[]>((a, x) => { const d = a[a.length - 1]; if (d && (/[,;]\s*$/.test(d) || (!/[.!?:]\s*$/.test(d) && /^\s*\p{Ll}/u.test(x)))) a[a.length - 1] = `${d.trim()} ${x.trim()}`; else a.push(x); return a }, []).flatMap(pave).map(enEtape)
   }
   if (l) {
     if (ingredients.length < 2) ingredients = ailleurs ? l.ingredients.flatMap((x) => ingredientsEtrangers(x, ici)) : l.ingredients.flatMap(ingredientsDe)
@@ -286,12 +286,16 @@ function recetteDite(t: TexteLien): RecetteEcrite | null {
   // « Thon », dans la légende ; « une boîte de thon », dans la vidéo
   if (paroles && !ailleurs && ingredients.every((i) => !i.qty)) { const dit = lireParoles(paroles).ingredients; ingredients = ingredients.map((i) => { const d = dit.find((x) => x.qty && memeArticle(x.nom, i.nom)); return d ? { ...i, qty: d.qty, unit: d.unit } : i }) }
   if (!etapes.length && l && !ailleurs) etapes = cuisson(l)
-  if (!etapes.length || (etapes.length === 1 && /^Fais cuire \d/.test(etapes[0]))) { if (/tiktok|insta|youtu/.test(t.site)) etapes.unshift(VOIR_LA_VIDEO); else return null }
+  if (!etapes.length || (!t.recette && etapes.length === 1 && /^Fais cuire \d/.test(etapes[0]))) { if (/tiktok|insta|youtu/.test(t.site)) etapes.unshift(VOIR_LA_VIDEO); else return null }
   const infos = `${t.recette?.parts ?? ''}\n${l?.infos.join('\n') ?? ''}\n${l?.tete.join('\n') ?? ''}`
-  const minutes = t.recette?.minutes || 15 + etapes.reduce((s, x) => s + duree(x), 0)
+  const totalDit=(t.legende||t.page).match(/(?:temps total|dur[ée]e totale|total time|tempo total|tiempo total)\s*:?\s*(\d+\s*(?:h(?:eures?)?|hours?|min(?:utes?)?)\s*(?:\d+\s*(?:min(?:utes?)?))?)/i)
+  const minutesLues=t.recette?.minutes|| (totalDit?duree(totalDit[1]):0)
+  const minutes = minutesLues || 15 + etapes.reduce((s, x) => s + duree(x), 0)
+  const partsTexte=t.recette?.parts && /^\s*\d+\s*(?:portions?|por[cç][oõ]es|porciones|pessoas|personas|persone|portionen|servings?|people|parts?)?\s*$/i.test(t.recette.parts) ? `${parseInt(t.recette.parts,10)} parts` : infos
+  const partsLues=partsDe(partsTexte,0)
   // Dans une liste explicitement découpée (poulet, sauce, accompagnement), le beurre de la sauce
   // et celui des pommes de terre comptent tous les deux. Additionner seulement les mesures compatibles.
-  const uniques = l?.multiParties && !t.recette ? ingredients.reduce<IngredientEcrit[]>((a, x) => {
+  const uniques = t.recette ? ingredients : l?.multiParties ? ingredients.reduce<IngredientEcrit[]>((a, x) => {
     const i = a.findIndex((y) => plat(y.nom) === plat(x.nom) && y.unit === x.unit && !!y.qty === !!x.qty)
     if (i < 0) a.push({ ...x })
     else if (x.qty) a[i].qty = Math.round((a[i].qty + x.qty) * 100) / 100
@@ -301,7 +305,8 @@ function recetteDite(t: TexteLien): RecetteEcrite | null {
   const nom = titre ? couper(titre.nom) : page && t.titre && nomDePage(t.titre) ? nomDePage(t.titre) : t.recette?.nom ? couper(majuscule(sansCrier(t.recette.nom)).replace(/\s+:\s+(?:la (?:meilleure|vraie|recette)|recette|facile|rapide|une? )\S*.*$/i, '')) : nomDuPlat(l, t, uniques)
   // ce qui n'est pas dans la langue du téléphone : l'iPhone peut le traduire (src/lib/traduction.ts)
   const autre = langueEtrangere(t.recette ? `${t.recette.nom} ${t.recette.ingredients.join(' ')} ${t.recette.etapes.join(' ')}` : `${t.titre} ${texte} ${t.paroles}`), nomBrut = titre ? titre.brut : nom
-  return { ...finirRecette(nom, uniques.slice(0, 40), etapes, partsDe(t.recette?.parts && /^\s*\d+\s*$/.test(t.recette.parts) ? `${t.recette.parts} parts` : infos), minutes), site: t.site,
+  return { ...finirRecette(nom, uniques.slice(0, 60), etapes, partsLues||4, minutes), site: t.site,
+    ...(!partsLues ? {partsEstimees:true} : {}), ...(!minutesLues || t.recette?.minutesEstimees ? {minutesEstimees:true} : {}),
     ...(autre ? { langue: autre, ...(nomBrut ? { nomBrut } : {}), etapesBrutes: etapes.some((x) => x !== VOIR_LA_VIDEO) } : {}) }
 }
 
@@ -452,7 +457,7 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
 }
 
 // ───── Les courses et les cadeaux (« Depuis un lien ») ─────
-const UNITE_ECRITE: Record<string, string> = { cas: 'c. à soupe', cac: 'c. à café', pce: '' }
+const UNITE_ECRITE: Record<string, string> = { cas: 'c. à soupe', cac: 'c. à café', pce: '',boite:'boîte',sachet:'sachet',paquet:'paquet',barquette:'barquette',bouteille:'bouteille',pincee:'pincée' }
 /** Ce qu'on montre d'une vidéo ou d'une page qu'on n'a pas su ranger : son titre, sans mots-dièse. */
 function titreVu(t: TexteLien): string {
   const x = sansEmojis(sansHashtags(t.titre || t.legende)).replace(/^[\s.,;:!#-]+/, ''), nom = nomDuTitre(x)

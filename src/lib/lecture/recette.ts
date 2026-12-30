@@ -10,7 +10,7 @@ import { lignesDe, lignesDuTexte, majuscule, plat, sansCrier, sansPossessif, sui
 const UNITE: [RegExp, string][] = [
   [/^(?:kilos?|kilogrammes?|kgs?)\b/i, 'kg'], [/^(?:grammes?|gr?)\b\.?/i, 'g'], [/^(?:millilitres?|ml)\b/i, 'ml'], [/^(?:centilitres?|cl)\b/i, 'cl'], [/^(?:litres?|l)\b/i, 'l'],
   [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:(?:à|a)\.?\s*s(?:oupe)?|soupe)\.?|c\.\s?s\.?|cs|càs|cas)(?=\s|$)/i, 'cas'], [/^(?:c(?:uill[èe]res?|uil)?\.?\s*(?:à|a)?\.?\s*c(?:af[ée])?\.?|cc|càc|cac)(?=\s|$)/i, 'cac'],
-  [/^gousses?\b/i, 'gousse'], [/^tranches?\b/i, 'tranche'], [/^(?:bottes?|bouquets?)\b/i, 'botte'], [/^rouleaux?\b/i, 'rouleau'], [/^boules?\b/i, 'boule'], [/^pots?\b/i, 'pot'],
+  [/^gousses?\b/i, 'gousse'], [/^tranches?\b/i, 'tranche'], [/^(?:bottes?|bouquets?)\b/i, 'botte'], [/^rouleaux?\b/i, 'rouleau'], [/^boules?\b/i, 'boule'], [/^pots?\b/i, 'pot'], [/^bo[îi]tes?\b/i,'boite'], [/^sachets?\b/i,'sachet'], [/^paquets?\b/i,'paquet'], [/^barquettes?\b/i,'barquette'], [/^bouteilles?\b/i,'bouteille'], [/^pinc[ée]es?\b/i,'pincee'],
 ]
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 0.33, '⅔': 0.67, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875, '⅕': 0.2, '⅙': 0.17 }
 const PLACARD = /\b(?:sel|poivre|huile|sucre|farine|levure|vinaigre|cannelle|cumin|paprika|curry|curcuma|muscade|epices?|herbes de provence|bicarbonate|maizena|gingembre|vanille)\b/
@@ -27,7 +27,7 @@ const enChiffres = (t: string) => t
 /** « 1,2 kg de pommes de terre » → 1,2 · kg · Pommes de terre. */
 export function ingredientDe(ligne: string): IngredientEcrit {
   // (« 3 pommes   1,20 € » : ce qu'elles ont coûté n'est pas dans leur nom ; « farine (sans gluten) », si : c'est ce qui compte)
-  let t = enChiffres(ligne.replace(PUCE, '').trim()).replace(/^une?\s+(?=\S)/i, '1 ').replace(/\s*[-–:]?\s+\d+(?:[.,]\d{1,2})?\s?€\s*$/, '').replace(/\s*\(\s*(sans (?:gluten|lactose|sucre|sel|lait|[œo]eufs?|alcool)(?: ajout[ée])?|v[ée]g[ée]tale?s?|demi-sel)\s*\)/iu, ' $1'), qty = 0, unit = ''
+  let t = enChiffres(ligne.replace(PUCE, '').replace(/\b(soupe|caf[ée])(?=de\s|d['’])/gi,'$1 ').trim()).replace(/^une?\s+(?=\S)/i, '1 ').replace(/\s*[-–:]?\s+\d+(?:[.,]\d{1,2})?\s?€\s*$/, '').replace(/\s*\(\s*(sans (?:gluten|lactose|sucre|sel|lait|[œo]eufs?|alcool)(?: ajout[ée])?|v[ée]g[ée]tale?s?|demi-sel)\s*\)/iu, ' $1'), qty = 0, unit = ''
   const m = t.match(QUANTITE)
   if (m && (m[1] || m[2])) {
     const f = m[2] ? FRACTIONS[m[2]] ?? Number(m[2][0]) / (Number(m[2][2]) || 1) : 0
