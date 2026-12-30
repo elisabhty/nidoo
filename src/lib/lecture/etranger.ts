@@ -76,6 +76,24 @@ function legendeAnglaiseAplatie(brute: string): Legende | null {
   const m = /(?:^|[\s.!])Ingredients\s*:?\s*([\s\S]+?)\s+(?:Method|Instructions|Directions|Preparation|Steps)\s*:?\s*([\s\S]+)/i.exec(t)
   let tete = m ? t.slice(0, m.index) : '', liste = m?.[1] ?? '', methode = m?.[2] ?? ''
   if (!m) {
+    // Une liste de quantités sans en-tête, après un titre de plat clairement détaché.
+    // Les sous-titres ou la méthode ne sont jamais interprétés comme des ingrédients.
+    const coupure = /^\s*([^\n\p{Extended_Pictographic}]{5,90}?)(?:\s*\p{Extended_Pictographic}+|[!?]\s+|\n+)\s*(?=\d|[½¼¾⅓⅔])/u.exec(t)
+    if (coupure && /\b(?:pasta|potatoes|chicken|salmon|risotto|salad|cake|soup|stew|curry|tacos?|bowl|noodles?|pork|beef|sausage|pizza|bread)\b/i.test(coupure[1])) {
+      const suite = t.slice(coupure[0].length).trim(), pas = /\s+1[.)]\s+(?=(?:Wash|Cook|Sear|Bake|Boil|Heat|Mix|Whisk|Combine|Add|Preheat|Stir|Pour|Fry|Simmer|Season|Blend|Melt|Place|Put|Chop|Slice|Peel|Toss)\b)/i.exec(suite)
+      const bloc = (pas ? suite.slice(0,pas.index) : suite).trim().replace(/\([^()]*\)/g,' ').replace(/\b(?:Garnish|Dipping Sauce|Seasonings|Sauce|For the sides)\s*:\s*/gi, '\n')
+      const q = [...bloc.matchAll(COMPTE_EN)]
+      if(q.length >= 4) {
+        const lignes = q.map((x,k)=>bloc.slice(x.index!,q[k+1]?.index??bloc.length).trim()).filter(Boolean)
+        if(lignes.every(x=>x.split(/\s+/).length<=18) && lignes.filter(x=>BON_ALIMENT_EN(x)).length>=4) {
+          const ing = lignes.flatMap(x=>x.split(/\n+|\s+(?=(?:Freshly (?:chopped|grated) |Sour cream\b))/).map(y=>y.trim()).filter(Boolean))
+          const etapes = pas ? suite.slice(pas.index).trim().split(/(?:^|\s+)\d{1,2}[.)]\s+/).map(x=>x.trim()).filter(Boolean) : []
+          return {tete:[coupure[1].trim()],ingredients:ing,etapes,infos:[]}
+        }
+      }
+    }
+  }
+  if (!m) {
     // Une autre forme très courante : « Recipe 300 g spinach … Soften the onion … ». Pas besoin de
     // deux en-têtes si le premier est explicite et qu'au moins trois quantités précèdent un vrai geste.
     const d = /(?:^|[\s.!])(?:Recipe|Ingredients)\s*:?\s*(?=\d|[½¼¾⅓⅔])/i.exec(t)
@@ -198,7 +216,9 @@ export function legendeEtrangere(brute: string, l: LangueLue): Legende {
   const aplatie = l === 'en' ? legendeAnglaiseAplatie(brute) : l === 'es' ? legendeEspagnoleAplatie(brute) : l === 'pt' ? legendePortugaiseAplatie(brute) : null
   if (aplatie) return aplatie
   // les titres sur leur ligne, même quand tout est à la suite
-  const mis = brute.replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')
+  // Les assaisonnements séparés par des virgules ont eux aussi leur place dans les ingrédients.
+  if(l==='en') brute = brute.replace(/\bSeasonings\s*:\s*([^\n]{3,220}?)(?=\s*(?:[\p{Extended_Pictographic}\uFE0F\u200D]*\s*)?(?:Directions|Instructions|Method|Steps)\s*:)/giu, (_,x:string) => '\nIngredients:\n'+x.replace(/[.\s]+$/,'').split(/,\s*(?:and\s+)?|\s+and\s+/i).map(y=>'- '+y.trim()).join('\n')+'\n')
+  const mis = brute.replace(/(^|[\s.!\p{Extended_Pictographic}\uFE0F\u200D])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/giu, '$1\n$2\n').replace(/\s+(?=\d{1,2}[.)]\s+(?:Preheat|Add|Cover|Remove|Optional:|Wash|Cook|Bake|Boil|Mix|Stir|Pour|Place|Put)\b)/g, '\n')
   const { texte } = lignesDeLegende(mis), r: Legende = { tete: [], ingredients: [], etapes: [], infos: [] }, geste = GESTE[l]
   let zone: 'tete' | 'ing' | 'pas' | 'fin' = 'tete', puces = 0
   for (const brut of texte.split('\n')) {

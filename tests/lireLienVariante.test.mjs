@@ -45,7 +45,7 @@ test('la fonction lire-lien garde le prix et la photo de la variante exacte, san
     assert.match(result.produit.prix,/120,00/)
     assert.equal(result.image,'data:image/png;base64,'+Buffer.from(n).toString('base64'))
     assert.deepEqual(appels,[page,exact])
-    assert.ok(cacheKey.startsWith('texte3|'))
+    assert.ok(cacheKey.startsWith('texte4|'))
   } finally {
     globalThis.fetch=ancienFetch
     delete globalThis.Deno
@@ -134,4 +134,18 @@ test('le vrai titre affiché remplace le nom du lieu erroné dans Event.name san
   assert.equal(r.evenement.debut,e.startDate)
   assert.match(r.evenement.lieu,/Bibliothèque du quartier/)
   assert.equal(texteDeLaPage(html({...e,name:'Atelier de peinture'},'Autre titre de page'),url,url,null,()=> '').evenement.nom,'Atelier de peinture')
+})
+
+test('une sélection de recettes sans jour exige le nombre annoncé et ne reprend pas les suggestions', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://cuisine.example/dossiers/idees')
+  const h = '<meta property="og:title" content="3 idées de plats pour la semaine"><h1>3 idées de plats pour la semaine</h1><h2>Comment cuisiner plus vite ?</h2>'
+  const li = '<a href="/recettes/plat/curry">Curry de légumes</a><a href="/recettes/plat/curry"><img src="curry.jpg"></a><a href="/recettes/plat/quiche">Quiche aux poireaux</a><a href="/recettes/plat/risotto">Risotto aux champignons</a><h2>Commentaires</h2><a href="/recettes/plat/autre">Poulet à la moutarde</a>'
+  const r = texteDeLaPage(h+li,url,url,null,()=> '')
+  assert.deepEqual(r.menu,[{nom:'Curry de légumes'},{nom:'Quiche aux poireaux'},{nom:'Risotto aux champignons'}])
+  assert.equal(texteDeLaPage((h+li).replaceAll('3 idées','4 idées'),url,url,null,()=> '').menu,undefined)
+  assert.equal(texteDeLaPage((h+li).replaceAll('3 idées de plats','3 activités pour enfants'),url,url,null,()=> '').menu,undefined)
 })

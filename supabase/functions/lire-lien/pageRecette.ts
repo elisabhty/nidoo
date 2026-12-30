@@ -108,8 +108,13 @@ export function texteUtile(html: string, max = 7000): string {
 /** Un article « Menu de la semaine » : les plats sont souvent les liens sous les titres Lundi, Mardi…,
  *  pas une recette JSON-LD. Uniquement les intitulés de recettes réellement présents, sur au moins trois jours.
  *  Pas de menus de restaurants (traités séparément), ni d'éléments de navigation ou de prix devinés. */
-export function menuDeLaPage(html: string, titre: string, lien: URL): { nom: string; jour: number }[] {
-  if (!/(?:menu[s]? (?:de la )?semaine|menu[s]? hebdomadaire[s]?|id[ée]es? de repas|weekly meal plan|men[uú] (?:semanal|de la semana)|\b\d{1,2}\s+(?:recettes?|repas|plats?|d[îi]ners?)\b[^.!?]{0,100}\b(?:semaine|jours?)\b|\b\d{1,2}\s+(?:dinners?|meals?|recipes?|lunches?)\b[^.!?]{0,100}\b(?:week|days?)\b)/i.test(titre)) return []
+export function menuDeLaPage(html: string, titre: string, lien: URL): { nom: string; jour?: number }[] {
+  const entete = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)
+  const titreArticle = entete ? enLignes(entete[1]).replace(/\n/g, ' ') : titre
+  const listeAnnoncee = [titreArticle, titre].map(x => x.match(/\b(\d{1,2})\s+(?:recettes?|repas|plats?|d[îi]ners?|dinners?|meals?|recipes?|lunches?|id[ée]es?|propositions?)\b/i)).find(Boolean)
+  const nombre = Number(listeAnnoncee?.[1] ?? 0)
+  const collection = nombre >= 3 && nombre <= 14 && /recettes?|repas|plats?|d[îi]ners?|meal|dinners?|recipes?|lunches?|menus?|batchcooking/i.test(titreArticle+' '+titre)
+  if (!collection && !/(?:menu[s]? (?:de la )?semaine|menu[s]? hebdomadaire[s]?|id[ée]es? de repas|weekly meal plan|men[uú] (?:semanal|de la semana)|\b\d{1,2}\s+(?:recettes?|repas|plats?|d[îi]ners?)\b[^.!?]{0,100}\b(?:semaine|jours?)\b|\b\d{1,2}\s+(?:dinners?|meals?|recipes?|lunches?)\b[^.!?]{0,100}\b(?:week|days?)\b)/i.test(titre)) return []
   const jours = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?:\s*[:–—-]\s*[^\n]{3,110})?$/i
   const jourDe = (x: string) => ['lundi monday lunes','mardi tuesday martes','mercredi wednesday miercoles','jeudi thursday jueves','vendredi friday viernes','samedi saturday sabado','dimanche sunday domingo'].findIndex((j) => j.split(' ').includes(x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')))
   const corps = html.replace(/<(script|style|noscript|nav|header|footer|aside)\b[\s\S]*?<\/\1>/gi, ' ')
@@ -131,5 +136,22 @@ export function menuDeLaPage(html: string, titre: string, lien: URL): { nom: str
       break
     }
   }
-  return new Set(r.map(p => p.jour)).size >= 3 ? r.slice(0, 7) : []
+  if (new Set(r.map(p => p.jour)).size >= 3) return r.slice(0, 7)
+  // Les collections sans jour (« 5 idées de repas ») contiennent plusieurs fiches, pas un dîner.
+  // Exiger le nombre annoncé et exactement autant de liens de recettes uniques dans le corps éditorial.
+  // Les suggestions après le bloc commentaires sont délibérément exclues.
+  if (!collection || !entete) return []
+  const article = html.slice(entete.index! + entete[0].length).replace(/<(script|style|noscript|nav|header|footer|aside)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+  const fin = [...article.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)].find(x => /^(?:commentaires?|(?:[àa] )?lire aussi|[àa] lire [ée]galement|vous aimerez|derniers dossiers|related (?:recipes|posts))\b|^comments?\s*(?:\(\d+\))?$/i.test(enLignes(x[1]).trim()))
+  const bloc = fin ? article.slice(0, fin.index) : article
+  const plats = new Map<string, { nom: string }>()
+  for (const a of bloc.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    let u: URL
+    try { u = new URL(decoder(a[1]), lien) } catch { continue }
+    if (u.hostname.replace(/^www\./, '') !== lien.hostname.replace(/^www\./, '') || !/\/(?:recettes?|recipes?|recetas?)\/[^/]+/i.test(u.pathname) || u.pathname === lien.pathname) continue
+    const nom = enLignes(a[2]).replace(/\n/g, ' ').trim()
+    if (nom.length < 6 || nom.length > 130 || !/\p{L}{2}\s+\p{L}/u.test(nom) || /^(?:ici|lire|clique|voir|en savoir|recette|source|d[eé]couvrir)\b/i.test(nom) || /[€£$]|\bprix\b/i.test(nom)) continue
+    if (!plats.has(u.pathname)) plats.set(u.pathname, { nom })
+  }
+  return plats.size === nombre ? [...plats.values()] : []
 }

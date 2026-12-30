@@ -12,7 +12,7 @@ import { majuscule, platNet, sansCrier } from './texte'
 export type PlatLu = { nom: string; jour?: number; /** resté dans la langue de la vidéo : à traduire */ brut?: string }
 const ANNONCE = /(?:id[ée]es?|menus?|repas|plats?|recettes?|d[îi]ners?)\s[^\n.!?]{0,34}(?:semaines?|mois\b|soirs?\b|jours\b|rapides?|faciles?|simples?|rentr[ée]e|hiver|automne|printemps|[ée]t[ée]\b|famille|enfants)|id[ée]es? (?:de |d['’])?(?:recettes?|repas|menus?|d[îi]ners?|plats?)|\b\d+ (?:recettes|repas|d[îi]ners|plats|id[ée]es|menus)\b|what (?:i|we) (?:eat|ate|cook)|meal ?(?:plan|prep|ideas?)|(?:dinner|lunch|meal|recipe) ideas?|\b\d+ (?:easy |healthy |quick |high protein )*(?:dinners|meals|recipes|lunches)\b|\b(?:easy|healthy|quick|simple|high[- ]protein|cozy|weeknight|family|budget|favou?rite)\b[^\n.!?]{0,20}\b(?:dinners|meals|lunches|breakfasts|recipes)\b|what['’]?s for dinner|(?:weekly|week of|dinners? for the week|this week)|\b(?:dinners?|meals?)\b[^\n.!?]{0,40}\bfor the week\b|ideas de (?:cenas?|comidas?|recetas?)|men[úu] (?:semanal|de la semana)|card[áa]pio|ideias? de (?:jantar|refei|receita)|idee (?:per|cena|pranzo)|men[ùu] (?:settimanale|della settimana)|wochenplan|essensplan|(?:rezept|essens)ideen/i
 export const annonceRepas = (t: string) => ANNONCE.test(sansHashtags(t))
-const CUISINE = /(?:^|[^\p{L}])(?:laqu[ée]e?s?|r[ôo]tie?s?|grill[ée]e?s?|farcie?s?|pan[ée]e?s?|cr[ée]meu(?:x|ses?)|saut[ée]e?s?|brais[ée]e?s?|mijot[ée]e?s?|croustillante?s?|marin[ée]e?s?|express|maison|one ?pot|one ?pan|au four|airfryer|[àa] la cr[èe]me|[àa] l['’]ail|fa[çc]on|bowl|gratin[ée]?e?s?|po[êe]l[ée]e?|parmentier|lasagnes?|quiche|tarte|gratin|curry|risotto|wraps?|burgers?|tacos|fajitas|chili|couscous|tajine|maf[ée]|soupe|velout[ée]|salade|omelette|pizza|croque|bolognaise|carbonara|gnocchis?|ramen|nouilles|p[âa]tes|raclette|tartiflette|hachis|boulettes|brochettes|nuggets|cordon bleu|blanquette|bourguignon|riz (?:cantonais|saut[ée])|poke|buddha|crumble|flan|cake|sandwich)(?![\p{L}])/iu
+const CUISINE = /(?:^|[^\p{L}])(?:laqu[ée]e?s?|r[ôo]tie?s?|grill[ée]e?s?|farcie?s?|pan[ée]e?s?|cr[ée]meu(?:x|ses?)|saut[ée]e?s?|brais[ée]e?s?|mijot[ée]e?s?|croustillante?s?|marin[ée]e?s?|express|maison|one ?pot|one ?pan|au four|airfryer|[àa] la cr[èe]me|[àa] l['’]ail|fa[çc]on|bowl|gratin[ée]?e?s?|po[êe]l[ée]e?|parmentier|lasagnes?|quiche|tarte|gratin|curry|risotto|wraps?|burgers?|tacos|fajitas|chili|couscous|tajine|maf[ée]|soupe|velout[ée]|salade|omelette|pizza|croque|pudding|granola|bolognaise|carbonara|gnocchis?|ramen|nouilles|p[âa]tes|raclette|tartiflette|hachis|boulettes|brochettes|nuggets|cordon bleu|blanquette|bourguignon|riz (?:cantonais|saut[ée])|poke|buddha|crumble|flan|cake|sandwich)(?![\p{L}])/iu
 const QUANTITE = /(?:^|\s)\d+(?:[.,/]\d+)?\s?(?:g|gr|kg|ml|cl|l|cas|cac|c[àa]s|c[àa]c|c\.|cs|cc|tbsp|tsp|cups?|oz|lbs?|gousses?|cuill\S*|el|tl|cucharad\S*|colher\S*|cucchia\S*)(?=\s|$)|^(?:\d|[½¼¾])/i
 const JOURS = [/^(?:lundi|monday|mon|lunes|segunda(?:-feira)?|luned[iì]|montag)$/, /^(?:mardi|tuesday|tue|tues|martes|ter[cç]a(?:-feira)?|marted[iì]|dienstag)$/, /^(?:mercredi|wednesday|wed|miercoles|quarta(?:-feira)?|mercoled[iì]|mittwoch)$/, /^(?:jeudi|thursday|thu|thurs|jueves|quinta(?:-feira)?|gioved[iì]|donnerstag)$/, /^(?:vendredi|friday|fri|viernes|sexta(?:-feira)?|venerd[iì]|freitag)$/, /^(?:samedi|saturday|sat|sabado|sabato|samstag)$/, /^(?:dimanche|sunday|sun|domingo|domenica|sonntag)$/]
 const PAS_LISTE = /(?:^|\n)\W*(?:les |the )?(?:ingr[ée]dients?|ingredientes|ingredienti|zutaten|what you(?:'ll)? need|il (?:te |vous )?(?:faut|faudra)|pr[ée]paration|[ée]tapes?|method|instructions?|directions?|preparaci[óo]n|modo de preparo|zubereitung)\b/i
@@ -28,6 +28,49 @@ function estUnPlat(t: string, l: LangueLue): boolean {
   return (mots > 1 && CUISINE.test(t)) || alimentsDans(t).length > 1
 }
 const net = (t: string) => majuscule(sansCrier(accentsCuisine(sansEmojis(t).replace(/^[-\s•]+|^\d{1,2}\s?[.)/-]\s*/g, '').replace(/\s*\((?:recette|voir|lien|full|recipe)[^)]*\)/gi, '').replace(/[\s.,;:!…]+$/, '').replace(/\s*&\s*/g, ' et ').replace(/\s+/g, ' ').trim()))).slice(0, 80)
+
+/** Le titre d'une vidéo annonce plusieurs repas plutôt qu'une recette individuelle. */
+export const collectionRepas = (t: string) => /(?:\b(?:[3-9]|1[0-4])\s+(?:[\p{L},-]+\s+){0,5}(?:dinners|meals|recipes|lunches|recettes|repas|plats|d[îi]ners)\b|(?:meal prep|batch ?cooking)[^\n]{0,60}(?:semaine|week|id[ée]es|recettes|repas|dinners|meals)|(?:semaine|week)[^\n]{0,60}(?:meal prep|batch ?cooking)|\b(?:id[ée]es? (?:de )?(?:repas|recettes)|menus? de la semaine)\b|\d+\s+(?:ужин|обед|рецепт)\p{L}*)/iu.test(t)
+
+/** Les chapitres d'une vidéo multi-recettes, ou ses titres juste avant les listes d'ingrédients.
+ * Aucun ingrédient d'un plat ne doit être assemblé avec ceux du suivant. */
+export function platsDeVideo(titre: string, legende: string): PlatLu[] {
+  if (!collectionRepas(titre)) return []
+  const l = langueLue(titre+'\n'+legende)
+  const dire = (x: string) => platDit(net(x), l)
+  const lignes = sansHashtags(legende).split('\n').map(x => sansEmojis(x).trim()).filter(Boolean)
+  const ignore = /^(?:intro(?:duction)?|outro|conclusion|welcome|bienvenue|pr[ée]sentation|fin|r[ée]cap(?:itulatif)?|abonne|merci|ingredients?|ingr[ée]dients?|shopping|courses|liste|assemblage|garnitures?|sauce|assaisonnements?|seasonings?|pr[ée]paration|method|instructions?|directions?)\b/i
+  const valide = (x: string) => x.length >= 3 && x.length <= 110 && /\p{L}{3}/u.test(x) && !ignore.test(x) && !/^(?:вступление|заключение|меню.*готово)/iu.test(x) && !/https?:|@|[€£$]|^\d|\b(?:minutes?|kcal|calories)\b/i.test(x)
+  const uniques = (a: string[]) => [...new Set(a.map(x => x.trim()).filter(valide))].map(dire).slice(0,14)
+  const chapitres = lignes.flatMap(x => { const m = /^(?:\d{1,2}:)?\d{1,2}:\d{2}\s*(?:[-–—:]\s*)?(.{3,110})$/.exec(x); return m ? [m[1]] : [] })
+  const cp = uniques(chapitres)
+  // Un nom explicite suivi d'au moins deux ingrédients mesurés, sur des lignes distinctes.
+  const mesure = /^(?:[-*•]\s*)?(?:\d|[½¼¾]|(?:un|une|one|two|half)\s)/i
+  const titres = lignes.flatMap((x,k) => {
+    if (/^[-*•]|[.!?]$/.test(x) || !valide(x) || gesteFrancais(x)) return []
+    let j=k+1
+    if (/^(?:ingr[ée]dients?|ingredients?|ингредиенты)\s*:?$/iu.test(lignes[j]??'')) j++
+    const suivantes = lignes.slice(j,j+6), liste = suivantes.filter(y=>/^[\-*•]/.test(y)), quantites = liste.length >= 2 ? liste.filter(y=>mesure.test(y)).length : suivantes.slice(0,2).filter(y=>mesure.test(y)).length
+    return quantites >= 2 && !/^(?:assemblage|garniture|sauce|assaisonnement|liste|courses)\b/i.test(x) && (estUnPlat(x,l) || /\b(?:granola|pudding|pesto|houmous|soupe|velout[ée]|salade|pur[ée]e)\b/i.test(x)) ? [x.replace(/:$/,'')] : []
+  })
+  const noms = uniques(titres)
+  // Les deux ou trois plats annoncés clairement avant la liste de courses. Une phrase générique
+  // sur la variété ou les ingrédients partagés n'est pas le nom d'un plat.
+  const debut = lignes.findIndex(x=>/^(?:on pr[ée]pare|au menu|voici (?:les|nos) (?:repas|plats)|we(?:'re| are) making)\s*:?$/i.test(x))
+  if(debut>=0) {
+    const puces:string[]=[]
+    for(let k=debut+1;k<lignes.length&&k<=debut+8;k++){
+      const m=/^[-*•]\s*(.+)$/.exec(lignes[k]);if(!m)break
+      const x=m[1].replace(/^(?:un|une|des)\s+/i,'').replace(/\s+pour (?:les matins|les midis|le soir|les soirs|la semaine).*$/i,'').trim()
+      if(!/^(?:vari[ée]t[ée]|ensemble|plusieurs|diff[ée]rents?)\b/i.test(x)&&estUnPlat(x,l))puces.push(x)
+    }
+    const vus=uniques(puces)
+    if(vus.length>=2)return vus
+  }
+  if (cp.length >= 3) return cp
+  return noms.length >= 2 ? noms : []
+}
+const gesteFrancais = (x:string) => /^(?:mettre|ajouter|faire|verser|m[ée]langer|peler|[ée]plucher|couper|port[ée]r|porter|pr[ée]chauffer|chauffer|cuire|laisser|retirer|servir|dorer|mixer|dans |puis |une fois|pour la|si vous|vous pouvez|cook|add|mix|heat|bake|remove|serve|place|put)\b/i.test(x)
 
 /** Les plats d'une liste, ou rien : ce n'en est pas une. `photos` : ce que le téléphone a lu sur les images d'un diaporama. */
 export function platsDe({ titre, legende, photos = [] }: { titre: string; legende: string; photos?: string[] }): PlatLu[] {

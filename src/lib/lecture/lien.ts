@@ -15,7 +15,7 @@ import { lireEvenement } from './evenement'
 import { lignesDeLegende, lireLegende, mesuresEcrites, sansEmojis, sansHashtags, type Legende } from './legende'
 import { ingredientsEtrangers, legendeDansMaLangue, langueEtrangere, langueLue, legendeEtrangere, platDit, platPour, titrePour, type LangueLue } from './etranger'
 import { lireParoles } from './paroles'
-import { annonceRepas, platsDe, type PlatLu } from './plats'
+import { annonceRepas, collectionRepas, platsDeVideo, platsDe, type PlatLu } from './plats'
 import { auTutoiement, duree, finirRecette, ingredientDe, pave, vraiesEtapes } from './recette'
 import { majuscule, plat, sansCrier } from './texte'
 import { verbeDe } from './verbes'
@@ -25,7 +25,7 @@ export type TexteLien = {
   legende: string; paroles: string; /** les photos d'un diaporama TikTok (leurs adresses), et ce que le téléphone y a lu */ photos?: string[]; surPhotos?: string[]; lieu: { nom: string; adresse: string } | null; page: string; /** une adresse écrite dans la page, et les lignes juste au-dessus */ adresse: string
   recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
   produit: { nom: string; prix: string } | null
-  menu?: { nom: string; jour: number }[]
+  menu?: { nom: string; jour?: number }[]
   endroit: { nom: string; adresse: string; genre: 'resto' | 'lieu' } | null
   evenement: { nom: string; debut: string; fin: string; lieu: string; genre: string } | null
 }
@@ -146,6 +146,13 @@ function nomEtranger(l: Legende | null, t: TexteLien, ing: readonly IngredientEc
   if (langueDite === 'en' && /\b(?:cream(?:y|ed)|cheesy)\s+(?:cheesy\s+)?spinach\b/i.test(debut) && ing.some((i) => /[ée]pinard/i.test(i.nom)) && !ing.some((i) => /poulet|chicken|pomme de terre|potato/i.test(i.nom))) return { nom: 'Épinards à la crème' }
   if (langueDite === 'es' && (/\bsopa(?:\s+casera)?\s+de\s+pollo\b/i.test(t.legende) || /#sopadepollo\b/i.test(t.legende))) return { nom: 'Sopa de pollo', brut: 'Sopa de pollo' }
   const net = (x: string) => sansEmojis(sansHashtags(x)).replace(/\s*[|•·–—].*$/, '').replace(/^(?:the (?:best|ultimate|perfect) |(?:easy|quick) recipe\s*:?\s*)/i, '').replace(/\s*(?:[!?.:…]+|\(.*)$/, '').trim()
+  // Un vrai intitulé détaché par un emoji, un saut ou deux espaces avant le texte.
+  // Une rubrique d'ingrédients (« Seasonings » / « Persil ») ne doit pas lui voler la place.
+  const premier = t.legende.trim().match(/^([^\n\p{Extended_Pictographic}]{5,90}?)(?=\s*\p{Extended_Pictographic}|\n|\s{2,}(?=\p{Lu})|[!?]\s)/u)?.[1]?.replace(/[.!?:…]+$/,'').trim()
+  if (langueDite === 'en' && premier && !ACCROCHE.test(premier) && premier.split(/\s+/).length <= 12 && /\b(?:pasta|orzo|burrito|potatoes|chicken|salmon|risotto|salad|cake|soup|stew|curry|tacos?|bowl|noodles?|pork|beef|sausage|cookies?|pie|toast|pizza|bread)\b/i.test(premier) && !/\d|#|https?:|follow|save|recipe below|my favourite|\b(?:au|aux|avec|de la|du|à la)\b/i.test(premier)) {
+    const fr = platPour(premier, langueDite)
+    return { nom: couper(sansCrier(fr)), ...(fr === majuscule(premier) ? { brut: premier } : {}) }
+  }
   const c = [t.titre.replace(/\s+-\s+YouTube$/i, ''), ...(l?.tete ?? []).flatMap((x) => x.split(/(?<=[!?.:])\s+/))].map(net).filter((x) => x.length > 3 && x.length < 90 && x.split(' ').length < 13)
   const dit = c.map((x) => ({ x, fr: platPour(x, langueDite) })), sur = dit.find(({ x, fr }) => fr !== majuscule(x)) ?? dit.find(({ x }) => !ACCROCHE.test(x) && x.split(' ').length < 9)
   if (sur) return { nom: couper(sansCrier(sur.fr)), ...(sur.fr === majuscule(sur.x) ? { brut: sur.x } : {}) }
@@ -229,10 +236,11 @@ export function recetteDansPage(page: string): string {
 const diapoRepas = (t: TexteLien) => !!t.photos?.length && !t.recette && !t.produit && /tiktok|insta/.test(t.site) && annonceRepas(`${t.titre} ${t.legende}`) && !endroitsDans(t.legende).some((e) => e.adresse)
 export const photosALire = (t: TexteLien) => !!t.photos?.length && !platsDuLien(t).length && (diapoRepas(t) || (!(endroitsDans(t.legende).filter((e) => e.titre && e.adresse).length > (t.photos.length > 4 ? 1 : 0)) && !(parleDeCuisine(t) && recetteDuLien(t))))
 /** « Idées de recettes pour la semaine » : des repas à mettre au menu, pas les ingrédients d'un seul (Elisa, 27 déc.). */
-export const platsDuLien = (t: TexteLien): PlatLu[] => (t.menu?.length && !t.recette && !t.produit && !t.endroit ? t.menu.map(p => ({ nom: majuscule(p.nom).slice(0, 80), jour: p.jour })) : t.recette || t.produit || !/tiktok|insta|youtu|facebook|pinterest/.test(t.site) || endroitsDans(t.legende).length ? [] : platsDe({ titre: t.titre, legende: t.legende, photos: t.surPhotos }))
+const videoMenu = (t: TexteLien) => !t.recette && !t.produit && /youtu/.test(t.site) && collectionRepas(t.titre)
+export const platsDuLien = (t: TexteLien): PlatLu[] => (t.menu?.length && !t.recette && !t.produit && !t.endroit ? t.menu.map(p => ({ nom: majuscule(p.nom).slice(0, 80), ...(p.jour === undefined ? {} : { jour: p.jour }) })) : videoMenu(t) ? platsDeVideo(t.titre, t.legende) : t.recette || t.produit || !/tiktok|insta|youtu|facebook|pinterest/.test(t.site) || endroitsDans(t.legende).length ? [] : platsDe({ titre: t.titre, legende: t.legende, photos: t.surPhotos }))
 /** La recette d'un lien ; celle d'un diaporama est parfois écrite sur ses photos. */
 export function recetteDuLien(t: TexteLien): RecetteEcrite | null {
-  if (platsDuLien(t).length) return null
+  if (platsDuLien(t).length || videoMenu(t)) return null
   // « 📍 14 rue Saint-Maur, 75011 Paris » : l'adresse d'un restaurant n'est pas une liste d'ingrédients
   const lue = recetteDite(t)
   if (lue && !t.recette && lue.ingredients.filter((i) => alimentsDans(i.nom).length).length < 2 && endroitsDans(t.legende).length) return null
@@ -373,6 +381,7 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   // (la description d'une vidéo YouTube finit en liens et en listes : son début et ses mots-dièse suffisent)
   const reseau = /tiktok|insta|youtu/.test(t.site), debut = /youtu/.test(t.site) ? `${t.legende.split('\n').slice(0, 4).join(' ')} ${(t.legende.match(/#\S+/g) ?? []).join(' ')}` : t.legende
   const p = plat(`${t.titre} ${debut}`), dit = plat(t.paroles)
+  if (videoMenu(t)) return vide
   if (!reseau && !t.endroit && !t.produit && !t.recette && (t.menu?.length || annonceRepas(t.titre) && /menu[s]? (?:de la )?semaine|weekly meal plan|men[uú] (?:semanal|de la semana)/i.test(t.titre))) return vide
   if (t.recette && t.recette.ingredients.length > 1) return { ...vide, recette: true }
   if (t.produit && aVendre(t) && !t.endroit) return { ...vide, genre: 'cadeau', titre: t.produit.nom.slice(0, 60), prix: prixProduit(t) }
@@ -412,7 +421,8 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   if (accueil && n.lieu < 3) return { ...vide, genre: 'resto', titre: accueil, adresse: villeDans(t.page.slice(0, 600)) }
   // « 5 restos à tester à Paris » : ni nom ni adresse, mais on sait où ça se range
   if (!l0 && annonce && (TITRE_RESTO.test(dans) || TITRE_LIEU.test(dans)) && !nomParDiese(t.legende) && !nomDit(t.legende)) return { ...vide, genre: TITRE_RESTO.test(dans) ? 'resto' : 'lieu', titre: annonce, adresse: villeDans(`${annonce} ${sansHashtags(t.legende)}`) }
-  const genre: 'resto' | 'lieu' = t.endroit?.genre ?? (n.lieu > n.resto ? 'lieu' : 'resto')
+  const lieuCulturel = !reseau && /\b(?:philharmonie|auditorium|conservatoire|planetarium)\b/i.test(plat(t.titre))
+  const genre: 'resto' | 'lieu' = t.endroit?.genre ?? (lieuCulturel || n.lieu > n.resto ? 'lieu' : 'resto')
   if (!l0 && Math.max(n.resto, n.lieu) < 1.5) return vide
   if (t.endroit) return { ...vide, genre, titre: accentsDesLieux(t.endroit.nom).slice(0, 60), adresse: t.endroit.adresse }
   if (l.length === 1 && vrai && (!l[0].titre || plat(vrai.titre).startsWith(plat(l[0].titre)))) l = [{ titre: vrai.titre, adresse: l[0].adresse && /\d/.test(l[0].adresse) ? l[0].adresse : vrai.adresse }]
@@ -464,7 +474,7 @@ export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new 
   if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats, ...enAutreLangue(t) }
   // Aucun nom déchiffré : laisser l’utilisateur choisir, plutôt que ranger son supermarché dans les restaurants
   // ou transformer le diaporama en une seule recette inventée.
-  if (diapoRepas(t)) return { ...base, pour: 'rien', titre: titreDeListe(t), repasIllisibles: true, ...enAutreLangue(t) }
+  if (diapoRepas(t) || videoMenu(t)) return { ...base, pour: 'rien', titre: titreDeListe(t), repasIllisibles: true, ...enAutreLangue(t) }
   const recette = r && parleDeCuisine(t)
   if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, nbEtapes: r.etapes.filter((e) => e !== VOIR_LA_VIDEO).length, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '', ...(i.brut ? { brut: i.brut } : {}) })), ...(r.langue ? { langue: r.langue, ...(r.nomBrut ? { titreBrut: r.nomBrut } : {}) } : {}) }
   if (t.produit && aVendre(t)) return { ...base, pour: 'wishlist', titre: t.produit.nom, cadeaux: [{ nom: t.produit.nom, prix: prixProduit(t) }] }
