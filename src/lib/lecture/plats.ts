@@ -10,7 +10,8 @@ import { majuscule, platNet, sansCrier } from './texte'
 
 /** `jour` : 0 pour lundi, quand la vidéo le dit (« Mardi : tacos »). */
 export type PlatLu = { nom: string; jour?: number; /** resté dans la langue de la vidéo : à traduire */ brut?: string }
-const ANNONCE = /(?:id[ée]es?|menus?|repas|plats?|recettes?|d[îi]ners?)\s[^\n.!?]{0,34}(?:semaines?|mois\b|soirs?\b|jours\b|rapides?|faciles?|simples?|rentr[ée]e|hiver|automne|printemps|[ée]t[ée]\b|famille|enfants)|id[ée]es? (?:de |d['’])?(?:recettes?|repas|menus?|d[îi]ners?|plats?)|\b\d+ (?:recettes|repas|d[îi]ners|plats|id[ée]es|menus)\b|what (?:i|we) (?:eat|ate|cook)|meal ?(?:plan|prep|ideas?)|(?:dinner|lunch|meal|recipe) ideas?|\b\d+ (?:easy |healthy |quick |high protein )*(?:dinners|meals|recipes|lunches)\b|\b(?:easy|healthy|quick|simple|high[- ]protein|cozy|weeknight|family|budget|favou?rite)\b[^\n.!?]{0,20}\b(?:dinners|meals|lunches|breakfasts|recipes)\b|what['’]?s for dinner|(?:weekly|week of|dinners? for the week|this week)|ideas de (?:cenas?|comidas?|recetas?)|men[úu] (?:semanal|de la semana)|card[áa]pio|ideias? de (?:jantar|refei|receita)|idee (?:per|cena|pranzo)|men[ùu] (?:settimanale|della settimana)|wochenplan|essensplan|(?:rezept|essens)ideen/i
+const ANNONCE = /(?:id[ée]es?|menus?|repas|plats?|recettes?|d[îi]ners?)\s[^\n.!?]{0,34}(?:semaines?|mois\b|soirs?\b|jours\b|rapides?|faciles?|simples?|rentr[ée]e|hiver|automne|printemps|[ée]t[ée]\b|famille|enfants)|id[ée]es? (?:de |d['’])?(?:recettes?|repas|menus?|d[îi]ners?|plats?)|\b\d+ (?:recettes|repas|d[îi]ners|plats|id[ée]es|menus)\b|what (?:i|we) (?:eat|ate|cook)|meal ?(?:plan|prep|ideas?)|(?:dinner|lunch|meal|recipe) ideas?|\b\d+ (?:easy |healthy |quick |high protein )*(?:dinners|meals|recipes|lunches)\b|\b(?:easy|healthy|quick|simple|high[- ]protein|cozy|weeknight|family|budget|favou?rite)\b[^\n.!?]{0,20}\b(?:dinners|meals|lunches|breakfasts|recipes)\b|what['’]?s for dinner|(?:weekly|week of|dinners? for the week|this week)|\b(?:dinners?|meals?)\b[^\n.!?]{0,40}\bfor the week\b|ideas de (?:cenas?|comidas?|recetas?)|men[úu] (?:semanal|de la semana)|card[áa]pio|ideias? de (?:jantar|refei|receita)|idee (?:per|cena|pranzo)|men[ùu] (?:settimanale|della settimana)|wochenplan|essensplan|(?:rezept|essens)ideen/i
+export const annonceRepas = (t: string) => ANNONCE.test(sansHashtags(t))
 const CUISINE = /(?:^|[^\p{L}])(?:laqu[ée]e?s?|r[ôo]tie?s?|grill[ée]e?s?|farcie?s?|pan[ée]e?s?|cr[ée]meu(?:x|ses?)|saut[ée]e?s?|brais[ée]e?s?|mijot[ée]e?s?|croustillante?s?|marin[ée]e?s?|express|maison|one ?pot|one ?pan|au four|airfryer|[àa] la cr[èe]me|[àa] l['’]ail|fa[çc]on|bowl|gratin[ée]?e?s?|po[êe]l[ée]e?|parmentier|lasagnes?|quiche|tarte|gratin|curry|risotto|wraps?|burgers?|tacos|fajitas|chili|couscous|tajine|maf[ée]|soupe|velout[ée]|salade|omelette|pizza|croque|bolognaise|carbonara|gnocchis?|ramen|nouilles|p[âa]tes|raclette|tartiflette|hachis|boulettes|brochettes|nuggets|cordon bleu|blanquette|bourguignon|riz (?:cantonais|saut[ée])|poke|buddha|crumble|flan|cake|sandwich)(?![\p{L}])/iu
 const QUANTITE = /(?:^|\s)\d+(?:[.,/]\d+)?\s?(?:g|gr|kg|ml|cl|l|cas|cac|c[àa]s|c[àa]c|c\.|cs|cc|tbsp|tsp|cups?|oz|lbs?|gousses?|cuill\S*|el|tl|cucharad\S*|colher\S*|cucchia\S*)(?=\s|$)|^(?:\d|[½¼¾])/i
 const JOURS = [/^(?:lundi|monday|mon|lunes|segunda(?:-feira)?|luned[iì]|montag)$/, /^(?:mardi|tuesday|tue|tues|martes|ter[cç]a(?:-feira)?|marted[iì]|dienstag)$/, /^(?:mercredi|wednesday|wed|miercoles|quarta(?:-feira)?|mercoled[iì]|mittwoch)$/, /^(?:jeudi|thursday|thu|thurs|jueves|quinta(?:-feira)?|gioved[iì]|donnerstag)$/, /^(?:vendredi|friday|fri|viernes|sexta(?:-feira)?|venerd[iì]|freitag)$/, /^(?:samedi|saturday|sat|sabado|sabato|samstag)$/, /^(?:dimanche|sunday|sun|domingo|domenica|sonntag)$/]
@@ -32,7 +33,7 @@ const net = (t: string) => majuscule(sansCrier(accentsCuisine(sansEmojis(t).repl
 export function platsDe({ titre, legende, photos = [] }: { titre: string; legende: string; photos?: string[] }): PlatLu[] {
   const tout = `${titre}\n${legende}`, l = langueLue(tout)
   if (PAS_LISTE.test(sansHashtags(legende))) return []
-  const annonce = ANNONCE.test(sansHashtags(tout))
+  const annonce = annonceRepas(tout)
   // « On a pris : • burger • frites • tiramisu » : ce qu'on mange dans un resto ne va pas au menu
   if (!annonce && /restos?\b|restaurant|brunch|adresse|📍|[àa] la carte|€|£|\bspot\b/i.test(tout)) return []
   const dire = (t: string) => platDit(l === 'fr' ? net(t) : net(t).replace(/ et /g, ' & '), l)
@@ -56,10 +57,27 @@ export function platsDe({ titre, legende, photos = [] }: { titre: string; legend
       }
     }
   }
-  // un diaporama : un plat par photo, son nom écrit dessus
+  // Un diaporama : les titres des plats sont souvent sur une seule ligne.
+  // Les mots autour (jour, prix, ingrédients, publicité et bruit OCR) ne font pas partie du titre.
   if (annonce && photos.length > 2) {
-    const vus = photos.map((p) => net(p.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 3).join(' '))).filter((x) => x.length < 70 && !ANNONCE.test(x) && !QUANTITE.test(x) && estUnPlat(x, l))
-    if (vus.length > 2) return vus.map((x) => dire(x)).filter((x, i, a) => a.findIndex((y) => y.nom === x.nom) === i).slice(0, 14)
+    const vus = photos.flatMap((p) => {
+      const lignes = p.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 15)
+      if (lignes.slice(0, 7).some(x => /(?:screenshot|download (?:the|our) app|use (?:our|the) app|no need to save|capture d['’][ée]cran|t[ée]l[ée]charge (?:l['’]app|notre app)|lien en bio|link in bio|code promo)/i.test(x))) return []
+      for (let k = 0; k < lignes.length; k++) {
+        const brut = lignes[k]
+        if (/^(?:ingr[ée]dients?|ingredientes|ingredienti|zutaten|method|preparation|pr[ée]paration)\s*:?$/i.test(brut)) break
+        const x = net(brut.replace(/\s*[-–—]+$/, '').replace(/\s*[€£$]\s*\d+(?:[.,]\d+)?\s*$/, ''))
+        const mots = x.split(/\s+/)
+        if (x.length < 5 || x.length > 70 || mots.length > 10 || mots.length < 2 || ANNONCE.test(x) || QUANTITE.test(x) || /[\d€£$@#]|(?:\b(?:save|screenshot|shop|download|ingredients?|recette|abonne|enregistre|grocery|panier|price|prix|promo|adverts?|calories)\b)/i.test(x)) continue
+        // Une ligne OCR pleine de symboles ou de fragments isolés est trop incertaine.
+        if (brut.replace(/[\p{L}\s'’,.&-]/gu, '').length > brut.length / 5 || mots.filter(m => /^\p{L}{1,2}$/u.test(m) && !/^(?:a|à|au|de|du|la|le|et|en|to|of|in|an)$/i.test(m)).length > 1 || !estUnPlat(x, l)) continue
+        const j = k > 0 ? JOURS.findIndex(r => r.test(platNet(lignes[k-1].replace(/:$/, '')))) : -1
+        return [{ ...dire(x), ...(j >= 0 ? { jour: j } : {}) }]
+      }
+      return []
+    })
+    const uniques = vus.filter((x, i, a) => a.findIndex((y) => platNet(y.nom) === platNet(x.nom)) === i)
+    if (uniques.length > 2) return uniques.slice(0, 14)
   }
   return []
 }

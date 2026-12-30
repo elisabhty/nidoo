@@ -1,8 +1,9 @@
 // Une facture n'est pas un ticket (Elisa, 27 déc. : « si on met facture, ça prend en compte ? ») : le nom de celui qui l'envoie est à côté
 // de celui qui la reçoit, les prix sont d'abord hors taxes, et ce qu'on paie n'est pas toujours le total (un acompte, un avoir). Ici, ce
 // qui la reconnaît et ce qu'elle dit de plus ; src/lib/ticket.ts s'en sert. (Pas de « regarder en arrière » : iPhone d'avant iOS 16.4.)
+import { paiementSansJustificatif } from './paiementCode'
 import type { Poste } from './budget'
-import { enMotsDeCaisse, langueDuPapier, type LangueTicket } from './ticketLangues'
+import { deviseDu, enMotsDeCaisse, langueDuPapier, montantsEntiers, type LangueTicket } from './ticketLangues'
 
 export type Papier = 'ticket' | 'facture' | 'avoir' | 'devis'
 /** Un chiffre lu comme une lettre d'un autre alphabet (« З 272,50 »), et « ler décembre ». */
@@ -31,10 +32,23 @@ export function papierDe(lignes: readonly string[], cle: Cle = cleDe(lignes)): P
 
 /** Un papier d'argent donné ailleurs que dans le budget (l'agenda, une envie, une recette) : on le reconnaît, on n'en fait pas autre chose. */
 export function dArgent(lignes: readonly string[]): 'facture' | 'ticket' | null {
+  if (paiementSansJustificatif(lignes)) return null
   const cle = cleDe(lignes)
   if (papierDe(lignes, cle) !== 'ticket') return 'facture'
-  const L = lignes.map(cle), prix = L.filter((l) => /\d\s?[.,]\s?\d{2}(?!\d)/.test(l)).length
-  return prix > 2 && L.some((l) => /\bT[O0]TAL\b|A PAYER/.test(l)) && L.some((l) => /\bC\.?B\b|\bCARTE\b|ESPECES|\bT\.?V\.?A\b|\bRENDU\b|SANS CONTACT/.test(l)) ? 'ticket' : null
+  const devise = deviseDu(lignes.map(plat).join('\n')) ?? 'EUR'
+  const L = lignes.map((l) => cle(montantsEntiers(l, devise))), prix = L.filter((l) => /\d\s?[.,]\s?\d{2}(?!\d)/.test(l)).length
+  const total = L.some((l) => /\bT[O0]TAL\b|A PAYER/.test(l))
+  // Un ticket explicitement identifié ne devient pas un rendez-vous ni un cadeau, même s'il n'y a qu'un article.
+  const recu = L.slice(0, 14).some((l) => /\bTICKET\s+(?:DE CAISSE|DE PAIEMENT|DE CARTE)|^(?:RECU(?: D'ACHAT| DE PAIEMENT)?|TICKET|RECEIPT)(?:\s+(?:N[°O]|#)?\s*\d+)?\s*$/.test(l)) || lignes.slice(0, 14).some((l) => /\b(?:KASSENBON|SCONTRINO FISCALE|CUPOM FISCAL|FACTURA SIMPLIFICADA)\b/i.test(l))
+  const recuCaisse = L.slice(0, 14).some((l) => /\bTICKET\s+(?:DE CAISSE|DE PAIEMENT|DE CARTE)\b/.test(l)) || lignes.slice(0, 14).some((l) => /\b(?:KASSENBON|SCONTRINO FISCALE|CUPOM FISCAL|FACTURA SIMPLIFICADA)\b/i.test(l))
+  return recuCaisse || (recu && prix > 0) || (total && prix > 2 && L.some((l) => /\bC\.?B\b|\bCARTE\b|ESPECES|\bT\.?V\.?A\b|\bRENDU\b|SANS CONTACT/.test(l))) ? 'ticket' : null
+}
+
+/** Évite de transformer une facture acquittée ou un reste à payer nul en rappel de paiement. */
+export function paiementTermine(lignes: readonly string[]): boolean {
+  const cle = cleDe(lignes), L = lignes.map(cle)
+  return lignes.map(plat).some((l) => /\b(?:FACTURE\s+ACQUITTEE|QUITTANCE DE LOYER|PAYE[ES]? INTEGRALEMENT|INTEGRALEMENT (?:PAYE|REGLE|ACQUITTE)|PAID IN FULL|INVOICE PAID)\b/.test(l)) ||
+    L.some((l) => /\b(?:RESTE|SOLDE|NET|MONTANT|SOMME)\s+(?:A PAYER|A REGLER|DU|DUE?|RESTANT)|AMOUNT DUE|\bA (?:VOTRE )?CHARGE\b/.test(l) && /(?:^|\s|[€£$])0(?:[.,]00)?(?:\s*(?:€|EUR|GBP|USD|CHF|FCFA|JPY|[£$¥]))?\s*$/.test(l))
 }
 
 // ───── Qui l'envoie ─────

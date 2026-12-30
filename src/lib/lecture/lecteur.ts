@@ -4,6 +4,12 @@ import type { EnvieLue } from '../envies'
 import type { CoursLu } from '../cours'
 import type { DocumentALire, EvenementLu } from '../lienImport'
 import type { PhotoLue, RecetteDocumentLue, RecetteEcrite } from '../types'
+import { lireTicket } from '../ticket'
+import { todayKey } from '../util'
+import { devise } from '../devise'
+import { langueDite } from '../../langues/dates'
+import type { LangueTicket } from '../ticketLangues'
+import { pagesDeDepense } from './pdfDepense'
 import { lireEmploi } from './emploi'
 import { lireEnvie } from './envie'
 import { lireEvenement } from './evenement'
@@ -122,32 +128,42 @@ async function motsDuPdf(donnees: string, texteSeul: boolean, fin?: boolean): Pr
 async function motsDuPdf(donnees: string, texteSeul = false, fin = false): Promise<Morceau[] | null> {
   const doc = await ouvrirPdf(donnees)
   const mots: Morceau[] = []
+  const texte = async (n: number): Promise<Morceau[] | null> => {
+    const page = await doc.getPage(n), v = page.getViewport({ scale: 2 }), ici: Morceau[] = []
+    let ecarte = false
+    for (const m of (await page.getTextContent()).items) {
+      if (!('str' in m) || !m.str.trim()) continue
+      const [x, y] = v.convertToViewportPoint(m.transform[4], m.transform[5]), h = Math.hypot(m.transform[2], m.transform[3]) * 2
+      // « H Ô T E L », « D U » : des lettres écartées pour faire joli, pas des mots
+      ecarte = /^(?:\S ){2,}\S$/.test(m.str.trim()) || (ecarte && /^\S(?: \S)?$/.test(m.str.trim()))
+      const str = ecarte ? m.str.replace(/ /g, '') : m.str, d = ici[ici.length - 1]
+      // les morceaux qui se touchent, sur la même ligne, ne font qu'un
+      if (d && Math.abs(d.y - (y - h * 0.35)) < h * 0.3 && x - (d.x + d.w) < h * 0.9 && x >= d.x + d.w - h * 0.5) { d.t += (x - (d.x + d.w) > h * 0.12 && !/\s$/.test(d.t) && !/^\s/.test(str) ? ' ' : '') + str; d.w = x + m.width * 2 - d.x }
+      else ici.push({ t: str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1, vrai: true })
+    }
+    const ecrit = ici.map((m) => m.t).join(' ')
+    // Une page de total peut ne contenir que quelques mots : ne pas les confondre avec un simple numéro de page.
+    return ici.reduce((s, m) => s + m.t.length, 0) > 40 || (fin && /\b(?:total|ttc|solde|amount due|a payer)\b/i.test(ecrit) && /\d/.test(ecrit)) ? ici : null
+  }
+  const image = async (n: number): Promise<Morceau[]> => {
+    const page = await doc.getPage(n), v = page.getViewport({ scale: 1 }), vue = page.getViewport({ scale: Math.min(3, 1600 / Math.max(v.width, v.height)) }), c = document.createElement('canvas')
+    c.width = Math.round(vue.width)
+    c.height = Math.round(vue.height)
+    try {
+      await page.render({ canvasContext: c.getContext('2d')!, viewport: vue }).promise
+      return (await demander({ quoi: 'mots', page: n - 1 }, enPoints(c, c.width, c.height))).mots ?? []
+    } finally { c.width = c.height = 0 }
+  }
   try {
-    for (const n of pagesALire(doc.numPages, fin)) {
-      const page = await doc.getPage(n), v = page.getViewport({ scale: 2 }), ici: Morceau[] = []
-      let ecarte = false
-      for (const m of (await page.getTextContent()).items) {
-        if (!('str' in m) || !m.str.trim()) continue
-        const [x, y] = v.convertToViewportPoint(m.transform[4], m.transform[5]), h = Math.hypot(m.transform[2], m.transform[3]) * 2
-        // « H Ô T E L », « D U » : des lettres écartées pour faire joli, pas des mots
-        ecarte = /^(?:\S ){2,}\S$/.test(m.str.trim()) || (ecarte && /^\S(?: \S)?$/.test(m.str.trim()))
-        const str = ecarte ? m.str.replace(/ /g, '') : m.str
-        const d = ici[ici.length - 1]
-        // les morceaux qui se touchent, sur la même ligne, ne font qu'un
-        if (d && Math.abs(d.y - (y - h * 0.35)) < h * 0.3 && x - (d.x + d.w) < h * 0.9 && x >= d.x + d.w - h * 0.5) { d.t += (x - (d.x + d.w) > h * 0.12 && !/\s$/.test(d.t) && !/^\s/.test(str) ? ' ' : '') + str; d.w = x + m.width * 2 - d.x }
-        else ici.push({ t: str, x, y: y - h * 0.35, w: m.width * 2, h: h * 0.9, a: 0, page: n - 1, vrai: true })
-      }
-      if (ici.reduce((s, m) => s + m.t.length, 0) > 40) mots.push(...ici)
-      // (une page d'image à la fin d'une facture qui a son texte : une publicité, pas ce qu'on paie)
-      else if (texteSeul && n > 4) continue
+    if (fin) return await pagesDeDepense(doc.numPages, pagesALire(doc.numPages, true), texteSeul, texte, image, (m) => {
+      const lu = lireTicket(m, todayKey(), langueDite() as LangueTicket, devise())
+      return lu.total !== null && lu.sur
+    })
+    for (const n of pagesALire(doc.numPages, false)) {
+      const ici = await texte(n)
+      if (ici) mots.push(...ici)
       else if (texteSeul) return null
-      else {
-        const vue = page.getViewport({ scale: Math.min(3, 1600 / Math.max(v.width / 2, v.height / 2)) }), c = document.createElement('canvas')
-        c.width = Math.round(vue.width)
-        c.height = Math.round(vue.height)
-        await page.render({ canvasContext: c.getContext('2d')!, viewport: vue }).promise
-        mots.push(...((await demander({ quoi: 'mots', page: n - 1 }, enPoints(c, c.width, c.height))).mots ?? []))
-      }
+      else mots.push(...await image(n))
     }
   } finally {
     void doc.destroy()

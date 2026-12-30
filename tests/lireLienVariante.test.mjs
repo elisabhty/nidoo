@@ -45,10 +45,63 @@ test('la fonction lire-lien garde le prix et la photo de la variante exacte, san
     assert.match(result.produit.prix,/120,00/)
     assert.equal(result.image,'data:image/png;base64,'+Buffer.from(n).toString('base64'))
     assert.deepEqual(appels,[page,exact])
-    assert.ok(cacheKey.startsWith('texte1|'))
+    assert.ok(cacheKey.startsWith('texte2|'))
   } finally {
     globalThis.fetch=ancienFetch
     delete globalThis.Deno
     delete globalThis.__clientLienTest
   }
+})
+
+test('une fiche produit sans offre JSON-LD garde seulement un prix actuel explicite', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://www.example.com/p/sac-gris/123')
+  const head = '<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:'Sac gris'})+'</script>'
+  const lire = (texte) => texteDeLaPage(head+'<main><h1>Sac gris</h1><p>'+texte+'</p></main>',url,url,null,(p,devise)=>p==null?'':String(p)+' '+devise)
+  assert.equal(lire('Prix actuel 19,99 € Prix initial 29,99 € remise 33 %').produit.prix,'19.99 EUR')
+  assert.equal(lire('Prix initial 29,99 €').produit.prix,'')
+  assert.equal(lire('Prix actuel 19,99 € Prix actuel 25,99 €').produit.prix,'')
+  const variante = new URL(url.href+'?sku=SKU-BLEU')
+  const htmlVariante = '<script type="application/ld+json">'+JSON.stringify({'@type':'Product',name:'Sac bleu',sku:'SKU-BLEU'})+'</script><p>Prix actuel 19,99 €</p>'
+  assert.equal(texteDeLaPage(htmlVariante,variante,url,null,(p,devise)=>p==null?'':String(p)+' '+devise).produit.prix,'', 'un prix général ne garantit pas la variante')
+})
+
+test('un carrousel Instagram retient les photos de sa publication exacte et jamais ses vidéos ou suggestions', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {photosInstagram} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const photo = (n) => ({media_type:1,image_versions2:{candidates:[{url:'https://scontent.cdninstagram.com/'+n+'-tiny.jpg',width:320},{url:'https://scontent.cdninstagram.com/'+n+'.jpg',width:1080}]}})
+  const html = '<script type="application/json">'+JSON.stringify({data:{suggestions:[{code:'OTHER1',carousel_media:[photo('other'),photo('other2')]}],media:{code:'EXACT1',carousel_media:[photo('one'),{...photo('video'),media_type:2},photo('two')]}}})+'</script>'
+  assert.deepEqual(photosInstagram(html,'EXACT1'), ['https://scontent.cdninstagram.com/one.jpg','https://scontent.cdninstagram.com/two.jpg'])
+  assert.deepEqual(photosInstagram(html,'ABSENT1'), [])
+})
+
+test('une page qui déclare un produit garde son nom même si le JSON-LD manque, sans prix ou variante inventés', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://boutique.example/p/lampe-ours')
+  const html = '<meta property="og:type" content="product"><meta property="og:title" content="Lampe ours"><meta property="og:image" content="https://boutique.example/ours.jpg"><main>Lampe de chevet</main>'
+  const p = texteDeLaPage(html,url,url,null,(p,d)=>p==null?'':String(p)+' '+d)
+  assert.deepEqual(p.produit, { nom:'Lampe ours', prix:'' })
+  const variante = new URL('https://boutique.example/p/lampe-ours?color=rose')
+  assert.equal(texteDeLaPage(html,variante,url,null,()=> '').produit,null)
+})
+
+test('un menu web avec trois journées et liens internes donne les noms des repas, pas ceux de la navigation', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://cuisine.example/2026/12/menu-de-la-semaine.html')
+  const menu = '<meta property="og:title" content="Menu de la semaine : recettes faciles"><nav><h2>Lundi</h2><a href="/recettes/erreur">Plat de navigation</a></nav><article><h2>Lundi</h2><a href="/recettes/quiche">Quiche aux légumes</a><h2>Mardi</h2><a href="https://autre.example/recettes/erreur">Acheter des tomates</a><a href="/recettes/curry">Curry de légumes</a><h2>Mercredi</h2><a href="/2026/05/poisson.html">Poisson au four</a></article>'
+  const r = texteDeLaPage(menu,url,url,null,()=> '')
+  assert.deepEqual(r.menu,[{nom:'Quiche aux légumes',jour:0},{nom:'Curry de légumes',jour:1},{nom:'Poisson au four',jour:2}])
+  const autre = menu.replace('Menu de la semaine : recettes faciles','Menu du restaurant')
+  assert.equal(texteDeLaPage(autre,url,url,null,()=> '').menu,undefined)
 })

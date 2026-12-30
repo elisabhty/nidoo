@@ -419,7 +419,7 @@ export function ImporterLienSheet({
           <div className="anim-entre mt-4">
             {source(etape.l)}
             <h3 className="mt-6 text-center font-rond text-titre3">Tu veux en faire quoi ?</h3>
-            {etape.s && <p role="status" className="mt-1 text-balance text-center text-sous text-brume">{etape.s === 'page' && /tiktok\.com/i.test(lien ?? '') ? MOT_TIKTOK_REFUSE : MOTS_SOUCI[etape.s]}</p>}
+            {etape.s && <p role="status" className="mt-1 text-balance text-center text-sous text-brume">{etape.l?.repasIllisibles ? 'Les noms des plats ne sont pas lisibles. Essaie une capture avec les titres.' : etape.s === 'page' && /tiktok\.com/i.test(lien ?? '') ? MOT_TIKTOK_REFUSE : MOTS_SOUCI[etape.s]}</p>}
             <div className="mt-4 grid grid-cols-6 gap-2.5 pb-4">
               {OU.map((o, i) => (
                 <button key={o.vers} type="button" onClick={() => (tap(), onVers(o.vers, etape.l?.lien || lien || '', true))}

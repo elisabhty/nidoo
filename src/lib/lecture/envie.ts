@@ -1,5 +1,6 @@
 // Une capture d'écran, une affiche, une fiche produit → une envie : un resto, une sortie, ou un cadeau avec son prix.
 import { dArgent } from '../facture'
+import { paiementSansJustificatif } from '../paiementCode'
 import type { EnvieLue } from '../envies'
 import type { EvenementLu } from '../lienImport'
 import { evenementAgenda } from '../agendaLu'
@@ -41,16 +42,18 @@ export function lireEnvie(source: readonly Morceau[] | string): EnvieLue {
   if (ecrit) return envieDeLAgenda(ecrit)
   const l = suivies(typeof source === 'string' ? lignesDuTexte(source) : lignesDe(source)), t = l.map((x) => x.t).join('\n'), p = plat(t)
   const vide: EnvieLue = { genre: 'rien', titre: '', adresse: '', prix: '', image: null, lien: '', site: '' }
+  if (paiementSansJustificatif(l.map((x) => x.t))) return vide
   // ce qu'on a déjà payé n'est pas une envie, sauf la table où l'on veut retourner ; un billet de train non plus
   const argent = dArgent(l.map((x) => x.t))
-  if ((argent && !(argent === 'ticket' && /couverts?\b|\btable\b|\bmenu\b|(?:^|[^e] )restaurant|brasserie|bistrot|pizzeria|creperie/m.test(p))) || /\b(?:tgv|sncf|ouigo|embarquement|voiture \d+, places?|tu es invitee?|je fete mes)\b/.test(p)) return vide
+  const tableDejaPayee = argent === 'ticket' && /couverts?\b|\btable\s+(?:n[°o]?\s*)?\d+|\bmenu\b|(?:^|[^e] )restaurant|brasserie|bistrot|pizzeria|creperie/m.test(p)
+  if ((argent && !tableDejaPayee) || /\b(?:tgv|sncf|ouigo|embarquement|voiture \d+, places?|tu es invitee?|je fete mes)\b/.test(p)) return vide
   // le prix : le plus gros à l'écran (l'ancien, barré, est plus petit)
   const prix = l.flatMap((x, i) => [...x.t.matchAll(PRIX)].map((m, n) => ({ v: prixDit(m), h: x.h - n * 0.05, i }))).sort((a, b) => b.h - a.h || a.i - b.i)[0]
   const i = l.findIndex((x) => CP.test(x.t) || (RUE.test(x.t) && /\d/.test(x.t))), adr = i < 0 ? '' : net(l[i].t)
   const adresse = adr && !CP.test(adr) && l[i + 1] && CP.test(l[i + 1].t) ? `${adr}, ${net(l[i + 1].t)}` : adr
   const n = { cadeau: (prix ? 2 : 0) + (BOUTIQUE.test(p) ? 3 : 0) - (adresse ? 2 : 0), resto: (p.match(new RegExp(RESTO.source, 'g'))?.length ?? 0) * 1.2 + (adresse ? 1 : 0), lieu: (p.match(new RegExp(LIEU.source, 'g'))?.length ?? 0) * 1.2 + (adresse ? 1 : 0) }
-  const genre = (['cadeau', 'lieu', 'resto'] as const).reduce((a, b) => (n[b] > n[a] ? b : a))
-  if (n[genre] < 1.5) return vide
+  const genre = tableDejaPayee ? 'resto' : (['cadeau', 'lieu', 'resto'] as const).reduce((a, b) => (n[b] > n[a] ? b : a))
+  if (!tableDejaPayee && n[genre] < 1.5) return vide
   // sur Instagram, le nom est celui du compte : « holybelly.paris »
   // (« Le Jardin d'Acclimatation est en mode Noël » : dans la légende d'une photo, un lieu dit mieux son nom que le compte)
   const lieu = genre === 'lieu' && Math.max(...l.map((x) => x.h)) < 1.3 ? t.match(/(?:^|[\s•])((?:(?:Le|La|Les|Au|Aux)\s|L['’])?(?:Parc|Jardins?|Mus[ée]e|Zoo|Aquarium|Ch[âa]teau|Ferme|Cit[ée]|Domaine|Th[ée][âa]tre|[ÎI]le|Plage|For[êe]t|Espace|Palais|Fondation|Grotte|Halle|Maison|Bo[iî]s|Mar[ch]h[ée])\s[^.,!\n:;()]{3,44}?)(?=\s(?:est|a|vous|t['’]|propose|ouvre|pour|avec|en|jusqu|dès|et|ce)\s|[.,!\n:;()]|$)/u)?.[1] : undefined

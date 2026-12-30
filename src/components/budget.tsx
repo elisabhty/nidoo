@@ -135,7 +135,12 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       }))
       const apple = pont && pontSait('ticketLire') ? pont : null, { lireDepenseIci } = await import('../lib/lecture/lecteur')
       const ici = pdf || !apple ? await lireDepenseIci(donnees.map((d) => ({ type: pdf ? 'application/pdf' : 'image/jpeg', donnees: d })), !!apple) : null
-      poser(enTicket(ici ?? (await apple!.ticketLire({ fichiers: donnees, pdf: !!pdf }))))
+      let resultat = ici ?? (await apple!.ticketLire({ fichiers: donnees, pdf: !!pdf }))
+      if (pdf && !ici && lireTicket(resultat.mots ?? [], todayKey(), langue(), devise()).total === null) {
+        const relu = await lireDepenseIci(donnees.map((d) => ({ type: 'application/pdf', donnees: d })), false).catch(() => null)
+        if (relu && lireTicket(relu.mots, todayKey(), langue(), devise()).total !== null) resultat = relu
+      }
+      poser(enTicket(resultat))
     } catch (e) {
       poser({ etat: 'lu', facture: !photo, lu: null, vue: null, souci: SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] })
     }
@@ -452,10 +457,10 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
   const de = depart?.rembourse
   const posteDuDepart = (): Poste => depense?.poste ?? (lu ? posteHabituel(lu.ou, depenses) ?? lu.poste : de?.poste ?? 'autres')
   const partir = () => ({
-    /** la monnaie du ticket ; le montant tapé est dans celle-là, et la dépense se note dans celle de la maison */ dev: (lu?.total && lu.devise) || devise(),
+    /** la monnaie du ticket ; le montant tapé est dans celle-là, et la dépense se note dans celle de la maison */ dev: lu?.devise || devise(),
     /** le budget où elle compte */ enveloppe: (depense ? depense.enveloppe : de ? de.enveloppe : dans) ?? null,
     /** « Un remboursement » : il se retire du total */ rembourse: depense ? depense.total < 0 : !!de || (lu?.total ?? 0) < 0,
-    ou: depense?.ou ?? lu?.ou ?? de?.ou ?? '', jour: depense?.jour ?? lu?.jour ?? todayKey(), texte: depense ? ecrireMontant(Math.abs(depense.total)) : lu?.total ? ecrireChamp(Math.abs(lu.total), lu.devise || devise()) : de ? ecrireMontant(de.total) : '',
+    ou: depense?.ou ?? lu?.ou ?? de?.ou ?? '', jour: depense?.jour ?? lu?.jour ?? (photo ? '' : todayKey()), texte: depense ? ecrireMontant(Math.abs(depense.total)) : lu?.total ? ecrireChamp(Math.abs(lu.total), lu.devise || devise()) : de ? ecrireMontant(de.total) : '',
     poste: posteDuDepart(), articles: (depense?.articles ?? (lu ? rangerArticles(chezNous(lu), posteDuDepart(), depenses) : [])) as ArticleTicket[], prive: depense?.prive ?? de?.prive ?? false, mensuel: depense?.mensuel ?? false,
   })
   const [f, setF] = useState(partir)
@@ -482,11 +487,12 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
     setCorrige(false)
     setVolet(null)
     touche.current = { poste: false, autre: false }
-    setDoublon(lu?.total ? dejaNote({ id, total: convertir(lu.total, neuf.dev), jour: neuf.jour, enveloppe: f.enveloppe }, depenses) ?? null : null)
+    setDoublon(lu?.total && neuf.jour ? dejaNote({ id, total: convertir(lu.total, neuf.dev), jour: neuf.jour, enveloppe: f.enveloppe }, depenses) ?? null : null)
     if (depart.etat === 'lu') (lu?.total ? success : choc)()
   }, [depart]) // eslint-disable-line react-hooks/exhaustive-deps
   const surListe: ListItem[] = lus.length && !depense && !f.prive ? state.items.filter((i) => i.kind === 'course' && !i.done && !i.id.startsWith('attente-') && surLeTicket(i.title, lus) >= 0) : []
-  const illisible = depart?.etat === 'lu' && !total && !corrige, doute = depart?.etat === 'lu' && !!total && !lu?.sur && !corrige
+  const zeroLu = depart?.etat === 'lu' && lu?.total === 0 && !corrige
+  const illisible = depart?.etat === 'lu' && !total && !corrige && !zeroLu, doute = depart?.etat === 'lu' && !!total && !lu?.sur && !corrige
   const change = !!depense && !!total && (depense.ou !== f.ou.trim() || depense.total !== total || depense.jour !== f.jour || depense.poste !== f.poste || depense.prive !== f.prive || (depense.enveloppe ?? null) !== f.enveloppe || depense.mensuel !== f.mensuel || JSON.stringify(depense.articles) !== JSON.stringify(articles))
   // (ce qui revient chaque mois va dans une seule catégorie : une répartition ne se remettrait pas)
   const mensualiser = (mensuel: boolean) => (select(), changer({ mensuel, ...(mensuel ? { articles: f.articles.filter((a) => a.n !== PART) } : {}) }))
@@ -498,7 +504,7 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
   const verront = voient.filter((m) => m.id !== moi), plusTard = !budget && !responsable
   const choixVisible = auteur && (f.prive || verront.length > 0 || (autresComptes(state.members, moi).length > 0 && (plusTard || f.poste === 'cadeaux')))
   const noter = async () => {
-    if (!total || occupe) return
+    if (!total || !f.jour || occupe) return
     const d = { id, ou: f.ou.trim(), total, jour: f.jour, poste: f.poste, articles, prive: f.prive, mensuel: f.mensuel, enveloppe: f.enveloppe }
     const deja = depense || touche.current.autre ? null : dejaNote(d, depenses)
     if (deja) return void (await clavierRange(), setDoublon(deja))
@@ -564,7 +570,7 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
   // le magasin tient lieu de titre : il se corrige sur place
   const magasin = photo && <label className="mx-auto flex min-h-11 w-fit max-w-full items-center gap-1.5 pl-[54px] text-corps font-semibold max-[359px]:pl-0"><span className="budget-montant budget-magasin" data-v={f.ou || (facture ? 'De qui' : 'Le magasin')}>{champOu()}</span><PenLine size={15} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" /></label>
   const choixSens = !depense && !photo && <Segments value={f.rembourse ? 'plus' : 'moins'} onChange={(v) => (select(), changer({ rembourse: v === 'plus', ...(v === 'plus' ? { mensuel: false } : {}) }))} options={[{ key: 'moins', label: 'Dépense' }, { key: 'plus', label: <><span className="max-[359px]:hidden">Remboursement</span><span className="hidden max-[359px]:inline">Remboursé</span></> }]} />
-  const aVerifier = illisible ? depart?.souci ?? 'Mochi n’arrive pas à lire le total' : doute ? 'Difficile à lire, vérifie le total' : papier === 'devis' ? 'Un devis, pas encore une dépense' : papier === 'avoir' ? 'Un remboursement' : 'Total'
+  const aVerifier = zeroLu ? 'Total à zéro, rien à noter.' : illisible ? depart?.souci ?? 'Mochi n’arrive pas à lire le total' : doute ? 'Difficile à lire, vérifie le total' : papier === 'devis' ? 'Un devis, pas encore une dépense' : papier === 'avoir' ? 'Un remboursement' : 'Total'
   function champOu() { return (
     <input value={f.ou} maxLength={60} placeholder={photo ? (facture ? 'De qui' : 'Le magasin') : f.rembourse ? 'Ex. : mutuelle, retour' : 'Ex. : cantine, essence'} aria-label={photo ? (facture ? 'De qui vient la facture' : 'Le magasin') : undefined} enterKeyHint="done" autoCapitalize="sentences" onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       onChange={(e) => { const ou = e.target.value; changer({ ou, ...(touche.current.poste ? {} : { poste: posteHabituel(ou, depenses) ?? posteDit(ou) ?? (photo ? f.poste : 'autres') }) }) }}
@@ -593,13 +599,13 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
           peutRetirer(depense, !!source?.regle, moi) && { icone: Trash2, mot: 'Retirer', dit: 'Retirer cette dépense', genre: 'retirer', onClick: () => void retirer() },
         ]} />
         {!peutRetirer(depense, !!source?.regle, moi) && !change && <p className="budget-dit pt-1 text-center">C’est {nomDe(depense.par, state.members)} qui peut la retirer.</p>}
-      </> : <Btn onClick={() => void noter()} disabled={occupe} manque={total ? null : 'le total'} onManque={() => champ.current?.focus()}>{total ? `Noter ${euro(Math.abs(total))}` : 'Noter'}{doute && <span className="sr-only">, total à vérifier</span>}</Btn>
+      </> : <Btn onClick={() => void noter()} disabled={occupe} manque={!total ? 'le total' : !f.jour ? 'la date' : null} onManque={() => { if (!total) champ.current?.focus(); else if (!f.jour) setDate(true) }}>{total ? `Noter ${euro(Math.abs(total))}` : 'Noter'}{doute && <span className="sr-only">, total à vérifier</span>}</Btn>
     }>
       {photo ? (
         <div className="flex items-center gap-4">
           <button type="button" aria-label={facture ? 'Voir la facture en grand' : 'Voir le ticket en grand'} disabled={!depart?.vue} onClick={() => (tap(), setGrand(true))} className="presse shrink-0"><Papier vue={depart?.vue ?? null} /></button>
           <div className="min-w-0 flex-1">
-            <p id="budget-total-dit" className={illisible || doute || papier === 'devis' ? 'text-balance text-sous font-semibold leading-snug text-peche-fonce' : papier === 'avoir' ? 'text-sous font-semibold leading-snug text-vert-fonce' : 'sr-only'}>{aVerifier}</p>
+            <p id="budget-total-dit" className={zeroLu || illisible || doute || papier === 'devis' ? 'text-balance text-sous font-semibold leading-snug text-peche-fonce' : papier === 'avoir' ? 'text-sous font-semibold leading-snug text-vert-fonce' : 'sr-only'}>{aVerifier}</p>
             <p role="alert" className="sr-only">{lu?.total ? `${facture ? 'Facture lue' : 'Ticket lu'} : ${prix(Math.abs(lu.total), false, lu.devise || devise())}. ${doute || papier === 'devis' ? aVerifier : ''}` : aVerifier}</p>
             {montant}
             {onReprendre && <button type="button" onClick={onReprendre} className="presse flex min-h-11 items-center gap-1.5 text-sous font-semibold text-teinte-fonce"><Camera size={16} strokeWidth={2.4} aria-hidden="true" /> Reprendre</button>}
@@ -614,7 +620,7 @@ function DepenseSheet({ b, dans, depense, depart, onClose, onNote, onReprendre, 
       )}
       <div className="budget-carte mt-4 overflow-hidden">
         {!photo && <label className="budget-ligne flex min-h-[54px] w-full items-center gap-3 px-4"><span className="text-corps text-brume">{lus.length ? 'Où' : 'Quoi'}</span>{champOu()}</label>}
-        <Champ nom="Quand" onClick={async () => { tap(); await clavierRange(); setDate(true) }}>{jourDit(f.jour)}</Champ>
+        <Champ nom="Quand" onClick={async () => { tap(); await clavierRange(); setDate(true) }}>{f.jour ? jourDit(f.jour) : 'Choisir une date'}</Champ>
         <Champ nom="Pour" ouvert={volet === 'poste'} onClick={() => { select(); setVolet(volet === 'poste' ? null : 'poste'); if (volet !== 'poste') window.setTimeout(() => montrerDans(postes.current), 360) }}>{morceaux.length > 1 ? <><span className="flex shrink-0 max-[359px]:hidden">{morceaux.slice(0, 3).map((p, i) => <span key={p.k} className={i ? '-ml-1.5' : ''}><ImagePoste poste={p.k} taille={26} /></span>)}</span><span className="truncate">{morceaux.length > 2 ? `${posteDe(morceaux[0].k).nom} +${morceaux.length - 1}` : morceaux.map((x) => posteDe(x.k).nom).join(', ')}</span></> : <><ImagePoste key={morceaux[0]?.k ?? f.poste} className="anim-pop" poste={morceaux[0]?.k ?? f.poste} taille={26} /> {posteDe(morceaux[0]?.k ?? f.poste).nom}</>}</Champ>
         <Etage ouvert={volet === 'poste'}>
           <div ref={postes} className="grid grid-cols-4 gap-1.5 px-3 pb-3 pt-1" role="radiogroup" aria-label="Pour quoi">

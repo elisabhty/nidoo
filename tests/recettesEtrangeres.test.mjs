@@ -241,3 +241,100 @@ test('les gestes courts prélever, filtrer, récupérer et ôter ne disparaissen
   assert.equal(r.ingredients.length, 4)
   for (const geste of ['Prélève', 'Ôte', 'Mixe', 'Filtre', 'Récupér', 'Sers']) assert.ok(r.etapes.join(' ').includes(geste), geste + ' : ' + r.etapes.join(' | '))
 })
+
+test('un CTA épinglé ne transforme pas une recette de boisson en restaurant', () => {
+  telephone('fr')
+  const legende = 'Citronnade maison que tu vas vouloir refaire. Ingrédients : • 4 citrons • Eau • Menthe • Sucre. Préparation : ➡️ Prélève le zeste. ➡️ Mixe avec 400 ml d’eau. ➡️ Filtre. ➡️ Sers sur des glaçons. 📌 Sauvegarde cette vidéo. #foodtok'
+  const r = lire(legende)
+  assert.match(r.nom, /^Citronnade maison$/i)
+  assert.equal(X.lectureDuLien(T({ legende }), 'courses').pour, 'courses')
+  assert.equal(r.ingredients.length, 4)
+})
+
+test('liste espagnole précédée d’une annonce, sans personnes dans les ingrédients', () => {
+  telephone('fr')
+  const legende = 'INGREDIENTES ⬇️ Hoy hacemos una sopa de pollo para el invierno. INGREDIENTES PARA 3-4 PERSONAS 2 jamoncitos de pollo 100-120 g de garbanzos 1 zanahoria 1-1,2 litros de agua 100 g de fideos PREPARACIÓN Ponemos los ingredientes en la olla. Cocinamos 25 minutos. Añadimos los fideos. #SopaDePollo'
+  const r = lire(legende)
+  assert.equal(r.parts, 3)
+  assert.match(r.nom, /sopa de pollo/i)
+  assert.equal(r.ingredients.length, 5)
+  assert.ok(!r.ingredients.some(i => /personas/i.test(i.nom)))
+})
+
+test('drapeaux bilingues sans titres de sections : seulement la version française', () => {
+  telephone('fr')
+  const legende = '🇫🇷 Voici notre recette du gâteau au chocolat mi-cuit pour ce dimanche. 250 g de beurre 180 g de sucre 200 g d’œufs 70 g de farine 250 g de chocolat. Mélange les ingrédients. Verse dans le moule à cake. Fais cuire 35 min à 180°C. 🇬🇧 Here is our chocolate cake for Sunday. 250 g butter 180 g sugar 200 g eggs 70 g flour 250 g chocolate. Mix everything. Bake for 35 minutes.'
+  const r = lire(legende, { site: 'instagram.com' })
+  assert.match(r.nom, /^Gâteau au chocolat mi-cuit/i)
+  assert.equal(r.ingredients.length, 5)
+  assert.equal(r.minutes, 50)
+})
+
+test('épinards en crème : seul l’accompagnement détaillé devient recette', () => {
+  telephone('fr')
+  const r = lire('Creamy cheesy spinach with mash and chicken. Recipe 300 g spinach 1 tbsp butter 1 onion 100 ml cream 30 g cheddar Cook onion in butter. Add spinach. Stir cream and simmer 2 minutes.')
+  assert.equal(r.nom, 'Épinards à la crème')
+})
+
+test('un produit déjà en cache reprend le prix actuel unique, jamais le prix initial', () => {
+  const produit = { nom: 'Sac gris', prix: '' }
+  const t = T({ site: 'example.com', lien: 'https://example.com/p/sac-gris', produit, page: 'Prix actuel 19,99 € Prix initial 29,99 €' })
+  assert.equal(X.lectureDuLien(t, 'courses').cadeaux[0].prix, '19,99 €')
+  assert.equal(X.lectureDuLien({...t, page: 'Prix actuel 19,99 € Prix actuel 24,99 €'}, 'courses').cadeaux[0].prix, '')
+})
+
+test('un diaporama de repas d’un supermarché attend ses photos au lieu de devenir un restaurant', () => {
+  telephone('fr')
+  const t = T({ titre: 'Our dinners from Aldi for the week', legende: 'Our dinners from Aldi for the week #cheapdinnerideas', photos: ['a','b','c','d'], lieu: {nom:'ALDI', adresse:'12 Market Street, London'} })
+  assert.equal(X.photosALire(t), true)
+  const vide = X.lectureDuLien(t, 'courses')
+  assert.equal(vide.pour, 'rien')
+  assert.equal(vide.vers, undefined, 'ne pas inventer un resto ni des plats')
+  const complet = X.lectureDuLien({...t, surPhotos:['Garlic Butter Chicken','Beef and Broccoli','Mushroom Risotto','Chicken Alfredo']}, 'courses')
+  assert.equal(complet.vers, 'plats')
+  assert.ok(complet.plats.length >= 3)
+})
+
+test('un menu web déjà identifié conserve jours et noms, et une rubrique accès ne devient pas le nom d’un lieu', () => {
+  telephone('fr')
+  const t = T({ site:'cuisine.example', lien:'https://cuisine.example/menu-de-la-semaine', titre:'Menu de la semaine : recettes faciles', menu:[{nom:'quiche aux légumes',jour:0},{nom:'Curry de légumes',jour:1},{nom:'Poisson au four',jour:2}] })
+  const r = X.lectureDuLien(t,'courses')
+  assert.equal(r.vers,'plats')
+  assert.deepEqual(r.plats.map(x=>[x.nom,x.jour]),[['Quiche aux légumes',0],['Curry de légumes',1],['Poisson au four',2]])
+  assert.equal(X.envieDuLien(t).genre,'rien')
+  assert.notEqual(X.lectureDuLien({...t,menu:undefined},'courses').vers,'resto')
+  const s = T({site:'musee.example',lien:'https://musee.example/serres',titre:'Grandes Serres du Jardin des Plantes',adresse:'Accès 57 rue Cuvier, 75005 Paris'})
+  assert.equal(X.envieDuLien(s).titre,'Grandes Serres du Jardin des Plantes')
+})
+test('une pâte portugaise aplatie distingue les ingrédients liquides et secs', () => {
+  telephone('fr')
+  const legende = 'Bolo Red Velvet Massa PARTE LÍQUIDA 250ml de leite + 12ml de vinagre 150g de óleo 4 ovos 20 ml de corante 5g de essência de baunilha PARTE SECA 300g de farinha de trigo 300g de açúcar 10g de cacau 6g de fermento 3g de sal MODO DE PREPARO Misture os líquidos. Adicione os secos. Asse por 35 minutos.'
+  const r = lire(legende)
+  assert.equal(r.ingredients.length, 11)
+  assert.equal(r.etapes.length, 3)
+  assert.match(r.nom, /Red Velvet/i)
+  assert.equal(X.lectureDuLien(T({legende}), 'courses').pour, 'courses')
+})
+
+test('le nom affiché multi-mots est retenu seulement lorsque la légende le confirme', () => {
+  telephone('fr')
+  const legende = 'Activité gratuite à Paris au Centre Culturel Coréen 🇰🇷 ✨ @Centre Culturel Coréen Une exposition autour de Seokguram. Je recommande ! 📍20 rue de la Boétie, 75008 Paris #activité'
+  const e = X.envieDuLien(T({legende}))
+  assert.equal(e.genre, 'lieu')
+  assert.equal(e.titre, 'Centre Culturel Coréen')
+  assert.match(e.adresse, /20 rue de la Boétie/)
+})
+test('les titres de repas sur les photos ignorent les jours, le bruit OCR, les quantités et la publicité', () => {
+  telephone('fr')
+  const t = T({ titre:'Easy dinner ideas for the week', photos:['a','b','c','d'], surPhotos:[
+    'a>\nSunday\nGround Beef Pasta\nINGREDIENTS:\n300 g beef',
+    'Saturday\nChicken Rice Bowls\nINGREDIENTS:\n250 g chicken',
+    'No need to save\nUse our app and screenshot\nFake Chicken Pasta',
+    'Monday\nMushroom Risotto\nINGREDIENTS:\n200 g rice'
+  ]})
+  const lu = X.lectureDuLien(t,'courses')
+  assert.equal(lu.vers,'plats')
+  assert.equal(lu.plats.length,3)
+  assert.deepEqual(lu.plats.map(x=>x.jour),[6,5,0])
+  assert.ok(lu.plats.every(x=>!/Fake|ingredient|300|Saturday|Monday|Sunday/i.test(x.nom)))
+})

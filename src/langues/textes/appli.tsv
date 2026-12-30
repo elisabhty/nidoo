@@ -905,6 +905,7 @@ Remboursement	Refund	Reembolso	Reembolso	Rimborso	Erstattung
 Remboursé	Refunded	Reembolsado	Reembolsado	Rimborsato	Erstattet
 Mochi n’arrive pas à lire le total	Mochi can’t read the total	Mochi no consigue leer el total	Mochi não consegue ler o total	Mochi non riesce a leggere il totale	Mochi kann die Summe nicht lesen
 Difficile à lire, vérifie le total	Hard to read, check the total	Difícil de leer, comprueba el total	Difícil de ler, confira o total	Difficile da leggere, controlla il totale	Schwer zu lesen, prüf die Summe
+Total à zéro, rien à noter.	Zero total, nothing to log.	Total cero, nada que anotar.	Total zero, nada a anotar.	Totale zero, niente da segnare.	Nullbetrag, nichts zu notieren.
 Total	Total	Total	Total	Totale	Summe
 Ex. : mutuelle, retour	E.g. insurance, return	Ej.: seguro, devolución	Ex.: plano de saúde, devolução	Es.: assicurazione, reso	z. B. Krankenkasse, Rückgabe
 Ex. : cantine, essence	E.g. school lunch, gas	Ej.: comedor, gasolina	Ex.: cantina, gasolina	Es.: mensa, benzina	z. B. Schulessen, Benzin
@@ -8075,3 +8076,4 @@ Qui voit ce budget	Who can see this budget	Quién ve este presupuesto	Quem vê e
 Un petit souci d’affichage	A little display hiccup	Un pequeño problema de pantalla	Um probleminha de exibição	Un piccolo problema di visualizzazione	Ein kleines Anzeigeproblem
 Ce que tu as enregistré est bien gardé.	Everything you saved is safe.	Todo lo que guardaste está a salvo.	Tudo o que você salvou está seguro.	Tutto ciò che hai salvato è al sicuro.	Alles, was du gespeichert hast, ist sicher.
 Repas du jour	Today’s meals	Comidas de hoy	Refeições de hoje	Pasti di oggi	Mahlzeiten heute
+Les noms des plats ne sont pas lisibles. Essaie une capture avec les titres.	The dish names aren’t readable. Try a screenshot with the titles.	No se pueden leer los nombres de los platos. Prueba una captura con los títulos.	Não foi possível ler os nomes dos pratos. Tente uma captura com os títulos.	I nomi dei piatti non sono leggibili. Prova con uno screenshot con i titoli.	Die Namen der Gerichte sind nicht lesbar. Versuch einen Screenshot mit den Titeln.

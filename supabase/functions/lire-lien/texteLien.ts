@@ -2,7 +2,7 @@
 // qu'un lien dit de lui-même, sans aucune IA. La légende de la vidéo, ce qui y est dit (les sous-titres que TikTok a déjà écrits), la
 // description YouTube, les données que les sites rangent pour les moteurs de recherche. L'appli en fait une recette, une envie ou un
 // événement dans le téléphone (src/lib/lecture/lien.ts).
-import { donnees, estDeType, recetteDeLaPage, texteUtile } from './pageRecette.ts'
+import { donnees, estDeType, recetteDeLaPage, texteUtile, menuDeLaPage } from './pageRecette.ts'
 import { choisirProduit, imagesProduit, indicesVariante, preuveProduit, titreProduit } from './imagesProduit.ts'
 import { descriptionYoutube, imageDe, metas, type Objet, propre, texteVisible, videoTiktok } from './reseau.ts'
 
@@ -16,6 +16,7 @@ export type TexteLien = {
   adresse: string
   recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
   produit: { nom: string; prix: string } | null
+  menu?: { nom: string; jour: number }[]
   endroit: { nom: string; adresse: string; genre: 'resto' | 'lieu' } | null
   evenement: { nom: string; debut: string; fin: string; lieu: string; genre: string } | null
 }
@@ -71,6 +72,58 @@ const legendeInstagram = (m: Map<string, string>) => {
   return { legende: a.length >= b.length ? a : b, auteur: titre.match(/^(.+?) (?:on|sur) Instagram/i)?.[1] ?? '' }
 }
 
+/** Carrousel Instagram public : le JSON de la publication exacte, jamais ses suggestions.
+ * Seules les photos fixes sont lues ; les vidéos d'un carrousel restent dans Instagram. */
+export function photosInstagram(html: string, id: string): string[] {
+  if (!id || !/^[\w-]{5,32}$/.test(id)) return []
+  const image = (brut: unknown) => {
+    if (typeof brut !== 'string') return ''
+    try {
+      const u = new URL(brut)
+      return u.protocol === 'https:' && !u.username && !u.password && /(^|\.)(?:cdninstagram\.com|fbcdn\.net)$/.test(u.hostname) ? u.href : ''
+    } catch { return '' }
+  }
+  const enfant = (o: Objet) => {
+    if (o.media_type === 2 || o.is_video === true || /video/i.test(String(o.__typename ?? ''))) return ''
+    // Lire uniquement les variantes d'image de cette photo, jamais la vignette d'une vidéo.
+    const variantes = ((o.image_versions2 as Objet | undefined)?.candidates ?? []) as Objet[]
+    const candidates = Array.isArray(variantes) ? variantes.flatMap((x) => {
+      const url = image(x.url)
+      return url ? [{ url, width: Number(x.width) || 0 }] : []
+    }) : []
+    const petites = candidates.filter(x => x.width > 0 && x.width <= 1440)
+    const meilleure = petites.sort((a,b) => b.width - a.width)[0] ?? candidates.sort((a,b) => a.width - b.width)[0]
+    return meilleure?.url || image(o.display_url) || image(o.display_uri)
+  }
+  for (const script of html.matchAll(/<script\b[^>]*type\s*=\s*["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    if (!script[1].includes(id)) continue
+    let racine: unknown
+    try { racine = JSON.parse(script[1]) } catch { continue }
+    const aVoir = [racine]
+    let visites = 0
+    while (aVoir.length && visites++ < 100_000) {
+      const x = aVoir.pop()
+      if (!x || typeof x !== 'object') continue
+      if (Array.isArray(x)) { aVoir.push(...x); continue }
+      const o = x as Objet
+      if ((o.code === id || o.shortcode === id)) {
+        const c = o.carousel_media ?? (o.edge_sidecar_to_children as Objet | undefined)?.edges
+        if (Array.isArray(c) && c.length > 1) {
+          const photos = c.flatMap((v: unknown) => {
+            if (!v || typeof v !== 'object') return []
+            const e = v as Objet
+            const u = enfant((e.node as Objet | undefined) ?? e)
+            return u ? [u] : []
+          })
+          if (photos.length) return [...new Set(photos)].slice(0, 10)
+        }
+      }
+      for (const v of Object.values(o)) if (v && typeof v === 'object') aVoir.push(v)
+    }
+  }
+  return []
+}
+
 /** Une adresse, souvent tout en bas de la page : « Bouillon Pigalle / 22 boulevard de Clichy / 75018 Paris 18 ». */
 function adresses(html: string): string {
   const l = texteVisible(html, 400_000).split('\n').map((x) => x.trim()).filter(Boolean)
@@ -91,22 +144,32 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
   const produit = p && (!variantes.length || preuveProduit(p, variantes) > 0) ? p : undefined
   const offre = produit ? ([produit.offers].flat()[0] as Objet | undefined) : undefined
   const tt = tiktok ? videoTiktok(html, id) : null, ig = instagram ? legendeInstagram(m) : null
+  const photos = tt?.images?.length ? tt.images : instagram ? photosInstagram(html, ici.pathname.match(/\/(?:p|reel|tv)\/([\w-]+)/)?.[1] ?? '') : []
   const etablissement = ld.find((o) => RESTO.some((t) => estDeType(o, t))) ?? ld.find((o) => LIEU.some((t) => estDeType(o, t)) && !!o.name)
   const evt = ld.find((o) => [o['@type']].flat().some((t) => typeof t === 'string' && EVENEMENT.test(t)) && !!(o.startDate ?? o.checkinTime ?? o.startTime ?? o.reservationFor))
   const sujet = (evt?.reservationFor ?? evt) as Objet | undefined, ou = [sujet?.location ?? evt?.location].flat()[0] as Objet | string | undefined
   const titre = propre(r.nom, 120) || propre(produit?.name, 120) || (tiktok ? propre(tt?.titre, 120) : instagram ? '' : propre(vid?.title, 200) || propre(m.get('og:title') ?? m.get('twitter:title'), 200) || propre(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1], 200)).replace(/^\s*-?\s*YouTube$/i, '')
   const legende = tiktok ? (tt?.desc || String(vid?.title ?? '')) : youtube ? descriptionYoutube(html) : ig ? ig.legende : ''
   const range = r.ingredients.length > 0
+  const page = tiktok || youtube || instagram || (range && r.etapes.length) || !html ? '' : texteUtile(html)
+  // Une page produit peut omettre l'offre de son JSON-LD. Seul un prix actuel explicite et unique
+  // (pas un ancien prix, ni un article associé) est alors assez fiable.
+  const prixActuels = [...new Set([...page.matchAll(/\b(?:prix actuel|prix de vente)\s*:?\s*(\d{1,5}(?:[.,]\d{2})?)\s*€/gi)].map((m) => m[1].replace(',', '.')))]
+  const typeProduit = !tiktok && !instagram && !youtube && !variantes.length && /^product$/i.test(m.get('og:type') ?? '') && !!titre && !PORTE.test(titre) && !etablissement && !range
+  const menu = !tiktok && !youtube && !instagram && !produit && !etablissement && !range ? menuDeLaPage(html, titre, ici) : []
+  const tarif = prix(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
+  const prixActuel = (produit || typeProduit) && !variantes.length && prixActuels.length === 1 ? prix(prixActuels[0], 'EUR') : ''
   return {
     site: hote, lien: ici.href, titre: PORTE.test(titre) ? '' : titre,
     auteur: propre(tt?.nom || ig?.auteur || vid?.author_name, 60),
     legende: (legende || (tiktok || youtube || instagram ? '' : m.get('og:description') || m.get('description') || '')).slice(0, 5000),
-    ...(tt?.images?.length ? { photos: tt.images } : {}),
+    ...(photos.length ? { photos } : {}),
     lieu: tt?.lieu ? { nom: tt.poi?.nom ?? '', adresse: tt.poi?.adresse ?? '' } : null,
-    page: tiktok || youtube || instagram || (range && r.etapes.length) || !html ? '' : texteUtile(html),
+    page,
     adresse: tiktok || youtube || instagram || !html ? '' : adresses(html),
     recette: range || r.etapes.length ? { nom: propre(r.nom, 120), ingredients: r.ingredients, etapes: r.etapes, parts: r.parts, minutes: minutesDe(r.objet?.totalTime) || minutesDe(r.objet?.prepTime) + minutesDe(r.objet?.cookTime) } : null,
-    produit: produit || m.get('product:price:amount') ? { nom: titreProduit(propre(produit?.name, 120) || propre(m.get('og:title'), 120)), prix: variantes.length && !produit ? '' : prix(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency')) } : null,
+    ...(menu.length ? { menu } : {}),
+    produit: produit || typeProduit || m.get('product:price:amount') || m.get('og:price:amount') ? { nom: titreProduit(propre(produit?.name, 120) || propre(m.get('og:title'), 120)), prix: variantes.length && !produit ? '' : tarif || prixActuel } : null,
     endroit: etablissement ? { nom: propre(etablissement.name, 80), adresse: adresseDe(etablissement.address), genre: RESTO.some((t) => estDeType(etablissement, t)) ? 'resto' : 'lieu' } : null,
     evenement: evt ? {
       nom: propre(sujet?.name ?? evt.name, 120), debut: propre(evt.checkinTime ?? sujet?.startDate ?? evt.startTime, 40), fin: propre(evt.checkoutTime ?? sujet?.endDate, 40),

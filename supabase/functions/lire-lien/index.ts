@@ -306,7 +306,8 @@ Deno.serve(async (req) => {
 
   if (corps.mode === 'texte') {
     // le même texte sert à tout (une recette, une envie, un événement) : lu une fois, gardé 7 jours
-    const cleT = `texte1|${lien.href}`
+    // Nouveau format : menus et carrousels Instagram ; les anciens caches ne contiennent pas ces données.
+    const cleT = `texte2|${lien.href}`
     const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleT).maybeSingle()
     if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
     const [moi, tous] = await compter('lire')
