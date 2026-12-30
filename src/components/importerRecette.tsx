@@ -13,7 +13,7 @@ import { lienDans, lienDuCode, nomDuSite, type VersLien } from '../lib/lienImpor
 import { decouperPlat } from '../lib/photoDuPlat'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { type Recette } from '../lib/recettes'
-import { ecrireQuantite, enRecette, lireQuantite, useRecettesAjoutees } from '../lib/recettesAjoutees'
+import { ecrireQuantite, enRecette, quantiteDuBrouillon, useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { useHome } from '../lib/store'
 import { exact } from '../langues/parole'
 import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
@@ -80,7 +80,7 @@ const recetteDe = (b: Brouillon): RecetteEcrite => ({
   ...(b.partsEstimees?{partsEstimees:true}:{}), ...(b.minutesEstimees?{minutesEstimees:true}:{}),
   difficulte: b.difficulte,
   site: b.site,
-  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: (i.nom === i.vrai?.ditNom ? i.vrai.nom : i.nom).trim().slice(0, 60), ...(i.vrai && i.qte===i.vrai.ditQte ? {qty:i.vrai.qty,unit:i.vrai.unit} : lireQuantite(i.qte)), placard: i.placard })),
+  ingredients: b.ingredients.filter((i) => i.nom.trim()).map((i) => ({ nom: (i.nom === i.vrai?.ditNom ? i.vrai.nom : i.nom).trim().slice(0, 60), ...(quantiteDuBrouillon(i) ?? { qty: 0, unit: '' }), placard: i.placard })),
   etapes: b.etapes.map((e) => (e.texte === e.vrai?.dit ? e.vrai.texte : e.texte).replace(/\s+/g, ' ').trim()).filter(Boolean),
 })
 
@@ -311,7 +311,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
     }))
   })
   const final = b ? recetteDe(b) : null
-  const pret = !!final && !!final.nom && final.ingredients.length > 0 && final.etapes.length > 0
+  const quantitesInvalides = new Set(b?.ingredients.filter(i => i.nom.trim() && quantiteDuBrouillon(i) === null).map(i => i.cle))
+  const pret = !!final && !!final.nom && final.ingredients.length > 0 && final.etapes.length > 0 && quantitesInvalides.size === 0
 
   const garder = async () => {
     if (!b || !final || !pret || envoi !== 'non') return
@@ -615,15 +616,20 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
           </h3>
           <div className="grid grid-cols-1 gap-1.5">
             {b.ingredients.map((i) => (
-              <div key={i.cle} className="flex min-h-[50px] items-center gap-2 rounded-[16px] bg-carte pl-3.5 pr-1 shadow-carte">
+              <div key={i.cle} className="rounded-[16px] bg-carte shadow-carte">
+              <div className="flex min-h-[50px] items-center gap-2 pl-3.5 pr-1">
                 <span className="min-w-0 flex-1 py-2">
                   <Zone value={i.nom} onChange={(v) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, nom: v.replace(/\n/g, ' ') } : y)) }))} max={60} label="Ingrédient" placeholder="Ingrédient" autoFocus={nouvelle === i.cle} />
                 </span>
                 {/* « 1 c. à soupe » tient en entier */}
-                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-label={`Quantité ${elideDe(i.nom || 'l’ingrédient')}`} placeholder="Qté" style={{ width: `clamp(92px, ${i.qte.length * 0.58 + 1.4}em, 156px)` }} className="shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume" />
+                <input enterKeyHint="done" value={i.qte} onChange={(e) => maj((x) => ({ ...x, ingredients: x.ingredients.map((y) => (y.cle === i.cle ? { ...y, qte: e.target.value } : y)) }))} maxLength={24} aria-invalid={quantitesInvalides.has(i.cle)} aria-describedby={quantitesInvalides.has(i.cle) ? `quantite-erreur-${i.cle}` : undefined} aria-label={`Quantité ${elideDe(i.nom || 'l’ingrédient')}`} placeholder="Qté" style={{ width: `clamp(92px, ${i.qte.length * 0.58 + 1.4}em, 156px)` }} className="shrink-0 rounded-[10px] bg-remplissage px-2 py-1.5 text-right text-appel font-bold tabular-nums outline-hidden placeholder:font-semibold placeholder:text-brume aria-invalid:ring-1 aria-invalid:ring-peche-fonce" />
                 <button type="button" onClick={() => (choc(), maj((x) => ({ ...x, ingredients: x.ingredients.filter((y) => y.cle !== i.cle) })))} aria-label={`Retirer ${i.nom || 'cet ingrédient'}`} className="presse grid h-10 w-10 shrink-0 place-items-center text-brume">
                   <X size={17} strokeWidth={2.4} />
                 </button>
+              </div>
+              {quantitesInvalides.has(i.cle) && (
+                <p id={`quantite-erreur-${i.cle}`} className="px-3.5 pb-2 text-note font-semibold text-peche-fonce" role="status">Quantité à vérifier (ex. : 200 g, 2 c. à soupe)</p>
+              )}
               </div>
             ))}
           </div>
