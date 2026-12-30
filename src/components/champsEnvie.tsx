@@ -40,7 +40,7 @@ export function ChoixEnvie<K extends string>({ titre, options, valeur, choisir, 
                 : <span aria-hidden="true" className="grid size-12 place-items-center text-[32px] leading-none [@media(max-height:665px)]:size-6 [@media(max-height:665px)]:text-[22px]">{option.emoji}</span>}
             <span className="min-w-0 wrap-anywhere">{option.label}</span>
           </span>
-          {valeur === option.key && <span className="anim-pop absolute right-1.5 top-1.5 grid size-[18px] place-items-center rounded-full bg-teinte text-white [@media(max-height:665px)]:hidden" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
+          {valeur === option.key && <span className={`anim-pop absolute grid size-[18px] place-items-center rounded-full bg-teinte text-white [@media(max-height:665px)]:hidden ${options.length === 2 ? 'right-3 top-3' : 'right-1.5 top-1.5'}`} aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
         </label>
       ))}
     </fieldset>
