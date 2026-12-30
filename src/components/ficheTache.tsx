@@ -129,7 +129,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
 
       {!auteurSeul && (
         <LigneFiche {...ligne('categorie')} icone={<Tag size={19} strokeWidth={2.2} />} label="Catégorie" cle={cat?.cle ?? ''} vide={!cat} reponse={cat ? <EtiquetteCategorie c={cat} /> : 'Aucune'}>
-          <ChoixCategorie grand entier valeur={categorie} devinee={devinee} onChange={(k) => { onCategorie(k); repondu() }} toutes={categories} disabled={disabled} onPointerDown={garder} />
+          <ChoixCategorie grand valeur={categorie} devinee={devinee} onChange={(k) => { onCategorie(k); repondu() }} toutes={categories} disabled={disabled} onPointerDown={garder} />
         </LigneFiche>
       )}
 

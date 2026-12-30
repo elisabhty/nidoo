@@ -1,8 +1,8 @@
 // Les catégories des tâches, à l'écran (Elisa, 21 déc. : « oui celles-là + crée les miennes avec filtre ui ux ») : le
 // choix sous « Pour qui ? » (devinée d'après le nom, changée d'un toucher), la barre des filtres au-dessus de la liste,
 // et la feuille où la maison crée, renomme et retire les siennes.
-import { useVoirChoisi } from '../lib/voirChoisi'
-import { Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { RangeeAvecPlus } from './rangee'
+import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
 import { choc, select, success, tap } from '../lib/haptic'
@@ -84,15 +84,13 @@ const puce = (on: boolean, grand: boolean) =>
 
 /** « Catégorie » : aucune, une des proposées, une des nôtres, ou « Nouvelle ». `devinee` : la catégorie choisie toute
  *  seule d'après le nom (une petite étincelle le dit, tant qu'on n'a pas choisi soi-même). */
-export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, grand = false, entier = false, disabled = false, onPointerDown }: {
+export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, grand = false, disabled = false, onPointerDown }: {
   valeur: string | null; devinee?: boolean; onChange: (cle: string | null) => void; toutes: CategorieTache[]
   grand?: boolean
-  /** toutes à l'écran, à la ligne s'il le faut, au lieu d'une rangée qui défile */ entier?: boolean
   disabled?: boolean; onPointerDown?: (e: PointerEvent) => void
 }) {
   // « Nouvelle » : créée ici même, sous les puces (Elisa, 21 déc. : « ça saute et regarde le défaut visuel ») ; avant,
   // une deuxième feuille montait par-dessus « Modifier la tâche », les deux poignées l'une sur l'autre
-  const rangee = useVoirChoisi<HTMLDivElement>(valeur ?? '')
   const { perso } = useCategoriesTaches()
   const { creer } = useGererCategories()
   const [nouvelle, setNouvelle] = useState(false)
@@ -129,7 +127,8 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
-      <div className={`flex gap-1.5 ${entier ? 'flex-wrap' : 'no-bar overflow-x-auto'} ${bord}`} role="radiogroup" aria-label="Catégorie" ref={rangee}>
+      <RangeeAvecPlus choisi={valeur ?? ''} contenuCle={toutes.map((c) => c.cle).join('|')} nom="Catégorie" className={bord}
+        ajout={plein && !nouvelle ? undefined : { nom: 'Nouvelle catégorie', ferme: 'Ne pas créer de catégorie', actif: nouvelle, disabled: disabled || occupe, onPointerDown, onClick: ouvrir }}>
         <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${puce(!valeur, grand)} px-3`}>Aucune</button>
         {toutes.map((c) => {
           const on = valeur === c.cle
@@ -143,13 +142,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
             </button>
           )
         })}
-        {!plein && (
-          <button type="button" disabled={disabled} onPointerDown={onPointerDown} onClick={ouvrir} aria-expanded={nouvelle}
-            className={`${puce(false, grand)} border-[1.5px] border-dashed px-3 ${nouvelle ? 'border-teinte bg-teinte-doux! text-teinte-fonce' : 'border-[#CFC4EC] bg-transparent! text-teinte-fonce'}`}>
-            <Plus size={15} strokeWidth={2.6} aria-hidden="true" className={`transition-transform duration-200 ${nouvelle ? 'rotate-45' : ''}`} /> Nouvelle
-          </button>
-        )}
-      </div>
+      </RangeeAvecPlus>
       <Volet ouvert={nouvelle}>
         <div className="mt-2 rounded-2xl bg-fond p-2.5">
           <div className="flex items-center gap-2">
@@ -160,7 +153,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
               className="h-11 min-w-0 flex-1 rounded-xl bg-carte px-3 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
             <button type="button" onPointerDown={onPointerDown} onClick={() => void valider()} disabled={!propre || deja || occupe}
               className="presse min-h-11 shrink-0 rounded-xl bg-teinte px-3.5 text-note font-bold text-white disabled:bg-teinte/35">{occupe ? '…' : 'Créer'}</button>
-            <button type="button" onPointerDown={onPointerDown} onClick={() => (tap(), fermer())} aria-label="Ne pas créer de catégorie" className="presse -mr-1 grid size-10 shrink-0 place-items-center rounded-full text-brume"><X size={18} strokeWidth={2.4} /></button>
+
           </div>
           {deja && <p role="alert" className="mt-1.5 px-0.5 text-note font-semibold text-peche-fonce">Cette catégorie existe déjà.</p>}
           <div className="no-bar -mx-2.5 mt-2 flex gap-1.5 overflow-x-auto px-2.5 pb-0.5" role="radiogroup" aria-label="Image de la catégorie">
