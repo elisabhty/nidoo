@@ -201,7 +201,14 @@ export function cleLienEnvie(raw: string): string {
   u.searchParams.sort()
   return u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '') + u.search
 }
+/** Le titre de la carte sociale (« Vidéo de @… ») est la source, pas le nom d'un cadeau. */
+export function lienSocialEnvie(raw: string): boolean {
+  const lien = lienEnvie(raw)
+  if (!lien) return false
+  try { return /(?:^|\.)(?:tiktok\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|fb\.watch|pinterest\.com|pin\.it)$/i.test(new URL(lien).hostname) } catch { return false }
+}
 export function titreDepuisLienEnvie(raw: string): string {
+  if (lienSocialEnvie(raw)) return ''
   const lien = lienEnvie(raw)
   if (!lien) return ''
   try {

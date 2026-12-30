@@ -5,7 +5,7 @@ import { accompagnerDepli, Art, AuDessus, Avatar, Btn, confirmer, Sheet, Etage }
 import { Rangee } from './rangee'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
-import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
+import { apresGeste, enregistrerEnvie, nomsEnsemble, partDeChacun, type GesteReservation, ICONES_LISTE, iconeListe, OCCASIONS_PROPOSEES, autresListes, listesDe, listesMasquees, listeFixe, listeVisible, occasionDuMoment, labelOccasion, delaiEnvie, lienEnvie, cleLienEnvie, lienSocialEnvie, titreDepuisLienEnvie, formaterPrixEnvie, occasionPersonnalisee, prochainNoel, type Envie, type Envies, type ListeEnvie, type NouvelleEnvie } from '../lib/envies'
 import { signe } from '../lib/devise'
 import { anniversaireDe } from '../lib/naissance'
 import { blobToDataUrl, compressImage, errorText, joursAvantDate, nextOccurrence } from '../lib/util'
@@ -1069,7 +1069,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
     }
   }, [url]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!apercu || !url || !nouveau) return
+    if (!apercu || !url || !nouveau || lienSocialEnvie(url)) return
     const fait: string[] = []
     const t = sansSite(apercu.titre).slice(0, 100)
     if (t && (!actuel.current.title.trim() || actuel.current.title === titreDepuisLienEnvie(url))) (setTitle(t), (auto.current.title = t), fait.push('le nom'))

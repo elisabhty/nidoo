@@ -98,3 +98,33 @@ test('un diaporama photo TikTok se range d’après son titre', () => {
   // rien à ranger : on demande, avec son titre
   for (const x of ['Mon menu de la semaine', 'Glow up de ma chambre', 'Pain']) { const { a } = D(x); assert.equal(a.pour, 'rien'); assert.equal(a.vers, undefined, x); assert.equal(a.titre, x) }
 })
+
+test('un produit dit dans la vidéo et confirmé par un hashtag compact se range comme cadeau', () => {
+  for (const [legende, paroles, titre] of [
+    ['#poudrehudabeauty', 'Le nouveau packaging Huda Beauty ne laisse pas bien sortir la poudre. Je montre comment enlever le capuchon.', 'Poudre Huda Beauty'],
+    ['#mascaramaybelline #pourtoi', 'Voici Maybelline. Ce mascara tient toute la journée.', 'Mascara Maybelline'],
+    ['#larocheposaycreme', 'Je vous présente La Roche-Posay. Cette crème me convient bien.', 'Crème La Roche-Posay'],
+  ]) {
+    const t = T({ titre: '', auteur: 'Lucie', legende, paroles })
+    const l = lectureDe(t, 'courses')
+    assert.equal(l.pour, 'wishlist', legende)
+    assert.equal(l.titre, titre)
+    assert.deepEqual(l.cadeaux, [{ nom: titre, prix: '' }])
+    assert.equal(envieDe(t).titre, titre)
+    assert.equal(lectureDe(t, 'wishlist').titre, titre)
+  }
+  // Aucun nom entendu : pas d'invention, et le sujet de la vidéo reste à choisir.
+  assert.equal(lectureDe(T({ legende: '#poudrevisage', paroles: 'Je mets de la poudre sur le visage.' }), 'courses').pour, 'rien')
+  assert.notEqual(lectureDe(T({ legende: '#poudrecacao', paroles: 'Cacao. Je mélange les œufs avec la poudre.' }), 'courses').pour, 'wishlist')
+  assert.notEqual(lectureDe(T({ titre: 'Recette du gâteau', legende: '#recette #poudreamande', paroles: 'Je mélange la poudre Amande et les œufs.' }), 'courses').pour, 'wishlist')
+})
+
+test('un lien social sans produit identifié ne remplit pas le nom du cadeau avec un pseudo', async () => {
+  const { lienSocialEnvie, titreDepuisLienEnvie } = await loadTs('src/lib/envies.ts')
+  for (const url of ['https://vm.tiktok.com/abc/', 'https://www.tiktok.com/@make_up/video/7596654941373091094', 'https://www.instagram.com/reel/a_b-c/']) {
+    assert.equal(lienSocialEnvie(url), true)
+    assert.equal(titreDepuisLienEnvie(url), '')
+  }
+  assert.equal(lienSocialEnvie('https://www.boutique.fr/p/article-tiktok'), false)
+  assert.match(readFileSync(new URL('../src/components/Envies.tsx', import.meta.url), 'utf8'), /!nouveau \|\| lienSocialEnvie\(url\)/)
+})
