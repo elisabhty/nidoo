@@ -2,13 +2,13 @@ import { useLecteurPret } from '../lib/lecture/preparer'
 import { garderEnviesLieux, enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { surEcran } from './surEcran'
-import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, SmilePlus, Sparkles, StickyNote, Ticket, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Check, Circle, Dices, Gift, Heart, Link, Loader2, MessageSquareText, MoreHorizontal, Navigation, Play, Plus, RotateCcw, Share2, SmilePlus, Sparkles, StickyNote, Ticket, Trash2, type LucideIcon, UsersRound, UtensilsCrossed, X } from 'lucide-react'
 import { Art, AuDessus, Avatar, Btn, Nombre, PhraseQuiChange, Screen, Segments, Sheet } from './ui'
 import { AjouterCadeauSheet, ListesEnvies } from './Envies'
 import { Volets } from './volets'
 import { PartagerEnvieSheet, publierEnvie } from './partagerEnvie'
 import { CarteEnvieVide, CarteListeFinie, TitreDeja } from './CarteEnvieVide'
-import { BasculeEnvie, ChoixEnvie, DetailsEnvie, PartagerFil, RetirerEnvie, ValiderEnvie } from './champsEnvie'
+import { BasculeEnvie, ChoixEnvie, DetailsEnvie, PartagerFil, ValiderEnvie } from './champsEnvie'
 import { ChampLieu } from './champLieu'
 import { lienDans, lienDuCode, lienDurable, type DocumentALire } from '../lib/lienImport'
 import { ImporterRecetteSheet } from './importerRecette'
@@ -825,7 +825,18 @@ function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini, onFait }: { lieu:
   return (
     <AuDessus>
         <Sheet title={genre === 'resto' ? 'Modifier le resto' : 'Modifier la sortie'} onClose={onClose}
-          footer={<ValiderEnvie form={formId} disabled={busy || !titre.trim()}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>}>
+          footer={
+            <div className="grid w-full grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+              <button type="button" disabled={busy} onClick={onRetirer} aria-label="Retirer de la liste"
+                className="presse flex min-h-[52px] items-center justify-center gap-1.5 rounded-full bg-[#FDEBE9] px-2 text-sous font-bold text-[#B42318] disabled:opacity-50">
+                <Trash2 size={18} strokeWidth={2.3} aria-hidden="true" className="shrink-0 max-[359px]:hidden" />
+                Retirer
+              </button>
+              <div className="min-w-0 [&_button]:h-full [&_button]:px-2! [&_button]:[overflow-wrap:anywhere] [&>div]:h-full">
+                <ValiderEnvie form={formId} disabled={busy || !titre.trim()}>{busy ? 'Enregistrement…' : 'Enregistrer'}</ValiderEnvie>
+              </div>
+            </div>
+          }>
           <form id={formId} data-ok className="-mb-5 space-y-4 pt-1 [@media(max-height:680px)]:space-y-2.5"
             onSubmit={(e) => { e.preventDefault(); if (titre.trim()) void faire(enregistrer, 'Modifié') }}>
             <ChoixEnvie titre="Catégorie" options={categoriesLieux} valeur={genre} choisir={setGenre} disabled={busy} />
@@ -838,7 +849,6 @@ function ModifierLieuSheet({ lieu, onClose, onRetirer, onFini, onFait }: { lieu:
                 <Check size={16} strokeWidth={2.6} aria-hidden="true" /> {genre === 'resto' ? 'Déjà testé ? Donner notre avis' : 'Déjà fait ? Donner notre avis'}
               </button>
             )}
-            <RetirerEnvie disabled={busy} onClick={onRetirer} />
           </form>
         </Sheet>
     </AuDessus>
