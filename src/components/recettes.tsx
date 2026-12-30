@@ -1278,11 +1278,11 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
         ici={b ?? []}
         aller={(i) => aller(blocs.findIndex((x) => x.includes(i)))}
         avant={
-          voix && peutParler ? (
+          peutParler ? (
             <button
               type="button"
               onClick={() => (parle ? (tap(), taire()) : (select(), lire(page)))}
-              aria-label={parle ? 'Arrêter la lecture' : 'Réécouter cette étape'}
+              aria-label={parle ? 'Arrêter la lecture' : voix ? 'Réécouter cette étape' : 'Écouter cette étape'}
               className="presse anim-pop inline-flex h-8 min-w-[116px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-carte px-3 text-note font-bold text-encre shadow-carte"
             >
               {parle ? (
@@ -1294,7 +1294,7 @@ function ModeCuisine({ recette, prep, lignes, personnes, faites, cocher, bascule
               ) : (
                 <Volume2 size={14} strokeWidth={2.6} className="text-teinte" aria-hidden="true" />
               )}
-              {parle ? 'Lecture…' : 'Réécouter'}
+              {parle ? 'Lecture…' : voix ? 'Réécouter' : 'Écouter'}
             </button>
           ) : undefined
         }

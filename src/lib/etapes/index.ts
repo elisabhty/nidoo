@@ -59,7 +59,7 @@ export function attenteDe(texte: string, four = false): Attente | null {
   // « fais-le rôtir 15 min par livre », « louche par louche » : du temps actif, pas une attente
   if (!d || /par livre|louche/.test(apres.slice(0, d.index + d[0].length + 12))) return null
   const minutes = minutesDe(d[1])
-  if (minutes < 5) return null
+  if (minutes < 1) return null
   // ce qui se passe, lu dans la proposition de l'attente seulement (« fais cuire 30 min ; laisse reposer 5 min »)
   const t = (apres.slice(0, d.index + d[0].length) + apres.slice(d.index + d[0].length).split(/[;:.,(]/)[0]).toLowerCase()
   const genre = /au frais|réfrigérateur/.test(t)
@@ -74,7 +74,7 @@ export function attenteDe(texte: string, four = false): Attente | null {
             ? 'mijote'
             : 'cuit'
   const sans = texte
-    .replace(new RegExp(`\\s(?:environ |au moins |encore )?${d[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '')
+    .replace(new RegExp(`\\s(?:pendant\\s+)?(?:environ |au moins |encore )?${d[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), '')
     .replace(/\s+([,.])/g, '$1')
     .replace(/\s+([;:])/g, '\u00a0$1')
   return { minutes, libelle: d[1], sans, genre }
