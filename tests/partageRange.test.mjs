@@ -128,3 +128,15 @@ test('un lien social sans produit identifié ne remplit pas le nom du cadeau ave
   assert.equal(lienSocialEnvie('https://www.boutique.fr/p/article-tiktok'), false)
   assert.match(readFileSync(new URL('../src/components/Envies.tsx', import.meta.url), 'utf8'), /!nouveau \|\| lienSocialEnvie\(url\)/)
 })
+
+test('depuis un lien : le + wishlist utilise les listes du membre et conserve la collection choisie', () => {
+  const f = readFileSync(new URL('../src/components/importerLien.tsx', import.meta.url), 'utf8')
+  assert.match(f, /aria-label="Nouvelle liste"/)
+  assert.match(f, /listesDe\(listes, state\.me\.id\)/)
+  assert.match(f, /listesMasquees\(listes, state\.me\.id\)/)
+  assert.match(f, /await api\.ecrireListeEnvie\(state\.family\.id, state\.me\.id, cle, \{ masquee: false \}\)/)
+  assert.match(f, /setOccasion\(cle\)/)
+  assert.match(f, /onWishlist\(occasion\)/)
+  assert.match(f, /ref=\{rangeeListes\}[^>]*overflow-x-auto/)
+  assert.match(f, /rangee\.scrollLeft = droite - rangee\.clientWidth/)
+})

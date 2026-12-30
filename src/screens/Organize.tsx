@@ -1041,7 +1041,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
       bouton.focus({ preventScroll: true })
       // Depuis l'accueil, repérer la tâche sans garder la ligne colorée tant qu'elle a le focus.
       const ligne = bouton.closest?.('[data-ligne-tache]')
-      const repere = { boxShadow: 'inset 4px 0 0 #E99A27, inset 0 0 0 100vmax rgba(255, 195, 65, .25)' }
+      const repere = { boxShadow: 'inset 4px 0 0 var(--color-teinte), inset 0 0 0 100vmax var(--color-teinte-doux)' }
       const repos = { boxShadow: 'inset 0 0 0 transparent, inset 0 0 0 100vmax transparent' }
       ligne?.animate?.(
         calmeMaintenant() ? [repere, repere] : [

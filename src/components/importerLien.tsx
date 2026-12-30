@@ -4,10 +4,10 @@
 // Un resto, une sortie, un concert : la lecture continue dans leur formulaire (rangerLien.tsx) ; et quand rien n'est
 // reconnu, on choisit où ça va, au lieu d'un cul-de-sac (27 déc.).
 // Zéro bandeau : ce qui ne marche pas se dit dans la feuille, l'ajout se voit sur le bouton, puis dans la liste.
-import { BookOpen, Camera, Check, ChevronRight, ExternalLink, Gift, Link2, ShoppingCart, Sparkles, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, Camera, Check, ChevronRight, ExternalLink, Gift, Link2, Plus, ShoppingCart, Sparkles, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type Article } from '../lib/courses'
-import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
+import { OCCASIONS_PROPOSEES, formaterPrixEnvie, labelOccasion, lienEnvie, listesDe, listesMasquees, occasionDuMoment, occasionPersonnalisee, type Envies } from '../lib/envies'
 import { select, success, tap, warn } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { MOTS_SOUCI, MOT_TIKTOK_REFUSE, articlesPourCourses, lienDans, lienDurable, nomDuSite, souciDe, type LectureLien, type PourLien, type SouciLien, type VersLien } from '../lib/lienImport'
@@ -82,6 +82,13 @@ export function ImporterLienSheet({
   const [mot, setMot] = useState(0)
   const [choisis, setChoisis] = useState<Set<number>>(new Set())
   const [occasion, setOccasion] = useState(() => occasionDuMoment())
+  const [listes, setListes] = useState<Envies | null>(null)
+  const [creees, setCreees] = useState<string[]>([])
+  const [creation, setCreation] = useState(false)
+  const [nomListe, setNomListe] = useState('')
+  const [creationEnCours, setCreationEnCours] = useState(false)
+  const [erreurListe, setErreurListe] = useState(false)
+  const rangeeListes = useRef<HTMLDivElement>(null)
   const [envoi, setEnvoi] = useState<'non' | 'envoi' | 'fait' | 'ferme'>('non')
   const [secousse, setSecousse] = useState(0)
   const vivant = useRef(true)
@@ -173,6 +180,53 @@ export function ImporterLienSheet({
   }))
   const articles = useMemo(() => (lu ? articlesPourCourses(lu) : []), [lu])
   const courses = lu?.pour === 'courses'
+  const cadeau = lu?.pour === 'wishlist'
+  const masquees = listesMasquees(listes, state.me.id).filter((o) => !creees.includes(o))
+  const options = [...new Set([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...listesDe(listes, state.me.id), ...creees])].filter((o) => !masquees.includes(o))
+  useEffect(() => {
+    if (!cadeau) return
+    let enCours = true
+    void api.envies(state.family.id).then((d) => { if (enCours) setListes(d) }).catch(() => undefined)
+    return () => { enCours = false }
+  }, [cadeau, api, state.family.id, state.me.id])
+  useEffect(() => {
+    if (cadeau && !options.includes(occasion)) setOccasion(options.includes(occasionDuMoment()) ? occasionDuMoment() : options[0] ?? '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cadeau, occasion, options.join('|')])
+  useLayoutEffect(() => {
+    const rangee = rangeeListes.current, choisie = rangee?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!rangee || !choisie) return
+    // Les coordonnées de mise en page ne changent pas avec l'animation des puces. Ne faire défiler
+    // que cette rangée : la feuille et le + restent exactement à leur place.
+    const placer = () => {
+      const gauche = choisie.offsetLeft, droite = gauche + choisie.offsetWidth
+      if (droite > rangee.scrollLeft + rangee.clientWidth) rangee.scrollLeft = droite - rangee.clientWidth
+      else if (gauche < rangee.scrollLeft) rangee.scrollLeft = gauche
+    }
+    placer()
+    const frame = requestAnimationFrame(placer)
+    return () => cancelAnimationFrame(frame)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [occasion, cadeau, options.join('|')])
+  const creerListe = async () => {
+    const nom = nomListe.replace(/\|/g, ' ').trim()
+    if (!nom || creationEnCours || envoi !== 'non') return
+    const egal = (o: string) => labelOccasion(o).trim().toLocaleLowerCase('fr') === nom.toLocaleLowerCase('fr')
+    const toutes = [...new Set([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...listesDe(listes, state.me.id), ...masquees, ...creees])]
+    const cle = toutes.find(egal) ?? occasionPersonnalisee(nom)
+    setErreurListe(false); setCreationEnCours(true)
+    try {
+      if (!options.includes(cle)) await api.ecrireListeEnvie(state.family.id, state.me.id, cle, { masquee: false })
+      if (!vivant.current) return
+      setCreees((l) => [...new Set([...l, cle])])
+      setOccasion(cle); setNomListe(''); setCreation(false)
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      success()
+      window.dispatchEvent(new Event('nidoo-envies'))
+    } catch {
+      if (vivant.current) { warn(); setErreurListe(true) }
+    } finally { if (vivant.current) setCreationEnCours(false) }
+  }
   const [imageEnErreur, setImageEnErreur] = useState<string | null>(null)
   const n = choisis.size
   const basculer = (i: number) => {
@@ -187,7 +241,7 @@ export function ImporterLienSheet({
   const total = courses ? articles.length : lu?.cadeaux.length ?? 0
 
   const ajouter = async () => {
-    if (!lu || !n || envoi !== 'non') return
+    if (!lu || !n || envoi !== 'non' || (!courses && (!options.includes(occasion) || creation || creationEnCours))) return
     if (courses) {
       success()
       onCourses(articles.filter((_, i) => choisis.has(i)))
@@ -201,6 +255,7 @@ export function ImporterLienSheet({
         if (!choisis.has(i)) continue
         await api.ajouterEnvie(state.family.id, { owner_id: state.me.id, occasion, title: c.nom.slice(0, 100), price: formaterPrixEnvie(c.prix) ?? '', link: lienEnvie(lienDurable(lu.lien)), photo: i === 0 ? photo : null, favorite: false })
       }
+      if (occasion.startsWith('autre:')) await api.ecrireListeEnvie(state.family.id, state.me.id, occasion, { masquee: false }).catch(() => undefined)
     } catch {
       if (!vivant.current) return
       warn()
@@ -246,7 +301,7 @@ export function ImporterLienSheet({
       </Btn>
     ) : lu ? (
       <>
-      <Btn disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
+      <Btn disabled={!n || envoi === 'envoi' || (!courses && (!options.includes(occasion) || creation || creationEnCours))} onClick={() => void ajouter()}>
         {envoi === 'fait' || envoi === 'ferme' ? (
           <>
             <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Dans ta wishlist
@@ -272,7 +327,7 @@ export function ImporterLienSheet({
     )
 
   return (
-    <Sheet title={lienDeDepart || pour !== 'courses' ? 'Depuis un lien' : 'Importer une recette'} onClose={onClose} tall={!!courses} basCompact={!courses} ferme={envoi === 'ferme'} footer={bouton} sansFilet>
+    <Sheet title={lienDeDepart || pour !== 'courses' ? 'Depuis un lien' : 'Importer une recette'} onClose={onClose} tall={!!courses} basCompact={!courses} cacherBasAuClavier={creation} ferme={envoi === 'ferme'} footer={bouton} sansFilet>
       <div className="pb-2">
         {partage && autres > 0 && <p key={autres} role="status" className="anim-fondu mb-3 px-1 text-center text-note font-semibold text-teinte-fonce">{autres > 1 ? `Encore ${autres} liens après celui-ci` : 'Encore un lien après celui-ci'}</p>}
         <label htmlFor="lien-a-lire" className="sr-only">
@@ -441,20 +496,37 @@ export function ImporterLienSheet({
 
             {!courses && (
               <div className="mt-5">
-                <h3 className="mb-2 px-1 text-note font-bold text-brume">Dans ma wishlist</h3>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Pour quelle occasion">
-                  {OCCASIONS_PROPOSEES.map((o) => (
-                    <button
-                      key={o.key}
-                      type="button"
-                      aria-pressed={occasion === o.key}
-                      onClick={() => (select(), setOccasion(o.key))}
-                      className={`presse btn-fondu min-h-11 rounded-full px-4 text-sous font-bold ${couleurPuce(occasion === o.key, true)}`}
-                    >
-                      {o.label}
-                    </button>
-                  ))}
+                <h3 className="mb-2 pl-1 text-note font-bold text-brume">Dans ma wishlist</h3>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div ref={rangeeListes} className="no-bar relative flex min-w-0 shrink gap-2 overflow-x-auto overscroll-x-contain py-0.5" role="group" aria-label="Pour quelle occasion">
+                    {options.map((o) => (
+                      <button
+                        key={o}
+                        type="button"
+                        title={labelOccasion(o)}
+                        aria-pressed={occasion === o}
+                        disabled={envoi !== 'non' || creationEnCours}
+                        onClick={() => { select(); setOccasion(o); setCreation(false); setErreurListe(false) }}
+                        className={`presse btn-fondu min-h-11 max-w-[190px] shrink-0 rounded-full px-4 text-sous font-bold ${couleurPuce(occasion === o, true)}`}
+                      >
+                        <span className="block truncate">{labelOccasion(o)}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" aria-label="Nouvelle liste" aria-expanded={creation} disabled={envoi !== 'non' || creationEnCours} onClick={() => { tap(); setCreation((v) => !v); setErreurListe(false) }} className="presse grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teinte-doux text-teinte-fonce">
+                    {creation ? <X size={18} strokeWidth={2.6} aria-hidden="true" /> : <Plus size={20} strokeWidth={2.6} aria-hidden="true" />}
+                  </button>
                 </div>
+                {creation && <div className="mt-2">
+                  <div className="flex min-h-12 items-center gap-2 rounded-2xl bg-carte pl-3 pr-1.5 shadow-carte ring-2 ring-inset ring-teinte">
+                    <Gift size={18} className="shrink-0 text-teinte" aria-hidden="true" />
+                    <input autoFocus aria-label="Nom de la wishlist" value={nomListe} maxLength={40} placeholder="Nom de la wishlist" enterKeyHint="done" disabled={creationEnCours}
+                      onChange={(e) => { setNomListe(e.target.value); setErreurListe(false) }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void creerListe() } }}
+                      className="min-h-11 min-w-0 flex-1 bg-transparent text-corps text-encre outline-hidden placeholder:text-pale" />
+                    <button type="button" disabled={!nomListe.replace(/\|/g, ' ').trim() || creationEnCours} onClick={() => void creerListe()} className="presse min-h-9 shrink-0 rounded-xl bg-teinte px-3 text-note font-bold text-white disabled:bg-teinte-doux disabled:text-teinte-fonce">Créer</button>
+                  </div>
+                  {erreurListe && <p role="status" className="mt-1 px-1 text-note text-brume">{MOTS_SOUCI.reseau}</p>}
+                </div>}
               </div>
             )}
             <button type="button" onClick={() => (tap(), setEtape({ k: 'quoi', l: { ...lu, pour: 'rien' } }))} className="presse mx-auto mt-4 flex min-h-11 items-center gap-1 px-4 text-note font-semibold text-brume">C’est autre chose <ChevronRight size={16} strokeWidth={2.2} aria-hidden="true" /></button>
