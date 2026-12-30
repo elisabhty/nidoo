@@ -73,6 +73,21 @@ with sync_playwright() as pw:
     expect(note).to_have_value('Repos')
     print('OK humeur après rechargement')
 
+    # Le widget famille doit transmettre le profil même sans compte associé.
+    maison = page.evaluate(f"{famille}.family.id")
+    sans_compte = page.evaluate(f"{famille}.members.find(m => !m.user_id)")
+    prefixe = f'chez/{maison}/attention/'
+    ouvrir(prefixe + sans_compte['id'])
+    expect(dialogue).to_contain_text(sans_compte['display_name'])
+    expect(dialogue.get_by_role('button', name='Inviter un proche')).to_be_visible()
+    dialogue.get_by_text('Choisir un autre proche').click()
+    expect(dialogue).to_contain_text('À qui penses-tu')
+    ouvrir(prefixe + papa)
+    expect(dialogue).to_contain_text('Pour Papa')
+    ouvrir(prefixe + mamie)
+    expect(dialogue).to_contain_text('Pour Mamie Jo')
+    print('OK widget famille, profil sans compte et changement de destinataire')
+
     ouvrir('mot/' + mamie)
     dialogue.get_by_placeholder('Écris ton petit mot').fill('Coucou')
     dialogue.get_by_role('button', name='Envoyer à Mamie Jo').click()

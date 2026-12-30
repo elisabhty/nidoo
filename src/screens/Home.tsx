@@ -28,7 +28,7 @@ import { BilanSemaine, useArriveeDuDimanche, useBilan } from '../components/bila
 import { PersonnageSheet, WidgetsSheet } from '../components/monPersonnage'
 import { surRituel } from '../lib/rituels'
 import { StarsSheet } from '../components/stars'
-import { Art, Avatar, choisir, Etoiles, montrerDans, Volet } from '../components/ui'
+import { Art, Avatar, Btn, choisir, Etoiles, montrerDans, Sheet, Volet } from '../components/ui'
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, nextStage, petStage } from '../lib/data'
@@ -62,6 +62,7 @@ type Open =
   /** photo : l'appareil s'ouvre tout de suite (le widget « Photos et dessins ») */
   | { k: 'dessin'; to?: string | null; carte?: string; tous?: boolean; depuisAccueil?: boolean; choixWidget?: number; photo?: boolean; mot?: boolean }
   | { k: 'dessins'; start: Drawing }
+  | { k: 'attentionSansCompte'; proche: Member }
   | { k: 'etoiles' }
   | { k: 'decor' }
   | { k: 'question' }
@@ -293,6 +294,9 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     lieux.closeAll()
     if (d.k === 'humeur') return setSheet({ k: 'humeur' })
     if (d.k === 'envoyer') {
+      // L'état du widget peut dater. Ne jamais substituer un autre destinataire.
+      const proche = d.format === 'attention' && others.find(m => m.id === d.pour)
+      if (proche && !proche.user_id) return setSheet({ k: 'attentionSansCompte', proche })
       const cible = cibleAttentionWidget(d, others)
       if (!cible) {
         setSheet(null)
@@ -554,6 +558,16 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       </div>
 
       {sheet?.k === 'humeur' && <MoodSheet member={sheet.de} brouillon={brouillonHumeur} onClose={() => setSheet((actuelle) => actuelle === sheet ? null : actuelle)} />}
+      {sheet?.k === 'attentionSansCompte' && (
+        <Sheet title={sheet.proche.display_name} onClose={() => setSheet(actuelle => actuelle === sheet ? null : actuelle)}>
+          <div className="flex flex-col items-center gap-4 text-center">
+            <Avatar m={sheet.proche} size={76} />
+            <p className="text-corps text-brume">Ce profil doit être relié à un compte NIDOO pour recevoir des attentions.</p>
+            <Btn className="w-full" onClick={() => { setSheet(null); allerInviter() }}>Inviter un proche</Btn>
+            {actifs > 0 && <Btn className="w-full" kind="teinte" onClick={() => setSheet({ k: 'dessin', depuisAccueil: true, choixWidget: ++choixWidget.current })}>Choisir un autre proche</Btn>}
+          </div>
+        </Sheet>
+      )}
       {sheet?.k === 'dessin' && (
         <DrawSheet
           key={sheet.choixWidget}
@@ -564,7 +578,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
           pourTous={sheet.tous}
           photo={sheet.photo}
           mot={sheet.mot}
-          onClose={() => setSheet(null)}
+          onClose={() => setSheet(actuelle => actuelle === sheet ? null : actuelle)}
           onInvite={sheet.depuisAccueil && actifs > 0 && actifs < 3 ? () => (setSheet(null), void inviter()) : undefined}
         />
       )}

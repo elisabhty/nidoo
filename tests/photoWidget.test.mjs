@@ -62,7 +62,7 @@ test('Ma famille ouvre le menu pour le portrait touché, sans envoyer de cœur',
   const portrait = swift.slice(swift.indexOf('private func personne('), swift.indexOf('private func moyen('))
   assert.ok(portrait.includes('Vers("attention/\\(m.id)")'))
   assert.ok(portrait.includes('Vers("humeur")'))
-  assert.doesNotMatch(portrait, /EnvoyerAttention|BoutonChez/)
+  assert.doesNotMatch(portrait, /EnvoyerAttention|BoutonChez|Vers\("maison"\)|!m\.tel/, 'le widget garde chaque identifiant, même si le statut du compte est ancien')
   for (const id of ['ely', 'lou']) {
     const lien = cheminChez('chez/maison-b/attention/' + id)
     assert.equal(lien.maison, 'maison-b')

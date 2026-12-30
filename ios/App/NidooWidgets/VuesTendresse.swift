@@ -175,9 +175,9 @@ struct VueFamille: View {
         .contentShape(Rectangle())
         if m.id == etat.moi {
             Vers("humeur") { dessin }.buttonStyle(.plain)
-        } else if !m.tel {
-            Vers("maison") { dessin }.buttonStyle(.plain)
         } else {
+            // Le téléphone peut avoir été associé depuis le dernier rafraîchissement.
+            // NIDOO vérifie le profil à l’ouverture, toujours avec l’identité touchée.
             Vers("attention/\(m.id)") { dessin }.buttonStyle(.plain)
         }
     }
