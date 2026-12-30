@@ -13,7 +13,7 @@ import { compteCite, compteNomme, endroitsDans, nomDit, nomCroise, nomDuCompte, 
 import { endroitsDesPhotos, type EndroitPhoto } from './diaporama'
 import { lireEvenement } from './evenement'
 import { lignesDeLegende, lireLegende, mesuresEcrites, sansEmojis, sansHashtags, type Legende } from './legende'
-import { ingredientsEtrangers, langueEtrangere, langueLue, legendeEtrangere, platDit, platPour, titrePour, type LangueLue } from './etranger'
+import { ingredientsEtrangers, legendeDansMaLangue, langueEtrangere, langueLue, legendeEtrangere, platDit, platPour, titrePour, type LangueLue } from './etranger'
 import { lireParoles } from './paroles'
 import { platsDe, type PlatLu } from './plats'
 import { auTutoiement, duree, finirRecette, ingredientDe, pave, vraiesEtapes } from './recette'
@@ -235,7 +235,7 @@ function recetteDesPhotos(t: TexteLien): RecetteEcrite | null {
 function recetteDite(t: TexteLien): RecetteEcrite | null {
   const reseau = /tiktok|insta|youtu/.test(t.site), page = !reseau && !t.recette && t.page ? recetteDansPage(t.page) : ''
   // écrite dans une autre langue : ses ingrédients prennent leur nom d'ici ; ses gestes restent dans ses mots
-  const texte = page || t.legende || t.page, ici = t.recette ? langueLue(`${t.recette.nom} ${t.recette.ingredients.join(' ')} ${t.recette.etapes.join(' ')}`) : langueLue(`${t.titre} ${texte}`), ailleurs = ici !== 'fr'
+  const texte = legendeDansMaLangue(page || t.legende || t.page), ici = t.recette ? langueLue(`${t.recette.nom} ${t.recette.ingredients.join(' ')} ${t.recette.etapes.join(' ')}`) : langueLue(`${t.titre} ${texte}`), ailleurs = ici !== 'fr'
   const l = texte ? (ailleurs && !t.recette ? legendeEtrangere(texte, ici) : lireLegende(texte)) : null
   let ingredients: IngredientEcrit[] = [], etapes: string[] = []
   if (t.recette) {
@@ -405,7 +405,7 @@ export function lectureDuLien(t: TexteLien, prefere: PourLien, maintenant = new 
   const plats = prefere === 'courses' ? platsDuLien(t) : []
   if (plats.length) return { ...base, pour: 'rien', titre: titreDeListe(t), vers: 'plats', plats, ...enAutreLangue(t) }
   const recette = r && parleDeCuisine(t)
-  if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '', ...(i.brut ? { brut: i.brut } : {}) })), ...(r.langue ? { langue: r.langue, ...(r.nomBrut ? { titreBrut: r.nomBrut } : {}) } : {}) }
+  if (recette && !(prefere === 'wishlist' && t.produit)) return { ...base, pour: 'courses', titre: r.nom, nbEtapes: r.etapes.filter((e) => e !== VOIR_LA_VIDEO).length, articles: r.ingredients.filter((i) => !/^eau\b/i.test(i.nom)).map((i) => ({ nom: aAcheter(i.nom), qte: i.qty ? `${String(i.qty).replace('.', ',')} ${UNITE_ECRITE[i.unit] ?? i.unit}`.trim() : '', ...(i.brut ? { brut: i.brut } : {}) })), ...(r.langue ? { langue: r.langue, ...(r.nomBrut ? { titreBrut: r.nomBrut } : {}) } : {}) }
   if (t.produit && aVendre(t)) return { ...base, pour: 'wishlist', titre: t.produit.nom, cadeaux: [{ nom: t.produit.nom, prix: t.produit.prix }] }
   const e = envieDuLien(t)
   // un spa, un resto, dans une liste de cadeaux : son nom

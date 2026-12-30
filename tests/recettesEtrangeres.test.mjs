@@ -196,6 +196,48 @@ test('une légende TikTok aplatie avec ingrédients de plusieurs parties et mét
     assert(!r.etapes.some((x) => /^Pepper Sauce|^Chicken Pat|^Suis la vidéo/i.test(x)))
     const v = X.lectureDuLien(T({ legende: l }), 'courses')
     assert.equal(v.pour, 'courses')
+    assert.equal(v.nbEtapes, r.etapes.length)
     assert(v.articles.some((x) => /poulet/i.test(x.nom)))
   }
+})
+
+test('Recipe sans en-tête Method : reconnaître la liste puis les gestes sans inventer le reste du repas', () => {
+  const r = lire('Creamy spinach. Recipe 300 g fresh spinach 1 tbsp butter 1 tbsp olive oil 1 diced onion 2 cloves garlic 100 ml double cream 30 g grated cheddar (optional) Salt and pepper to taste 1 tsp nutmeg 1 tsp chili flakes (optional) Soften the onion with butter and oil. Cook the garlic for 30 seconds. Add the spinach and let it wilt. Reduce heat and simmer the cream for 2–3 minutes. Melt the cheese.')
+  assert(r)
+  assert(noms(r).some(x => /épinard/i.test(x)))
+  assert(noms(r).includes('Crème liquide'))
+  assert(!noms(r).some(x => /poulet|purée/i.test(x)))
+  assert(r.etapes.length >= 5)
+  assert(r.etapes.some(x => /2–3 minutes/.test(x)))
+})
+
+test('une légende espagnole aplatie sans deux-points conserve fractions, eau et préparation', () => {
+  const r = lire('Sopa de verduras. INGREDIENTES PARA 3-4 PERSONAS 2 patatas 100-120 g de garbanzos ½ cebolla 1-1,2 litros de agua 100 g de fideos Sal y pimienta al gusto PREPARACIÓN Ponemos las verduras en la olla. Cocinamos 20 minutos. Añadimos los fideos.')
+  assert.ok(r)
+  assert.equal(r.parts, 3)
+  assert.equal(r.etapes.length, 3)
+  assert.equal(r.ingredients.find((i) => i.nom === 'Eau')?.qty, 1)
+  assert.equal(r.ingredients.find((i) => i.nom === 'Oignon')?.qty, 0.5)
+  assert.equal(r.ingredients.find((i) => i.nom === 'Pois chiches')?.qty, 100)
+})
+
+test('recette bilingue à drapeaux : une seule liste, dans la langue du téléphone', () => {
+  const texte = 'Biscuits maison 🇫🇷 INGREDIENTS : - 100g de farine - 1 œuf - extrait de vanille - 70g de beurre PRÉPARATION : - Battre les œufs. - Incorporer la farine et le beurre. - Réfrigérer 15 min. - Cuire 10 min. 🇺🇸 INGREDIENTS: - 100g flour - 1 egg - vanilla extract - 70g butter PREPARATION: - Beat the eggs. - Mix in flour and butter. - Chill for 15 minutes. - Bake for 10 minutes.'
+  const fr = lire(texte)
+  assert.equal(fr.ingredients.length, 4)
+  assert.equal(fr.etapes.length, 4)
+  assert.ok(fr.etapes.some((e) => /Réfrigère 15 min/.test(e)))
+  telephone('en')
+  try {
+    const en = lire(texte)
+    assert.equal(en.ingredients.length, 4)
+    assert.equal(en.etapes.length, 4)
+    assert.ok(en.etapes.some((e) => /Chill for 15 minutes/.test(e)))
+  } finally { telephone('fr') }
+})
+
+test('les gestes courts prélever, filtrer, récupérer et ôter ne disparaissent pas', () => {
+  const r = lire('Citronnade 🍋 Ingrédients : • 4 citrons • Eau • Menthe • Sucre Préparation : ➡️ Prélever le zeste. ➡️ Ôter les pépins. ➡️ Mixer avec de l’eau. ➡️ Filtrer. ➡️ Récupérer le jus. ➡️ Servir frais.')
+  assert.equal(r.ingredients.length, 4)
+  for (const geste of ['Prélève', 'Ôte', 'Mixe', 'Filtre', 'Récupér', 'Sers']) assert.ok(r.etapes.join(' ').includes(geste), geste + ' : ' + r.etapes.join(' | '))
 })

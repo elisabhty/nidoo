@@ -4,7 +4,7 @@
 // Un resto, une sortie, un concert : la lecture continue dans leur formulaire (rangerLien.tsx) ; et quand rien n'est
 // reconnu, on choisit où ça va, au lieu d'un cul-de-sac (27 déc.).
 // Zéro bandeau : ce qui ne marche pas se dit dans la feuille, l'ajout se voit sur le bouton, puis dans la liste.
-import { Camera, Check, ChevronRight, ExternalLink, Gift, Link2, Sparkles, X } from 'lucide-react'
+import { BookOpen, Camera, Check, ChevronRight, ExternalLink, Gift, Link2, ShoppingCart, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Article } from '../lib/courses'
 import { OCCASIONS_PROPOSEES, formaterPrixEnvie, lienEnvie, occasionDuMoment } from '../lib/envies'
@@ -243,7 +243,10 @@ export function ImporterLienSheet({
       </Btn>
     ) : lu ? (
       <>
-      <Btn disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
+        {courses && <Btn disabled={envoi !== 'non'} onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))}>
+          <BookOpen size={19} strokeWidth={2.2} aria-hidden="true" /> Garder la recette
+        </Btn>}
+      <Btn kind={courses ? 'teinte' : 'plein'} className={courses ? 'mt-2' : ''} disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
         {envoi === 'fait' || envoi === 'ferme' ? (
           <>
             <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Dans ta wishlist
@@ -251,14 +254,13 @@ export function ImporterLienSheet({
         ) : envoi === 'envoi' ? (
           'Ajout…'
         ) : courses ? (
-          n ? `Ajouter ${n} article${n > 1 ? 's' : ''} aux courses` : 'Coche au moins un article'
+          <><ShoppingCart size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" /> {n ? `Ajouter ${n} article${n > 1 ? 's' : ''} aux courses` : 'Coche au moins un article'}</>
         ) : n > 1 ? (
           `Ajouter ${n} cadeaux à ma wishlist`
         ) : (
           'Ajouter à ma wishlist'
         )}
       </Btn>
-        {courses && <button type="button" onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))} className="presse -mb-2 mt-1 min-h-11 w-full text-sous font-bold text-teinte-fonce">Garder la recette</button>}
       </>
     ) : (
       <Btn disabled={!lien} onClick={() => void lire()}>
@@ -377,6 +379,12 @@ export function ImporterLienSheet({
             {source(lu)}
 
             <LigneTraduction etat={traduction.etat} de={lu.langue} lancer={traduction.lancer} />
+            {courses && lu.nbEtapes !== undefined && (
+              <div role="status" className={`mt-3 flex items-center gap-2 rounded-[16px] px-3 py-2.5 text-note font-semibold ${lu.nbEtapes > 0 ? 'bg-teinte-doux text-teinte-fonce' : 'bg-creme text-[#7A5A1E]'}`}>
+                <BookOpen size={17} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+                <span>{lu.nbEtapes > 0 ? (lu.nbEtapes === 1 ? '1 étape repérée' : `${lu.nbEtapes} étapes repérées`) : 'Les étapes sont à compléter.'}</span>
+              </div>
+            )}
             {lu.devine && (
               <p className="mt-3 rounded-[16px] bg-creme px-3.5 py-2.5 text-note text-[#7A5A1E]">
                 La vidéo ne donne pas la liste : voici les ingrédients habituels de ce plat. Vérifie avant d’ajouter.

@@ -74,12 +74,23 @@ function legendeAnglaiseAplatie(brute: string): Legende | null {
   if ((brute.match(/\n/g)?.length ?? 0) > 5) return null
   const t = sansHashtags(brute).replace(/\r/g, '').replace(/[\u00a0\u202f\u2009]/g, ' ')
   const m = /(?:^|[\s.!])Ingredients\s*:?\s*([\s\S]+?)\s+(?:Method|Instructions|Directions|Preparation|Steps)\s*:?\s*([\s\S]+)/i.exec(t)
-  if (!m || [...m[1].matchAll(COMPTE_EN)].length < 3) return null
+  let tete = m ? t.slice(0, m.index) : '', liste = m?.[1] ?? '', methode = m?.[2] ?? ''
+  if (!m) {
+    // Une autre forme très courante : « Recipe 300 g spinach … Soften the onion … ». Pas besoin de
+    // deux en-têtes si le premier est explicite et qu'au moins trois quantités précèdent un vrai geste.
+    const d = /(?:^|[\s.!])(?:Recipe|Ingredients)\s*:?\s*(?=\d|[½¼¾⅓⅔])/i.exec(t)
+    if (!d) return null
+    const suite = t.slice(d.index + d[0].length)
+    const pas = [...suite.matchAll(/(?:^|\s)(?=(?:Soften|Cook|Sear|Bake|Boil|Heat|Mix|Whisk|Combine|Add|Preheat|Stir|Pour|Fry|Simmer|Season|Blend|Melt|Place|Put|Air fry|Chop|Slice|Peel|Toss)\b)/g)].find((x) => [...suite.slice(0, x.index).matchAll(COMPTE_EN)].length >= 3)
+    if (!pas) return null
+    tete = t.slice(0, d.index); liste = suite.slice(0, pas.index); methode = suite.slice(pas.index).trim()
+  }
+  if (/\s[-•]\s/.test(liste) || [...liste.matchAll(COMPTE_EN)].length < 3) return null
 
   // Les sous-titres du mode opératoire précèdent le premier geste (« Chicken Pat… »). Les retenir permet de
   // reconnaître les mêmes intertitres côté ingrédients, plutôt que d'ajouter « Sauce » au panier.
   const sections: string[] = []
-  const gestes = m[2].replace(/\s*\([^()]{5,}\)\s*$/, '').trim().split(/\n+|(?<=[.!?])\s+(?=[A-Z])/u)
+  const gestes = methode.replace(/\s*\([^()]{5,}\)\s*$/, '').trim().split(/\n+|(?<=[.!?])\s+(?=[A-Z])/u)
     .flatMap((brut) => {
       let x = brut.replace(/\s+/g, ' ').replace(/^\s*(?:\d{1,2}[.)]\s*|[-•]\s*)?/, '').trim()
       if (!x || FINI.test(x)) return []
@@ -97,8 +108,8 @@ function legendeAnglaiseAplatie(brute: string): Legende | null {
     })
   if (!gestes.length) return null
 
-  const enTete = t.slice(0, m.index).replace(/[.!?\s]+$/, '').trim()
-  let ing = m[1].replace(/\s+/g, ' ').trim()
+  const enTete = tete.replace(/[.!?\s]+$/, '').trim()
+  let ing = liste.replace(/\s+/g, ' ').trim()
   // Un intertitre récupéré dans la méthode ou un descripteur du même groupe est suivi d'une quantité
   // ou du nom du produit réécrit. Ne pas supprimer un aliment simplement parce qu'il commence par une majuscule.
   ing = ing.replace(/(?<!\S)([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,5})(?=\s|$)/g, (brut, titre: string, off: number, tout: string) => {
@@ -133,9 +144,36 @@ function legendeAnglaiseAplatie(brute: string): Legende | null {
   return { tete: enTete.split(/(?<=[.!?])\s+/), ingredients: ingredientLignes, etapes: gestes, infos, ...(sections.length > 1 ? { multiParties: true } : {}) }
 }
 
+/** Une recette bilingue balisée par des drapeaux : une seule version complète, dans la langue du téléphone si possible. */
+export function legendeDansMaLangue(texte: string): string {
+  const langues: Record<string, LangueLue> = { '🇫🇷': 'fr', '🇺🇸': 'en', '🇬🇧': 'en', '🇪🇸': 'es', '🇵🇹': 'pt', '🇧🇷': 'pt', '🇮🇹': 'it', '🇩🇪': 'de' }
+  const bornes = [...texte.matchAll(/🇫🇷|🇺🇸|🇬🇧|🇪🇸|🇵🇹|🇧🇷|🇮🇹|🇩🇪/gu)]
+  if (bornes.length < 2) return texte
+  const sections = bornes.map((b, i) => ({ langue: langues[b[0]], texte: texte.slice(b.index! + b[0].length, bornes[i + 1]?.index).trim() }))
+  const recettes = sections.filter((b) => /\b(?:ingredients?|ingredientes|ingredienti|zutaten|ingrédients)\b/i.test(b.texte) && /\b(?:method|preparation|préparation|preparaci[oó]n|preparo|preparazione|zubereitung|instructions?|steps)\b/i.test(b.texte))
+  if (new Set(recettes.map((b) => b.langue)).size < 2) return texte
+  const choix = recettes.find((b) => b.langue === R.langue) ?? recettes[0]
+  return [texte.slice(0, bornes[0].index).trim(), choix.texte].filter(Boolean).join('\n')
+}
+
+/** Une liste espagnole aplatie, avec ses deux en-têtes explicites. */
+function legendeEspagnoleAplatie(brute: string): Legende | null {
+  if ((brute.match(/\n/g)?.length ?? 0) > 5) return null
+  const m = /(?:^|[\s.!])ingredientes(?:\s+para\s+(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\s+personas)?\s*:?\s*([\s\S]+?)\s+(?:preparaci[oó]n|elaboraci[oó]n)\s*:?\s*([\s\S]+)/i.exec(sansHashtags(brute))
+  if (!m) return null
+  const liste = m[2].trim()
+  if (/\s[-•]\s/.test(liste)) return null
+  const positions = [...liste.matchAll(COMPTE_EN)].map((x) => x.index!)
+  if (positions.length < 3) return null
+  const ingredients = [liste.slice(0, positions[0]), ...positions.map((i, k) => liste.slice(i, positions[k + 1]))].flatMap((x) => x.trim().split(/\s+(?=sal(?:\s+y\s+pimienta)?\b)/i)).map((x) => x.trim()).filter(Boolean)
+  const etapes = m[3].trim().split(/\n+|(?<=[.!?])\s+(?=\p{Lu})/u).map((x) => x.trim()).filter((x) => x && !FINI.test(x))
+  if (!etapes.length) return null
+  return { tete: [brute.slice(0, m.index).trim()].filter(Boolean), ingredients, etapes, infos: m[1] ? [`Pour ${m[1]} personnes`] : [] }
+}
+
 /** La légende d'une recette étrangère, rangée comme les nôtres : ses titres (« Method », « Zubereitung »), ses puces, ses gestes. */
 export function legendeEtrangere(brute: string, l: LangueLue): Legende {
-  const aplatie = l === 'en' ? legendeAnglaiseAplatie(brute) : null
+  const aplatie = l === 'en' ? legendeAnglaiseAplatie(brute) : l === 'es' ? legendeEspagnoleAplatie(brute) : null
   if (aplatie) return aplatie
   // les titres sur leur ligne, même quand tout est à la suite
   const mis = brute.replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')
@@ -185,7 +223,7 @@ const LIEN = /^(?:de l[ao]s?|del|de|da|do|dos|das|di|della|dello|degli|delle|dei
 const FACON = /^(?:grandes?|peque[nñ]\S+|median\S+|pequen\S+|m[eé]di\S+|grand[ei]|piccol[aeio]|medi[aeio]|gro(?:ss|ß)e?[rn]?|klein\S*|fresc\S+|frisch\S*|en|em|a|al|alla|in|y|e|und|o|bien|bem|ben|muy|finamente|fein|cubos|cubitos|dados|cubetti|tiras|rodajas|fette|w[uü]rfel|scheiben|temperatura|ambiente|gusto|gosto|blend|\p{L}+(?:ad|id|at|ut)[oaei]s?|ge\p{L}+(?:t|en)\p{L}*)$/iu
 function mesureEtrangere(ligne: string, l: LangueLue): Mesure {
   let t = ligne.replace(/^[\s•·*–—-]+/, '').replace(/\s*\([^)]*\)?/g, ' ').replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4').replace(/\s+/g, ' ').trim().replace(/^(\p{L}+)(?=\s)/u, (m) => NOMBRES[m.toLowerCase()] ?? m)
-  const q = /^(\d+(?:[.,]\d+)?(?!\s?[/%]))?\s?(?:(\d)\s?\/\s?(\d+))?\s?(?:[-–]\s?\d+)?\s*/.exec(t)!, n = (Number(q[1]?.replace(',', '.')) || 0) + (q[2] ? Number(q[2]) / Number(q[3]) : 0)
+  const q = /^(\d+(?:[.,]\d+)?(?!\s?[/%]))?\s?(?:(\d)\s?\/\s?(\d+))?\s?(?:[-–]\s?\d+(?:[.,]\d+)?)?\s*/.exec(t)!, n = (Number(q[1]?.replace(',', '.')) || 0) + (q[2] ? Number(q[2]) / Number(q[3]) : 0)
   t = n ? t.slice(q[0].length) : t
   const metre = /^(kg|kilos?|g|gr|gramos?|gramas?|grammi|gramm|ml|cl|l|litros?|litri|liter)\b\.?\s*/i.exec(t)
   if (n && metre) { const m = metre[1].toLowerCase(), u = /^k/.test(m) ? 'kg' : /^g/.test(m) ? 'g' : /^l/.test(m) ? 'l' : m; return { n: u === 'cl' ? n * 10 : n, u: u === 'cl' ? 'ml' : u, reste: t.slice(metre[0].length).replace(LIEN, '') } }
