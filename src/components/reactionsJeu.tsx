@@ -78,7 +78,7 @@ export function ReactionsJeu({ session, clair = false, onRecu, petit = false, ve
         {!petit && !clair && <span className="reac-mot" aria-hidden="true">Réagir</span>}
       </button>
       {ouvert && (
-        <div data-sortie="bulle" role="group" aria-label="Réactions" className={`reac-rangee absolute right-0 z-30 rounded-[24px] border-2 border-[#111] bg-white px-1.5 pb-2 pt-1 shadow-[2px_3px_0_#111] ${versLeHaut ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
+        <div data-sortie="bulle" role="group" aria-label="Réactions" className={`reac-rangee absolute right-0 z-30 rounded-[24px] border-2 border-[#DCD0F1] bg-white px-1.5 pb-2 pt-1 shadow-[0_3px_10px_rgba(74,49,133,0.10)] ${versLeHaut ? 'bottom-full mb-2' : 'top-full mt-2'}`}>
           <div className="flex gap-0.5">
           {REACTIONS.map((e) => (
             <button key={e} type="button" aria-label={`Réagir ${e}`} onClick={() => envoyer(e)} className="presse flex h-10 w-10 items-center justify-center rounded-full text-[24px] leading-none active:scale-90">
@@ -86,7 +86,7 @@ export function ReactionsJeu({ session, clair = false, onRecu, petit = false, ve
             </button>
           ))}
           </div>
-          <p className="text-center text-[13px] font-extrabold leading-tight text-[#111]" aria-hidden="true">Envoyer une réaction</p>
+          <p className="text-center text-[13px] font-extrabold leading-tight text-[#372B52]" aria-hidden="true">Envoyer une réaction</p>
         </div>
       )}
       {createPortal(
@@ -94,7 +94,7 @@ export function ReactionsJeu({ session, clair = false, onRecu, petit = false, ve
           {vols.map((v) => (
             <span key={v.id} className="reac-vol absolute bottom-[12%] flex flex-col items-center" style={{ left: `${v.x}%` }}>
               <span className="text-[44px] leading-none drop-shadow-[0_3px_0_rgba(17,17,17,0.35)]">{v.e}</span>
-              {v.qui && <span className="mt-0.5 rounded-full border-2 border-[#111] bg-white px-2 text-[11px] font-extrabold text-[#111]">{v.qui}</span>}
+              {v.qui && <span className="mt-0.5 rounded-full border-2 border-[#DCD0F1] bg-white px-2 text-[11px] font-extrabold text-[#372B52]">{v.qui}</span>}
             </span>
           ))}
         </div>,

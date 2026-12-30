@@ -369,7 +369,7 @@ function CorpsDePage({ ciel, compact, children }: { ciel: boolean; compact: bool
   return <div className={`ciel-corps ${compact ? 'flex min-h-0 flex-1 flex-col' : ''}`}>{children}</div>
 }
 
-export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guide, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** cette page a son guide : le « ? », en haut à droite */ guide?: () => void; /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) le fond rayonnant du jeu, sur tout l'écran : ses trois couleurs (Elisa, 16 déc. : « tout ce qui reste en blanc ») */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; croixJeu?: boolean | 'pastel'; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style BD des jeux (Elisa, 12 déc.) */ jeu?: boolean }) {
+export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guide, children, tete, pose: posee = true, scrollKey, compact = false, jeu = false, soleil, immersif = false, pastille = false }: { /** cette page a son guide : le « ? », en haut à droite */ guide?: () => void; /** dans le bandeau, sous le titre (`compact` : la phrase sous la barre) */ tete?: ReactNode; /** la première carte passe sur le bas du bandeau */ pose?: boolean; immersif?: boolean; /** (jeu) signe une page de jeu immersive avec fond lavande sur tout l'écran */ soleil?: readonly [string, string, string]; /** (immersif) le titre se lit dès l'ouverture, dans une pastille */ pastille?: boolean; title: string; croixJeu?: boolean; back?: string; onClose: () => void; trailing?: ReactNode; children: ReactNode; scrollKey?: string; compact?: boolean; /** une page de jeu : le retour et le titre dans le style lavande des jeux */ jeu?: boolean }) {
   const [scrolled, setScrolled] = useState(false)
   const [bouge, setBouge] = useState(false)
   // le haut reste lavande quand on descend, et sur une page sans grand titre : pas de blanc qui arrive d'un coup
@@ -420,7 +420,7 @@ export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guid
       ref={page}
       tabIndex={-1}
       className={`${pose ? '' : 'anim-glisse'} absolute inset-0 z-40 bg-fond outline-hidden shadow-[-8px_0_30px_rgba(29,26,43,0.12)] ${soleil ? 'page-soleil' : ''}`}
-      style={{ ...(soleil ? ({ '--s0': soleil[0], '--s1': soleil[1], '--s2': soleil[2] } as CSSProperties) : {}), transform: dx ? `translateX(${dx}px)` : undefined, transition: bord.current ? 'none' : 'transform 0.32s var(--ressort)' }}
+      style={{ ...(soleil ? ({ '--s0': '#F4EFFC', '--s1': '#F9F6FF', '--s2': '#EDE5F8' } as CSSProperties) : {}), transform: dx ? `translateX(${dx}px)` : undefined, transition: bord.current ? 'none' : 'transform 0.32s var(--ressort)' }}
       onAnimationEnd={(e) => e.target === e.currentTarget && setPose(true)}
       // (les jeux ont leurs propres enchaînements : lib/apparitions.ts n'y touche pas)
       data-sans-place={jeu ? '' : undefined}
@@ -481,7 +481,7 @@ export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guid
       <div className={`barre-etat pointer-events-none absolute inset-x-0 top-0 z-30 transition-colors duration-200 ${soleil ? (scrolled ? 'bg-(--s0)' : '') : immersif && !scrolled ? '' : ciel ? 'bg-[#e9e0fb]' : 'bg-fond'}`} style={{ height: 'var(--sat)' }} aria-hidden="true" />
       <div
         // (Safari : la bande de l'heure reprend la couleur de la barre une fois la scène passée, voir bandeDuHaut.ts)
-        data-bande={soleil ? soleil[0] : ciel ? CIEL : immersif && scrolled ? '#F8F7FC' : undefined}
+        data-bande={soleil ? '#F4EFFC' : ciel ? CIEL : immersif && scrolled ? '#F8F7FC' : undefined}
         className={`ios-topbar ${immersif ? 'barre-immersive' : ''} absolute inset-x-0 top-0 z-20 transition-[background-color,backdrop-filter,border-color] duration-200 ${ciel ? 'ciel-barre border-b border-transparent' : scrolled ? 'ios-toolbar-active' : 'border-b border-transparent'}`}
         data-posee={(ciel && (bouge || (compact && !tete))) || undefined}
         style={{ paddingTop: 'var(--sat)' }}
@@ -493,7 +493,7 @@ export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guid
               onClose()
             }}
             type="button" aria-label={croixJeu ? 'Quitter la partie' : undefined}
-            className={croixJeu === 'pastel' ? 'presse relative z-10 ml-2 grid h-11 w-11 place-items-center rounded-full border border-[#E6DDF4] bg-[#F4EFFC] text-teinte-fonce' : croixJeu ? 'jeu-barre-bouton relative z-10 ml-2 min-h-11 w-11 justify-center' : jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse verre cible relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce'}
+            className={croixJeu ? 'jeu-barre-bouton relative z-10 ml-2 min-h-11 w-11 justify-center' : jeu ? 'jeu-barre-bouton relative z-10 ml-2 pl-1.5 pr-3.5' : 'presse verre cible relative z-10 ml-2.5 flex h-10 items-center rounded-full pl-1.5 pr-3.5 text-sous font-bold text-teinte-fonce'}
           >
             {croixJeu ? <X size={21} strokeWidth={2.8} aria-hidden="true" /> : <><ChevronLeft size={22} strokeWidth={jeu ? 3 : 2.6} className="-mr-0.5" aria-hidden="true" /> {back}</>}
           </button>
@@ -511,7 +511,7 @@ export function Page({ title, croixJeu, back = 'Retour', onClose, trailing, guid
         <CorpsDePage ciel={ciel} compact={compact}>
         {!compact && !immersif && (
           <header className={soleil ? undefined : 'ciel'} data-pose={posee || undefined}>
-            <h1 ref={grandTitre} className={soleil ? 'soiree-contour px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] text-white' : 'titre-page px-5 pb-1.5 pt-2 font-rond'}>{title}</h1>
+            <h1 ref={grandTitre} className={soleil ? 'soiree-contour px-5 pb-3 pt-2 font-rond text-grand font-extrabold tracking-[-0.8px] text-teinte-fonce' : 'titre-page px-5 pb-1.5 pt-2 font-rond'}>{title}</h1>
             {tete}
           </header>
         )}
@@ -1466,14 +1466,14 @@ export function ActionSheetHost() {
     const action = ask.actions[0]
     return (
       <div ref={dialog} tabIndex={-1} className={`absolute inset-0 z-60 outline-hidden flex items-center justify-center px-7 ${sortie ? 'pointer-events-none' : ''}`} style={{ paddingTop: 'var(--sat)', paddingBottom: 'var(--sab)' }} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-titre" aria-describedby={ask.message ? 'confirmation-texte' : undefined}>
-        <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-black/40`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
+        <button data-haptique="non" className={`${sortie ? 'anim-efface' : enchainee ? '' : 'anim-fondu'} absolute inset-0 bg-[#31224e]/30`} onClick={() => done(-1)} tabIndex={-1} aria-label="Annuler" />
         <div className={`${sortie ? 'dialogue-sort' : 'dialogue-entre'} jeu-dialogue relative w-full max-w-[310px] px-5 pb-5 pt-6 text-center`}>
           {conf.icone && <span className="jeu-dialogue-icone mx-auto mb-3 flex h-14 w-14 items-center justify-center" aria-hidden="true">{conf.icone}</span>}
-          <p id="confirmation-titre" className="font-rond text-[22px] font-extrabold leading-7 text-[#111]">{ask.title}</p>
-          {ask.message && <p id="confirmation-texte" className="mt-1 text-sous font-semibold text-[#55505f]">{ask.message}</p>}
+          <p id="confirmation-titre" className="font-rond text-[22px] font-extrabold leading-7 text-encre">{ask.title}</p>
+          {ask.message && <p id="confirmation-texte" className="mt-1 text-sous font-semibold text-brume">{ask.message}</p>}
           <div className="mt-5 flex gap-2.5">
             <button data-premier onClick={() => done(-1)} className="jeu-dialogue-bouton flex-1 bg-[#fff]">Rester</button>
-            <button data-haptique={conf.destructive ? 'alerte' : undefined} onClick={() => done(0)} className={`jeu-dialogue-bouton flex-1 ${conf.destructive ? 'jeu-dialogue-rouge' : 'bg-[#fde047]'}`}>{action?.label}</button>
+            <button data-haptique={conf.destructive ? 'alerte' : undefined} onClick={() => done(0)} className={`jeu-dialogue-bouton flex-1 ${conf.destructive ? 'jeu-dialogue-rouge' : 'bg-[#E9E0FA]'}`}>{action?.label}</button>
           </div>
         </div>
       </div>

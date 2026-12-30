@@ -787,7 +787,7 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
           </span>
         ))}
       </div>
-      <div ref={plateau} className="relative rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #A08BF0, #7A5AE0)', border: '3px solid #111', boxShadow: '4px 5px 0 #111, inset 0 2px 0 rgba(255,255,255,0.35)' }}>
+      <div ref={plateau} className="relative rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #A08BF0, #7A5AE0)', border: '1px solid #DCD0F1', boxShadow: '0 5px 14px rgba(74,49,133,.12), inset 0 2px 0 rgba(255,255,255,0.35)' }}>
         <div className="p4-grille grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
           {st.g.map((v, i) => {
             const row = Math.floor(i / COLS)
@@ -855,7 +855,7 @@ export function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 
   // le doigt posé sur une case libre : son symbole s'y dessine en transparence, avant de lâcher
   const [appui, setAppui] = useState<number | null>(null)
   return (
-    <div className="morpion-cadre mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#BFE6D2', border: '3px solid #111', boxShadow: '4px 5px 0 #111' }}>
+    <div className="morpion-cadre mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#BFE6D2', border: '1px solid #DCD0F1', boxShadow: '0 5px 14px rgba(74,49,133,.12)' }}>
       {st.g.map((v, i) => {
         const win = st.line?.includes(i)
         return (

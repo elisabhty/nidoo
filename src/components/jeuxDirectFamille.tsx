@@ -28,7 +28,7 @@ export const texteQuestionFamille = (jeu: JeuDirect, c: ContenuDirect) => (jeu =
 /** « 2 voix sur 4 » : un nombre de personnes, jamais un pourcentage (à quatre, 25 % ne veut rien dire). */
 export function Voix({ n, sur, mot = false }: { n: number; sur: number; mot?: boolean }) {
   return (
-    <span className="shrink-0 whitespace-nowrap font-rond font-extrabold leading-none text-[#111]">
+    <span className="shrink-0 whitespace-nowrap font-rond font-extrabold leading-none text-[#372B52]">
       <span className="text-[24px]">{n}</span>{' '}<span className="text-[12.5px]">{mot ? 'voix ' : ''}sur {sur}</span>
     </span>
   )
@@ -40,10 +40,10 @@ export function SeuleReponse({ qui, moi, gens, emoji, tete, fond, texte, plutot 
   const m = tete ?? (qui === moi ? undefined : gens.get(qui))
   return (
     <div className="soiree-cadre flex min-h-[150px] grow flex-col items-center justify-center gap-2.5 rounded-2xl px-4 py-5 text-center" style={{ background: fond }}>
-      {emoji ? <span className="text-[52px] leading-none" aria-hidden="true">{emoji}</span> : m && <span className="rounded-full ring-[2.5px] ring-[#111]"><Avatar m={m} size={76} /></span>}
-      {qui !== moi && <span className="font-rond text-note font-extrabold text-[#111]">Réponse {elideDe(nomDe(gens.get(qui), moi))}</span>}
-      <p className="font-rond text-[27px] font-extrabold leading-[1.12] text-[#111] [text-wrap:balance]">{texte}</p>
-      {plutot && <p className="max-w-[260px] text-note font-bold leading-snug text-[#111] [text-wrap:balance]">plutôt que : {plutot}</p>}
+      {emoji ? <span className="text-[52px] leading-none" aria-hidden="true">{emoji}</span> : m && <span className="rounded-full ring-[2.5px] ring-[#DCD0F1]"><Avatar m={m} size={76} /></span>}
+      {qui !== moi && <span className="font-rond text-note font-extrabold text-[#372B52]">Réponse {elideDe(nomDe(gens.get(qui), moi))}</span>}
+      <p className="font-rond text-[27px] font-extrabold leading-[1.12] text-[#372B52] [text-wrap:balance]">{texte}</p>
+      {plutot && <p className="max-w-[260px] text-note font-bold leading-snug text-[#372B52] [text-wrap:balance]">plutôt que : {plutot}</p>}
     </div>
   )
 }
@@ -56,19 +56,19 @@ export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuD
     <>
       {/* à sept et plus : les têtes, cinq par rangée ; les cases à deux par ligne poussaient le bouton sous l'écran */}
       {joueurs.length > NOMBREUX ? (
-        <div className="soiree-cadre mt-3 rounded-2xl bg-[#FEF9EE] px-1.5 py-2">
+        <div className="soiree-cadre mt-3 rounded-2xl bg-[#F9F6FF] px-1.5 py-2">
           <GrilleJoueurs joueurs={[...joueurs.filter((j) => j === moi), ...joueurs.filter((j) => j !== moi)]} gens={gens} moi={moi} choisi={elu} onChoisir={(j) => { select(); setChoix(j) }} dit="Pour qui votes-tu ?" />
         </div>
       ) : <div className="mt-3 grid grid-cols-2 gap-2">
         {joueurs.map((j) => (
           <button key={j} type="button" aria-pressed={elu === j} onClick={() => { select(); setChoix(j) }}
-            className={`soiree-petit flex min-h-12 min-w-0 items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-3 text-left font-rond text-note font-extrabold ${elu === j ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>
+            className={`soiree-petit flex min-h-12 min-w-0 items-center gap-2 rounded-2xl py-1.5 pl-1.5 pr-3 text-left font-rond text-note font-extrabold ${elu === j ? 'bg-(--accent) text-white' : 'bg-[#F9F6FF] text-[#372B52]'}`}>
             {gens.get(j) ? <Avatar m={gens.get(j)!} size={34} /> : <span className="h-[34px] w-[34px] rounded-full bg-neutral-300" />}
             <span className="min-w-0 truncate">{nomDe(gens.get(j), moi)}</span>
           </button>
         ))}
       </div>}
-      <button type="button" disabled={!elu} onClick={() => elu && repondre(elu)} className={`${gros} mt-3.5 ${elu ? 'bg-(--accent) text-white' : 'bg-[#FEF9EE] text-[#111]'}`}>
+      <button type="button" disabled={!elu} onClick={() => elu && repondre(elu)} className={`${gros} mt-3.5 ${elu ? 'bg-(--accent) text-white' : 'bg-[#F9F6FF] text-[#372B52]'}`}>
         {elu ? `Voter pour ${nomDe(gens.get(elu), moi)}` : 'Touche une personne'}
       </button>
     </>
@@ -77,8 +77,8 @@ export function JouerProbable({ c, joueurs, gens, moi, repondre }: { c: ContenuD
 
 export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string; gens: Gens }) {
   const r = Object.entries(s.reponses ?? {}).filter(([, v]) => typeof v === 'string') as [string, string][]
-  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a voté à celle-là.</p>
-  if (r.length === 1) return <SeuleReponse qui={r[0][0]} moi={moi} gens={gens} tete={gens.get(r[0][1])} fond="#FDE047" texte={r[0][1] === moi ? 'Toi !' : nomDe(gens.get(r[0][1]), moi)} />
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#F9F6FF] p-3 text-center font-rond text-sous font-extrabold text-[#372B52]">Personne n’a voté à celle-là.</p>
+  if (r.length === 1) return <SeuleReponse qui={r[0][0]} moi={moi} gens={gens} tete={gens.get(r[0][1])} fond="#E9E0FA" texte={r[0][1] === moi ? 'Toi !' : nomDe(gens.get(r[0][1]), moi)} />
   const pour = new Map<string, string[]>(s.joueurs.map((j) => [j, []]))
   for (const [votant, cible] of r) pour.set(cible, [...(pour.get(cible) ?? []), votant])
   const tri = [...pour.entries()].sort((a, b) => b[1].length - a[1].length)
@@ -93,14 +93,14 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
       {lignes.map(([cible, votants]) => {
         const tete = max > 0 && votants.length === max
         return (
-          <div key={cible} className={`soiree-cadre flex ${tri.length > 4 ? 'min-h-[40px] py-1' : 'min-h-[46px] py-1.5'} items-center gap-2 rounded-2xl pl-1.5 pr-2.5 ${tete ? 'bg-[#FDE047]' : 'bg-white'}`} aria-label={`${nomDe(gens.get(cible), moi)} : ${votants.length} voix`}>
+          <div key={cible} className={`soiree-cadre flex ${tri.length > 4 ? 'min-h-[40px] py-1' : 'min-h-[46px] py-1.5'} items-center gap-2 rounded-2xl pl-1.5 pr-2.5 ${tete ? 'bg-[#E9E0FA]' : 'bg-white'}`} aria-label={`${nomDe(gens.get(cible), moi)} : ${votants.length} voix`}>
             {gens.get(cible) && <Avatar m={gens.get(cible)!} size={30} />}
-            <span className="min-w-0 truncate font-rond text-note font-extrabold text-[#111]">{nomDe(gens.get(cible), moi)}</span>
-            {tete && <Crown size={14} className="shrink-0 text-[#111] max-[359px]:hidden" fill="#FB7185" aria-hidden />}
+            <span className="min-w-0 truncate font-rond text-note font-extrabold text-[#372B52]">{nomDe(gens.get(cible), moi)}</span>
+            {tete && <Crown size={14} className="shrink-0 text-[#372B52] max-[359px]:hidden" fill="#FB7185" aria-hidden />}
             <span className="ml-auto flex shrink-0 items-center gap-1.5">
-              {s.reponses?.[moi] === cible && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#111] px-1.5 py-0.5 max-[359px]:sr-only text-[9.5px] font-extrabold uppercase text-[#FDE047]">Ton vote</span>}
+              {s.reponses?.[moi] === cible && <span className="shrink-0 whitespace-nowrap rounded-full bg-[#5D468E] px-1.5 py-0.5 max-[359px]:sr-only text-[9.5px] font-extrabold uppercase text-[#F4EFFC]">Ton vote</span>}
               <Visages ids={votants} gens={gens} max={3} />
-              <span className="w-[52px] whitespace-nowrap text-right font-rond text-[17px] font-extrabold leading-none text-[#111]">{votants.length} <span className="text-[11px]">sur {r.length}</span></span>
+              <span className="w-[52px] whitespace-nowrap text-right font-rond text-[17px] font-extrabold leading-none text-[#372B52]">{votants.length} <span className="text-[11px]">sur {r.length}</span></span>
             </span>
           </div>
         )
@@ -109,7 +109,7 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
         <div className="soiree-cadre flex min-h-[40px] items-center gap-2 rounded-2xl bg-white/80 py-1 pl-2 pr-2.5" aria-label={`Aucune voix : ${sansVoix.map((j) => nomDe(gens.get(j), moi)).join(', ')}`}>
           <Visages ids={sansVoix} gens={gens} max={5} />
           <span className="min-w-0 flex-1 text-[12px] font-bold leading-tight text-neutral-700">{nomsEnsemble(sansVoix.map((j) => nomDe(gens.get(j), moi)))}</span>
-          <span className="shrink-0 font-rond text-[13px] font-extrabold leading-none text-[#111]">Aucune voix</span>
+          <span className="shrink-0 font-rond text-[13px] font-extrabold leading-none text-[#372B52]">Aucune voix</span>
         </div>
       )}
     </div>
@@ -119,18 +119,18 @@ export function VerdictProbable({ s, moi, gens }: { s: SalonDirect; moi: string;
       {tri.map(([cible, votants]) => {
         const tete = max > 0 && votants.length === max
         return (
-          <div key={cible} className={`soiree-cadre relative overflow-hidden rounded-2xl p-2.5 ${tete ? 'bg-[#FDE047]' : 'bg-white'}`}>
+          <div key={cible} className={`soiree-cadre relative overflow-hidden rounded-2xl p-2.5 ${tete ? 'bg-[#E9E0FA]' : 'bg-white'}`}>
             <span className="relative flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-2">
                 {gens.get(cible) && <Avatar m={gens.get(cible)!} size={34} />}
-                <span className="min-w-0 truncate font-rond text-sous font-extrabold text-[#111]">{nomDe(gens.get(cible), moi)}</span>
-                {tete && <Crown size={16} className="shrink-0 text-[#111]" fill="#FB7185" aria-hidden />}
+                <span className="min-w-0 truncate font-rond text-sous font-extrabold text-[#372B52]">{nomDe(gens.get(cible), moi)}</span>
+                {tete && <Crown size={16} className="shrink-0 text-[#372B52]" fill="#FB7185" aria-hidden />}
               </span>
               <Voix n={votants.length} sur={r.length} mot />
             </span>
             <span className="relative mt-1.5 flex items-center gap-1.5 text-[11.5px] font-bold text-neutral-700">
               {votants.length > 0 ? <><Visages ids={votants} gens={gens} /><span className="min-w-0 truncate">{votants.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></> : 'Aucune voix'}
-              {s.reponses?.[moi] === cible && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton vote</span>}
+              {s.reponses?.[moi] === cible && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#5D468E] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#F4EFFC]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton vote</span>}
             </span>
           </div>
         )
@@ -149,8 +149,8 @@ export function JouerDilemme({ c, repondre }: { c: ContenuDirect; repondre: (v: 
       <div className="mt-3 flex grow flex-col items-stretch gap-2">
         {items.map((t, i) => (
           <div key={i} className="contents">
-            {i === 1 && <span className="soiree-petit mx-auto -my-1 z-10 rounded-full bg-[#111] px-3 py-0.5 font-rond text-note font-extrabold text-[#FDE047]">OU</span>}
-            <button type="button" onClick={() => repondre(i)} className="soiree-bouton soiree-choix min-h-[76px] grow basis-0 rounded-2xl px-4 py-3 font-rond font-extrabold leading-snug text-[#111]" style={{ background: COTES[i].fond }}>{texteCarte(t)}</button>
+            {i === 1 && <span className="soiree-petit mx-auto -my-1 z-10 rounded-full bg-[#5D468E] px-3 py-0.5 font-rond text-note font-extrabold text-[#F4EFFC]">OU</span>}
+            <button type="button" onClick={() => repondre(i)} className="soiree-bouton soiree-choix min-h-[76px] grow basis-0 rounded-2xl px-4 py-3 font-rond font-extrabold leading-snug text-[#372B52]" style={{ background: COTES[i].fond }}>{texteCarte(t)}</button>
           </div>
         ))}
       </div>
@@ -161,7 +161,7 @@ export function JouerDilemme({ c, repondre }: { c: ContenuDirect; repondre: (v: 
 export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; gens: Gens }) {
   const items = s.contenu.items ?? []
   const r = Object.entries(s.reponses ?? {})
-  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#FEF9EE] p-3 text-center font-rond text-sous font-extrabold text-[#111]">Personne n’a choisi à celui-là.</p>
+  if (!r.length) return <p className="soiree-cadre rounded-2xl bg-[#F9F6FF] p-3 text-center font-rond text-sous font-extrabold text-[#372B52]">Personne n’a choisi à celui-là.</p>
   if (r.length === 1 && items[Number(r[0][1])]) return <SeuleReponse qui={r[0][0]} moi={moi} gens={gens} fond={COTES[Number(r[0][1])].fond} texte={texteCarte(items[Number(r[0][1])])} plutot={items[1 - Number(r[0][1])] ? texteCarte(items[1 - Number(r[0][1])]) : undefined} />
   const pcts = pourcentages(items.map((_, i) => r.filter(([, v]) => v === i).length))
   return (
@@ -170,15 +170,15 @@ export function VerdictDilemme({ s, moi, gens }: { s: SalonDirect; moi: string; 
         const ids = r.filter(([, v]) => v === i).map(([k]) => k)
         const pct = pcts[i]
         return (
-          <div key={i} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#FEF9EE] p-3">
+          <div key={i} className="soiree-cadre relative overflow-hidden rounded-2xl bg-[#F9F6FF] p-3">
             <span className="soiree-barre soiree-remplit absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: COTES[i].fond }} aria-hidden="true" />
             <span className="relative flex items-center justify-between gap-2">
-              <span className="min-w-0 font-rond text-note font-extrabold leading-snug text-[#111]">{texteCarte(t)}</span>
+              <span className="min-w-0 font-rond text-note font-extrabold leading-snug text-[#372B52]">{texteCarte(t)}</span>
               <Voix n={ids.length} sur={r.length} />
             </span>
-            <span className="relative mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] font-bold text-[#111]">
+            <span className="relative mt-1.5 flex flex-wrap items-center gap-2 text-[11.5px] font-bold text-[#372B52]">
               {ids.length > 0 && <><Visages ids={ids} gens={gens} max={12} /><span className="min-w-0 leading-snug">{ids.map((id) => nomDe(gens.get(id), moi)).join(', ')}</span></>}
-              {s.reponses?.[moi] === i && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#111] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#FDE047]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
+              {s.reponses?.[moi] === i && <span className="soiree-sticker shrink-0 whitespace-nowrap rounded-full bg-[#5D468E] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#F4EFFC]" style={{ '--rot': '-4deg' } as CSSProperties}>Ton choix</span>}
             </span>
           </div>
         )
