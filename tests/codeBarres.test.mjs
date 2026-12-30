@@ -11,8 +11,8 @@ const L = '0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 01101
 const D = L.map((x) => [...x].map((b) => 1 - b).join('')), P = 'LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL'.split(' ')
 const barres = (c) => '101' + [...c.slice(1, 7)].map((x, i) => (P[c[0]][i] === 'L' ? L : G)[x]).join('') + '01010' + [...c.slice(7)].map((x) => D[x]).join('') + '101'
 /** L'étiquette au milieu d'un emballage, puis ce que l'appareil en fait : la lumière, le flou, le grain. */
-function photo(code, { module = 3, lumiere = 1, flou = 0, grain = 3, debout = false } = {}) {
-  const b = barres(code), l = 540, h = 540, g = new Float32Array(l * h).fill(90), x0 = Math.round((l - b.length * module) / 2)
+function photo(code, { module = 3, lumiere = 1, flou = 0, grain = 3, debout = false, motif } = {}) {
+  const b = motif ?? barres(code), l = 540, h = 540, g = new Float32Array(l * h).fill(90), x0 = Math.round((l - b.length * module) / 2)
   for (let y = 190; y < 350; y++) for (let x = x0 - 11 * module; x < x0 + (b.length + 11) * module; x++) { const i = Math.floor((x - x0) / module); g[y * l + x] = b[i] === '1' ? 25 : 250 }
   let v = g
   for (let n = 0; n < flou; n++) { const o = v.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < l - 1; x++) { const i = y * l + x; o[i] = (v[i] * 2 + v[i - 1] + v[i + 1]) / 4 } v = o }
@@ -43,4 +43,33 @@ test('mise au point ratée : la caméra, puis une photo', () => {
 })
 test('rien à lire : rien', () => {
   assert.equal(camera([new Uint8ClampedArray(300 * 300 * 4).fill(130), 300, 300]), null)
+})
+
+// Le chiffre de contrôle est encodé dans la parité des six chiffres centraux, non dans une septième barre.
+const paritesUPC = [
+  [0x38, 0x34, 0x32, 0x31, 0x2c, 0x26, 0x23, 0x2a, 0x29, 0x25],
+  [0x07, 0x0b, 0x0d, 0x0e, 0x13, 0x19, 0x1c, 0x15, 0x16, 0x1a],
+]
+const upce = code => {
+  const p = paritesUPC[Number(code[0])][Number(code[7])]
+  return '101' + [...code.slice(1, 7)].map((c, i) => (p & (1 << (5 - i)) ? G : L)[c]).join('') + '010101'
+}
+test('UPC-E : les quatre formes de compression donnent le vrai UPC-A, pas un EAN-8', () => {
+  const cas = [
+    ['04210007', '042000001007'], ['01234565', '012345000065'],
+    ['01234531', '012300000451'], ['11234540', '112340000050'],
+  ]
+  for (const [compact, complet] of cas) {
+    const motif = upce(compact)
+    assert.equal(camera(photo(compact, { motif })), complet)
+    assert.equal(codeDansPixels(...photo(compact, { motif }), true), complet)
+    assert.equal(camera(photo(compact, { motif, debout: true, lumiere: .28 })), complet)
+  }
+})
+test('un UPC-E à clé fausse ou incomplet n’invente pas un article', () => {
+  const faux = '04210008'
+  assert.equal(camera(photo(faux, { motif: upce(faux) })), null)
+  assert.equal(codeDansPixels(...photo(faux, { motif: upce(faux) }), true), null)
+  const coupe = upce('04210007').slice(0, -6)
+  assert.equal(camera(photo('04210007', { motif: coupe })), null)
 })
