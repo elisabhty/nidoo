@@ -289,6 +289,38 @@ const CADEAU = /\b(?:produits?|achete\w*|achat\w*|makeup|maquillage|beauty\w*|sk
 /** Ce qui s'achète et se porte, s'offre, se branche : le nom d'un cadeau commence par là. */
 const OBJET = /(?<![\p{L}])(poudre|fond de teint|blush|mascara|rouge à lèvres|gloss|palette|sérum|crème(?: hydratante| solaire| visage)?|parfum|shampoing|masque|brume|legging|jean|robe|veste|manteau|doudoune|pull|sweat|t-shirt|chemise|jupe|pantalon|ensemble|pyjama|sac(?: à main| à dos)?|baskets|chaussures|bottes|bottines|sandales|chaussons|montre|collier|bracelet|bague|boucles d'oreilles|bijou|lunettes|casquette|bonnet|écharpe|casque|écouteurs|enceinte|aspirateur|airfryer|air fryer|friteuse|robot|machine à café|cafetière|lampe|veilleuse|bougie|diffuseur|plaid|coussin|couette|tapis|miroir|étagère|jouet|peluche|poupée|poussette|trottinette|vélo|draisienne|lego|puzzle|jeu de société|jeu|livre|roman|coffret|trousse|gourde|mug|tasse|valise|appareil photo|tablette|console|manette|clavier|vernis|lisseur|sèche-cheveux|brosse|boîte|kit|calendrier de l'avent)(?:s|x)?(?![\p{L}])/iu
 const GENERAL = /^(?:fyp\S*|pourtoi\S*|foryou\S*|foru|viral\S*|explore\S*|tiktok\S*|tendance\S*|trend\S*|haul|ootd|outfit\S*|makeup\S*|maquillage|beauty\S*|beaute\S*|skincare\S*|mode|fashion\S*|shopping|unboxing|test|avis|bonplan\S*|promo\S*|cadeau\S*|ideecadeau\S*|noel\S*|christmas\S*|france|paris|video\S*|capcut|ugc\S*|new|nouveau\S*|pub|collab\S*|lifestyle|sport\S*|fitness|gym\S*|maman|bebe|enfant\S*|maison|deco\S*|cuisine|hacks?|hiver|ete|automne|printemps|amazonfinds)$/
+const sansEspaces = (x: string) => plat(x).replace(/[^a-z0-9]/g, '')
+/** « #poudrehudabeauty », marque et objet dits à des moments différents : on recoupe le mot-dièse avec
+ * les mots effectivement lus/entendus, sans déduire une marque inconnue du seul hashtag. */
+function objetCroise(t: TexteLien): string {
+  const sources = [t.titre, sansHashtags(t.legende), t.paroles, ...(t.surPhotos ?? [])].join('\n')
+  const dieses = [...new Set([...t.legende.matchAll(/#([\p{L}\d_]+)/gu)].map((m) => sansEspaces(m[1])))].filter(Boolean)
+  const objets = [...new Set([...sources.matchAll(new RegExp(OBJET.source, 'giu'))].map((m) => m[0].toLowerCase()))]
+  if (!dieses.length || !objets.length) return ''
+  // Retrouver la graphie réelle de la marque, par exemple « Huda Beauty » ou « La Roche-Posay ».
+  const marques = new Map<string, string>()
+  for (const nom of sources.matchAll(/(?<![\p{L}\d])(?=(\p{Lu}[\p{L}\d'’&.-]*(?:[ \t]+[\p{L}\d'’&.-]+){0,3}))/gu)) {
+    const mots = nom[1].split(/\s+/)
+    for (let k = 1; k <= mots.length; k++) {
+      const m = mots.slice(0, k).join(' ').replace(/[.]+$/, ''), cle = sansEspaces(m)
+      if (cle.length >= 3 && cle.length <= 35 && !GENERAL.test(plat(m)) && !OBJET.test(m)) marques.set(cle, m)
+    }
+  }
+  const trouves = new Map<string, string>()
+  for (const objet of objets) {
+    // Une poudre de cacao, une crème de dessert : les mots de cuisine ne suffisent pas à nommer une envie.
+    if (/^(?:poudre|creme)$/.test(plat(objet)) && /\b(?:cuire|farine|oeufs?|cacao|amandes?|chocolat|gateau|recette|ingredients?)\b/.test(plat(sources)) && !/\b(?:beauty|maquillage|makeup|skincare|visage|peau|poudrer|packaging)\b/.test(plat(sources))) continue
+    const cle = sansEspaces(objet)
+    for (const h of dieses) {
+      // Deux indices concordants sont nécessaires. Pour un hashtag générique « #poudrevisage », aucun
+      // nom de marque prononcé ne correspond, donc on ne fabrique pas un titre.
+      const suite = h.startsWith(cle) ? h.slice(cle.length) : h.endsWith(cle) ? h.slice(0, -cle.length) : ''
+      const marque = marques.get(suite)
+      if (marque) trouves.set(cle + suite, majuscule(objet + ' ' + marque).slice(0, 60))
+    }
+  }
+  return trouves.size === 1 ? [...trouves.values()][0] : ''
+}
 /** « Je teste la poudre @Huda Beauty » → « Poudre Huda Beauty » ; « #calzedonia #legging » → « Legging Calzedonia ». */
 function objetDe(t: TexteLien): string {
   const l = t.legende.replace(/’/g, "'"), sans = accentsDesLieux(l), dieses = [...l.matchAll(/#([\p{L}\d_]+)/gu)].map((m) => m[1])
@@ -340,6 +372,9 @@ export function envieDuLien(t: TexteLien): EnvieLue & { recette?: boolean } {
   const annonce = reseau && !/youtu/.test(t.site) ? couper(majuscule((/tiktok/.test(t.site) && sansEmojis(sansHashtags(t.titre))) || annoncee)) : '', dans = plat(annonce)
   if (!l0 && reseau) {
     if (parleDeCuisine(t) && (recetteDuLien(t) || /\b(?:recettes?|recipes?)\b/.test(p))) return { ...vide, recette: true }
+    // Le mot-dièse et la transcription se confirment : même sans prix ou légende rédigée, c'est bien le produit.
+    const croise = !/youtu/.test(t.site) && !parleDeCuisine(t) ? objetCroise(t) : ''
+    if (croise) return { ...vide, genre: 'cadeau', titre: croise, prix: prixDans(t.legende) || prixDans(t.paroles) }
     const achat = compter(p, CADEAU) > 0 || /idees? cadeaux?/.test(dans) || OBJET.test(sansHashtags(t.legende)) || !!prixDans(t.legende)
     if (/idees? cadeaux?/.test(dans) || achat && !/youtu/.test(t.site) && n.cadeau > Math.max(n.resto, n.lieu) || (n.cadeau >= 1.5 && n.cadeau > Math.max(n.resto, n.lieu) - 1.5 && OBJET.test(/youtu/.test(t.site) ? t.titre : t.legende))) {
       // « 5 idées cadeaux pour enfant » : une liste, pas un objet

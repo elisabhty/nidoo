@@ -22,9 +22,13 @@ test('la mise à jour à distance s’installe au lancement, pas au retour', () 
   assert.ok(s.includes("document.visibilityState === 'visible') void verifier()"), 'au retour, on télécharge seulement')
 })
 
-test('la maison n’est relue au retour qu’après 30 secondes d’absence', () => {
+test('la maison est relue même après un bref aller-retour widget, sans rafale de lectures', () => {
   const s = lire('src/lib/store.tsx')
-  assert.ok(s.includes('Date.now() - cachee >= 30000'))
+  assert.ok(s.includes("if (document.visibilityState === 'visible') demander()"))
+  assert.ok(s.includes('window.clearTimeout(signal.current)'))
+  assert.ok(s.includes('if (enLecture) { encore = true; return }'))
+  assert.ok(s.includes('if (encore) { encore = false; demander() }'))
+  assert.ok(s.includes('}, 250)'))
 })
 
 test('le soir, le fond est nuit dès la première image et le rechargement ne refait pas le fondu', () => {
