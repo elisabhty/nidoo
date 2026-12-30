@@ -4,6 +4,7 @@ import { ETAPES_3 } from './partie3'
 import { ETAPES_4 } from './partie4'
 import { ETAPES_5 } from './partie5'
 import { ETAPES_6 } from './partie6'
+import { attenteAnglaise } from './cuissonCourte'
 
 /** La préparation d'une recette (Elisa, 2 déc. : « il n'y a pas les étapes des recettes »), recoupée avec des
  *  recettes de référence en ligne (750g, sites de cuisine du Maghreb et d'Afrique, Santé publique France pour bébé) :
@@ -52,6 +53,8 @@ const minutesDe = (libelle: string) => {
   return /h(?:\d{2})?$/.test(libelle) ? Number(m[1]) * 60 : Number(m[1])
 }
 export function attenteDe(texte: string, four = false): Attente | null {
+  const en = attenteAnglaise(texte)
+  if (en && en.minutes >= 5) return en
   const v = RE_VERBE.exec(texte)
   if (!v) return null
   const apres = texte.slice(v.index)

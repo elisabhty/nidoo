@@ -25,17 +25,19 @@ function poser(l: PartageRecu[]) {
 }
 
 /** Un lien partagé vers NIDOO depuis une autre appli de l'iPhone (partageDuChemin) : le même chemin que le menu Partager
- *  d'Android. Il se met à la suite des autres (lib/filePartages.ts). */
+ *  d'Android. Le nouveau lien remplace celui d'avant (lib/filePartages.ts). */
 export const recevoirPartage = (url: string) => poser(ajouter(file, url, Date.now()))
 /** Sa feuille vient de s'ouvrir. */
 export const partageOuvert = (id: string) => poser(ouvert(file, id))
-/** Combien de liens attendent derrière celui qui est ouvert. */
-export const useAutresPartages = () => useSyncExternalStore(abonner, () => Math.max(0, file.length - 1))
+/** Une réponse tardive de la feuille remplacée ne peut ni fermer ni faire changer de page le nouveau lien. */
+export const partageEstActuel = (id: string) => file[0]?.id === id
+/** Plus de file d’attente : le nouveau lien prend la place du précédent. */
+export const useAutresPartages = () => useSyncExternalStore(abonner, () => 0)
 
 // Aucun accès automatique au presse-papiers ; le bouton Coller reste une action volontaire.
-/** Le premier lien en attente ; le suivant vient quand on referme celui-là. */
+/** Le lien en cours, remplacé dès qu’un nouveau lien arrive. */
 export function useIncomingShare() {
-  const premier = useSyncExternalStore(abonner, () => file[0]?.id ?? null), dernier = useSyncExternalStore(abonner, () => file[file.length - 1]?.id ?? null)
+  const premier = useSyncExternalStore(abonner, () => file[0]?.id ?? null)
   useEffect(() => {
     const recevoir = () => {
       const recu = extrairePartage(new URL(window.location.href))
@@ -53,5 +55,5 @@ export function useIncomingShare() {
     }
   }, [])
   const fermerPartage = useCallback((id: string) => poser(retirer(file, id)), [])
-  return { partage: premier ? file.find((p) => p.id === premier) ?? null : null, /** le dernier arrivé */ dernier, fermerPartage }
+  return { partage: premier ? file.find((p) => p.id === premier) ?? null : null, fermerPartage }
 }

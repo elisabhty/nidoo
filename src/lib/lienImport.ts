@@ -37,6 +37,8 @@ export type LectureLien = {
   via: 'ia' | 'page'
   /** la vidéo ne donnait que le nom du plat : ce sont ses ingrédients habituels, à vérifier */
   devine?: boolean
+  /** Nombre d’étapes réellement lues, hors étape de secours « Suis la vidéo » ; zéro signale une recette à compléter. */
+  nbEtapes?: number
   /** ni des ingrédients ni un produit, mais on sait où ça se range : un resto, une sortie, un événement daté, une recette sans liste */
   vers?: VersLien
   /** « plats » : une liste de repas (« idées de recettes pour la semaine »), chacun son nom ; `jour` : 0 pour lundi, si la vidéo le dit */

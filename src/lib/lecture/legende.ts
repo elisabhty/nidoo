@@ -62,7 +62,7 @@ export const mesuresEcrites = (t: string) => t.replace(/(\d)\s?[lL]\s?(\d{1,2})(
   // « du sel, environ 1 cuillère à café »
   .replace(/\b(?:du |de la |des )(\p{L}+)\s+environ\s+(\d+\s(?:c\S*(?:\s[àa]\s\S+)?|demi-?\s?\S+|\S+))/giu, '$2 de $1')
 
-export type Legende = { tete: string[]; ingredients: string[]; etapes: string[]; /** « Cuisson : 15 min à 200 degrés » */ infos: string[] }
+export type Legende = { tete: string[]; ingredients: string[]; etapes: string[]; /** « Cuisson : 15 min à 200 degrés » */ infos: string[]; /** les ingrédients de plusieurs parties explicites s’additionnent */ multiParties?: true }
 const FINI = /^(?:bon app|bonne d[ée]gust|r[ée]gale[zr]?|abonne|enregistre|suive?[zs]?[- ]|partage|like|n'h[ée]site[sz]? pas (?:à|a) (?:me|vous|t|partag|enregis|comment|aim|lik)|[àa] bient[ôo]t|dites|dis[- ]moi|collab|partenariat|merci|facebook|instagram|tiktok|www|source|cr[ée]dit|pour ne rien|retrouve|bisous?|et voil[àa]|voil[àa]|tada|c'est pr[êe]t|savoure|recette (?:compl[èe]te|[ée]crite)|ps\s?:|astuce|conseil|pour un repas|valeurs? nutri|macros?|calories|\d+ ?kcal)/i
 /** « 10-12 crêpes », « 6 à 8 feuilletés » : ce que la recette donne, pas ce qu'elle demande. */
 const DONNE = /^(?:pour )?(?:environ )?\d+\s?(?:-|à|\/)?\s?\d*\s(?:grandes? |petite?s? |beaux |belles )?(?:cr[êe]pes?|pancakes?|cookies?|gaufres?|muffins?|biscuits?|parts?|portions?|pers\p{L}*|pi[èe]ces?|boulettes?|feuillet[ée]s?|cupcakes?|beignets?|donuts?|brioches?|pains?|burgers?|wraps?|verrines?|sabl[ée]s?|madeleines?|cannel[ée]s?|macarons?|galettes?|nems?|samoussas?)$/iu

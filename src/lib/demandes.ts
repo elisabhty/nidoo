@@ -353,7 +353,7 @@ export function useAllerALEvenementVue(f: () => void) {
   }, [])
 }
 
-export type DemandeLieuEnvie = { genre: 'resto' | 'lieu'; id: string }
+export type DemandeLieuEnvie = { genre: 'resto' | 'lieu'; id?: string }
 let lieuEnvieEnAttente: DemandeLieuEnvie | null = null
 const ecoutesLieuEnvie = new Set<() => void>()
 /** Ouvrir un resto ou une sortie de la wishlist depuis la fiche d'un événement. */
