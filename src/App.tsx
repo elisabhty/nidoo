@@ -18,7 +18,7 @@ import { clavierNatif, useKeyboardViewport } from './lib/useKeyboardViewport'
 import { partageOuvert, recevoirPartage, useIncomingShare } from './lib/useIncomingShare'
 import { partageDuChemin } from './lib/lienImport'
 import { appliPrete } from './lib/majDistance'
-import { ajouterNaissance, synchroniserNaissance } from './lib/naissance'
+import { synchroniserNaissance } from './lib/naissance'
 import { select } from './lib/haptic'
 import { majDernier } from './lib/dernierCompte'
 import { useStore } from './lib/store'
@@ -632,13 +632,10 @@ export default function App() {
     // dans la démo (tests), le même chemin sans notification
     if (import.meta.env.MODE === 'demo') (window as Window & { __ouvrirRecette?: (id: string) => void }).__ouvrirRecette = ouvrir
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // l'anniversaire donné à l'accueil : gardé avec mon compte (retrouvé sur mes autres appareils), puis il rejoint
-  // l'agenda dès qu'on est dans la maison
+  // La date de profil est privée. Seul un ajout explicite crée un événement.
   useEffect(() => {
     if (!state) return
-    const { family, me, events } = state
     void synchroniserNaissance(api)
-      .then(async (repris) => (await ajouterNaissance(api, family.id, me, events)) || repris)
       .then((change) => { if (change) void reload().catch(() => undefined) })
   }, [api, state?.family.id, state?.me.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // le widget « Urgences » : le prénom de mon contact principal (gardé sur ce téléphone)

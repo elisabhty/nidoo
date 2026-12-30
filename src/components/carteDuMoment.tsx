@@ -11,14 +11,14 @@ import { anniversaireDe, naissanceEnAttente, naissanceProfil } from '../lib/nais
 import { demanderNotifications, noterNotifications, premiereNotification, useNotifications } from '../lib/notifications'
 import { planifierRituels, HEURE_QUESTION } from '../lib/rituels'
 import { useHome } from '../lib/store'
-import type { FamEvent, Member } from '../lib/types'
-import { nextOccurrence, todayKey } from '../lib/util'
+import { anniversaireAccueil } from '../lib/scenesAccueil'
+import { todayKey } from '../lib/util'
 import { WIDGETS } from '../lib/widgets'
 import { useUnseenDrawings } from './drawing'
 import { Art, Avatar, Volet } from './ui'
 
 // La carte du moment (réunion UX du 29 novembre) : en haut de l'accueil, une seule chose à faire, choisie selon
-// le moment — un proche pense à toi, un anniversaire aujourd'hui ou demain (la semaine de la famille a sa propre ligne,
+// le moment — un proche pense à toi, un anniversaire aujourd'hui (la semaine de la famille a sa propre ligne,
 // tout le dimanche : Home.tsx), puis, une à la fois, ce que l'accueil ne demande plus (les notifications, son humeur, son anniversaire,
 // peaufiner son personnage, les widgets). « Plus tard » la range : elle ne revient pas avant la prochaine ouverture.
 
@@ -51,24 +51,6 @@ export const marquerMoment = (k: string, v = '1') => {
 
 /** Combien de jours depuis qu'on a répondu « Plus tard » (jamais : longtemps). */
 const passes = (jour: string | null) => (jour && /^\d{4}-\d\d-\d\d$/.test(jour) ? Math.round((Date.parse(todayKey()) - Date.parse(jour)) / 86400e3) : 99)
-
-const demain = () => {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  return todayKey(d)
-}
-
-/** L'anniversaire d'un proche (aujourd'hui ou demain), et à qui il appartient. */
-function anniversaire(events: FamEvent[], others: Member[], me: Member, jour: string) {
-  return events
-    .filter((e) => e.kind === 'anniversaire' && todayKey(nextOccurrence(e)) === jour)
-    .map((e) => {
-      const m = others.find((o) => e.members?.includes(o.id)) ?? others.find((o) => e.title.toLowerCase().includes(o.display_name.toLowerCase()))
-      const nom = m?.display_name ?? e.title.replace(/^anniversaire\s+(de\s+|d['’])?/i, '')
-      return { e, m, nom }
-    })
-    .filter((x) => !x.e.members?.includes(me.id) || x.m)[0]
-}
 
 /** Une icône dans un carré doux, à la taille des illustrations. */
 const Pastille = ({ Icon }: { Icon: LucideIcon }) => (
@@ -126,24 +108,21 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
       go: () => onAction({ k: 'recus' }),
     })
   }
-  const anniv = others.length ? anniversaire(events, others, me, todayKey()) : undefined
-  if (anniv)
+  const anniv = anniversaireAccueil(me, members, events, naissanceProfil())
+  if (anniv?.k === 'anniv-moi')
+    cartes.push({
+      k: 'anniv',
+      titre: 'Joyeux anniversaire',
+      texte: 'Profite bien de ta journée !',
+      visuel: <Art name="picto-gateau" size={40} />,
+    })
+  else if (anniv)
     cartes.push({
       k: 'anniv',
       titre: `C’est l’anniversaire ${elideDe(anniv.nom)} !`,
       texte: anniv.m?.user_id ? 'Envoie-lui une carte toute prête' : 'Partage une carte avec toute la famille',
       visuel: anniv.m ? <Avatar m={anniv.m} size={40} /> : <Art name="picto-gateau" size={40} />,
       go: () => onAction({ k: 'carte', to: anniv.m?.id ?? null }),
-    })
-  const annivDemain = others.length && !anniv ? anniversaire(events, others, me, demain()) : undefined
-  if (annivDemain && vu(`anniv-${annivDemain.e.id}`) !== todayKey())
-    cartes.push({
-      k: 'anniv-demain',
-      titre: `Demain, c’est l’anniversaire ${elideDe(annivDemain.nom)}`,
-      texte: 'Prépare une carte pour lui souhaiter son anniversaire.',
-      visuel: annivDemain.m ? <Avatar m={annivDemain.m} size={40} /> : <Art name="picto-gateau" size={40} />,
-      cta: { label: 'Préparer une carte', go: () => onAction({ k: 'carte', to: annivDemain.m?.id ?? null }) },
-      plusTard: () => ranger(`anniv-${annivDemain.e.id}`, todayKey()),
     })
   if (!repos) {
     // (son humeur n'est plus une carte du moment : c'est une ligne de « Ton quotidien », toujours là — 3 déc.)
@@ -246,7 +225,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
               <div className="min-w-0 flex-1">
                 <p className="text-sous font-extrabold leading-snug">{montree.titre}</p>
                 <p className="mt-0.5 text-note leading-snug text-brume">{montree.texte}</p>
-                <div className="-mb-1 mt-2 flex flex-wrap items-center gap-x-1.5">
+                {(montree.cta || montree.plusTard) && <div className="-mb-1 mt-2 flex flex-wrap items-center gap-x-1.5">
                   {montree.cta && (
                     <button type="button" onClick={() => (tap(), montree.cta?.go())} className="presse cible min-h-9 rounded-full bg-teinte px-4 text-note font-bold text-white">
                       {montree.cta.label}
@@ -257,7 +236,7 @@ export function CarteDuMoment({ onAction, onPresence, place }: { onAction: (a: A
                       Plus tard
                     </button>
                   )}
-                </div>
+                </div>}
               </div>
             </div>
           )}

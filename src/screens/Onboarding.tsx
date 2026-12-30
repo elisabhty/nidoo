@@ -32,7 +32,7 @@ import { siriPossible } from '../lib/siri'
 import { invitationEnAttente, lienVersAppli, oublierInvitation, retenirDemande, SITE_SUR_IPHONE, useInvitationRecue, type InvitationRecue } from '../lib/invitationRecue'
 import { encodeLook, lookOf, randomLook, type Look } from '../lib/look'
 import { FENETRES } from '../lib/maisonNuit'
-import { naissanceProfil, retenirNaissance, retenirProfil } from '../lib/naissance'
+import { retenirNaissance, retenirProfil } from '../lib/naissance'
 import { attendreAuNid, entrerDirect } from '../lib/nid'
 import { habiller } from '../lib/habille'
 import { PEAUX } from '../lib/peaux'
@@ -822,7 +822,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
   }, [step, path, family, houseType, compagnon, nomsCompagnons, code, invitePar, apercu, name, avatar, color, ne, pres, persoPret, correction, pli, gratte]) // eslint-disable-line react-hooks/exhaustive-deps
   const nameTooLong = family.trim().length > NAME_MAX
 
-  // on garde les réponses pour plus tard (elles ne quittent pas l'appareil)
+  // Le jour et le mois restent dans le profil, sans ajout à l’agenda.
   const garderReponses = () => {
     if (mmjj) {
       retenirNaissance(mmjj)
@@ -838,7 +838,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     if (!onCancel) setStep('construction')
     const debut = Date.now()
     try {
-      if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       const id = await api.createFamily({ name: family.trim(), houseType, displayName: name.trim(), avatar, color, compagnon: { species: compagnon, name: nomCompagnon } })
       effacerBrouillon()
       garderReponses()
@@ -866,7 +865,6 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
     setBusy(true)
     setSubmitError('')
     try {
-      if (onCancel && naissanceProfil()) retenirNaissance(naissanceProfil())
       // Le code ne fait pas entrer : il envoie une demande à la famille.
       const id = await api.joinFamily({ code, displayName: name.trim(), avatar, color })
       garderReponses()

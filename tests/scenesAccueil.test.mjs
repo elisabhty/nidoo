@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
-const { sceneAccueil } = await loadTs('src/lib/scenesAccueil.ts')
+const { sceneAccueil, anniversaireAccueil } = await loadTs('src/lib/scenesAccueil.ts')
 
 // un dimanche midi (6 déc. 2026)
 const maintenant = new Date(2026, 11, 6, 12)
@@ -48,4 +48,16 @@ test('une arrivée : la mienne dans une maison qui existait, celle d’un proche
   assert.equal(sceneAccueil({ me: ancien, members: [ancien, membre('tom', 'Tom', il(5))], events: [], monMmjj: null, vues: aucun, maintenant }), null)
   // un bébé ajouté par un proche (sans téléphone) : pas de câlin de bienvenue
   assert.equal(sceneAccueil({ me: ancien, members: [ancien, membre('bb', 'Bébé', il(0.5), false)], events: [], monMmjj: null, vues: aucun, maintenant }), null)
+})
+
+test('le message du jour fonctionne sans agenda et conserve la carte d’un proche', () => {
+  const moi = membre('moi', 'Julie', il(200)), lea = membre('lea', 'Léa', il(300))
+  const membres = [moi, lea]
+  const agenda = []
+  assert.equal(anniversaireAccueil(moi, membres, agenda, '12-06', maintenant).k, 'anniv-moi')
+  assert.deepEqual(agenda, [])
+  assert.equal(anniversaireAccueil(moi, membres, agenda, '12-07', maintenant), null)
+  agenda.push(anniv('e1', 'Anniversaire de Léa', '12-06', ['lea']))
+  assert.equal(anniversaireAccueil(moi, membres, agenda, null, maintenant).m.id, 'lea')
+  assert.equal(anniversaireAccueil(moi, membres, agenda, null, new Date(2026, 11, 7)), null)
 })
