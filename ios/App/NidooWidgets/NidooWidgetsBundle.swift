@@ -78,7 +78,7 @@ struct FamilleWidget: Widget {
             Selon(e.chez) { f in VueFamille(e: e, f: f) }
         }
         .configurationDisplayName("Ma famille")
-        .description("Tout le monde et son humeur du jour. Touche un proche : « je pense à toi ».")
+        .description("Touche un proche pour choisir une attention.")
         .supportedFamilies([.systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }

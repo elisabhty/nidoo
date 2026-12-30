@@ -17,7 +17,7 @@ import { AGE_SCALE, echelleCarrure, echelleTaille, lookOf, porteA } from './look
 import { persoOf } from './persos'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, Circle, FamilyState, Member } from './types'
-import { fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
+import { lecturesWidgets, fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
 import { auSud, maisonDuCiel } from './soleil'
 import { fichesDesMaisons } from './maisonsWidgets'
 
@@ -153,6 +153,12 @@ export async function enPied(avatar: string, graine: string): Promise<string | n
 const deposer = fileWidgets()
 type Actif = () => boolean
 let session: { api: Backend; famille: string; moi: string; branche: boolean; occupe: boolean; verifier: boolean; /** ce que l'iPhone sait de mes maisons */ maisons?: string } | null = null
+// Indépendant de la fabrication des portraits, qui peut durer plusieurs secondes.
+const relireWidgets = lecturesWidgets(async () => {
+  const ici = session
+  if (ici?.branche && pont) await deposer(() => session === ici, () => pont!.rafraichir())
+})
+
 /** Toutes mes maisons, telles que l'appli les connaît. */
 let mesMaisons: readonly Circle[] = []
 
@@ -413,6 +419,7 @@ export function synchroniserWidgets(api: Backend, state: FamilyState, circles: r
         ici.branche = true
       }
       await donnerMaisons(api, famille, actif, verifier)
+      if (actif() && verifier) relireWidgets()
       if (!actif()) return
       await donnerFuseau(api, famille, moi, actif)
       if (!actif()) return
@@ -426,7 +433,7 @@ export function synchroniserWidgets(api: Backend, state: FamilyState, circles: r
       if (jour !== lire(cleJour)) {
         // La maison configurée vient déjà de demander un dessin. Si la date a
         // changé depuis le dernier passage, relire aussi les données du jour.
-        if (lire(cleJour)) void pont!.rafraichir().catch(() => undefined)
+        if (lire(cleJour)) relireWidgets()
         ecrire(cleJour, jour)
       }
       await donnerMaison(s, actif)
@@ -563,6 +570,8 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
     window.clearTimeout(relecture)
     relecture = window.setTimeout(() => void relire(), 800)
   }
+  window.addEventListener('nidoo:maison-confirmee', relireWidgets)
+  window.addEventListener('online', verifierAuRetour)
   document.addEventListener('visibilitychange', auRetour)
   // Les rappels touchés : un événement ouvre sa fiche, les tâches du jour ouvrent « À faire » (avant, l'appli s'ouvrait
   // là où on l'avait laissée)
@@ -585,6 +594,8 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
     fini = true
     window.clearTimeout(menage)
     window.clearTimeout(relecture)
+    window.removeEventListener('nidoo:maison-confirmee', relireWidgets)
+    window.removeEventListener('online', verifierAuRetour)
     document.removeEventListener('visibilitychange', auRetour)
     void ecoute?.remove()
     void rappels?.remove()

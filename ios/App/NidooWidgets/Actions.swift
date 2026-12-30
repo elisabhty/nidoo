@@ -140,6 +140,9 @@ struct EnvoyerAttention: AppIntent, IntentChez {
 
     private func faire() async {
         let a = self.a, k = self.k
+        let envoi = "attention/\(Maison.ici)/\(a)/\(k)"
+        guard EnRoute.commencer(envoi) else { return }
+        defer { EnRoute.finir(envoi) }
         await Action.faire("attention", ["a": a, "k": k]) { local in
             local.envoi = Local.Envoi(a: a, k: k, le: Date().timeIntervalSince1970, s: Scenes.derniere(a: a, k: k))
         }

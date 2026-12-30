@@ -3036,6 +3036,47 @@
         }
       }
     },
+    "Touche un proche pour choisir une attention.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a loved one to choose a gesture."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca a alguien para elegir un detalle."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque em alguém para escolher um carinho."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toque em alguém para escolher um carinho."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca una persona cara per scegliere un pensiero."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf eine Person und wähle eine kleine Aufmerksamkeit."
+          }
+        }
+      }
+    },
     "Tourner la page": {
       "extractionState": "manual",
       "localizations": {

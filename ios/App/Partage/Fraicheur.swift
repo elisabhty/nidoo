@@ -18,6 +18,23 @@ enum Fraicheur {
         return SHA256.hash(data: propre).map { String(format: "%02x", $0) }.joined()
     }
 
+    // La réponse à une ancienne lecture peut arriver après un geste ou une
+    // notification. Comparer les heures du serveur, sans utiliser celle du téléphone.
+    static func depasse(_ data: Data) -> Bool {
+        guard let avant = d.data(forKey: "etat") else { return false }
+        let lecteur = ISO8601DateFormatter()
+        func date(_ etat: Data) -> Date? {
+            guard let objet = (try? JSONSerialization.jsonObject(with: etat)) as? [String: Any],
+                  let iso = objet["maintenant"] as? String else { return nil }
+            lecteur.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = lecteur.date(from: iso) { return date }
+            lecteur.formatOptions = [.withInternetDateTime]
+            return lecteur.date(from: iso)
+        }
+        guard let ancienne = date(avant), let nouvelle = date(data) else { return false }
+        return nouvelle < ancienne
+    }
+
     /// Un état vient d'être lu, par un widget ou un bouton. S'il est neuf, les autres widgets ne l'ont pas encore montré :
     /// la prochaine fois, on redessine.
     static func lu(_ data: Data) {
@@ -47,9 +64,11 @@ enum Fraicheur {
     }
 
     private static func relire(images: Bool) async -> Bool {
+        guard let cle = Partage.cle else { return false }
         async let autres = actualiserLesAutres()
         let r = await NuitsServeur.demander("widget_etat")
         let ailleurs = await autres
+        guard Partage.cle == cle else { return ailleurs }
         if r.refus == "CLE_INCONNUE" {
             // proche retiré de la maison, autre compte : les widgets demandent d'ouvrir l'appli
             WidgetCenter.shared.reloadAllTimelines()
@@ -57,6 +76,10 @@ enum Fraicheur {
         }
         // (sans réseau, rien n'a pu changer)
         guard let data = r.data, let e = empreinte(data) else {
+            if images { WidgetCenter.shared.reloadAllTimelines() }
+            return images || ailleurs
+        }
+        if depasse(data) {
             if images { WidgetCenter.shared.reloadAllTimelines() }
             return images || ailleurs
         }

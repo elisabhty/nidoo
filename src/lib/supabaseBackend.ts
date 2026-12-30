@@ -1213,14 +1213,31 @@ export function createSupabaseBackend(): Backend {
 
     subscribe(fid, onChange) {
       const ch = sb.channel(`famille:${fid}`)
-      for (const table of ['members', 'join_requests', 'weekly_rewards', 'moments', 'poll_votes', 'folders', 'folder_members', 'folder_items', 'reactions', 'thoughts', 'drawings', 'events', 'list_items', 'daily_answers', 'house_items', 'house_care', 'pets', 'garden_plots', 'family_stock', 'shop_items', 'games', 'parties', 'mot_maison', 'mot_langues', 'advent_doors', 'positions']) {
+      for (const table of ['members', 'join_requests', 'weekly_rewards', 'moments', 'poll_votes', 'folders', 'folder_members', 'folder_items', 'reactions', 'thoughts', 'drawings', 'events', 'list_items', 'daily_answers', 'house_items', 'house_care', 'pets', 'family_stock', 'shop_items', 'games', 'parties', 'mot_maison', 'mot_langues', 'advent_doors', 'positions']) {
         ch.on('postgres_changes', { event: '*', schema: 'public', table, filter: `family_id=eq.${fid}` }, onChange)
       }
       ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'families', filter: `id=eq.${fid}` }, onChange)
-      ch.subscribe()
+      // Rattraper les écritures entre la lecture et l’abonnement, puis celles
+      // perdues pendant chaque coupure. Un secours tant que le canal est indisponible.
+      let termine = false
+      let secours: ReturnType<typeof setInterval> | undefined
+      ch.subscribe((statut) => {
+        if (termine) return
+        if (statut === 'SUBSCRIBED') {
+          clearInterval(secours)
+          secours = undefined
+          onChange()
+        } else if (secours === undefined) {
+          secours = setInterval(() => {
+            if (!termine && !document.hidden && navigator.onLine) onChange()
+          }, 30000)
+        }
+      })
       abonnes.set(fid, onChange)
       ecouterEndroits(fid)
       return () => {
+        termine = true
+        clearInterval(secours)
         void sb.removeChannel(ch)
         abonnes.delete(fid)
         const e = canauxEndroits.get(fid)
@@ -1389,7 +1406,9 @@ export function createSupabaseBackend(): Backend {
     },
 
     async setMood(memberId, mood, note) {
-      check(await sb.from('members').update({ mood, mood_note: note }).eq('id', memberId))
+      const membre = check(await sb.from('members').update({ mood, mood_note: mood ? note : null })
+        .eq('id', memberId).select('id').maybeSingle())
+      if (!membre) throw new Error('HUMEUR_NON_ENREGISTREE')
     },
     async updateMember(memberId, patch) {
       check(await sb.from('members').update(patch).eq('id', memberId))

@@ -294,6 +294,18 @@ export function nuitsDuChemin(chemin: string): DemandeNuits | null {
 // s'ouvre sur le défi du jour, sur l'appareil photo pour quelqu'un (null : on choisit d'abord à qui), ou sur la photo qu'un
 // proche m'a envoyée.
 export type DemandePhoto = { k: 'humeur' } | { k: 'defi'; id?: string; /** « Je relève » : l'appareil photo tout de suite */ relever?: boolean } | { k: 'envoyer'; pour: string | null; format?: 'mot' | 'attention' } | { k: 'voir'; id: string }
+/** Le widget peut encore afficher le portrait d’un proche qui vient de partir.
+ * Dans ce cas, demander à qui envoyer, sans jamais basculer vers toute la maison. */
+export function cibleAttentionWidget(d: Extract<DemandePhoto, { k: 'envoyer' }>, proches: readonly { id: string; user_id: string | null }[]) {
+  const joignables = proches.filter((m) => m.user_id)
+  if (!joignables.length) return null
+  return {
+    to: joignables.find((m) => m.id === d.pour)?.id ?? null,
+    tous: d.pour === 'tous',
+    photo: !d.format,
+    mot: d.format === 'mot',
+  }
+}
 let photoEnAttente: DemandePhoto | null = null
 const ecoutesPhoto = new Set<(d: DemandePhoto) => void>()
 

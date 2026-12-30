@@ -62,3 +62,24 @@ export function cibleBudgetWidget(
   }
   return actuel === id ? 'pret' : 'changer'
 }
+
+// Une rafale de changements partage une lecture. Si un autre arrive pendant
+// la requête, il faut une dernière lecture, même si la première a échoué.
+export function lecturesWidgets(lire: () => Promise<void>, delai = 350) {
+  let attente: ReturnType<typeof setTimeout> | undefined
+  let enCours = false, encore = false
+  function demander() {
+    if (enCours) { encore = true; return }
+    if (attente !== undefined) return
+    attente = setTimeout(async () => {
+      attente = undefined
+      enCours = true
+      try { await lire() } catch { /* nouvel essai au retour du réseau */ }
+      finally {
+        enCours = false
+        if (encore) { encore = false; demander() }
+      }
+    }, delai)
+  }
+  return demander
+}

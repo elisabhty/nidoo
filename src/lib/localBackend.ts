@@ -2027,7 +2027,7 @@ export function createLocalBackend(): Backend {
       const f = famOfMember(memberId)
       const m = f.members.find((x) => x.id === memberId)!
       m.mood = mood
-      m.mood_note = note
+      m.mood_note = mood ? note : null
       m.mood_at = new Date().toISOString()
       if (mood) award(f, memberId, 'humeur', 1, 1)
       save()

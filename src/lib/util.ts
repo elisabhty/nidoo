@@ -281,6 +281,7 @@ const ERRORS: Record<string, string> = {
   UTILISE_QUITTER: 'Pour partir toi-même, utilise « Quitter cette maison ».',
   BLOCAGE_CREATEUR: 'La personne qui a créé la maison ne peut pas être bloquée.',
   BLOCAGE_SANS_COMPTE: 'Un proche sans téléphone n’a pas de compte à bloquer.',
+  HUMEUR_NON_ENREGISTREE: 'L’humeur n’a pas été enregistrée. Vérifie que tu peux encore modifier ce profil.',
   MEMBRE_INCONNU: 'Ce membre n’est plus dans la famille.',
   DESSIN_VIDE: 'Ajoute une photo ou dessine quelque chose avant d’envoyer.',
   TROP_D_ENFANTS: 'Dix enfants et bébés au maximum par maison.',

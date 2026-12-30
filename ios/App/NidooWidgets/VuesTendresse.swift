@@ -7,7 +7,7 @@ import WidgetKit
 
 // (Bisou express et Attentions sont partis le 20 déc., à la demande d'Elisa.)
 
-/// Ma famille : tout le monde, avec son humeur ; toucher quelqu'un lui dit « je pense à toi ».
+/// Ma famille : tout le monde, avec son humeur ; un portrait ouvre le choix d’une attention pour ce proche.
 struct VueFamille: View {
     let e: Entree
     let f: WidgetFamily
@@ -26,9 +26,8 @@ struct VueFamille: View {
             .bandeau(e)
             .privacySensitive()
             .fond(f) { Theme.lavande }
-            // toucher à côté d'un proche : la maison (avant, sur l'écran d'accueil, l'appli s'ouvrait là où on l'avait
-            // laissée) ; seul sur l'écran verrouillé : l'invitation
-            .ouvre(seul && f.surEcranVerrouille ? "inviter" : "maison")
+            // Hors portrait ou sur l’écran verrouillé, ouvrir le choix du destinataire.
+            .ouvre(etat.autresAvecTelephone.isEmpty ? "inviter" : "attention")
         } else {
             VueVide(e: e, f: f, titre: "Ma famille")
         }
@@ -148,17 +147,12 @@ struct VueFamille: View {
     }
 
     private func pied(_ etat: Etat) -> some View {
-        let envoi = e.local.envoi.flatMap { e.local.vientDEnvoyer(a: $0.a, date: e.date) ? etat.membre($0.a) : nil }
-        return Group {
-            if let envoi {
-                Label(Langue.tr("Envoyé à \(envoi.n)"), systemImage: "heart.fill").foregroundStyle(Theme.rose)
-                    .font(rond(11, .semibold))
-            } else if etat.autresAvecTelephone.isEmpty {
-                // personne pour recevoir un cœur (seul, ou des proches sans téléphone) : on le dit, et on mène à l'invitation
+        Group {
+            if etat.autresAvecTelephone.isEmpty {
                 VoirPlus(texte: etat.autres.isEmpty ? "Invite tes proches dans NIDOO" : "Invite-les à installer NIDOO", chemin: "inviter")
             } else {
-                Text("Touche un proche : « je pense à toi »").foregroundStyle(Theme.brume)
-                    .font(rond(11, .semibold))
+                Text("Touche un proche pour choisir une attention.")
+                    .foregroundStyle(Theme.brume).font(rond(11, .semibold))
             }
         }
         .lineLimit(1)
@@ -169,11 +163,6 @@ struct VueFamille: View {
     private func personne(_ etat: Etat, _ m: Etat.Membre, taille: CGFloat, serre: Bool = false) -> some View {
         let dessin = VStack(spacing: serre ? 1 : 3) {
             Pastille(m: m, taille: taille)
-                .overlay(alignment: .topTrailing) {
-                    if e.local.vientDEnvoyer(a: m.id, date: e.date) {
-                        Art("geste-coeur").frame(width: taille * 0.42, height: taille * 0.42).offset(x: 4, y: -4)
-                    }
-                }
             Text(verbatim: m.id == etat.moi ? Langue.tr("Moi") : m.n)
                 .font(rond(serre ? 10.5 : 12, .semibold))
                 .foregroundStyle(Theme.encre)
@@ -183,13 +172,13 @@ struct VueFamille: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [m.n, Mots.nomHumeur(m.h).map { Langue.tr($0) }].compactMap { $0 }.joined(separator: ", ")))
-        // soi-même, ou un proche sans téléphone (il ne verrait pas le « je pense à toi ») : juste sa tête
+        .contentShape(Rectangle())
         if m.id == etat.moi {
             Vers("humeur") { dessin }.buttonStyle(.plain)
         } else if !m.tel {
-            dessin
+            Vers("maison") { dessin }.buttonStyle(.plain)
         } else {
-            BoutonChez(intent: EnvoyerAttention(a: m.id, k: "coeur")) { dessin }.buttonStyle(.plain)
+            Vers("attention/\(m.id)") { dessin }.buttonStyle(.plain)
         }
     }
 
@@ -467,16 +456,22 @@ struct VueHumeur: View {
 
     /// Sur l'écran verrouillé (20 déc.) : mon humeur du jour, en symbole ; le toucher ouvre NIDOO pour la changer.
     private func cercle(_ mienne: String?) -> some View {
-        ZStack {
-            DisqueVerrou()
-            VStack(spacing: 0) {
-                Image(systemName: VueFamille.symbole(mienne) ?? "face.smiling").font(.system(size: 20, weight: .bold))
-                Text(Mots.nomHumeur(mienne) ?? "Humeur ?")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+        GeometryReader { cadre in
+            let diametre = min(cadre.size.width, cadre.size.height)
+            ZStack {
+                DisqueVerrou()
+                VStack(spacing: 1) {
+                    Image(systemName: VueFamille.symbole(mienne) ?? "face.smiling")
+                        .font(.system(size: min(19, diametre * 0.30), weight: .bold))
+                    Text(Mots.nomHumeur(mienne) ?? "Humeur ?")
+                        .font(.system(size: min(10, diametre * 0.16), weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.55)
+                        .frame(width: diametre * 0.70)
+                }
             }
-            .padding(.horizontal, 5)
+            .frame(width: diametre, height: diametre)
+            .position(x: cadre.size.width / 2, y: cadre.size.height / 2)
         }
     }
 

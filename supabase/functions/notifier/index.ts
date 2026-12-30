@@ -26,6 +26,7 @@ const SUJET = Deno.env.get('APNS_SUJET') ?? 'com.getupworkspace.nidoo'
 /** direct : le jeton qui ouvre une activité en direct à distance (iOS 17.2) */
 type Appareil = { jeton: string; bac_a_sable: boolean; direct?: string | null }
 type Message = {
+  widgets_seuls?: boolean
   titre: string; corps: string; fil: string; ouvrir: Record<string, string>; appareils: Appareil[]
   /** réveiller l'appli un instant, sans l'ouvrir : elle remet les widgets à jour */
   rafraichir?: boolean
@@ -116,7 +117,9 @@ Deno.serve(async (req) => {
       ? await sb.rpc('notification_nuits_a_envoyer', { p_id: id })
       : sorte === 'fiche' || sorte === 'correction'
       ? await sb.rpc('notification_fiche_a_envoyer', { p_sorte: sorte, p_id: id })
-      : sorte === 'geste' || sorte === 'photo'
+      : sorte === 'geste'
+      ? await sb.rpc('notification_geste_widget', { p_id: id })
+      : sorte === 'photo'
       ? await sb.rpc('notification_geste_a_envoyer', { p_sorte: sorte, p_id: id })
       : await sb.rpc('notification_a_envoyer', { p_sorte: sorte, p_id: id })
   if (error) {
@@ -130,6 +133,11 @@ Deno.serve(async (req) => {
   let envoye = 0
   for (const n of messages) {
     for (const a of n.appareils) {
+      if (n.widgets_seuls) {
+        const r = await envoyer(a.jeton, a.bac_a_sable, { aps: { 'content-available': 1 } }, auth, 'background', 'nidoo-widgets')
+        if (r === 'ok') envoye++
+        continue
+      }
       const ou = langues.get(a.jeton), alerte = { title: dire(n.titre, ou), body: dire(n.corps, ou) }
       const charge = { aps: { alert: alerte, ...(n.silencieux ? { 'interruption-level': 'passive' } : { sound: 'default' }), 'thread-id': n.fil, ...(n.rafraichir ? { 'content-available': 1 } : {}) }, nidoo: n.ouvrir }
       // l'île dynamique s'ouvre toute seule sur le geste ; si elle ne peut pas (refusée, jeton changé), la notification

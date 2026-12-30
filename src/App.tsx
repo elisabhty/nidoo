@@ -570,7 +570,8 @@ export default function App() {
     } else if (o.ecran === 'recus') {
       // un câlin, un bisou : la figurine qui le fait, et « Rendre » (relu d'abord : l'appli dormait)
       navigate('maison')
-      void reload().catch(() => undefined).finally(() => setAttention({}))
+      if (o.geste) setAVoir({ k: 'geste', id: o.geste })
+      else void reload().catch(() => undefined).finally(() => setAttention({}))
     } else if (o.ecran === 'attention' && o.attention && (!state || o.maison === state.family.id)) {
       // la photo (ou le dessin) qu'un proche m'a envoyée
       navigate('maison')

@@ -103,6 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // cochée qui revenait un instant dans la liste puis repartait : « ça saute », Elisa, 4 déc.)
   const tours = useRef(0)
   const dernierPose = useRef(0)
+  const confirme = useRef<FamilyState | null>(null)
   const maisons = useRef(0)
   const poser = useCallback((lu: FamilyState | null) => {
     // (ce qui n'a pas changé reste le même objet : seul ce qui a bougé se redessine)
@@ -186,6 +187,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if ('e' in lue) throw lue.e
     const next = lue.v
     poser(next)
+    // Comparer deux états confirmés. L’affichage optimiste peut précéder
+    // l’écriture et être identique à la réponse finale du serveur.
+    if (confirme.current !== etat.current) {
+      confirme.current = etat.current
+      window.dispatchEvent(new Event('nidoo:maison-confirmee'))
+    }
     // la maison est à jour (et non sa copie de démarrage) : « Pendant ton absence » peut regarder (components/absence.tsx)
     window.dispatchEvent(new CustomEvent('nidoo:frais', { detail: debut }))
     if (EN_LIGNE && uid.current) {
@@ -345,16 +352,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }, 250)
     }
     const off = backend.subscribe(familyId, demander)
-    // Au retour, on ne relit la maison que si on est parti au moins 30 secondes : un aller-retour éclair
-    // redessinait tout l'écran pour rien (Elisa, 27 déc. : « ça clignote »). Le temps réel couvre le reste.
-    let cachee = 0
+    // Même un aller-retour bref suffit pour agir dans un widget.
+    // poser() conserve les objets inchangés pour éviter un clignotement.
     const onVisible = () => {
-      if (document.visibilityState === 'hidden') {
-        cachee = Date.now()
-        return
-      }
-      if (cachee && Date.now() - cachee >= 30000) demander()
-      cachee = 0
+      if (document.visibilityState === 'visible') demander()
     }
     document.addEventListener('visibilitychange', onVisible)
     // le réseau revient : on rattrape ce qui a bougé pendant ce temps

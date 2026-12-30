@@ -1,3 +1,4 @@
+import { useJourLocal } from '../lib/useJourLocal'
 import { ArrowLeftRight, Brush, Check, Eraser, Frame, Heart, Images, LoaderCircle, Move, PaintBucket, Palette, Pencil, Rainbow, Sparkles, Sticker as StickerIcon, Trash2, Undo2, UsersRound, Wand2, X } from 'lucide-react'
 import { joignables } from '../lib/attentions'
 import { elideDe } from '../lib/elision'
@@ -58,27 +59,7 @@ type Phase = 'destinataire' | 'format' | 'mot' | 'cartes' | 'coloriages' | 'edit
 
 /** Le jour local suit celui des personnages de la maison, même si la fiche reste ouverte. */
 function EnteteAttention({ proche }: { proche: Member | null }) {
-  const [jour, setJour] = useState(() => todayKey())
-  useEffect(() => {
-    let timer: number
-    const actualiser = () => {
-      window.clearTimeout(timer)
-      const maintenant = new Date()
-      setJour(todayKey(maintenant))
-      const prochain = new Date(maintenant)
-      prochain.setHours(24, 0, 0, 0)
-      timer = window.setTimeout(actualiser, prochain.getTime() - maintenant.getTime())
-    }
-    actualiser()
-    document.addEventListener('visibilitychange', actualiser)
-    window.addEventListener('pageshow', actualiser)
-    return () => {
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', actualiser)
-      window.removeEventListener('pageshow', actualiser)
-    }
-  }, [])
-
+  const jour = useJourLocal()
   const humeur = proche?.mood_at && todayKey(new Date(proche.mood_at)) === jour ? moodOf(proche.mood) : null
   if (!proche || !humeur) {
     const lui = proche ? 'lui' : 'leur'
@@ -110,18 +91,27 @@ function EnteteAttention({ proche }: { proche: Member | null }) {
 
 /** `pourTous` : une attention pour toute la famille, sans passer par « À qui penses-tu ? » (on l'a déjà choisi). */
 /** `photo` : l'appareil s'ouvre dès qu'on sait à qui l'envoyer (le widget « Photos et dessins », Elisa, 25 déc.). */
-export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, mot = false, onInvite, onChoixWidget }: { onChoixWidget?: (id: string | null) => void; to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; mot?: boolean; onInvite?: () => void }) {
+export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit, pourTous = false, photo = false, mot = false, onInvite, menuWidget = false, onChoixWidget }: { menuWidget?: boolean; onChoixWidget?: (id: string | null) => void; to?: string | null; onClose: () => void; carte?: string; live?: Live; pourTous?: boolean; photo?: boolean; mot?: boolean; onInvite?: () => void }) {
   const { state, run, toast, api } = useHome()
   const { me, members, family } = state
   const others = joignables(members, me.id)
-  const draftKey = `${family.id}:${me.id}:${initialTo ?? (pourTous ? 'famille' : 'choisir')}`
-  const draft = liveInit || carte || onChoixWidget ? undefined : attentionDrafts.get(draftKey)
+  const cleInitiale = `${family.id}:${me.id}:${initialTo ?? (pourTous ? 'famille' : 'choisir')}`
+  // Un ancien dessin a pu changer de destinataire. Le conserver sans l’ouvrir pour le mauvais proche.
+  const [draftKey] = useState(() => {
+    // « Mot » et « Photo » ne doivent ni reprendre ni écraser un dessin en cours.
+    if (menuWidget && (mot || photo)) return cleInitiale + (mot ? ':mot' : ':photo')
+    const ancien = attentionDrafts.get(cleInitiale)
+    return menuWidget && ancien && ancien.to !== initialTo ? cleInitiale + ':widget' : cleInitiale
+  })
+  const ancien = attentionDrafts.get(draftKey)
+  const draft = liveInit || carte || onChoixWidget || (menuWidget && (mot || photo || ancien?.to !== initialTo)) ? undefined : ancien
   const nomDe = (id: string | null) => (id ? members.find((m) => m.id === id)?.display_name : undefined)
   const modele = carte ? carteDe(carte)?.data(initialTo ? prenom(nomDe(initialTo) ?? '') : undefined) : undefined
 
   // (quelqu'un sans téléphone : la carte garde son prénom, et part à toute la maison)
   const [to, setTo] = useState<string | null>(() => { const id = liveInit?.partner ?? draft?.to ?? initialTo; return liveInit || !id || others.some((m) => m.id === id) ? id : null })
   const [phase, setPhase] = useState<Phase>(() =>
+    menuWidget ? (to || pourTous ? 'format' : 'destinataire') :
     liveInit || modele || draft?.strokes.length || draft?.stickers.length || draft?.pic ? 'edition' : to || pourTous ? 'format' : 'destinataire',
   )
   /** elle part, ou elle est partie : la même feuille le dit (attentionEnvoi.tsx) */
@@ -691,7 +681,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   if (phase === 'format') {
     const lui = recipient ? 'lui' : 'leur'
     // revenu de la feuille avec un dessin commencé : « Un dessin » le rend, il ne se perd pas
-    const entame = !empty && histN > 0
+    const entame = !empty && (histN > 0 || strokes.length > 0 || stickers.length > 0)
     // les images de Nidoo, plus des icônes ; le petit mot a pris la place du coloriage, qui attend sur la feuille du dessin
     const tuiles: { k: string; label: string; hint: string; art: string; go: () => void }[] = [
       { k: 'mot', label: 'Un petit mot', hint: `Ton message apparaîtra aussi sur ${recipient ? 'son' : 'leur'} widget.`, art: 'geste-mot', go: () => setPhase('mot') },

@@ -126,7 +126,7 @@ struct VuePhoto: View {
 
     private func cheminDe(_ p: Etat.Photo?) -> String {
         guard let p else { return "fil" }
-        if p.billet && p.recue { return "recus" }
+        if p.billet && p.recue { return "recus/\(p.id)" }
         return p.recue ? "attentions/\(p.id)" : "fil/\(p.id)"
     }
 

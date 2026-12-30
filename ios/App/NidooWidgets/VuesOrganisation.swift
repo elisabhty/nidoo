@@ -10,6 +10,8 @@ struct VueDates: View {
     let e: Entree
     let f: WidgetFamily
     @Environment(\.chez) private var chez
+    @Environment(\.widgetContentMargins) private var marges
+    private let niveauViolet: Double = 121
 
     var body: some View {
         if let etat = e.etat {
@@ -33,7 +35,7 @@ struct VueDates: View {
                     ZStack {
                         Theme.degrade(0xFDFBFF, 0xF3EDFF)
                         GeometryReader { cadre in
-                            VaguesNidoo(y: 121, u: cadre.size.height / 170)
+                            VaguesNidoo(y: niveauViolet, u: cadre.size.height / 170)
                         }
                     }
                 } else {
@@ -162,6 +164,11 @@ struct VueDates: View {
         let u = min(1.1, min(taille.width, taille.height) / 138)
         let action = geste(d)
         let compact = chez.fiche != nil || d.t.count > 14
+        // La vague est dessinée sur tout le fond. Le texte, lui, est dans les marges du widget.
+        let bas: CGFloat = Contexte.galerie ? 16 : marges.bottom
+        let haut: CGFloat = Contexte.galerie ? 16 : marges.top
+        let violet = (taille.height + haut + bas) * (170 - CGFloat(niveauViolet)) / 170
+        let hauteurPied = 27 * u
         return VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2 * u) {
                 if chez.fiche != nil { MarqueMaison(.nue, 10 * u) }
@@ -193,7 +200,8 @@ struct VueDates: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(height: 27 * u, alignment: .bottom)
+            .frame(height: hauteurPied, alignment: .center)
+            .offset(y: bas + hauteurPied / 2 - violet / 2)
         }
         .frame(width: taille.width, height: taille.height)
     }

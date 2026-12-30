@@ -995,7 +995,10 @@ function Jardin({
         // Les places se mesurent en % du décor. Garder un intervalle entre les bulles
         // même quand trois proches sont côte à côte sur un petit écran.
         const espace = Math.min(14, ...placed.filter(q => q !== x).map(q => Math.abs(q.at.x - at.x)))
-        const diametre = cq(`min(${p.me ? 44 : 40}px, calc(${espace.toFixed(2)}cqw - 3px))`)
+        const m = scene ? null : sonMoment(vie.moments, p.m.id)
+        const bouge = !!m
+        const away = isFrom && !!dest && (act === 'aller' || act === 'geste')
+        const diametre = away || bouge ? '24px' : cq(`min(${p.me ? 44 : 40}px, calc(${espace.toFixed(2)}cqw - 3px))`)
         const bubble = p.loin ? (
           <span className="relative mb-[3px] flex rounded-full bg-white p-[3px] shadow-[0_0_0_2px_#7cc39a,0_3px_8px_rgba(40,110,75,.35)]" style={{ animation: 'flotte 3.8s ease-in-out infinite' }}>
             <img src={`./art/${p.loin}.webp`} alt="" className="block object-contain" style={{ width: 21, height: 21 }} />
@@ -1045,11 +1048,8 @@ function Jardin({
             : hop && poke!.n !== pokeFini
               ? { geste: 'saute', cote: i % 2 ? 1 : -1, n: poke!.n }
               : vie.ordres[p.m.id] ?? null
-        const m = scene ? null : sonMoment(vie.moments, p.m.id)
-        const bouge = !!m
         const recoit = !scene && vie.moments.some((q) => q.avec === p.m.id && q.etape === 'la')
 
-        const away = isFrom && !!dest && (act === 'aller' || act === 'geste')
         const pos = away ? dest! : ouEst(m, at)
         const hug = !thrown && doing === 'calin' && (isFrom || isTo)
         const lean = !thrown && doing && (isFrom || (isTo && doing === 'calin')) ? (isFrom ? -live!.side : live!.side) * (doing === 'bisou' ? 11 : 7) : 0
@@ -1076,8 +1076,8 @@ function Jardin({
             }}
             aria-label={label}
           >
-            {/* pas de bulle pendant qu'on va voir quelqu'un : elle passerait devant les autres */}
-            {(away || bouge) && !p.attention && !p.loin ? null : bubble}
+            {/* En mouvement, seule la question disparaît. L’humeur suit le personnage en petit. */}
+            {(away || bouge) && !md && !p.attention && !p.loin ? null : bubble}
             {/* le personnage, en marionnette : il fait quelques pas, salue, danse selon son humeur, cligne des yeux, saute quand
                 on le touche. En attendant qu'elle soit prête : sa figurine fixe, comme avant. */}
             <PersoVivant

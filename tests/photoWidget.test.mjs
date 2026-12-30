@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 const { PHOTO_CHALLENGES } = await loadTs('src/lib/data.ts')
-const { photoDuChemin, publicationDuChemin } = await loadTs('src/lib/demandes.ts', { sansReact: true })
+const { photoDuChemin, publicationDuChemin, cibleAttentionWidget } = await loadTs('src/lib/demandes.ts', { sansReact: true })
 
 test('le défi du jour du widget : la même liste, dans le même ordre, que dans l’appli', () => {
   const swift = readFileSync('ios/App/NidooWidgets/Photos.swift', 'utf8')
@@ -18,7 +18,7 @@ test('ce que le widget ouvre : le défi, l’appareil photo pour quelqu’un, la
   assert.deepEqual(photoDuChemin('photo/mamie'), { k: 'envoyer', pour: 'mamie' })
   // « Tous », dans le grand widget : la feuille s'ouvre pour toute la maison
   assert.deepEqual(photoDuChemin('photo/tous'), { k: 'envoyer', pour: 'tous' })
-  assert.match(readFileSync('src/screens/Home.tsx', 'utf8'), /d\.pour === 'tous' && others\.length \? \{ k: 'dessin', tous: true, photo: true \}/)
+  assert.deepEqual(cibleAttentionWidget(photoDuChemin('photo/tous'), [{ id: 'ely', user_id: 'u' }]), { to: null, tous: true, photo: true, mot: false })
   assert.deepEqual(photoDuChemin('attentions/d1'), { k: 'voir', id: 'd1' })
   for (const c of ['attentions', 'maison', 'agenda/1', '']) assert.equal(photoDuChemin(c), null)
   assert.equal(publicationDuChemin('fil/p1'), 'p1')
@@ -53,5 +53,19 @@ test('les raccourcis du grand widget gardent la personne choisie ou demandent à
     for (const pour of [null, 'tous', 'ely']) {
       assert.deepEqual(photoDuChemin(format + (pour ? '/' + pour : '')), { k: 'envoyer', pour, format })
     }
+  }
+})
+
+test('Ma famille ouvre le menu pour le portrait touché, sans envoyer de cœur', async () => {
+  const { cheminChez } = await loadTs('src/lib/maisonsWidgets.ts')
+  const swift = readFileSync('ios/App/NidooWidgets/VuesTendresse.swift', 'utf8')
+  const portrait = swift.slice(swift.indexOf('private func personne('), swift.indexOf('private func moyen('))
+  assert.ok(portrait.includes('Vers("attention/\\(m.id)")'))
+  assert.ok(portrait.includes('Vers("humeur")'))
+  assert.doesNotMatch(portrait, /EnvoyerAttention|BoutonChez/)
+  for (const id of ['ely', 'lou']) {
+    const lien = cheminChez('chez/maison-b/attention/' + id)
+    assert.equal(lien.maison, 'maison-b')
+    assert.deepEqual(photoDuChemin(lien.chemin), { k: 'envoyer', format: 'attention', pour: id })
   }
 })

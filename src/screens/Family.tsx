@@ -1,3 +1,4 @@
+import { useJourLocal } from '../lib/useJourLocal'
 import { MochiVide } from '../components/mochiVide'
 import { ActionModifier, IndiceModifier } from '../components/ActionModifier'
 import { elideDe } from '../lib/elision'
@@ -85,6 +86,7 @@ const texteRecherche = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f
 export default function Family({ onGuide, retour }: { onGuide: () => void; /** ouvert depuis la Maison (mon avatar) */ retour?: Retour }) {
   const { state, run, api, circles, open, requests } = useHome()
   const { family, me, members } = state
+  useJourLocal() // Rafraîchir les humeurs à minuit, même si la fiche reste ouverte.
   const [sheet, setSheet] = useState<Open>(null)
   const [attente, setAttente] = useState<string | null>(null)
   // Réglages : mes contacts d'urgence (sur ce téléphone), 

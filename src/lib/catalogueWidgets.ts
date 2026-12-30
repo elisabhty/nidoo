@@ -21,7 +21,7 @@ export type WidgetNidoo = {
 export const CATALOGUE: readonly WidgetNidoo[] = [
   // (Bisou express et Attentions sont partis le 20 déc., à la demande d'Elisa)
   { kind: 'NidooMaison', nom: 'Notre maison', court: 'La maison et l’humeur de chacun', long: 'Toute la famille devant la maison, avec l’humeur de chacun.', art: 'maison-maison', tailles: ['petit', 'moyen'] },
-  { kind: 'NidooFamille', nom: 'Ma famille', court: 'Tout le monde et son humeur', long: 'L’humeur du jour de chacun. Sur l’écran verrouillé, les humeurs d’un coup d’œil.', art: 'humeur-heureux', tailles: ['moyen'], verrouille: true },
+  { kind: 'NidooFamille', nom: 'Ma famille', court: 'Tout le monde et son humeur', long: 'Touche un proche pour choisir une attention.', art: 'humeur-heureux', tailles: ['moyen'], verrouille: true },
   // (Elisa, 25 déc. : « un widget qui retranscrit les gestes, câlin etc., pour celui qui reçoit, et la possibilité de le rendre »)
   { kind: 'NidooGestes', nom: 'Câlins et bisous', court: 'Le geste d’un proche, à lui rendre', long: 'Un câlin, un bisou, un petit mot : vos figurines le font. Rien de nouveau ? Choisis à qui en envoyer un.', art: 'geste-calin', tailles: ['petit', 'moyen'], verrouille: true },
   { kind: 'NidooPhoto', nom: 'Photos et dessins', court: 'Le défi du jour, vos photos, vos dessins', long: 'Tout au même endroit : le défi du jour, les photos du fil, et les photos et dessins qu’on t’envoie. Touche la photo pour répondre, la flèche pour voir la suivante.', art: 'picto-photo', tailles: ['petit', 'grand'] },

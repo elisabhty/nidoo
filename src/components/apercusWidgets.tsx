@@ -7,6 +7,7 @@ import { depenseDans } from '../lib/enveloppes'
 import { useHome } from '../lib/store'
 import { useBudget } from '../lib/useBudget'
 import type { Member, ThoughtKind } from '../lib/types'
+import { moodOf } from '../lib/data'
 import { isToday, todayKey } from '../lib/util'
 import { upcoming } from '../screens/Home'
 import { GESTE_DIT, useGeste } from './scenesGestes'
@@ -135,8 +136,8 @@ export function ApercuVerrouille({ kind }: { kind: string }) {
   if (kind === 'NidooHumeur') {
     const mienne = isToday(state.me.mood_at) ? state.me.mood : null
     const Sym = SYMBOLE_HUMEUR[mienne ?? ''] ?? Sun
-    const nom = HUMEURS.find(([k]) => k === mienne)?.[1] ?? 'Humeur ?'
-    return <Verrouille><Rond label={`Mon humeur : ${nom}`}><span className="flex flex-col items-center gap-0.5 leading-none"><Sym size={20} strokeWidth={2.4} /><span className="max-w-[58px] truncate text-[9px] font-extrabold">{nom}</span></span></Rond></Verrouille>
+    const nom = HUMEURS.find(([k]) => k === mienne)?.[1] ?? moodOf(mienne)?.label ?? 'Humeur ?'
+    return <Verrouille><Rond label={`Mon humeur : ${nom}`}><span className="flex flex-col items-center gap-0.5 leading-none"><Sym size={19} strokeWidth={2.4} /><span className="max-w-[47px] truncate text-center font-extrabold" style={{ fontSize: nom.length > 9 ? 7 : 9 }}>{nom}</span></span></Rond></Verrouille>
   }
   if (kind === 'NidooDates') {
     const d = upcoming(state.events, 1)[0]

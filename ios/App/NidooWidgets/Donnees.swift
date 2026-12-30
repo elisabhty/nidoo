@@ -31,6 +31,7 @@ enum API {
         } catch {
             throw Erreur.reseau
         }
+        guard Partage.cle == cle else { throw Erreur.pasBranche }
         guard let http = reponse as? HTTPURLResponse else { throw Erreur.reseau }
         guard http.statusCode < 300 else {
             let objet = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
@@ -43,6 +44,7 @@ enum API {
         }
         do {
             let etat = try JSONDecoder().decode(Etat.self, from: data)
+            if Fraicheur.depasse(data), let recent = Memoire.etat() { return recent }
             Fraicheur.lu(data)
             return etat
         } catch {

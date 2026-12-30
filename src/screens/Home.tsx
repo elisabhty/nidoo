@@ -1,3 +1,4 @@
+import { useJourLocal } from '../lib/useJourLocal'
 import { ChevronRight, HeartPlus, Moon, Sun, Sunrise, Sunset, UserRoundPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode, useMemo } from 'react'
 import { DefisDuJour, QuestionSheet } from '../components/defis'
@@ -31,7 +32,7 @@ import { Art, Avatar, choisir, Etoiles, montrerDans, Volet } from '../components
 import { SceneAccueilPanda } from '../components/scenesAccueil'
 import { marquerScene, momentDejaMontre, sceneAccueil, sceneVue, type SceneAccueil } from '../lib/scenesAccueil'
 import { challengeOfDay, nextStage, petStage } from '../lib/data'
-import { demanderInviter, demanderOrganiser, useAvantWidget, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
+import { cibleAttentionWidget, demanderInviter, demanderOrganiser, useAvantWidget, useDemandeCompagnon, useDemandeNuits, useDemandePhoto } from '../lib/demandes'
 import { attentionsEnAttente } from '../lib/attentions'
 import { feel, select, tap } from '../lib/haptic'
 import { shareInvite } from '../lib/share'
@@ -47,7 +48,7 @@ import { useSonEnCours } from '../components/sonsNuit'
 import { lirePictos, Pictos } from '../components/gains'
 import type { Drawing, FamEvent, Member } from '../lib/types'
 import { fetesDuCalendrier } from '../lib/fetes'
-import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence, todayKey } from '../lib/util'
+import { dayPhase, familyLabel, finDe, greeting, isToday, nextOccurrence } from '../lib/util'
 import { decoDuJour, entre, herbeDuBas } from '../lib/decos'
 import { auSud } from '../lib/soleil'
 import type { Go } from '../App'
@@ -165,7 +166,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   const instant = useMaintenant()
   // le ciel suit le vrai soleil là où on habite, tout seul (Elisa, 15 déc. : plus de « Journée / Crépuscule / Nuit »)
   const phase = dayPhase(instant, state.endroits)
-  const jour = todayKey(instant)
+  const jour = useJourLocal()
   // la déco du moment, la même que dans le widget (Elisa, 28 déc.)
   const sud = useMemo(() => auSud(state.endroits), [state.endroits])
   const deco = useMemo(() => decoDuJour(new Date(`${jour}T12:00`), sud), [jour, sud])
@@ -290,20 +291,17 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
   useDemandePhoto((d) => {
     lieux.closeAll()
     if (d.k === 'humeur') return setSheet({ k: 'humeur' })
-    if (d.k === 'envoyer' && d.format === 'attention' && !d.pour) {
-      if (!actifs) {
+    if (d.k === 'envoyer') {
+      const cible = cibleAttentionWidget(d, others)
+      if (!cible) {
         setSheet(null)
         demanderInviter()
         return go('famille')
       }
-      return setSheet({ k: 'dessin', depuisAccueil: true, choixWidget: ++choixWidget.current })
+      // Un nouveau toucher doit remplacer la feuille précédente, même pour le même proche.
+      return setSheet({ k: 'dessin', ...cible, depuisAccueil: true, choixWidget: ++choixWidget.current })
     }
     setSheet(d.k === 'defi' ? { k: 'defiPhoto', depart: d.id, relever: d.relever ? Date.now() : undefined }
-      : d.k === 'envoyer' && d.format ? {
-          k: 'dessin', mot: d.format === 'mot', tous: d.pour === 'tous' && others.length > 0,
-          to: others.some((m) => m.id === d.pour) ? d.pour : null,
-        }
-      : d.k === 'envoyer' ? (d.pour === 'tous' && others.length ? { k: 'dessin', tous: true, photo: true } : { k: 'dessin', to: others.some((m) => m.id === d.pour) ? d.pour : null, photo: true })
       : state.drawings.length ? { k: 'dessins', start: state.drawings.find((x) => x.id === d.id), absente: !state.drawings.some((x) => x.id === d.id) } : null)
   })
   const care = useCare(() => lieux.open({ k: 'centre', achat: { article: 'croquettes', retour: 'Retour à la maison' } }))
@@ -557,7 +555,8 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       {sheet?.k === 'dessin' && (
         <DrawSheet
           key={sheet.choixWidget}
-          onChoixWidget={sheet.choixWidget ? (to) => setSheet({ k: 'dessin', to, tous: !to, depuisAccueil: true }) : undefined}
+          menuWidget={!!sheet.choixWidget}
+          onChoixWidget={sheet.choixWidget && !sheet.to && !sheet.tous && !sheet.photo && !sheet.mot ? (to) => setSheet({ k: 'dessin', to, tous: !to, depuisAccueil: true, choixWidget: ++choixWidget.current }) : undefined}
           to={sheet.to}
           carte={sheet.carte}
           pourTous={sheet.tous}

@@ -1,3 +1,4 @@
+import { useJourLocal } from '../lib/useJourLocal'
 import { useAvantWidget } from '../lib/demandes'
 import { heureLocale } from '../langues/dates'
 import { enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
@@ -94,13 +95,20 @@ import { UneLigne } from './uneLigne'
 
 export type BrouillonHumeur = { membre: string; jour: string; date: string | null; mood: string | null; note: string }
 
-export function MoodSheet({ onClose, member, brouillon }: { onClose: () => void; member?: Member; brouillon?: { current: BrouillonHumeur | null } }) {
+type PropsHumeur = { onClose: () => void; member?: Member; brouillon?: { current: BrouillonHumeur | null } }
+
+export function MoodSheet(props: PropsHumeur) {
+  const { state } = useHome()
+  const who = props.member ? state.members.find((m) => m.id === props.member?.id) ?? props.member : state.me
+  const jour = useJourLocal()
+  return <SaisieHumeur key={who.id + jour} {...props} who={who} jour={jour} />
+}
+
+function SaisieHumeur({ onClose, who, jour, brouillon }: PropsHumeur & { who: Member; jour: string }) {
   const { state, run } = useHome()
-  const who = member ?? state.me
   const mine = who.id === state.me.id
   const current = isToday(who.mood_at) ? who.mood : null
   // Une interruption par widget garde la saisie en mémoire pour cette personne et ce jour seulement.
-  const [jour] = useState(() => todayKey())
   const b = brouillon?.current
   const reprise = b && b.membre === who.id && b.jour === jour && b.date === who.mood_at ? b : null
   const [mood, setMood] = useState<string | null>(reprise ? reprise.mood : current)
@@ -114,8 +122,9 @@ export function MoodSheet({ onClose, member, brouillon }: { onClose: () => void;
   const [busy, setBusy] = useState(false)
 
   const save = async () => {
+    if (busy || jour !== todayKey()) return
     setBusy(true)
-    const ok = await run((api) => api.setMood(who.id, mood, note.trim() || null))
+    const ok = await run((api) => api.setMood(who.id, mood, mood ? note.trim() || null : null))
     setBusy(false)
     if (ok) {
       success()
@@ -133,6 +142,7 @@ export function MoodSheet({ onClose, member, brouillon }: { onClose: () => void;
           return (
             <button
               key={m.key}
+              disabled={busy}
               onClick={(e) => {
                 select()
                 if (!on) humeurEnVol(e.currentTarget, m.key, 7)
@@ -153,7 +163,7 @@ export function MoodSheet({ onClose, member, brouillon }: { onClose: () => void;
           )
         })}
       </div>
-      <input enterKeyHint="done" className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />
+      <input enterKeyHint="done" className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} disabled={busy || (!mood && !!current)} value={note} onChange={(e) => setNote(e.target.value)} />
       <Btn className="mt-4" onClick={save} disabled={busy} manque={!mood && !current ? (mine ? 'ton humeur' : 'son humeur') : null}>
         {!mood && current ? 'Effacer l’humeur' : mine ? 'Partager mon humeur' : 'Partager son humeur'}
       </Btn>
