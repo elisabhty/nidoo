@@ -44,6 +44,18 @@ export function platsDe({ titre, legende, photos = [] }: { titre: string; legend
   const bons = nus.filter((x) => estUnPlat(x, l)), part = nus.length ? bons.length / nus.length : 0
   const compte = nus.filter((x) => QUANTITE.test(x)).length
   if (bons.length > 2 && compte <= nus.length * 0.15 && part >= (annonce ? 0.5 : bons.length < 4 ? 2 : puces.length > 2 ? 0.75 : 1)) return (puces.length > 2 ? nus : bons).map((x) => dire(x)).filter((x, i, a) => x.nom.length > 2 && a.findIndex((y) => y.nom === x.nom) === i).slice(0, 14)
+  // Plusieurs idées dans une phrase. « et » reste dans le plat (« steak et purée »).
+  if (annonce && l === 'fr') {
+    const phrase = sansHashtags(tout).match(/\b(?:bowls|repas|plats|menus|recettes|d[îi]ners|id[ée]es)\b[^:!?.…\n]{0,50}:\s*([^.!?…\n]{5,500})/iu)?.[1]
+    if (phrase && !QUANTITE.test(phrase) && !/ingr[ée]dients?|€|📍/i.test(phrase)) {
+      const idees = phrase.split(/[,;]|\s+ou encore\s+/i).map(net).filter(Boolean)
+      if (idees.length >= 3 && idees.every((x) => x.split(' ').length <= 8) &&
+          idees.filter((x) => estUnPlat(x, l) || (/ et /i.test(x) && alimentsDans(x).length > 0)).length >= Math.max(2, idees.length / 2)) {
+        const uniques = [...new Set(idees)]
+        if (uniques.length >= 3) return uniques.slice(0, 14).map((nom) => ({ nom }))
+      }
+    }
+  }
   // un diaporama : un plat par photo, son nom écrit dessus
   if (annonce && photos.length > 2) {
     const vus = photos.map((p) => net(p.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 3).join(' '))).filter((x) => x.length < 70 && !ANNONCE.test(x) && !QUANTITE.test(x) && estUnPlat(x, l))
