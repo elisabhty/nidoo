@@ -338,3 +338,57 @@ test('les titres de repas sur les photos ignorent les jours, le bruit OCR, les q
   assert.deepEqual(lu.plats.map(x=>x.jour),[6,5,0])
   assert.ok(lu.plats.every(x=>!/Fake|ingredient|300|Saturday|Monday|Sunday/i.test(x.nom)))
 })
+
+test('une vidéo de plusieurs repas lit les chapitres et ne mélange jamais les ingrédients', () => {
+  const a = T({site:'youtube.com',titre:'5 High-Protein Dinners for the Week',legende:'0:00 – Introduction\n0:20 – Chicken Curry\n2:50 – Salmon Teriyaki Bowls\n5:15 – Mushroom Risotto\n7:45 – Beef Stew\n9:00 – Crispy Parmesan Chicken\n10:00 – Outro\nIngredients: 250 g chicken'})
+  const l = X.lectureDuLien(a,'courses')
+  assert.equal(l.vers,'plats')
+  assert.equal(l.plats.length,5)
+  assert.equal(X.recetteDuLien(a),null)
+  assert.equal(X.lectureDuLien(T({site:'youtube.com',titre:'3 ingredient pasta recipe',legende:'Ingredients:\n- 300 g pasta\n- 100 g parmesan\n- 80 g butter\nMethod:\n1. Cook the pasta.'}),'courses').pour,'courses')
+})
+
+test('meal prep : deux vrais repas annoncés restent distincts des composants et de la liste de courses', () => {
+  const a = T({site:'youtube.com',titre:'Une semaine de repas sains - Meal prep',legende:'On prépare :\n- Un pudding de chia au matcha pour les matins\n- Une salade de quinoa au tofu fumé pour les midis\n- Une variété de repas du soir avec les mêmes éléments\n\nLa liste de courses :\n- 400 g de quinoa\n- 200 g de tofu\n0:10 – Introduction\n2:00 – Sauce\n3:40 – Assemblage des repas du soir'})
+  const r = X.lectureDuLien(a,'courses')
+  assert.equal(r.vers,'plats')
+  assert.deepEqual(r.plats.map(x=>x.nom),['Pudding de chia au matcha','Salade de quinoa au tofu fumé'])
+  assert.equal(X.recetteDuLien(a),null)
+})
+
+test('la liste web sans jours ne les invente pas', () => {
+  const x = X.lectureDuLien(T({site:'cuisine.example',titre:'3 idées repas',menu:[{nom:'Quiche aux poireaux'},{nom:'Poulet au citron'},{nom:'Risotto aux champignons'}]}),'courses')
+  assert.equal(x.vers,'plats')
+  assert.equal(x.plats.length,3)
+  assert.ok(x.plats.every(p=>!('jour' in p)))
+})
+
+test('une liste anglaise aplatie sans titre ingrédients, mais nom de plat clair, garde les quantités', () => {
+  const r = lire('One Pot Creamy Onion Pasta! 3 large onions 2 tbsp butter 1 tbsp vegetable oil 2 garlic cloves 200 g pasta 1 cup fresh parmigiano regianno 1/2 cup fresh gruyère')
+  assert.ok(r)
+  assert.equal(r.ingredients.length,7)
+  assert.ok(r.ingredients.some(i=>/parmesan/i.test(i.nom) && i.qty===110))
+  assert.ok(r.ingredients.some(i=>/gruyère/i.test(i.nom) && i.qty===55))
+  assert.equal(r.etapes[0], X.VOIR_LA_VIDEO)
+})
+test('un choix d’huile ne devient pas un avocat et l’alternative entre parenthèses n’est pas achetée deux fois', () => {
+  const r = lire('Garlic-Parmesan Potatoes! 2 lbs baby potatoes 2 tbsp avocado or neutral oil 3 tbsp butter 3 garlic cloves, pressed 1 tbsp fresh dill, chopped (or 1 tsp dry dill) 1 tsp salt 1. Wash the potatoes. 2. Bake until tender.')
+  assert.ok(r)
+  assert.ok(r.ingredients.some(i=>/huile/i.test(i.nom) && i.qty===2))
+  assert.ok(!r.ingredients.some(i=>/^avocat$/i.test(i.nom)))
+  assert.equal(r.ingredients.filter(i=>/aneth|dill/i.test(i.nom)).length,1)
+  assert.ok(r.etapes.length>=2)
+})
+test('les rubriques assaisonnement ne remplacent ni le titre ni les gestes', () => {
+  const r = lire('Creamy Sausage Orzo 🤍 This is so good! 🍝Ingredients: • 1 lb orzo • 3 tomatoes • 4 cups chicken broth 🧂Seasonings: Cajun seasoning, Garlic powder, and Black pepper. 👩‍🍳Directions: 1. Preheat the oven. 2. Add the orzo. 3. Cover and bake.')
+  assert.ok(r)
+  assert.ok(/orzo/i.test(r.nom))
+  assert.ok(r.ingredients.some(i=>/cajun/i.test(i.nom)))
+  assert.ok(r.ingredients.some(i=>/ail en poudre/i.test(i.nom)))
+  assert.ok(r.etapes.length>=2)
+})
+
+test('une philharmonie qui parle de casseroles et d’éveil musical reste une sortie', () => {
+  const r=X.lectureDuLien(T({site:'tourisme.example',titre:'La Philharmonie des enfants',legende:'Vos enfants aiment taper sur des casseroles ? Découvrez un espace de musique.',adresse:'La Philharmonie des enfants\n221 avenue Jean-Jaurès, 75019 Paris'}),'courses')
+  assert.equal(r.vers,'lieu')
+})

@@ -16,7 +16,7 @@ export type TexteLien = {
   adresse: string
   recette: { nom: string; ingredients: string[]; etapes: string[]; parts: string; minutes: number } | null
   produit: { nom: string; prix: string } | null
-  menu?: { nom: string; jour: number }[]
+  menu?: { nom: string; jour?: number }[]
   endroit: { nom: string; adresse: string; genre: 'resto' | 'lieu' } | null
   evenement: { nom: string; debut: string; fin: string; lieu: string; genre: string } | null
 }
