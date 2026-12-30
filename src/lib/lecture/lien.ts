@@ -265,7 +265,14 @@ function recetteDite(t: TexteLien): RecetteEcrite | null {
   if (!etapes.length || (etapes.length === 1 && /^Fais cuire \d/.test(etapes[0]))) { if (/tiktok|insta|youtu/.test(t.site)) etapes.unshift(VOIR_LA_VIDEO); else return null }
   const infos = `${t.recette?.parts ?? ''}\n${l?.infos.join('\n') ?? ''}\n${l?.tete.join('\n') ?? ''}`
   const minutes = t.recette?.minutes || 15 + etapes.reduce((s, x) => s + duree(x), 0)
-  const uniques = ingredients.filter((x, i) => ingredients.findIndex((y) => plat(y.nom) === plat(x.nom) && y.qty === x.qty) === i)
+  // Dans une liste explicitement découpée (poulet, sauce, accompagnement), le beurre de la sauce
+  // et celui des pommes de terre comptent tous les deux. Additionner seulement les mesures compatibles.
+  const uniques = l?.multiParties && !t.recette ? ingredients.reduce<IngredientEcrit[]>((a, x) => {
+    const i = a.findIndex((y) => plat(y.nom) === plat(x.nom) && y.unit === x.unit && !!y.qty === !!x.qty)
+    if (i < 0) a.push({ ...x })
+    else if (x.qty) a[i].qty = Math.round((a[i].qty + x.qty) * 100) / 100
+    return a
+  }, []) : ingredients.filter((x, i) => ingredients.findIndex((y) => plat(y.nom) === plat(x.nom) && y.qty === x.qty && y.unit === x.unit) === i)
   const titre = !ailleurs ? null : t.recette?.nom ? platDit(sansCrier(t.recette.nom.replace(/\s+recipe$/i, '')), ici) : nomEtranger(l, t, uniques, ici)
   const nom = titre ? couper(titre.nom) : page && t.titre && nomDePage(t.titre) ? nomDePage(t.titre) : t.recette?.nom ? couper(majuscule(sansCrier(t.recette.nom)).replace(/\s+:\s+(?:la (?:meilleure|vraie|recette)|recette|facile|rapide|une? )\S*.*$/i, '')) : nomDuPlat(l, t, uniques)
   // ce qui n'est pas dans la langue du téléphone : l'iPhone peut le traduire (src/lib/traduction.ts)

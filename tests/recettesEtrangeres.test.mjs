@@ -176,3 +176,26 @@ test('le clavier qui se ferme ne fait plus sauter la feuille', () => {
   assert.match(css, /html\.kb-ouvert \.ios-sheet\.h-\\\[92\\%\\\] \{ height: calc\(100% - var\(--haut-feuille/)
   assert.match(clavier, /--haut-feuille/); assert.match(ui, /cadreBouge < 160/)
 })
+
+test('une légende TikTok aplatie avec ingrédients de plusieurs parties et méthode sans deux-points', () => {
+  // Recette d'essai : pas de retours à la ligne, titres intermédiaires et quantités au format anglais.
+  const legende = 'Chicken au poivre. We cook together on Sunday. Ingredients Chicken 4-5 chicken thighs 1 tsp black pepper ¾ tsp salt 1 tbsp olive oil Creamy Pepper Sauce 1/2 white onion, very finely chopped 3 garlic cloves minced  2 tbsp crushed peppercorns 150 ml chicken stock 100 ml double cream 1 tbsp butter Salt, to taste Extra crushed black pepper, if needed Parsley chopped Crispy Baby Potatoes baby potatoes 1–1½ tbsp olive oil 1/4 tsp rosemary 1 tbsp butter Method Potatoes Boil the potatoes for 6–8 minutes in salted water. Air fry at 190°C for 15 minutes. Chicken Pat the thighs dry, then fry them for 5–7 minutes on each side. Pepper Sauce In the same pan, soften the onion and garlic. Simmer the stock and cream for 3–5 minutes. Return the meat to the sauce. #dinnerideas'
+  for (const l of [legende, legende.replace(/ +/g, '  ')]) {
+    const r = lire(l), n = noms(r), trouve = (nom) => r.ingredients.find((i) => i.nom === nom)
+    assert.equal(r.nom, 'Poulet au poivre')
+    assert(n.includes('Hauts de cuisse de poulet'))
+    assert(n.includes('Pommes de terre grenaille'))
+    assert.deepEqual([trouve('Ail').qty, trouve('Ail').unit], [3, 'gousse'])
+    assert.equal(trouve('Bouillon de volaille').qty, 150)
+    assert.equal(trouve('Crème liquide').qty, 100)
+    assert.equal(trouve('Beurre').qty, 2)
+    assert.equal(trouve('Huile d’olive').qty, 2)
+    assert(!n.some((x) => /sauce crémeuse|sel au beurre|creamy pepper|method/i.test(x)))
+    assert(r.etapes.length >= 5)
+    assert(r.etapes.some((x) => /6–8 minutes/.test(x)))
+    assert(!r.etapes.some((x) => /^Pepper Sauce|^Chicken Pat|^Suis la vidéo/i.test(x)))
+    const v = X.lectureDuLien(T({ legende: l }), 'courses')
+    assert.equal(v.pour, 'courses')
+    assert(v.articles.some((x) => /poulet/i.test(x.nom)))
+  }
+})

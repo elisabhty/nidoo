@@ -5,7 +5,7 @@
 import './ancien'
 import type { IngredientEcrit } from '../types'
 import { lignesAnglaises, mesureAnglaise, mesureDite, platAnglais, titreAnglais, type Mesure } from './anglais'
-import { lignesDeLegende, sansEmojis, type Legende } from './legende'
+import { lignesDeLegende, sansEmojis, sansHashtags, type Legende } from './legende'
 import { ingredientDe } from './recette'
 import { majuscule } from './texte'
 
@@ -55,40 +55,90 @@ const FINI = /^(?:enjoy|follow|save|like|share|comment|macros?\b|calories|nutrit
 const NUTRI = /^\d+\s?(?:kcal|cals?\b|calories|calor[ií]as|kalorien)|^\d+\s?g\s(?:of )?(?:protein|carbs?|fats?|fib(?:re|er)|prote[ií]nas?|proteine|eiweiss|eiweiß)\b|^(?:protein|carbs?|fats?|fib(?:re|er)|calories|kcal)\s*:?\s*\d/i
 const POUR = /^(?:serves|servings?|makes|yields?|para|porciones|serve|por[cç][oõ]es|dosi|per|f[uü]r|portionen)\s*:?\s*(\d{1,2})\b|^(\d{1,2})\s*(?:servings|people|persons|porciones|personas|por[cç][oõ]es|pessoas|porzioni|persone|portionen|personen)\b/i
 const GESTE: Partial<Record<LangueLue, RegExp>> = {
-  en: /^(?:(?:then|next|now|finally|first|once|when|while|meanwhile|after|in an?|using|on an?|to an?|to the)\b|(?:pre ?heat|heat|add|mix|cook|bake|season|stir|whisk|combine|place|put|pour|simmer|boil|fry|saut[eé]|roast|grill|slice|chop|dice|cut|serve|top|garnish|drizzle|sprinkle|remove|transfer|let|allow|cover|toss|coat|marinate|blend|spread|fold|roll|melt|bring|reduce|turn|flip|drain|rinse|peel|mash|pat|rub|sear|set|repeat|assemble|layer|air ?fry|beat|knead|shape|form|divide|return|stuff|wrap|make|prepare|cream|cool|chill|refrigerate|freeze|squeeze|scoop|press|line|grease|brush|finish|taste|keep|start|warm|microwave|steam|broil|deglaze)\b)/i,
+  en: /^(?:(?:then|next|now|finally|first|once|when|while|meanwhile|after|in an?|in the|using|on an?|to an?|to the)\b|(?:pre ?heat|heat|add|mix|cook|bake|season|stir|whisk|combine|place|put|pour|simmer|boil|fry|saut[eé]|roast|grill|slice|chop|dice|cut|serve|top|garnish|drizzle|sprinkle|remove|transfer|let|allow|cover|toss|coat|marinate|blend|spread|fold|roll|melt|bring|reduce|turn|flip|drain|rinse|peel|mash|pat|rub|sear|set|repeat|assemble|layer|air ?fry|beat|knead|shape|form|divide|return|stuff|wrap|make|prepare|cream|cool|chill|refrigerate|freeze|squeeze|scoop|press|line|grease|brush|finish|taste|keep|start|warm|microwave|steam|broil|deglaze|groove|dry|soften|increase|adjust)\b)/i,
   es: /^(?:en un|cuando|luego|despu[eé]s|mientras|a[nñ]ad|agreg|mezcl|cocin|horne|calient|cort|pic[ao]|fr[ií]e|sirv|pon|coloc|dej|bat|remuev|viert|precalient|sofr[ií]|hierv|cubr|lav|pel|tritur|reserv|saltea|incorpor|retir|decor)/i,
   pt: /^(?:em um|numa?|quando|depois|enquanto|adicion|acrescent|mistur|cozinh|ass[ea]|aque[cç]|cort|piqu|frit|sirv|coloqu|deix|bat|mex|despej|pr[eé]-?aque|refog|ferv|cubr|lav|descas|tempere|leve|junte|retire|decore)/i,
   it: /^(?:in una?|quando|poi|dopo|nel frattempo|aggiung|mescol|cuoc|inforn|scald|tagli|trit|frigg|serv|mett|lasci|sbatt|vers|preriscald|soffrigg|un(?:ire|isci|ite)|amalgam|copr|lav|sbucci|impast|stend|condi|togli|decor)/i,
   de: /^(?:in eine[rmn]?|dann|danach|w[aä]hrend|wenn|alles|den? |die |das |geb|gib|misch|koch|back|erhitz|schneid|hack|brat|servier|leg|lass|r[uü]hr|verquirl|gie[sß]|vorheiz|anbrat|w[uü]rz|deck|wasch|sch[aä]l|knet|roll|bestreich|bestreu|verteil)/i,
 }
-// Certains partages TikTok perdent tous leurs retours à la ligne, y compris devant « Method ».
-function recetteEnContinu(texte: string): string {
-  const sections = /\bIngredients\b\s*:?\s*([\s\S]+?)\s+\b(?:Method|Instructions|Directions)\b\s*:?\s*/i.exec(texte)
-  if (!sections || sections[1].trim().includes('\n')) return texte
-  const liste = sections[1]
-    .replace(/\s+(?=(?:\d+(?:[.,/]\d+)?(?:[-–]\d+[½¼¾]?)?|[½¼¾⅓⅔])\s*\p{L})/gu, '\n')
-    .split('\n')
-  if (liste.filter(x => /^[\d½¼¾⅓⅔]/.test(x)).length < 3) return texte
-  const ingredients = liste.flatMap((ligne, i) => {
-    if (!i && /^[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}$/.test(ligne) && liste[1].toLowerCase().includes(ligne.toLowerCase())) return []
-    return ligne
-      .replace(/([a-z)])\s+(?:[A-Z][a-z]+ ){1,3}(?:Sauce|Potatoes|Chicken|Dressing|Marinade|Topping)\b/g, '$1\n')
-      .replace(/(\d+)[–-]\d+[½¼¾]/g, '$1')
-      .replace(/\bgarlic cloves?\b/gi, 'cloves garlic')
-      .replace(/,\s*(?:very\s+)?finely chopped\b/gi, '')
-      .split(/\n|(?<=[a-z)])(?<!\b(?:tbsp|tsp|cup|cups|g|kg|ml|oz))\s+(?=(?:Salt\b|Black pepper\b|Extra crushed\b|Parsley\b))/)
-      .map(x => x.trim().replace(/^Extra crushed black pepper\b.*$/i, 'black pepper')).filter(Boolean)
+
+/** Les longues légendes anglaises de TikTok arrivent parfois aplaties (ni saut de ligne ni deux-points).
+ *  Un vrai couple Ingredients / Method donne les limites : ne pas traiter le bloc entier comme une
+ *  phrase trop longue, et ne jamais prendre un temps de cuisson pour une quantité d'ingrédient. */
+const NOMBRE_EN = String.raw`(?:\d+(?:[.,]\d+|\/\d+)?(?:[½¼¾⅓⅔⅛⅜⅝⅞]|\s+\d+\/\d+)?|[½¼¾⅓⅔⅛⅜⅝⅞])`
+const COMPTE_EN = new RegExp(`(?<![\\p{L}\\d/.,–—-])${NOMBRE_EN}(?:\\s*(?:-|–|—|to)\\s*${NOMBRE_EN})?\\s*(?=\\p{L})`, 'gu')
+const DEBUT_COMPTE_EN = new RegExp(`^${NOMBRE_EN}(?:\\s*(?:-|–|—|to)\\s*${NOMBRE_EN})?\\s*(?=\\p{L})`, 'u')
+const BON_ALIMENT_EN = (x: string) => !!lignesAnglaises(x)
+function legendeAnglaiseAplatie(brute: string): Legende | null {
+  // Les légendes déjà bien rangées et les listes sans méthode gardent leur lecteur habituel.
+  if ((brute.match(/\n/g)?.length ?? 0) > 5) return null
+  const t = sansHashtags(brute).replace(/\r/g, '').replace(/[\u00a0\u202f\u2009]/g, ' ')
+  const m = /(?:^|[\s.!])Ingredients\s*:?\s*([\s\S]+?)\s+(?:Method|Instructions|Directions|Preparation|Steps)\s*:?\s*([\s\S]+)/i.exec(t)
+  if (!m || [...m[1].matchAll(COMPTE_EN)].length < 3) return null
+
+  // Les sous-titres du mode opératoire précèdent le premier geste (« Chicken Pat… »). Les retenir permet de
+  // reconnaître les mêmes intertitres côté ingrédients, plutôt que d'ajouter « Sauce » au panier.
+  const sections: string[] = []
+  const gestes = m[2].replace(/\s*\([^()]{5,}\)\s*$/, '').trim().split(/\n+|(?<=[.!?])\s+(?=[A-Z])/u)
+    .flatMap((brut) => {
+      let x = brut.replace(/\s+/g, ' ').replace(/^\s*(?:\d{1,2}[.)]\s*|[-•]\s*)?/, '').trim()
+      if (!x || FINI.test(x)) return []
+      if (!GESTE.en!.test(x)) {
+        const h = /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,4})\s+/.exec(x)
+        if (h) {
+          const mots = h[1].split(/\s+/)
+          for (let k = mots.length; k > 0; k--) {
+            const titre = mots.slice(0, k).join(' '), suite = x.slice(titre.length).trim()
+            if (GESTE.en!.test(suite)) { sections.push(titre.toLowerCase()); x = suite; break }
+          }
+        }
+      }
+      return x.split(/(?<=[.!?])\s+(?=[A-Z])/u).filter((y) => y.trim().split(/\s+/).length > 2 || GESTE.en!.test(y.trim()))
+    })
+  if (!gestes.length) return null
+
+  const enTete = t.slice(0, m.index).replace(/[.!?\s]+$/, '').trim()
+  let ing = m[1].replace(/\s+/g, ' ').trim()
+  // Un intertitre récupéré dans la méthode ou un descripteur du même groupe est suivi d'une quantité
+  // ou du nom du produit réécrit. Ne pas supprimer un aliment simplement parce qu'il commence par une majuscule.
+  ing = ing.replace(/(?<!\S)([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,5})(?=\s|$)/g, (brut, titre: string, off: number, tout: string) => {
+    const suite = tout.slice(off + brut.length).trimStart(), bas = titre.toLowerCase()
+    const section = sections.some((h) => bas === h || bas.endsWith(' ' + h))
+    const mots = bas.split(' '), repete = mots.some((_, k) => k < mots.length - 1 && suite.toLowerCase().startsWith(mots.slice(k).join(' ') + ' '))
+    return section && (DEBUT_COMPTE_EN.test(suite) || repete) ? '\n' : brut
   })
-  const suite = texte.slice(sections.index + sections[0].length).split(/\s+#/)[0]
-    .replace(/([.!?])\s+(?=[A-Z])/g, '$1\n')
-    .replace(/^(?:[A-Z][a-z]+ ){1,3}(?=(?:Pat|Groove|In the|Heat|Cook|Add|Boil|Mix|Preheat)\b)/gm, '')
-  return [texte.slice(0, sections.index), 'Ingredients:', ...ingredients, 'Method:', suite].join('\n')
+
+  // Les quantités sont des bornes, même sans puces. Garder fractions, décimales et intervalles entiers.
+  const ingredientLignes: string[] = []
+  for (const bloc of ing.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    const positions = [...bloc.matchAll(COMPTE_EN)].map((x) => x.index!)
+    const lignes = [bloc.slice(0, positions[0] ?? bloc.length), ...positions.map((i, k) => bloc.slice(i, positions[k + 1]))].map((x) => x.trim()).filter(Boolean)
+    for (const ligne of lignes) {
+      // « 1 tbsp butter Salt, to taste Parsley chopped » : couper devant un nouveau nom d'ingrédient,
+      // seulement si ce qui précède est déjà un produit compréhensible. Dijon/Worcestershire restent dans leur produit.
+      let debut = 0
+      for (const mot of ligne.matchAll(/\s+(?=[A-Z][a-z])/g)) {
+        const i = mot.index!, a = ligne.slice(debut, i).trim(), b = ligne.slice(i).trimStart()
+        const candidat = /^(?:Salt\b|Black pepper\b|White pepper\b|Extra\s|Fresh\s|Parsley\b|Cilantro\b|Coriander\b|Chives\b|Thyme\b|Rosemary\b|Basil\b|Oregano\b|Dill\b|Water\b|Ice\b|Oil\b|Butter\b|Lemon\b|Garlic\b|Baby potatoes\b)/.test(b)
+        if (a && candidat && BON_ALIMENT_EN(a)) { ingredientLignes.push(a); debut = i }
+      }
+      const reste = ligne.slice(debut).trim()
+      if (reste) ingredientLignes.push(reste)
+    }
+  }
+  if (ingredientLignes.length < 3) return null
+  const infos: string[] = []
+  const portions = /\b(?:serves|servings?|makes|yields?)\s*:?\s*(\d{1,2})\b/i.exec(enTete)
+  if (portions) infos.push(`Pour ${portions[1]} personnes`)
+  return { tete: enTete.split(/(?<=[.!?])\s+/), ingredients: ingredientLignes, etapes: gestes, infos, ...(sections.length > 1 ? { multiParties: true } : {}) }
 }
 
 /** La légende d'une recette étrangère, rangée comme les nôtres : ses titres (« Method », « Zubereitung »), ses puces, ses gestes. */
 export function legendeEtrangere(brute: string, l: LangueLue): Legende {
+  const aplatie = l === 'en' ? legendeAnglaiseAplatie(brute) : null
+  if (aplatie) return aplatie
   // les titres sur leur ligne, même quand tout est à la suite
-  const mis = (l === 'en' ? recetteEnContinu(brute) : brute).replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')
+  const mis = brute.replace(/(^|[\s.!])((?:ingredients?|what you(?:'ll)? need|ingredientes|ingredienti|zutaten|method|instructions?|directions?|steps|preparaci[oó]n|elaboraci[oó]n|modo de preparo|preparo|procedimento|preparazione|zubereitung)\s?(?:\([^)\n]{0,30}\)\s?)?:)/gi, '$1\n$2\n')
   const { texte } = lignesDeLegende(mis), r: Legende = { tete: [], ingredients: [], etapes: [], infos: [] }, geste = GESTE[l]
   let zone: 'tete' | 'ing' | 'pas' | 'fin' = 'tete', puces = 0
   for (const brut of texte.split('\n')) {
