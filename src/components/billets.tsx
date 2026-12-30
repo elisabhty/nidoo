@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { surEcran } from './surEcran'
-import { FileText, Plus, Paperclip, Trash2, X } from 'lucide-react'
+import { ChevronRight, FileText, Plus, Paperclip, Trash2, X } from 'lucide-react'
 import { lirePieces, piecesConnues, type Pieces } from '../lib/ficheEvenement'
 import { nomPiece } from '../lib/piecesAgenda'
-import { confirmer } from './ui'
+import { confirmer, Volet } from './ui'
 import { useHome } from '../lib/store'
 import { compressImage, errorText } from '../lib/util'
 import type { Billet, BilletALier } from '../lib/types'
@@ -123,6 +123,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   const attendus = liste ? liste.length : (connues?.moi === state.me.id && connues.pieces.get(eventId)?.nombre) || 0
   const [vu, setVu] = useState<Billet | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  const [ouvert, setOuvert] = useState(true)
   // ceux qu'on vient d'ajouter : ils arrivent d'un petit rebond (Elisa, 19 déc. : « pas de micro-interaction »)
   const [arrives, setArrives] = useState<string[]>([])
   // les images qui ne se chargent pas : leur vignette montre l'icône et le nom, au lieu d'une case vide qu'on ne
@@ -153,6 +154,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
       if (!vivant.current) return
       setArrives((a) => [...a, b.id])
       setListe((l) => [...(l ?? []), b])
+      setOuvert(false)
       signalerBillets()
       success()
       toast('Gardé avec l’événement')
@@ -191,7 +193,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
     flushSync(() => setListe((l) => (l ?? []).filter((x) => x.id !== b.id)))
     // une rangée de moins : la grille se resserre en douceur, ce qui suit dans la fiche remonte avec elle
     const g = grille.current
-    if (g && !calme && g.offsetHeight !== hauteur) g.animate([{ height: `${hauteur}px` }, { height: `${g.offsetHeight}px` }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' })
+    if (g && !calme && attendus > 1 && g.offsetHeight !== hauteur) g.animate([{ height: `${hauteur}px` }, { height: `${g.offsetHeight}px` }], { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' })
     if (!calme)
       for (const [el, r] of avant) {
         if (!el.isConnected) continue
@@ -210,27 +212,21 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
   }
 
   const fichier = <input ref={champ} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void ajouter(f) }} />
-  // pas encore de billet : une ligne discrète, pas une carte vide sur chaque anniversaire
-  if (!attendus)
-    return (
-      <>
-        <button type="button" disabled={envoi} onClick={() => (tap(), champ.current?.click())} className="presse groupe mt-3 flex min-h-[52px] w-full items-center gap-3 px-3.5 text-left disabled:opacity-60">
-          <Paperclip size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-          <span className="min-w-0 flex-1 text-corps">{envoi ? 'Envoi…' : 'Ajouter une pièce jointe'}</span>
-          <Plus size={19} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        </button>
-        {fichier}
-      </>
-    )
+  // Un même en-tête, vide ou rempli. Après un import réussi, la liste se plie sans changer le reste de la fiche ;
+  // elle reste accessible par la flèche et le nombre dit ce qui est dedans.
   return (
-    <section className={`groupe mt-3 p-3.5 ${arrives.length && liste?.length === arrives.length ? 'anim-entre' : ''}`} aria-label="Pièces jointes">
-      <div className="flex items-center gap-2">
+    <section className="groupe mt-3 px-3.5" aria-label="Pièces jointes">
+      <button type="button" disabled={envoi && !attendus} aria-expanded={attendus ? ouvert : undefined}
+        onClick={() => { tap(); if (attendus) setOuvert((v) => !v); else champ.current?.click() }}
+        className="presse-ligne presse-large flex min-h-[52px] w-full items-center gap-2 text-left disabled:opacity-60">
         <Paperclip size={20} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-        <h3 className="min-w-0 flex-1 font-rond text-titre3 leading-tight">{attendus > 1 ? `Pièces jointes · ${attendus}` : 'Pièce jointe'}</h3>
-      </div>
+        <span className="min-w-0 flex-1 text-corps font-semibold">{attendus ? attendus > 1 ? `Pièces jointes · ${attendus}` : 'Pièce jointe' : envoi ? 'Envoi…' : 'Ajouter une pièce jointe'}</span>
+        {attendus ? <ChevronRight size={18} className={`shrink-0 text-brume transition-transform ${ouvert ? 'rotate-90' : ''}`} aria-hidden="true" /> : <Plus size={19} className="shrink-0 text-teinte-fonce" aria-hidden="true" />}
+      </button>
+      <Volet ouvert={!!attendus && ouvert} deborde={6}>
       {/* rangés en grille, trois par ligne : tous visibles, aucun coupé au bord (Elisa, 18 déc. : « optimiser la mise des
           fichiers, car c'est coupé » ; avant, une rangée qu'on faisait glisser, coupée au bord de la carte) */}
-      <div ref={grille} className="mt-2.5 grid grid-cols-3 gap-2.5">
+      <div ref={grille} className="grid grid-cols-3 gap-2.5 pb-3.5">
         {/* le temps de les lire : leurs places, à leur taille */}
         {!liste && Array.from({ length: attendus }, (_, i) => <span key={i} aria-hidden="true" className={`block aspect-square w-full ${panne ? '' : 'animate-pulse'} rounded-2xl bg-doux ring-1 ring-trait motion-reduce:animate-none`} />)}
         {(liste ?? []).map((b) => (
@@ -253,7 +249,7 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           </button>
           {/* un PDF s'ouvre ailleurs : on le retire d'ici */}
           {b.type === 'application/pdf' && peutRetirer(b) && (
-            <button type="button" onClick={() => (tap(), void retirer(b))} aria-label={`Retirer ${b.nom || 'ce PDF'}`} className="presse absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full bg-carte text-brume shadow-carte"><X size={15} strokeWidth={2.6} /></button>
+            <button type="button" onClick={() => (tap(), void retirer(b))} aria-label={`Retirer ${b.nom || 'ce PDF'}`} className="presse absolute right-0.5 top-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-carte text-rouge shadow-carte"><Trash2 size={15} strokeWidth={2.2} aria-hidden="true" /></button>
           )}
           </div>
         ))}
@@ -262,7 +258,8 @@ export function BilletsEvenement({ eventId, createur }: { eventId: string; creat
           {envoi ? 'Envoi…' : 'Ajouter'}
         </button>
       </div>
-      {panne && <p role="status" className="mt-2.5 text-note leading-snug text-brume">Pas de connexion : ce que tu vois peut avoir changé</p>}
+      </Volet>
+      {panne && <p role="status" className="pb-2.5 text-note leading-snug text-brume">Pas de connexion : ce que tu vois peut avoir changé</p>}
       {fichier}
       {vu && <VoirBillet billet={vu} onClose={() => setVu(null)} onRetirer={peutRetirer(vu) ? () => void retirer(vu) : undefined} />}
     </section>

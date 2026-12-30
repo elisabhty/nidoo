@@ -1042,18 +1042,21 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // le billet importé (une photo, un PDF), ou un fichier joint ici (« Fichier », Elisa, 19 déc.) : gardé avec l'événement
   // une fois enregistré
   const [billet, setBillet] = useState<BilletALier | null>(billet0)
+  const [jointure, setJointure] = useState(false)
   const { state, run, api, toast } = useHome()
   const champFichier = useRef<HTMLInputElement>(null)
   const joindre = async (f: File | undefined) => {
-    if (!f) return
+    if (!f || jointure) return
+    setJointure(true)
     try {
       const b = await billetDuFichier(f)
       success()
       setBillet(b)
+      setOuvert(null)
     } catch (err) {
       warn()
       toast(errorText(err), 'err')
-    }
+    } finally { setJointure(false) }
   }
   // ce qui remplit la fiche : l'événement qu'on modifie, ou celui qu'on duplique
   const base = event ?? modele
@@ -1406,7 +1409,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const labelEnvie = genresEnvie.length > 1 ? 'Resto ou sortie' : genresEnvie[0] === 'resto' ? 'Resto' : 'Sortie'
 
   const save = async () => {
-    if (busy || !title.trim() || !date || sansJour || (!birthday && journee && !!fin && fin < date)) return
+    if (busy || jointure || !title.trim() || !date || sansJour || (!birthday && journee && !!fin && fin < date)) return
     if (verification) {
       setAttenteVerif(true)
       return
@@ -1573,7 +1576,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     }
     if (!title.trim()) window.setTimeout(() => (el as HTMLInputElement | null)?.focus({ preventScroll: true }), 350)
   }
-  const puce = (on: boolean) => `presse cible choix-pop shrink-0 rounded-full px-3 py-[7px] text-[14.5px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${couleurPuce(on)}`
+  const puce = (on: boolean, stable = false) => `presse cible ${stable ? 'min-w-0' : 'choix-pop shrink-0'} rounded-full px-3 py-[7px] text-[14.5px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${couleurPuce(on)}`
   const repetitions = REPETITIONS.filter((o) => repOk || o.v === null || o.v === 'semaine' || o.v === 'annee')
   const repLabel = (r: Repete | null) => (r === 'annee' ? 'Chaque année' : r ? rythme({ starts_at: dateDe(date).toISOString(), yearly: false, repete: r }, dateDe(date)) ?? '' : 'Jamais')
   const ligne = 'flex min-h-[44px] items-center justify-between gap-3 text-corps'
@@ -1617,13 +1620,18 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const idees = !event && peutPreparer ? ideesPreparatifs(nomFini(), kind, prep) : []
   const accesChange = !!accesAvant && (accesAvant.visibilite !== acces.visibilite || [...accesAvant.visible_par].sort().join() !== [...acces.visible_par].sort().join())
   const IconeAcces = familial(acces) ? House : acces.visibilite === 'prive' ? Lock : Users
+  const notesResume = useMemo(() => {
+    const lues = lireNotes(description)
+    // Même résumé lisible que dans l'agenda : pas de longues URL coupées au milieu, le texte original reste dans le champ.
+    return [lues.texte.trim(), ...lues.seuls.map((l) => l.nom)].filter(Boolean).join(' · ')
+  }, [description])
 
   return (
     <Sheet title={event ? 'Modifier l’événement' : 'Nouvel événement'} tall cacherBasAuClavier onClose={() => {if(!busy) onClose()}} footer={
       // une fenêtre ouverte par-dessus (l'icône, le calendrier) : pas de « Ajouter à l'agenda » qui reste à l'écran. Il
       // s'efface en gardant sa place : retiré, puis remis, il faisait sauter toute la fiche de 47 px (21 déc.)
       <div className={`transition-opacity duration-200 ${choixIcone || calendrier ? 'pointer-events-none opacity-0' : ''}`}>
-      <Btn onClick={save} disabled={busy || attenteVerif} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date || sansJour ? (birthday ? 'le jour' : 'la date') : ko ? 'la date de fin' : null} onManque={montrerManque}>
+      <Btn onClick={save} disabled={busy || jointure || attenteVerif} manque={!title.trim() ? (birthday ? 'son prénom' : 'le nom de l’événement') : !date || sansJour ? (birthday ? 'le jour' : 'la date') : ko ? 'la date de fin' : null} onManque={montrerManque}>
         {busy || attenteVerif ? <Loader2 size={18} strokeWidth={2.6} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Check size={19} strokeWidth={3} />}
         {busy ? 'Enregistrement…' : attenteVerif ? 'Je vérifie les horaires…' : event ? 'Enregistrer' : 'Ajouter à l’agenda'}
       </Btn>
@@ -1713,7 +1721,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <div className="pb-2"><WhoPicker value={participants} onChange={ids => setWho(ids.length || familial(acces) ? ids : [state.me.id])}
                 famille={touteLaMaison}
                 onFamille={() => setWho(familial(acces) ? [] : state.members.map(m => m.id))} />
-                <p className="mt-1 text-note text-brume">Ajouter un participant ne lui donne pas automatiquement accès à l’événement.</p>
+                <p className="mt-1 w-full text-note text-brume text-wrap">Participer ne donne pas automatiquement accès à l’événement.</p>
               </div>
             </Volet>
           </div>
@@ -1755,7 +1763,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           </p>
         )}
 
-        {/* la date : quatre raccourcis, « Autre » ouvre le calendrier (la date choisie s'écrit dessus) */}
+        {/* Date et heure : des groupes distincts, « Autre » reste une action ; la valeur personnalisée figure à droite du titre. */}
         <div className="border-t border-trait py-2.5">
           {/* importé : ce que Mochi n'a pas trouvé, dit là où on le corrige ; dès qu'on y touche, le mot s'en va */}
           <Etage ouvert={motImport}>{motImport && (
@@ -1773,14 +1781,20 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           ) : (
             // quatre jours : deux rangées égales (« Autre » restait seul en dessous) ; trois : sur une ligne, sans jamais couper un
             // mot (« Aujourd'hu-i », 26 déc.), le dernier passe dessous sur un petit écran
-            <div id="event-jours" className={`champ-evt rounded-[18px] gap-1.5 whitespace-nowrap [&>button]:justify-center ${jours.length === 3 ? 'grid grid-cols-2' : 'flex flex-wrap [&>button]:flex-auto [&>button]:px-2.5!'}`} role="group" aria-label="La date">
-              {jours.map((j) => (
-                <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v)}>{j.label}</button>
-              ))}
-              <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-label={surRaccourci ? 'Autre date' : `Changer la date : ${dateCourte(date)}`} className={`${puce(!surRaccourci)} flex items-center gap-1.5`}>
-                <CalendarDays size={15} strokeWidth={2.4} className={surRaccourci ? 'text-brume' : ''} aria-hidden="true" />
-                <span key={surRaccourci ? 'autre' : date}>{surRaccourci ? 'Autre' : dateCourte(date)}</span>
-              </button>
+            <div>
+              <div className="mb-1.5 flex min-h-5 items-baseline justify-between gap-2 text-note font-semibold text-brume">
+                <span>Date</span>
+                {!surRaccourci && date && <span className="min-w-0 text-right text-teinte-fonce" aria-live="polite">{dateCourte(date)}</span>}
+              </div>
+              <div id="event-jours" className={`champ-evt rounded-[18px] gap-1.5 [&>button]:justify-center ${jours.length === 3 ? 'grid grid-cols-2' : 'flex flex-wrap [&>button]:flex-auto [&>button]:px-2.5!'}`} role="group" aria-label="La date">
+                {jours.map((j) => (
+                  <button key={j.v} type="button" aria-pressed={date === j.v} onClick={() => choisirJour(j)} className={puce(date === j.v, true)}>{j.label}</button>
+                ))}
+                <button type="button" onClick={() => (tap(), setCalendrier('date'))} aria-pressed={!surRaccourci && !!date} aria-label={surRaccourci || !date ? 'Autre date' : `Changer la date : ${dateCourte(date)}`} className={`${puce(!surRaccourci && !!date, true)} flex items-center gap-1.5`}>
+                  <CalendarDays size={15} strokeWidth={2.4} className={`shrink-0 ${surRaccourci ? 'text-brume' : ''}`} aria-hidden="true" />
+                  <span>Autre</span>
+                </button>
+              </div>
             </div>
           )}
           {birthday ? (
@@ -1788,15 +1802,21 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           ) : (
             <>
               <Volet ouvert={!journee} deborde={16}>
-                <div className="flex gap-1.5 pt-2" role="group" aria-label="L’heure">
-                  {HEURES.map((h) => (
-                    <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h)} flex-1 px-1!`}>{heure(h)}</button>
-                  ))}
-                  <label className={`${puce(!HEURES.includes(time))} relative flex flex-1 items-center justify-center gap-1 px-1!`} data-on={!HEURES.includes(time)}>
-                    <Clock size={15} strokeWidth={2.4} className={HEURES.includes(time) ? 'text-brume' : ''} />
-                    <span key={HEURES.includes(time) ? 'autre' : time}>{HEURES.includes(time) ? 'Autre' : heure(time)}</span>
-                    <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
-                  </label>
+                <div className="mt-3 border-t border-trait pt-2.5">
+                  <div className="mb-1.5 flex min-h-5 items-baseline justify-between gap-2 text-note font-semibold text-brume">
+                    <span>Heure</span>
+                    {time && !HEURES.includes(time) && <span className="tabular-nums text-teinte-fonce" aria-live="polite">{heure(time)}</span>}
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5 max-[359px]:grid-cols-2" role="group" aria-label="L’heure">
+                    {HEURES.map((h) => (
+                      <button key={h} type="button" aria-pressed={time === h} onClick={() => choisirHeure(h)} className={`${puce(time === h, true)} px-1! tabular-nums`}>{heure(h)}</button>
+                    ))}
+                    <label className={`${puce(!!time && !HEURES.includes(time), true)} relative flex items-center justify-center gap-1 px-1! focus-within:ring-2 focus-within:ring-inset focus-within:ring-teinte`} data-on={!!time && !HEURES.includes(time)}>
+                      <Clock size={15} strokeWidth={2.4} className={`shrink-0 ${HEURES.includes(time) ? 'text-brume' : ''}`} aria-hidden="true" />
+                      <span>Autre</span>
+                      <input aria-label="Choisir une autre heure" type="time" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" value={time} onChange={e => e.target.value && choisirHeure(e.target.value)} />
+                    </label>
+                  </div>
                 </div>
                 {loin && !birthday && time && date && (
                   <div className="pt-2.5" role="group" aria-label="À l’heure de quel endroit ?">
@@ -1865,38 +1885,33 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
               <ChampVisio valeur={visioTexte} onChange={setVisioTexte} onValider={() => setOuvert(null)} />
             </OptionEvt>
           )}
-          {billet ? (
-            // posé d'un petit rebond, avec la vignette de la photo ou l'icône du PDF
-            <div className="anim-pop flex min-h-[56px] items-center gap-3 py-1.5">
-              {billet.apercu ? (
-                <img src={billet.apercu} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-trait" />
-              ) : (
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teinte-doux text-teinte-fonce"><FileText size={20} aria-hidden="true" /></span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-corps">{nomPiece(billet)}</span>
-                <span className="block text-note text-brume">Pièce jointe à l’événement</span>
-              </span>
-              <button type="button" onClick={() => (tap(), setBillet(null))} aria-label="Retirer la pièce jointe" className="presse flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-doux text-brume"><X size={17} strokeWidth={2.6} /></button>
-            </div>
-          ) : (
-            // un fichier (une convocation, une invitation, un billet en PDF ou en photo) : la photothèque, l'appareil ou
-            // les fichiers de l'iPhone s'ouvrent tout de suite
-            <div data-remonter>
-              <button type="button" onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne presse-large flex min-h-[44px] w-full items-center gap-3 text-left text-corps">
+          {/* Même ligne et même hauteur à l'ajout comme au retrait : pas de saut de la fiche. Une corbeille désigne le fichier, jamais une seconde croix de fermeture. */}
+          <div className="flex h-[52px] items-center gap-3" data-remonter>
+            {billet ? (
+              <>
+                {billet.apercu ? <img src={billet.apercu} alt="" className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-trait" />
+                  : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teinte-doux text-teinte-fonce"><FileText size={19} aria-hidden="true" /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-corps font-semibold">{nomPiece(billet)}</span>
+                  <span className="block text-note text-brume">Pièce jointe à l’événement</span>
+                </span>
+                <button type="button" onClick={() => (tap(), setBillet(null))} aria-label="Retirer la pièce jointe" className="presse grid h-10 w-10 shrink-0 place-items-center rounded-full bg-doux text-rouge"><Trash2 size={18} strokeWidth={2.2} aria-hidden="true" /></button>
+              </>
+            ) : (
+              <button type="button" disabled={jointure} aria-busy={jointure || undefined} onClick={() => (tap(), champFichier.current?.click())} className="presse-ligne presse-large flex h-full w-full items-center gap-3 text-left text-corps">
                 <Paperclip size={19} strokeWidth={2.2} className="shrink-0 text-brume" aria-hidden="true" />
-                <span className="flex-1">Pièce jointe</span>
+                <span className="flex-1">{jointure ? 'Un instant…' : 'Pièce jointe'}</span>
                 <Plus size={18} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />
               </button>
-              <input ref={champFichier} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void joindre(f) }} />
-            </div>
-          )}
+            )}
+            <input ref={champFichier} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void joindre(f) }} />
+          </div>
           {!event && peutPreparer && (
             <OptionEvt icone={ListChecks} label="À préparer" valeur={prep.length ? `${prep.length} préparatif${prep.length > 1 ? 's' : ''}` : idees.length ? `${idees.length} idée${idees.length > 1 ? 's' : ''}` : ''} ouvert={ouvert === 'prep'} onToggle={() => deplier('prep')}>
               <ListeEcrite lignes={prep} onChange={setPrep} idees={idees} enAttente={prepEnAttente} nom="Ajouter une chose à préparer" dit="Une chose à préparer" />
             </OptionEvt>
           )}
-          <OptionEvt icone={AlignLeft} label="Notes" valeur={description.trim()} ouvert={ouvert === 'notes'} onToggle={() => deplier('notes')}>
+          <OptionEvt icone={AlignLeft} label="Notes" valeur={notesResume} ouvert={ouvert === 'notes'} onToggle={() => deplier('notes')}>
             <textarea id="event-details" className="block min-h-[76px] w-full resize-none rounded-[14px] bg-doux px-3.5 py-3 text-corps outline-hidden transition-shadow placeholder:text-pale focus:shadow-[0_0_0_2px_rgba(112,80,213,0.35)]" placeholder={categorieDe(kind).notes} maxLength={500} value={description} onChange={e => setDescription(e.target.value)} aria-label="Notes" />
           </OptionEvt>
         </div>
