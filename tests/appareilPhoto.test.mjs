@@ -29,3 +29,25 @@ test('le zoom numérique 2× enregistre la moitié centrée de chaque dimension 
     assert.ok(Math.abs(zoom.sy + zoom.sh / 2 - h / 2) < 1e-6)
   }
 })
+
+const { attendrePhoto } = await loadTs('src/lib/appareilPhoto.ts')
+test('la photo déjà chargée reste utilisable même sans decode()', async () => {
+  const image = Object.assign(new EventTarget(), { complete: true, naturalWidth: 960, naturalHeight: 1280 })
+  await attendrePhoto(image)
+})
+
+test('attendre le chargement du tirage avant de retirer le viseur', async () => {
+  const image = new EventTarget()
+  const attente = attendrePhoto(image)
+  Object.assign(image, { complete: true, naturalWidth: 960, naturalHeight: 1280 })
+  image.dispatchEvent(new Event('load'))
+  await attente
+})
+
+test('une image cassée ne valide pas la prise', async () => {
+  const image = new EventTarget()
+  const attente = attendrePhoto(image)
+  image.dispatchEvent(new Event('error'))
+  await assert.rejects(attente, /IMAGE_ILLISIBLE/)
+  await assert.rejects(attendrePhoto(Object.assign(image, { complete: true, naturalWidth: 0 })), /IMAGE_ILLISIBLE/)
+})

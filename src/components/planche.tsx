@@ -7,7 +7,9 @@ import { CADRES, vignettesCadres } from '../lib/cadres'
 import { carteDe, CARTES, prenom } from '../lib/cartes'
 import { coloriageUrl, COLORIAGES } from '../lib/coloriages'
 import { changerDeForme, DRAW_H, COULEURS, DRAW_W, fit, forme, MAX_POINTS, paint, PAPERS, PHOTO_H, photoBox, pointCount, setPageCourante, strokePath, WIDTHS } from '../lib/drawing'
-import { photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
+import { flushSync } from 'react-dom'
+import { attendreAffichagePhoto } from '../lib/appareilPhoto'
+import { chargerImage, photoFinale, vignettesFiltres, type FiltreKey } from '../lib/filtres'
 import { select, success, tap, warn } from '../lib/haptic'
 import { MAX_STICKERS } from '../lib/stickers'
 import { POUR_TOUS } from '../lib/defisFil'
@@ -17,7 +19,7 @@ import type { Backend, DrawingData, DrawTool, LiveEvent, LiveInvite, LiveRoom, M
 import { moodOf, THOUGHTS } from '../lib/data'
 import { prochaineScene } from '../lib/scenesRegles'
 import { compressImage, errorText, todayKey, uid } from '../lib/util'
-import { DrawingCanvas, usePhoto } from './drawing'
+import { DrawingCanvas } from './drawing'
 import { PetitMot } from './petitMot'
 import { humeurDite } from '../lib/humeurDite'
 import { AttentionEnvoi, type Depart } from './attentionEnvoi'
@@ -45,7 +47,7 @@ const ARC = 'linear-gradient(135deg, #FF6B6B, #FFC53D, #46A758, #3E9BE9, #6E56CF
 const CLAIRES = new Set(['#FFFFFF', '#FFEB99', '#F3DCC4'])
 
 /** La photo de fond : celle qu'on montre (filtrée), l'originale et son filtre. */
-type Pic = { blob: Blob; url: string; orig: Blob; f: FiltreKey }
+type Pic = { image: HTMLImageElement; blob: Blob; url: string; orig: Blob; f: FiltreKey }
 type Brouillon = { strokes: Stroke[]; stickers: Sticker[]; pic: Pic | null; bg: string; py: number; to: string | null; fr?: string; col?: string; h: number }
 const attentionDrafts = new Map<string, Brouillon>()
 
@@ -144,7 +146,14 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   const [H, setH] = useState(draft?.h ?? DRAW_H)
   const [fr, setFr] = useState<string | undefined>(draft?.fr ?? modele?.fr)
   const [col, setCol] = useState<string | undefined>(draft?.col)
-  const img = usePhoto(pic?.url)
+  const img = pic?.image ?? null
+  const versionPhoto = useRef(0)
+  const retirerPhoto = () => {
+    versionPhoto.current++
+    if (pic) URL.revokeObjectURL(pic.url)
+    setFiltering(false)
+    setPic(null)
+  }
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
   const drag = useRef<{ id: number; y: number; py: number } | null>(null)
@@ -359,15 +368,19 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
 
   const filtrer = async (f: FiltreKey) => {
     if (!pic || pic.f === f || filtering) return
+    const version = ++versionPhoto.current
     setFiltering(true)
     try {
       const blob = await photoFinale(pic.orig, f)
+      const image = await chargerImage(blob)
+      if (!la.current || version !== versionPhoto.current) return URL.revokeObjectURL(image.src)
       URL.revokeObjectURL(pic.url)
-      setPic({ ...pic, blob, url: URL.createObjectURL(blob), f })
+      setPic({ ...pic, blob, image, url: image.src, f })
     } catch (e) {
-      toast(errorText(e), 'err')
+      if (la.current && version === versionPhoto.current) toast(errorText(e), 'err')
+    } finally {
+      if (la.current && version === versionPhoto.current) setFiltering(false)
     }
-    setFiltering(false)
   }
 
   // la feuille pleine (traits ou stickers) : elle tremble un peu et le dit sur elle-même, le temps de le lire (la
@@ -427,36 +440,48 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     if (live) send({ t: 'fond', who: me.id, bg: b, ...(fr ? { fr } : {}) })
   }
 
-  const pick = async (file?: File) => {
-    if (!file) return
+  const pick = async (file?: File, depuisViseur = false): Promise<boolean> => {
+    if (!file || !la.current) return false
+    const version = ++versionPhoto.current
+    setFiltering(true)
     try {
-      const blob = await compressImage(file, 1400, 0.82)
-      if (pic) URL.revokeObjectURL(pic.url)
-      if (H !== PHOTO_H) {
-        // ce qui est déjà sur la feuille suit sa nouvelle forme, et les étapes d'« Annuler » aussi
-        const r = changerDeForme(now.current.s, now.current.k, H, PHOTO_H)
-        setStrokes(r.s)
-        setStickers(r.k)
-        hist.current = hist.current.map((x) => changerDeForme(x.s, x.k, H, PHOTO_H))
-        setH(PHOTO_H)
+      // La prise Nidoo est déjà réduite. Garder la photo précédente jusqu'au chargement de la nouvelle.
+      const blob = depuisViseur ? file : await compressImage(file, 1400, 0.82)
+      const image = await chargerImage(blob)
+      if (!la.current || version !== versionPhoto.current) {
+        URL.revokeObjectURL(image.src)
+        return false
       }
-      setPic({ blob, url: URL.createObjectURL(blob), orig: blob, f: 'aucun' })
-      setPy(0.5)
-      setCol(undefined)
-      if (tool === 'gomme' || tool === 'remplir') setTool('feutre')
-      success()
+      flushSync(() => {
+        if (H !== PHOTO_H) {
+          const r = changerDeForme(now.current.s, now.current.k, H, PHOTO_H)
+          setStrokes(r.s)
+          setStickers(r.k)
+          hist.current = hist.current.map((x) => changerDeForme(x.s, x.k, H, PHOTO_H))
+        }
+        setH(PHOTO_H)
+        setPic({ blob, image, url: image.src, orig: blob, f: 'aucun' })
+        setVignettes(null)
+        setPy(0.5)
+        setCol(undefined)
+        setPanel(null)
+        setPhase('edition')
+        if (tool === 'gomme' || tool === 'remplir') setTool('feutre')
+      })
+      if (pic) URL.revokeObjectURL(pic.url)
+      if (depuisViseur) await attendreAffichagePhoto()
+      else success()
       return true
     } catch (e) {
-      toast(errorText(e), 'err')
+      if (!depuisViseur && la.current && version === versionPhoto.current) toast(errorText(e), 'err')
       return false
+    } finally {
+      if (la.current && version === versionPhoto.current) setFiltering(false)
     }
   }
-  // l'appareil photo de Nidoo ; la photothèque ou l'appareil du téléphone sinon
   const photographier = async () => {
-    const r = await prendrePhoto({ titre: pic ? 'Une autre photo' : 'Une photo à décorer', galerie: true })
-    if (r instanceof File) {
-      if ((await pick(r)) && phase !== 'edition') setPhase('edition')
-    } else if (r === 'galerie') ouvrirChoixPhoto(gallery.current)
+    const r = await prendrePhoto({ titre: pic ? 'Une autre photo' : 'Une photo à décorer', galerie: true, preparerPhoto: (file) => pick(file, true) })
+    if (r === 'galerie') ouvrirChoixPhoto(gallery.current)
     else if (r === 'natif') camera.current?.click()
   }
   const motDirect = useRef(mot)
@@ -478,7 +503,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     if (i === 0) await photographier()
     if (i === 1) gallery.current?.click()
     if (i === 2) {
-      setPic(null)
+      retirerPhoto()
       // (déjà décorée : elle garde sa hauteur, rien de ce qu'on a posé en haut ou en bas ne se perd)
       if (!strokes.length && !stickers.length) setH(DRAW_H)
       if (tool === 'cadrer') setTool('feutre')
@@ -546,7 +571,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
   }
 
   const envoyer = (sur = false) => {
-    if (empty || depart) return
+    if (empty || depart || filtering) return
     if (to && !recipient) {
       toast('Ce proche ne fait plus partie de la maison. Choisis un autre destinataire.', 'err')
       setPhase('destinataire')
@@ -641,7 +666,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     setStickers([])
     setFr(undefined)
     setCol(undefined)
-    setPic(null)
+    retirerPhoto()
     setH(DRAW_H)
     setBg(PAPERS[0].bg)
     setSel(null)
@@ -671,7 +696,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
     const tuiles: { k: string; label: string; hint: string; art: string; go: () => void }[] = [
       { k: 'mot', label: 'Un petit mot', hint: `Ton message apparaîtra aussi sur ${recipient ? 'son' : 'leur'} widget.`, art: 'geste-mot', go: () => setPhase('mot') },
       { k: 'dessin', label: 'Un dessin', hint: entame ? 'Reprends là où tu en étais.' : 'Laisse parler ton imagination.', art: 'geste-dessin', go: () => (entame || (vierge(), setTool('feutre')), setPhase('edition')) },
-      { k: 'photo', label: 'Une photo', hint: 'Ajoute ta touche personnelle.', art: 'picto-photo', go: () => (vierge(), void photoMenu()) },
+      { k: 'photo', label: 'Une photo', hint: pic ? 'Reprends ta photo.' : 'Ajoute ta touche personnelle.', art: 'picto-photo', go: () => pic ? setPhase('edition') : (vierge(), void photoMenu()) },
       { k: 'carte', label: 'Une carte', hint: 'Pour toutes les occasions.', art: 'picto-cadeau', go: () => setPhase('cartes') },
       // « Dessiner à deux » n'est plus proposé ici (Elisa, 4 déc. : « enlève le dessin à deux »)
     ]
@@ -703,8 +728,8 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
             </button>
           ))}
         </div>
-        <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void pick(file).then((ok) => { if (ok) setPhase('edition') }); e.target.value = '' }} />
-        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void pick(file).then((ok) => { if (ok) setPhase('edition') }); e.target.value = '' }} />
+        <input ref={gallery} type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void pick(file); e.target.value = '' }} />
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const file = e.target.files?.[0]; if (file) void pick(file); e.target.value = '' }} />
       </Sheet>
     )
   }
@@ -741,7 +766,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                   setStickers(d.k ?? [])
                   setStrokes([])
                   setCol(undefined)
-                  setPic(null)
+                  retirerPhoto()
                   setH(DRAW_H)
                   setTool('feutre')
                   setPhase('edition')
@@ -774,7 +799,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
                 setFr(undefined)
                 setStrokes([])
                 setStickers([])
-                setPic(null)
+                retirerPhoto()
                 setH(DRAW_H)
                 setTool('remplir')
                 setColor('#FFB3D1')
@@ -845,7 +870,7 @@ export function DrawSheet({ to: initialTo = null, onClose, carte, live: liveInit
       tall
       footer={
         <>
-          <Btn onClick={() => envoyer()} disabled={empty}>
+          <Btn onClick={() => envoyer()} disabled={empty || filtering}>
             {rate ? 'Réessayer' : live ? `Envoyer notre dessin à ${recipient?.display_name ?? 'ton proche'}` : recipient ? `Envoyer à ${recipient.display_name}` : 'Envoyer à toute la famille'}
           </Btn>
           {/* (à qui, c'est déjà le titre et le bouton) */}

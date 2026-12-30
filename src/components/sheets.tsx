@@ -86,6 +86,7 @@ import { devant, quiParticipe } from '../lib/personnes'
 import { gainPrevu } from '../lib/etoilesDuJour'
 import { ChoixDate } from './choixDate'
 import { PhotosDuJour } from './photosDuJour'
+import { attendreAffichagePhoto, attendrePhoto } from '../lib/appareilPhoto'
 import { prendrePhoto } from './appareil'
 import { UneLigne } from './uneLigne'
 
@@ -291,6 +292,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
     const boite = el?.closest('.overflow-y-auto') as HTMLElement | null
     const contenu = boite?.firstElementChild as HTMLElement | null
     if (!preview || !el || !boite || !contenu) return
+    if (hPhoto === null) boite.scrollTop = 0
     const ajuster = () => {
       // pendant la légende (clavier ouvert), la photo garde sa taille : plus de « machine à laver »
       const champ = document.activeElement
@@ -345,6 +347,7 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       // Le viseur reste au-dessus pendant que cette feuille prend sa taille finale.
       flushSync(() => {
         setHPhoto(null)
+        setOnglet('filtres')
         setRatio(nouveauRatio)
         setOrig(blob)
         setShown(blob)
@@ -360,11 +363,8 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       if (depuisViseur) {
         const image = calquePhoto.current?.querySelector('img')
         if (!image) throw new Error('IMAGE_ILLISIBLE')
-        await image.decode()
-        await new Promise<void>((ok) => {
-          const t = window.setTimeout(ok, 250)
-          requestAnimationFrame(() => requestAnimationFrame(() => { window.clearTimeout(t); ok() }))
-        })
+        await attendrePhoto(image)
+        await attendreAffichagePhoto()
       }
       if (!courant()) return false
       window.setTimeout(() => {
@@ -372,7 +372,14 @@ export function ComposeSheet({ onClose, challenge, startWith = 'photo', souvenir
       }, 120)
       return true
     } catch (e) {
-      if (courant()) erreurPhoto(errorText(e))
+      if (courant()) {
+        // Le viseur reste ouvert pour réessayer. Ne pas conserver une prise refusée derrière lui.
+        if (depuisViseur) {
+          setOrig(null)
+          setShown(null)
+          setHPhoto(null)
+        } else erreurPhoto(errorText(e))
+      }
       return false
     } finally {
       verrou.current = false

@@ -1,3 +1,4 @@
+import { attendrePhoto } from './appareilPhoto'
 import { peindreCadre } from './cadres'
 import { drawStickers, prechargerStickers } from './stickers'
 import type { Sticker } from './types'
@@ -84,17 +85,16 @@ export function appliquerFiltre(img: ImageData, f: FiltreKey) {
   }
 }
 
-export function chargerImage(blob: Blob): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(blob)
-  return new Promise((res, rej) => {
-    const i = new Image()
-    i.onload = () => res(i)
-    i.onerror = () => {
-      URL.revokeObjectURL(url)
-      rej(new Error('IMAGE_ILLISIBLE'))
-    }
-    i.src = url
-  })
+export async function chargerImage(blob: Blob): Promise<HTMLImageElement> {
+  const image = new Image()
+  image.src = URL.createObjectURL(blob)
+  try {
+    await attendrePhoto(image)
+    return image
+  } catch (e) {
+    URL.revokeObjectURL(image.src)
+    throw e
+  }
 }
 
 const versBlob = (c: HTMLCanvasElement, q = 0.88) =>

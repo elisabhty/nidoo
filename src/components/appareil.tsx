@@ -12,7 +12,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import { prendreLeMicro, taireLesTouches, touche } from '../lib/sons'
 import { rectangleCadre } from '../lib/cadre'
-import { prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
+import { attendrePhoto, prochainRetardateur, secondesRestantes, type Retardateur } from '../lib/appareilPhoto'
 import { cq } from '../lib/vieilIphone'
 
 /** La photo prise ; « galerie » : la personne préfère sa photothèque ; « natif » : pas de caméra possible ici,
@@ -121,6 +121,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
   const [depart, setDepart] = useState(false)
   const garde = useRef(false)
   const photoPrise = useRef(false)
+  const [erreurCapture, setErreurCapture] = useState(false)
   const [erreurGarde, setErreurGarde] = useState(false)
   // on filme avec le micro : les boutons se taisent, sinon on les entendrait dans la vidéo
   const sansBruit = filmer && !clip
@@ -331,6 +332,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     const v = video.current
     if (!v || !v.videoWidth || v.readyState < 2 || occupe.current || zoomVerrou.current || document.visibilityState !== 'visible') return
     occupe.current = true
+    setErreurCapture(false)
     setCaptureEnCours(true)
     const generation = demandeFlux.current
     const vw = v.videoWidth
@@ -345,6 +347,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     c.height = ch
     const ctx = c.getContext('2d')
     if (!ctx) {
+      setErreurCapture(true)
       occupe.current = false
       setCaptureEnCours(false)
       return
@@ -360,17 +363,18 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       choc()
       setEclair((x) => x + 1)
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.92))
-      if (!blob || !vivant.current || generation !== demandeFlux.current) return
+      if (!blob) throw new Error('IMAGE_ILLISIBLE')
+      if (!vivant.current || generation !== demandeFlux.current) return
       const url = URL.createObjectURL(blob)
       // Ne cacher le viseur qu'une fois le tirage réellement décodé.
       const image = new Image()
       image.src = url
-      try { await image.decode() } catch { URL.revokeObjectURL(url); return }
+      try { await attendrePhoto(image) } catch (e) { URL.revokeObjectURL(url); throw e }
       if (!vivant.current || generation !== demandeFlux.current) { URL.revokeObjectURL(url); return }
       photoPrise.current = true
       setPhoto({ blob, url })
     } catch {
-      // Une image peut devenir indisponible pendant le passage en arrière-plan.
+      if (vivant.current && generation === demandeFlux.current) setErreurCapture(true)
     } finally {
       c.width = c.height = 1 // libérer la surface de capture, surtout dans WebKit
       occupe.current = false
@@ -694,6 +698,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
 
       {/* en bas : la photothèque, le déclencheur, la caméra de face ; ou, la photo prise, la garder ou la reprendre */}
       {/* (deux rangées bien distinctes : sinon le déclencheur glissait à gauche en s'effaçant) */}
+      {erreurCapture && <p role="alert" className="px-4 text-center text-note text-encre">Photo non prise. Réessaie.</p>}
       {erreurGarde && <p role="alert" className="px-4 text-center text-note text-encre">Impossible de préparer cette image.</p>}
       {pris ? (
         <div key="prise" className="flex min-h-0 flex-1 items-center gap-3 px-5 py-3">
