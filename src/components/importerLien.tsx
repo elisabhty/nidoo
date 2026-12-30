@@ -58,6 +58,7 @@ export function ImporterLienSheet({
   pour,
   dejaDansLaListe,
   onCourses,
+  onWishlist,
   onVers,
   onClose,
 }: {
@@ -68,6 +69,8 @@ export function ImporterLienSheet({
   dejaDansLaListe: (nom: string) => boolean
   /** les articles cochés, à ajouter à la liste (la feuille se referme) */
   onCourses: (articles: Article[]) => void
+  /** Après un cadeau enregistré : ouvrir précisément sa collection. */
+  onWishlist?: (occasion: string) => void
   /** le lien va ailleurs : dans les recettes, les restos, les sorties, la wishlist ou l'agenda */
   onVers: (vers: VersLien, lien: string, choisi?: boolean) => void
   onClose: () => void
@@ -210,7 +213,7 @@ export function ImporterLienSheet({
     success()
     setEnvoi('fait')
     window.setTimeout(() => vivant.current && setEnvoi('ferme'), 700)
-    window.setTimeout(() => vivant.current && onClose(), 1050)
+    window.setTimeout(() => vivant.current && (onWishlist ? onWishlist(occasion) : onClose()), 1050)
   }
 
   // d'où ça vient : la vignette, le nom, le site
@@ -243,10 +246,7 @@ export function ImporterLienSheet({
       </Btn>
     ) : lu ? (
       <>
-        {courses && <Btn disabled={envoi !== 'non'} onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))}>
-          <BookOpen size={19} strokeWidth={2.2} aria-hidden="true" /> Garder la recette
-        </Btn>}
-      <Btn kind={courses ? 'teinte' : 'plein'} className={courses ? 'mt-2' : ''} disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
+      <Btn disabled={!n || envoi === 'envoi'} onClick={() => void ajouter()}>
         {envoi === 'fait' || envoi === 'ferme' ? (
           <>
             <Check size={19} strokeWidth={3} className="anim-pop" aria-hidden="true" /> Dans ta wishlist
@@ -261,6 +261,9 @@ export function ImporterLienSheet({
           'Ajouter à ma wishlist'
         )}
       </Btn>
+      {courses && <Btn kind="teinte" className="mt-2" disabled={envoi !== 'non'} onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))}>
+        <BookOpen size={19} strokeWidth={2.2} aria-hidden="true" /> Garder la recette
+      </Btn>}
       </>
     ) : (
       <Btn disabled={!lien} onClick={() => void lire()}>
@@ -269,7 +272,7 @@ export function ImporterLienSheet({
     )
 
   return (
-    <Sheet title={lienDeDepart || pour !== 'courses' ? 'Depuis un lien' : 'Importer une recette'} onClose={onClose} tall ferme={envoi === 'ferme'} footer={bouton} sansFilet>
+    <Sheet title={lienDeDepart || pour !== 'courses' ? 'Depuis un lien' : 'Importer une recette'} onClose={onClose} tall={!!courses} basCompact={!courses} ferme={envoi === 'ferme'} footer={bouton} sansFilet>
       <div className="pb-2">
         {partage && autres > 0 && <p key={autres} role="status" className="anim-fondu mb-3 px-1 text-center text-note font-semibold text-teinte-fonce">{autres > 1 ? `Encore ${autres} liens après celui-ci` : 'Encore un lien après celui-ci'}</p>}
         <label htmlFor="lien-a-lire" className="sr-only">

@@ -766,7 +766,7 @@ const sansSite = (t: string) => t.replace(/\s+[-–—|·:]\s+[^-–—|·:]{2,3
 export type BrouillonCadeau = { link?: string; title?: string; price?: string; photo?: string | null }
 
 /** Un cadeau reconnu depuis le fil, les restos ou les sorties reprend le même formulaire. */
-export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon?: BrouillonCadeau; onClose: () => void; onAjoute: (titre: string, occasion: string) => void }) {
+export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon?: BrouillonCadeau; onClose: () => void; onAjoute: (titre: string, occasion: string, membre: string) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const [data, setData] = useState<Envies | null>(null)
@@ -786,7 +786,7 @@ export function AjouterCadeauSheet({ brouillon, onClose, onAjoute }: { brouillon
         const partagee = partager && await publierEnvie(api, fid, state.me.id, { ...envieAPartager(wish, pourQui ?? state.me, state.me.id), mot }).then(() => true, () => (toast('Ton envie est enregistrée, mais elle n’a pas pu être publiée dans le fil.', 'err'), false))
         if (partagee) toast('Envie ajoutée à la wishlist et partagée dans le fil')
         else if (!partager) toast(pourQui ? `Ajouté pour ${pourQui.display_name} · ${labelOccasion(wish.occasion)}` : 'Ajouté à ta wishlist ' + labelOccasion(wish.occasion))
-        onAjoute(wish.title, wish.occasion)
+        onAjoute(wish.title, wish.occasion, wish.owner_id)
       } catch (e) {
         toast(errorText(e), 'err')
         setBusy(false)

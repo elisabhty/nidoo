@@ -5,20 +5,26 @@ import { loadTs } from './loadTs.mjs'
 // Les trois audits du 28 déc. (partager, fiches, personnages) : un essai par bug retrouvé dans le code.
 
 const { ajouter, relire, retirer, ouvert } = await loadTs('src/lib/filePartages.ts')
-test('cinq liens partagés à la suite attendent chacun leur tour, même si l’appli se ferme', () => {
+test('chaque nouveau lien partagé remplace le précédent, même après redémarrage', () => {
   const h = Date.UTC(2026, 11, 28, 14)
   let l = []
   for (let i = 1; i <= 5; i++) l = ajouter(l, `https://exemple.fr/${i}`, h + i)
-  assert.deepEqual(l.map((p) => p.url.slice(-1)), ['1', '2', '3', '4', '5'])
-  assert.equal(ajouter(l, 'https://exemple.fr/3', h + 9), l, 'le même lien deux fois : une seule feuille')
-  // l'iPhone ferme l'appli : on relit ce qui était gardé
+  assert.deepEqual(l.map((p) => p.url.slice(-1)), ['5'])
+  assert.equal(ajouter(l, 'https://exemple.fr/5', h + 9), l, 'le même lien annoncé deux fois : une seule feuille')
+  const avant = l[0].id
+  // Le nouveau lien est gardé sur ce téléphone, même si une ancienne feuille répond en retard.
+  l = ajouter(l, 'https://exemple.fr/6', h + 10)
+  assert.equal(retirer(l, avant), l)
+  assert.equal(l[0].url, 'https://exemple.fr/6')
   l = relire(JSON.stringify(l), h + 3600e3)
-  assert.equal(l.length, 5)
-  l = retirer(l, l[0].id)
-  assert.equal(l[0].url, 'https://exemple.fr/2', 'le suivant vient quand on referme')
+  assert.equal(l.length, 1)
   assert.deepEqual(relire(JSON.stringify(l), h + 25 * 3600e3), [], 'un lien d’hier ne surgit pas tout seul')
+  // une ancienne file d’attente : c’est seulement le dernier lien qui compte
+  const ancienne = JSON.stringify([{ ...l[0], id: avant, url: 'https://exemple.fr/5' }, l[0]])
+  assert.equal(relire(ancienne, h)[0].url, 'https://exemple.fr/6')
   for (let i = 0; i < 3; i++) l = ouvert(l, l[0].id)
-  assert.equal(relire(JSON.stringify(l), h + 60e3)[0].url, 'https://exemple.fr/3', 'un lien qui fait tomber l’appli n’est pas rouvert sans fin')
+  assert.deepEqual(relire(JSON.stringify(l), h + 60e3), [], 'un lien qui fait tomber l’appli n’est pas rouvert sans fin')
+  assert.deepEqual(retirer(l, l[0].id), [])
   for (const abime of [null, '', '{', '{}', '[null,3,{"url":"javascript:alert(1)"}]']) assert.deepEqual(relire(abime, h), [])
 })
 

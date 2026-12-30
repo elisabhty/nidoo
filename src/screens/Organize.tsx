@@ -32,6 +32,8 @@ import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeC
 import { ideeSiriVue, montrerSiri, siriPossible, vuIdeeSiri } from '../lib/siri'
 import { RangerLien } from '../components/rangerLien'
 import { lienDans } from '../lib/lienImport'
+import { partageEstActuel } from '../lib/useIncomingShare'
+import type { Univers } from '../lib/envies'
 import { LieuSobre } from '../components/iconeEndroit'
 import { PuceLien, TexteNotes } from '../components/notesEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
@@ -72,7 +74,7 @@ import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } 
 import { annulerApresValidation, assignes, correspondAjout, doublonTache, jourDeLHeure, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
-import { demanderAlbum, demanderEnvies, segmentDemande, useAvantWidget, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
+import { demanderAlbum, demanderEnvies, demanderLieuEnvie, demanderOrganiser, segmentDemande, useAvantWidget, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
 import { titreCalendrier } from '../lib/calendrier'
 import type { Backend, BilletALier, EventKind, FamEvent, ListItem, ListKind, Member, Repete } from '../lib/types'
 import { anniversaireDe, groupesAnniversaires } from '../lib/naissance'
@@ -1093,12 +1095,32 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   const [recettesSemaine, setRecettesSemaine] = useState(false)
   // « Depuis un lien » (Elisa, 9 déc.) : une recette, une vidéo TikTok ou Instagram → ses ingrédients
   const [lienImport, setLienImport] = useState<{ id?: string; url?: string; fermer?: () => void } | null>(null)
-  useEffect(() => {
-    if (!tache && raccourci?.partage) setLienImport(raccourci.partage)
-  }, [raccourci, tache])
-  const fermerLienImport = () => {
-    lienImport?.fermer?.()
+  const importCourant = useRef(lienImport)
+  importCourant.current = lienImport
+  useLayoutEffect(() => {
+    if (tache || !raccourci?.partage) return
+    // Le partage remplace la fiche en cours (et une recette déjà ouverte), sans les empiler.
+    setRecette(null)
+    setPourRecette(undefined)
+    setOngletRecette('ingredients')
+    setToutesRecettes(false)
+    setRecettesSemaine(false)
+    setLienImport(raccourci.partage)
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  }, [raccourci?.partage, tache])
+  const fermerLienImport = (): boolean => {
+    // Une ancienne importation peut terminer son enregistrement pendant que le second lien s'ouvre.
+    if (!lienImport || importCourant.current !== lienImport || (lienImport.id && !partageEstActuel(lienImport.id))) return false
+    lienImport.fermer?.()
+    importCourant.current = null
     setLienImport(null)
+    return true
+  }
+  const envieGardee = (u: Univers, occasion?: string, membre = me.id) => {
+    if (!fermerLienImport()) return
+    window.dispatchEvent(new Event('nidoo-envies'))
+    if (u === 'cadeau' && occasion) demanderEnvies({ membre, occasion })
+    else if (u !== 'cadeau') demanderLieuEnvie({ genre: u })
   }
   // une recette ouverte depuis la semaine : pour combien est ce repas
   const [pourRecette, setPourRecette] = useState<number>()
@@ -1194,7 +1216,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   }
   // les ingrédients d'un lien
   const ajouterDepuisLien = (articles: { nom: string; qte: string }[]) => {
-    fermerLienImport()
+    if (!fermerLienImport()) return
     ajouterLot(articles.slice(0, 30))
   }
   // une recette choisie depuis la Maison (« Ce soir, on mange quoi ? ») : ses ingrédients arrivent ici, une seule fois
@@ -2774,7 +2796,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
             />
           </div>
         )}
-        {actif && lienImport && <RangerLien key={lienImport.id ?? lienImport.url ?? 'saisie'} partage={!!lienImport.id} lien={lienImport.url} dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onRecette={(r) => (fermerLienImport(), setRecette(r))} onEvenement={(m, billet, aVerifier) => (fermerLienImport(), onEvenementLu(m, billet, aVerifier))} onClose={fermerLienImport} />}
+        {actif && lienImport && <RangerLien key={lienImport.id ?? lienImport.url ?? 'saisie'} partage={!!lienImport.id} lien={lienImport.url} dejaDansLaListe={dansLaListe} onCourses={ajouterDepuisLien} onWishlist={(occasion) => envieGardee('cadeau', occasion)} onEnvie={envieGardee} onRepas={(jour) => { if (fermerLienImport()) demanderOrganiser({ seg: 'repas', jour }) }} onRecette={(r) => { if (fermerLienImport()) setRecette(r) }} onEvenement={(m, billet, aVerifier) => { if (fermerLienImport()) onEvenementLu(m, billet, aVerifier) }} onClose={fermerLienImport} />}
         {actif && recette && <RecetteSheet key={recette.id} recette={recette} pour={pourRecette} ongletInitial={ongletRecette} onClose={() => (setRecette(null), setPourRecette(undefined), setOngletRecette('ingredients'))} onAjouter={(a) => ajouterRecette(recette, a)} onAjouterUn={(nom) => ajouter(ecrireArticle({ nom, qte: '' }), { exact: true, discret: true })} dejaDansLaListe={dansLaListe} />}
       </AuDessus>
     </>
@@ -2894,6 +2916,7 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
     setBilletVu(null)
     setOpen(null)
     setActionDate(null)
+    if (d.partage) { setAdding(null); setModeleLien(null); setLienAgenda(false); setDeux(null) }
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
     setRaccourciBudget(d.seg === 'budget' ? d : undefined)
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)

@@ -228,7 +228,7 @@ export default function App() {
     const l = lieuDuCiel(state.endroits)
     try { localStorage.setItem('nidoo.ciel', l ? `${l.lat.toFixed(1)},${l.lon.toFixed(1)}` : 'montre') } catch { /* la prochaine fois, Paris */ }
   }, [state?.endroits]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { partage, dernier, fermerPartage } = useIncomingShare()
+  const { partage, fermerPartage } = useIncomingShare()
   const [tab, setTab] = useState<Tab>(revientAuxReglages() ? 'famille' : 'maison')
   const [visited, setVisited] = useState<Tab[]>(revientAuxReglages() ? ['maison', 'famille'] : ['maison'])
   const [aVoir, setAVoir] = useState<{ k: 'fil' | 'attention' | 'geste'; id: string; lu?: boolean } | null>(null)
@@ -792,32 +792,21 @@ export default function App() {
     }
   }
   // L'import attend la maison et la fin du guide ; aucun article n'est écrit sans confirmation.
-  // (plusieurs liens partagés à la suite : le suivant s'ouvre quand on referme celui-ci)
-  const enCours = useRef<{ id: string; maison: string; dernier: string | null } | null>(null)
+  // Un deuxième partage remplace le premier, même par-dessus une recette ou une autre fiche déjà ouverte.
+  const enCours = useRef<{ id: string; maison: string } | null>(null)
   useEffect(() => {
     if (!partage || !state || status !== 'ready' || guide || installe || nid) return
-    const { id, url, le } = partage, maison = state.family.id, avant = enCours.current
-    const demander = () => {
-      demanderOrganiser({ seg: 'course', partage: { id, url, fermer: () => fermerPartage(id) } })
-      navigate('organiser')
-    }
-    // déjà ouvert dans cette maison ; un autre lien arrive derrière : on revient dessus, sans rien perdre de ce qu'on y faisait
-    if (avant?.id === id && avant.maison === maison) {
-      if (avant.dernier !== dernier) (enCours.current = { ...avant, dernier }, demander())
-      return
-    }
-    const suite = !!avant && avant.id !== id && Date.now() - le > 4000
-    const montrer = () => {
-      // (celui d'avant a ouvert une recette ou un événement : on la laisse finir)
-      if (suite && document.querySelector('[role="dialog"], [role="alertdialog"]')) return void (attente = window.setTimeout(montrer, 500))
-      enCours.current = { id, maison, dernier }
-      partageOuvert(id)
-      demander()
-    }
-    let attente = suite ? window.setTimeout(montrer, 500) : 0
-    if (!suite) montrer()
-    return () => window.clearTimeout(attente)
-  }, [partage?.id, dernier, state, status, guide, installe, nid]) // eslint-disable-line react-hooks/exhaustive-deps
+    const { id, url } = partage, maison = state.family.id
+    if (enCours.current?.id === id && enCours.current.maison === maison) return
+    enCours.current = { id, maison }
+    partageOuvert(id)
+    commencerWidget()
+    setAttention(null)
+    setUrgences(null)
+    setAVoir(null)
+    demanderOrganiser({ seg: 'course', partage: { id, url, fermer: () => fermerPartage(id) } })
+    navigate('organiser')
+  }, [partage?.id, state, status, guide, installe, nid]) // eslint-disable-line react-hooks/exhaustive-deps
   const drawingsUnseen = useUnseenDrawings(state).length
   // la garde alternée : les demandes de l'autre parent, comptées sur Maison elles aussi
   const demandesDeux = useDemandesDeux(state?.family.id, state?.me.id)

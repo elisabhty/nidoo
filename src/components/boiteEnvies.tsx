@@ -23,6 +23,7 @@ import { allerALEvenement, useDemandeLieuEnvie } from '../lib/demandes'
 import { aConfirmer, jourPasse, prevuLe } from '../lib/liensEvenements'
 import { avecReaction, cleLienEnvie, enviesDe, lienEnvie, memeNom, UNIVERS, VERDICTS, type EnvieLieu, type EnvieLue, type GenreLieu, type Univers, type Verdict } from '../lib/envies'
 import type { FamEvent } from '../lib/types'
+import type { Recette } from '../lib/recettes'
 import { ago, errorText } from '../lib/util'
 import { ouvrirLieu } from '../lib/plans'
 import { ficheDe } from '../lib/liensNotes'
@@ -106,7 +107,7 @@ export function BoiteEnvies(haut: { leading?: ReactNode; trailing?: ReactNode; b
   const [cible, setCible] = useState<{ id: string; n: number } | null>(null)
   useDemandeLieuEnvie((d) => {
     poserUnivers(d.genre)
-    setCible({ id: d.id, n: Date.now() })
+    setCible(d.id ? { id: d.id, n: Date.now() } : null)
   })
   // « Garder une envie » l'a rangée dans un autre onglet : on y va (et sur la bonne liste, pour un cadeau)
   const rangee = (u: Univers, occasion?: string) => {
@@ -911,7 +912,7 @@ type Repere = { genre: GenreLieu; titre: string; adresse: string; coche: boolean
  * d'un toucher. Une vidéo « top 3 » : les adresses repérées, cochées, ajoutées d'un coup. Déjà dans la liste (ajouté
  * par un proche) : pas de doublon, « Moi aussi » à la place.
  */
-export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, genreSur = false, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde }: { lien?: string; genre?: Univers; /** on vient de choisir la catégorie soi-même : la lecture du lien ne la change pas */ genreSur?: boolean; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string) => void }) {
+export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, genreSur = false, avecLien = true, momentId = null, titre: titreFeuille, onClose, onGarde, onRepas, onRecette }: { lien?: string; genre?: Univers; /** on vient de choisir la catégorie soi-même : la lecture du lien ne la change pas */ genreSur?: boolean; avecLien?: boolean; momentId?: string | null; titre?: string; onClose: () => void; onGarde: (u: Univers, titre: string, occasion?: string, membre?: string) => void; onRepas?: (jour?: string) => void; onRecette?: (r: Recette) => void }) {
   const { state, api, toast } = useHome()
   const fid = state.family.id
   const moi = state.me.id
@@ -1180,12 +1181,12 @@ export function GarderEnvieSheet({ lien: lienInitial = '', genre: genreInitial, 
   // un cadeau : une seule feuille pour l'ajouter, celle de la wishlist (Elisa, 12 déc. : « fusionne les redondances »),
   // qui reçoit ce qu'on a déjà lu (le lien, le nom, le prix, la photo)
   if (univers === 'cadeau' && reperes.length <= 1 && !lit) {
-    return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t, occasion) => onGarde('cadeau', t, occasion)} />
+    return <AjouterCadeauSheet brouillon={{ link: lienEnvie(url.trim()) ?? '', title: titre, price: prix, photo: image }} onClose={onClose} onAjoute={(t, occasion, membre) => onGarde('cadeau', t, occasion, membre)} />
   }
   // « Idées de recettes pour la semaine » : des repas, pour le menu
-  if (plats) return <AuDessus><IdeesRepasSheet lien={url.trim()} onClose={onClose} /></AuDessus>
+  if (plats) return <AuDessus><IdeesRepasSheet lien={url.trim()} onClose={onClose} onGardee={onRepas} /></AuDessus>
   if (recette) {
-    return <AuDessus><ImporterRecetteSheet lien={url.trim()} onAilleurs={(vers) => (vers === 'plats' ? setPlats(true) : false)} onClose={onClose} onGardee={(r) => { toast(`« ${r.nom} » est dans vos recettes`); onClose() }} /></AuDessus>
+    return <AuDessus><ImporterRecetteSheet lien={url.trim()} onAilleurs={(vers) => (vers === 'plats' ? setPlats(true) : false)} onClose={onClose} onGardee={(r) => { toast(`« ${r.nom} » est dans vos recettes`); if (onRecette) onRecette(r); else onClose() }} /></AuDessus>
   }
   const proche = !dejaMien && deja?.lieu
   const multiple = reperes.length > 1

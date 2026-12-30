@@ -17,7 +17,7 @@ import { Btn, Sheet } from './ui'
 /** « Ce soir », « Demain midi », « Mardi soir » */
 const quandDe = (c: Creneau, d: Date) => { const t = creneauEnClair(c, d); return t.charAt(0).toUpperCase() + t.slice(1) }
 
-export function IdeesRepasSheet({ lien, onClose }: { lien: string; onClose: () => void }) {
+export function IdeesRepasSheet({ lien, onClose, onGardee }: { lien: string; onClose: () => void; onGardee?: (jour?: string) => void }) {
   const { api, state } = useHome()
   const fid = state.family.id
   const maintenant = useMaintenant()
@@ -61,7 +61,7 @@ export function IdeesRepasSheet({ lien, onClose }: { lien: string; onClose: () =
       success()
       setEnvoi('fait')
       window.dispatchEvent(new Event(EVT_MENUS))
-      window.setTimeout(() => vivant.current && onClose(), 900)
+      window.setTimeout(() => vivant.current && (onGardee ? onGardee(neufs[0]?.jour) : onClose()), 900)
     } catch {
       if (!vivant.current) return
       choc()
