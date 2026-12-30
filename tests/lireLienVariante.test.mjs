@@ -45,7 +45,7 @@ test('la fonction lire-lien garde le prix et la photo de la variante exacte, san
     assert.match(result.produit.prix,/120,00/)
     assert.equal(result.image,'data:image/png;base64,'+Buffer.from(n).toString('base64'))
     assert.deepEqual(appels,[page,exact])
-    assert.ok(cacheKey.startsWith('texte2|'))
+    assert.ok(cacheKey.startsWith('texte3|'))
   } finally {
     globalThis.fetch=ancienFetch
     delete globalThis.Deno
@@ -104,4 +104,34 @@ test('un menu web avec trois journées et liens internes donne les noms des repa
   assert.deepEqual(r.menu,[{nom:'Quiche aux légumes',jour:0},{nom:'Curry de légumes',jour:1},{nom:'Poisson au four',jour:2}])
   const autre = menu.replace('Menu de la semaine : recettes faciles','Menu du restaurant')
   assert.equal(texteDeLaPage(autre,url,url,null,()=> '').menu,undefined)
+})
+
+
+test('les titres de jours en ligne importent un menu éditorial, pas une recette unique', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://cuisine.example/dossiers/menu')
+  const jours = '<article><h2>Lundi: Salade complète</h2><a href="/recettes/plat/salade">Salade aux légumes</a><h2>Mardi – Poulet</h2><a href="/recettes/plat/poulet">Poulet au citron</a><h2>Mercredi — Pâtes</h2><a href="/recettes/plat/pates">Pâtes au pesto</a><h2>Jeudi : Une idée</h2><p>Aucun lien vers un plat.</p></article>'
+  const html = '<meta property="og:title" content="5 recettes faciles pour votre semaine">'+jours
+  const p = texteDeLaPage(html,url,url,null,()=> '')
+  assert.deepEqual(p.menu,[{nom:'Salade aux légumes',jour:0},{nom:'Poulet au citron',jour:1},{nom:'Pâtes au pesto',jour:2}])
+  assert.equal(p.recette,null)
+  assert.equal(texteDeLaPage(html.replace('5 recettes faciles pour votre semaine','Programme des ateliers cette semaine'),url,url,null,()=> '').menu,undefined)
+})
+
+test('le vrai titre affiché remplace le nom du lieu erroné dans Event.name sans modifier la date', async () => {
+  const b = await build({entryPoints:[resolve('supabase/functions/lire-lien/texteLien.ts')], bundle:true, write:false, format:'esm', platform:'neutral', plugins:[{
+    name:'acces-test', setup(b){b.onResolve({filter:/^\.\/acces\.ts$/},()=>({path:'acces',namespace:'mock'}));b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:'export const lienSur=x=>new URL(x)'}))}
+  }]})
+  const {texteDeLaPage} = await import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].text).toString('base64'))
+  const url = new URL('https://ville.example/evenements/dessin')
+  const e = {'@type':'Event',name:'Bibliothèque du quartier',startDate:'2027-01-16T15:30:00+01:00',endDate:'2027-01-16T16:30:00+01:00',location:{name:'Bibliothèque du quartier',address:{streetAddress:'12 rue des Lilas',addressLocality:'Paris'}}}
+  const html = (x,h1) => '<script type="application/ld+json">'+JSON.stringify(x)+'</script><h1>'+h1+'</h1>'
+  const r = texteDeLaPage(html(e,'Atelier de dessin : les ombres'),url,url,null,()=> '')
+  assert.equal(r.evenement.nom,'Atelier de dessin : les ombres')
+  assert.equal(r.evenement.debut,e.startDate)
+  assert.match(r.evenement.lieu,/Bibliothèque du quartier/)
+  assert.equal(texteDeLaPage(html({...e,name:'Atelier de peinture'},'Autre titre de page'),url,url,null,()=> '').evenement.nom,'Atelier de peinture')
 })

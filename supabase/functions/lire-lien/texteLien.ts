@@ -157,6 +157,11 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
   const prixActuels = [...new Set([...page.matchAll(/\b(?:prix actuel|prix de vente)\s*:?\s*(\d{1,5}(?:[.,]\d{2})?)\s*€/gi)].map((m) => m[1].replace(',', '.')))]
   const typeProduit = !tiktok && !instagram && !youtube && !variantes.length && /^product$/i.test(m.get('og:type') ?? '') && !!titre && !PORTE.test(titre) && !etablissement && !range
   const menu = !tiktok && !youtube && !instagram && !produit && !etablissement && !range ? menuDeLaPage(html, titre, ici) : []
+  // Certaines pages d'événements mettent par erreur le nom du lieu dans Event.name.
+  // Le vrai titre affiché, non le nom du lieu, doit alors accompagner la date déjà structurée.
+  const nomEvt = propre(sujet?.name ?? evt?.name, 120), nomLieuEvt = typeof ou === 'string' ? propre(ou, 120) : propre(ou?.name, 120)
+  const titreVisible = !tiktok && !instagram && !youtube ? propre(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, ' '), 120) : ''
+  const nomEvenement = nomLieuEvt && nomEvt.toLowerCase() === nomLieuEvt.toLowerCase() && titreVisible && !PORTE.test(titreVisible) ? titreVisible : nomEvt
   const tarif = prix(offre?.price ?? offre?.lowPrice ?? m.get('product:price:amount') ?? m.get('og:price:amount'), offre?.priceCurrency ?? m.get('product:price:currency') ?? m.get('og:price:currency'))
   const prixActuel = (produit || typeProduit) && !variantes.length && prixActuels.length === 1 ? prix(prixActuels[0], 'EUR') : ''
   return {
@@ -172,7 +177,7 @@ export function texteDeLaPage(html: string, lien: URL, ici: URL, vid: Objet | nu
     produit: produit || typeProduit || m.get('product:price:amount') || m.get('og:price:amount') ? { nom: titreProduit(propre(produit?.name, 120) || propre(m.get('og:title'), 120)), prix: variantes.length && !produit ? '' : tarif || prixActuel } : null,
     endroit: etablissement ? { nom: propre(etablissement.name, 80), adresse: adresseDe(etablissement.address), genre: RESTO.some((t) => estDeType(etablissement, t)) ? 'resto' : 'lieu' } : null,
     evenement: evt ? {
-      nom: propre(sujet?.name ?? evt.name, 120), debut: propre(evt.checkinTime ?? sujet?.startDate ?? evt.startTime, 40), fin: propre(evt.checkoutTime ?? sujet?.endDate, 40),
+      nom: nomEvenement, debut: propre(evt.checkinTime ?? sujet?.startDate ?? evt.startTime, 40), fin: propre(evt.checkoutTime ?? sujet?.endDate, 40),
       lieu: typeof ou === 'string' ? propre(ou, 160) : ou ? [propre(ou.name, 80), adresseDe(ou.address)].filter(Boolean).join(', ') : '',
       genre: String([evt['@type']].flat()[0] ?? ''),
     } : null,
