@@ -81,8 +81,9 @@ function EntreeCode({ faux, attend, ouvre, onCode }: { faux: { reste: number; n:
         <div className={`flex flex-col gap-2.5 transition-opacity duration-200 ${ouvre ? 'pointer-events-none opacity-0' : ''}`}>
           <Btn type="submit" className="mt-1.5" disabled={c.length < 6 || attend}>{attend ? 'Un instant…' : 'Ouvrir la fiche'}</Btn>
           <p className="pe-note" style={{ maxWidth: 'none', fontSize: 'clamp(13.4px, calc((100vw - 40px) / 26.2), 14.5px)' }}>Pas besoin de télécharger Nidoo ni de créer un compte.</p>
-          <button type="button" aria-expanded={aide} onClick={() => setAide((v) => !v)} className="presse mx-auto min-h-11 px-3 text-[15.5px] font-bold text-teinte-fonce">Je n’ai pas reçu le code</button>
-          {aide && <p role="status" className="anim-entre mx-auto -mt-1 max-w-[320px] rounded-[18px] bg-white/85 px-4 py-3 text-center text-[15.5px] leading-snug text-encre shadow-[inset_0_0_0_1px_rgba(150,122,235,0.18)]">{DEMANDE}</p>}
+          <button type="button" aria-expanded={aide} aria-controls="aide-code" onClick={() => setAide((v) => !v)} className="presse mx-auto min-h-11 px-3 text-[15.5px] font-bold text-teinte-fonce">Je n’ai pas reçu le code</button>
+          {/* Garder la hauteur du texte dans chaque langue, même caché : la scène centrée ne remonte plus quand l’aide apparaît. */}
+          <p id="aide-code" role="status" aria-hidden={!aide} className={`mx-auto -mt-1 max-w-[320px] rounded-[18px] bg-white/85 px-4 py-3 text-center text-[15.5px] leading-snug text-encre shadow-[inset_0_0_0_1px_rgba(150,122,235,0.18)] ${aide ? '' : 'invisible'}`}>{DEMANDE}</p>
         </div>
       </form>
       </div>
