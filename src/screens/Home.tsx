@@ -209,17 +209,17 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
       window.clearTimeout(t)
     }
   }, [api, family.id, me.id, jour, reload])
-  // les grands moments avec Panda (l'anniversaire du jour, une arrivée dans la maison, Elisa, 6 déc.) : après l'étoile
+  // Les arrivées avec Panda après l’étoile
   // du jour, quand aucune feuille n'est ouverte ; un seul par lancement, et chacun une seule fois
   const [moment, setMoment] = useState<SceneAccueil | null>(null)
   // (`active` : jamais par-dessus la porte qui s'ouvre à l'arrivée ; le gros câlin passait devant)
   useEffect(() => {
     if (!active || !jourRegle || sheet || moment || momentDejaMontre()) return
-    const s = sceneAccueil({ me, members: state.members, events: state.events, monMmjj: naissanceProfil(), vues: sceneVue })
+    const s = sceneAccueil({ me, members: state.members, events: [], monMmjj: null, vues: sceneVue })
     if (!s) return
     marquerScene(s.cle)
     setMoment(s)
-  }, [active, jourRegle, sheet, moment, me, state.members, state.events])
+  }, [active, jourRegle, sheet, moment, me, state.members])
   const actifs = others.filter((m) => !!m.user_id).length
   // les places de la corde : une photo, ou une place libre là où on en a décroché une
   const [souvenirAccroche, setSouvenirAccroche] = useState<string | null>(null)
@@ -263,7 +263,7 @@ export default function Home({ go, ouvrirPublication, onInstaller, active = true
     : undefined
   // (les fêtes du calendrier ne prennent la place de personne : elles ont la leur, sous les rendez-vous ; Elisa, 27 déc.)
   const fetesSeules = fetesDuCalendrier(state)
-  const prochains = upcoming(state.events.filter((e) => !fetesSeules.has(e.id)), 12)
+  const prochains = upcoming(state.events.filter((e) => e.kind !== 'anniversaire' && !fetesSeules.has(e.id)), 12)
   const organiser = (seg: 'agenda' | 'tache', tache?: string, saisir?: boolean) => {
     demanderOrganiser({ seg, tache, saisir })
     go('organiser', !tache)

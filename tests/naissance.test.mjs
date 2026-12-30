@@ -70,3 +70,28 @@ test('un 29 février enregistré hors année bissextile garde sa date originale'
   assert.equal(mmjjDe(dateAnniv('02-29', 2026)), '02-29')
   assert.equal(mmjjDe(dateAnniv('12-25', 2026)), '12-25')
 })
+
+test('une ancienne inscription en attente reste dans le profil et ne crée aucun événement', async () => {
+  memoire.clear()
+  retenirNaissance('02-29')
+  const c = compte(null)
+  const ajouts = []
+  c.addEvent = (...args) => ajouts.push(args)
+  assert.equal(await synchroniserNaissance(c), true)
+  assert.equal(naissanceProfil(), '02-29')
+  assert.equal(memoire.has('nidoo.naissance'), false)
+  assert.equal(await synchroniserNaissance(compte('02-29')), false)
+  assert.deepEqual(ajouts, [])
+})
+
+test('après un échec de sauvegarde, réessayer la date du profil sans perdre la saisie', async () => {
+  memoire.clear()
+  retenirNaissance('05-15')
+  retenirProfil('05-15')
+  const c = compte('12-25')
+  await synchroniserNaissance({ ...c, garderNaissance: async () => { throw Error('hors ligne') } })
+  assert.equal(memoire.get('nidoo.naissance'), '05-15')
+  await synchroniserNaissance(c)
+  assert.deepEqual(c.envois, ['05-15'])
+  assert.equal(memoire.has('nidoo.naissance'), false)
+})

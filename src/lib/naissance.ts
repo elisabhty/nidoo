@@ -2,10 +2,7 @@ import { familial } from './accesAgenda'
 import type { Backend, FamEvent, Member } from './types'
 import { joursAvantDate, libelleCompteAReboursAnniversaire } from './util'
 
-// L'anniversaire qu'on donne à l'accueil (Elisa, 21 novembre) : il attend sur le téléphone (« MM-JJ »),
-// puis s'ajoute tout seul à l'agenda de la maison, comme un anniversaire « chaque année », dès qu'on y entre.
-// (Quand on rejoint une maison, on n'y est qu'après l'accord de la famille : d'où l'attente.)
-
+// Jour et mois en attente de synchronisation avec le compte privé.
 const CLE = 'nidoo.naissance'
 
 export function retenirNaissance(mmjj: string | null) {
@@ -43,29 +40,6 @@ export function groupesAnniversaires(occurrences: { e: FamEvent; at: Date }[], r
   return { proches, plusTard }
 }
 
-let enCours = false
-/** Ajoute l'anniversaire en attente à la maison ouverte (une seule fois). Renvoie vrai s'il a été ajouté. */
-export async function ajouterNaissance(api: Backend, familyId: string, me: Member, events: FamEvent[]): Promise<boolean> {
-  const mmjj = naissanceEnAttente()
-  if (!mmjj || enCours) return false
-  if (anniversaireDe(me, events)) {
-    retenirNaissance(null)
-    return false
-  }
-  enCours = true
-  try {
-    const d = dateAnniv(mmjj)
-    await api.addEvent(familyId, me.id, { title: me.display_name, kind: 'anniversaire', starts_at: d.toISOString(), all_day: true, yearly: true, members: [me.id] })
-    retenirNaissance(null)
-    retenirProfil(mmjj)
-    return true
-  } catch {
-    return false // on réessaiera au prochain lancement
-  } finally {
-    enCours = false
-  }
-}
-
 /** L'anniversaire de l'accueil, retrouvé partout (Elisa, 3 déc. : « à récupérer de l'onboarding ») : la date ne
  *  restait que sur l'appareil où on l'avait donnée (l'appli, ou Safari), et les autres demandaient « Ajouter ». Elle
  *  est aussi gardée avec mon compte, que moi seul lis : un autre appareil la reprend. Ce qu'on vient de donner à
@@ -82,8 +56,15 @@ export async function synchroniserNaissance(api: Pick<Backend, 'naissanceGardee'
   }
   const monter = (mmjj: string) => api.garderNaissance(mmjj).catch(() => undefined)
   if (attente) {
-    if (attente !== compte) await monter(attente)
-    return false
+    if (attente !== compte) {
+      try { await api.garderNaissance(attente) } catch { return false }
+    }
+    // Une ancienne inscription en attente ne doit ni écraser une édition ni créer d'événement.
+    if (naissanceEnAttente() !== attente) return false
+    retenirNaissance(null)
+    if (ici === attente) return false
+    retenirProfil(attente)
+    return true
   }
   if (compte) {
     if (compte === ici) return false

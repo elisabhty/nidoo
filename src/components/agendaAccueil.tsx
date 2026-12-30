@@ -160,7 +160,7 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
   const carte = lignesDeLaCarte(jours, (d) => aVoir(d).length, LIGNES), dOffice = jourOuvert(jours, null)
   const montres = jours.filter((d) => !vivants.includes(d) || d === ouvert || carte.has(d.cle))
   const dansLaCarte = new Set(montres.flatMap((d) => d.lignes.map((y) => y.e?.id)))
-  const loin = state.events.find((e) => neufs.includes(e.id) && e.created_by === state.me.id && !dansLaCarte.has(e.id))
+  const loin = state.events.find((e) => e.kind !== 'anniversaire' && neufs.includes(e.id) && e.created_by === state.me.id && !dansLaCarte.has(e.id))
   const dateLoin = loin && nextOccurrence(loin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
   const note = loin && <p role="status" className="anim-pop mb-1 mt-1.5 flex w-fit max-w-full items-center gap-1 rounded-full bg-vert-doux px-2.5 py-1 text-mini font-bold text-vert-fonce"><Check size={13} strokeWidth={3} className="coche-saut shrink-0" aria-hidden="true" /> <span className="truncate">Noté pour le {dateLoin}</span></p>
   const voirTout = (
@@ -175,7 +175,7 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
 
   if (!jours.length) {
     // rien dans les quinze jours : la date suivante, s'il y en a une, plutôt qu'un vide
-    const apres = state.events.filter((e) => !estFete(e)).map((e) => ({ e, at: nextOccurrence(e) })).filter((x) => x.at.getTime() > Date.now()).sort((a, b) => a.at.getTime() - b.at.getTime())[0]
+    const apres = state.events.filter((e) => e.kind !== 'anniversaire' && !estFete(e)).map((e) => ({ e, at: nextOccurrence(e) })).filter((x) => x.at.getTime() > Date.now()).sort((a, b) => a.at.getTime() - b.at.getTime())[0]
     return (
       <>
         <div className="flex min-h-[60px] items-center gap-3 px-1">

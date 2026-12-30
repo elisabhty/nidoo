@@ -16,7 +16,7 @@ test('chaque ligne a son jour, à découvert, et son image au bout', () => {
 })
 
 test('les fêtes du calendrier ne prennent la place d’aucun rendez-vous', () => {
-  assert.ok(lire('src/screens/Home.tsx').includes('upcoming(state.events.filter((e) => !fetesSeules.has(e.id)), 12)'))
+  assert.ok(lire('src/screens/Home.tsx').includes("upcoming(state.events.filter((e) => e.kind !== 'anniversaire' && !fetesSeules.has(e.id)), 12)"))
   assert.ok(lire('src/components/pileMaison.tsx').includes('fetes={fetes}'))
   const o = lire('src/screens/Organize.tsx')
   assert.ok(o.includes('function LigneFete'), 'une ligne fine dans Organiser')

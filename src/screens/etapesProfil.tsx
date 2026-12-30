@@ -154,7 +154,7 @@ export function Anniversaire({ date, changer, avecAnnee, clavier, mots, signe, a
   const annees = useMemo(() => Array.from({ length: 121 }, (_, i) => ({ v: an - i, texte: String(an - i) })), [an])
   return (
     <>
-      <Titre sous={avecAnnee ? 'Seuls le jour et le mois apparaîtront dans l’agenda de la maison.' : 'Le jour et le mois suffisent pour ajouter ton anniversaire à l’agenda.'}>C’est quand, ton anniversaire ?</Titre>
+      <Titre sous="Le jour J, un message t’attend sur l’accueil.">C’est quand, ton anniversaire ?</Titre>
       <div className="pc-scene" data-vue="">
         {signe ? <Constellation key={signe} signe={signe} dit={mots} /> : <>
           <span className="sv-attente" aria-hidden="true">{[[8, 30], [24, 66], [37, 12], [52, 82], [63, 34], [80, 70], [92, 18]].map(([x, y], k) => <i key={k} style={{ left: `${x}%`, top: `${y}%`, '--k': k } as React.CSSProperties} />)}</span>

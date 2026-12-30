@@ -16,6 +16,24 @@ export type SceneAccueil =
 /** Arrivé depuis moins de 3 jours : passé ce délai, on ne fête plus une arrivée. */
 const RECENT = 3 * 86400e3
 
+export function anniversaireAccueil(me: Member, members: Member[], events: FamEvent[], monMmjj: string | null, maintenant = new Date()) {
+  const jour = todayKey(maintenant)
+
+  // l'anniversaire : le mien d'abord, sinon celui d'un proche (de l'agenda, chaque année)
+  const others = members.filter((m) => m.id !== me.id)
+  const duJour = events.filter((e) => e.kind === 'anniversaire' && todayKey(nextOccurrence({ ...e, yearly: true }, true, maintenant)) === jour)
+  const leMien = (monMmjj && monMmjj === jour.slice(5)) || duJour.some((e) => e.members?.length === 1 && e.members[0] === me.id)
+  if (leMien) return { k: 'anniv-moi' as const, cle: `anniv:${jour}:moi` }
+  for (const e of duJour) {
+    const m = others.find((o) => e.members?.includes(o.id)) ?? others.find((o) => e.title.toLowerCase().includes(o.display_name.toLowerCase()))
+    if (e.members?.includes(me.id) && !m) continue
+    const nom = m?.display_name ?? e.title.replace(/^anniversaire\s+(de\s+|d['’])?/i, '').trim()
+    if (!nom) continue
+    return { k: 'anniv' as const, cle: `anniv:${jour}:${e.id}`, nom, m }
+  }
+  return null
+}
+
 export function sceneAccueil({
   me,
   members,
@@ -33,23 +51,10 @@ export function sceneAccueil({
   vues: (cle: string) => boolean
   maintenant?: Date
 }): SceneAccueil | null {
-  const jour = todayKey(maintenant)
   const scenes: SceneAccueil[] = []
-
-  // l'anniversaire : le mien d'abord, sinon celui d'un proche (de l'agenda, chaque année)
+  const anniversaire = anniversaireAccueil(me, members, events, monMmjj, maintenant)
+  if (anniversaire) scenes.push(anniversaire)
   const others = members.filter((m) => m.id !== me.id)
-  const duJour = events.filter((e) => e.kind === 'anniversaire' && todayKey(nextOccurrence({ ...e, yearly: true }, true, maintenant)) === jour)
-  const leMien = (monMmjj && monMmjj === jour.slice(5)) || duJour.some((e) => e.members?.length === 1 && e.members[0] === me.id)
-  if (leMien) scenes.push({ k: 'anniv-moi', cle: `anniv:${jour}:moi` })
-  else
-    for (const e of duJour) {
-      const m = others.find((o) => e.members?.includes(o.id)) ?? others.find((o) => e.title.toLowerCase().includes(o.display_name.toLowerCase()))
-      if (e.members?.includes(me.id) && !m) continue
-      const nom = m?.display_name ?? e.title.replace(/^anniversaire\s+(de\s+|d['’])?/i, '').trim()
-      if (!nom) continue
-      scenes.push({ k: 'anniv', cle: `anniv:${jour}:${e.id}`, nom, m })
-      break
-    }
 
   // arrivées : seulement les proches qui ont un téléphone (pas un enfant ajouté par un proche)
   const t = (m: Member) => Date.parse(m.joined_at)

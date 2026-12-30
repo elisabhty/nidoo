@@ -2,7 +2,7 @@ import { CalendarDays, ChevronDown, Lock, Users } from 'lucide-react'
 import { useState } from 'react'
 import { confettis } from '../lib/fete'
 import { select, success, tap } from '../lib/haptic'
-import { anniversaireAAjouter, dateAnniv, jourMois, mmjjDe, monAnniversaire, retenirProfil } from '../lib/naissance'
+import { anniversaireAAjouter, dateAnniv, jourMois, mmjjDe, monAnniversaire, retenirNaissance, retenirProfil, synchroniserNaissance } from '../lib/naissance'
 import { useHome } from '../lib/store'
 import type { Member } from '../lib/types'
 import { ChoixDate } from './choixDate'
@@ -11,13 +11,13 @@ import { Art, Btn, confirmer, Sheet, Switch } from './ui'
 /** « Mon anniversaire » (Elisa, 29 novembre : « récupérer la date renseignée dans le profil, avec l'accord du membre
  *  concerné, plutôt que de lui demander de la saisir une deuxième fois »). On donne le jour une seule fois ; l'interrupteur
  *  « Dans l'agenda de la famille » est l'accord : allumé, l'agenda le reprend tout seul (chaque année, le rappel la
- *  veille) ; éteint, il reste dans le profil, sur ce téléphone, et n'apparaît nulle part. */
+ *  veille) ; éteint, il reste dans le profil, sur ce téléphone, et apparaît sur mon accueil le jour J. */
 export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
   const { state, run, api } = useHome()
   const { me, members, events, family } = state
   const actuel = monAnniversaire(me, events)
   const [mmjj, setMmjj] = useState<string | null>(actuel?.mmjj ?? null)
-  const [partage, setPartage] = useState(actuel ? !!actuel.e : true)
+  const [partage, setPartage] = useState(!!actuel?.e)
   const [calendrier, setCalendrier] = useState(false)
   const [busy, setBusy] = useState(false)
   const auteur = actuel?.e?.created_by && actuel.e.created_by !== me.id ? members.find((m) => m.id === actuel.e!.created_by) : undefined
@@ -35,9 +35,10 @@ export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
     })
     setBusy(false)
     if (!ok) return
+    retenirNaissance(mmjj)
     retenirProfil(mmjj)
     // (avec mon compte aussi : mes autres appareils la retrouvent)
-    void api.garderNaissance(mmjj).catch(() => undefined)
+    void synchroniserNaissance(api)
     success()
     if (partage && !e) confettis()
     onClose()
@@ -55,7 +56,7 @@ export function MonAnniversaireSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="flex flex-col items-center pt-1 text-center">
         <Art name="picto-gateau" size={72} className="anim-pop" />
-        <p className="mt-2 max-w-[290px] text-sous text-brume">Donne-le une seule fois : l’agenda le reprend chaque année.</p>
+        <p className="mt-2 max-w-[290px] text-sous text-brume">Le jour J, un message t’attend sur l’accueil.</p>
       </div>
 
       <button
