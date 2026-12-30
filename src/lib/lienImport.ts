@@ -43,7 +43,7 @@ export type LectureLien = {
   /** ni des ingrédients ni un produit, mais on sait où ça se range : un resto, une sortie, un événement daté, une recette sans liste */
   vers?: VersLien
   /** « plats » : une liste de repas (« idées de recettes pour la semaine »), chacun son nom ; `jour` : 0 pour lundi, si la vidéo le dit */
-  plats?: { nom: string; jour?: number; brut?: string }[]
+  plats?: { nom: string; jour?: number; repas?: 'midi' | 'soir'; brut?: string }[]
   /** Diaporama d’idées de repas, mais aucun nom fiable n’a été lu. */
   repasIllisibles?: boolean
   /** écrite dans une autre langue que celle du téléphone ; `titreBrut`, `brut` : ce que l'appli n'a pas su dire, à traduire */
@@ -57,12 +57,14 @@ export type SouciLien = 'lien' | 'page' | 'rien' | 'limite' | 'reseau' | 'connex
 
 /** Le premier lien dans un texte (« Regarde ça https://vm.tiktok.com/xyz/ »), ou null. */
 export function lienDans(texte: string): string | null {
-  const m = texte.match(/\bhttps?:\/\/[^\s<>"']+/i) ?? texte.match(/(?:^|\s)((?:www\.|vm\.tiktok\.com|youtu\.be|instagram\.com|tiktok\.com)[^\s<>"']*)/i)
-  const brut = (m?.[1] ?? m?.[0] ?? '').trim().replace(/[).,;!?»]+$/, '')
+  const m = texte.match(/\bhttps?:\/\/[^\s<>"']+/i) ?? texte.match(/(?:^|\s)((?:www\.[^\s<>"']+|(?:vm\.tiktok\.com|tiktok\.com|youtu\.be|(?:m\.)?youtube\.com|instagram\.com|maps\.app\.goo\.gl|maps\.apple\.com|goo\.gl|pin\.it|pinterest\.com|fb\.watch|bit\.ly|tinyurl\.com)(?=[:/?#\s]|$)[^\s<>"']*))/i)
+  let brut = (m?.[1] ?? m?.[0] ?? '').trim().replace(/[.,;!?»]+$/, '')
+  // Une parenthèse qui fait partie de l'adresse est conservée ; seule celle du texte autour est retirée.
+  while(brut.endsWith(')') && (brut.match(/\)/g)?.length??0)>(brut.match(/\(/g)?.length??0))brut=brut.slice(0,-1).replace(/[.,;!?»]+$/,'')
   if (!brut) return null
   try {
     const u = new URL(/^https?:\/\//i.test(brut) ? brut : `https://${brut}`)
-    if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.') || codeDePaiement(u.href)) return null
+    if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.') || u.username || u.password || codeDePaiement(u.href)) return null
     return u.href
   } catch {
     return null

@@ -157,9 +157,11 @@ async function lireTexte(lien: URL): Promise<TexteLien | { carte: EnvieLue } | {
   const court = youtube && lien.pathname.startsWith('/shorts/')
   const [page, titres] = await Promise.all([chercher(lien, { ua: instagram || court ? APERCU : youtube ? BUREAU : NAVIGATEUR, max: court ? 2_500_000 : undefined }), youtube ? oembed('https://www.youtube.com/oembed', lien) : null])
   const ici = page?.url ?? lien, html = page && /html|xml|text\/plain/i.test(page.type || 'text/html') ? enTexte(page.corps, page.type) : ''
-  let vid = titres, t = texteDeLaPage(html, lien, ici, vid, prixLisible)
+  const hoteFinal=ici.hostname.replace(/^www\./,'').toLowerCase()
+  // Un lien de partage raccourci peut aboutir à YouTube : le titre oEmbed public correspond à la destination.
+  let vid = titres ?? (!youtube && /(^|\.)(youtube\.com|youtu\.be)$/.test(hoteFinal) ? await oembed('https://www.youtube.com/oembed',ici) : null), t = texteDeLaPage(html, lien, ici, vid, prixLisible)
   // TikTok rend parfois une page vide, une fois sur cinquante : on redemande (10204 : la vidéo est retirée ou privée)
-  if (/(^|\.)tiktok\.com$/.test(hote) && !t.legende && !t.srcParoles && !t.auteur && !html.includes('"statusCode":10204')) {
+  if (/(^|\.)tiktok\.com$/.test(hoteFinal) && !t.legende && !t.srcParoles && !t.auteur && !html.includes('"statusCode":10204')) {
     const encore = await chercher(ici, { ua: NAVIGATEUR })
     if (encore) t = texteDeLaPage(enTexte(encore.corps, encore.type), lien, encore.url, null, prixLisible)
   }
@@ -307,7 +309,7 @@ Deno.serve(async (req) => {
   if (corps.mode === 'texte') {
     // le même texte sert à tout (une recette, une envie, un événement) : lu une fois, gardé 7 jours
     // Nouveau format : menus et carrousels Instagram ; les anciens caches ne contiennent pas ces données.
-    const cleT = `texte4|${lien.href}`
+    const cleT = `texte5|${lien.href}`
     const { data: vu } = await admin.from('liens_cache').select('resultat, at').eq('cle', cleT).maybeSingle()
     if (vu && Date.now() - Date.parse(vu.at) < 7 * 86400000) return rendre(vu.resultat)
     const [moi, tous] = await compter('lire')
