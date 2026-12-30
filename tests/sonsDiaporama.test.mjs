@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 
 const traces = []
+const niveaux = []
 const cibles = new EventTarget()
 class Contexte {
   state = 'suspended'
@@ -12,7 +13,14 @@ class Contexte {
   async resume() { traces.push('repris'); this.state = 'running' }
   decodeAudioData(data, ok) { ok(data) }
   currentTime = 0
-  createGain() { return { gain: { setValueAtTime() {}, linearRampToValueAtTime() {} }, connect(x) { return x } } }
+  destination = {}
+  createGain() {
+    const sortie = this.destination
+    return {
+      gain: { setValueAtTime() {}, linearRampToValueAtTime() {} },
+      connect(x) { if (x === sortie) niveaux.push(this.gain.value); return x },
+    }
+  }
   createBiquadFilter() { return { frequency: {}, gain: {}, Q: {}, connect(x) { return x } } }
   createBufferSource() { return { connect(x) { return x }, start() { traces.push('son') } } }
 }
@@ -41,6 +49,7 @@ test('le préchargement, la fermeture et les gestes suivants laissent la sortie 
   assert.deepEqual(traces, ['audio', 'repris'])
   await attendre()
   assert.deepEqual(traces, ['audio', 'repris', 'son'])
+  assert.deepEqual(niveaux, [0.1])
   S.reserverAudioDiaporama()()
   toucher()
   assert.deepEqual(traces, ['audio', 'repris', 'son', 'fermé'])
@@ -185,12 +194,13 @@ test('la coque iPhone joue les effets et les boutons en natif, sans rouvrir Web 
   assert.equal(appels.filter(x => x.action === 'jouer').length, 0)
   N.activerSons(true)
   N.jouer('geste-coeur', 0.7)
-  assert.deepEqual(appels.at(-1), { action: 'jouer', fichier: 'geste-coeur', volume: 0.7 * 0.75, vitesse: 1, silencieux: true, touche: false })
+  assert.deepEqual(appels.at(-1), { action: 'jouer', fichier: 'geste-coeur', volume: 0.7 * 0.75 * 0.1, vitesse: 1, silencieux: true, touche: false })
   await new Promise(ok => setTimeout(ok, 90))
   N.preparerTouches()
   N.touche('violet')
   assert.equal(appels.at(-1).fichier, 'boutons/violet')
   assert.equal(appels.at(-1).touche, true)
+  assert.ok(appels.at(-1).volume > 0 && appels.at(-1).volume <= 0.1)
   N.jouer('geste-bisou')
   assert.equal(appels.at(-2).action, 'arreterTouche') // un seul son par geste
   assert.equal(appels.at(-1).fichier, 'geste-bisou')

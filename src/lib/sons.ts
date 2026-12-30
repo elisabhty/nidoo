@@ -17,8 +17,9 @@ export type Son =
 type Ctx = AudioContext
 let ctx: Ctx | null = null
 
-// Tout sort par le même coussin (Elisa, 29 déc. : « les sons ne sont pas très doux ») : l'aigu, ce qui pique dans un petit
-// haut-parleur, est baissé ; le reste ne change pas.
+// −20 dB pour tous les effets courts. Chaque lecteur applique ce gain une seule fois.
+const GAIN_EFFETS = 0.1
+// Sur le web, on adoucit aussi les aigus.
 let coussin: { c: Ctx; entree: AudioNode } | null = null
 function sortie(c: Ctx): AudioNode {
   if (coussin?.c === c) return coussin.entree
@@ -31,7 +32,10 @@ function sortie(c: Ctx): AudioNode {
   bord.frequency.value = 6500
   bord.Q.value = 0
   aigu.connect(bord)
-  bord.connect(c.destination)
+  const niveau = c.createGain()
+  niveau.gain.value = GAIN_EFFETS
+  bord.connect(niveau)
+  niveau.connect(c.destination)
   coussin = { c, entree: aigu }
   return aigu
 }
@@ -63,7 +67,7 @@ let jouerNatif: ((o: DemandeSonCourt) => Promise<unknown>) | undefined
 export function installerSonsNatifs(f: (o: DemandeSonCourt) => Promise<unknown>) { jouerNatif = f }
 function demanderSonNatif(o: DemandeSonCourt) {
   if (!jouerNatif) return false
-  void jouerNatif(o).catch(() => undefined)
+  void jouerNatif(o.action === 'jouer' ? { ...o, volume: o.volume * GAIN_EFFETS } : o).catch(() => undefined)
   return true
 }
 
