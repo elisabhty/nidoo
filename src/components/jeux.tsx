@@ -787,7 +787,7 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
           </span>
         ))}
       </div>
-      <div ref={plateau} className="relative rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #A08BF0, #7A5AE0)', border: '1px solid #DCD0F1', boxShadow: '0 5px 14px rgba(74,49,133,.12), inset 0 2px 0 rgba(255,255,255,0.35)' }}>
+      <div ref={plateau} className="relative rounded-[26px] p-2.5" style={{ background: 'linear-gradient(160deg, #E9E0FA, #D8C8F3)', border: '1px solid #DCD0F1', boxShadow: '0 5px 14px rgba(74,49,133,.12), inset 0 2px 0 rgba(255,255,255,0.35)' }}>
         <div className="p4-grille grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
           {st.g.map((v, i) => {
             const row = Math.floor(i / COLS)
@@ -796,8 +796,8 @@ export function Puissance4({ st, side, canPlay, onPlay }: { st: GridState; side:
             const last = st.last === i
             const trou: CSSProperties = {
               // la case où le jeton va tomber s'éclaire à sa couleur ; la colonne visée, un peu
-              background: i === cible ? 'rgba(255,255,255,0.5)' : vise === col && canPlay ? 'rgba(255,255,255,0.2)' : 'rgba(40,20,110,0.35)',
-              boxShadow: i === cible ? `inset 0 0 0 2.5px ${color(side)}` : 'inset 0 3px 6px rgba(0,0,0,0.25)',
+              background: i === cible ? 'rgba(255,255,255,0.5)' : vise === col && canPlay ? 'rgba(255,255,255,0.2)' : 'rgba(92,64,151,0.18)',
+              boxShadow: i === cible ? `inset 0 0 0 2.5px ${color(side)}` : 'inset 0 2px 4px rgba(74,49,133,.13)',
               transition: 'background 0.12s ease',
             }
             const jeton: CSSProperties | undefined = v
@@ -855,7 +855,7 @@ export function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 
   // le doigt posé sur une case libre : son symbole s'y dessine en transparence, avant de lâcher
   const [appui, setAppui] = useState<number | null>(null)
   return (
-    <div className="morpion-cadre mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#BFE6D2', border: '1px solid #DCD0F1', boxShadow: '0 5px 14px rgba(74,49,133,.12)' }}>
+    <div className="morpion-cadre mx-auto grid max-w-[340px] grid-cols-3 gap-2 rounded-[26px] p-2.5" style={{ background: '#E4D9F6', border: '1px solid #DCD0F1', boxShadow: '0 5px 14px rgba(74,49,133,.12)' }}>
       {st.g.map((v, i) => {
         const win = st.line?.includes(i)
         return (
@@ -869,7 +869,7 @@ export function Morpion({ st, side, canPlay, onPlay }: { st: GridState; side: 1 
             onClick={() => onPlay(i)}
             aria-label={v ? (v === 1 ? 'Cœur' : 'Étoile') : `Case ${i + 1}`}
             className="presse flex aspect-square items-center justify-center rounded-[18px] disabled:cursor-default"
-            style={{ backgroundColor: '#FFF8EC', backgroundImage: win ? 'linear-gradient(150deg, #FFF3C4, #FFE08A)' : undefined, boxShadow: win ? '0 0 0 3px #fff, 0 0 18px rgba(255,255,255,0.9)' : 'inset 0 -3px 0 rgba(0,0,0,0.06)', transition: 'background 0.4s' }}
+            style={{ backgroundColor: '#FCFAFF', backgroundImage: win ? 'linear-gradient(150deg, #FFF3C4, #FFE08A)' : undefined, boxShadow: win ? '0 0 0 3px #fff, 0 0 18px rgba(255,255,255,0.9)' : 'inset 0 -3px 0 rgba(0,0,0,0.06)', transition: 'background 0.4s' }}
           >
             {v !== 0 && (
               <span className="morpion-signe block" style={{ animation: win ? 'jeugagne 1.3s ease-in-out infinite' : st.last === i ? 'jeupop 0.35s ease-out' : undefined, opacity: st.line && !win ? 0.38 : 1, transition: 'opacity 0.4s' }}>
