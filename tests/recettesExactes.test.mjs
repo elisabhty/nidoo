@@ -67,7 +67,7 @@ test('une longue étape ne perd ni sa fin ni ses températures lors de la lectur
   const ui=readFileSync('src/components/importerRecette.tsx','utf8'), traduction=readFileSync('src/lib/traduction.ts','utf8')
   assert.doesNotMatch(ui,/etapes: b\.etapes[^\n]*slice\(0, 400\)/)
   assert.doesNotMatch(traduction,/etapes: r\.etapes[^\n]*slice\(0, 400\)/)
-  assert.match(ui,/qty:i\.vrai\.qty,unit:i\.vrai\.unit/)
+  assert.match(ui,/quantiteDuBrouillon\(i\)/)
 })
 
 test('les boîtes ne deviennent pas des pièces et un quart de cuillère ne double pas en mode cuisine importé',async()=>{
@@ -78,4 +78,41 @@ test('les boîtes ne deviennent pas des pièces et un quart de cuillère ne doub
   assert.equal(M.ligneDe({nom:'Sel',qty:0.25,unit:'cac',placard:true},1,1,true).besoin,'0,25 cuillère à café')
   const b=M.ligneDe({nom:'Haricots noirs',qty:2,unit:'boite'},1,1,true)
   assert.equal(b.besoin,'2 boîtes');assert.equal(b.qte,'2 boîtes')
+})
+
+test('quantités modifiées : fractions mixtes, mesures et garde-fou contre une saisie inconnue',async()=>{
+  const Q=await loadTs('src/lib/recettesAjoutees.ts',{sansReact:true})
+  const cuillere={qty:2.5,unit:'cas'}
+  for(const saisie of ['2½ c. à soupe','2 ½ c. à soupe','2 1/2 c. à soupe','2 1⁄2 c. à soupe','2,5 c. à soupe','2 1/2 tbsp','2½ cucharadas','2,5 colheres de sopa','2½ cucchiai','2½ EL']){
+    assert.deepEqual(Q.quantiteDuBrouillon({qte:saisie}),cuillere,saisie)
+    assert.deepEqual(Q.lireQuantite(saisie),cuillere,saisie)
+  }
+  for(const [saisie,qte] of [['¼ c. à café',{qty:0.25,unit:'cac'}],['1,5 l',{qty:1.5,unit:'l'}],['2 boîtes',{qty:2,unit:'boite'}],['3',{qty:3,unit:'pce'}],['',{qty:0,unit:''}]]) {
+    assert.deepEqual(Q.quantiteDuBrouillon({qte:saisie}),qte,saisie)
+  }
+  for(const saisie of ['2 oz','1/0 g','2 1/0 c. à soupe','1//2 g','-2 g','2 à 3 g','sans unité']){
+    assert.equal(Q.quantiteDuBrouillon({qte:saisie}),null,saisie)
+    assert.ok(Number.isFinite(Q.lireQuantite(saisie).qty))
+  }
+  // La saisie importée non modifiée reste exacte, même après localisation/arrondi du champ.
+  assert.deepEqual(Q.quantiteDuBrouillon({qte:'0,33 teaspoon',vrai:{ditQte:'0,33 teaspoon',qty:1/3,unit:'cac'}}),{qty:1/3,unit:'cac'})
+  const ui=readFileSync('src/components/importerRecette.tsx','utf8')
+  assert.match(ui,/quantitesInvalides\.size === 0/)
+  assert.match(ui,/if \(!b \|\| !final \|\| !pret/)
+  assert.match(ui,/aria-invalid=\{quantitesInvalides\.has\(i\.cle\)\}/)
+})
+test('un ingrédient modifié puis enregistré et relu garde ses 2,5 cuillères en cuisine',async()=>{
+  const Q=await loadTs('src/lib/recettesAjoutees.ts',{sansReact:true})
+  const M=await loadTs('src/lib/recettes.ts')
+  const original={nom:'Huile',qty:1,unit:'cas',placard:true}
+  const edited=Q.quantiteDuBrouillon({qte:'2½ c. à soupe',vrai:{ditQte:'1 c. à soupe',qty:1,unit:'cas'}})
+  const id='recette-fictive'
+  const saved=JSON.parse(JSON.stringify({id,recette:{nom:'Recette fictive',emoji:'🍽️',cat:'quotidien',plat:false,parts:4,minutes:20,ingredients:[{...original,...edited}],etapes:['Mélangez.']}}))
+  assert.equal(saved.id,id)
+  assert.equal(Q.ecrireQuantite(saved.recette.ingredients[0].qty,saved.recette.ingredients[0].unit),'2,5 c. à soupe')
+  const reopened=Q.enRecette(saved)
+  const ingredient=reopened.ingredients[0]
+  assert.equal(ingredient.qty,0.625)
+  assert.equal(ingredient.unit,'cas')
+  assert.match(M.ligneDe(ingredient,4,1,true).besoin,/^2,5 cuillères? à soupe$/)
 })

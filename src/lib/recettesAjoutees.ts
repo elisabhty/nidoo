@@ -119,16 +119,46 @@ const MOTS_UNITE: [RegExp, Unite][] = [
   [/^pots?$/, 'pot'], [/^bo[îi]tes?$/, 'boite'], [/^sachets?$/, 'sachet'], [/^paquets?$/, 'paquet'], [/^barquettes?$/, 'barquette'], [/^bouteilles?$/, 'bouteille'], [/^pinc[ée]es?$/, 'pincee'],
   [/^(?:pces?|pièces?|x)?$/, 'pce'],
 ]
-/** « 200 g » → 200, 'g' ; « 1,5 l » ; « ½ » ; « 2 c. à soupe » → 2, 'cas' ; rien de lisible → 0, '' (sans quantité). */
+// Équivalents usuels des unités dans les langues de l'app, sans conversion approximative.
+const AUTRES_UNITES: [RegExp, Unite][] = [
+  [/^(?:kilograms?|kilogramos?|quilogramas?|chilogrammi?|kilogramm)$/, 'kg'],
+  [/^(?:grams?|gramos?|gramas?|grammi?|gramm)$/, 'g'],
+  [/^(?:liters?|litros?|litri?|liter)$/, 'l'],
+  [/^(?:milliliters?|mililitros?|millilitri?|milliliter)$/, 'ml'],
+  [/^(?:centiliters?|centilitros?|centilitri?|zentiliter)$/, 'cl'],
+  [/^(?:tbsp\.?|tablespoons?|cucharadas?(?: soperas?)?|colher(?:es)? de sopa|cucchiai[oa]?|el|esslöffel|eßlöffel)$/, 'cas'],
+  [/^(?:tsp\.?|teaspoons?|cucharaditas?|colher(?:es)? de ch[áa]|cucchiain[oi]|tl|teelöffel)$/, 'cac'],
+  [/^(?:pieces?|piezas?|peças?|pezzi|stück(?:e)?)$/, 'pce'],
+  [/^(?:cans?|latas?|scatol[ae]|dosen?)$/, 'boite'],
+  [/^(?:sachets?|packets?|sobres?|saquinhos?|bustin[ae]|tüten?)$/, 'sachet'],
+  [/^(?:packages?|packs?|paquetes?|pacotes?|pacco|pacchi|packung(?:en)?)$/, 'paquet'],
+  [/^(?:bottles?|botellas?|garrafas?|bottigli[ae]|flasche[n]?)$/, 'bouteille'],
+  [/^(?:pinch(?:es)?|pizcas?|pitadas?|pizzic[oi]|prise[n]?)$/, 'pincee'],
+  [/^(?:slices?|rebanadas?|fatias?|fett[ae]|scheiben?)$/, 'tranche'],
+  [/^(?:cloves?|dientes?|dentes?|spicchio|spicchi|zehen?)$/, 'gousse'],
+]
+/** Une quantité absente est valable ; une quantité non comprise reste à corriger. */
+export function analyserQuantite(texte: string): { qty: number; unit: string } | null {
+  const fractions: Record<string, string> = { '¼':'1/4', '½':'1/2', '¾':'3/4', '⅓':'1/3', '⅔':'2/3', '⅕':'1/5', '⅖':'2/5', '⅗':'3/5', '⅘':'4/5', '⅙':'1/6', '⅚':'5/6', '⅛':'1/8', '⅜':'3/8', '⅝':'5/8', '⅞':'7/8' }
+  const t = texte.trim().toLowerCase().replace(/⁄/g, '/').replace(/[¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, c => ' ' + fractions[c]).trim()
+  if (!t) return { qty: 0, unit: '' }
+  const mixte = /^(\d+)\s+(\d+)\s*\/\s*(\d+)\s*(.*)$/.exec(t)
+  const fraction = /^(\d+)\s*\/\s*(\d+)\s*(.*)$/.exec(t)
+  const simple = /^(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(t)
+  if (!mixte && !fraction && !simple) return null
+  const n = mixte ? Number(mixte[1]) + Number(mixte[2]) / Number(mixte[3]) : fraction ? Number(fraction[1]) / Number(fraction[2]) : Number(simple![1].replace(',', '.'))
+  if (!Number.isFinite(n) || !(n > 0)) return null
+  const reste = (mixte ? mixte[4] : fraction ? fraction[3] : simple![2]).replace(/\s+de$|\s+d['’]$/, '').trim()
+  const u = MOTS_UNITE.find(([re]) => re.test(reste))?.[1] ?? AUTRES_UNITES.find(([re]) => re.test(reste))?.[1]
+  const qty = Math.round(n * 1000) / 1000
+  return u && Number.isFinite(qty) && qty > 0 ? { qty, unit: u } : null
+}
+/** Compatibilité avec les champs facultatifs ; l'éditeur valide avant d'enregistrer. */
 export function lireQuantite(texte: string): { qty: number; unit: string } {
-  const t = texte.trim().toLowerCase().replace(/½/g, '0.5').replace(/¼/g, '0.25').replace(/¾/g, '0.75')
-  const m = /^(\d+(?:[.,]\d+)?)(?:\s*\/\s*(\d+))?\s*(.*)$/.exec(t)
-  if (!m) return { qty: 0, unit: '' }
-  const n = Number(m[1].replace(',', '.')) / (m[2] ? Number(m[2]) : 1)
-  if (!(n > 0)) return { qty: 0, unit: '' }
-  const reste = m[3].replace(/\s+de$|\s+d['’]$/, '').trim()
-  const u = MOTS_UNITE.find(([re]) => re.test(reste))?.[1]
-  return u ? { qty: Math.round(n * 1000) / 1000, unit: u } : { qty: Math.round(n * 1000) / 1000, unit: 'pce' }
+  return analyserQuantite(texte) ?? { qty: 0, unit: '' }
+}
+export function quantiteDuBrouillon(i: { qte: string; vrai?: { ditQte: string; qty: number; unit: string } }): { qty: number; unit: string } | null {
+  return i.vrai && i.qte === i.vrai.ditQte ? {qty:i.vrai.qty,unit:i.vrai.unit} : analyserQuantite(i.qte)
 }
 const NOMS_UNITE: Record<string, [string, string]> = {
   g: ['g', 'g'], kg: ['kg', 'kg'], cl: ['cl', 'cl'], ml: ['ml', 'ml'], l: ['l', 'l'], pce: ['', ''],
