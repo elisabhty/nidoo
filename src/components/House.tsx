@@ -607,7 +607,7 @@ export default function House({
         </div>
       )}
 
-      {/* un anniversaire : un bouquet de ballons de chaque côté de la maison, attachés derrière ses murs ; les toucher
+      {/* un anniversaire : un bouquet de ballons de chaque côté de la maison, son poids posé par terre (pas en l'air) ; les toucher
           fait pleuvoir les confettis */}
       {!bare && fete &&
         [-1, 1].map((cote) => (
@@ -621,11 +621,12 @@ export default function House({
             }}
             className="absolute block"
             style={{
-              width: `${15 * s}%`,
-              left: `${50 + cote * (h.w * 0.5 + 2.5 * s) - 7.5 * s}%`,
-              bottom: `${h.bottom + h.w * R * 0.34}%`,
+              width: `${18.5 * s}%`,
+              left: `${50 + cote * (h.w * 0.5 + 4.5 * s) - 9.25 * s}%`,
+              bottom: `${h.bottom + 1}%`,
               zIndex: 3,
-              animation: `flotte ${3.2 + (cote + 1) * 0.4}s ease-in-out ${cote * 0.7}s infinite`,
+              transformOrigin: '50% 96%',
+              animation: `balance ${5 + (cote + 1) * 0.5}s ease-in-out ${cote * 0.7 - 1}s infinite`,
             }}
             aria-label="Des ballons pour l’anniversaire"
           >

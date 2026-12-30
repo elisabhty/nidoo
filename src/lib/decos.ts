@@ -151,7 +151,7 @@ export function couchesDuWidget(d: Deco): Couche[] {
   if (d.toit) for (const [m, h] of Object.entries(TOIT)) l.push({ i: `noel-toit-${m}`, ou: 'maison', x: 0.5, y: 1, h, l: 1, m })
   if (d.guirlande) for (const [m, g] of Object.entries(GUIRLANDE)) l.push({ i: d.guirlande, ou: 'maison', ...g, h: arrondi(g.h * taille(d.guirlande)), m })
   // (les ballons, derrière la maison : on les voit même quand la famille est nombreuse)
-  if (d.ballons) l.push({ i: d.ballons, ou: 'fond', x: 0.7, y: 0.74, h: 0.56, t: 'moyen' }, { i: d.ballons, ou: 'fond', x: 0.86, y: 0.72, h: 0.46, t: 'petit' })
+  if (d.ballons) l.push({ i: d.ballons, ou: 'fond', x: 0.645, y: 0.72, h: 0.6, t: 'moyen' }, { i: d.ballons, ou: 'fond', x: 0.87, y: 0.86, h: 0.58, t: 'petit' })
   const devant = d.petit ?? d.coin, grand = d.ballons ?? d.arbre
   if (d.seuil) for (const [m, g] of Object.entries(SEUIL)) l.push({ i: d.seuil, ou: 'maison', x: g.x, y: g.y, h: arrondi(g.h * taille(d.seuil)), m, ...(devant === d.seuil ? { t: 'moyen' as const } : {}) })
   l.push(
