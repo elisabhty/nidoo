@@ -8085,3 +8085,13 @@ Aucun créneau libre	No free meal slot	No hay comidas libres	Nenhum horário de 
 {0} repas sélectionnés n’ont pas de créneau libre.	{0} selected meals have no free slot.	{0} comidas seleccionadas no tienen un hueco libre.	{0} refeições selecionadas não têm horário livre.	{0} pasti selezionati non hanno un posto libero.	{0} ausgewählte Mahlzeiten haben keinen freien Platz.
 Aucun repas déjà prévu ne sera remplacé.	No planned meal will be replaced.	No se sustituirá ninguna comida ya prevista.	Nenhuma refeição já planejada será substituída.	Nessun pasto già previsto sarà sostituito.	Keine geplante Mahlzeit wird ersetzt.
 Quantité à vérifier (ex. : 200 g, 2 c. à soupe)	Check the quantity (e.g. 200 g, 2 tbsp)	Comprueba la cantidad (p. ej., 200 g, 2 cucharadas)	Confira a quantidade (ex.: 200 g, 2 colheres de sopa)	Controlla la quantità (es. 200 g, 2 cucchiai)	Prüf die Menge (z. B. 200 g, 2 EL)
+Historique des nuits	Night history	Historial de noches	Histórico de noites	Cronologia delle notti	Nachtverlauf
+Nuit précédente	Previous night	Noche anterior	Noite anterior	Notte precedente	Vorige Nacht
+Nuit suivante	Next night	Noche siguiente	Noite seguinte	Notte successiva	Nächste Nacht
+Revenir à cette nuit	Back to tonight	Volver a esta noche	Voltar a esta noite	Torna a stanotte	Zurück zu dieser Nacht
+Revenir à la dernière nuit	Back to last night	Volver a anoche	Voltar à última noite	Torna alla notte scorsa	Zurück zur letzten Nacht
+Le déroulé de la nuit	Night timeline	Resumen de la noche	Resumo da noite	Riepilogo della notte	Verlauf der Nacht
+Ajouter un oubli	Add a missed entry	Añadir un registro olvidado	Adicionar registo em falta	Aggiungi una voce dimenticata	Eintrag nachtragen
+Rien de noté cette nuit-là.	Nothing logged that night.	No hay registros de esa noche.	Nada registado nessa noite.	Nessuna voce per quella notte.	Für diese Nacht gibt es keine Einträge.
+Chargement impossible. Réessayer	Couldn’t load. Try again	Error al cargar. Reintentar	Erro ao carregar. Tentar de novo	Caricamento non riuscito. Riprova	Laden fehlgeschlagen. Erneut versuchen
+Choisis une heure passée de cette nuit, dans les 36 dernières heures.	Choose a past time during this night, within the last 36 hours.	Elige una hora pasada de esa noche dentro de las últimas 36 horas.	Escolhe uma hora passada dessa noite nas últimas 36 horas.	Scegli un orario passato di questa notte nelle ultime 36 ore.	Wähle eine vergangene Uhrzeit dieser Nacht innerhalb der letzten 36 Stunden.

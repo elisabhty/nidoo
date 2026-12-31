@@ -223,3 +223,13 @@ test('un parent seul : l’appli, la base et le widget disent la même chose', (
   assert.ok(/!\$0\.la/.test(readFileSync('ios/App/Partage/NuitsRegles.swift', 'utf8')))
   assert.ok(!page.includes('titre="Il faut être deux"'))
 })
+
+test('historique : le 31 au soir et le 1er au matin forment une seule nuit, sans les autres bébés', () => {
+  const notes = [[31, 23, 15, 'couche'], [32, 2, 51, 'biberon'], [32, 2, 54, 'calin'], [32, 13, 30, 'tetee'], [32, 22, 0, 'couche']]
+    .map(([j, h, m, kind]) => ({ bebe_id: 'lou', at: le(j, h, m).toISOString(), kind }))
+  notes.push({ ...notes[1], bebe_id: 'autre' })
+  const nuit = N.journalDe(notes, base, '2026-12-31', le(35, 10))
+  assert.deepEqual(nuit.map(x => x.kind), ['calin', 'biberon', 'couche'])
+  assert.equal(N.compterReveils(nuit), 2)
+  assert.equal(N.journalDe(notes, base, '2027-01-01', le(35, 10)).length, 1)
+})

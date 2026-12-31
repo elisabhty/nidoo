@@ -582,6 +582,7 @@ export interface Backend {
    *  « autre-enfant » (ce lien est déjà celui d'un autre enfant de la maison), « reseau ». */
   synchroniserCours(familyId: string, memberId: string, o?: { url?: string; ics?: string; /** le nom du calendrier (celui de l'iPhone) */ nom?: string; oublier?: boolean }): Promise<void>
   /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
+  historiqueNuits?(familyId: string, bebe: string, debut: string, fin: string): Promise<Pick<Nuits, 'reveils' | 'changements'>>
   nuits(familyId: string): Promise<Nuits | null>
   reglerNuits(familyId: string, r: ReglageNuits): Promise<void>
   /** Un réveil noté par moi (son identifiant est donné par l'appli : il s'affiche avant la réponse du serveur). */

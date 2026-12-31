@@ -656,6 +656,24 @@ export function createSupabaseBackend(): Backend {
     },
 
     // ───── Les nuits du bébé (supabase/migrations/20261209010000_nuits_bebe.sql) ─────
+    // Un mois à la demande, hors du cache partagé des huit derniers jours.
+    async historiqueNuits(fid, bebe, debut, fin) {
+      const reveils: Reveil[] = []
+      for (;;) {
+        const { data, error } = await sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at')
+          .eq('family_id', fid).eq('bebe_id', bebe).gte('at', debut).lt('at', fin)
+          .order('at').order('id').range(reveils.length, reveils.length + 399)
+        if (error) throw error
+        reveils.push(...data as Reveil[])
+        if (data.length < 400) break
+      }
+      // La base conserve les 30 derniers changements par bébé.
+      if (nuitsEnTrace === false) return { reveils }
+      const { data: changements, error } = await sb.from('nuit_changements').select('id, bebe_id, par, at, avant, apres')
+        .eq('family_id', fid).eq('bebe_id', bebe).gte('at', debut).order('at', { ascending: false }).limit(30)
+      if (error) throw error
+      return { reveils, changements: changements as Changement[] }
+    },
     async nuits(fid) {
       const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
       // (la base d'avant 20261224010000_nuits_parents.sql ne connaît ni la trace, ni « déjà prises » : on s'en passe)
