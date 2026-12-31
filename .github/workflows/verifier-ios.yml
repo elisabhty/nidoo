@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 jobs:
   retour:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions: { contents: write }
     env: { LANGUE: fr, TESTS: "" }
@@ -34,14 +34,29 @@ jobs:
           xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --operatorName ' ' || true
       - name: Construire
+        timeout-minutes: 20
         run: |
           mkdir -p ~/film; set -o pipefail
           xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > ~/film/app.log 2>&1 || { grep -E "error|BUILD" ~/film/app.log | sort -u | head -30; exit 1; }
+      - name: Installer et ouvrir
+        timeout-minutes: 6
+        run: |
           xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
           xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 25; xcrun simctl io "$UDID" screenshot ~/film/00-app.png
-          cd ci/retour && xcodegen generate && xcodebuild test -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | tee ~/film/essai.log | grep -E "NOTE|error|failed|passed" || true
-          xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' > ~/film/journal.txt 2>/dev/null || true
-      - name: Déposer
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
+        with: { name: retour-app, path: ~/film }
+      - name: Construire les gestes
+        timeout-minutes: 10
+        run: cd ci/retour && xcodegen generate && xcodebuild build-for-testing -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | grep -E "error|BUILD"
+      - name: Les gestes
+        timeout-minutes: 22
+        run: |
+          cd ci/retour; (xcodebuild test-without-building -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | tee ~/film/essai.log | grep --line-buffered -E "NOTE|error|failed|passed") || true
+      - name: Le journal
+        if: always()
+        timeout-minutes: 3
+        run: xcrun simctl spawn "$UDID" log show --last 25m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' > ~/film/journal.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: retour, path: ~/film }

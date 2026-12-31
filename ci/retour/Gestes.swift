@@ -124,8 +124,7 @@ final class Gestes: XCTestCase {
             if t.exists { t.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
             attendre(1.2); photo("t\(tour)-1s", arbre: false)
             attendre(tour == 0 ? 14 : 4); photo("t\(tour)-\(qui)", arbre: false)
-            let l = vrai.staticTexts.allElementsBoundByIndex.prefix(400).map(\.label).filter { $0.hasPrefix("Pour ") || $0.contains("te sens") || $0.contains("penses-tu") }
-            note("tour \(tour) état \(vrai.state.rawValue) lu \(l)")
+            note("tour \(tour) état \(vrai.state.rawValue)")
             XCUIDevice.shared.press(.home); attendre(3); photo("t\(tour)-retour", arbre: false)
         }
     }
