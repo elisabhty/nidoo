@@ -5,7 +5,7 @@
 import { heureLocale } from '../langues/dates'
 
 export type Repas = 'sein' | 'biberon' | 'mixte'
-export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin'
+export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin' | 'rendormi'
 export type Cote = 'g' | 'd'
 
 /** Les réglages des nuits d'un bébé (une ligne par bébé). Les heures sont en minutes depuis minuit. */
@@ -304,11 +304,22 @@ export function compterRepas(liste: readonly Reveil[]): string | null {
   return t && b ? `${n} repas` : t ? `${n} tétée${n > 1 ? 's' : ''}` : `${n} biberon${n > 1 ? 's' : ''}`
 }
 
-/** Combien de fois le bébé s'est réveillé : ce qui se suit à moins de 30 min près est un seul réveil. */
+/** Un rendormissement clôt le réveil sans en créer un. Sans cette indication,
+ * on conserve le regroupement des gestes espacés de 30 minutes au plus. */
 export function compterReveils(liste: Reveil[]): number {
-  const t = liste.map((x) => Date.parse(x.at)).sort((a, b) => a - b)
+  const gestes = [...liste].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) ||
+    Number(a.kind === 'rendormi') - Number(b.kind === 'rendormi'))
+  let dernier: number | null = null
   let n = 0
-  for (let i = 0; i < t.length; i++) if (i === 0 || t[i] - t[i - 1] > 30 * 60000) n++
+  for (const geste of gestes) {
+    if (geste.kind === 'rendormi') {
+      dernier = null
+      continue
+    }
+    const instant = Date.parse(geste.at)
+    if (dernier === null || instant - dernier > 30 * 60000) n++
+    dernier = instant
+  }
   return n
 }
 
@@ -329,7 +340,7 @@ export function pourLaReleve(liste: Reveil[], bebe: string, now: Date): Releve {
 
 /** Les boutons du journal, selon ce que boit le bébé. */
 export const genresPour = (repas: Repas): GenreReveil[] =>
-  repas === 'sein' ? ['tetee', 'couche', 'calin'] : repas === 'biberon' ? ['biberon', 'couche', 'calin'] : ['tetee', 'biberon', 'couche', 'calin']
+  repas === 'sein' ? ['tetee', 'couche', 'rendormi'] : repas === 'biberon' ? ['biberon', 'couche', 'rendormi'] : ['tetee', 'biberon', 'couche', 'rendormi']
 
 // ───── Les mots ─────
 

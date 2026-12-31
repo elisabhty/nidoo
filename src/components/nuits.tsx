@@ -215,7 +215,7 @@ export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: 
 
 // ───── La feuille ─────
 
-const NOMS: Record<GenreReveil, string> = { tetee: 'Tétée', biberon: 'Biberon', couche: 'Couche', calin: 'Câlin' }
+const NOMS: Record<GenreReveil, string> = { tetee: 'Tétée', biberon: 'Biberon', couche: 'Couche changée', calin: 'Câlin', rendormi: 'Rendormi' }
 /** Un vrai biberon, penché (celui de lucide est une bouteille de lait) : le même, plein, sur le widget (VuesNuits.swift). */
 const PENCHE = 'rotate(28 12 12)'
 const Biberon = createLucideIcon('Biberon', [
@@ -224,7 +224,7 @@ const Biberon = createLucideIcon('Biberon', [
   ['path', { key: 'corps', transform: PENCHE, d: 'M7.2 9.6v9.6a3 3 0 0 0 3 3h3.6a3 3 0 0 0 3-3V9.6' }],
   ['path', { key: 'traits', transform: PENCHE, d: 'M13.4 13.6h3.2M13.4 17.4h3.2' }],
 ])
-const ICONES: Record<GenreReveil, typeof Droplet> = { tetee: Droplet, biberon: Biberon, couche: Sparkles, calin: Heart }
+const ICONES: Record<GenreReveil, typeof Droplet> = { tetee: Droplet, biberon: Biberon, couche: Sparkles, calin: Heart, rendormi: Moon }
 
 export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onClose: () => void; onInviter: () => void }) {
   const { state, run } = useHome()
@@ -605,7 +605,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
   return (
     <section className="mt-5" aria-labelledby="nuit-noter">
       <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-        <h3 id="nuit-noter" className="text-note font-bold nuit-doux">{etatNuit(r, now).enCours ? 'Noter un réveil' : 'Noter'}</h3>
+        <h3 id="nuit-noter" className="text-note font-bold nuit-doux">{etatNuit(r, now).enCours ? 'Noter une activité' : 'Noter'}</h3>
         <span role="status" className="contents">{dernier && <button key={dernier.id} type="button" onClick={() => void annuler()} className="anim-fondu presse -mr-1 flex min-h-11 items-center gap-1.5 rounded-full px-2 text-note font-bold nuit-clair"><Check size={15} strokeWidth={3} className="nuit-ambre" aria-hidden="true" />{NOMS[dernier.kind]} · Annuler</button>}</span>
       </div>
       <div className="grid grid-cols-2 gap-2.5">
@@ -644,14 +644,14 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
                   return <I size={k === 'biberon' ? 27 : 22} strokeWidth={k === 'biberon' ? 1.9 : 2.2} />
                 })()}
               </Icone>
-              <span className="text-sous font-extrabold">{NOMS[k]}</span>
+              <span className="text-center text-sous font-extrabold">{NOMS[k]}</span>
             </button>
           ),
         )}
       </div>
       {souci > 0 && (
         <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">
-          Ce réveil n’a pas pu être enregistré. Réessaie.
+          Cette activité n’a pas pu être enregistrée. Réessaie.
         </p>
       )}
     </section>
@@ -700,7 +700,7 @@ function EnCeMoment({ r, nom, me, members, now, reveils, veille, solo, premier }
         // (de simples lignes : en pastilles, on les prenait pour des boutons)
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-note font-bold">
           {coteSuivant && <li className="flex items-center gap-1.5 nuit-ambre"><Droplet size={15} strokeWidth={2.4} aria-hidden="true" />La prochaine : côté {nomCote(coteSuivant)}</li>}
-          {couche && <li className="flex items-center gap-1.5 nuit-clair"><Sparkles size={15} strokeWidth={2.4} aria-hidden="true" />Couche {ilYA(couche.at, now)}</li>}
+          {couche && <li className="flex items-center gap-1.5 nuit-clair"><Sparkles size={15} strokeWidth={2.4} aria-hidden="true" />Couche changée {ilYA(couche.at, now)}</li>}
         </ul>
       )}
     </section>
@@ -1089,7 +1089,7 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
     {(cal || cle < plus(derniere,-2)) && !data ? <div role="status" className="mt-5 text-center text-note nuit-doux">{data === null ?
       <button className="nuit-pilule min-h-11 rounded-full px-4" onClick={() => reessayer(essai+1)}>Chargement impossible. Réessayer</button> : 'Chargement…'}</div> : !cal && <>
       {liste.length ? <>
-        <div className="nuit-carte mt-5 flex justify-evenly py-4">
+        <div className="nuit-carte mt-5 flex flex-wrap justify-evenly gap-3 px-2 py-4">
           {[...new Set(liste.map(x => x.kind))].map(k => {
             const I = ICONES[k]
             return <div key={k} className="flex flex-col items-center gap-1 text-legende nuit-doux"><I className="nuit-ambre" size={19}/><strong className="text-corps nuit-clair">{liste.filter(x => x.kind === k).length}</strong>{NOMS[k]}</div>
@@ -1114,7 +1114,7 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
         {!edition.x && <div className="mt-2 flex flex-wrap gap-2">{genresPour(base.repas).map(kind => <button key={kind} aria-pressed={edition.kind === kind} className={`min-h-11 rounded-full px-3 ${edition.kind === kind ? 'nuit-bouton' : 'nuit-pilule'}`} onClick={() => modifier({...edition, kind, cote: null})}>{NOMS[kind]}</button>)}</div>}
         {!edition.x && edition.kind === 'tetee' && <div className="mt-2 flex gap-2">{(['g','d'] as const).map(cote => <button key={cote} className={`min-h-11 rounded-full px-3 ${edition.cote === cote ? 'nuit-bouton' : 'nuit-pilule'}`} onClick={() => modifier({...edition, cote})}>{nomCote(cote)}</button>)}</div>}
         {!valide && <p className="mt-2 nuit-doux">Choisis une heure passée de cette nuit, dans les 36 dernières heures.</p>}
-        {erreur && <p role="alert" className="nuit-ambre">Ce réveil n’a pas pu être enregistré. Réessaie.</p>}
+        {erreur && <p role="alert" className="nuit-ambre">Cette activité n’a pas pu être enregistrée. Réessaie.</p>}
         <div className="mt-3 flex gap-2"><button className="min-h-11 flex-1" disabled={envoi} onClick={() => modifier(null)}>Annuler</button><button className="nuit-bouton min-h-11 flex-1 rounded-full" disabled={envoi || !valide || (edition.x && heureSaisie === horloge(new Date(edition.x.at))) || (edition.kind === 'tetee' && !edition.cote)} onClick={() => void sauver()}>Enregistrer</button></div>
       </div> : possible && <button className="nuit-pilule presse mx-auto mt-4 flex min-h-11 items-center gap-2 rounded-full px-4 text-note font-bold" onClick={() => { signaler(false); modifier({heure: horloge(e.enCours && cle === derniere ? now : fin), kind: genresPour(base.repas)[0], cote: null}) }}><Plus size={16}/>Ajouter un oubli</button>}
     </>}
