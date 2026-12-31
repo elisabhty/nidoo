@@ -6,24 +6,15 @@
 // iOS peut l'arrêter avec la page. On écrit donc sur le téléphone.
 const CLE = 'nidoo.widget.chemin'
 /** Le temps qu'une page arrêtée reparte, même sur un iPhone lent. */
-export const VALABLE_MS = 30000
+export const VALABLE_MS = 20000
 /** La page est là depuis assez longtemps : la demande est servie. */
 export const SERVIE_MS = 12000
-/** Cette page en remplace-t-elle une autre, dans l'appli restée ouverte ? (Nidoo rouvert par son icône : non, c'est l'accueil.) */
-export function pageRelancee() {
-  try {
-    return (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
-  } catch {
-    return false
-  }
-}
 type Boite = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
-/** `boites` : où écrire. `aLire` : où relire au démarrage, si c'est moins. */
-export function demandeWidget(boites: () => Boite[], maintenant = Date.now, aLire = boites) {
-  const chacune = (f: (b: Boite) => void, ou = boites) => {
+export function demandeWidget(boites: () => Boite[], maintenant = Date.now) {
+  const chacune = (f: (b: Boite) => void) => {
     let toutes: Boite[] = []
-    try { toutes = ou() } catch { /* interdit */ }
+    try { toutes = boites() } catch { /* interdit */ }
     for (const b of toutes) try { f(b) } catch { /* plein ou interdit : l'autre suffit */ }
   }
   function lire(): { chemin: string; t: number } | null {
@@ -32,7 +23,7 @@ export function demandeWidget(boites: () => Boite[], maintenant = Date.now, aLir
       const d = JSON.parse(b.getItem(CLE) ?? 'null') as { chemin?: string; t?: number } | null
       const age = maintenant() - (d?.t ?? NaN)
       if (d?.chemin && age >= 0 && age < VALABLE_MS && (!trouvee || d.t! > trouvee.t)) trouvee = { chemin: d.chemin, t: d.t! }
-    }, aLire)
+    })
     return trouvee
   }
   // Reprise après un arrêt, une demande garde son âge : une page qui s'arrêterait sans cesse ne la rouvre pas sans fin.
