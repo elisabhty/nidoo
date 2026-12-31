@@ -299,12 +299,12 @@ enum GardeEnCours {
     /// Ma garde en ce moment, s'il y en a une : la nuit et la moitié, et ce que l'activité montre.
     static func maintenant(_ e: NuitsEtat, _ date: Date = Date()) -> (cle: String, etat: GardeNuit.ContentState)? {
         // un parent seul veille toute la nuit (Elisa, 26 déc.)
-        let miens = e.bebes.filter { let g = Nuits.garde($0, date); return Nuits.seul($0) ? g.enCours : g.qui == e.moi }
+        let miens = e.bebes.filter { let g = Nuits.garde($0, date); return Nuits.seul($0, date) ? g.enCours : g.qui == e.moi }
         guard let b = miens.first else { return nil }
-        let g = Nuits.garde(b, date), seul = Nuits.seul(b)
+        let g = Nuits.garde(b, date), seul = Nuits.seul(b, date)
         let depuis = seul ? g.debut : g.depuis, jusqua = seul ? g.fin : g.jusqua
         var relais: String?
-        if !seul, g.avantReleve, let p = b.parents.first(where: { $0.id == g.second }) { relais = Nuits.prenom(p.n) }
+        if !seul, g.avantReleve, let p = (b.parents + (b.autres ?? [])).first(where: { $0.id == g.second }) { relais = Nuits.prenom(p.n) }
         var bebes: [GardeNuit.Bebe] = []
         for x in miens.prefix(2) {
             let r = Nuits.derniers(x, date)
@@ -315,7 +315,7 @@ enum GardeEnCours {
         var note = NuitsMemoire.note
         if let n = note, !n.visible(date) || n.refus == true { note = nil }
         let etat = GardeNuit.ContentState(bebes: bebes, depuis: depuis, jusqua: jusqua, fin: Nuits.heure(jusqua, Nuits.calendrier(b)), releve: relais, note: note)
-        return (cle: "\(g.cle)-\(seul ? 0 : g.avantReleve ? 1 : 2)", etat: etat)
+        return (cle: "\(g.cle)-\(seul || g.entiere ? 0 : g.avantReleve ? 1 : 2)", etat: etat)
     }
 
     /// Met l'activité à jour. `lancer` : elle peut s'allumer (une fois par garde ; balayée, elle ne revient pas).

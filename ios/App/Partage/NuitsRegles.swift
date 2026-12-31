@@ -49,6 +49,11 @@ struct NuitsEtat: Codable, Equatable {
         var repas: String
         var fuseau: String? = nil
         var parents: [Parent]
+        /// les nuits à part (« Qui veille cette nuit ? », 31 déc.) : le soir → qui veille avant et après le relais ; deux fois la
+        /// même personne : toute la nuit. Rien : un serveur d'avant.
+        var apart: [String: [String]]? = nil
+        /// ceux qui y veillent sans partager ces nuits : mamie, un proche
+        var autres: [Parent]? = nil
         var changements: [Changement] = []
         var reveils: [Reveil] = []
         var a: String? = nil
@@ -76,10 +81,12 @@ enum Nuits {
         var releve: Date
         var fin: Date
         var avantReleve: Bool
+        /// la même personne du soir au matin : pas de relais
+        var entiere = false
 
         /// Qui est de garde en ce moment ; personne, le jour.
         var qui: String? { enCours ? (avantReleve ? premier : second) : nil }
-        var depuis: Date { avantReleve ? debut : releve }
+        var depuis: Date { avantReleve || entiere ? debut : releve }
         var jusqua: Date { avantReleve ? releve : fin }
     }
 
@@ -182,13 +189,25 @@ enum Nuits {
     static func garde(_ b: NuitsEtat.Bebe, _ maintenant: Date) -> Garde {
         let cal = calendrier(b), h = heures(b, maintenant)
         let c = concernee(h, maintenant, cal)
-        let premier = quiCommence(b, c.cle)
+        let choisis = apart(b, c.cle), premier = choisis?[0] ?? quiCommence(b, c.cle), second = choisis?[1] ?? autre(b, premier)
+        let entiere = choisis != nil && premier == second
         let releve = aLaNuit(c.cle, h.debut, premiereGarde(h), cal)
         return Garde(
-            cle: c.cle, enCours: c.enCours, premier: premier, second: autre(b, premier),
+            cle: c.cle, enCours: c.enCours, premier: premier, second: second,
             debut: aLaNuit(c.cle, h.debut, 0, cal), releve: releve, fin: aLaNuit(c.cle, h.debut, longueur(h), cal),
-            avantReleve: c.enCours && maintenant < releve
+            avantReleve: c.enCours && !entiere && maintenant < releve, entiere: entiere
         )
+    }
+
+    /// La nuit arrangée à part, s'il y en a une ce soir-là.
+    private static func apart(_ b: NuitsEtat.Bebe, _ cle: Int) -> [String]? {
+        guard let nuits = b.apart, let x = nuits.first(where: { numero($0.key) == cle })?.value, x.count == 2 else { return nil }
+        return x
+    }
+
+    /// Personne à qui passer le relais, cette nuit-là : un parent seul, sans rien d'arrangé.
+    static func seul(_ b: NuitsEtat.Bebe, _ maintenant: Date) -> Bool {
+        seul(b) && apart(b, garde(b, maintenant).cle) == nil
     }
 
     /// Un parent seul (l'autre n'est pas dans Nidoo : une place vide à côté de lui, 26 déc.), ou l'autre a quitté la maison : ni

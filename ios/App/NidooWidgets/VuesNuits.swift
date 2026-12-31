@@ -118,8 +118,8 @@ enum MomentNuit {
 
     static func de(_ e: NuitsEtat, _ date: Date) -> MomentNuit {
         let nuit = e.bebes.filter { Nuits.garde($0, date).enCours }
-        let miens = nuit.filter { Nuits.seul($0) || Nuits.garde($0, date).qui == e.moi }
-        if !miens.isEmpty { return .jeVeille(miens, seul: miens.allSatisfy { Nuits.seul($0) }) }
+        let miens = nuit.filter { Nuits.seul($0, date) || Nuits.garde($0, date).qui == e.moi }
+        if !miens.isEmpty { return .jeVeille(miens, seul: miens.allSatisfy { Nuits.seul($0, date) }) }
         if let b = nuit.first { return .ilVeille(nuit, Nuits.garde(b, date)) }
         if let b = e.bebes.first { return .journee(b, Nuits.garde(b, date)) }
         return .rien
@@ -198,9 +198,17 @@ struct TeteNuit: View {
 extension NuitsEtat.Bebe {
     var membre: Etat.Membre { Etat.Membre(id: id, n: n, a: a ?? "", c: c, h: nil, tel: false) }
     var prenom: String { Nuits.prenomBebe(n) }
+    /// Mamie ou papi, sans Nidoo : leur portrait (du catalogue d’images), comme dans l'appli (src/components/quiVeille.tsx).
+    private static func grand(_ id: String) -> String {
+        guard id.hasPrefix("nom:") else { return "" }
+        let n = id.dropFirst(4).lowercased()
+        if ["mamie", "mamy", "mami", "mémé", "meme", "grand-m", "nonna", "grandma", "abuela", "oma"].contains(where: { n.hasPrefix($0) }) { return "exemple:ex-2" }
+        if ["papi", "papy", "papou", "pépé", "pepe", "grand-p", "nonno", "grandpa", "abuelo", "opa"].contains(where: { n.hasPrefix($0) }) { return "exemple:ex-6" }
+        return ""
+    }
     func parent(_ id: String) -> Etat.Membre {
-        let p = parents.first { $0.id == id }
-        return Etat.Membre(id: id, n: p?.n ?? "", a: p?.a ?? "", c: p?.c ?? "lavande", h: nil, tel: true)
+        let p = (parents + (autres ?? [])).first { $0.id == id }
+        return Etat.Membre(id: id, n: p?.n ?? "", a: p?.a ?? Self.grand(id), c: p?.c ?? "lavande", h: nil, tel: true)
     }
 }
 
@@ -459,8 +467,8 @@ struct FriseNuit: View {
         VStack(spacing: 5) {
             GeometryReader { c in
                 HStack(spacing: 3) {
-                    segment(g.premier, premier: true, cal).frame(width: (c.size.width - 3) * part)
-                    segment(g.second, premier: false, cal)
+                    segment(g.premier, premier: true, cal).frame(width: g.entiere ? c.size.width : (c.size.width - 3) * part)
+                    if !g.entiere { segment(g.second, premier: false, cal) }
                 }
             }
             .frame(height: haut)
@@ -473,7 +481,7 @@ struct FriseNuit: View {
                             Text(verbatim: Langue.heure(Nuits.heure(g.fin, cal)))
                         }
                         .foregroundStyle(brume)
-                        Text(verbatim: Langue.heure(Nuits.heure(g.releve, cal))).font(rond(12)).foregroundStyle(encre).fixedSize().position(x: c.size.width * part, y: 8)
+                        if !g.entiere { Text(verbatim: Langue.heure(Nuits.heure(g.releve, cal))).font(rond(12)).foregroundStyle(encre).fixedSize().position(x: c.size.width * part, y: 8) }
                     }
                     .font(rond(12, .semibold))
                 }
@@ -499,7 +507,7 @@ struct FriseNuit: View {
         .foregroundStyle(mien ? CouleurNuit.mienEncre : CouleurNuit.sienEncre)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .socle(
-            UnevenRoundedRectangle(topLeadingRadius: premier ? r : petit, bottomLeadingRadius: premier ? r : petit, bottomTrailingRadius: premier ? petit : r, topTrailingRadius: premier ? petit : r, style: .continuous),
+            UnevenRoundedRectangle(topLeadingRadius: premier ? r : petit, bottomLeadingRadius: premier ? r : petit, bottomTrailingRadius: premier && !g.entiere ? petit : r, topTrailingRadius: premier && !g.entiere ? petit : r, style: .continuous),
             mien ? CouleurNuit.mien : CouleurNuit.sien
         )
         .opacity(actif ? 1 : 0.6)
@@ -813,7 +821,7 @@ struct VueNuits: View {
                 mise {
                     Text(jour ? "Les nuits \(Nuits.de(Nuits.ensemble(l.map(\.prenom))))" : "Tu veilles sur \(Nuits.ensemble(l.map(\.prenom)))").font(rond(13.5 * u, .heavy)).foregroundStyle(c.encre)
                     if !jour {
-                        Text("jusqu’à \(Nuits.heure(Nuits.seul(l[0]) ? g.fin : g.jusqua, Nuits.calendrier(l[0])))").font(rond((petit ? 11.5 : 12) * u, .semibold)).foregroundStyle(c.brume)
+                        Text("jusqu’à \(Nuits.heure(Nuits.seul(l[0], e.date) ? g.fin : g.jusqua, Nuits.calendrier(l[0])))").font(rond((petit ? 11.5 : 12) * u, .semibold)).foregroundStyle(c.brume)
                     }
                 }
                 .lineLimit(1).minimumScaleFactor(0.65)
@@ -879,7 +887,7 @@ struct VueNuits: View {
         let noms = Nuits.ensemble(bebes.prefix(3).map(\.prenom))
         // le dernier quart d'heure avant de me lever : dans combien de temps
         let reste = Int((g.releve.timeIntervalSince(e.date) / 60).rounded(.up))
-        let bientot = g.avantReleve && reste > 0 && reste <= 15
+        let bientot = g.avantReleve && g.second == moi && reste > 0 && reste <= 15
         let titre = bientot ? "Tu prends le relais" : "Dors bien"
         let sous = bientot ? "dans \(reste)\u{00A0}min" : "\(Nuits.prenom(lui.n)) veille sur \(noms) jusqu’à \(Nuits.heure(g.jusqua, cal))"
         let tetes = HStack(alignment: .bottom, spacing: -11 * u) {
@@ -929,9 +937,9 @@ struct VueNuits: View {
             }
             Spacer(minLength: 0)
             if petit {
-                ligne(b, g.premier, moi, "\(Langue.heure(Nuits.heure(g.debut, cal))) – \(Langue.heure(Nuits.heure(g.releve, cal)))", encre, brume, u)
+                ligne(b, g.premier, moi, "\(Langue.heure(Nuits.heure(g.debut, cal))) – \(Langue.heure(Nuits.heure(g.entiere ? g.fin : g.releve, cal)))", encre, brume, u)
                 Spacer(minLength: 0)
-                ligne(b, g.second, moi, "\(Langue.heure(Nuits.heure(g.releve, cal))) – \(Langue.heure(Nuits.heure(g.fin, cal)))", encre, brume, u)
+                if !g.entiere { ligne(b, g.second, moi, "\(Langue.heure(Nuits.heure(g.releve, cal))) – \(Langue.heure(Nuits.heure(g.fin, cal)))", encre, brume, u) }
             } else {
                 Text("Ce soir").font(rond(13 * u, .semibold)).foregroundStyle(brume).padding(.bottom, 6 * u)
                 FriseNuit(b: b, g: g, moi: moi, haut: 56 * u, heures: true, encre: encre, brume: brume)
