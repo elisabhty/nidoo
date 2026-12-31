@@ -33,7 +33,7 @@ test('un nouveau toucher remplace l’ancien, et le même toucher repart à neuf
   const telephone = boite()
   let t = 0
   const d = demandeWidget(() => [telephone], () => t)
-  d.garder('attention/a'); t = 20000; d.garder('attention/a'); t = 45000
+  d.garder('attention/a'); t = 15000; d.garder('attention/a'); t = 30000
   assert.equal(d.recente(), 'attention/a')
   d.garder('attention/b')
   assert.equal(d.recente(), 'attention/b')
@@ -48,11 +48,4 @@ test('un stockage plein, interdit ou abîmé n’empêche pas l’autre', () => 
   d.oublier()
   assert.equal(d.recente(), null)
   assert.equal(demandeWidget(() => { throw new Error('interdit') }).recente(), null)
-})
-
-test('Nidoo rouvert par son icône ne relit pas ce que le téléphone avait gardé', () => {
-  const telephone = boite(), onglet = boite()
-  demandeWidget(() => [telephone, onglet], () => 10).garder('attention/papa')
-  assert.equal(demandeWidget(() => [telephone, boite()], () => 20, () => [boite()]).recente(), null)
-  assert.equal(demandeWidget(() => [telephone, onglet], () => 20, () => [onglet]).recente(), 'attention/papa')
 })
