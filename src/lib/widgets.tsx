@@ -20,7 +20,7 @@ import { persoOf } from './persos'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, Circle, FamilyState, Member } from './types'
 import { lecturesWidgets, fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
-import { SERVIE_MS, demandeWidget } from './demandeWidget'
+import { SERVIE_MS, demandeWidget, pageRelancee } from './demandeWidget'
 import { auSud, maisonDuCiel } from './soleil'
 import { fichesDesMaisons } from './maisonsWidgets'
 
@@ -505,7 +505,7 @@ export function oublierWidgets() {
 /** Où un widget veut ouvrir l'appli : au lancement, puis à chaque fois qu'on en touche un.
  *  Le chemin est aussi gardé quelques secondes (Elisa, 21 novembre : « quand on ouvre, ça nous emmène que rien ») :
  *  une mise à jour à distance peut recharger la page, ou l'iPhone l'arrêter ; la suivante le retrouve ici. */
-const demande = demandeWidget(() => [localStorage, sessionStorage])
+const demande = demandeWidget(() => [localStorage, sessionStorage], Date.now, () => (pageRelancee() ? [localStorage, sessionStorage] : [sessionStorage]))
 
 export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   const p = pont
