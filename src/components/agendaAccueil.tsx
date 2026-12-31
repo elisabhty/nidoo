@@ -182,7 +182,7 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
           {!apres && <span className="rdv-vide-image grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-teinte-doux text-teinte-fonce" aria-hidden="true"><CalendarDays size={23} strokeWidth={2.2} /></span>}
           <span className="min-w-0 flex-1">
             <span className="rdv-rien">Rien de prévu</span>
-            <span className="block text-note leading-snug text-brume">{apres ? 'Ces quinze prochains jours' : 'Une sortie, un repas ?'}</span>
+            <span className="block text-note leading-snug text-brume">{apres ? 'Ces quinze prochains jours' : 'Une sortie, un dîner ?'}</span>
           </span>
           {ajouter}
         </div>
