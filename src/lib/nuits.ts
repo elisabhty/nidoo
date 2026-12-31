@@ -27,6 +27,10 @@ export type ReglageNuits = {
   allaite: string | null
   /** où dort le bébé : ses heures se lisent dans ce fuseau, même quand un parent est loin (absent : celui du téléphone) */
   fuseau?: string | null
+  /** les nuits à part (Elisa, 31 déc. : « si mamie est à la maison ») : le soir « AAAA-MM-JJ » → qui veille avant et après le relais.
+   *  Deux fois la même personne : toute la nuit. Un membre de la maison (son id), ou un prénom : « nom:Mamie ». Le lendemain, le
+   *  planning habituel reprend tout seul. (Absent : la base ne le connaît pas encore.) */
+  apart?: Record<string, [string, string]> | null
 }
 
 export type Reveil = {
@@ -123,13 +127,40 @@ export function quiCommence(r: Pick<ReglageNuits, 'parents' | 'premier' | 'ref'>
   return Math.abs(joursEntre(r.ref, cle)) % 2 === 0 ? r.premier : autre(r, r.premier)
 }
 
+/** Quelqu'un qui n'est pas dans la maison : on ne garde que son prénom. */
+const NOM = 'nom:'
+export const cleDuNom = (nom: string) => NOM + nom.replace(/\s+/g, ' ').trim().slice(0, 24)
+export const nomLibre = (id: string) => (id.startsWith(NOM) ? id.slice(NOM.length) : null)
+/** La nuit `cle` a-t-elle été arrangée à part ? */
+export const nuitApart = (r: Pick<ReglageNuits, 'apart'>, cle: string) => r.apart?.[cle] ?? null
+/** Les deux tours de la nuit `cle` : ceux qu'on a choisis pour elle seule, sinon ceux du planning. */
+export function toursDe(r: Pick<ReglageNuits, 'parents' | 'premier' | 'ref' | 'apart'>, cle: string): [string, string] {
+  const x = nuitApart(r, cle)
+  if (x) return x
+  const premier = quiCommence(r, cle)
+  return [premier, autre(r, premier)]
+}
+/** Personne à qui passer le relais cette nuit : ni tour, ni frise (un parent seul, sans nuit à part). */
+export const sansTour = (r: Pick<ReglageNuits, 'parents' | 'apart'>, cle: string) => enSolo(r) && !nuitApart(r, cle)
+/** Choisir qui veille la nuit `cle`, et elle seule ; comme d'habitude (ou `null`) : plus rien à part. Les vieilles nuits s'oublient. */
+export function arranger(r: ReglageNuits, cle: string, tours: [string, string] | null): ReglageNuits {
+  const apart = Object.fromEntries(Object.entries(r.apart ?? {}).filter(([k]) => k !== cle && joursEntre(k, cle) <= 7))
+  const habituel = toursDe({ ...r, apart: null }, cle)
+  if (tours && (tours[0] !== habituel[0] || tours[1] !== habituel[1])) apart[cle] = tours
+  return { ...r, apart }
+}
+/** Ceux qu'on a déjà appelés à la rescousse, les plus récents d'abord. */
+export const prenomsDejaVenus = (r: Pick<ReglageNuits, 'apart'>) => [...new Set(Object.entries(r.apart ?? {}).sort(([a], [b]) => b.localeCompare(a)).flatMap(([, t]) => t).flatMap((id) => nomLibre(id) ?? []))]
+/** Quelqu'un ne partage plus ces nuits : les nuits à part où il veillait s'en vont. */
+const sansApart = (r: ReglageNuits, parti: readonly string[]): ReglageNuits => (r.apart ? { ...r, apart: Object.fromEntries(Object.entries(r.apart).filter(([, t]) => !t.some((id) => parti.includes(id)))) } : r)
+
 export type Gardes = { cle: string; premier: string; second: string; debut: Date; releve: Date; fin: Date }
 export function gardesDe(r: ReglageNuits, cle: string): Gardes {
-  const premier = quiCommence(r, cle)
+  const [premier, second] = toursDe(r, cle)
   return {
     cle,
     premier,
-    second: autre(r, premier),
+    second,
     debut: aLaNuit(cle, r.debut, 0),
     releve: aLaNuit(cle, r.debut, premiereGarde(r)),
     fin: aLaNuit(cle, r.debut, longueur(r)),
@@ -144,15 +175,19 @@ export type EtatNuit = Gardes & {
   jusqua: Date | null
   /** la garde en cours est la première (avant la relève) */
   avantReleve: boolean
+  /** la même personne du soir au matin : pas de relais */
+  entiere: boolean
 }
 export function etatNuit(r: ReglageNuits, now: Date): EtatNuit {
   const { cle, enCours } = nuitConcernee(r, now)
   const g = gardesDe(r, cle)
-  const avantReleve = enCours && now < g.releve
+  const entiere = g.premier === g.second && !!nuitApart(r, cle)
+  const avantReleve = enCours && !entiere && now < g.releve
   return {
     ...g,
     enCours,
     avantReleve,
+    entiere,
     garde: enCours ? (avantReleve ? g.premier : g.second) : null,
     jusqua: enCours ? (avantReleve ? g.releve : g.fin) : null,
   }
@@ -229,7 +264,7 @@ export function remplacer(r: ReglageNuits, ancien: string, nouveau: string): Reg
   if (ancien === nouveau) return r
   const m = (id: string) => (id === ancien ? nouveau : id)
   // (qui allaitait n'est plus là : on le redemande, on ne le devine pas)
-  return { ...r, parents: r.parents.map(m), premier: m(r.premier), allaite: r.allaite === ancien ? null : r.allaite }
+  return { ...sansApart(r, [ancien]), parents: r.parents.map(m), premier: m(r.premier), allaite: r.allaite === ancien ? null : r.allaite }
 }
 
 /** Les réglages de départ : 21 h – 7 h, relève à 2 h (5 h chacun). Au sein, l'autre parent prend la première
@@ -246,10 +281,14 @@ export function partager(r: ReglageNuits, moi: string, avec: string, now: Date):
   return ajuster({ ...r, parents: d.parents, premier: d.premier, ref: d.ref, allaite: d.allaite })
 }
 /** Juste moi : plus de tour ni de relais. */
-export const veillerSeul = (r: ReglageNuits, moi: string): ReglageNuits => ({ ...r, parents: [moi], premier: moi, allaite: r.repas === 'biberon' ? null : moi })
+export const veillerSeul = (r: ReglageNuits, moi: string): ReglageNuits => ({ ...sansApart(r, r.parents.filter((p) => p !== moi)), parents: [moi], premier: moi, allaite: r.repas === 'biberon' ? null : moi })
 
 /** Échanger cette nuit : l'autre commence, et on alterne de nouveau à partir d'elle. */
-export const echanger = (r: ReglageNuits, cle: string): ReglageNuits => ({ ...r, premier: autre(r, quiCommence(r, cle)), ref: cle })
+export function echanger(r: ReglageNuits, cle: string): ReglageNuits {
+  // une nuit à part : on inverse celle-là, le planning ne bouge pas
+  const x = nuitApart(r, cle)
+  return x ? arranger(r, cle, [x[1], x[0]]) : { ...r, premier: autre(r, quiCommence(r, cle)), ref: cle }
+}
 
 /** Ce qui a changé, en mots : « le relais à 3 h (avant : 2 h) ». */
 export function direChangement(c: Pick<Changement, 'avant' | 'apres'>, nom: (id: string) => string): string[] {

@@ -233,3 +233,32 @@ test('historique : le 31 au soir et le 1er au matin forment une seule nuit, sans
   assert.equal(N.compterReveils(nuit), 2)
   assert.equal(N.journalDe(notes, base, '2027-01-01', le(35, 10)).length, 1)
 })
+
+test('« Qui veille cette nuit ? » : mamie pour une nuit, le planning ne bouge pas (31 déc.)', () => {
+  const m = N.cleDuNom('  Mamie '), r = N.arranger({ ...base, apart: {} }, '2026-12-09', [m, m])
+  assert.equal(m, 'nom:Mamie')
+  assert.equal(N.nomLibre(m), 'Mamie')
+  assert.equal(N.nomLibre('elisa'), null)
+  let e = N.etatNuit(r, le(9, 23))
+  assert.deepEqual([e.garde, e.entiere, e.avantReleve, N.heureDe(e.jusqua)], [m, true, false, N.heureDe(e.fin)])
+  assert.equal(N.etatNuit(r, le(10, 3)).garde, m)
+  // le lendemain : comme si de rien n'était
+  assert.deepEqual(N.toursDe(r, '2026-12-10'), N.toursDe(base, '2026-12-10'))
+  assert.deepEqual([r.premier, r.ref, r.parents], [base.premier, base.ref, base.parents])
+  // deux tours, inversés, puis le planning habituel
+  const d = N.arranger(r, '2026-12-09', [m, 'elisa'])
+  assert.deepEqual(N.toursDe(N.echanger(d, '2026-12-09'), '2026-12-09'), ['elisa', m])
+  assert.equal(N.echanger(d, '2026-12-09').premier, base.premier)
+  assert.deepEqual(N.arranger(d, '2026-12-09', null).apart, {})
+  assert.deepEqual(N.arranger(d, '2026-12-09', ['paul', 'elisa']).apart, {})
+  // les vieilles nuits s'oublient ; les prénoms déjà venus se proposent
+  assert.deepEqual(Object.keys(N.arranger(d, '2026-12-20', [m, m]).apart), ['2026-12-20'])
+  assert.deepEqual(N.prenomsDejaVenus(d), ['Mamie'])
+  // un parent seul : mamie prend un tour, cette nuit-là seulement
+  const seul = N.arranger({ ...N.veillerSeul(base, 'elisa'), apart: {} }, '2026-12-09', [m, 'elisa'])
+  assert.equal(N.sansTour(seul, '2026-12-09'), false)
+  assert.equal(N.sansTour(seul, '2026-12-10'), true)
+  assert.equal(N.etatNuit(seul, le(10, 3)).garde, 'elisa')
+  // quelqu'un ne partage plus ces nuits : les nuits à part où il veillait partent avec lui
+  assert.deepEqual(N.veillerSeul(N.arranger({ ...base, apart: {} }, '2026-12-09', ['paul', m]), 'elisa').apart, {})
+})

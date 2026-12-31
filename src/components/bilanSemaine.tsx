@@ -15,6 +15,7 @@ import { animationsCalmes, bravo, petille } from '../lib/fete'
 import { autreCote, direDate, direHeure, direJour, jourDe, nuit as nuitChez, ouEnEst, plus, quand, type Garde } from '../lib/garde'
 import { select, success, tap } from '../lib/haptic'
 import { dansJours, heureDite } from '../lib/joursAccueil'
+import { personneDe, Tete } from './quiVeille'
 import { enSolo, etatNuit, heureDe, nuitConcernee, parentsPartis, type ReglageNuits } from '../lib/nuits'
 import { cleSemaine, laSemaine, type Semaine } from '../lib/semaine'
 import { useHome } from '../lib/store'
@@ -341,10 +342,9 @@ function Nuits({ n, onNuits }: { n: Nuitee; onNuits: () => void }) {
   const total = passees.reduce((t, x) => t + (x.n ?? 0), 0), calme = plusCalme(passees)
   const jour = (cle: string) => LETTRES()[(new Date(`${cle}T12:00`).getDay() + 6) % 7]
   const e = etatNuit(r, n.now), parti = ailleurs(bebe.id, soir)
-  const qui = (x: string) => members.find((m) => m.id === x)
-  const debut = e.enCours ? 'Cette nuit' : 'Ce soir', nomme = (x: string) => (x === me.id ? 'toi' : prenom(qui(x)))
+  const debut = e.enCours ? 'Cette nuit' : 'Ce soir', nomme = (x: string) => (x === me.id ? 'toi' : personneDe(members, x).nom)
   // (les mots de la ligne « Nos nuits » de l'accueil)
-  const phrase = parti ? `${debut}, ${nom} dort chez ${parti.autre}` : `${debut} : ${nomme(e.premier)} jusqu’à ${heureDe(e.releve)}, puis ${nomme(e.second)}`
+  const phrase = parti ? `${debut}, ${nom} dort chez ${parti.autre}` : e.entiere ? `${debut} : ${nomme(e.premier)}, toute la nuit` : `${debut} : ${nomme(e.premier)} jusqu’à ${heureDe(e.releve)}, puis ${nomme(e.second)}`
   const compte = total ? `${total} réveil${total > 1 ? 's' : ''} en 7 nuits${calme ? `, ${direJour(calme.cle).replace(/ .*/, '')} le plus calme` : ''}` : 'Aucun réveil noté cette semaine'
   return (
     <>
@@ -362,10 +362,9 @@ function Nuits({ n, onNuits }: { n: Nuitee; onNuits: () => void }) {
       {!solo && (
         <>
           <p className="bilan-mot mt-3">Qui veille en premier</p>
-          <div className="bilan-sept bilan-veille" role="img" aria-label={quiVeille(r, soir).map((v) => { const a = ailleurs(bebe.id, v.cle); return `${direJour(v.cle)} : ${a ? `chez ${a.autre}` : v.qui === me.id ? 'toi' : prenom(qui(v.qui))}` }).join('. ')}>
+          <div className="bilan-sept bilan-veille" role="img" aria-label={quiVeille(r, soir).map((v) => { const a = ailleurs(bebe.id, v.cle); return `${direJour(v.cle)} : ${a ? `chez ${a.autre}` : nomme(v.qui)}` }).join('. ')}>
             {quiVeille(r, soir).map((v, k) => {
-              const m = qui(v.qui)
-              return <span key={v.cle} data-soir={!k || undefined}>{ailleurs(bebe.id, v.cle) ? <Art name={autreMaison(state.family.house_type)} size={32} /> : m && <Avatar m={m} size={34} />}<b>{jour(v.cle)}</b></span>
+              return <span key={v.cle} data-soir={!k || undefined}>{ailleurs(bebe.id, v.cle) ? <Art name={autreMaison(state.family.house_type)} size={32} /> : <Tete p={personneDe(members, v.qui)} size={34} />}<b>{jour(v.cle)}</b></span>
             })}
           </div>
           <p className="bilan-phrase">{phrase}</p>

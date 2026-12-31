@@ -82,6 +82,15 @@ Es-tu d’accord ?	Do you agree?	¿Estás de acuerdo?	Você concorda?	Sei d’ac
 {0} dormirait {1} chez {2}.	{0} would sleep at {2}’s {1}.	{0} dormiría en casa de {2} {1}.	{0} dormiria na casa de {2} {1}.	{0} dormirebbe da {2} {1}.	{0} würde {1} bei {2} schlafen.
 {0} dormirait {1} chez toi et {2} chez {3}.	{0} would sleep at yours {1} and at {3}’s {2}.	{0} dormiría en tu casa {1} y en casa de {3} {2}.	{0} dormiria na sua casa {1} e na casa de {3} {2}.	{0} dormirebbe da te {1} e da {3} {2}.	{0} würde {1} bei dir und {2} bei {3} schlafen.
 {0} dormirait {1} chez {2} et {3} chez toi.	{0} would sleep at {2}’s {1} and at yours {3}.	{0} dormiría en casa de {2} {1} y en la tuya {3}.	{0} dormiria na casa de {2} {1} e na sua {3}.	{0} dormirebbe da {2} {1} e da te {3}.	{0} würde {1} bei {2} und {3} bei dir schlafen.
+{0} a changé les tours de cette nuit	{0} changed tonight’s turns	{0} ha cambiado los turnos de esta noche	{0} mudou os turnos desta noite	{0} ha cambiato i turni di stanotte	{0} hat die Schichten für heute Nacht geändert
+{0} a changé les tours de ce soir	{0} changed tonight’s turns	{0} ha cambiado los turnos de esta noche	{0} mudou os turnos de hoje à noite	{0} ha cambiato i turni di stasera	{0} hat die Schichten für heute Abend geändert
+Cette nuit, tu veilles sur {0}	Tonight, you watch over {0}	Esta noche velas por {0}	Nesta noite, você cuida de {0}	Stanotte vegli su {0}	Heute Nacht wachst du über {0}
+Ce soir, tu veilles sur {0}	Tonight, you watch over {0}	Esta noche velas por {0}	Hoje à noite, você cuida de {0}	Stasera vegli su {0}	Heute Abend wachst du über {0}
+Cette nuit, {0} veille sur {1}	Tonight, {0} watches over {1}	Esta noche {0} vela por {1}	Nesta noite, {0} cuida de {1}	Stanotte {0} veglia su {1}	Heute Nacht wacht {0} über {1}
+Ce soir, {0} veille sur {1}	Tonight, {0} watches over {1}	Esta noche {0} vela por {1}	Hoje à noite, {0} cuida de {1}	Stasera {0} veglia su {1}	Heute Abend wacht {0} über {1}
+Toute la nuit, jusqu’à {0}.	All night, until {0}.	Toda la noche, hasta las {0}.	A noite toda, até as {0}.	Tutta la notte, fino alle {0}.	Die ganze Nacht, bis {0}.
+Tu veilles sur {0} toute la nuit.	You watch over {0} all night.	Velas por {0} toda la noche.	Você cuida de {0} a noite toda.	Vegli su {0} tutta la notte.	Du wachst die ganze Nacht über {0}.
+{0} veille sur {1} toute la nuit.	{0} watches over {1} all night.	{0} vela por {1} toda la noche.	{0} cuida de {1} a noite toda.	{0} veglia su {1} tutta la notte.	{0} wacht die ganze Nacht über {1}.
 {0} partage les nuits avec toi	{0} shares the nights with you	{0} comparte las noches contigo	{0} divide as noites com você	{0} condivide le notti con te	{0} teilt sich die Nächte mit dir
 Vous veillez à tour de rôle.	You take turns watching over.	Veláis por turnos.	Vocês se revezam para cuidar.	Vegliate a turno.	Ihr wacht abwechselnd.
 Cette nuit, tu veilles sur {0} en premier.	Tonight, you watch over {0} first.	Esta noche velas tú primero por {0}.	Nesta noite, você cuida de {0} primeiro.	Stanotte vegli tu per primo su {0}.	Heute Nacht wachst du zuerst über {0}.

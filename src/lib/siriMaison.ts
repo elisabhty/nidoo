@@ -4,7 +4,7 @@
 // lib/budget.ts), sur ce que le serveur donne déjà aux widgets de cette personne : un planning ou un budget qu'elle ne voit pas dans
 // l'appli, Siri ne le voit pas non plus. Pur, comme siriDemande.ts.
 import { ecart, nuit, ouEnEst, plus, type Cote, type Echange, type Garde, type Rythme, type Vacance } from './garde'
-import { aLHeureDe, etatNuit, heureDe, ilYA, nomCote, pourLaReleve, reglageDuMoment, type Changement as HeuresChangees, type GenreReveil, type ReglageNuits, type Reveil } from './nuits'
+import { aLHeureDe, etatNuit, heureDe, ilYA, nomCote, pourLaReleve, reglageDuMoment, sansTour, type Changement as HeuresChangees, type GenreReveil, type ReglageNuits, type Reveil } from './nuits'
 import { POSTES, posteDe, type Poste } from './budget'
 import { prix } from './devise'
 import { plat } from './orthographe'
@@ -14,7 +14,7 @@ import { lirePrix } from './devise'
 /** Ce que l'iPhone doit relire en plus de la maison : les fonctions du serveur que les widgets utilisent déjà. */
 export type SourceSiri = 'widget_deux' | 'widget_nuits' | 'widget_budgets'
 export type DeuxSiri = { enfants: { id: string; n: string; cote: Cote; decide?: boolean; autre: string; rythme?: Rythme | null; vacances?: { debut: string; fin: string }[]; echanges?: Echange[] }[] }
-export type NuitsSiri = { moi: string; bebes: { id: string; n: string; debut: number; releve: number; fin: number; premier: string; ref: string; repas: ReglageNuits['repas']; fuseau?: string | null; parents: { id: string; n: string; la: boolean }[]; changements?: { at: string; debut: number; releve: number; fin: number }[]; reveils?: { id: string; k: GenreReveil; c?: 'g' | 'd' | null; at: string; de: string }[] }[] }
+export type NuitsSiri = { moi: string; bebes: { id: string; n: string; debut: number; releve: number; fin: number; premier: string; ref: string; repas: ReglageNuits['repas']; fuseau?: string | null; parents: { id: string; n: string; la: boolean }[]; apart?: Record<string, [string, string]>; autres?: { id: string; n: string }[]; changements?: { at: string; debut: number; releve: number; fin: number }[]; reveils?: { id: string; k: GenreReveil; c?: 'g' | 'd' | null; at: string; de: string }[] }[] }
 export type BudgetsSiri = { jour: string; devise: string; budgets: { id: string; n: string | null; m: number | null; mois: boolean; d: number; p?: { k: Poste; t: number }[]; l?: { ou: string; k: Poste; t: number; j: string } | null }[] }
 /** Un appel que l'iPhone fait lui-même (seulement ceux qu'il connaît : SiriListe.swift) ; « UUID » : il choisit l'identifiant. */
 export type AppelSiri = { fonction: 'widget_nuit_noter'; args: Record<string, string | null> }
@@ -128,11 +128,11 @@ export function repondreGarde(t: string, d: DeuxSiri | null | undefined, q: Qui)
 export function repondreNuits(t: string, d: NuitsSiri | null | undefined, q: Qui): ReponseMaison {
   const l = d?.bebes ?? [], b = l.find((x) => new RegExp(`(?:^| )${plat(x.n)}(?: |$)`).test(t)) ?? l[0]
   if (!b) return r('🌙', 'Pas de nuits partagées', '', 'Je ne vois pas de nuits de bébé ici : elles ne sont visibles que par ses deux parents.')
-  const base: ReglageNuits = { bebe_id: b.id, family_id: '', parents: b.parents.filter((p) => p.la && p.id).map((p) => p.id), debut: b.debut, releve: b.releve, fin: b.fin, premier: b.premier, ref: b.ref, repas: b.repas, allaite: null, fuseau: b.fuseau ?? null } as ReglageNuits
+  const base: ReglageNuits = { bebe_id: b.id, family_id: '', parents: b.parents.filter((p) => p.la && p.id).map((p) => p.id), debut: b.debut, releve: b.releve, fin: b.fin, premier: b.premier, ref: b.ref, repas: b.repas, allaite: null, fuseau: b.fuseau ?? null, apart: b.apart ?? null } as ReglageNuits
   const avant = (b.changements ?? []).map((c, i) => ({ id: String(i), bebe_id: b.id, par: null, at: c.at, avant: { ...base, debut: c.debut, releve: c.releve, fin: c.fin }, apres: base })) as unknown as HeuresChangees[]
   // les heures sont celles de là où dort le bébé
   const now = aLHeureDe(q.now, b.fuseau), v = reglageDuMoment(base, avant, now), e = etatNuit(v, now)
-  const nom = (id: string) => (id === q.moi ? 'toi' : b.parents.find((p) => p.id === id)?.n || q.nom(id) || 'l’autre parent')
+  const nom = (id: string) => (id === q.moi ? 'toi' : [...b.parents, ...(b.autres ?? [])].find((p) => p.id === id)?.n || q.nom(id) || 'l’autre parent')
   if (/\b(?:dernier|derniere|depuis|cote|sein)\b|\b(?:quand|heure)\b.*\b(?:tetee|tete|biberon|mange|bu)\b/.test(t)) {
     const x = pourLaReleve((b.reveils ?? []).map((y): Reveil => ({ id: y.id, family_id: '', bebe_id: b.id, member_id: y.de, kind: y.k, cote: y.c ?? null, at: y.at }) as Reveil), b.id, q.now)
     const c = /\bcouche\b/.test(t) ? x.couche : x.repas
@@ -141,10 +141,12 @@ export function repondreNuits(t: string, d: NuitsSiri | null | undefined, q: Qui
     const suite = c.kind === 'tetee' && x.coteSuivant ? ` La prochaine, c’est côté ${nomCote(x.coteSuivant)}.` : ''
     return r('🍼', b.n, `${heureDe(aLHeureDe(new Date(c.at), b.fuseau))}`, `${quoi} de ${b.n}, c’était à ${heureDe(aLHeureDe(new Date(c.at), b.fuseau))}, ${ilYA(c.at, q.now)}.${suite}`)
   }
-  if (base.parents.length < 2) return r('🌙', b.n, '', `Cette nuit, c’est ${nom(base.parents[0] ?? q.moi)}.`)
+  if (sansTour(base, e.cle)) return r('🌙', b.n, '', `Cette nuit, c’est ${nom(base.parents[0] ?? q.moi)}.`)
   const de = heureDe(e.debut), re = heureDe(e.releve), a = heureDe(e.fin)
+  if (e.entiere) return r('🌙', b.n, `Jusqu’à ${a}`, `Cette nuit, c’est ${nom(e.premier)}, jusqu’à ${a}.`)
   if (/\bmon (?:prochain )?tour\b/.test(t)) {
     const premier = e.premier === q.moi
+    if (!premier && e.second !== q.moi) return r('🌙', 'Ton tour', 'Pas cette nuit', `Tu te reposes cette nuit : c’est ${nom(e.premier)} jusqu’à ${re}, puis ${nom(e.second)}.`)
     if (e.enCours && e.garde === q.moi) return r('🌙', 'Ton tour', `Jusqu’à ${premier ? re : a}`, `C’est ton tour maintenant, jusqu’à ${premier ? re : a}.`)
     return r('🌙', 'Ton tour', premier ? `De ${de} à ${re}` : `De ${re} à ${a}`, e.enCours && premier ? `Tu as déjà fait ton tour cette nuit. ${majuscule(nom(e.second))} prend jusqu’à ${a}.` : `Ton tour, c’est de ${premier ? de : re} à ${premier ? re : a}.`)
   }

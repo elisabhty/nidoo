@@ -29,11 +29,12 @@ export async function fabriquer() {
         id: 'lou', n: 'Bébé Lou', c: 'lavande', debut: base.debut, releve: base.releve, fin: base.fin, premier: base.premier, ref: base.ref, repas: base.repas, fuseau,
         // un parent seul : une place vide à côté de lui (supabase/migrations/20261226120000_nuits_seul.sql)
         parents: [...(N.enSolo(base) ? [] : [{ id: p, n: 'Papa', c: 'ciel', la: true }]), { id: m, n: 'Maman', c: 'rose', la: true }, ...(N.enSolo(base) ? [{ id: '', n: '', c: 'lavande', la: false }] : [])],
+        ...(base.apart ? { apart: base.apart, autres: [{ id: 'nom:Mamie', n: 'Mamie', c: 'peche', la: true }] } : {}),
         changements: ch.map((c) => ({ at: c.at, debut: c.avant.debut, releve: c.avant.releve, fin: c.avant.fin })),
         reveils: rv.map((x) => ({ id: x.id, k: x.kind, c: x.cote, at: x.at, de: x.member_id })),
       },
       attendu: {
-        ...(N.enSolo(base) ? { seul: true } : {}), enCours: e.enCours, premier: e.premier, second: e.second, qui: e.garde, avantReleve: e.avantReleve,
+        ...(N.sansTour(base, e.cle) ? { seul: true } : {}), enCours: e.enCours, premier: e.premier, second: e.second, qui: e.garde, avantReleve: e.avantReleve,
         debut: e.debut.getTime() / 1000, releve: e.releve.getTime() / 1000, fin: e.fin.getTime() / 1000,
         repas: depuis(rel.repas), coteSuivant: rel.coteSuivant, couche: depuis(rel.couche),
         hier: N.compterReveils(N.journalDe(rv, v, N.nuitDerniere(v, quand), quand)),
@@ -63,6 +64,10 @@ export async function fabriquer() {
   for (const h of ['2026-10-24T23:30:00Z', '2026-10-25T02:30:00Z', '2026-10-25T05:59:00Z', '2026-10-25T06:00:00Z']) ajouter(`hiver ${h}`, { ref: '2026-10-20', releve: 240 }, h)
   // un parent seul : ni tour, ni relais
   for (const h of ['03:10', '14:30', '20:59', '21:00']) ajouter(`seule, ${h}`, { parents: [m], premier: m }, J('25', h), [[95, 'tetee', 'g'], [90, 'couche'], [300, 'tetee', 'd']])
+  // « Qui veille cette nuit ? » : une nuit à part, et elle seule ; toute la nuit, ou deux tours ; chez un parent seul aussi
+  for (const h of ['20:00', '23:00']) for (const [n, t] of [['mamie toute la nuit', ['nom:Mamie', 'nom:Mamie']], ['mamie puis maman', ['nom:Mamie', m]], ['maman toute la nuit', [m, m]]]) ajouter(`${n}, ${h}`, { apart: { '2026-12-25': t } }, J('25', h))
+  for (const j of ['25', '26', '27']) ajouter(`mamie le 25, vu le ${j} à 3 h`, { apart: { '2026-12-25': ['nom:Mamie', 'nom:Mamie'] } }, J(j, '03:00'))
+  for (const h of ['01:00', '03:00', '12:00']) ajouter(`seule, avec mamie, ${h}`, { parents: [m], premier: m, apart: { '2026-12-25': ['nom:Mamie', m] } }, J('26', h))
   // un bébé ailleurs
   for (const h of ['2026-12-25T02:00:00Z', '2026-12-25T07:30:00Z', '2026-12-25T12:00:00Z', '2026-12-25T18:00:00Z']) ajouter(`Montréal ${h}`, {}, h, [[25, 'biberon']], [], 'America/Toronto')
   if (ici === undefined) delete process.env.TZ
