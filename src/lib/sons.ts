@@ -2,6 +2,7 @@
 // Web Audio plutôt que <audio> : départ immédiat, plusieurs sons à la fois,
 // et sur iPhone le mode silencieux les coupe, comme pour les autres apps, sauf si on a demandé le son (plus bas).
 
+import { octetsSon } from './octetsSon'
 import { PRISES, RANG, SONS, SUITE_MS, attaque, cranDeSuite, type Prise, type Touche } from './touchesSons'
 
 const PREF = 'nidoo.sons'
@@ -228,8 +229,7 @@ function audio(): Ctx | null {
 function fichier(name: Son) {
   let p = fichiers.get(name)
   if (!p) {
-    p = fetch(`./sons/${name}.mp3`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    p = octetsSon(`./sons/${name}.mp3`)
       .catch(() => { fichiers.delete(name); return null })
     fichiers.set(name, p)
   }
@@ -488,8 +488,7 @@ const enPreparation = new Map<Prise, Promise<Prete | null>>()
 function fichierTouche(n: Prise) {
   let p = fichiersTouches.get(n)
   if (!p) {
-    p = fetch(`./sons/boutons/${n}.mp3`)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    p = octetsSon(`./sons/boutons/${n}.mp3`)
       .catch(() => { fichiersTouches.delete(n); return null })
     fichiersTouches.set(n, p)
   }

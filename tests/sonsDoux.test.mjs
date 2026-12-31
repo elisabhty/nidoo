@@ -45,3 +45,15 @@ test('on change de son sans repartir pour un tour, sauf à la toute fin', () => 
   assert.equal(S.duree(1200.4, 30), 1200)
   assert.equal(S.duree(120, 15), 900)
 })
+
+test('un son livré par l’iPhone sans statut (0) est bien arrivé ; absent ou vide, non (31 déc.)', async () => {
+  const { octetsSon } = await loadTs('src/lib/octetsSon.ts')
+  const avant = globalThis.fetch
+  const rep = (ok, status, n) => { globalThis.fetch = async () => ({ ok, status, arrayBuffer: async () => new ArrayBuffer(n) }) }
+  try {
+    rep(false, 0, 8); assert.equal((await octetsSon('x')).byteLength, 8)
+    rep(true, 200, 8); assert.equal((await octetsSon('x')).byteLength, 8)
+    rep(false, 404, 8); await assert.rejects(octetsSon('x'))
+    rep(false, 0, 0); await assert.rejects(octetsSon('x'))
+  } finally { globalThis.fetch = avant }
+})

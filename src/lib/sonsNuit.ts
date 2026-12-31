@@ -3,6 +3,7 @@
 // Deux lecteurs : celui de l'iPhone (ios/App/App/NidooNuit.swift) continue écran verrouillé ; sur le web et dans une appli
 // installée avant lui, la page joue elle-même, tant qu'elle reste ouverte.
 import { useSyncExternalStore } from 'react'
+import { octetsSon } from './octetsSon'
 import { pont, pontSait } from './pont'
 import { quandDiaporama, sessionDeNuit, taireLesTouches } from './sons'
 import { FONDU, MARGE, MINUTES, duree, sonNuit, volumeA, type IdSonNuit, type Minutes, type SonNuit } from './sonsDoux'
@@ -51,11 +52,7 @@ type Moteur = {
 }
 
 const adresse = (s: SonNuit) => `./sons/nuit/${s.id}.mp3`
-async function octets(s: SonNuit) {
-  const r = await fetch(adresse(s))
-  if (!r.ok) throw new Error(String(r.status))
-  return r.arrayBuffer()
-}
+const octets = (s: SonNuit) => octetsSon(adresse(s))
 
 // ───── Le lecteur de l'iPhone ─────
 
