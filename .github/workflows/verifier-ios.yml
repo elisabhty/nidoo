@@ -6,7 +6,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 80
     permissions: { contents: write }
-    env: { LANGUE: fr, TESTS: "" }
+    env: { LANGUE: fr, TESTS: testCoucou }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +35,7 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --operatorName ' ' || true
       - name: Construire les gestes
         timeout-minutes: 10
-        run: xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true; cd ci/retour && xcodegen generate && xcodebuild build-for-testing -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | grep -E "error|BUILD"
+        run: cd ci/retour && xcodegen generate && xcodebuild build-for-testing -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | grep -E "error|BUILD"
       - name: Construire
         timeout-minutes: 20
         run: |

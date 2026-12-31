@@ -118,14 +118,20 @@ final class Gestes: XCTestCase {
         note(grand.waitForExistence(timeout: 60) ? "le widget est là" : "RATÉ widget gris"); attendre(4)
         photo("fini")
         let vrai = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo")
-        for (tour, qui) in ["Papa", "Papa", "Papa", "Mamie", "Papa", "Moi", "Papa"].enumerated() {
-            let t = sb.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", qui)).firstMatch
-            note("tour \(tour) \(qui) : widget \(t.exists) \(t.exists ? "\(t.frame)" : "")")
-            if t.exists { t.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-            attendre(1.2); photo("t\(tour)-1s", arbre: false)
-            attendre(tour == 0 ? 14 : 4); photo("t\(tour)-\(qui)", arbre: false)
-            note("tour \(tour) état \(vrai.state.rawValue)")
-            XCUIDevice.shared.press(.home); attendre(3); photo("t\(tour)-retour", arbre: false)
+        // (la première ouverture est lente ici : on la laisse finir, comme sur un vrai iPhone)
+        vrai.launch(); attendre(40); photo("depart", arbre: false); XCUIDevice.shared.press(.home); attendre(3)
+        // séjour : combien de temps on reste ; repos : combien de temps on attend avant de retoucher ; fermer : la croix d'abord
+        let pas: [(String, Double, Double, Bool)] = [("Papa", 6, 2, false), ("Papa", 3, 0.6, false), ("Papa", 3, 0.6, false), ("Papa", 3, 0.6, true), ("Papa", 3, 0.6, true), ("Papa", 3, 0.6, true), ("Tom", 3, 0.6, false), ("Tom", 3, 0.6, true), ("Tom", 3, 0.6, false), ("Moi", 3, 0.6, true), ("Moi", 3, 0.6, false), ("Mamie", 1, 0.4, false), ("Mamie", 1, 0.4, false), ("Papa", 1, 0.4, false), ("Papa", 5, 2, true), ("Papa", 5, 20, false), ("Papa", 5, 2, false)]
+        var ou: [String: CGPoint] = [:]
+        for q in ["Papa", "Mamie", "Tom", "Moi"] { let t = sb.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", q)).firstMatch; if t.exists { ou[q] = CGPoint(x: t.frame.midX, y: t.frame.midY) } }
+        note("places \(ou)")
+        let zero = sb.coordinate(withNormalizedOffset: .zero)
+        for (tour, x) in pas.enumerated() {
+            guard let p = ou[x.0] else { note("RATÉ \(x.0)"); continue }
+            zero.withOffset(CGVector(dx: p.x, dy: p.y)).tap()
+            attendre(x.1); photo("s\(tour)-\(x.0)", arbre: false)
+            if x.3 { vrai.coordinate(withNormalizedOffset: CGVector(dx: 0.913, dy: x.0 == "Tom" ? 0.65 : 0.172)).tap(); attendre(0.9); photo("s\(tour)-ferme", arbre: false) }
+            XCUIDevice.shared.press(.home); attendre(x.2 + 0.8)
         }
     }
 }
