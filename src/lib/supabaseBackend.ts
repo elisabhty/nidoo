@@ -1423,7 +1423,19 @@ export function createSupabaseBackend(): Backend {
       }
     },
 
-    async setMood(memberId, mood, note) {
+    async mesHumeurs(membre, debut, fin) {
+      return check(await sb.from('humeurs_privees').select('jour,humeur,note').eq('membre', membre).gte('jour', debut).lt('jour', fin)) ?? []
+    },
+    async humeurPassee(membre, jour, humeur, note) {
+      if (jour >= todayKey()) throw new Error('HUMEUR_DATE')
+      if (humeur) check(await sb.from('humeurs_privees').upsert({ membre, jour, humeur, note }))
+      else check(await sb.from('humeurs_privees').delete().eq('membre', membre).eq('jour', jour))
+    },
+    async setMood(memberId, mood, note, jourPersonnel) {
+      if (jourPersonnel) {
+        check(await sb.rpc('partager_mon_humeur', { p_membre: memberId, p_jour: jourPersonnel, p_humeur: mood, p_note: note }))
+        return
+      }
       const membre = check(await sb.from('members').update({ mood, mood_note: mood ? note : null })
         .eq('id', memberId).select('id').maybeSingle())
       if (!membre) throw new Error('HUMEUR_NON_ENREGISTREE')

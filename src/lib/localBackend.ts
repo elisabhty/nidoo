@@ -1,3 +1,4 @@
+import type { HumeurPrivee } from './types'
 import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
 import { peutModifierEvenement } from './droits'
 import { auVraiJour } from './fuseau'
@@ -47,7 +48,7 @@ const lecteur = () => import('./lecture/lecteur')
 
 /** Un budget à part, comme la base le garde (20261227170000_plusieurs_budgets.sql). */
 type EnveloppeGardee = Omit<SaisieEnveloppe, 'acces'> & { par: string | null; acces: Acces; range: string | null }
-type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; enveloppes?: EnveloppeGardee[]; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { journalHumeurs?: Record<string, HumeurPrivee[]>; categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; enveloppes?: EnveloppeGardee[]; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -1964,6 +1965,7 @@ export function createLocalBackend(): Backend {
       const avecUrl = (m: Moment) => ({ ...m, image_url: m.image_path, audio_url: m.audio_path ?? null, video_url: m.video_path ?? null, poster_url: m.poster_path ?? null, ...(m.photos?.length ? { photo_urls: m.photos } : {}) })
       return structuredClone({
         ...f,
+        journalHumeurs: undefined,
         me,
         requests: me.role === 'responsable' ? f.requests.filter((r) => r.status === 'attente') : [],
         weekly: { counts: weeklyCounts(f), claimed: f.weeklyClaims?.[weekKey()] ?? null },
@@ -2023,9 +2025,21 @@ export function createLocalBackend(): Backend {
       listeners.add(onChange)
       return () => void listeners.delete(onChange)
     },
+    async mesHumeurs(membre, debut, fin) {
+      const f = famOfMember(membre)
+      if (myId(f) !== membre) return []
+      return structuredClone((f.journalHumeurs?.[membre] ?? []).filter(x => x.jour >= debut && x.jour < fin))
+    },
+    async humeurPassee(membre, jour, humeur, note) {
+      const f = famOfMember(membre)
+      if (myId(f) !== membre || jour >= todayKey()) throw new Error('HUMEUR_DATE')
+      garderHumeur(f, membre, jour, humeur, note)
+      save()
+    },
     async setMood(memberId, mood, note) {
       const f = famOfMember(memberId)
       const m = f.members.find((x) => x.id === memberId)!
+      if (myId(f) === memberId) garderHumeur(f, memberId, todayKey(), mood, note)
       m.mood = mood
       m.mood_note = mood ? note : null
       m.mood_at = new Date().toISOString()
@@ -3038,4 +3052,11 @@ export function createLocalBackend(): Backend {
       save()
     },
   }
+}
+
+function garderHumeur(f: Raw, membre: string, jour: string, humeur: string | null, note: string | null) {
+  f.journalHumeurs ??= {}
+  const liste = (f.journalHumeurs[membre] ?? []).filter(x => x.jour !== jour)
+  if (humeur) liste.push({ jour, humeur, note })
+  f.journalHumeurs[membre] = liste
 }

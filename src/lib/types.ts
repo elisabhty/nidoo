@@ -496,6 +496,8 @@ export type NewEvent = Partial<Acces> & { sticker?: string | null; title: string
 /** gestes : un câlin, un bisou, une photo envoyée (absent : la base ne les connaît pas encore) */
 export type ReglagesNotifications = { taches: boolean; reponses: boolean; gestes?: boolean; /** quelqu'un demande à entrer */ demandes?: boolean; /** un enfant qui a deux maisons */ maisons?: boolean; /** les nuits d'un bébé, à ses deux parents */ nuits?: boolean; /** au moment du relais, en pleine nuit : seulement si on le demande */ relais?: boolean; /** une partie en direct */ jeux?: boolean; /** le mot mystère */ mot?: boolean }
 
+export type HumeurPrivee = { jour: string; humeur: string; note: string | null }
+
 export interface Backend {
   mode: 'supabase' | 'local'
   envies(familyId: string): Promise<Envies>
@@ -686,7 +688,9 @@ export interface Backend {
   addChild(familyId: string, i: { displayName: string; avatar: string; color: string }): Promise<void>
   load(familyId: string): Promise<FamilyState>
   subscribe(familyId: string, onChange: () => void): () => void
-  setMood(memberId: string, mood: string | null, note: string | null): Promise<void>
+  mesHumeurs(membre: string, debut: string, fin: string): Promise<HumeurPrivee[]>
+  humeurPassee(membre: string, jour: string, humeur: string | null, note: string | null): Promise<void>
+  setMood(memberId: string, mood: string | null, note: string | null, jourPersonnel?: string): Promise<void>
   updateMember(memberId: string, patch: Partial<Pick<Member, 'display_name' | 'avatar' | 'color'>>): Promise<void>
   /** Mon numéro (null : le retirer). Sans la colonne en base, il reste sur ce téléphone et monte plus tard. */
   enregistrerNumero(memberId: string, numero: string | null): Promise<void>
