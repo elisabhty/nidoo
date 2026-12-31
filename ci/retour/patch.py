@@ -2,7 +2,7 @@
 import json
 e=json.load(open('ci/retour/etat.json')); I=e['ids']
 p='index.html'; s=open(p).read(); i=s.index('<head>')+6
-s=s[:i]+"<script>try{if(!localStorage.getItem('nidoo.maison')){var d="+json.dumps(e['d'],ensure_ascii=True).replace('</','<\\/')+";for(var k in d)localStorage.setItem(k,d[k])}}catch(x){}</script>"+s[i:]
+s=s[:i]+"<script>try{var ok=(localStorage.getItem('nidoo.demo.v2')||'').indexOf('Mamie Jo')>0;if(!ok){localStorage.setItem('essai.semis',(+localStorage.getItem('essai.semis')||0)+1);var d="+json.dumps(e['d'],ensure_ascii=True).replace('</','<\\/')+";for(var k in d)localStorage.setItem(k,d[k])}}catch(x){}</script>"+s[i:]
 open(p,'w').write(s)
 p='ios/App/NidooWidgets/Donnees.swift'; s=open(p).read()
 i=s.index('    static func entree() async -> Entree {'); j=s.index('    /// La suite des instants',i)

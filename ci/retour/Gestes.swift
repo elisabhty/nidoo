@@ -131,8 +131,8 @@ final class Gestes: XCTestCase {
         func rentrer(_ s: Double = 2) { XCUIDevice.shared.press(.home); attendre(s) }
         touche("Papa"); voir("0-premier", [6]); rentrer()
         touche("Mamie"); voir("1-temoin", [3, 6]); rentrer()
-        for (k, x) in [("Papa", 0.0), ("Mamie", 0.0), ("Papa", 0.5), ("Mamie", 0.5), ("Papa", 1.5), ("Mamie", 1.5), ("Papa", 3.0), ("Mamie", 3.0)].enumerated() {
-            touche(x.0); attendre(x.1); tuer("tout"); voir("2-coupee-\(k)-\(x.0)-\(Int(x.1 * 10))", [16]); rentrer()
+        for (k, x) in [("Papa", 1.5), ("Mamie", 1.5), ("Papa", 3.0), ("Mamie", 3.0), ("Papa", 5.0), ("Mamie", 5.0), ("Papa", 0.0), ("Mamie", 0.0)].enumerated() {
+            touche(x.0); attendre(x.1); tuer("tout"); voir("2-coupee-\(k)-\(x.0)-\(Int(x.1 * 10))", [16]); rentrer(6)
         }
         // la page demandee a ete vue, on part, l'appli est arretee : son icone ouvre l'accueil, sans rien
         touche("Papa"); attendre(8); rentrer(1); vrai.terminate(); attendre(1); vrai.launch(); voir("3-icone", [25]); rentrer()
