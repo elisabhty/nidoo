@@ -52,6 +52,7 @@ jobs:
       - name: Les gestes
         timeout-minutes: 30
         run: |
+          (while true; do if [ -f ~/film/tuer ]; then q=$(cat ~/film/tuer); rm -f ~/film/tuer; echo "$(date +%s) $q" >> ~/film/tues.txt; ps -axo pid,command | grep "com.apple.WebKit" | grep -v grep >> ~/film/tues.txt; pkill -9 -f "com.apple.WebKit.WebContent" ; [ "$q" = tout ] && pkill -9 -f "com.apple.WebKit.Networking"; fi; sleep 0.2; done) &
           cd ci/retour; (xcodebuild test-without-building -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | tee ~/film/essai.log | grep --line-buffered -E "NOTE|error|failed|passed") || true
       - name: Le journal
         if: always()

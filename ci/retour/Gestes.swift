@@ -120,18 +120,26 @@ final class Gestes: XCTestCase {
         let vrai = XCUIApplication(bundleIdentifier: "com.getupworkspace.nidoo")
         // (la première ouverture est lente ici : on la laisse finir, comme sur un vrai iPhone)
         vrai.launch(); attendre(40); photo("depart", arbre: false); XCUIDevice.shared.press(.home); attendre(3)
-        // séjour : combien de temps on reste ; repos : combien de temps on attend avant de retoucher ; fermer : la croix d'abord
-        let pas: [(String, Double, Double, Bool)] = [("Papa", 6, 2, false), ("Papa", 3, 0.6, false), ("Papa", 3, 0.6, false), ("Papa", 3, 0.6, true), ("Papa", 3, 0.6, true), ("Papa", 3, 0.6, true), ("Tom", 3, 0.6, false), ("Tom", 3, 0.6, true), ("Tom", 3, 0.6, false), ("Moi", 3, 0.6, true), ("Moi", 3, 0.6, false), ("Mamie", 1, 0.4, false), ("Mamie", 1, 0.4, false), ("Papa", 1, 0.4, false), ("Papa", 5, 2, true), ("Papa", 5, 20, false), ("Papa", 5, 2, false)]
         var ou: [String: CGPoint] = [:]
         for q in ["Papa", "Mamie", "Tom", "Moi"] { let t = sb.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH[c] %@", q)).firstMatch; if t.exists { ou[q] = CGPoint(x: t.frame.midX, y: t.frame.midY) } }
         note("places \(ou)")
         let zero = sb.coordinate(withNormalizedOffset: .zero)
-        for (tour, x) in pas.enumerated() {
-            guard let p = ou[x.0] else { note("RATÉ \(x.0)"); continue }
-            zero.withOffset(CGVector(dx: p.x, dy: p.y)).tap()
-            attendre(x.1); photo("s\(tour)-\(x.0)", arbre: false)
-            if x.3 { vrai.coordinate(withNormalizedOffset: CGVector(dx: 0.913, dy: x.0 == "Tom" ? 0.65 : 0.172)).tap(); attendre(0.9); photo("s\(tour)-ferme", arbre: false) }
-            XCUIDevice.shared.press(.home); attendre(x.2 + 0.8)
-        }
+        // ce qu'iOS fait quand la mémoire manque : la page arrêtée (tuer « page »), le réseau de la page (« reseau »), ou l'appli
+        func tuer(_ quoi: String) { try? quoi.write(to: Self.dossier.appendingPathComponent("tuer"), atomically: true, encoding: .utf8); note("tue \(quoi)"); attendre(1.2) }
+        func touche(_ q: String) { guard let p = ou[q] else { note("RATE \(q)"); return }; note("touche \(q)"); zero.withOffset(CGVector(dx: p.x, dy: p.y)).tap() }
+        func voir(_ nom: String, _ temps: [Double]) { var t = 0.0; for x in temps { attendre(x - t); t = x; photo("\(nom)-\(Int(x))s", arbre: false) } }
+        func rentrer(_ s: Double = 2) { XCUIDevice.shared.press(.home); attendre(s) }
+        touche("Papa"); voir("0-premier", [6]); rentrer()
+        touche("Mamie"); voir("1-temoin", [3, 6]); rentrer()
+        tuer("page"); touche("Papa"); voir("2-page-morte-dehors", [3, 8, 14]); rentrer()
+        tuer("page"); attendre(12); touche("Mamie"); voir("3-page-morte-dehors-longtemps", [3, 8, 14]); rentrer()
+        touche("Papa"); attendre(1); tuer("page"); voir("4-page-morte-apres-toucher", [3, 8, 14]); rentrer()
+        touche("Mamie"); attendre(1); tuer("tout"); voir("5-page-et-reseau-morts-apres-toucher", [3, 8, 14]); rentrer()
+        tuer("tout"); touche("Papa"); voir("6-page-et-reseau-morts-dehors", [3, 8, 14]); rentrer()
+        vrai.terminate(); attendre(2); touche("Mamie"); voir("7-appli-fermee", [4, 10, 18]); rentrer()
+        vrai.terminate(); attendre(2); touche("Papa"); attendre(4); tuer("page"); voir("8-appli-fermee-puis-page-morte", [4, 10, 18]); rentrer()
+        attendre(75); touche("Mamie"); voir("9-longue-pause", [3, 8]); rentrer()
+        touche("Mamie"); voir("10-la-meme", [3, 8]); rentrer(0.5)
+        touche("Mamie"); voir("11-encore-la-meme", [3, 8])
     }
 }
