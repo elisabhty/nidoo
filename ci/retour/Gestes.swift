@@ -131,15 +131,12 @@ final class Gestes: XCTestCase {
         func rentrer(_ s: Double = 2) { XCUIDevice.shared.press(.home); attendre(s) }
         touche("Papa"); voir("0-premier", [6]); rentrer()
         touche("Mamie"); voir("1-temoin", [3, 6]); rentrer()
-        tuer("page"); touche("Papa"); voir("2-page-morte-dehors", [3, 8, 14]); rentrer()
-        tuer("page"); attendre(12); touche("Mamie"); voir("3-page-morte-dehors-longtemps", [3, 8, 14]); rentrer()
-        touche("Papa"); attendre(1); tuer("page"); voir("4-page-morte-apres-toucher", [3, 8, 14]); rentrer()
-        touche("Mamie"); attendre(1); tuer("tout"); voir("5-page-et-reseau-morts-apres-toucher", [3, 8, 14]); rentrer()
-        tuer("tout"); touche("Papa"); voir("6-page-et-reseau-morts-dehors", [3, 8, 14]); rentrer()
-        vrai.terminate(); attendre(2); touche("Mamie"); voir("7-appli-fermee", [4, 10, 18]); rentrer()
-        vrai.terminate(); attendre(2); touche("Papa"); attendre(4); tuer("page"); voir("8-appli-fermee-puis-page-morte", [4, 10, 18]); rentrer()
-        attendre(75); touche("Mamie"); voir("9-longue-pause", [3, 8]); rentrer()
-        touche("Mamie"); voir("10-la-meme", [3, 8]); rentrer(0.5)
-        touche("Mamie"); voir("11-encore-la-meme", [3, 8])
+        for (k, x) in [("Papa", 0.0), ("Mamie", 0.0), ("Papa", 0.5), ("Mamie", 0.5), ("Papa", 1.5), ("Mamie", 1.5), ("Papa", 3.0), ("Mamie", 3.0)].enumerated() {
+            touche(x.0); attendre(x.1); tuer("tout"); voir("2-coupee-\(k)-\(x.0)-\(Int(x.1 * 10))", [16]); rentrer()
+        }
+        // la page demandee a ete vue, on part, l'appli est arretee : son icone ouvre l'accueil, sans rien
+        touche("Papa"); attendre(8); rentrer(1); vrai.terminate(); attendre(1); vrai.launch(); voir("3-icone", [25]); rentrer()
+        vrai.terminate(); attendre(2); touche("Mamie"); voir("4-appli-fermee", [28]); rentrer()
+        touche("Papa"); voir("5-retour", [5])
     }
 }
