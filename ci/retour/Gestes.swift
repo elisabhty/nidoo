@@ -135,9 +135,7 @@ final class Gestes: XCTestCase {
             touche(x.0); attendre(x.1); tuer("tout"); voir("2-coupee-\(k)-\(x.0)-\(Int(x.1 * 10))", [25]); rentrer(6)
         }
         // la page demandee a ete vue, on part, l'appli est arretee : son icone ouvre l'accueil, sans rien
-        touche("Papa"); attendre(8); rentrer(1); vrai.terminate(); attendre(1); vrai.launch(); voir("3-icone", [25]); rentrer()
-        // la page demandee a ete vue, on part, l'appli est arretee : son icone ouvre l'accueil, sans rien
-        touche("Mamie"); attendre(3); rentrer(1); vrai.terminate(); attendre(1); vrai.launch(); voir("3-icone-b", [25]); rentrer()
+        for (k, x) in [0.8, 3.0, 5.0].enumerated() { touche(k == 1 ? "Mamie" : "Papa"); attendre(3); rentrer(x); vrai.terminate(); attendre(0.5); vrai.launch(); voir("3-icone-\(k)", [22]); rentrer() }
         vrai.terminate(); attendre(2); touche("Mamie"); voir("4-appli-fermee", [28]); rentrer()
         touche("Papa"); voir("5-retour", [5])
     }
