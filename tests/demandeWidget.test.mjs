@@ -49,3 +49,10 @@ test('un stockage plein, interdit ou abîmé n’empêche pas l’autre', () => 
   assert.equal(d.recente(), null)
   assert.equal(demandeWidget(() => { throw new Error('interdit') }).recente(), null)
 })
+
+test('Nidoo rouvert par son icône ne relit pas ce que le téléphone avait gardé', () => {
+  const telephone = boite(), onglet = boite()
+  demandeWidget(() => [telephone, onglet], () => 10).garder('attention/papa')
+  assert.equal(demandeWidget(() => [telephone, boite()], () => 20, () => [boite()]).recente(), null)
+  assert.equal(demandeWidget(() => [telephone, onglet], () => 20, () => [onglet]).recente(), 'attention/papa')
+})
