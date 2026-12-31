@@ -308,6 +308,8 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
   const [voir, setVoir] = useState(false)
   const [erreur, setErreur] = useState('')
   const [motif, setMotif] = useState('')
+  const [reponseEnCours, setReponseEnCours] = useState(false)
+  const verrouReponse = useRef(false)
   // la même demande pour son frère ou sa sœur : une seule réponse
   const aussi = r.fratrie.filter((y) => memeDemande(y, d)), fiches = [r.x.fiche, ...aussi.map((y) => y.fiche)], p = nomsDe(fiches), a = r.x.autre
   // l'autre a changé sa proposition pendant qu'on la lisait : on remonte, et on le dit, au lieu de laisser le nouveau
@@ -322,10 +324,21 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
   }, [d.id])
   const avis = <div ref={haut}>{neuve && <p role="status" className="dm-vue mx-4 mb-4 rounded-[20px] bg-[#fff3db] px-4 py-3 text-center text-[15px] leading-snug text-[#5b4210]"><b className="block text-[15.5px]">{a} vient de changer sa {d.genre === 'rythme' ? 'proposition' : 'demande'}</b>Voici la nouvelle.</p>}</div>
   const repondre = async (oui: boolean) => {
+    if (verrouReponse.current) return false
+    verrouReponse.current = true
+    setReponseEnCours(true)
     setErreur('')
-    try { const plus_ = motif.trim() ? { motif: motif.trim() } : {}; await r.agir('repondre', { demande: d.id, oui, ...plus_ }); for (const y of aussi) await r.agir('repondre', { demande: memeDemande(y, d)!.id, oui, ...plus_ }, y.id); if (oui) success(); onFini(oui, p) } catch (x) { if (lue.current === d.id) setErreur((x as Error).message || 'Réessaie.') }
+    try { const plus_ = motif.trim() ? { motif: motif.trim() } : {}; await r.agir('repondre', { demande: d.id, oui, ...plus_ }); for (const y of aussi) await r.agir('repondre', { demande: memeDemande(y, d)!.id, oui, ...plus_ }, y.id); if (oui) success(); onFini(oui, p); return true } catch (x) { if (lue.current === d.id) setErreur((x as Error).message || 'Réessaie.'); return false } finally { verrouReponse.current = false; setReponseEnCours(false) }
   }
-  const tete = (t: ReactNode, s?: ReactNode) => <div className="ciel-suite flex flex-col items-center px-6 pt-1 text-center"><TeteDe m={r.lui} maison={r.maisons[1]} size={68} ring /><h2 className="mt-4 font-rond text-[25px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2>{s && <p className="mt-2.5 max-w-[330px] text-[16.5px] leading-snug text-brume [text-wrap:balance]">{s}</p>}</div>
+  // Une seule action principale. Les choix restent directement accessibles, sans deux gros boutons supplémentaires.
+  const secondaires = (autre: string, refus: string, libelleRefus?: string) => <div className="grid grid-cols-2 items-stretch divide-x divide-trait">
+    <Bouton genre="texte" vert={vert} className="!rounded-none !px-2 !text-[15.5px] !font-bold !text-(--ici-encre)" desactive={reponseEnCours} onClick={onAutre}>{autre}</Bouton>
+    <Bouton genre="texte" vert={vert} className="!rounded-none !px-2 !text-[15.5px]" ariaLabel={libelleRefus} desactive={reponseEnCours} onClick={() => repondre(false)}>{refus}</Bouton>
+  </div>
+  const tete = (t: ReactNode, s?: ReactNode) => <div className="ciel-suite px-5 pt-1">
+    <div className="flex items-center gap-3"><TeteDe m={r.lui} maison={r.maisons[1]} size={48} ring /><h2 className="min-w-0 flex-1 font-rond text-[21px] font-extrabold leading-tight [text-wrap:balance]">{t}</h2></div>
+    {s && <p className="mt-2.5 text-[15.5px] leading-snug text-brume">{s}</p>}
+  </div>
   // plusieurs enfants : on le redit juste au-dessus du bouton
   const pourEux = fiches.length > 1 && <p className="mx-4 mt-4 flex items-center justify-center gap-2.5 text-[16px] font-bold"><span className="flex">{fiches.map((f, i) => <span key={f.prenom} className={i ? '-ml-3 rounded-full shadow-[0_0_0_2.5px_#fff]' : ''}><Tete m={f} size={36} /></span>)}</span>Pour {p}</p>
   const tousDit = fiches.length > 1 ? ` pour ${fiches.length === 2 ? 'les deux' : 'tous'}` : ''
@@ -358,15 +371,16 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
         {sonMotif}
         {l.length > 0 && <Titre3>Tout le planning</Titre3>}
         <div className={l.length ? '' : 'mt-5'}><Resume r={r} rythme={d.contenu} g={g} /></div>
-        <Depli ouvert={voir} onOuvrir={() => setVoir(!voir)} titre="Voir le calendrier complet"><Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} className="!mx-0 !shadow-none" /></Depli>
+        <Carte className="mt-3 overflow-hidden divide-y divide-trait">
+          <Depli integre ouvert={voir} onOuvrir={() => setVoir(!voir)} titre="Voir le calendrier complet"><Mois r={{ ...r, x: { ...r.x, vacances: vac } }} g={g} className="!mx-0 !shadow-none" /></Depli>
+          {r.x.piece && <Motif integre v={motif} onChange={setMotif} pour="ta réponse" lecteur={a} />}
+        </Carte>
         {pourEux}
-        {r.x.piece && <Motif v={motif} onChange={setMotif} pour="ta réponse" lecteur={a} />}
-        <div className="mx-4 mt-5 flex flex-col gap-2">
-          <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />Accepter ce planning{tousDit}</Bouton>
-          <Bouton vert={vert} genre="doux" onClick={onAutre}>Faire une autre proposition</Bouton>
-          <Bouton vert={vert} genre="doux" onClick={() => repondre(false)}>Refuser ce planning</Bouton>
+        <div className="mx-4 mt-4 flex flex-col gap-1">
+          <Bouton vert={vert} desactive={reponseEnCours} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />Accepter ce planning{tousDit}</Bouton>
+          {secondaires('Autre proposition', 'Refuser', 'Refuser ce planning')}
           {alerte}
-          <p className="mx-4 text-center text-[14.5px] leading-snug text-brume">Refuser ne modifie pas le planning actuel.</p>
+          <p className="mx-3 text-center text-[13.5px] leading-snug text-brume">Refuser ne modifie pas le planning actuel.</p>
         </div>
       </div>
     )
@@ -381,31 +395,38 @@ export function Repondre({ r, d, vert, onAutre, onFini }: { r: Regard; d: Demand
       <div className="mt-5"><AvantApres r={r} e={e} /></div>
       {passe ? <p className="mx-4 mt-3 rounded-[18px] bg-[#fff3db] px-4 py-3 text-center text-[15px] font-semibold leading-snug text-[#5b4210]">Cette date est passée. Tu peux fermer la demande.</p> : <>
         <Bilan e={e} t={trajetsEnPlus(g, e, r.auj)} />
-        <Depli ouvert={voir} onOuvrir={() => setVoir(!voir)} titre="Voir ce qui changerait">
-          <div className="px-4 pb-1">{ceQuiBouge(g, e).map((b, i) => <Bouge key={i} r={r} g={g} b={b} />)}</div>
-          <Mois r={r} g={apres} depart={e.prend} marques={{ [e.prend]: 'neuf', ...(e.rend ? { [e.rend]: 'neuf' as const } : {}) }} sansConges className="!mx-0 !shadow-none" />
-        </Depli></>}
+        <Carte className="mt-3 overflow-hidden divide-y divide-trait">
+          <Depli integre ouvert={voir} onOuvrir={() => setVoir(!voir)} titre="Voir ce qui changerait">
+            <div className="px-4 pb-1">{ceQuiBouge(g, e).map((b, i) => <Bouge key={i} r={r} g={g} b={b} />)}</div>
+            <Mois r={r} g={apres} depart={e.prend} marques={{ [e.prend]: 'neuf', ...(e.rend ? { [e.rend]: 'neuf' as const } : {}) }} sansConges className="!mx-0 !shadow-none" />
+          </Depli>
+          {r.x.piece && <Motif integre v={motif} onChange={setMotif} pour="ta réponse" lecteur={a} />}
+        </Carte>
+      </>}
       {pourEux}
-      {r.x.piece && !passe && <Motif v={motif} onChange={setMotif} pour="ta réponse" lecteur={a} />}
-      <div className="mx-4 mt-5 flex flex-col gap-2">
-        {!passe && <Bouton vert={vert} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />{fiches.length > 1 ? `Accepter${tousDit}` : e.rend ? 'Accepter les deux changements' : 'Accepter ce changement'}</Bouton>}
-        <div className="grid grid-cols-2 gap-2">
-          <Bouton vert={vert} genre="doux" className="!px-2 !text-[16px]" onClick={onAutre}>{e.rend ? 'Proposer d’autres dates' : 'Proposer une autre date'}</Bouton>
-          <Bouton vert={vert} genre="doux" className="!px-2 !text-[16px]" onClick={() => repondre(false)}>{passe ? 'Fermer la demande' : 'Refuser'}</Bouton>
-        </div>
+      <div className="mx-4 mt-4 flex flex-col gap-1">
+        {!passe ? <>
+          <Bouton vert={vert} desactive={reponseEnCours} onClick={() => repondre(true)}><Check size={19} strokeWidth={3} />{fiches.length > 1 ? `Accepter${tousDit}` : e.rend ? 'Accepter les deux changements' : 'Accepter ce changement'}</Bouton>
+          {secondaires(e.rend ? 'Autres dates' : 'Autre date', 'Refuser')}
+        </> : <>
+          <Bouton vert={vert} desactive={reponseEnCours} onClick={() => repondre(false)}>Fermer la demande</Bouton>
+          <Bouton vert={vert} genre="texte" desactive={reponseEnCours} onClick={onAutre}>{e.rend ? 'Proposer d’autres dates' : 'Proposer une autre date'}</Bouton>
+        </>}
         {alerte}
-        {!passe && <p className="mx-4 text-center text-[14.5px] leading-snug text-brume">Tu peux refuser sans indiquer de raison.</p>}
+        {!passe && <p className="mx-3 text-center text-[13.5px] leading-snug text-brume">Tu peux refuser sans indiquer de raison.</p>}
       </div>
     </div>
   )
 }
-function Depli({ ouvert, onOuvrir, titre, children }: { ouvert: boolean; onOuvrir: () => void; titre: string; children: ReactNode }) {
-  return (
-    <Carte className="mt-3 overflow-hidden">
-      <button type="button" aria-expanded={ouvert} onClick={() => (tap(), onOuvrir())} className="presse flex min-h-[50px] w-full items-center justify-center gap-2 text-[16px] font-bold text-(--ici-encre)"><CalendarDays size={18} strokeWidth={2.4} />{titre}<ChevronDown size={17} strokeWidth={2.6} className={`transition-transform duration-300 ${ouvert ? 'rotate-180' : ''}`} /></button>
-      <div className="deux-depli" data-ouvert={ouvert || undefined}><div {...(ouvert ? {} : { inert: '' })}>{children}</div></div>
-    </Carte>
-  )
+function Depli({ ouvert, onOuvrir, titre, children, integre = false }: { ouvert: boolean; onOuvrir: () => void; titre: string; children: ReactNode; integre?: boolean }) {
+  const contenu = <>
+    <button type="button" aria-expanded={ouvert} onClick={() => (tap(), onOuvrir())} className={`presse flex w-full items-center gap-3 text-(--ici-encre) ${integre ? 'min-h-11 px-4 py-2 text-left text-[15.5px] font-semibold' : 'min-h-[50px] justify-center text-[16px] font-bold'}`}>
+      <CalendarDays size={18} strokeWidth={2.4} className="flex-none" aria-hidden="true" /><span className={integre ? 'min-w-0 flex-1' : ''}>{titre}</span>
+      <ChevronDown size={17} strokeWidth={2.6} className={`flex-none transition-transform duration-300 ${integre ? 'text-brume' : ''} ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />
+    </button>
+    <div className="deux-depli" data-ouvert={ouvert || undefined}><div {...(ouvert ? {} : { inert: '' })}>{children}</div></div>
+  </>
+  return integre ? <div className="overflow-hidden">{contenu}</div> : <Carte className="mt-3 overflow-hidden">{contenu}</Carte>
 }
 
 /** Ma demande, tant que l'autre n'a pas répondu : un seul statut, neutre ; la relancer, la changer, la retirer (en deux gestes). */
