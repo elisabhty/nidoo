@@ -268,7 +268,7 @@ export function ceQuiBouge(g: Garde, e: Echange): { avant: Passage | null; apres
 }
 
 // ───── « Une semaine sur deux, on change le vendredi après l'école » ─────
-export type PhraseLue = { modele?: Modele; jour?: number; heure?: string; lieu?: 'ecole' | 'maison'; vacances?: 'moitie' | 'rythme'; principal?: Cote; mardi?: boolean; /** « et le jeudi soir » : un autre soir que le mardi */ nuit?: number; /** l'heure n'a pas été dite : on l'a supposée */ heureSupposee?: boolean; ceSoir?: Cote }
+export type PhraseLue = { modele?: Modele; jour?: number; heure?: string; lieu?: 'ecole' | 'maison'; vacances?: 'moitie' | 'rythme'; principal?: Cote; mardi?: boolean; /** « et le jeudi soir » : un autre soir que le mardi */ nuit?: number; /** l'heure n'a pas été dite : on l'a supposée */ heureSupposee?: boolean; heureInvalide?: boolean; ceSoir?: Cote }
 /** Ce que dit une phrase, écrite ou dictée. Vide : on n'a rien compris (l'écran propose alors les modèles). */
 export function lirePhrase(phrase: string, nomAutre = ''): PhraseLue {
   const t = ` ${phrase.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/\s+/g, ' ')} `
@@ -281,17 +281,21 @@ export function lirePhrase(phrase: string, nomAutre = ''): PhraseLue {
   // le jour du passage : « on change le vendredi », « du vendredi au vendredi », « le dimanche soir » ; pas le mercredi d'un week-end sur deux
   const jours = [...t.matchAll(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?\b/g)].map((m) => JOURS.indexOf(m[1]))
   const change = /(?:chang\w*|passage|passe|echange|relais|depose|recup\w*|bascule|transition)[^.;,]*?\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/.exec(t)
-  const soir = /\b(lundi|mercredi|jeudi)s? soir/.exec(t)
-  if (r.modele === 'weekend') { r.mardi = !soir && /mardi soir|mercredi/.test(t); if (soir) r.nuit = JOURS.indexOf(soir[1]) }
+  const joursPositifs = t.replace(/\b(?:sans|pas(?: de)?|ni|sauf)\s+(?:(?:le|les|de|du|un)\s+)?(?:lundi|mardi|mercredi|jeudi)s?\b(?:\s+soir)?/g, ' ')
+  const soir = /\b(lundi|mercredi|jeudi)s? soir/.exec(joursPositifs)
+  if (r.modele === 'weekend') { r.mardi = !soir && /mardi soir|mercredi/.test(joursPositifs); if (soir) r.nuit = JOURS.indexOf(soir[1]) }
   else if (change) r.jour = JOURS.indexOf(change[1])
   else if (jours.length) r.jour = jours[0]
-  const h = /\b(\d{1,2}) ?(?:h|heures?|:)(?: ?(\d{2}))?\b/.exec(t)
-  if (h && +h[1] < 24) r.heure = `${h[1].padStart(2, '0')}:${h[2] && +h[2] < 60 ? h[2] : '00'}`
+  const h = /\b(\d{1,2})\s*(h(?:eures?)?|:)(?![a-z])(?:\s*(\d+))?/.exec(t)
+  if (h) {
+    if (+h[1] < 24 && (h[3] ? h[3].length <= 2 && +h[3] < 60 : h[2] !== ':')) r.heure = `${h[1].padStart(2, '0')}:${(h[3] ?? '0').padStart(2, '0')}`
+    else r.heureInvalide = true
+  }
   if (/ecole|classe|college|garderie|creche|periscolaire/.test(t)) {
     r.lieu = 'ecole'
     if (!r.heure) { r.heure = /garderie|periscolaire/.test(t) ? '18:00' : '16:30'; r.heureSupposee = true }
   } else if (/a la maison|chez (lui|elle|moi|l'autre)|en bas|devant la porte|sur le palier/.test(t) && r.modele !== 'weekend') r.lieu = 'maison'
-  if (/vacances/.test(t)) r.vacances = /pareil|comme d'habitude|normal|meme rythme|continue/.test(t) ? 'rythme' : 'moitie'
+  if (/vacances/.test(t)) r.vacances = /pareil|comme d'habitude|normal|meme rythme|continue|(?:sans|pas de|ne partage pas)\s+(?:partage(?:r)?\s+)?(?:des?\s+|les\s+)?vacances|vacances[^.;,]*?(?:non partagees|pas partagees)/.test(t) ? 'rythme' : 'moitie'
   const ici = "(?:chez moi|avec moi|chez nous)", la = autre ? `(?:chez|avec) (?:son |sa |le |la )?${autre.replace(/[^a-z0-9 -]/g, '')}` : '(?:chez|avec) (?:son pere|sa mere|papa|maman|l\'autre)'
   if (r.modele === 'weekend') {
     if (new RegExp(`(?:semaine|habite|vit|reste)[^.;,]*${la}`).test(t) || new RegExp(`week[- ]?end[^.;,]*${ici}`).test(t)) r.principal = 'b'

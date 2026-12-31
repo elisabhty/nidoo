@@ -2,7 +2,8 @@ import { isoDe } from './moisGrille'
 import type { ListItem } from './types'
 import { plat, presqueMeme } from './orthographe'
 
-type Tache = Pick<ListItem, 'title' | 'assigned_to' | 'aussi_a' | 'done' | 'kind'>
+type ContexteTache = Partial<Pick<ListItem, 'echeance' | 'heure' | 'event_id' | 'visibilite' | 'visible_par' | 'created_by' | 'repete' | 'repete_origine'>>
+type Tache = Pick<ListItem, 'title' | 'assigned_to' | 'aussi_a' | 'done' | 'kind'> & ContexteTache
 type Confiee = Pick<ListItem, 'assigned_to' | 'aussi_a'>
 
 /** Toutes celles à qui une tâche est confiée (Elisa, 11 déc. : « plusieurs personnes sur une tâche ») ; vide : toute la
@@ -32,16 +33,36 @@ export function pourMoiParDefaut(phrase: string, categorie: string | null): bool
 export const jourDeLHeure = (heure: string, now = new Date()): string =>
   isoDe(new Date(now.getTime() + (heure <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` ? 864e5 : 0)))
 
-/** Une même tâche ouverte pour les mêmes personnes (ou pour tous), même avant sa confirmation. */
-export function doublonTache<T extends Tache>(items: readonly T[], titre: string, pour: string | readonly string[] | null): T | undefined {
+const heureDe = (c: ContexteTache) => c.heure?.slice(0, 5) ?? null
+const visibiliteDe = (c: ContexteTache) => c.visibilite ?? 'famille'
+const choisisDe = (c: ContexteTache) => [...new Set(c.visible_par ?? [])].filter(id => id !== c.created_by)
+const memeCadre = (a: ContexteTache, b: ContexteTache) =>
+  heureDe(a) === heureDe(b) && (a.event_id ?? null) === (b.event_id ?? null) &&
+  visibiliteDe(a) === visibiliteDe(b) &&
+  (visibiliteDe(a) === 'famille' || a.created_by === b.created_by) &&
+  (visibiliteDe(a) !== 'selection' || memes(choisisDe(a), choisisDe(b)))
+const memeOccurrence = (a: ContexteTache, b: ContexteTache) =>
+  memeCadre(a, b) && (a.echeance ?? null) === (b.echeance ?? null) && (a.repete ?? null) === (b.repete ?? null)
+function memeSerie(a: ContexteTache, b: ContexteTache): boolean {
+  if (!a.repete || a.repete !== b.repete || !memeCadre(a, b)) return false
+  const origine = a.repete_origine ?? a.echeance, date = b.echeance
+  if (!origine || !date) return false
+  if (a.repete === 'jour') return true
+  const ecart = (Date.parse(date) - Date.parse(origine)) / 864e5
+  if (a.repete === 'semaine' || a.repete === '2semaines') return ecart % (a.repete === 'semaine' ? 7 : 14) === 0
+  return a.repete === 'mois' ? origine.slice(8) === date.slice(8) : origine.slice(5) === date.slice(5)
+}
+/** Une même tâche ouverte, à la même date, heure et avec les mêmes accès, même avant sa confirmation. */
+export function doublonTache<T extends Tache>(items: readonly T[], titre: string, pour: string | readonly string[] | null, contexte?: ContexteTache, mode: 'exact' | 'conversion' | 'serie' = 'exact'): T | undefined {
   const ids = pour == null ? [] : typeof pour === 'string' ? [pour] : pour
-  return items.find(i => i.kind === 'tache' && !i.done && memes(assignes(i), ids) && presqueMeme(i.title, titre))
+  return items.find(i => i.kind === 'tache' && !i.done && memes(assignes(i), ids) && presqueMeme(i.title, titre) &&
+    (!contexte || (mode === 'serie' ? memeSerie(i, contexte) : mode === 'conversion' ? !!contexte.repete && !i.repete && memeCadre(i, contexte) && (!i.echeance || i.echeance === contexte.echeance) : memeOccurrence(i, contexte))))
 }
 
 /** La ligne reçue doit correspondre à l'ajout, pas seulement à son texte. */
 export function correspondAjout(i: ListItem, a: ListItem & { connus: Set<string> }): boolean {
-  return !a.connus.has(i.id) && i.title === a.title && (a.kind !== 'tache' ||
-    (memes(assignes(i), assignes(a)) && (i.event_id ?? null) === (a.event_id ?? null)))
+  return !a.connus.has(i.id) && i.kind === a.kind && i.title === a.title && (i.created_by ?? null) === (a.created_by ?? null) && (a.kind !== 'tache' ||
+    (memes(assignes(i), assignes(a)) && memeOccurrence(i, a)))
 }
 
 /** Les tâches communes sont aussi à faire pour moi, comme les tâches attribuées personnellement. */

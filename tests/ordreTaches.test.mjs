@@ -53,6 +53,6 @@ test('un retard reste dans la carte de son événement, même après Voir plus',
 
 test('la vue En cours affiche son nombre, sur les tâches restant à faire (pas seulement la page visible)', () => {
   const code = readFileSync(new URL('../src/screens/Organize.tsx', import.meta.url), 'utf8')
-  assert.match(code, /key: 'toutes', label: todo\.length \? <>En cours[^\n]*<Nombre n=\{todo\.length\} \/>/)
+  assert.match(code, /key: 'toutes', label: <>En cours[^\n]*<Nombre n=\{todo\.length\} \/>/)
   assert.match(code, /todo = todo\.filter\(\(i\) => !retraitDe\(i\)\)/)
 })

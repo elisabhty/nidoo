@@ -215,3 +215,29 @@ test('un jour férié, l’école est fermée : le relais n’y est pas (25 déc
   assert.deepEqual(l.filter((p) => p.lieu !== 'ecole').map((p) => p.jour), ['2027-03-29', '2027-05-17'])
   assert.ok(l.every((p) => p.heure === '16:30'))
 })
+
+test('dictée de garde : une négation ne crée ni vacances partagées ni nuit supplémentaire', () => {
+  for (const phrase of ['sans partager les vacances','pas de partage des vacances','vacances non partagées']) {
+    assert.equal(G.lirePhrase('Une semaine sur deux, '+phrase).vacances,'rythme')
+  }
+  assert.equal(G.lirePhrase('Un week-end sur deux chez Papa sans mardi soir','Papa').mardi,false)
+  const autre = G.lirePhrase('Un week-end sur deux chez Papa sans mardi soir, mais le jeudi soir','Papa')
+  assert.equal(autre.mardi,false)
+  assert.equal(autre.nuit,3)
+  for (const h of ['18:75','25h','18:']) {
+    const p = G.lirePhrase('Une semaine sur deux, vendredi à '+h)
+    assert.equal(p.heureInvalide,true,h)
+    assert.equal(p.heure,undefined,h)
+  }
+  assert.equal(G.lirePhrase('Vendredi à 19 h 30').heure,'19:30')
+  assert.equal(G.lirePhrase('Vendredi à 8h30').heure,'08:30')
+  assert.equal(G.lirePhrase('Vendredi à 18h').heure,'18:00')
+})
+
+test('le décompte affiche les heures et minutes exactes', async () => {
+  const M=await loadTs('src/lib/deuxMots.ts')
+  const net=x=>x.replace(/\u00a0/g,' ')
+  for(const [m,dit] of [[59,'59 min'],[60,'1 h'],[89,'1 h 29'],[90,'1 h 30'],[125,'2 h 05']]){
+    assert.equal(net(M.direAttente(m,true)),'Arrivée dans '+dit)
+  }
+})

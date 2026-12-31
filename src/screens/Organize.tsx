@@ -370,6 +370,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
               {cases.map((iso, i) => {
                 if (!iso) return <span key={i} className="h-11" />
                 const duJour = parJour.get(iso) ?? [], l = duJour.filter((x) => !fetes.has(x.e.id)), noms = duJour.filter((x) => fetes.has(x.e.id) && x.e.title.toLowerCase() !== ferie(iso)?.toLowerCase()).map((x) => x.e.title)
+                const nbHoraires = horaires.actifs.length ? horaires.du(new Date(`${iso}T12:00`)).length : 0
                 const on = iso === choisi
                 const ajd = iso === auj
                 const fe = ferie(iso)
@@ -382,7 +383,7 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                     }}
                     aria-pressed={on}
                     aria-current={ajd ? 'date' : undefined}
-                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : noms.length ? `, ${noms.join(', ')}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1)}`).join('')}`}
+                    aria-label={`${new Date(`${iso}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}${fe ? `, férié : ${fe}` : noms.length ? `, ${noms.join(', ')}` : ''}, ${l.length || 'aucun'} événement${l.length > 1 ? 's' : ''}${nbHoraires ? `, ${nbHoraires} créneau${nbHoraires > 1 ? 'x' : ''} d’emploi du temps` : ''}${changements.filter((c) => c.jour === iso).map((c) => `, ${c.titre.charAt(0).toLowerCase()}${c.titre.slice(1)}`).join('')}`}
                     className="group flex h-11 flex-col items-center justify-start gap-[3px] pt-1"
                   >
                     <span
@@ -395,11 +396,13 @@ function Calendrier({ choisi, setChoisi, semaine, setSemaine, onOpen, onAdd, onV
                         <span key={x.e.id} className="mois-point" />
                       ))}
                       {changements.some((c) => c.jour === iso) && <span className="mois-point" />}
+                      {nbHoraires > 0 && <span className="h-[5px] w-[5px] rounded-[1px] bg-[#7374bc]" aria-hidden="true" />}
                     </span>
                   </button>
                 )
               })}
             </div>
+            {horaires.actifs.length > 0 && <p className="mt-1 flex items-center justify-center gap-1.5 pb-1 text-note text-brume"><span className="h-[5px] w-[5px] rounded-[1px] bg-[#7374bc]" aria-hidden="true" />Emplois du temps</p>}
             {/* les jours fériés du mois, en toutes lettres (Elisa, 3 déc.) */}
             {feries.length > 0 && (
               <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1.5 pb-2 text-note text-brume">
@@ -722,7 +725,10 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
       annulations.current.clear()
     }
   }, [timers])
-  const [title, setTitle] = useState('')
+  const [title, setTitreEtat] = useState('')
+  // Une erreur d'ajout tardive ne doit pas écraser le brouillon suivant.
+  const versionTitre = useRef(0)
+  const setTitle = (v: string) => { versionTitre.current++; setTitreEtat(v) }
   const [editing, setEditing] = useState(false)
   // pour qui : une ou plusieurs personnes (Elisa, 11 déc.) ; personne : toute la maison ; null : pas choisi, on le devine
   const [quiChoisi, setQuiChoisi] = useState<string[] | null>(null)
@@ -1393,12 +1399,12 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     // une tâche déjà là, pour la même personne, à une faute près (« Apeler le pediatre ») : pas deux fois
     const rythmeChoisi = tache && texte === undefined && repeteOk ? rythmeVu : null
     if (tache && !texte) {
-      // (« donner le médicament » à 8 h et à 20 h : deux tâches)
-      const autreHeure = (l: readonly ListItem[]) => (heureVue ? l.filter((i) => (i.heure ?? null) === heureVue) : l)
-      const pareille = doublonTache(autreHeure(todo), nomTache, destinataires)
-        ?? doublonTache(autreHeure(ajoutsRef.current), nomTache, destinataires)
-        // celle qui revient déjà et attend son jour : une seule fois aussi
-        ?? (rythmeChoisi ? doublonTache(dormantes, nomTache, destinataires) : undefined)
+      // Même intitulé, mais un autre jour, une autre heure ou un autre accès : ce sont deux tâches.
+      const contexte = { echeance: echeanceVue, heure: heureVue, event_id: evenementChoisi, created_by: me.id, ...(accesOk ? accesEnvoye : { visibilite: 'famille' as const, visible_par: [] }), repete: rythmeChoisi }
+      const pareille = doublonTache(todo, nomTache, destinataires, contexte)
+        ?? doublonTache(ajoutsRef.current, nomTache, destinataires, contexte)
+        // Un rythme déjà en cours, même si sa prochaine occurrence attend son jour.
+        ?? (rythmeChoisi ? doublonTache(dormantes, nomTache, destinataires, contexte, 'serie') ?? doublonTache(todo, nomTache, destinataires, contexte, 'serie') ?? doublonTache(todo.filter(i => !i.id.startsWith('attente-') && peutModifierTache(i, me.id)), nomTache, destinataires, contexte, 'conversion') : undefined)
       if (pareille) {
         // « Sortir les poubelles tous les lundis », et elle y est déjà, sans rythme : c'est lui qu'on voulait
         if (rythmeChoisi && !pareille.repete && !pareille.id.startsWith('attente-') && peutModifierTache(pareille, me.id)) {
@@ -1460,7 +1466,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     const accesAjout = tache && accesOk && acces.visibilite !== 'famille' ? accesEnvoye : undefined
     // sa catégorie : celle qu'on a choisie, sinon celle que dit son nom (une idée touchée : celle que dit l'idée)
     const categorie = tache ? (texte !== undefined || categorieAjout === undefined ? devinerCategorie(t, categoriesPerso, prenomsEnfants) : categorieAjout) : null
-    const choisis = { quiChoisi, accesChoisi, categorieAjout, pourEvt, corrige, dite }
+    const choisis = { quiChoisi, accesChoisi, categorieAjout, pourEvt, corrige, dite, echeanceAjout, heureAjout, rythmeAjout }
     if (tache && texte === undefined) oublierChoix()
     // une catégorie regardée qui n'est pas la sienne : on revient à toutes, la nouvelle tâche se voit
     if (tache && categorieFiltre && categorieFiltre !== categorie) setCategorieFiltre(null)
@@ -1478,15 +1484,16 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
       setTacheRevelee(tmp.id)
     }
     const pour = tache ? destinataires : null
+    const versionEnvoi = versionTitre.current
     const envoyer = () => void fond(
       () => api.addItem(family.id, me.id, kind, t, pour, evt, accesAjout, pourQuand, categorie, rythmeChoisi, sonHeure),
       () => {
         modifierAjouts((a) => a.filter((x) => x.id !== tmp.id))
-        if (!texte) {
+        if (!texte && versionTitre.current === versionEnvoi) {
           setTitle(brut)
-          // et ce qu'on avait choisi pour elle
-          if (tache) (setQuiChoisi(choisis.quiChoisi), setAccesChoisi(choisis.accesChoisi), setCategorieAjout(choisis.categorieAjout), setPourEvt(choisis.pourEvt), setCorrige(choisis.corrige), setDite(choisis.dite))
-        }
+          // Restituer aussi les choix explicites de date, d'heure et de répétition.
+          if (tache) (setQuiChoisi(choisis.quiChoisi), setAccesChoisi(choisis.accesChoisi), setCategorieAjout(choisis.categorieAjout), setPourEvt(choisis.pourEvt), setCorrige(choisis.corrige), setDite(choisis.dite), setEcheanceAjout(choisis.echeanceAjout), setHeureAjout(choisis.heureAjout), setRythmeAjout(choisis.rythmeAjout))
+        } else if (!texte) toast('La saisie précédente n’a pas été ajoutée.', 'err')
       },
       // enregistrée : la ligne d'attente reste jusqu'à ce que la vraie arrive dans la liste (elle prend sa place et sa
       // clé, sans clignement), et non plus dès la réponse — sinon elle disparaissait, puis la vraie apparaissait
@@ -2222,9 +2229,9 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
               options={[
                 // les nombres changent sous les yeux quand on coche (Elisa, 4 déc. : les micro-interactions)
                 // Même compteur que les autres filtres, sur toutes les tâches en cours (avant pagination).
-                { key: 'toutes', label: todo.length ? <>En cours{'\u00a0'}·{'\u00a0'}<Nombre n={todo.length} /></> : 'En cours' },
-                { key: 'moi', label: pourMoi ? <>Pour moi{'\u00a0'}·{'\u00a0'}<Nombre n={pourMoi} /></> : 'Pour moi' },
-                { key: 'terminees', label: done.length ? <>Terminées{'\u00a0'}·{'\u00a0'}<Nombre n={done.length} /></> : 'Terminées' },
+                { key: 'toutes', label: <>En cours{'\u00a0'}·{'\u00a0'}<Nombre n={todo.length} /></> },
+                { key: 'moi', label: <>Pour moi{'\u00a0'}·{'\u00a0'}<Nombre n={pourMoi} /></> },
+                { key: 'terminees', label: <>Terminées{'\u00a0'}·{'\u00a0'}<Nombre n={done.length} /></> },
               ]}
             />
             </div>
@@ -2365,7 +2372,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
         </MochiVide>
       ) : filtre === 'moi' ? <MochiVide key="moi" className="anim-entre" pose="repos" titre="Rien pour toi !" texte="Aucune tâche pour toi ou pour toute la maison." />
         : filtre === 'terminees' ? <MochiVide key="terminees" className="anim-entre" pose="note" titre="Rien de terminé pour l’instant" texte="Les tâches cochées apparaîtront ici." />
-          : <MochiVide key="fait" className="anim-entre" pose="fait" titre="Tout est fait !" texte="Plus rien à faire à la maison. Profites-en !" />)}
+          : <MochiVide key="fait" className="anim-entre" pose="fait" titre="Tout est fait pour l’instant !" texte="Tes prochaines tâches apparaîtront ici. Profite-en !" />)}
       {/* les tâches : d'abord les libres, dans une carte ; puis celles des événements, une carte par événement sous son
           nom (un toucher l'ouvre), en commençant par les événements avec du retard */}
       {tache &&
@@ -2551,7 +2558,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
           )
           return (
             <Sheet title={i.title} onClose={() => setQuiConcerne(null)}
-              footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> Modifier la tâche</Btn>}>
+              footer={<Btn kind="teinte" onClick={() => (setQuiConcerne(null), ouvrirEditionTache(i))}><Pencil size={17} aria-hidden="true" /> {peutModifierTache(i, me.id) ? 'Modifier la tâche' : 'Modifier l’attribution'}</Btn>}>
               <div className="space-y-3 pb-4">
                 {/* « Pour qui » toujours, d'accord avec qui la voit (Elisa, 21 déc. : « il prend pas la confidentialité et
                     quand c'est toute la maison ») : confiée à quelqu'un, ses têtes ; sinon toute la maison quand toute la

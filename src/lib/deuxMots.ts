@@ -43,7 +43,8 @@ export function direNuits(n: number, ici: boolean, plusieurs = false): string {
 /** Le jour même : « Départ dans 2 h », « Arrivée dans 20 min » (le titre dit déjà « aujourd'hui »). */
 export function direAttente(minutes: number, arrive: boolean): string {
   const quoi = arrive ? 'Arrivée' : 'Départ'
-  return minutes < 2 ? 'C’est maintenant' : minutes < 60 ? `${quoi} dans ${minutes}\u00a0min` : `${quoi} dans ${Math.round(minutes / 60)}\u00a0h`
+  const heures = Math.floor(minutes / 60), reste = minutes % 60
+  return minutes < 2 ? 'C’est maintenant' : minutes < 60 ? `${quoi} dans ${minutes}\u00a0min` : reste ? `${quoi} dans ${heures}\u00a0h\u00a0${String(reste).padStart(2, '0')}` : `${quoi} dans ${heures}\u00a0h`
 }
 /** « du 6 au 7 février » : une nuit va d'un jour au lendemain. */
 export function direNuit(j: string): string {

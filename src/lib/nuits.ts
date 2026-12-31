@@ -292,9 +292,12 @@ export function journalDe(liste: Reveil[], r: ReglageNuits, cle: string, now: Da
 
 /** La journée : ce qui est noté depuis la fin de la nuit dernière (elle garde une heure de plus), jusqu'à maintenant. Une tétée
  *  notée à 14 h n'était nulle part : on ne pouvait ni la relire, ni la corriger. */
-export function journeeDe(liste: Reveil[], r: ReglageNuits, now: Date): Reveil[] {
-  const fin = gardesDe(r, nuitDerniere(r, now)).fin.getTime() + 3600000
-  return reveilsEntre(liste, r.bebe_id, new Date(fin + 1), new Date(now.getTime() + 60000))
+export function journeeDe(liste: Reveil[], r: ReglageNuits, now: Date, precedente: ReglageNuits = r): Reveil[] {
+  const n = nuitConcernee(r, now)
+  const fin = gardesDe(precedente, nuitDerniere(r, now)).fin.getTime() + 3600000
+  // Une fois la nuit ouverte, son journal reprend ce qui a été noté dans l'heure avant son début.
+  const jusqua = n.enCours ? Math.min(now.getTime() + 60000, gardesDe(r, n.cle).debut.getTime() - 3600000 - 1) : now.getTime() + 60000
+  return reveilsEntre(liste, r.bebe_id, new Date(fin + 1), new Date(jusqua))
 }
 /** « 3 tétées », « 2 biberons », « 4 repas » (les deux). */
 export function compterRepas(liste: readonly Reveil[]): string | null {

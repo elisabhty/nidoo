@@ -1405,6 +1405,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   const [attenteVerif, setAttenteVerif] = useState(false)
   const [sansVerif, setSansVerif] = useState(false)
   const verification = avecHeure && !donnees && !erreurHoraires && !sansVerif
+  const horairesNonVerifies = avecHeure && !donnees && (erreurHoraires || sansVerif)
   const conflitPour = (dou: 'ici' | 'maison') => {
     if (!avecHeure) return null
     const debut = instant(time, dou)
@@ -1523,6 +1524,7 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
     if (ok) {
       success()
       confettis()
+      if (horairesNonVerifies) toast(event ? 'Événement enregistré. Les emplois du temps n’ont pas pu être vérifiés.' : 'Événement ajouté. Les emplois du temps n’ont pas pu être vérifiés.', 'info')
       onClose()
     }
   }
@@ -1857,11 +1859,11 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
           )}
           {ko && <p role="alert" className="mt-2 px-0.5 text-note text-rouge">La fin doit être le même jour ou après le début.</p>}
           {verification && <p role="status" className="mt-2 text-note text-brume">Vérification des horaires…</p>}
-          {avecHeure && erreurHoraires && <p role="status" className="mt-2 text-note text-peche-fonce">Emplois du temps indisponibles. Seuls les événements visibles ont été vérifiés.</p>}
+          {horairesNonVerifies && <p role="status" className="mt-2 text-note text-peche-fonce">Emplois du temps indisponibles. Seuls les événements visibles ont été vérifiés.</p>}
           <Etage ouvert={!!dejaNote}>{dejaNote && (
             <p key={dejaNote.id} role="status" className="anim-entre mt-2.5 flex items-start gap-2.5 rounded-[14px] bg-peche-doux px-3 py-2.5 text-note text-encre">
               <CalendarClock size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-peche-fonce" aria-hidden="true" />
-              <span className="min-w-0 wrap-anywhere"><span className="block font-bold">Déjà dans l’agenda ce jour-là</span>{dejaNote.title}{!dejaNote.all_day && ` · ${timeLabel(new Date(dejaNote.starts_at))}${aussiMaison(new Date(dejaNote.starts_at), dejaNote.fuseau)}`}</span>
+              <span className="min-w-0 wrap-anywhere"><span className="block font-bold">Un événement similaire est déjà prévu ce jour-là</span>{dejaNote.title}{!dejaNote.all_day && ` · ${timeLabel(new Date(dejaNote.starts_at))}${aussiMaison(new Date(dejaNote.starts_at), dejaNote.fuseau)}`}</span>
             </p>
           )}</Etage>
           <Etage ouvert={!!(conflit && !(conflitPareil && dejaNote))}>{conflit && !(conflitPareil && dejaNote) && (

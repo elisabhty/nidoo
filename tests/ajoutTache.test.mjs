@@ -91,3 +91,25 @@ test('personne n’est nommé : c’est pour moi, sauf une tâche de la maison',
   for (const [phrase, categorie] of [['Sortir les poubelles', 'menage'], ['Acheter du pain', 'achats'], ['Emmener Noé au judo', 'enfants'], ['Arroser le jardin', 'perso:j1'], ['On doit appeler mamie', 'quotidien'], ['Écrire notre liste de Noël', null], ['Prévenir toute la famille', null], ['Aller marcher tous ensemble', null]])
     assert.equal(pourMoiParDefaut(phrase, categorie), false, phrase)
 })
+
+test('deux occurrences, heures ou accès différents ne sont pas un doublon', () => {
+  const contexte = { echeance: '2027-01-04', heure: '08:00', event_id: 'e', visibilite: 'prive', created_by: 'moi' }
+  const a = { ...tache('a','Appeler le dentiste','moi'), ...contexte }
+  assert.equal(doublonTache([a],a.title,'moi',contexte),a)
+  assert.equal(doublonTache([a],a.title,'moi',{...contexte,heure:'08:00:00'}),a)
+  for(const diff of [{echeance:'2027-01-05'},{heure:null},{heure:'20:00'},{event_id:'autre'},{visibilite:'famille'},{created_by:'autre'},{repete:'semaine'}]) {
+    assert.equal(doublonTache([a],a.title,'moi',{...contexte,...diff}),undefined,JSON.stringify(diff))
+    assert.equal(correspondAjout({...a,id:'b',...diff},{...a,connus:new Set()}),false,JSON.stringify(diff))
+  }
+  assert.equal(correspondAjout({...a,id:'b',kind:'course'},{...a,connus:new Set()}),false)
+  const famille={...a,visibilite:'famille'}
+  assert.equal(correspondAjout({...famille,id:'b',created_by:'autre'},{...famille,connus:new Set()}),false)
+  const selection={...a,visibilite:'selection',visible_par:['a','b']}
+  assert.equal(doublonTache([selection],a.title,'moi',{...selection,visible_par:['b','a','moi']}),selection)
+  assert.equal(doublonTache([selection],a.title,'moi',{...selection,visible_par:['b']}),undefined)
+  const routine={...a,repete:'semaine',repete_origine:'2027-01-04',echeance:'2027-01-11'}
+  assert.equal(doublonTache([routine],a.title,'moi',{...contexte,repete:'semaine'},'serie'),routine)
+  assert.equal(doublonTache([routine],a.title,'moi',{...contexte,repete:'semaine',echeance:'2027-01-05'},'serie'),undefined)
+  assert.equal(doublonTache([a],a.title,'moi',{...contexte,repete:'semaine'},'conversion'),a)
+  assert.equal(doublonTache([a],a.title,'moi',{...contexte,repete:'semaine',echeance:'2027-01-05'},'conversion'),undefined)
+})

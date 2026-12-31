@@ -233,3 +233,36 @@ test('historique : le 31 au soir et le 1er au matin forment une seule nuit, sans
   assert.equal(N.compterReveils(nuit), 2)
   assert.equal(N.journalDe(notes, base, '2027-01-01', le(35, 10)).length, 1)
 })
+
+test('les activités du jour restent lisibles après le coucher et après minuit, sans doublons', () => {
+  const v=(id,d)=>({id,family_id:'f',bebe_id:'lou',member_id:'elisa',kind:'tetee',cote:null,at:d.toISOString()})
+  const soir={...base,debut:21*60,fin:7*60,releve:2*60}
+  const l=[v('matin',le(10,8,30)),v('midi',le(10,14)),v('avant-debut',le(10,20)),v('nuit',le(10,21,30))]
+  for(const now of [le(10,22),le(11,3)]){
+    const jour=N.journeeDe(l,soir,now)
+    const nuit=N.journalDe(l,soir,'2026-12-10',now)
+    assert.deepEqual(jour.map(x=>x.id),['midi','matin'])
+    assert.deepEqual(nuit.map(x=>x.id),['nuit','avant-debut'])
+  }
+  assert.deepEqual(N.journeeDe(l,soir,le(10,20,30)).map(x=>x.id),['avant-debut','midi','matin'])
+})
+
+test('une tétée et une couche notées rapidement : l’échec de la première ne fait pas disparaître la seconde', async () => {
+  const {fileEcrituresNuits}=await loadTs('src/lib/nuitsEcritures.ts')
+  let donnees={reglages:[],reveils:[]}, relues=0, refuse
+  const env=[]
+  const f=fileEcrituresNuits(()=>donnees, n=>{donnees=n},()=>{relues++})
+  const ajouter=id=>n=>({...n,reveils:[{id},...n.reveils]})
+  const a=f.ajouter(ajouter('tetee'),()=>{env.push('tetee'); return new Promise((_,non)=>{refuse=non})})
+  const b=f.ajouter(ajouter('couche'),async()=>{env.push('couche')})
+  assert.deepEqual(donnees.reveils.map(x=>x.id),['couche','tetee'])
+  assert.deepEqual(env,['tetee'])
+  assert.equal(f.active(),true)
+  refuse(Error('réseau'))
+  assert.equal(await a,false)
+  assert.equal(await b,true)
+  assert.deepEqual(env,['tetee','couche'])
+  assert.deepEqual(donnees.reveils.map(x=>x.id),['couche'])
+  assert.equal(f.active(),false)
+  assert.equal(relues,1)
+})

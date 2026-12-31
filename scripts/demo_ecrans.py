@@ -234,7 +234,7 @@ def changer(e, cote):
     f = Film(f'changer-{cote}', e)
     autre, jour, rendu = ('Papa', 17, 12) if cote == 'a' else ('Maman', 9, 16)
     chez(e, cote, deux(e, [CHANGE()] if cote == 'b' else []))
-    b = e.el('Proposer un changement')
+    b = e.el('Demander un changement de garde')
     f.prise('1', b)
     b.click()
     e.p.wait_for_timeout(1100)

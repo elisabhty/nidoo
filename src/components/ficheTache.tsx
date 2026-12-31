@@ -82,6 +82,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
 }) {
   const [ouvert, setOuvert] = useState<Question | null>(auteurSeul ? 'qui' : null)
   const deplier = (q: Question) => {
+    window.clearTimeout(fermeture.current)
     tap()
     // le clavier du nom se range : il cacherait les choix
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
@@ -97,11 +98,11 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
     window.clearTimeout(fermeture.current)
     fermeture.current = window.setTimeout(() => setOuvert(null), 280)
   }
-  useEffect(() => { if (fini) (setOuvert(null), setRythmes(false)) }, [fini])
+  useEffect(() => { if (fini) (window.clearTimeout(fermeture.current), setOuvert(null), setRythmes(false)) }, [fini])
   const bord = ajout ? 'py-0.5' : 'py-1.5'
   const choisis = qui.map((id) => members.find((m) => m.id === id)).filter((m): m is Member => !!m)
   const noms = choisis.map((m) => (m.id === moi ? 'Moi' : m.display_name))
-  const quiDit = noms.length ? listeDeNoms(noms) : restreinte ? 'Personne' : 'Toute la maison'
+  const quiDit = noms.length ? listeDeNoms(noms) : restreinte ? 'Personne en particulier' : 'Toute la maison'
   const accesDits = accesResume(acces, members, moi, qui)
   const IconeAcces = acces.visibilite === 'famille' ? House : accesDits === 'Moi uniquement' ? Lock : Users
   const cat = categorieDe(categorie, categories)
@@ -135,7 +136,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
 
       {!auteurSeul && (
         <LigneFiche {...ligne('jour')} icone={<CalendarDays size={19} strokeWidth={2.2} />} label="Pour quand ?" cle={`${jour?.texte ?? ''}${heure ?? ''}${ajout ? rythmeDit : ''}`} vide={!jour}
-          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}{heure && ` · ${heureCourte(heure)}`}</> : jour ? <span data-retard={jour.retard} className={jour.presse ? 'echeance-presse' : undefined}>{jour.texte}{heure && ` · ${heureCourte(heure)}`}</span> : 'Pas de date'}>
+          reponse={ajout && rythmeDit ? <><Repeat size={14} strokeWidth={2.4} className="shrink-0 text-brume" aria-hidden="true" />{rythmeDit}{heure && ` · ${heureCourte(heure)}`}</> : jour ? <span data-retard={jour.retard} className={jour.presse ? 'echeance-presse' : undefined}>{jour.texte}{heure && ` · ${heureCourte(heure)}`}</span> : 'Sans date'}>
           <div className={bord}>
             <ChoixEcheance grand sansDate value={echeance} heure={heure} onHeure={onHeure} disabled={disabled} onChange={(iso) => {
               onEcheance(iso)
@@ -161,7 +162,7 @@ export function QuestionsTache({ moi, members, pourQui = members, categories, ev
       {/* elle revient (Elisa, 22 déc.) : cochée, la suivante s'écrit toute seule. Un rythme part d'un jour : sans date,
           aujourd'hui ; et sans rythme, plus rien ne revient */}
       {peutRepeter && !auteurSeul && !ajout && (
-        <LigneFiche {...ligne('rythme')} icone={<Repeat size={19} strokeWidth={2.2} />} label="Répétition" cle={rythmeDit} vide={!rythmeDit} reponse={rythmeDit || 'Jamais'}>
+        <LigneFiche {...ligne('rythme')} icone={<Repeat size={19} strokeWidth={2.2} />} label="Répétition" cle={rythmeDit} vide={!rythmeDit} reponse={rythmeDit || 'Ne se répète pas'}>
           <div className="py-1.5"><ChoixRythme grand value={repete} onChange={(r) => { onRepete(r); if (r && !echeance) onEcheance(isoDe(new Date())) }} disabled={disabled} /></div>
         </LigneFiche>
       )}
@@ -250,7 +251,7 @@ export function FicheTache({ tache, moi, members, categories, evenements, accesO
       {auteurSeul && (
         <p className="flex items-start gap-2 rounded-2xl bg-carte px-3.5 py-3 text-sous text-brume">
           <Lock size={15} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>{auteur ? `${auteur.display_name} a créé cette tâche.` : 'Cette tâche a été partagée avec certaines personnes.'} Tu peux la cocher ou t’en charger.</span>
+          <span>{auteur ? `${auteur.display_name} a créé cette tâche.` : 'Cette tâche a été partagée avec certaines personnes.'} Tu peux la cocher ou choisir qui s’en charge. Les autres informations restent à son auteur.</span>
         </p>
       )}
       <section className="rounded-groupe bg-carte px-4 shadow-carte">
