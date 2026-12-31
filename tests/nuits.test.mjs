@@ -94,7 +94,7 @@ test('les mots : heures et durées', () => {
   assert.equal(N.duree(270), '4 h 30')
   assert.equal(N.duree(45), '45 min')
   assert.equal(N.ilYA(le(10, 1, 40).toISOString(), le(10, 3)), 'il y a 1 h 20')
-  assert.deepEqual(N.genresPour('mixte'), ['tetee', 'biberon', 'couche', 'calin'])
+  assert.deepEqual(N.genresPour('mixte'), ['tetee', 'biberon', 'couche', 'rendormi'])
 })
 
 const reveil = (id, qui, at, kind = 'tetee', cote = 'g') => ({ id, family_id: 'f', bebe_id: 'lou', member_id: qui, kind, cote, at: at.toISOString() })
@@ -232,4 +232,25 @@ test('historique : le 31 au soir et le 1er au matin forment une seule nuit, sans
   assert.deepEqual(nuit.map(x => x.kind), ['calin', 'biberon', 'couche'])
   assert.equal(N.compterReveils(nuit), 2)
   assert.equal(N.journalDe(notes, base, '2027-01-01', le(35, 10)).length, 1)
+})
+
+const geste = (kind, min, member_id = 'elisa') => ({ kind, at: le(10, 1, min).toISOString(), member_id, bebe_id: 'lou' })
+test('un réveil suivi reste ouvert pendant les soins, même après 30 minutes', () => {
+  const debut = geste('reveil', 0)
+  const soins = [geste('couche', 39), { ...geste('biberon', 8), ml: 110, commentaire: 'A bu doucement' }, debut]
+  assert.deepEqual(N.bilanNuit(soins), { nombre: 1, temps: 0, mesurees: 0, enCours: debut })
+  const fini = [geste('rendormi', 43, 'paul'), ...soins]
+  assert.deepEqual(N.bilanNuit(fini), { nombre: 1, temps: 43 * 60000, mesurees: 1, enCours: null })
+  assert.equal(N.compterRepas(fini), '1 biberon')
+  assert.equal(N.pourLaReleve(fini, 'lou', le(10, 2)).repas.commentaire, 'A bu doucement')
+})
+test('un autre réveil rapproché après Rendormi compte séparément', () => {
+  const liste = [geste('reveil', 0), geste('rendormi', 10), geste('reveil', 15), geste('rendormi', 19)]
+  assert.deepEqual(N.bilanNuit(liste.reverse()), { nombre: 2, temps: 840000, mesurees: 2, enCours: null })
+})
+test('un oubli ou deux prises en charge simultanées ne gonflent pas le bilan', () => {
+  assert.equal(N.compterReveils([geste('rendormi', 1)]), 0)
+  assert.equal(N.bilanNuit([geste('calin', 0), geste('rendormi', 55)]).mesurees, 0)
+  assert.equal(N.compterReveils([geste('reveil', 0), geste('reveil', 0, 'paul')]), 1)
+  assert.equal(N.compterReveils([geste('couche', 0), geste('couche', 31)]), 2)
 })

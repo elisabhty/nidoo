@@ -5,7 +5,7 @@
 import { heureLocale } from '../langues/dates'
 
 export type Repas = 'sein' | 'biberon' | 'mixte'
-export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin' | 'rendormi'
+export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin' | 'rendormi' | 'reveil'
 export type Cote = 'g' | 'd'
 
 /** Les réglages des nuits d'un bébé (une ligne par bébé). Les heures sont en minutes depuis minuit. */
@@ -35,6 +35,8 @@ export type Reveil = {
   bebe_id: string
   member_id: string
   kind: GenreReveil
+  commentaire?: string | null
+  ml?: number | null
   cote: Cote | null
   at: string
 }
@@ -304,23 +306,37 @@ export function compterRepas(liste: readonly Reveil[]): string | null {
   return t && b ? `${n} repas` : t ? `${n} tétée${n > 1 ? 's' : ''}` : `${n} biberon${n > 1 ? 's' : ''}`
 }
 
-/** Un rendormissement clôt le réveil sans en créer un. Sans cette indication,
- * on conserve le regroupement des gestes espacés de 30 minutes au plus. */
-export function compterReveils(liste: Reveil[]): number {
-  const gestes = [...liste].sort((a, b) => Date.parse(a.at) - Date.parse(b.at) ||
-    Number(a.kind === 'rendormi') - Number(b.kind === 'rendormi'))
+/** Les heures explicites servent au chronométrage. Les anciens journaux
+ * sans début de réveil conservent le regroupement à 30 minutes. */
+export function bilanNuit(liste: readonly Reveil[]) {
+  // L’affichage peut être décalé dans le fuseau de la maison.
+  const instantDe = (x: Reveil & { atReel?: string }) => Date.parse(x.atReel ?? x.at)
+  const ordre = (x: Reveil) => x.kind === 'reveil' ? 0 : x.kind === 'rendormi' ? 2 : 1
+  const gestes = [...liste].sort((a, b) => instantDe(a) - instantDe(b) || ordre(a) - ordre(b))
   let dernier: number | null = null
-  let n = 0
-  for (const geste of gestes) {
-    if (geste.kind === 'rendormi') {
+  let enCours: Reveil | null = null
+  let nombre = 0, mesurees = 0, temps = 0
+  for (const x of gestes) {
+    const instant = instantDe(x)
+    if (x.kind === 'rendormi') {
+      if (enCours) {
+        temps += instant - instantDe(enCours)
+        mesurees++
+      }
       dernier = null
+      enCours = null
       continue
     }
-    const instant = Date.parse(geste.at)
-    if (dernier === null || instant - dernier > 30 * 60000) n++
+    if (enCours) continue
+    if (dernier === null || instant - dernier > 30 * 60000) nombre++
+    if (x.kind === 'reveil') enCours = x
     dernier = instant
   }
-  return n
+  return { nombre, mesurees, temps, enCours }
+}
+
+export function compterReveils(liste: Reveil[]): number {
+  return bilanNuit(liste).nombre
 }
 
 export type Releve = {

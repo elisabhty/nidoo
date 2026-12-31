@@ -660,7 +660,7 @@ export function createSupabaseBackend(): Backend {
     async historiqueNuits(fid, bebe, debut, fin) {
       const reveils: Reveil[] = []
       for (;;) {
-        const { data, error } = await sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at')
+        const { data, error } = await sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at, commentaire, ml')
           .eq('family_id', fid).eq('bebe_id', bebe).gte('at', debut).lt('at', fin)
           .order('at').order('id').range(reveils.length, reveils.length + 399)
         if (error) throw error
@@ -680,7 +680,7 @@ export function createSupabaseBackend(): Backend {
       const neuve = nuitsEnTrace !== false
       const [r, v, p, c] = await Promise.all([
         sb.from('nuits').select('*').eq('family_id', fid),
-        sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at').eq('family_id', fid).gte('at', depuis).order('at', { ascending: false }).limit(400),
+        sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at, commentaire, ml').eq('family_id', fid).gte('at', depuis).order('at', { ascending: false }).limit(400),
         neuve ? sb.rpc('nuits_prises', { p_family: fid }) : null,
         neuve ? sb.from('nuit_changements').select('id, bebe_id, par, at, avant, apres').eq('family_id', fid).order('at', { ascending: false }).limit(30) : null,
       ])
