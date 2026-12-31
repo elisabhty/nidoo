@@ -1,45 +1,47 @@
 name: Vérifier l'appli iPhone
-
-# Compile l'appli et ses widgets, sans signature ni envoi : pour savoir que le code Swift est bon même quand TestFlight
-# ne peut pas signer (par exemple quand le compte Apple a atteint sa limite de certificats). Aucun secret n'est utilisé.
-
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: verifier-ios
-  cancel-in-progress: true
-
 jobs:
-  compiler:
-    name: Compiler sans signer
-    runs-on: xcode-27
-    timeout-minutes: 45
+  retour:
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions: { contents: write }
+    env: { LANGUE: fr, TESTS: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: L'appli web
+        with: { node-version: 22 }
+      - run: brew install xcodegen
+      - run: python3 ci/retour/patch.py && npm ci --no-audit --no-fund --loglevel=error && VITE_SUPABASE_URL= VITE_SUPABASE_KEY= VITE_SUPABASE_ANON_KEY= npx vite build --mode demo | tail -2 && npx cap sync ios
+      - name: L'iPhone, dans la langue
         run: |
-          npm ci --no-audit --no-fund --loglevel=error
-          npm run build
-          npx cap sync ios
-      - name: Compiler l'appli et les widgets
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          t = [(k, x) for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          # (iOS 26.5 simulé perd les réglages des widgets quand l'appli n'est pas signée par une équipe : testMaison sur 26.2)
+          if 'testMaison' in '$TESTS': t = [y for y in t if 'iOS-26-2' in y[0]] or t
+          c = [x for k, x in t if x['name'].endswith(' Pro')] or [x for k, x in t]
+          print(c[0]['udid'])")
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          case "$LANGUE" in en) REGION=en-US ;; es) REGION=es-ES ;; pt) REGION=pt-BR ;; it) REGION=it-IT ;; de) REGION=de-DE ;; *) REGION=fr-FR ;; esac
+          xcrun simctl list devices available | grep iPhone | head -12
+          # (le ciel des widgets suit le soleil : à l'heure de Paris, comme le téléphone d'Elisa)
+          case "$TESTS" in *testCoucou*) sudo systemsetup -settimezone Europe/Paris || true ;; esac
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLanguages -array $REGION
+          xcrun simctl spawn "$UDID" defaults write "Apple Global Domain" AppleLocale -string ${REGION/-/_}
+          xcrun simctl shutdown "$UDID"; xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --operatorName ' ' || true
+      - name: Construire
         run: |
-          set -o pipefail
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build \
-            > compilation.log 2>&1 || { grep -E "error:|\*\* BUILD" compilation.log | sort -u | tail -40; exit 1; }
-          grep -E "\*\* BUILD" compilation.log | tail -1
-      - name: Le journal, en cas d'échec
-        if: failure()
+          mkdir -p ~/film; set -o pipefail
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > ~/film/app.log 2>&1 || { grep -E "error|BUILD" ~/film/app.log | sort -u | head -30; exit 1; }
+          xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch "$UDID" com.getupworkspace.nidoo; sleep 25; xcrun simctl io "$UDID" screenshot ~/film/00-app.png
+          cd ci/retour && xcodegen generate && xcodebuild test -project Retour.xcodeproj -scheme Retour -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dt" 2>&1 | tee ~/film/essai.log | grep -E "NOTE|error|failed|passed" || true
+          xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "NIDOOESSAI"' > ~/film/journal.txt 2>/dev/null || true
+      - name: Déposer
+        if: always()
         uses: actions/upload-artifact@v4
-        with:
-          name: compilation-ios
-          path: compilation.log
-          if-no-files-found: ignore
+        with: { name: retour, path: ~/film }

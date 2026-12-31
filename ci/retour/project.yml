@@ -1,0 +1,16 @@
+name: Retour
+options: { deploymentTarget: { iOS: "17.0" } }
+targets:
+  Hote:
+    type: application
+    platform: iOS
+    sources: [App.swift]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, INFOPLIST_KEY_CFBundleDisplayName: Hote, PRODUCT_BUNDLE_IDENTIFIER: com.essai.hote, CODE_SIGN_IDENTITY: "-", TARGETED_DEVICE_FAMILY: "1" } }
+  Gestes:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Gestes.swift]
+    dependencies: [{ target: Hote }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.essai.hote.gestes, TEST_TARGET_NAME: Hote, CODE_SIGN_IDENTITY: "-" } }
+schemes:
+  Retour: { build: { targets: { Hote: all, Gestes: [test] } }, test: { targets: [Gestes], language: fr, region: FR } }
