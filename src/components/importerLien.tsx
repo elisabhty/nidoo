@@ -180,6 +180,7 @@ export function ImporterLienSheet({
   }))
   const articles = useMemo(() => (lu ? articlesPourCourses(lu) : []), [lu])
   const courses = lu?.pour === 'courses'
+  const voirRecette = courses && (lu.nbEtapes ?? 0) > 0
   const cadeau = lu?.pour === 'wishlist'
   const masquees = listesMasquees(listes, state.me.id).filter((o) => !creees.includes(o))
   const options = [...new Set([...OCCASIONS_PROPOSEES.map((o) => o.key as string), ...listesDe(listes, state.me.id), ...creees])].filter((o) => !masquees.includes(o))
@@ -316,7 +317,7 @@ export function ImporterLienSheet({
           'Ajouter à ma wishlist'
         )}
       </Btn>
-      {courses && <Btn kind="teinte" className="mt-2" disabled={envoi !== 'non'} onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))}>
+      {courses && !voirRecette && <Btn kind="teinte" className="mt-2" disabled={envoi !== 'non'} onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))}>
         <BookOpen size={19} strokeWidth={2.2} aria-hidden="true" /> Garder la recette
       </Btn>}
       </>
@@ -437,10 +438,23 @@ export function ImporterLienSheet({
             {source(lu)}
 
             <LigneTraduction etat={traduction.etat} de={lu.langue} lancer={traduction.lancer} />
-            {courses && lu.nbEtapes !== undefined && (
-              <div role="status" className={`mt-3 flex items-center gap-2 rounded-[16px] px-3 py-2.5 text-note font-semibold ${lu.nbEtapes > 0 ? 'bg-teinte-doux text-teinte-fonce' : 'bg-creme text-[#7A5A1E]'}`}>
+            {voirRecette && (
+              <button
+                type="button"
+                disabled={envoi !== 'non'}
+                onClick={() => (tap(), onVers('recette', lu.lien || lien || ''))}
+                className="presse mt-3 flex min-h-12 w-full items-center gap-2 rounded-[16px] bg-teinte-doux px-3 py-2.5 text-left text-note font-semibold text-teinte-fonce"
+              >
                 <BookOpen size={17} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
-                <span>{lu.nbEtapes > 0 ? (lu.nbEtapes === 1 ? '1 étape repérée' : `${lu.nbEtapes} étapes repérées`) : 'Les étapes sont à compléter.'}</span>
+                <span className="flex-1">Voir la recette</span>
+                <span className="font-medium">{lu.nbEtapes === 1 ? '1 étape' : `${lu.nbEtapes} étapes`}</span>
+                <ChevronRight size={18} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+              </button>
+            )}
+            {courses && lu.nbEtapes === 0 && (
+              <div role="status" className="mt-3 flex items-center gap-2 rounded-[16px] bg-creme px-3 py-2.5 text-note font-semibold text-[#7A5A1E]">
+                <BookOpen size={17} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />
+                <span>Les étapes sont à compléter.</span>
               </div>
             )}
             {lu.devine && (
