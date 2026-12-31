@@ -3,7 +3,7 @@
 // Une petite carte à pages : ce qu'on a vécu, les tâches qui restent, où dort l'enfant qui a deux maisons, les nuits du bébé,
 // et la semaine qui vient. Une page sans rien à dire n'existe pas. Ici, seulement les calculs (rien de React, pour les tests).
 import { direDate, ecart, jourDe, lundiDe, nuit, plus, type Cote, type Garde } from './garde'
-import { compterReveils, journalDe, nuitDerniere, reglageDeLaNuit, quiCommence, type Changement, type ReglageNuits, type Reveil } from './nuits'
+import { compterReveils, journalDe, nuitDerniere, reglageDeLaNuit, toursDe, type Changement, type ReglageNuits, type Reveil } from './nuits'
 
 /** Le dimanche, à partir de 18 h : l'heure où part la notification. Avant, et le lundi matin, la carte attend dans « Pour toi ». */
 export const HEURE_BILAN = 18
@@ -71,7 +71,7 @@ export function plusCalme(l: NuitPassee[]): NuitPassee | null {
   return k.length === 1 ? k[0] : null
 }
 /** Qui commence, les sept nuits qui viennent (à partir de `du`). */
-export const quiVeille = (r: ReglageNuits, du: string) => Array.from({ length: 7 }, (_, i) => ({ cle: plus(du, i), qui: quiCommence(r, plus(du, i)) }))
+export const quiVeille = (r: ReglageNuits, du: string) => Array.from({ length: 7 }, (_, i) => ({ cle: plus(du, i), qui: toursDe(r, plus(du, i))[0] }))
 
 // ───── La semaine qui vient ─────
 /** Ce qui arrive d'ici la fin de la semaine suivante, sans ce qui est déjà passé (un séjour commencé compte encore : `fin`). */

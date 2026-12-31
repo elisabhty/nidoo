@@ -10,7 +10,7 @@ import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import type { CalendrierEcole } from './calendrierScolaire'
 import { demoAgir, demoCalendrier, demoFuseau, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
-import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
+import { etatNuit, fuseauDici, gardesDe, nomLibre, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import { aReporter, depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Mensuelle, type Poste } from './budget'
 import { NOM_MAX, type SaisieEnveloppe } from './enveloppes'
@@ -1519,7 +1519,7 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       const n = f.nuits ?? { reglages: [], reveils: [] }
       // les mêmes règles que la base : ses deux parents, personne d'autre
-      return pourMoi({ reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents] })), reveils: n.reveils.map((r) => ({ ...r })), changements: [...(n.changements ?? [])], trace: true }, myId(f))
+      return pourMoi({ reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents], apart: r.apart ?? {} })), reveils: n.reveils.map((r) => ({ ...r })), changements: [...(n.changements ?? [])], trace: true }, myId(f))
     },
     async reglerNuits(fid, r) {
       const f = fam(fid)
@@ -1528,6 +1528,8 @@ export function createLocalBackend(): Backend {
       const ancien = f.nuits?.reglages.find((x) => x.bebe_id === r.bebe_id)
       if (!bebe || !parents.length || parents.length > 2 || parents.length !== r.parents.length || parents[0] === parents[1] || !parents.includes(r.premier) || !parents.includes(myId(f)) || (ancien && !ancien.parents.includes(myId(f)))) throw new Error('Non autorisé')
       f.nuits ??= { reglages: [], reveils: [] }
+      // les mêmes règles que la base : deux noms par nuit, des membres de la maison ou un prénom
+      for (const t of Object.values(r.apart ?? {})) if (t.length !== 2 || t.some((id) => !nomLibre(id) && !f.members.some((m) => m.id === id && m.id !== r.bebe_id))) throw new Error('Non autorisé')
       const premiere = !ancien
       if (ancien) {
         const net = ({ parents, debut, releve, fin, premier, ref, repas, allaite }: typeof r) => ({ parents: [...parents], debut, releve, fin, premier, ref, repas, allaite })

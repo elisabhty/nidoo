@@ -3243,3 +3243,27 @@ Le jour J, un message t’attend sur l’accueil.	On your birthday, a message wi
 Profite bien de ta journée !	Enjoy your day!	¡Disfruta de tu día!	Aproveite o seu dia!	Goditi la giornata!	Genieß deinen Tag!
 Ce profil doit être relié à un compte NIDOO pour recevoir des attentions.	This profile needs a linked NIDOO account to receive gestures of affection.	Este perfil debe estar vinculado a una cuenta de NIDOO para recibir muestras de cariño.	Este perfil precisa estar vinculado a uma conta NIDOO para receber gestos de carinho.	Questo profilo deve essere collegato a un account NIDOO per ricevere gesti d’affetto.	Dieses Profil muss mit einem NIDOO-Konto verknüpft sein, um liebe Grüße zu empfangen.
 Choisir un autre proche	Choose someone else	Elegir a otra persona	Escolher outra pessoa	Scegli un’altra persona	Jemand anderen auswählen
+{0} : {1}, toute la nuit	{0}: {1}, all night	{0}: {1}, toda la noche	{0}: {1}, a noite toda	{0}: {1}, tutta la notte	{0}: {1}, die ganze Nacht
+Ce soir : {0}, toute la nuit	Tonight: {0}, all night	Esta noche: {0}, toda la noche	Hoje à noite: {0}, a noite toda	Stasera: {0}, tutta la notte	Heute Abend: {0}, die ganze Nacht
+Qui veille cette nuit ?	Who’s on tonight?	¿Quién vela esta noche?	Quem cuida nesta noite?	Chi veglia stanotte?	Wer wacht heute Nacht?
+Qui veille ce soir ?	Who’s on tonight?	¿Quién vela esta noche?	Quem cuida hoje à noite?	Chi veglia stasera?	Wer wacht heute Abend?
+Dors bien : {0} prend le relais à {1}.	Sleep well: {0} takes over at {1}.	Que descanses: {0} toma el relevo a las {1}.	Durma bem: {0} assume às {1}.	Dormi bene: {0} dà il cambio alle {1}.	Schlaf gut: {0} übernimmt um {1}.
+Toute la nuit, jusqu’à {0}.	All night, until {0}.	Toda la noche, hasta las {0}.	A noite toda, até as {0}.	Tutta la notte, fino alle {0}.	Die ganze Nacht, bis {0}.
+La nuit prochaine, tout revient comme d’habitude.	Tomorrow night, everything goes back to normal.	La próxima noche, todo vuelve a ser como siempre.	Na próxima noite, tudo volta ao normal.	La prossima notte tutto torna come al solito.	Nächste Nacht ist alles wieder wie gewohnt.
+Demain soir, tout revient comme d’habitude.	Tomorrow evening, everything goes back to normal.	Mañana por la noche, todo vuelve a ser como siempre.	Amanhã à noite, tudo volta ao normal.	Domani sera tutto torna come al solito.	Morgen Abend ist alles wieder wie gewohnt.
+tout revient comme d’habitude.	everything goes back to normal.	todo vuelve a ser como siempre.	tudo volta ao normal.	tutto torna come al solito.	ist alles wieder wie gewohnt.
+c’est toi qui commences, puis vous alternez.	you go first, then you alternate.	empiezas tú y luego os turnáis.	você começa, depois vocês se revezam.	cominci tu, poi vi alternate.	fängst du an, danach wechselt ihr euch ab.
+c’est {0} qui commence, puis vous alternez.	{0} goes first, then you alternate.	empieza {0} y luego os turnáis.	{0} começa, depois vocês se revezam.	comincia {0}, poi vi alternate.	fängt {0} an, danach wechselt ihr euch ab.
+{0}, toute la nuit	{0}, all night	{0}, toda la noche	{0}, a noite toda	{0}, tutta la notte	{0}, die ganze Nacht
+{0}, puis {1} à {2}	{0}, then {1} at {2}	{0}, luego {1} a las {2}	{0}, depois {1} às {2}	{0}, poi {1} alle {2}	{0}, dann {1} um {2}
+Ajouter ce prénom	Add this name	Añadir este nombre	Adicionar este nome	Aggiungi questo nome	Diesen Namen hinzufügen
+Juste cette nuit. Ton planning ne change pas.	Just for tonight. Your schedule stays the same.	Solo esta noche. Tu planning no cambia.	Só nesta noite. Sua escala não muda.	Solo stanotte. I tuoi turni non cambiano.	Nur heute Nacht. Dein Plan bleibt gleich.
+Maintenant, jusqu’à {0}	Now, until {0}	Ahora, hasta las {0}	Agora, até as {0}	Adesso, fino alle {0}	Jetzt, bis {0}
+Une ou deux personnes	One or two people	Una o dos personas	Uma ou duas pessoas	Una o due persone	Eine oder zwei Personen
+Toute la nuit	All night	Toda la noche	A noite toda	Tutta la notte	Ganze Nacht
+Deux tours	Two turns	Dos turnos	Dois turnos	Due turni	Zwei Schichten
+Pense à prévenir {0} : vos nuits restent privées, son Nidoo ne les montre pas.	Remember to tell {0}: your nights stay private, so {0} won’t see them in Nidoo.	Acuérdate de avisar a {0}: vuestras noches son privadas y no aparecen en su Nidoo.	Lembre-se de avisar {0}: as noites de vocês são privadas e não aparecem no Nidoo de {0}.	Ricordati di avvisare {0}: le vostre notti restano private, nel suo Nidoo non si vedono.	Sag {0} Bescheid: Eure Nächte bleiben privat und sind dort in Nidoo nicht zu sehen.
+Pas besoin de Nidoo : c’est toi qui notes pour eux, si tu veux.	They don’t need Nidoo: you can log for them if you like.	No necesitan Nidoo: tú anotas por ellos, si quieres.	Não precisam do Nidoo: você anota por eles, se quiser.	Non serve Nidoo: annoti tu per loro, se vuoi.	Sie brauchen kein Nidoo: Du trägst für sie ein, wenn du magst.
+{0} n’a pas besoin de Nidoo : c’est toi qui notes les réveils, si tu veux.	{0} doesn’t need Nidoo: you can log the wake-ups if you like.	{0} no necesita Nidoo: tú anotas los despertares, si quieres.	{0} não precisa do Nidoo: você anota os despertares, se quiser.	A {0} non serve Nidoo: annoti tu i risvegli, se vuoi.	{0} braucht kein Nidoo: Du trägst das Aufwachen ein, wenn du magst.
+Revenir au planning habituel	Back to the usual schedule	Volver al planning habitual	Voltar à escala habitual	Torna ai turni abituali	Zurück zum üblichen Plan
+Juste cette nuit	Just tonight	Solo esta noche	Só nesta noite	Solo stanotte	Nur heute Nacht

@@ -3288,6 +3288,751 @@
   }
  },
  {
+  "nom": "mamie toute la nuit, 20:00",
+  "maintenant": "2026-12-25T19:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "nom:Mamie"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": false,
+   "premier": "nom:Mamie",
+   "second": "nom:Mamie",
+   "qui": null,
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "mamie puis maman, 20:00",
+  "maintenant": "2026-12-25T19:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": false,
+   "premier": "nom:Mamie",
+   "second": "maman",
+   "qui": null,
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "maman toute la nuit, 20:00",
+  "maintenant": "2026-12-25T19:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "maman",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": false,
+   "premier": "maman",
+   "second": "maman",
+   "qui": null,
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "mamie toute la nuit, 23:00",
+  "maintenant": "2026-12-25T22:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "nom:Mamie"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "nom:Mamie",
+   "second": "nom:Mamie",
+   "qui": "nom:Mamie",
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "mamie puis maman, 23:00",
+  "maintenant": "2026-12-25T22:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "nom:Mamie",
+   "second": "maman",
+   "qui": "nom:Mamie",
+   "avantReleve": true,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "maman toute la nuit, 23:00",
+  "maintenant": "2026-12-25T22:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "maman",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "maman",
+   "second": "maman",
+   "qui": "maman",
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "mamie le 25, vu le 25 à 3 h",
+  "maintenant": "2026-12-25T02:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "nom:Mamie"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "papa",
+   "second": "maman",
+   "qui": "maman",
+   "avantReleve": false,
+   "debut": 1798142400,
+   "releve": 1798160400,
+   "fin": 1798178400,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "mamie le 25, vu le 26 à 3 h",
+  "maintenant": "2026-12-26T02:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "nom:Mamie"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "nom:Mamie",
+   "second": "nom:Mamie",
+   "qui": "nom:Mamie",
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "mamie le 25, vu le 27 à 3 h",
+  "maintenant": "2026-12-27T02:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "papa",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "papa",
+     "n": "Papa",
+     "c": "ciel",
+     "la": true
+    },
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "nom:Mamie"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "papa",
+   "second": "maman",
+   "qui": "maman",
+   "avantReleve": false,
+   "debut": 1798315200,
+   "releve": 1798333200,
+   "fin": 1798351200,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "seule, avec mamie, 01:00",
+  "maintenant": "2026-12-26T00:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "maman",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    },
+    {
+     "id": "",
+     "n": "",
+     "c": "lavande",
+     "la": false
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "nom:Mamie",
+   "second": "maman",
+   "qui": "nom:Mamie",
+   "avantReleve": true,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "seule, avec mamie, 03:00",
+  "maintenant": "2026-12-26T02:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "maman",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    },
+    {
+     "id": "",
+     "n": "",
+     "c": "lavande",
+     "la": false
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "enCours": true,
+   "premier": "nom:Mamie",
+   "second": "maman",
+   "qui": "maman",
+   "avantReleve": false,
+   "debut": 1798228800,
+   "releve": 1798246800,
+   "fin": 1798264800,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
+  "nom": "seule, avec mamie, 12:00",
+  "maintenant": "2026-12-26T11:00:00.000Z",
+  "bebe": {
+   "id": "lou",
+   "n": "Bébé Lou",
+   "c": "lavande",
+   "debut": 1260,
+   "releve": 120,
+   "fin": 420,
+   "premier": "maman",
+   "ref": "2026-12-20",
+   "repas": "sein",
+   "fuseau": "Europe/Paris",
+   "parents": [
+    {
+     "id": "maman",
+     "n": "Maman",
+     "c": "rose",
+     "la": true
+    },
+    {
+     "id": "",
+     "n": "",
+     "c": "lavande",
+     "la": false
+    }
+   ],
+   "apart": {
+    "2026-12-25": [
+     "nom:Mamie",
+     "maman"
+    ]
+   },
+   "autres": [
+    {
+     "id": "nom:Mamie",
+     "n": "Mamie",
+     "c": "peche",
+     "la": true
+    }
+   ],
+   "changements": [],
+   "reveils": []
+  },
+  "attendu": {
+   "seul": true,
+   "enCours": false,
+   "premier": "maman",
+   "second": "maman",
+   "qui": null,
+   "avantReleve": false,
+   "debut": 1798315200,
+   "releve": 1798333200,
+   "fin": 1798351200,
+   "repas": null,
+   "coteSuivant": null,
+   "couche": null,
+   "hier": 0,
+   "heureReleve": "2 h",
+   "heureFin": "7 h"
+  }
+ },
+ {
   "nom": "Montréal 2026-12-25T02:00:00Z",
   "maintenant": "2026-12-25T02:00:00.000Z",
   "bebe": {

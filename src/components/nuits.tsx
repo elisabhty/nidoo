@@ -12,7 +12,7 @@ import { lookOf } from '../lib/look'
 import { estBebe } from '../lib/personnes'
 import { persoOf } from '../lib/persos'
 import {
-  BLOC_CONSEILLE, DEBUTS, FINS, aLHeureDe, ajuster, blocs, cleDuJour, compterRepas, compterReveils, decaler, direChangement, duree, echanger, enSolo, etatNuit, fuseauDici, gardesDe, genresPour, heure, heureDe, ilYA, journalDe, journeeDe,
+  BLOC_CONSEILLE, DEBUTS, arranger, nuitApart, sansTour, toursDe, FINS, aLHeureDe, ajuster, blocs, cleDuJour, compterRepas, compterReveils, decaler, direChangement, duree, echanger, enSolo, etatNuit, fuseauDici, gardesDe, genresPour, heure, heureDe, ilYA, journalDe, journeeDe,
   longueur, nomCote, nuitDerniere, nuitPossible, parentsPartis, partager, pourLaReleve, pourMoi, premiereGarde, quiCommence, reglageDeDepart, reglageDeLaNuit, reglageDuMoment, relevesPossibles, remplacer, veillerSeul,
   type Changement, type Cote, type EtatNuit, type GenreReveil, type Nuits, type ReglageNuits, type Repas, type Reveil,
 } from '../lib/nuits'
@@ -27,6 +27,7 @@ import { uid } from '../lib/util'
 import { useDeux } from '../lib/useDeux'
 import { LecteurSons, LigneSons, SonsDoux } from './sonsNuit'
 import { useSonNuit } from '../lib/sonsNuit'
+import { LigneQuiVeille, personneDe, QuiVeille, Tete, type Choisis } from './quiVeille'
 import { Avatar, confirmer, Sheet } from './ui'
 
 // ───── Qui est qui ─────
@@ -185,13 +186,13 @@ export function useAilleurs(): (bebe: string, cle: string) => { autre: string; r
 export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: Member, members: Member[], now: Date, /** pas d'autre parent dans la maison */ seul = false): { detail: string; accent: boolean; nuit: boolean } {
   if (!r) return { detail: seul ? 'Note une tétée ou un biberon d’un toucher' : 'Organisez-vous pour que chacun puisse se reposer', accent: false, nuit: false }
   // un parent seul : pas de tour à dire, mais où on en est
-  if (enSolo(r)) {
+  if (sansTour(r, etatNuit(r, now).cle)) {
     const { repas, coteSuivant } = pourLaReleve(reveils, r.bebe_id, now), nuit = etatNuit(r, now).enCours
     if (!repas) return { detail: 'Note une tétée ou un biberon d’un toucher', accent: false, nuit }
     return { detail: `${repas.kind === 'tetee' ? 'Tétée' : 'Biberon'} à ${heureDe(new Date(repas.at))}${coteSuivant ? ` · la prochaine : côté ${nomCote(coteSuivant)}` : ''}`, accent: false, nuit }
   }
   if (parentsPartis(r, members).length) return { detail: 'Choisir avec qui partager les nuits', accent: true, nuit: false }
-  const qui = (id: string) => (id === me.id ? 'toi' : prenom(members.find((m) => m.id === id)))
+  const qui = (id: string) => (id === me.id ? 'toi' : personneDe(members, id).nom)
   const e = etatNuit(r, now)
   const bebe = members.find((m) => m.id === r.bebe_id)
   const nom = bebe ? prenomBebe(bebe) : 'bébé'
@@ -204,7 +205,7 @@ export function resumeNuits(r: ReglageNuits | undefined, reveils: Reveil[], me: 
     if (r.parents.includes(me.id)) return { detail: `${qui(e.garde)} veille sur ${nom} jusqu’à ${heureDe(e.jusqua!)} : dors bien`, accent: false, nuit: true }
     return { detail: `${qui(e.garde)} veille sur ${nom} jusqu’à ${heureDe(e.jusqua!)}`, accent: false, nuit: true }
   }
-  const ce = `Ce soir : ${qui(e.premier)} jusqu’à ${heureDe(e.releve)}, puis ${qui(e.second)}`
+  const ce = e.entiere ? `Ce soir : ${qui(e.premier)}, toute la nuit` : `Ce soir : ${qui(e.premier)} jusqu’à ${heureDe(e.releve)}, puis ${qui(e.second)}`
   // le matin : la nuit d'avant, en un mot
   if (now.getHours() < 12) {
     const n = compterReveils(journalDe(reveils, r, nuitDerniere(r, now), now))
@@ -242,6 +243,8 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   // la page des sons doux, dans la même feuille
   const [historique, setHistorique] = useState(false)
   const [sons, setSons] = useState(false)
+  // « Qui veille cette nuit ? » : ce qu'on est en train de choisir, pour cette nuit seulement
+  const [veilleurs, setVeilleurs] = useState<Choisis | null>(null)
   const joue = !!useSonNuit()
   const nom = bebe ? prenomBebe(bebe) : 'bébé'
   // tous ceux qui ont leur téléphone peuvent prendre une garde : les adultes d'abord, d'après leur personnage, mais un dessin
@@ -274,7 +277,7 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   useLayoutEffect(() => {
     const box = haut.current?.closest('.nidoo-sheet-scroll')
     if (box) box.scrollTop = 0
-  }, [regle, sons, historique])
+  }, [regle, sons, historique, !!veilleurs])
 
   if (!bebe) return null
   const solo = !!base && enSolo(base)
@@ -286,7 +289,18 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
     else warn()
     return ok
   }
-  const jeVeille = !!r && !parti && !solo && etatNuit(r, now).garde === me.id
+  const ceSoir = r && etatNuit(r, now)
+  /** ni tour ni relais cette nuit : je suis seul avec lui, et rien d'arrangé */
+  const seule = !!r && sansTour(r, ceSoir!.cle)
+  const jeVeille = !!r && !parti && !seule && ceSoir!.garde === me.id
+  const arrangerNuit = async (t: Choisis | null) => {
+    if (!base || !ceSoir || envoi) return
+    setEnvoi(true)
+    const ok = await enregistrer(arranger(base, ceSoir.cle, t))
+    setEnvoi(false)
+    if (ok) setVeilleurs(null)
+    else setSouci((x) => x + 1)
+  }
   const pret = !!b && (b.repas === 'biberon' || (!!b.allaite && b.parents.includes(b.allaite)))
   const valider = async () => {
     if (!b || envoi || !pret) return
@@ -306,14 +320,19 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
   const ligneSons = <LigneSons nom={nom} onOuvrir={() => setSons(true)} />
   return (
     <Sheet
-      title={historique ? 'Historique des nuits' : sons ? 'Les sons doux' : regle && base ? (enSolo(b ?? base) ? 'Tes réglages' : 'Le planning de la nuit') : titre}
+      title={veilleurs && ceSoir ? (ceSoir.enCours ? 'Qui veille cette nuit ?' : 'Qui veille ce soir ?') : historique ? 'Historique des nuits' : sons ? 'Les sons doux' : regle && base ? (enSolo(b ?? base) ? 'Tes réglages' : 'Le planning de la nuit') : titre}
       onClose={onClose}
       sombre
       tall
       sansFilet
-      retour={historique ? () => setHistorique(false) : sons ? () => setSons(false) : base && brouillon ? () => setBrouillon(null) : undefined}
+      retour={veilleurs ? () => setVeilleurs(null) : historique ? () => setHistorique(false) : sons ? () => setSons(false) : base && brouillon ? () => setBrouillon(null) : undefined}
       footer={
-        sons ? (joue ? <LecteurSons /> : undefined) : regle && b ? (
+        veilleurs ? (
+          <div>
+            {souci > 0 && <p key={souci} className="secoue mb-2 text-center text-note font-semibold nuit-ambre" role="status">Pas enregistré : vérifie ta connexion et réessaie.</p>}
+            <button type="button" onClick={() => void arrangerNuit(veilleurs)} disabled={envoi} aria-busy={envoi} className="nuit-bouton presse btn-fondu flex h-[54px] w-full items-center justify-center gap-2 rounded-full text-corps font-bold">Enregistrer</button>
+          </div>
+        ) : sons ? (joue ? <LecteurSons /> : undefined) : regle && b ? (
           <div>
             {souci > 0 && (
               <p key={souci} className="secoue mb-2 text-center text-note font-semibold nuit-ambre" role="status">
@@ -328,8 +347,10 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
         ) : undefined
       }
     >
-      <div ref={haut} key={historique ? 'historique' : sons ? 'sons' : regle ? 'reglages' : 'nuit'} className="anim-fondu">
-        {sons ? (
+      <div ref={haut} key={veilleurs ? 'veilleurs' : historique ? 'historique' : sons ? 'sons' : regle ? 'reglages' : 'nuit'} className="anim-fondu">
+        {veilleurs && r && base ? (
+          <QuiVeille r={r} now={now} t={veilleurs} me={me} members={members} habituel={!nuitApart(base, ceSoir!.cle)} onChange={setVeilleurs} onHabituel={() => void arrangerNuit(null)} />
+        ) : sons ? (
           <SonsDoux nom={nom} />
         ) : nuits === null ? (
           <p className="py-10 text-center text-sous nuit-doux">Les nuits arrivent bientôt dans ta maison.</p>
@@ -356,16 +377,17 @@ export function NuitsSheet({ bebeId, onClose, onInviter }: { bebeId: string; onC
         ) : (
           <>
             {ville && <p className="mb-2 text-center text-note nuit-doux">Tu es loin : les heures sont celles de {ville}, là où dort {nom}.</p>}
+            {!parti && !ailleurs && base?.apart && <LigneQuiVeille e={ceSoir!} me={me} members={members} onOuvrir={() => { setSouci(0); setVeilleurs(toursDe(r!, ceSoir!.cle)) }} />}
             {parti
               ? <Seul nom={nom} proches={proches} onInviter={onInviter} onChoisir={(id) => (select(), setBrouillon(ajuster(remplacer(base!, parti, id))))} onSeul={() => (select(), void enregistrer(veillerSeul(base!, me.id)))} />
               : ailleurs ? <Ailleurs nom={nom} solo={solo} {...ailleurs} />
-              : jeVeille || solo ? null
+              : jeVeille || seule ? null
               : <CetteNuit r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} />}
             {/* (regard UI UX, 26 déc.) celui qui veille voit d'abord depuis combien de temps le bébé a mangé, puis de quoi noter, comme
                 dans le widget ; les tours de la nuit viennent après */}
-            {!ailleurs && <EnCeMoment r={r!} nom={nom} me={me} members={members} now={now} reveils={reveils} veille={jeVeille || (solo && etatNuit(r!, now).enCours)} solo={solo || !!parti} premier={jeVeille || solo} />}
+            {!ailleurs && <EnCeMoment r={r!} nom={nom} me={me} members={members} now={now} reveils={reveils} veille={jeVeille || (seule && ceSoir!.enCours)} solo={seule || !!parti} premier={jeVeille || seule} />}
             {!ailleurs && <Noter r={r!} nom={nom} now={now} reveils={reveils} ecrire={ecrire} />}
-            {jeVeille && !parti && !ailleurs && !solo && <div className="mt-5"><CetteNuit suite r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} /></div>}
+            {jeVeille && !parti && !ailleurs && <div className="mt-5"><CetteNuit suite r={r!} nom={nom} now={now} onEchanger={(cle) => void enregistrer(echanger(base!, cle))} /></div>}
             {ligneSons}
             <Journal ouvrir={() => setHistorique(true)} r={r!} base={base!} changements={changements} now={now} reveils={reveils} bruts={nuits?.reveils ?? []} ecrire={ecrire} />
             {/* l'autre parent arrive quand il veut : les heures et tout ce qui est noté restent */}
@@ -467,8 +489,10 @@ function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits
   const { me, members } = state
   const e = etatNuit(r, now)
   const qui = (id: string) => members.find((m) => m.id === id)
-  const nomDe = (id: string) => (id === me.id ? 'toi' : prenom(qui(id)))
-  const Nom = (id: string) => (id === me.id ? 'Toi' : prenom(qui(id)))
+  const appel = (id: string) => personneDe(members, id).nom
+  const nomDe = (id: string) => (id === me.id ? 'toi' : appel(id))
+  const Nom = (id: string) => (id === me.id ? 'Toi' : appel(id))
+  const special = !!nuitApart(r, e.cle)
   const parent = r.parents.includes(me.id)
   let titre: string, sous: string
   if (e.enCours && e.garde) {
@@ -476,24 +500,27 @@ function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits
     if (e.garde === me.id) {
       titre = `Tu veilles sur ${nom}`
       sous = e.avantReleve
-        ? `Jusqu’à ${heureDe(e.releve)}, puis ${prenom(qui(autre))} prend le relais.`
+        ? `Jusqu’à ${heureDe(e.releve)}, puis ${appel(autre)} prend le relais.`
         : `Jusqu’à ${heureDe(e.fin)}.${e.fin.getTime() - now.getTime() <= 90 * 60000 ? ' Le jour arrive bientôt.' : ''}`
     } else {
       const bientot = relaisBientot(e, me.id, now)
-      titre = `${prenom(qui(e.garde))} veille sur ${nom}`
-      sous = !parent ? `Jusqu’à ${heureDe(e.jusqua!)}.` : bientot ? `Tu prends le relais ${bientot}.` : e.avantReleve ? `Rendors-toi : tu prends le relais à ${heureDe(e.releve)}.` : `Dors bien, jusqu’à ${heureDe(e.fin)}.`
+      titre = `${appel(e.garde)} veille sur ${nom}`
+      sous = !parent ? `Jusqu’à ${heureDe(e.jusqua!)}.` : bientot ? `Tu prends le relais ${bientot}.` : e.avantReleve && e.second === me.id ? `Rendors-toi : tu prends le relais à ${heureDe(e.releve)}.` : e.avantReleve ? `Dors bien : ${appel(e.second)} prend le relais à ${heureDe(e.releve)}.` : `Dors bien, jusqu’à ${heureDe(e.fin)}.`
     }
+  } else if (e.entiere) {
+    titre = e.premier === me.id ? `Ce soir, tu veilles sur ${nom}` : `Ce soir, ${appel(e.premier)} veille sur ${nom}`
+    sous = `Toute la nuit, jusqu’à ${heureDe(e.fin)}.`
   } else {
-    titre = e.premier === me.id ? 'Ce soir, tu commences' : `Ce soir, ${prenom(qui(e.premier))} commence`
+    titre = e.premier === me.id ? 'Ce soir, tu commences' : `Ce soir, ${appel(e.premier)} commence`
     sous = `${Nom(e.premier)} de ${heureDe(e.debut)} à ${heureDe(e.releve)}, puis ${nomDe(e.second)} jusqu’à ${heureDe(e.fin)}.`
   }
   // au sein : le parent qui n'allaite pas fait tout, sauf la tétée
   const allaitante = r.repas !== 'biberon' && r.allaite ? qui(r.allaite) : undefined
   const conseil =
-    parent && allaitante && allaitante.id !== me.id
+    parent && allaitante && allaitante.id !== me.id && [e.premier, e.second].includes(me.id)
       ? `Quand tu veilles, tu fais tout sauf la tétée : tu apportes ${nom} à ${prenom(allaitante)}, puis tu recouches ${nom}.${r.repas === 'mixte' ? ` Ou un biberon de lait tiré : ${prenom(allaitante)} dort d’une traite.` : ''}`
       : null
-  const peutEchanger = !e.enCours || e.avantReleve
+  const peutEchanger = !e.entiere && (!e.enCours || e.avantReleve)
   // le tour d'après, dit en clair : échanger ce soir décale la suite (sinon le même prendrait trois premières gardes d'affilée)
   const [a, m, j] = e.cle.split('-').map(Number)
   const apres = quiCommence(r, cleDuJour(new Date(a, m - 1, j + 1, 12)))
@@ -501,6 +528,7 @@ function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits
     <section className="nuit-carte mt-1 px-4 pb-4 pt-4" aria-label="Cette nuit">
       <p className="text-note font-bold nuit-doux">
         {e.enCours ? 'Cette nuit' : 'La nuit'} · {heureDe(e.debut)} – {heureDe(e.fin)}
+        {special && <span className="nuit-juste ml-2 inline-block rounded-full px-2 py-0.5 text-legende">Juste cette nuit</span>}
       </p>
       {!suite && <h3 key={titre} className="anim-fondu mt-1 font-rond text-titre2">{titre}</h3>}
       {!suite && <p key={sous} className="anim-fondu mt-0.5 text-sous nuit-doux">{sous}</p>}
@@ -517,7 +545,7 @@ function CetteNuit({ r, nom, now, suite = false, onEchanger }: { r: ReglageNuits
           {e.enCours ? 'Inverser les tours de cette nuit' : 'Inverser les tours de ce soir'}
         </button>
       )}
-      <p key={apres} className="anim-fondu mt-2.5 text-note nuit-doux">{e.enCours ? 'La nuit prochaine' : 'Demain soir'}, {apres === me.id ? 'c’est toi qui commences' : `c’est ${prenom(qui(apres))} qui commence`}, puis vous alternez.</p>
+      <p key={apres} className="anim-fondu mt-2.5 text-note nuit-doux">{e.enCours ? 'La nuit prochaine' : 'Demain soir'}, {enSolo(r) ? 'tout revient comme d’habitude.' : <>{apres === me.id ? 'c’est toi qui commences' : `c’est ${appel(apres)} qui commence`}, puis vous alternez.</>}</p>
     </section>
   )
 }
@@ -532,19 +560,18 @@ function Frise({ r, e, now }: { r: ReglageNuits; e: EtatNuit; now: Date }) {
   // la couleur suit la personne (ambre pour moi, ou pour le premier parent), pas la place dans la nuit
   const chaud = r.parents.includes(me.id) ? me.id : r.parents[0]
   const part = (id: string, largeur: number, debut: Date, fin: Date) => {
-    const m = members.find((x) => x.id === id)
+    const m = personneDe(members, id)
     return (
-      <div className={`nuit-part ${id === chaud ? 'nuit-part-a' : 'nuit-part-b'}`} style={{ flexGrow: largeur }} aria-label={`${id === me.id ? 'Toi' : prenom(m)} : de ${heureDe(debut)} à ${heureDe(fin)}`} role="listitem">
-        {m && <Avatar m={m} size={28} />}
-        <span className="min-w-0 truncate text-note font-bold">{id === me.id ? 'Toi' : prenom(m)}</span>
+      <div className={`nuit-part ${id === chaud ? 'nuit-part-a' : 'nuit-part-b'}`} style={{ flexGrow: largeur }} aria-label={`${id === me.id ? 'Toi' : m.nom} : de ${heureDe(debut)} à ${heureDe(fin)}`} role="listitem">
+        <Tete p={m} size={28} />
+        <span className="min-w-0 truncate text-note font-bold">{id === me.id ? 'Toi' : m.nom}</span>
       </div>
     )
   }
   return (
     <div className="mt-4">
       <div className="nuit-frise" role="list" aria-label="Qui veille, et quand">
-        {part(e.premier, p, e.debut, e.releve)}
-        {part(e.second, 1 - p, e.releve, e.fin)}
+        {e.entiere ? part(e.premier, 1, e.debut, e.fin) : <>{part(e.premier, p, e.debut, e.releve)}{part(e.second, 1 - p, e.releve, e.fin)}</>}
         {ici !== null && (
           <>
             <span className="nuit-passe" style={{ width: `${ici * 100}%` }} aria-hidden="true" />
@@ -554,7 +581,7 @@ function Frise({ r, e, now }: { r: ReglageNuits; e: EtatNuit; now: Date }) {
       </div>
       <div className="relative mt-1.5 h-4 text-legende tabular-nums nuit-doux" aria-hidden="true">
         <span className="absolute left-1">{heure(r.debut)}</span>
-        <span className="absolute -translate-x-1/2 font-bold nuit-clair" style={{ left: `${p * 100}%` }}>{heure(r.releve)}</span>
+        {!e.entiere && <span className="absolute -translate-x-1/2 font-bold nuit-clair" style={{ left: `${p * 100}%` }}>{heure(r.releve)}</span>}
         <span className="absolute right-1">{heure(r.fin)}</span>
       </div>
     </div>
@@ -679,7 +706,7 @@ function EnCeMoment({ r, nom, me, members, now, reveils, veille, solo, premier }
   const { repas, coteSuivant, couche } = pourLaReleve(reveils, r.bebe_id, now)
   const e = etatNuit(r, now)
   if (!premier && !repas && !couche) return null
-  const suite = !solo && e.avantReleve && e.second !== me.id ? prenom(members.find((m) => m.id === e.second)) : null
+  const suite = !solo && e.avantReleve && e.second !== me.id ? personneDe(members, e.second).nom : null
   return (
     <section className={`nuit-carte px-4 py-4 ${premier ? 'mt-1' : 'mt-5'}`} aria-labelledby="nuit-moment">
       <h3 id="nuit-moment" className="text-note font-bold nuit-doux">
@@ -834,7 +861,8 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
   const qui = (id: string) => members.find((m) => m.id === id)
   const nomDe = (id: string) => (id === me.id ? 'Toi' : prenom(qui(id)))
   const bl = blocs(b)
-  const ce = etatNuit(b, now)
+  // (le planning, pas la nuit qu'on a arrangée à part)
+  const ce = etatNuit({ ...b, apart: null }, now)
   const premiers = { a: ce.premier, b: ce.second }
   const court = bl.premier < BLOC_CONSEILLE ? premiers.a : bl.second < BLOC_CONSEILLE ? premiers.b : null
   const heuresChangent = !!avant && (avant.debut !== b.debut || avant.releve !== b.releve || avant.fin !== b.fin)
