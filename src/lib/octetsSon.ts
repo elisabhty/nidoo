@@ -5,6 +5,6 @@ export async function octetsSon(adresse: string): Promise<ArrayBuffer> {
   const r = await fetch(adresse)
   if (!r.ok && r.status !== 0) throw new Error(String(r.status))
   const b = await r.arrayBuffer()
-  if (!b.byteLength) throw new Error('son vide')
+  if (!b.byteLength) throw new Error('VIDE')
   return b
 }
