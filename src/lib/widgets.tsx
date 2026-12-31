@@ -20,6 +20,7 @@ import { persoOf } from './persos'
 import type { PoseGeste } from './posesGestes'
 import type { Backend, Circle, FamilyState, Member } from './types'
 import { lecturesWidgets, fileWidgets, imagesManquantes, jourWidget, ouverturesWidgets, prochainJour } from './suiviWidgets'
+import { SERVIE_MS, demandeWidget } from './demandeWidget'
 import { auSud, maisonDuCiel } from './soleil'
 import { fichesDesMaisons } from './maisonsWidgets'
 
@@ -503,32 +504,8 @@ export function oublierWidgets() {
 
 /** Où un widget veut ouvrir l'appli : au lancement, puis à chaque fois qu'on en touche un.
  *  Le chemin est aussi gardé quelques secondes (Elisa, 21 novembre : « quand on ouvre, ça nous emmène que rien ») :
- *  au lancement, une mise à jour à distance déjà téléchargée s'installe et recharge l'appli, et le chemin demandé
- *  par le widget se perdait avec la première page. La page rechargée le retrouve ici. */
-const DEMANDE = 'nidoo.widget.chemin'
-function garderDemande(chemin: string) {
-  try {
-    sessionStorage.setItem(DEMANDE, JSON.stringify({ chemin, t: Date.now() }))
-  } catch {
-    /* rien */
-  }
-}
-function demandeRecente(): string | null {
-  try {
-    const d = JSON.parse(sessionStorage.getItem(DEMANDE) ?? 'null') as { chemin?: string; t?: number } | null
-    if (d?.chemin && d.t && d.t <= Date.now() && Date.now() - d.t < 30000) return d.chemin
-  } catch {
-    /* rien */
-  }
-  return null
-}
-function oublierDemande() {
-  try {
-    sessionStorage.removeItem(DEMANDE)
-  } catch {
-    /* rien */
-  }
-}
+ *  une mise à jour à distance peut recharger la page, ou l'iPhone l'arrêter ; la suivante le retrouve ici. */
+const demande = demandeWidget(() => [localStorage, sessionStorage])
 
 export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   const p = pont
@@ -540,11 +517,11 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   let menage = 0
   const aller = (chemin: string) => {
     if (fini) return
-    garderDemande(chemin)
+    demande.garder(chemin)
     ouvrir(chemin)
     // l'appli n'a pas été rechargée entre-temps : la demande est servie, on l'oublie
     window.clearTimeout(menage)
-    menage = window.setTimeout(oublierDemande, 12000)
+    menage = window.setTimeout(demande.oublier, SERVIE_MS)
   }
   // une demande d'avant le rechargement de l'appli (mise à jour installée au lancement)
   const { recevoir, relire } = ouverturesWidgets(aller, () => p.depart())
@@ -563,10 +540,17 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   // L'appli déjà ouverte, revenue au premier plan par un widget (Elisa, 20 déc. : « j'ai touché le widget carte, ensuite
   // agenda : ça change pas d'onglet ») : l'iPhone garde l'endroit demandé jusqu'à ce qu'on le lise. Si l'annonce ne nous
   // est pas parvenue, on le lit au retour (et un peu après : le lien arrive parfois juste après le retour).
-  void relire(demandeRecente())
+  void relire(demande.recente())
   let relecture = 0
+  let recharge = false
+  const enRechargeant = () => { recharge = true }
   const auRetour = () => {
-    if (document.visibilityState !== 'visible') return
+    if (document.visibilityState !== 'visible') {
+      // on quitte l'appli : la rouvrir par son icône ne doit pas ramener ici (une page qui se recharge, elle, garde la demande)
+      if (!recharge) demande.oublier()
+      return
+    }
+    recharge = false
     verifierAuRetour()
     void relire()
     window.clearTimeout(relecture)
@@ -575,6 +559,7 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
   window.addEventListener('nidoo:maison-confirmee', relireWidgets)
   window.addEventListener('online', verifierAuRetour)
   document.addEventListener('visibilitychange', auRetour)
+  window.addEventListener('pagehide', enRechargeant)
   // Les rappels touchés : un événement ouvre sa fiche, les tâches du jour ouvrent « À faire » (avant, l'appli s'ouvrait
   // là où on l'avait laissée)
   let rappels: PluginListenerHandle | null = null
@@ -599,6 +584,7 @@ export function ecouterWidgets(ouvrir: (chemin: string) => void): () => void {
     window.removeEventListener('nidoo:maison-confirmee', relireWidgets)
     window.removeEventListener('online', verifierAuRetour)
     document.removeEventListener('visibilitychange', auRetour)
+    window.removeEventListener('pagehide', enRechargeant)
     void ecoute?.remove()
     void rappels?.remove()
   }
