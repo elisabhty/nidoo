@@ -61,7 +61,7 @@ export const TeteDe = ({ m, maison, size = 44, ring }: { m: Perso | null; maison
 /** Le bouton : il attend la réponse (le petit rond qui tourne) et ne se touche pas deux fois. `fait` : c'est lui qui dit que
  *  c'est fait, d'une coche, là où est le doigt, puis il reprend son texte (Elisa, 27 déc. : « j'aime pas les notifs du genre
  *  lien prêt, je préfère une micro-interaction »). `avant` : une question à poser d'abord ; non : rien ne bouge. */
-export function Bouton({ children, onClick, genre = 'plein', vert, desactive, className = '', fait, avant }: { children: ReactNode; onClick: () => unknown; genre?: 'plein' | 'doux' | 'texte'; vert?: boolean; desactive?: boolean; className?: string; fait?: string; avant?: () => Promise<boolean> }) {
+export function Bouton({ children, onClick, genre = 'plein', vert, desactive, className = '', fait, avant, ariaLabel }: { children: ReactNode; onClick: () => unknown; ariaLabel?: string; genre?: 'plein' | 'doux' | 'texte'; vert?: boolean; desactive?: boolean; className?: string; fait?: string; avant?: () => Promise<boolean> }) {
   const [etat, setEtat] = useState<'attend' | 'fait' | null>(null)
   const la = useRef(true), minuterie = useRef(0)
   useEffect(() => { la.current = true; return () => { la.current = false; window.clearTimeout(minuterie.current) } }, [])
@@ -81,7 +81,7 @@ export function Bouton({ children, onClick, genre = 'plein', vert, desactive, cl
   }
   return (
     <button
-      type="button" disabled={desactive || etat === 'attend'} aria-busy={etat === 'attend' || undefined} data-fait={etat === 'fait' || undefined}
+      type="button" aria-label={ariaLabel} disabled={desactive || etat === 'attend'} aria-busy={etat === 'attend' || undefined} data-fait={etat === 'fait' || undefined}
       onClick={() => { if (etat !== 'fait') void toucher() }}
       className={`dbtn presse flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-center leading-tight disabled:opacity-55 aria-busy:opacity-100 ${genre === 'texte' ? '' : 'min-h-[52px] text-[17px] font-bold'} ${style} ${className}`}
     >{etat === 'attend' ? <LoaderCircle size={21} strokeWidth={2.6} className="animate-spin" aria-label="Un instant" /> : etat === 'fait' ? <span key="fait" role="status" className="dbtn-fait"><i><Check size={15} strokeWidth={3.8} /></i>{fait}</span> : fait ? <span key="dit" className="dbtn-dit">{children}</span> : children}</button>

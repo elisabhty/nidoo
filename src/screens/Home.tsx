@@ -666,7 +666,7 @@ function LignesNuits({ place, bebes, onOpen }: { place: 'nuit' | 'jour'; bebes: 
         // (réglées, et la nuit est commencée : à moi d'y aller vite ; le bébé dort dans son autre maison, ou rien n'est réglé : plus bas)
         const devant = !!n.r && !ailleurs && etatNuit(n.r, n.now).enCours
         if (devant !== (place === 'nuit')) return null
-        const s = ailleurs ? { detail: ailleurs.retour ? `Elles reprennent ${direJour(ailleurs.retour)}` : `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir`, accent: false, nuit: false } : resumeNuits(n.r, n.reveils, me, members, n.now, seul)
+        const s = ailleurs ? { detail: ailleurs.retour ? `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir · retour ${direJour(ailleurs.retour)}` : `${prenomBebe(b)} dort chez ${ailleurs.autre} ce soir`, accent: false, nuit: false } : resumeNuits(n.r, n.reveils, me, members, n.now, seul)
         return (
           <LigneMaison
             key={b.id}

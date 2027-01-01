@@ -283,3 +283,50 @@ test('un oubli ou deux prises en charge simultanées ne gonflent pas le bilan', 
   assert.equal(N.compterReveils([geste('reveil', 0), geste('reveil', 0, 'paul')]), 1)
   assert.equal(N.compterReveils([geste('couche', 0), geste('couche', 31)]), 2)
 })
+
+test('les activités du jour restent lisibles après le coucher et après minuit, sans doublons', () => {
+  const v=(id,d)=>({id,family_id:'f',bebe_id:'lou',member_id:'elisa',kind:'tetee',cote:null,at:d.toISOString()})
+  const soir={...base,debut:21*60,fin:7*60,releve:2*60}
+  const l=[v('matin',le(10,8,30)),v('midi',le(10,14)),v('avant-debut',le(10,20)),v('nuit',le(10,21,30))]
+  for(const now of [le(10,22),le(11,3)]){
+    const jour=N.journeeDe(l,soir,now)
+    const nuit=N.journalDe(l,soir,'2026-12-10',now)
+    assert.deepEqual(jour.map(x=>x.id),['midi','matin'])
+    assert.deepEqual(nuit.map(x=>x.id),['nuit','avant-debut'])
+  }
+  assert.deepEqual(N.journeeDe(l,soir,le(10,20,30)).map(x=>x.id),['avant-debut','midi','matin'])
+})
+
+test('une tétée et une couche notées rapidement : l’échec de la première ne fait pas disparaître la seconde', async () => {
+  const {fileEcrituresNuits}=await loadTs('src/lib/nuitsEcritures.ts')
+  let donnees={reglages:[],reveils:[]}, relues=0, refuse
+  const env=[]
+  const f=fileEcrituresNuits(()=>donnees, n=>{donnees=n},()=>{relues++})
+  const ajouter=id=>n=>({...n,reveils:[{id},...n.reveils]})
+  const a=f.ajouter(ajouter('tetee'),()=>{env.push('tetee'); return new Promise((_,non)=>{refuse=non})})
+  const b=f.ajouter(ajouter('couche'),async()=>{env.push('couche')})
+  assert.deepEqual(donnees.reveils.map(x=>x.id),['couche','tetee'])
+  assert.deepEqual(env,['tetee'])
+  assert.equal(f.active(),true)
+  refuse(Error('réseau'))
+  assert.equal(await a,false)
+  assert.equal(await b,true)
+  assert.deepEqual(env,['tetee','couche'])
+  assert.deepEqual(donnees.reveils.map(x=>x.id),['couche'])
+  assert.equal(f.active(),false)
+  assert.equal(relues,1)
+})
+
+test('un réveil commencé avant 8 h garde son responsable et sa durée au-delà du tampon', () => {
+  const v=(id,kind,h,m,member_id='elisa')=>({id,kind,member_id,bebe_id:'lou',at:le(10,h,m).toISOString()})
+  const debut=v('debut','reveil',7,55), fin=v('fin','rendormi',8,5,'paul'), couche=v('couche','couche',8,2), repas=v('repas','biberon',9,0)
+  const ouvert=N.journalDe([debut,couche],base,'2026-12-09',le(10,8,3))
+  assert.equal(N.bilanNuit(ouvert).enCours.member_id,'elisa')
+  const rows=[repas,fin,couche,debut]
+  const nuit=N.journalDe(rows,base,'2026-12-09',le(10,10)), jour=N.journeeDe(rows,base,le(10,10))
+  assert.deepEqual(nuit.map(x=>x.id),['fin','couche','debut'])
+  assert.deepEqual(N.bilanNuit(nuit),{nombre:1,mesurees:1,temps:600000,enCours:null})
+  assert.deepEqual(jour.map(x=>x.id),['repas'])
+  const nouvelle=N.journalDe([debut,v('soir','reveil',21,15)],base,'2026-12-09',le(10,22))
+  assert.deepEqual(nouvelle.map(x=>x.id),['debut'])
+})

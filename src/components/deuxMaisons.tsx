@@ -168,7 +168,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
   // (les étoiles seulement pour une bonne nouvelle : un refus, un retrait ou une séparation s'écrivent, sans fête)
   // (`ok` null : l'écran, ou le bouton lui-même, le dit déjà)
   const fait: Fait = async (f, ok, fete) => { try { await f(); if (fete) success(); if (ok) toast(ok, fete ? 'ok' : 'info'); return true } catch (e) { toast(direErreur(e), 'err'); return false } }
-  const attendu = envoyee ? `Ton invitation attend ${a}` : 'Ton invitation est prête', jusque = x.jeton_fin ? `Le lien est valable jusqu’au ${direDate(jourDe(new Date(x.jeton_fin)))}. ` : ''
+  const attendu = envoyee ? `${a} doit ouvrir ton invitation` : 'Ton invitation est prête', jusque = x.jeton_fin ? `Le lien est valable jusqu’au ${direDate(jourDe(new Date(x.jeton_fin)))}. ` : ''
   const partager = envoyee ? 'Renvoyer le lien' : 'Partager le lien', invite = () => envoyer(messageInvitation(eux, elideDe))
   const retirer = (d: Deux['demandes'][number]) => fait(() => agir(x.id, 'repondre', { demande: d.id, oui: false }), null)
   const rappel = (d: Deux['demandes'][number]) => (r.prevenir && x.relie ? () => r.prevenir!(d.genre === 'rythme' ? `Voici le planning que je te propose pour ${p}. Tu peux répondre ici :` : `Je t’ai proposé un changement dans le planning ${elideDe(p)}. Tu peux y répondre ici :`) : undefined)
@@ -218,7 +218,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
               {ecartEcole && <EcoleAChange r={r} e={ecartEcole} onVoir={() => { setDepuis(ecartEcole.contenu); setVue('regler') }} />}
               <Mois r={r} g={g} demande={enAttente(x, 'echange')?.contenu}
                 // le geste, là où l'on regarde les dates : il était tout en bas, après les vacances et les relais (26 déc.)
-                action={x.decide && x.relie ? (j) => <Bouton onClick={() => demander(j)}><ArrowLeftRight size={19} strokeWidth={2.4} />{j ? 'Demander cette nuit' : 'Proposer un changement'}</Bouton> : undefined} />
+                action={x.decide && x.relie ? (j) => <Bouton onClick={() => demander(j)}><ArrowLeftRight size={19} strokeWidth={2.4} />{j ? 'Demander cette nuit' : 'Demander un changement de garde'}</Bouton> : undefined} />
               {x.decide && <Attention r={r} g={g} />}
               {mienne && <Attente r={r} d={mienne} onRappeler={rappel(mienne)} onRetirer={() => retirer(mienne)} />}
               {/* l'historique, là où l'on regarde le planning (Elisa, 25 déc. : « mettre un lien dans la page de garde ») */}
@@ -234,7 +234,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
           )}
           {x.decide && (
             <Carte className="mt-5 py-1">
-              {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Votre planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
+              {g && <Entree icone={<Pencil size={18} strokeWidth={2.3} />} titre="Planning de garde" dit={direRythme(g.rythme)} onClick={() => setVue('regler')} />}
               {!g && aGarder(x.demandes).length > 0 && <Entree icone={<History size={19} strokeWidth={2.3} />} nombre={attendues.length} titre="Vos demandes" dit={rep ? `${a} attend ta réponse` : mienne ? 'En attente de réponse' : 'Voir l’historique'} onClick={() => setVue('traces')} />}
               {x.partage && <Entree icone={estPrive(x) ? <Lock size={18} strokeWidth={2.4} /> : <Users size={19} strokeWidth={2.3} />} titre="Qui voit ce planning ?" dit={estPrive(x) ? 'Toi uniquement' : 'Toute ta maison'} onClick={() => setVue('voir')} />}
               {g && x.agenda && <Entree icone={<CalendarPlus size={19} strokeWidth={2.3} />} titre="Ajouter à mon agenda" dit="Calendrier Apple ou Google" onClick={() => setVue('agenda')} />}
@@ -251,7 +251,7 @@ function SaPage({ x, tous, onEnfant, onClose }: { x: Deux; tous: Deux[]; onEnfan
         <Page title={TITRES[vue](x)} guide={sujetDe(vue)} back={vue === 'document' || vue === 'regler' ? 'Retour' : p.length <= 6 ? p : 'Retour'} scrollKey={vue} onClose={fermer}>
           <div className="deux">
             {vue === 'echanger' && g && <Echanger r={r} g={g} depart={nuitVoulue ?? undefined} onPlanning={() => setVue('regler')} onFini={(e) => { fini(); r.prevenir?.(e.rend ? `Je te propose de modifier deux dates pour ${p}. Tu peux répondre ici :` : `J’aimerais passer une nuit de plus avec ${p}. Tu peux répondre ici :`) }} />}
-            {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => (rep.genre === 'rythme' ? setVue('regler') : demander(null))} onFini={(oui, noms) => { fini(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : 'Demande refusée', oui ? 'ok' : 'info') }} />}
+            {vue === 'repondre' && rep && <Repondre r={r} d={rep} onAutre={() => (rep.genre === 'rythme' ? setVue('regler') : demander(null))} onFini={(oui, noms) => { fini(); toast(oui ? `${noms === p ? 'Planning' : 'Plannings'} ${elideDe(noms)} mis à jour` : rep.genre === 'rythme' ? 'Planning refusé' : 'Demande refusée', oui ? 'ok' : 'info') }} />}
             {vue === 'repondre' && !rep && <p className="mx-8 mt-10 text-center text-[16px] text-brume">Cette demande n’attend plus de réponse.</p>}
             {vue === 'regler' && <Regler r={r} depuis={depuis} retour={retour} onFini={() => { fini(); if (x.relie) r.prevenir?.(`Voici le planning que je te propose pour ${p}. Tu peux répondre ici :`) }} />}
             {vue === 'traces' && <Traces r={r} onDocument={() => setVue('document')} />}

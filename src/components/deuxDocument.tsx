@@ -140,17 +140,16 @@ export function Document({ s, vert }: { s: SourceDocument; vert?: boolean }) {
 }
 
 /** « Ajouter un motif » : facultatif, replié ; gardé mot pour mot dans l'historique. */
-export function Motif({ v, onChange, pour, lecteur }: { v: string; onChange: (v: string) => void; /** « ta demande », « ta réponse » */ pour: string; /** l'autre parent : c'est lui qui le lira */ lecteur: string }) {
+export function Motif({ v, onChange, pour, lecteur, integre = false }: { integre?: boolean; v: string; onChange: (v: string) => void; /** « ta demande », « ta réponse » */ pour: string; /** l'autre parent : c'est lui qui le lira */ lecteur: string }) {
   const [ouvert, setOuvert] = useState(!!v), champ = useRef<HTMLTextAreaElement>(null)
-  return (
-    <Carte className="mt-4 overflow-hidden">
-      <button type="button" aria-expanded={ouvert} onClick={() => { tap(); setOuvert(!ouvert); if (!ouvert) window.setTimeout(() => champ.current?.focus({ preventScroll: true }), 60) }} className="presse flex min-h-[54px] w-full items-center gap-3 px-4 text-left"><MessageSquareText size={19} strokeWidth={2.3} className="flex-none text-(--ici-encre)" /><span className="min-w-0 flex-1 text-[16px] font-bold">{v.trim() || ouvert ? 'Ton motif' : 'Ajouter un motif'}</span><span className="text-[14.5px] text-brume">{v.trim() ? '' : 'Facultatif'}</span></button>
+  const contenu = <>
+      <button type="button" aria-expanded={ouvert} onClick={() => { tap(); setOuvert(!ouvert); if (!ouvert) window.setTimeout(() => champ.current?.focus({ preventScroll: true }), 60) }} className={`presse flex w-full items-center gap-3 px-4 text-left ${integre ? 'min-h-11 py-2' : 'min-h-[54px]'}`}><MessageSquareText size={integre ? 18 : 19} strokeWidth={2.3} className="flex-none text-(--ici-encre)" /><span className={`min-w-0 flex-1 ${integre ? 'text-[15.5px] font-semibold' : 'text-[16px] font-bold'}`}>{v.trim() || ouvert ? 'Ton motif' : 'Ajouter un motif'}</span><span className={`${integre ? 'text-[13.5px]' : 'text-[14.5px]'} text-brume`}>{v.trim() ? '' : 'Facultatif'}</span>{integre && <ChevronDown size={16} className={`flex-none text-brume transition-transform ${ouvert ? 'rotate-180' : ''}`} aria-hidden="true" />}</button>
       <div className="deux-depli" data-ouvert={ouvert || undefined}><div {...(ouvert ? {} : { inert: '' })}><div className="px-4 pb-4 pt-1.5">
         <textarea ref={champ} value={v} onChange={(e) => onChange(e.target.value)} rows={3} maxLength={280} aria-label={`Le motif de ${pour}`} placeholder="Par exemple : je suis en déplacement ce soir-là." className="block w-full resize-none rounded-[16px] bg-white px-3.5 py-3 text-[16.5px] leading-snug shadow-[inset_0_0_0_1.5px_#e2daf1] outline-hidden placeholder:text-[#8f88a5] focus:shadow-[inset_0_0_0_2px_var(--ici-vif)]" />
         <p className="mt-2 flex items-start justify-between gap-3 text-[14px] leading-snug text-brume"><span>{lecteur} pourra lire ton message. Une fois envoyé, il restera dans votre historique.</span>{v.length > 200 && <span className="flex-none tabular-nums">{v.length}/280</span>}</p>
       </div></div></div>
-    </Carte>
-  )
+    </>
+  return integre ? <div className="overflow-hidden">{contenu}</div> : <Carte className="mt-4 overflow-hidden">{contenu}</Carte>
 }
 /** Un motif, tel qu'il a été écrit. */
 export const MotifDit = ({ de, children, className = '' }: { de: string; children: string; className?: string }) => <figure className={`border-l-[3px] border-[#cbbdf0] pl-3 ${className}`}><figcaption className="text-[13.5px] font-semibold text-brume">Message {elideDe(de)}</figcaption><blockquote className="whitespace-pre-line text-[15.5px] leading-snug [overflow-wrap:anywhere]">« {children} »</blockquote></figure>

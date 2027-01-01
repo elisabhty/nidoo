@@ -15,7 +15,7 @@ test('chaque pose de Mochi a son image dans l’appli, et sert quelque part', ()
   }
 })
 test('« Tout est fait ! » n’est plus un mot seul au milieu de la page (Elisa, 27 déc. : « ça fait triste ici »)', () => {
-  assert.match(readFileSync('src/screens/Organize.tsx', 'utf8'), /<MochiVide[^>]*pose="fait"[^>]*titre="Tout est fait !"/)
+  assert.match(readFileSync('src/screens/Organize.tsx', 'utf8'), /<MochiVide[^>]*pose="fait"[^>]*titre="Tout est fait pour l’instant !"/)
 })
 test('la garde alternée et les personnes bloquées restent sobres', () => {
   for (const f of ['deuxEcrans', 'securiteMaison', 'nuits']) assert.doesNotMatch(readFileSync(`src/components/${f}.tsx`, 'utf8'), /mochiVide/)
