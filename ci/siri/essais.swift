@@ -166,6 +166,11 @@ struct Essais {
         let nuits = #"{"moi":"e","membres":[{"id":"e","nom":"Elisa","compte":true}],"widget_nuits":{"moi":"e","bebes":[{"id":"b","n":"Lou","debut":1320,"releve":180,"fin":480,"premier":"e","ref":"2026-12-23","repas":"biberon","fuseau":null,"parents":[{"id":"e","n":"Elisa","la":true}],"changements":[],"reveils":[]}]}}"#
         let bib = Cerveau.lire("auto", "Note un biberon", contexte: nuits, le: le, peut: true, frais: "oui")
         if bib?.appels.first?.fonction != "widget_nuit_noter" || bib?.appels.first?.args["p_bebe"] as? String != "b" { rates += 1; print("::error::le biberon : \(String(describing: bib))") }
+        // la quantité, en onces comme en millilitres, part avec (20270101150000_biberon_siri.sql)
+        for (dit, ml) in [("Note un biberon de 120 ml", "120"), ("Note un biberon de 4 onces", "120"), ("Note un biberon de 3,5 oz", "105")] {
+            let b = Cerveau.lire("auto", dit, contexte: nuits, le: le, peut: true, frais: "oui")
+            if b?.appels.first?.args["p_ml"] as? String != ml { rates += 1; print("::error::\(dit) : \(String(describing: b))") }
+        }
         let sept = Cerveau.lire("evenement", "un rendez-vous demain à 7 heures", contexte: chez, le: le, peut: true), sept2 = Cerveau.lire("evenement", "le coiffeur", quand: sept?.garde, contexte: chez, le: le, peut: true)
         if sept?.manque != "quoi" || sept2?.lignes.first?["starts_at"] as? String != "2026-12-24T06:00:00.000Z" { rates += 1; print("::error::7 h : \(String(describing: sept)) puis \(String(describing: sept2))") }
         let attente = Cerveau.lire("course", "euh, attends", contexte: chez, le: le, peut: true)

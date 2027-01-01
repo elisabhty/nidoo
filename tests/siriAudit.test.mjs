@@ -105,8 +105,15 @@ test('les nuits du bébé', () => {
   dit('À quelle heure est mon prochain tour ?', 'Ton tour, c’est de 22 h à 3 h.')
   dit('C’était quand le dernier biberon de Lou ?', 'Le dernier biberon de Lou, c’était à 12 h 10, il y a 2 h 20.')
   const r = siri('Note un biberon de 120 millilitres')
-  assert.deepEqual(r.appels, [{ fonction: 'widget_nuit_noter', args: { p_id: 'UUID', p_bebe: 'b', p_kind: 'biberon', p_cote: null, p_at: '2026-12-28T13:30:00.000Z' } }])
-  assert.match(r.dit, /La quantité, elle, ne se garde pas/)
+  assert.deepEqual(r.appels, [{ fonction: 'widget_nuit_noter', args: { p_id: 'UUID', p_bebe: 'b', p_kind: 'biberon', p_cote: null, p_at: '2026-12-28T13:30:00.000Z', p_ml: '120' } }])
+  assert.equal(r.dit, 'C’est noté pour Lou : un biberon de 120 millilitres, à 14 h 30.')
+  // en onces aussi (gardées en millilitres, 30 par once comme sur les biberons) ; sans quantité, rien de plus
+  for (const [phrase, ml, dite] of [['Note un biberon de 4 onces', '120', ' de 4 onces'], ['Lou a bu un biberon de 3,5 oz', '105', ' de 3,5 onces'], ['Note un biberon de 3 onces et demie', '105', ' de 3,5 onces'],
+    ['Note un biberon de 9 cl', '90', ' de 90 millilitres'], ['Note un biberon de 120 ml à 13 h', '120', ' de 120 millilitres'], ['Note un biberon', undefined, '']]) {
+    const s = siri(phrase)
+    assert.equal(s.appels[0].args.p_ml, ml, phrase)
+    assert.match(s.dit, new RegExp(`un biberon${dite}, à `), phrase)
+  }
   assert.deepEqual(siri('Lou a tété à gauche à 13 h').appels[0].args, { p_id: 'UUID', p_bebe: 'b', p_kind: 'tetee', p_cote: 'g', p_at: '2026-12-28T12:00:00.000Z' })
   assert.deepEqual([lignes(siri('Ajoute un biberon')), lignes(siri('Achète des couches')), lignes(siri('Peindre une couche de peinture demain'))], [['course Biberon'], ['course Couches'], ['tache Peindre une couche de peinture']])
 })
