@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { Keyboard, KeyboardResize } from '@capacitor/keyboard'
 import { useEffect, useState } from 'react'
 import { defilePilote } from './defilementVolet'
-import { toucheDuClavier } from './validerChamp'
+import { installerFermetureClavierNatif, rangerChamp, toucheDuClavier } from './validerChamp'
 
 /** Dans l'appli iPhone, le clavier est géré comme dans Requête (13 novembre ; Elisa, 21 novembre : « ça bug au niveau
  *  du clavier et il y a des flashs ») : la vue de l'appli ne change plus de taille ni ne défile quand il s'ouvre
@@ -61,7 +61,7 @@ export function fermerClavierEnDefilant(): () => void {
     if (depart instanceof Node && champ.contains(depart)) return
     const dx = Math.abs((e.touches[0]?.clientX ?? 0) - x0)
     const dy = Math.abs((e.touches[0]?.clientY ?? 0) - y0)
-    if (dy > 14 && dy > dx * 1.5) champ.blur()
+    if (dy > 14 && dy > dx * 1.5) rangerChamp(champ)
   }
   document.addEventListener('touchstart', debut, { passive: true, capture: true })
   document.addEventListener('touchmove', bouge, { passive: true, capture: true })
@@ -182,7 +182,9 @@ export function useKeyboardViewport() {
     let ouvert = false
     let zone: HTMLElement | null = null
     const rappels = rappelsClavier()
+    const fermeture = installerFermetureClavierNatif(() => ouvert, () => Keyboard.hide())
     const montre = Keyboard.addListener('keyboardWillShow', ({ keyboardHeight }) => {
+      fermeture.nouveauCycle()
       rappels.annuler()
       if (!ouvert) root.style.setProperty('--fond-clavier', fondDuBas())
       ouvert = true
@@ -199,6 +201,7 @@ export function useKeyboardViewport() {
       rappels.apres(650, () => recaler(zone))
     })
     const cache = Keyboard.addListener('keyboardWillHide', () => {
+      fermeture.nouveauCycle()
       rappels.annuler()
       ouvert = false
       // tout de suite (pas 0,3 s après) : le bouton du bas revient en même temps que le clavier descend
@@ -217,6 +220,7 @@ export function useKeyboardViewport() {
       rappels.apres(700, () => redireOu(box))
     })
     return () => {
+      fermeture.retirer()
       rappels.annuler()
       void montre.then((h) => h.remove())
       void cache.then((h) => h.remove())

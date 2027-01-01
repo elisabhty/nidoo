@@ -61,3 +61,112 @@ test('aucun champ d’une ligne sans sa touche pour finir', () => {
   assert.deepEqual(fautes, [])
   assert.ok(vus > 60, `${vus} champs vus`)
 })
+
+// Les appels du pont iPhone sont simulés : on vérifie l'ordre réel des opérations et les courses de focus,
+// sans prétendre mesurer la durée de l'animation système sur un téléphone physique.
+const { rangerChamp, installerFermetureClavierNatif, validerChamp } = await loadTs('src/lib/validerChamp.ts')
+function clavierFictif() {
+  const traces = []
+  const ecoutes = new Map(), rappels = new Map()
+  let id = 0, ouvert = true
+  const body = { matches: () => false }
+  const doc = {
+    activeElement: body,
+    addEventListener: (nom, fn) => ecoutes.set(nom, fn),
+    removeEventListener: (nom, fn) => { if (ecoutes.get(nom) === fn) ecoutes.delete(nom) },
+  }
+  class Texte {
+    constructor(nom) { this.nom = nom; this.form = null }
+    matches() { return true }
+    blur() {
+      traces.push('blur ' + this.nom)
+      doc.activeElement = body
+      ecoutes.get('focusout')?.({ target: this })
+      this.apresBlur?.()
+    }
+    focus() { doc.activeElement = this; ecoutes.get('focusin')?.({ target: this }) }
+  }
+  class Bouton { type = 'submit'; disabled = false; isConnected = true }
+  Object.assign(globalThis, { document: doc, HTMLElement: Texte, HTMLButtonElement: Bouton, window: {
+    setTimeout(fn, ms) { rappels.set(++id, { fn, ms }); return id },
+    clearTimeout(n) { rappels.delete(n) },
+  } })
+  const fermeture = installerFermetureClavierNatif(() => ouvert, async () => { traces.push('native hide') })
+  return {
+    traces, Texte, Bouton, fermeture,
+    fermer: () => { ouvert = false; fermeture.nouveauCycle() },
+    ouvrir: () => { ouvert = true; fermeture.nouveauCycle() },
+    jouer: (ms) => { for (const [n, r] of [...rappels]) if (r.ms === ms) { rappels.delete(n); r.fn() } },
+    nettoyer: () => { fermeture.retirer(); for (const k of ['document', 'HTMLElement', 'HTMLButtonElement', 'window']) delete globalThis[k] },
+  }
+}
+
+test('OK ferme immédiatement le clavier du commentaire, sans attendre la sauvegarde ni un timer', () => {
+  const f = clavierFictif()
+  try {
+    const commentaire = new f.Texte('commentaire')
+    commentaire.focus()
+    validerChamp(commentaire, () => f.traces.push('montrer'))
+    assert.deepEqual(f.traces, ['blur commentaire', 'native hide'])
+    f.jouer(0)
+    assert.deepEqual(f.traces, ['blur commentaire', 'native hide'], 'pas de deuxième fermeture')
+    f.fermer()
+    f.ouvrir()
+    commentaire.focus()
+    assert.equal(rangerChamp(commentaire), true)
+    assert.deepEqual(f.traces, ['blur commentaire', 'native hide', 'blur commentaire', 'native hide'])
+  } finally { f.nettoyer() }
+})
+
+test('les champs qui ont leur propre Entrée bénéficient du même relais, mais Suivant garde le clavier ouvert', () => {
+  const f = clavierFictif()
+  try {
+    const a = new f.Texte('a'), b = new f.Texte('b')
+    a.focus()
+    a.blur()
+    b.focus()
+    f.jouer(0)
+    assert.deepEqual(f.traces, ['blur a'])
+    assert.equal(rangerChamp(a), false, 'un ancien OK ne doit pas fermer le champ suivant')
+    b.blur()
+    f.jouer(0)
+    assert.deepEqual(f.traces, ['blur a', 'blur b', 'native hide'])
+  } finally { f.nettoyer() }
+})
+
+test('un onBlur qui ouvre immédiatement un autre champ ne déclenche pas la fermeture native', () => {
+  const f = clavierFictif()
+  try {
+    const a = new f.Texte('a'), b = new f.Texte('b')
+    a.apresBlur = () => b.focus()
+    a.focus()
+    rangerChamp(a)
+    f.jouer(0)
+    assert.deepEqual(f.traces, ['blur a'])
+  } finally { f.nettoyer() }
+})
+
+test('le montant du budget se valide une fois, après la fermeture demandée et sans attente', () => {
+  const f = clavierFictif()
+  try {
+    const c = new f.Texte('montant')
+    c.form = { dataset: { okEnvoie: '' }, elements: [new f.Bouton()], requestSubmit: () => f.traces.push('submit') }
+    c.focus()
+    validerChamp(c, () => {})
+    assert.deepEqual(f.traces, ['blur montant', 'native hide', 'submit'])
+    f.jouer(0)
+    assert.equal(f.traces.filter(x => x === 'native hide').length, 1)
+  } finally { f.nettoyer() }
+})
+
+test('une fermeture normale annoncée par iOS annule le filet de sécurité', () => {
+  const f = clavierFictif()
+  try {
+    const c = new f.Texte('recherche')
+    c.focus()
+    c.blur()
+    f.fermer()
+    f.jouer(0)
+    assert.deepEqual(f.traces, ['blur recherche'])
+  } finally { f.nettoyer() }
+})

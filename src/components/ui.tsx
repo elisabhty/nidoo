@@ -22,6 +22,7 @@ import { Smiley } from './Smiley'
 import { BoutonAnnuler } from './gestes'
 import { useCompteur } from './envols'
 import { reprendre, useRetraits } from '../lib/repentirs'
+import { rangerChamp } from '../lib/validerChamp'
 
 /** Illustration 3D de la bibliothèque NIDOO (public/art). */
 export function Art({ name, size, className = '', alt = '' }: { name: string; size?: number; className?: string; alt?: string }) {
@@ -1669,9 +1670,8 @@ export function useHauteurQuiTient(actif: boolean, ratio: number, min = 160, dep
  *  ferme en même temps que le choix s'ouvre et tout l'écran clignote (Elisa, 28 nov. : « flash au niveau de ajouter
  *  une photo »). */
 export function clavierRange(): Promise<void> {
-  const champ = document.activeElement
-  if (!(champ instanceof HTMLElement) || !champ.matches('input, textarea, [contenteditable="true"]')) return Promise.resolve()
-  champ.blur()
+  // Le délai ne concerne que l'ouverture de la feuille suivante, jamais la fermeture du clavier.
+  if (!rangerChamp()) return Promise.resolve()
   return new Promise((ok) => window.setTimeout(ok, 320))
 }
 
@@ -1741,11 +1741,8 @@ function montrerVolet(el: HTMLElement, mode: 'contenu' | 'cadre' | 'fin') {
 /** Ouvre la photothèque (un champ fichier) : si on était en train d'écrire, le clavier se range d'abord, puis la
  *  photothèque s'ouvre (sinon les deux bougent en même temps et l'écran clignote). */
 export function apresClavier(fn: () => void) {
-  const champ = document.activeElement
-  if (champ instanceof HTMLElement && champ.matches('input:not([type="file"]), textarea')) {
-    champ.blur()
-    window.setTimeout(fn, 320)
-  } else fn()
+  if (rangerChamp()) window.setTimeout(fn, 320)
+  else fn()
 }
 
 /** Ce qui change de hauteur sur place (des résultats qui arrivent pendant qu'on tape) : la boîte glisse d'une hauteur à

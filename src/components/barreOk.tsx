@@ -13,8 +13,15 @@ const enCours = (): Champ | null => {
 
 export function BarreOk() {
   const [champ, setChamp] = useState(enCours)
+  const barre = useRef<HTMLDivElement>(null)
+  const valide = useRef<Champ | null>(null)
   useEffect(() => {
-    const suivre = () => setChamp(enCours())
+    const suivre = (e: FocusEvent) => {
+      // Le bouton reste atteignable par VoiceOver et un clavier externe.
+      if (e.target instanceof Node && barre.current?.contains(e.target)) return
+      valide.current = null
+      setChamp(enCours())
+    }
     document.addEventListener('focusin', suivre)
     return () => document.removeEventListener('focusin', suivre)
   }, [])
@@ -25,7 +32,6 @@ export function BarreOk() {
     return () => window.clearTimeout(t)
   }, [champ])
   // l'appli lui laisse sa place (index.css, .avec-ok)
-  const barre = useRef<HTMLDivElement>(null)
   const la = !!champ
   useLayoutEffect(() => {
     const autour = barre.current?.parentElement
@@ -36,7 +42,10 @@ export function BarreOk() {
   return (
     <div ref={barre} className="barre-ok">
       {/* le toucher ne quitte pas le champ avant l'heure : sinon l'écran bouge sous le doigt et le bouton se dérobe */}
-      <button type="button" aria-label="OK, j’ai fini d’écrire" onPointerDown={(e) => e.preventDefault()} onClick={() => (tap(), validerChamp(champ, montrer))}
+      <button type="button" aria-label="OK, j’ai fini d’écrire" onPointerDown={(e) => e.preventDefault()} onClick={(e) => {
+        const actuel = enCours() ?? (document.activeElement === e.currentTarget && champ.isConnected ? champ : null)
+        if (actuel && valide.current !== actuel) { valide.current = actuel; validerChamp(actuel, montrer); tap() }
+      }}
         className="presse cible flex h-9 items-center gap-1.5 rounded-full bg-teinte-doux pl-3 pr-4 text-sous font-bold text-teinte-fonce">
         <Check size={17} strokeWidth={3} aria-hidden="true" /> OK
       </button>
