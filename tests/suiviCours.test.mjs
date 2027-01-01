@@ -30,3 +30,63 @@ test('30 abonnements, deux écrans et un bouton simultanés, un téléchargement
   await Promise.all([verifierPlannings(api,'f',{enfants}),verifierPlannings(api,'f',{enfants}),synchroniserPlanning(api,'f','1',false)])
   assert.deepEqual(appels,enfants.slice(0,30).map(e=>e.member_id))
 })
+
+// Du vrai texte iCal fictif, puis les mêmes lignes qu'une lecture du serveur et ses snapshots en base.
+const { lireCalendrier } = await loadTs('supabase/functions/sync-ical/ical.ts')
+const maintenant = Date.parse('2027-01-01T00:00:00Z')
+const base = ['BEGIN:VEVENT','UID:maths','DTSTART:20270111T090000Z','DTEND:20270111T100000Z','RRULE:FREQ=WEEKLY;COUNT=3','SUMMARY:Maths','LOCATION:A','END:VEVENT']
+const exception = (origine, jour, statut = '', salle = 'A') => [
+  'BEGIN:VEVENT','UID:maths',`RECURRENCE-ID:202701${origine}T090000Z`,`DTSTART:202701${jour}T090000Z`,
+  `DTEND:202701${jour}T100000Z`,'SUMMARY:Maths',`LOCATION:${salle}`,...(statut ? [`STATUS:${statut}`] : []),'END:VEVENT',
+]
+const lire = (...exceptions) => lireCalendrier(['BEGIN:VCALENDAR','VERSION:2.0','X-WR-TIMEZONE:UTC',...base,...exceptions.flat(),'END:VCALENDAR'].join('\r\n'),new Date(maintenant),new Date('2027-02-01T00:00:00Z'))
+const snapshot = s => JSON.parse(JSON.stringify(s))
+
+test('deux déplacements d’une série dans la même lecture donnent deux changements, une répétition aucune', () => {
+  const avant = snapshot(lire())
+  const apres = lire(exception(11,12),exception(18,19))
+  assert.deepEqual(apres.map(s=>s.debut.slice(0,10)),['2027-01-12','2027-01-19','2027-01-25'])
+  assert.deepEqual(changements(avant, apres, maintenant).map(x=>[x.type,x.debut.slice(0,10)]),[['deplace','2027-01-12'],['deplace','2027-01-19']])
+  assert.deepEqual(changements(snapshot(apres),apres,maintenant),[])
+})
+
+test('après le déplacement, une annulation explicite et un autre déplacement sont identifiés', () => {
+  const avant = lire(exception(11,12),exception(18,19))
+  const apres = lire(exception(11,13),exception(18,20,'CANCELLED'))
+  assert.deepEqual(changements(snapshot(avant),apres,maintenant).map(x=>[x.type,x.debut.slice(0,10)]),[['deplace','2027-01-13'],['annule','2027-01-20']])
+  assert.deepEqual(changements(snapshot(apres),apres,maintenant),[])
+})
+
+test('une nouvelle salle après un échange de deux horaires garde la bonne occurrence', () => {
+  const avant = lire()
+  const apres = lire(exception(11,18,'','B'),exception(18,11,'','C'))
+  assert.deepEqual(changements(snapshot(avant),apres,maintenant).map(x=>x.type),['deplace','deplace'])
+})
+
+test('une ancienne ligne sans origine est reprise prudemment avant la première lecture corrigée', () => {
+  const avant = lire().map(({origine,...s})=>s)
+  const apres = lire(exception(11,12),exception(18,19))
+  assert.deepEqual(changements(snapshot(avant),apres,maintenant).map(x=>x.type),['deplace','deplace'])
+  // Un cours qui était déjà déplacé et inchangé ne doit pas produire de nouvelle alerte au déploiement.
+  const deja = apres.map(({origine,...s})=>s)
+  assert.deepEqual(changements(snapshot(deja),apres,maintenant),[])
+})
+
+test('un export partiel ou une occurrence nouvelle de la même série ne crée pas une fausse alerte', () => {
+  const avant = lire()
+  const partiel = avant.slice(1)
+  assert.deepEqual(changements(snapshot(avant),partiel,maintenant),[])
+  const nouvel = {...avant[0],debut:'2027-01-26T09:00:00.000Z',fin:'2027-01-26T10:00:00.000Z',origine:'2027-01-26T09:00:00.000Z'}
+  assert.deepEqual(changements(snapshot(avant),[...partiel,nouvel],maintenant),[])
+})
+
+test('RECURRENCE-ID conserve l’heure locale de l’école lors du changement d’heure', () => {
+  const fichier = (...events) => ['BEGIN:VCALENDAR','VERSION:2.0','X-WR-TIMEZONE:Europe/Paris',...events.flat(),'END:VCALENDAR'].join('\r\n')
+  const serie = ['BEGIN:VEVENT','UID:maths-printemps','DTSTART;TZID=Europe/Paris:20270322T090000','DTEND;TZID=Europe/Paris:20270322T100000','RRULE:FREQ=WEEKLY;COUNT=3','SUMMARY:Maths','END:VEVENT']
+  const change = (origin,jour) => ['BEGIN:VEVENT','UID:maths-printemps',`RECURRENCE-ID;TZID=Europe/Paris:${origin}T090000`,`DTSTART;TZID=Europe/Paris:${jour}T110000`,`DTEND;TZID=Europe/Paris:${jour}T120000`,'SUMMARY:Maths','END:VEVENT']
+  const debut = new Date('2027-03-20'), fin = new Date('2027-04-15')
+  const avant = lireCalendrier(fichier(serie),debut,fin)
+  const apres = lireCalendrier(fichier(serie,change('20270322','20270323'),change('20270329','20270330')),debut,fin)
+  assert.deepEqual(apres.map(s=>s.origine),['2027-03-22T08:00:00.000Z','2027-03-29T07:00:00.000Z','2027-04-05T07:00:00.000Z'])
+  assert.deepEqual(changements(snapshot(avant),apres,+debut).map(a=>a.debut),['2027-03-23T10:00:00.000Z','2027-03-30T09:00:00.000Z'])
+})
