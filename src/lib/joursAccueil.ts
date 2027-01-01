@@ -2,7 +2,7 @@
 // carte du jour. Pas d'heures ni de minutes qui défilent, pas de rond : « ça fait stresser ». L'heure du rendez-vous reste
 // écrite, en petit.
 import { aussiMaison } from './fuseau'
-import { joursEnPlus, timeLabel } from './util'
+import { finDe, joursEnPlus, timeLabel } from './util'
 import type { FamEvent } from './types'
 
 const HEURE = 3600_000, JOUR = 24 * HEURE
@@ -70,12 +70,19 @@ export function rangerJours<T extends object>(liste: Rang<T>[], now: Date): Jour
   const place = (y: Rang<T>) => (y.e ? placeDe(y.e, y.at, now) : y.at.getTime())
   const jours = new Map<string, Journee<T>>()
   for (const y of [...liste].sort((a, b) => place(a) - place(b))) {
+    // À minuit, on quitte seulement la carte d’accueil ; le calendrier conserve l’événement.
+    if (y.e && joursEntre(now, finDe({ yearly: false, ...y.e }, y.at)) < 0) continue
+    if (!y.e && joursEntre(now, y.at) < 0) continue
     const jour = y.e ? jourVu(y.e, y.at, now) : y.at, cle = cleJour(jour)
     if (!jours.has(cle)) jours.set(cle, { cle, jour, lignes: [] })
     jours.get(cle)!.lignes.push({ ...y, passe: !!y.e && moment(y.e, y.at, now) === 'passe' })
   }
-  return [...jours.values()].sort((a, b) => a.cle.localeCompare(b.cle))
+  // Une journée déjà passée ne cache pas celle qu’on va vivre (demain, par exemple).
+  return [...jours.values()].sort((a, b) => Number(journeePassee(a)) - Number(journeePassee(b)) || a.cle.localeCompare(b.cle))
 }
+/** Une journée visible dont tous les rendez-vous ont leur horaire passé. Une ligne en cours de retrait ne compte pas. */
+export const journeePassee = <T extends object>(d: Journee<T>): boolean => d.lignes.some((y) => !y.part) && d.lignes.every((y) => y.part || y.passe)
+
 /** Celle qui s'ouvre : la journée touchée ; sinon la première où il reste quelque chose à vivre (le soir, quand tout est passé,
  *  c'est demain). */
 export function jourOuvert<T extends object>(jours: Journee<T>[], choisi: string | null): Journee<T> | undefined {
@@ -88,10 +95,14 @@ export function jourOuvert<T extends object>(jours: Journee<T>[], choisi: string
 export function lignesDeLaCarte<T extends object>(jours: Journee<T>[], combien: (d: Journee<T>) => number, max = 3): Map<string, number> {
   const ouverte = jourOuvert(jours, null), carte = new Map<string, number>()
   let reste = max
-  for (const d of jours) {
-    if (reste <= 0) break
-    if (!d.lignes.some((y) => !y.part)) continue
-    const n = d === ouverte ? Math.min(Math.max(1, combien(d)), reste) : 1
+  const passees = jours.filter(journeePassee)
+  const prochaines = jours.filter((d) => !journeePassee(d) && d.lignes.some((y) => !y.part))
+  // Garder une ligne de la journée passée jusqu’à minuit, même avec plusieurs journées à venir.
+  const reserve = prochaines.length && passees.length && max > 1 ? 1 : 0
+  for (const d of [...prochaines, ...passees]) {
+    const disponible = reste - (journeePassee(d) ? 0 : reserve)
+    if (disponible <= 0) continue
+    const n = d === ouverte ? Math.min(Math.max(1, combien(d)), disponible) : 1
     carte.set(d.cle, n)
     reste -= n
   }

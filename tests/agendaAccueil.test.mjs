@@ -1,4 +1,5 @@
 import { test, mock } from 'node:test'
+import { readFile } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
@@ -66,4 +67,15 @@ test('la synchro : une lecture rapide ne montre rien, une longue se montre, une 
   } finally {
     mock.timers.reset()
   }
+})
+
+
+test('la carte d’accueil distingue le passé du futur, même sans album ou préparatif', async () => {
+  const source = await readFile(new URL('../src/components/agendaAccueil.tsx', import.meta.url), 'utf8')
+  assert.match(source, /toutPasse \? 'Aujourd’hui' : 'À venir'/)
+  assert.match(source, /d\.lignes\.filter\(\(y\) => !y\.part\)/)
+  assert.match(source, /y\.passe \? <BadgePasse \/> : p && <ResteAPreparer/)
+  assert.match(source, /passe=\{journeePassee\(d\)\}/)
+  assert.match(source, />Passé<\/span>/)
+  assert.match(source, /Voir tout/)
 })
