@@ -827,12 +827,18 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   const [ideeSiri, setIdeeSiri] = useState(() => siriPossible() && !ideeSiriVue())
   const rangerSiri = () => (vuIdeeSiri(), setIdeeSiri(false))
   const [replies, setReplies] = useState<string[]>(lireReplies)
+  // En modification, tous les rayons s’ouvrent ; on retrouve les préférences de lecture en terminant.
+  const [repliesEdition, setRepliesEdition] = useState<string[]>([])
   const [dicte, setDicte] = useState<'clavier' | 'ecoute' | null>(null)
   const ecoute = useRef<Reconnaissance | null>(null)
   /** ce qu'on dit, écrit dans le champ sans effacer ce qu'on y corrige */
   const voixEcrite = useRef<{ fin: () => void } | null>(null)
   const basculerRayon = (k: string) => {
     select()
+    if (editing) {
+      setRepliesEdition((r) => r.includes(k) ? r.filter((x) => x !== k) : [...r, k])
+      return
+    }
     setReplies((r) => {
       const n = r.includes(k) ? r.filter((x) => x !== k) : [...r, k]
       try {
@@ -2345,7 +2351,8 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
                     return
                   }
                   tap()
-                  setEditing((v) => !v)
+                  if (!editing) setRepliesEdition([])
+                  setEditing(!editing)
                 }}
                 className={`presse min-h-11 shrink-0 whitespace-nowrap text-sous font-semibold ${rien ? 'text-brume' : 'text-teinte-fonce'}`}
               >
@@ -2355,7 +2362,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
             </div>
             {/* par rayon, dans l'ordre d'un magasin ; un rayon se replie d'un toucher sur son titre */}
             {rayons.map(({ r, items: dans }) => {
-              const ferme = replies.includes(r.key)
+              const ferme = (editing ? repliesEdition : replies).includes(r.key)
               return (
                 // le rayon se referme avec son dernier article (Elisa, 17 déc. : « c'est brutal »)
                 <Pli key={r.key} ferme={dans.every((i) => quitte(i.id))}>
