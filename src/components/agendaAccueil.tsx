@@ -9,7 +9,7 @@ import { select, tap } from '../lib/haptic'
 import { estFete } from '../lib/fetes'
 import { homeStories } from '../lib/homeStories'
 import { aussiMaison } from '../lib/fuseau'
-import { dansJours, heureDite, jourOuvert, jourTitre, joursEntre, jourVu, lignesDeLaCarte, moment, motDuRepas, type Journee } from '../lib/joursAccueil'
+import { dansJours, heureDite, jourOuvert, journeePassee, jourTitre, joursEntre, jourVu, lignesDeLaCarte, moment, motDuRepas, type Journee } from '../lib/joursAccueil'
 import { ferie } from '../lib/joursSpeciaux'
 import { motsPreparatifs, progressionParEvenement, resteAPreparer, textePreparatifs } from '../lib/lienTaches'
 import { useRetraits } from '../lib/repentirs'
@@ -85,6 +85,11 @@ function ResteAPreparer({ nom, p, onClick }: { nom: string; p: { faites: number;
   )
 }
 
+/** Un repère neutre, sans prétendre qu’un rendez-vous a réellement été terminé. */
+function BadgePasse() {
+  return <span aria-hidden="true" className="inline-flex shrink-0 items-center rounded-full bg-neutre px-2 py-0.5 text-mini font-semibold leading-tight text-brume">Passé</span>
+}
+
 const nomDe = (l: Ligne) => l.e?.title ?? l.c?.titre ?? ''
 
 /** Le jour, à gauche : la même pastille que dans Organiser. Rien ne passe dessus (la maison cachait « jeu », « ven » ; Elisa,
@@ -151,12 +156,10 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
   const [relier, setRelier] = useState(false)
   if (attend) return attend === 'lit' ? <AgendaSeLit /> : <AgendaPasLu />
 
-  // ce qui est passé ne reste que s'il y a des photos à revoir, ou s'il n'y a que lui
-  const aVoir = (d: JourneeAgenda) => {
-    const la = d.lignes.filter((y) => !y.part), suite = la.filter((y) => !y.passe || (y.e && albumDe(y.e, state.folders, state.folderItems)?.n))
-    return suite.length ? suite : la
-  }
+  // Les rendez-vous d’aujourd’hui restent jusqu’à minuit, avec ou sans album. Les prochains passent devant.
+  const aVoir = (d: JourneeAgenda) => d.lignes.filter((y) => !y.part)
   const vivants = jours.filter((d) => d.lignes.some((y) => !y.part))
+  const toutPasse = vivants.length > 0 && vivants.every(journeePassee)
   const carte = lignesDeLaCarte(jours, (d) => aVoir(d).length, LIGNES), dOffice = jourOuvert(jours, null)
   const montres = jours.filter((d) => !vivants.includes(d) || d === ouvert || carte.has(d.cle))
   const dansLaCarte = new Set(montres.flatMap((d) => d.lignes.map((y) => y.e?.id)))
@@ -244,11 +247,11 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
           <span data-nom="" className="rdv-titre" aria-hidden="true">{e.title}</span>
           <div className="rdv-bas">
             {/* (« Toute la journée » n'apprend rien : le jour suffit. Le lieu suit s'il a la place ; sinon il est dans la fiche) */}
-            <span className="rdv-infos" aria-hidden="true">
+            <span className="rdv-infos" aria-hidden="true" style={y.passe ? { flex: '0 1 auto', height: 'auto', overflow: 'visible' } : undefined}>
               <span className="rdv-quand" data-encours={enCours || undefined}>{[dansJours(at, maintenant), dit === 'Toute la journée' ? '' : quand, repas].filter(Boolean).join(' · ')}</span>
               {ou && <span className="rdv-ou">{ou}</span>}
             </span>
-            {p && <ResteAPreparer nom={e.title} p={p} onClick={() => onPreparatifs(e, at)} />}
+            {y.passe ? <BadgePasse /> : p && <ResteAPreparer nom={e.title} p={p} onClick={() => onPreparatifs(e, at)} />}
           </div>
         </div>
         <span className="rdv-bout" data-agir={empile || undefined} data-geste={agir.length > 0 || undefined}><Qui e={e} taille={28} /><ActionsEvenement gestes={agir} album={album} plein={cestLeMoment} rang={rang} /></span>
@@ -260,7 +263,7 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
   return (
     <>
       {/* (le titre de la carte, pas celui d'une journée : il ne bouge pas quand on en déplie une autre) */}
-      <div className="rdv-entete"><h3 className="rdv-jour"><b>À venir</b></h3>{voirTout}</div>
+      <div className="rdv-entete"><h3 className="rdv-jour"><b>{toutPasse ? 'Aujourd’hui' : 'À venir'}</b></h3>{voirTout}</div>
       <div className="rdv-jours">
         {montres.map((d) => {
           const finie = !vivants.includes(d), la = d === ouvert || finie
@@ -279,7 +282,7 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
                 </section>
               ) : (
 // (un seul rendez-vous ce jour-là : sa fiche s'ouvre, sans déplier la journée d'abord)
-                <JourReplie jour={d.jour} lignes={gardees.map((y) => y.e)} titre={nomDe(gardees[0])} heure={gardees[0].e ? heureDite(gardees[0].e, gardees[0].at, maintenant) : ''} maintenant={maintenant}
+                <JourReplie jour={d.jour} lignes={gardees.map((y) => y.e)} titre={nomDe(gardees[0])} heure={gardees[0].e ? heureDite(gardees[0].e, gardees[0].at, maintenant) : ''} passe={journeePassee(d)} maintenant={maintenant}
                   onClick={() => gardees.length > 1 ? onJour(d.cle) : gardees[0].e ? onEvenement(gardees[0].e, gardees[0].at) : onChangement(gardees[0].c.enfant)} />
               )}
             </Repli>
@@ -294,17 +297,17 @@ export function VueAgenda({ jours, fetes, ouvert, attend, maintenant, onJour, on
 
 /** Un des jours suivants, sur une ligne pareille aux autres : son jour, son nom, dans combien de temps, son image. À plusieurs ce
  *  jour-là, un toucher ouvre la journée à la place de l'autre (et la flèche le dit). */
-function JourReplie({ jour, lignes, titre, heure, maintenant, onClick }: { jour: Date; lignes: (FamEvent | null)[]; /** le premier de la journée */ titre: string; /** la sienne ; à plusieurs, « dès 10h00 » */ heure: string; maintenant: Date; onClick: () => void }) {
+function JourReplie({ jour, lignes, titre, heure, passe = false, maintenant, onClick }: { jour: Date; lignes: (FamEvent | null)[]; /** le premier de la journée */ titre: string; /** la sienne ; à plusieurs, « dès 10h00 » */ heure: string; passe?: boolean; maintenant: Date; onClick: () => void }) {
   const [nom, longue] = jourTitre(jour, maintenant)
   const loin = joursEntre(maintenant, jour) > 14, autres = lignes.length - 1, plus = autres > 0 ? `+ ${autres} autre${autres > 1 ? 's' : ''}` : ''
   const un = autres ? null : lignes[0], { state } = useHome(), signe = un && signeDe(un, state.me.id)
-  const quand = heure === 'Toute la journée' ? '' : heure && heure.length <= 5 ? `${autres > 0 ? 'dès ' : ''}${heure}` : heure
+  const quand = heure === 'Toute la journée' ? '' : passe ? heure.replace(/ · passé$/, '') : heure && heure.length <= 5 ? `${autres > 0 ? 'dès ' : ''}${heure}` : heure
   return (
-    <button type="button" onClick={() => (autres ? select() : tap(), onClick())} aria-expanded={autres ? false : undefined} aria-label={`${[loin ? '' : nom, longue, heure && quand ? quand : heure].filter(Boolean).join(', ')} : ${[titre, plus].filter(Boolean).join(' ')}${signe ? `, ${DIT[signe]}` : ''}${autres ? '. Ouvrir cette journée' : ''}`} className="rdv-replie presse">
+    <button type="button" onClick={() => (autres ? select() : tap(), onClick())} aria-expanded={autres ? false : undefined} aria-label={`${[loin ? '' : nom, longue, heure && quand ? quand : heure].filter(Boolean).join(', ')} : ${[titre, plus].filter(Boolean).join(' ')}${signe ? `, ${DIT[signe]}` : ''}${passe ? ', Passé' : ''}${autres ? '. Ouvrir cette journée' : ''}`} className="rdv-replie presse">
       <PastilleDate jour={jour} auj={joursEntre(maintenant, jour) <= 0} />
       <span className="rdv-corps" aria-hidden="true">
         <span className="rdv-titre">{titre}</span>
-        <span className="rdv-bas"><span className="rdv-quand">{[loin ? longue.replace(/^./, (x) => x.toUpperCase()) : nom, quand].filter(Boolean).join(' · ')}{plus && <> · <span className="whitespace-nowrap">{plus}</span></>}</span></span>
+        <span className="rdv-bas"><span className="rdv-quand">{[loin ? longue.replace(/^./, (x) => x.toUpperCase()) : nom, quand].filter(Boolean).join(' · ')}{plus && <> · <span className="whitespace-nowrap">{plus}</span></>}</span>{passe && <BadgePasse />}</span>
       </span>
       {un && <span aria-hidden="true" className="flex shrink-0 empty:hidden"><Qui e={un} taille={26} /></span>}
       {un ? <span className="rdv-art" aria-hidden="true"><ImageSignee e={un} taille={36} /></span> : autres > 0 && <ChevronDown size={17} strokeWidth={2.4} className="rdv-fleche" aria-hidden="true" />}
