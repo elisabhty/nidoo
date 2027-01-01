@@ -62,10 +62,12 @@ export function useSortieJeu(fermer: () => void, sortie?: Sortie) {
         <h2 id="titre-sortie-jeu" className={`font-rond text-[22px] font-extrabold leading-tight text-encre`}>Tu veux quitter la partie ?</h2>
         <p id="effet-sortie-jeu" className={`mt-2 text-sous font-semibold text-brume`}>{sortie.message}</p>
         {erreur && <p role="alert" className="mt-2 text-note text-[#a62d31]">{erreur}</p>}
-        <div className="mt-5 grid gap-3">
+        <div className="mt-5 grid gap-1">
           <button type="button" className="presse btn-fondu min-h-12 rounded-full bg-[#E9E0FA] px-4 py-2.5 text-corps font-bold text-teinte-fonce ring-1 ring-inset ring-[#DCD0F1] disabled:opacity-50" disabled={attente} onClick={rester}>Continuer à jouer</button>
-          {sortie.garder && <button type="button" className="presse btn-fondu min-h-12 rounded-full border border-[#E6DDF4] bg-white px-4 py-2.5 text-corps font-bold text-teinte-fonce disabled:opacity-50" disabled={bloque} onClick={() => void partir(true)}>Reprendre plus tard</button>}
-          {sortie.quitter && <button type="button" className="presse min-h-11 rounded-full text-sous font-bold text-[#ad3035] disabled:opacity-50" disabled={bloque} onClick={() => void partir(false)}>{attente ? 'Un instant…' : 'Quitter la partie'}</button>}
+          <div className={`grid items-stretch ${sortie.garder && sortie.quitter ? 'grid-cols-2 divide-x divide-[#E6DDF4]' : 'grid-cols-1'}`}>
+            {sortie.garder && <button type="button" className="presse min-h-11 min-w-0 px-1.5 py-2 text-sous font-semibold leading-snug text-teinte-fonce [overflow-wrap:anywhere] disabled:opacity-50" disabled={bloque} onClick={() => void partir(true)}>Reprendre plus tard</button>}
+            {sortie.quitter && <button type="button" className="presse min-h-11 min-w-0 px-1.5 py-2 text-sous font-semibold leading-snug text-[#ad3035] [overflow-wrap:anywhere] disabled:opacity-50" disabled={bloque} onClick={() => void partir(false)}>{attente ? 'Un instant…' : 'Quitter la partie'}</button>}
+          </div>
         </div>
       </div>
     </div>

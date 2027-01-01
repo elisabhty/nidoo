@@ -912,7 +912,7 @@ function FeuilleIci({ title, croixJeu, onClose, children, tall = false, footer, 
 export function Btn({
   children, onClick, kind = 'plein', disabled, className = '', type = 'button', form, manque, onManque, neutreDesactive = false,
 }: {
-  children: ReactNode; onClick?: () => void; kind?: 'plein' | 'teinte' | 'gris' | 'blanc'; disabled?: boolean; className?: string; type?: 'button' | 'submit'; form?: string
+  children: ReactNode; onClick?: () => void; kind?: 'plein' | 'teinte' | 'gris' | 'blanc' | 'texte'; disabled?: boolean; className?: string; type?: 'button' | 'submit'; form?: string
   /** Ce qui manque pour pouvoir valider (« le nom de l'événement ») : le bouton a l'air grisé mais se touche, et le dit
    *  (Elisa, 21 novembre : « ne dit pas ce qu'il manque »). onManque : par exemple aller au champ à remplir. */
   manque?: string | null
@@ -924,6 +924,7 @@ export function Btn({
     teinte: 'bg-teinte-doux text-teinte-fonce',
     gris: 'bg-remplissage text-encre',
     blanc: 'bg-white text-teinte-fonce',
+    texte: 'bg-transparent text-teinte-fonce',
   }[kind]
   const [dit, setDit] = useState(0)
   useEffect(() => {
@@ -933,7 +934,7 @@ export function Btn({
   }, [dit])
   const incomplet = !disabled && !!manque
   return (
-    <div className={`relative w-full ${className}`}>
+    <div className={`relative w-full ${kind === 'texte' ? 'min-w-0' : ''} ${className}`}>
       {incomplet && dit > 0 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-full z-10 mb-2 flex justify-center">
           <p key={dit} role="alert" className="anim-pop rounded-full bg-encre px-3.5 py-1.5 text-center text-note font-bold text-white shadow-[0_6px_16px_-6px_rgba(29,26,43,0.5)]">
@@ -958,7 +959,7 @@ export function Btn({
         }}
         disabled={disabled}
         aria-disabled={incomplet || undefined}
-        className={`presse btn-fondu flex min-h-[52px] py-3 leading-snug shrink-0 w-full items-center justify-center gap-2 rounded-full px-5 text-corps font-bold ${kind === 'plein' ? (neutreDesactive ? 'btn-desactive-neutre' : 'btn-desactive') : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
+        className={`presse btn-fondu flex leading-snug shrink-0 w-full items-center justify-center gap-2 ${kind === 'texte' ? 'min-h-11 h-full rounded-xl px-2 py-2 text-sous font-semibold [overflow-wrap:anywhere]' : 'min-h-[52px] rounded-full px-5 py-3 text-corps font-bold'} ${kind === 'plein' ? (neutreDesactive ? 'btn-desactive-neutre' : 'btn-desactive') : 'disabled:opacity-50'} ${incomplet ? 'btn-incomplet' : ''} ${incomplet && dit ? 'secoue' : ''} ${styles}`}
       >
         {children}
       </button>
