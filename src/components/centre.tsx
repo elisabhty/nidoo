@@ -133,8 +133,10 @@ function ArticleSuperette({ achat, onClose, onBrowse }: { achat: AchatCible; onC
             </Btn>
           )}
         </section>
-        <Btn kind="gris" className="mt-3" onClick={onBrowse} disabled={enCours}>Voir toute la supérette</Btn>
-        {!reserve && <Btn kind="gris" className="mt-2" onClick={onClose} disabled={enCours}>{achat.retour}</Btn>}
+        <div className={`mt-2 grid items-stretch ${reserve ? 'grid-cols-1' : 'grid-cols-2 divide-x divide-trait'}`}>
+          <Btn kind="texte" onClick={onBrowse} disabled={enCours}>Voir toute la supérette</Btn>
+          {!reserve && <Btn kind="texte" onClick={onClose} disabled={enCours}>{achat.retour}</Btn>}
+        </div>
       </div>
       {voirEtoiles && <StarsSheet onClose={() => setVoirEtoiles(false)} />}
     </Page>

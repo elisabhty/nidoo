@@ -761,7 +761,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
               <Btn type="submit" className="mt-4" disabled={!!action || !aConserver}>
                 {action === 'envoyer' ? 'Enregistrement…' : 'Enregistrer'}
               </Btn>
-              <Btn type="button" kind="gris" className="mt-2" onClick={() => (tap(), setEdition(false), setPhoto(null))} disabled={!!action}>
+              <Btn type="button" kind="texte" className="mt-1" onClick={() => (tap(), setEdition(false), setPhoto(null))} disabled={!!action}>
                 Annuler
               </Btn>
             </>
@@ -781,7 +781,7 @@ export function QuestionSheet({ onClose }: { onClose: () => void }) {
           </Btn>
           {aConserver && (
             <>
-              <Btn type="button" kind="gris" className="mt-2" onClick={() => void fermer(true)} disabled={!!action && action !== 'garde'}>
+              <Btn type="button" kind="texte" className="mt-1" onClick={() => void fermer(true)} disabled={!!action && action !== 'garde'}>
                 {action === 'garde' ? <><Check size={17} strokeWidth={3} className="icone-saute text-vert-fonce" aria-hidden="true" /> Gardée sur cet appareil</> : action === 'garder' ? 'Enregistrement…' : 'Garder pour plus tard'}
               </Btn>
               <p className="mt-1 text-center text-note text-brume">Le brouillon reste sur cet appareil.</p>

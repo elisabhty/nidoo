@@ -951,10 +951,15 @@ export function Incoming({ dessinPrioritaire, onClose }: { dessinPrioritaire?: s
             : from && <button type="button" disabled={enCours} onClick={() => void avancer(true)} className="presse mt-4 flex min-h-[52px] w-full items-center justify-center rounded-full px-5 text-corps font-bold text-white disabled:opacity-60" style={{ background: teinte.bouton }}>{dit.rendre}</button>}
           {/* le temps de se voir s'enlacer, le reste s'efface sans que la fenêtre bouge */}
           <div className={rendu ? 'invisible' : ''}>
-            <Btn kind="gris" className="mt-2" disabled={enCours} onClick={() => void avancer()}>
-              {restant > 0 ? `Suivant (${restant} de plus)` : from ? `Merci, ${nom}` : 'Merci'}
-            </Btn>
-            {onClose && <button onClick={onClose} disabled={enCours} className="mt-1 min-h-11 text-sous text-teinte-fonce">Revoir plus tard</button>}
+            {from ? <div className={`mt-1 grid items-stretch ${onClose ? 'grid-cols-2 divide-x divide-trait' : 'grid-cols-1'}`}>
+              <Btn kind="texte" disabled={enCours} onClick={() => void avancer()}>
+                {restant > 0 ? `Suivant (${restant} de plus)` : `Merci, ${nom}`}
+              </Btn>
+              {onClose && <Btn kind="texte" onClick={onClose} disabled={enCours}>Revoir plus tard</Btn>}
+            </div> : <div className="mt-2">
+              <Btn disabled={enCours} onClick={() => void avancer()}>{restant > 0 ? `Suivant (${restant} de plus)` : 'Merci'}</Btn>
+              {onClose && <Btn kind="texte" className="mt-1" onClick={onClose} disabled={enCours}>Revoir plus tard</Btn>}
+            </div>}
           </div>
         </div>
       </div>
