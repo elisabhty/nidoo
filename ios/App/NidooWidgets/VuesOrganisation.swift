@@ -887,7 +887,7 @@ struct VueRepas: View {
     }
 
     private func aServir(_ plats: [Etat.Plat]) -> [Etat.Plat] {
-        let heure = Calendar.current.component(.hour, from: e.date)
+        let heure = Calendar.nidoo.component(.hour, from: e.date)
         let auj = cleDe(e.date)
         return plats.filter { $0.j != auj || heure < (Etat.repasPasse[$0.r] ?? 24) }
     }
@@ -1045,7 +1045,7 @@ struct VueRepas: View {
 
     /// Aujourd'hui et les six jours suivants.
     private var jours: [Date] {
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         let auj = cal.startOfDay(for: e.date)
         return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: auj) }
     }
@@ -1070,6 +1070,7 @@ struct VueRepas: View {
         guard let d = Temps.jour(j) else { return quand }
         let f = DateFormatter()
         f.locale = Temps.fr
+        f.calendar = .nidoo
         f.dateFormat = "EEE"
         return "\(f.string(from: d).capitalized) \(quand)"
     }
@@ -1114,6 +1115,7 @@ struct VueRepas: View {
         let prevus = Set(plats.map(\.j))
         let lettre = DateFormatter()
         lettre.locale = Temps.fr
+        lettre.calendar = .nidoo
         lettre.dateFormat = "EEEEE"
         return HStack(spacing: 4) {
             ForEach(Array(jours.enumerated()), id: \.offset) { i, d in
@@ -1122,7 +1124,7 @@ struct VueRepas: View {
                     VStack(spacing: 0) {
                         Text(lettre.string(from: d).uppercased()).font(rond(9.5, .semibold))
                             .foregroundStyle(auj ? Color.white.opacity(0.85) : Theme.brume)
-                        Text("\(Calendar.current.component(.day, from: d))").font(rond(grand ? 14 : 13))
+                        Text("\(Calendar.nidoo.component(.day, from: d))").font(rond(grand ? 14 : 13))
                             .foregroundStyle(auj ? Color.white : Theme.encre)
                         Circle()
                             .fill(prevus.contains(cleDe(d)) ? (auj ? Color.white : Theme.violet) : Color.clear)

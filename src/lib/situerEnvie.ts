@@ -23,7 +23,7 @@ const motsDe = (s: string) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/\b(le|la|les|l|chez|restaurant|resto|cafe|bar|the|paris)\b/g, ' ')
-    .replace(/[^a-z0-9]+/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
 
 type Photon = { features?: { properties: Record<string, string | undefined>; geometry?: { coordinates?: [number, number] } }[] }
 
@@ -33,7 +33,7 @@ export const pointApres = (trouve: Situe | null, autreAdresse: boolean): Situe |
 
 export async function situerEnvie(titre: string, adresse: string, genre: GenreLieu, attente = 6000): Promise<Situe | null> {
   const nom = motsDe(titre)
-  if (nom.length < 3) return null
+  if (nom.length < (/[^a-z0-9]/.test(nom) ? 2 : 3)) return null
   const ctrl = new AbortController()
   const minuterie = window.setTimeout(() => ctrl.abort(), attente)
   try {

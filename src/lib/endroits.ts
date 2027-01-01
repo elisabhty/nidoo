@@ -18,13 +18,13 @@ export const ENDROITS_MAX = 30
 /** Les noms qu'on propose d'un toucher. */
 export const NOMS_COURANTS = ['Maison', 'École', 'Travail', 'Crèche', 'Sport', 'Chez Mamie']
 
-/** Pour comparer deux noms ou deux adresses : sans accents, sans majuscules, sans ponctuation. */
+/** Pour comparer deux noms ou deux adresses : sans accents, sans majuscules, sans ponctuation ; dans toutes les écritures. */
 export const cle = (x: string) =>
   x
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 
 /** Le nom tel qu'on le garde : sans espaces en trop, 30 lettres au plus. */

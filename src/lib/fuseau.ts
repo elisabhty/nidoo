@@ -149,12 +149,13 @@ export function horlogeDe(de?: string | null, loin = ailleurs(), ici = fuseauDic
 }
 
 /** Le vrai jour d'une journée entière (Elisa, 26 déc. : un anniversaire noté à Paris le 27 se lisait le 26 à Tahiti). Elle est
- *  rangée comme un instant : 9 h du matin (ou minuit, venue du calendrier de l'iPhone) là où on l'a notée. Lue de très loin,
- *  elle changeait de jour. Notée d'ici, l'heure le dit : on la croit. Sinon, l'heure universelle suffit : 20 h et plus, c'est
- *  déjà le lendemain de l'autre côté de la Terre. */
+ *  rangée comme un instant : 9 h du matin là où on l'a notée. Lue de très loin, elle changeait de jour. Notée d'ici, l'heure le
+ *  dit : on la croit. Sinon, l'heure universelle suffit : 20 h et plus, c'est déjà le lendemain de l'autre côté de la Terre.
+ *  (Minuit ici ne dit rien, l'essai international du 1er janv. : 9 h à Los Angeles, c'est minuit à Manille ou à Hanoï, et
+ *  l'anniversaire y passait au lendemain. Tout s'écrit à 9 h, même ce qui vient du calendrier de l'iPhone.) */
 export function vraiJour(iso: string): { a: number; m: number; j: number } {
   const d = new Date(iso)
-  if (d.getMinutes() === 0 && (d.getHours() === 9 || d.getHours() === 0)) return { a: d.getFullYear(), m: d.getMonth(), j: d.getDate() }
+  if (d.getMinutes() === 0 && d.getHours() === 9) return { a: d.getFullYear(), m: d.getMonth(), j: d.getDate() }
   const u = new Date(d.getTime() + (d.getUTCHours() >= 20 ? 86400000 : 0))
   return { a: u.getUTCFullYear(), m: u.getUTCMonth(), j: u.getUTCDate() }
 }

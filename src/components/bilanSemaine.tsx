@@ -23,7 +23,7 @@ import { useSynchro } from '../lib/synchro'
 import { tachesAFaire } from '../lib/tachesRepetees'
 import type { FamEvent, ListItem, Member } from '../lib/types'
 import { useDeux } from '../lib/useDeux'
-import { finDe, joursEnPlus, nextOccurrence } from '../lib/util'
+import { finDe, joursEnPlus, nextOccurrence, plusJours } from '../lib/util'
 import { estFete } from '../lib/fetes'
 import { marquerMoment, momentVu } from './carteDuMoment'
 import { echeanceDite, heureCourte } from './choixEcheance'
@@ -78,7 +78,7 @@ export function useBilan(): { pages: PageBilan[]; lundi: string } {
       if (enSolo(n.r) && passees.every((x) => x.n === null)) continue
       l.push({ k: 'nuits', cle: `nuits ${bebe.id}`, n: { bebe, r: n.r, now: n.now, passees, soir: nuitConcernee(n.r, n.now).cle } })
     }
-    const bientot = aVenir(events.filter((e) => !estFete(e)).map((e) => { const at = nextOccurrence(e); return { e, at, fin: joursEnPlus(e) ? new Date(finDe(e, at).getTime() + 86400000) : at } }), lundi, now)
+    const bientot = aVenir(events.filter((e) => !estFete(e)).map((e) => { const at = nextOccurrence(e); return { e, at, fin: joursEnPlus(e) ? plusJours(finDe(e, at), 1) : at } }), lundi, now)
     if (bientot.length) l.push({ k: 'avenir', cle: 'avenir', l: bientot })
     return l
   }, [state, liste, nuits, lundi, minute]) // eslint-disable-line react-hooks/exhaustive-deps

@@ -3,6 +3,7 @@ import { SUPABASE_KEY, SUPABASE_URL } from '../config'
 import { ecrireCopie, effacerCopies, lireCopie, sansLiens } from './cacheEtat'
 import { createLocalBackend } from './localBackend'
 import { createSupabaseBackend } from './supabaseBackend'
+import { Davance } from './davance'
 import { memesObjets } from './memesObjets'
 import { retenirCompagnon } from './compagnonJeu'
 import type { Fournisseur } from './connexionRegles'
@@ -105,7 +106,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dernierPose = useRef(0)
   const confirme = useRef<FamilyState | null>(null)
   const maisons = useRef(0)
-  const poser = useCallback((lu: FamilyState | null) => {
+  // (ce que le serveur a dit en dernier, et ce qu'on montre d'avance par-dessus : lib/davance.ts)
+  const davance = useRef(new Davance<FamilyState>())
+  const montrerEtat = useCallback((lu: FamilyState | null) => {
     // (ce qui n'a pas changé reste le même objet : seul ce qui a bougé se redessine)
     const next = memesObjets(etat.current, lu)
     if (etat.current === next) return
@@ -116,6 +119,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     mettreFuseau(next?.family.fuseau ?? null, maisons.current > 1)
     setState(next)
   }, [])
+  const posees = useRef(0)
+  const poser = useCallback((lu: FamilyState | null) => {
+    posees.current++
+    montrerEtat(davance.current.relu(lu, lu?.family.id ?? null))
+  }, [montrerEtat])
 
   const toast = useCallback((text: string, tone: 'ok' | 'err' | 'info' = 'ok', action?: ActionToast) => {
     const id = Date.now() + Math.random()
@@ -240,36 +248,54 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const run = useCallback<Store['run']>(
     async (fn, ok, tout_de_suite, o) => {
       const avant = etat.current
-      const davance = !!(tout_de_suite && avant)
+      const vite = tout_de_suite && avant ? davance.current.montrer(tout_de_suite) : null
+      const ici = avant?.family.id
       try {
-        if (tout_de_suite && avant) {
-          const vite = tout_de_suite(avant)
+        if (vite && tout_de_suite && avant) {
+          const neuf = tout_de_suite(avant)
           changements.current++
           enCours.current++
-          etat.current = vite
-          mettreDevise(vite.family.devise ?? deviseDuTelephone(vite.me?.telephone))
-          setState(vite)
+          etat.current = neuf
+          mettreDevise(etat.current.family.devise ?? deviseDuTelephone(etat.current.me?.telephone))
+          setState(etat.current)
         }
         try {
           await fn(backend)
+          vite?.ecrit()
         } finally {
-          if (davance) enCours.current--
+          if (vite) enCours.current--
         }
-        if (o?.relireApres) void reload().catch(() => undefined)
-        else await reload()
-        if (ok) toast(ok)
-        return true
       } catch (e) {
-        // l'action a échoué : on revient à ce que dit le serveur (ou, sans réseau, à ce qu'on voyait avant)
-        if (tout_de_suite) await reload().catch(() => {
-          if (avant && avant.family.id === current.current && avant.me.id === etat.current?.me.id) poser(avant)
-        })
+        // l'action a échoué : on revient à ce que dit le serveur ; sans réseau, à ce qu'il disait en dernier, sans cette action-là
+        // (les autres, montrées d'avance ou déjà écrites, restent)
+        if (vite) {
+          const sans = vite.retirer()
+          const avantDeRelire = posees.current
+          await reload().catch(() => undefined)
+          if (sans && posees.current === avantDeRelire && etat.current?.family.id === ici) montrerEtat(davance.current.vu())
+        }
         if (o?.erreur) o.erreur(errorText(e))
         else toast(errorText(e), 'err')
         return false
       }
+      // C'est écrit. Si la maison ne se relit pas juste après (le réseau vient de tomber), ce n'est pas un échec : on le disait raté, la
+      // feuille restait ouverte, et le refaire l'écrivait deux fois. Elle se relira toute seule (lib/synchro.ts).
+      if (o?.relireApres) void reload().catch(() => undefined)
+      else {
+        try {
+          await reload()
+        } catch (e) {
+          // (à l'entrée dans une maison, il n'y a encore rien à montrer : là, on le dit)
+          if (!etat.current) {
+            toast(errorText(e), 'err')
+            return false
+          }
+        }
+      }
+      if (ok) toast(ok)
+      return true
     },
-    [reload, toast, poser],
+    [reload, toast, montrerEtat],
   )
 
   useEffect(() => {

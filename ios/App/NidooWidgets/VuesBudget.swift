@@ -131,9 +131,9 @@ struct FournisseurBudget: AppIntentTimelineProvider {
         let base = await Self.lire(configuration, context.family)
         // chaque nuit, « par jour » change ; le 1er du mois, tout repart, même sans réseau
         var entrees = [base]
-        let matin = Calendar.current.startOfDay(for: base.date)
+        let matin = Calendar.nidoo.startOfDay(for: base.date)
         for k in 1...6 {
-            guard base.etat != nil, let jour = Calendar.current.date(byAdding: .day, value: k, to: matin) else { continue }
+            guard base.etat != nil, let jour = Calendar.nidoo.date(byAdding: .day, value: k, to: matin) else { continue }
             var e = base
             e.date = jour.addingTimeInterval(1)
             entrees.append(e)

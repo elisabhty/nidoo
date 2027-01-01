@@ -1201,7 +1201,7 @@ struct IleGarde: View {
 extension NuitsEtat {
     /// Lou (et Sam) dans la nuit qui entoure `date` : Papa commence, je prends le relais à 2 h.
     static func exemple(_ date: Date, repas: String = "sein", jumeaux: Bool = false, moiDabord: Bool = false, notes: [(min: Double, k: String, c: String?)] = [(170, "tetee", "g"), (165, "couche", nil)]) -> NuitsEtat {
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         let c = cal.dateComponents([.year, .month, .day, .hour], from: date)
         // la nuit de référence est celle-ci : après minuit, elle a commencé la veille
         let soir = (c.hour ?? 0) < 12 ? (cal.date(byAdding: .day, value: -1, to: date) ?? date) : date
@@ -1222,7 +1222,7 @@ extension NuitsEtat {
 }
 
 extension EntreeNuits {
-    static func a(_ h: Int, _ m: Int) -> Date { Calendar.current.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? Date() }
+    static func a(_ h: Int, _ m: Int) -> Date { Calendar.nidoo.date(bySettingHour: h, minute: m, second: 0, of: Date()) ?? Date() }
 
     /// Dans la galerie des widgets : 3 h 10, c'est mon tour.
     static var exemple: EntreeNuits {

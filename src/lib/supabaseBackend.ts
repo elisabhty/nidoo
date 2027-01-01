@@ -1933,19 +1933,21 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('categories_taches').delete().eq('family_id', fid).eq('id', id))
     },
     async updateTask(id, patch) {
-      const { heure, ...reste } = patch, ecrire = (h: boolean) => sb.from('list_items').update({ ...reste, ...(h && heure !== undefined ? { heure } : {}), title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
+      if (!Object.keys(patch).length) return
+      const { heure, ...reste } = patch, ecrire = (h: boolean) => sb.from('list_items').update({ ...reste, ...(h && heure !== undefined ? { heure } : {}), ...(patch.title !== undefined ? { title: patch.title.trim().slice(0, 80) } : {}) }).eq('id', id).eq('kind', 'tache').select('id')
       let r = await ecrire(!sansHeure)
       if (r.error && heure !== undefined && !sansHeure && colonneAbsente(r.error)) (sansHeure = true, r = await ecrire(false))
       check(r)
       if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
     },
     async toggleItem(item, memberId) {
-      const operation = sb.from('list_items').update({ done: !item.done, done_by: item.done ? null : memberId }).eq('id', item.id)
-      if (item.kind === 'tache') {
-        const r = await operation.select('id')
-        check(r)
-        if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
-      } else check(await operation)
+      // un proche vient de la cocher, et ce téléphone ne le savait pas encore : c'est lui qui l'a faite (1er janv.)
+      const r = await sb.from('list_items').update({ done: !item.done, done_by: item.done ? null : memberId }).eq('id', item.id).eq('done', item.done).select('id')
+      check(r)
+      if (r.data?.length || item.kind !== 'tache') return
+      const la = await sb.from('list_items').select('id').eq('id', item.id)
+      check(la)
+      if (!la.data?.length) throw new Error('Cette tâche n’est plus disponible.')
     },
     async linkItem(id, eventId) {
       check(await sb.from('list_items').update({ event_id: eventId }).eq('id', id))
@@ -1974,7 +1976,9 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('list_items').update({ title: title.trim().slice(0, 80) }).eq('id', id))
     },
     async deleteItem(id) {
-      check(await sb.from('list_items').delete().eq('id', id))
+      const r = await sb.from('list_items').delete().eq('id', id).select('id')
+      check(r)
+      return !!r.data?.length
     },
 
     async answer(fid, memberId, questionKey, answer, photo) {

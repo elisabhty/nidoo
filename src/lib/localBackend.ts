@@ -2494,6 +2494,7 @@ export function createLocalBackend(): Backend {
         if (e && patch.weekly !== undefined) e.weekly = patch.weekly
         if (e && patch.repete !== undefined) e.repete = patch.repete
         if (e && patch.ends_on !== undefined) e.ends_on = patch.ends_on
+        if (e && patch.fuseau !== undefined) e.fuseau = patch.fuseau
         if (e && patch.description !== undefined) e.description = patch.description?.trim() || null
         if (e && patch.lieu !== undefined) e.lieu = patch.lieu?.trim() || null
         if (e && patch.visio !== undefined) e.visio = patch.visio?.trim() || null
@@ -2581,7 +2582,7 @@ export function createLocalBackend(): Backend {
         if (!tacheVisible(it, moi)) break
         const regle = patch.visibilite !== undefined && (patch.visibilite !== accesDe(it) || String(patch.visible_par ?? []) !== String(it.visible_par ?? []))
         if (regle && !peutReglerAcces(it, moi)) throw new Error('Seule la personne qui a écrit cette tâche choisit qui la voit.')
-        if (!peutModifierTache(it, moi) && (patch.title.trim().slice(0, 80) !== it.title || (patch.event_id !== undefined && patch.event_id !== (it.event_id ?? null)))) throw new Error('Seule la personne qui a écrit cette tâche peut la modifier.')
+        if (!peutModifierTache(it, moi) && ((patch.title ?? it.title).trim().slice(0, 80) !== it.title || (patch.event_id !== undefined && patch.event_id !== (it.event_id ?? null)))) throw new Error('Seule la personne qui a écrit cette tâche peut la modifier.')
         if ([patch.assigned_to, ...(patch.aussi_a ?? [])].some(p => p && !f.members.some(m => m.id === p))) throw new Error('Ce proche n’est plus disponible.')
         // la confier à quelqu'un qui ne la voit pas : c'est la partager, donc à son auteur
         const permis = [moi, it.created_by, it.assigned_to, ...(it.aussi_a ?? []), ...(it.visible_par ?? [])]
@@ -2594,7 +2595,7 @@ export function createLocalBackend(): Backend {
         const { visibilite, visible_par, repete, ...reste } = patch
         const avant = { repete: it.repete ?? null, echeance: it.echeance ?? null }
         verifierPreparation(f, { ...it, ...patch })
-        Object.assign(it, reste, { title: patch.title.trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
+        Object.assign(it, reste, { title: (patch.title ?? it.title).trim().slice(0, 80) }, visibilite !== undefined && peutReglerAcces(it, moi) ? rangerAcces(f, { visibilite, visible_par: visible_par ?? [] }, it.created_by) : {})
         rangerRythme(it, repete === undefined ? it.repete ?? null : repete, avant)
         if (!it.echeance) it.heure = null
         save()
@@ -2610,7 +2611,8 @@ export function createLocalBackend(): Backend {
         return
       }
       const avant = it.done
-      it.done = item.kind === 'tache' ? !item.done : !it.done
+      if (it.done === !item.done) return // un proche vient de la cocher : c'est lui qui l'a faite
+      it.done = !item.done
       it.done_by = it.done ? memberId : null
       if (it.kind === 'tache' && !avant && it.done && !f.starLog.some((x) => x.reason === 'mission' && (x as StarEntry & { ref?: string }).ref === it.id)) award(f, memberId, 'mission', 1, 8, it.id)
       if (it.kind === 'tache' && avant && !it.done) reprendre(f, 'mission', it.id)
@@ -2626,8 +2628,10 @@ export function createLocalBackend(): Backend {
     },
     async deleteItem(id) {
       // comme la base : une tâche privée ou partagée avec certains, son auteur seulement (sinon rien n'est retiré)
-      for (const f of Object.values(db.families)) f.items = f.items.filter((e) => e.id !== id || !peutModifierTache(e, myId(f)))
+      let retire = false
+      for (const f of Object.values(db.families)) f.items = f.items.filter((e) => { const garde = e.id !== id || !peutModifierTache(e, myId(f)); if (!garde) retire = true; return garde })
       save()
+      return retire
     },
     async answer(fid, memberId, questionKey, answer, image) {
       const f = fam(fid)

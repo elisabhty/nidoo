@@ -3,6 +3,7 @@
 // Une feuille de nuit, tamisée (rien de blanc qui éblouisse à 3 h) : qui est de garde, noter un réveil d'un toucher,
 // et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro bandeau ; la nuit, rien ne sonne chez
 // celui qui dort (les notifications des nuits viennent de la base : qui veille ce soir, un tour ou une heure qui change).
+import { premierJour, septJours } from '../lib/semainePays'
 import { locale } from '../langues/parole'
 import { instantA } from '../lib/fuseau'
 import { CalendarDays, ChevronLeft, ArrowLeftRight, Check, ChevronRight, createLucideIcon, Droplet, Heart, History, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
@@ -1262,11 +1263,11 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
     {ville && <p className="text-center text-note nuit-doux">{ville}</p>}
     {(cal || cle !== derniere) && <button className="presse mx-auto block min-h-11 text-note font-bold nuit-ambre" disabled={envoi} onClick={() => aller(derniere)}>{e.enCours ? 'Revenir à cette nuit' : 'Revenir à la dernière nuit'}</button>}
     {cal && <div className="nuit-carte mt-2 grid grid-cols-7 p-2 text-center text-note">
-      {Array.from({ length: 7 }, (_,i) => <span className="nuit-doux py-2" key={i}>{midi(plus('2026-01-05', i)).toLocaleDateString(locale(), { weekday: 'short' })}</span>)}
+      {septJours(premierJour()).map((j) => <span className="nuit-doux py-2" key={j}>{midi(plus('2026-01-04', j)).toLocaleDateString(locale(), { weekday: 'short' })}</span>)}
       {Array.from({ length: midi(plus(suivant,-1)).getDate() }, (_,i) => {
         const j = plus(mois, i), note = j <= derniere && journal(j).length > 0
         return <button key={j} aria-pressed={j === cle} disabled={j > derniere} aria-label={date.format(midi(j)) + (note ? ' ✓' : '')}
-          style={i ? undefined : {gridColumnStart: (premier.getDay() + 6) % 7 + 1}}
+          style={i ? undefined : {gridColumnStart: (premier.getDay() - premierJour() + 7) % 7 + 1}}
           className={`presse relative h-11 rounded-full disabled:opacity-25 ${j === cle ? 'nuit-bouton font-bold' : ''}`} onClick={() => aller(j)}>
           {i+1}{note && <span className={`absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-current ${j === cle ? '' : 'nuit-ambre'}`}/>}
         </button>

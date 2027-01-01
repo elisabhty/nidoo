@@ -657,6 +657,8 @@ export function titreCourtRdv(titre: string, noms: readonly string[] = [], genre
 const VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'a', 'au', 'aux', 'chez', 'pour', 'avec', 'et', 'en', 'un', 'une', 'rdv', 'rendez', 'vous', 'the', 's', 'sa', 'son', 'ma', 'mon', 'mes', 'ses'])
 /** Les mots qui comptent dans un nom (« Rdv chez le dentiste de Léa » et « Dentiste Léa » : dentiste, léa). */
 export const motsCles = (t: string) => [...new Set(plat(t).split(' ').filter((w) => w && !VIDES.has(w)).map((w) => (w === 'dr' ? 'docteur' : w)))].sort()
+/** Le dentiste de Léa et celui de Tom, à la même heure : deux rendez-vous (le second se perdait, 1er janv.). Personne de nommé : le même. */
+export const avecLesMemes = (a: readonly string[] | null | undefined, b: readonly string[] | null | undefined): boolean => !a?.length || !b?.length || a.some((x) => b.includes(x))
 /** Deux noms du même événement, à l'ordre des mots et aux fautes près. */
 export function memeEvenement(a: string, b: string): boolean {
   const x = motsCles(a)

@@ -788,12 +788,13 @@ export interface Backend {
   tachesRepetees(): Promise<boolean>
   /** La base connaît-elle l'accès des tâches (privée, partagée avec certains) ? */
   accesTaches(): Promise<boolean>
-  /** visibilite, visible_par : par son auteur seulement. */
-  updateTask(id: string, patch: { title: string; assigned_to: string | null; aussi_a?: string[]; event_id?: string | null; echeance?: string | null; heure?: string | null; categorie?: string | null; repete?: Repete | null } & Partial<Acces>): Promise<void>
+  /** Seulement ce qui change (le reste garde ce qu'un proche vient d'y mettre). visibilite, visible_par : par son auteur seulement. */
+  updateTask(id: string, patch: { title?: string; assigned_to?: string | null; aussi_a?: string[]; event_id?: string | null; echeance?: string | null; heure?: string | null; categorie?: string | null; repete?: Repete | null } & Partial<Acces>): Promise<void>
   toggleItem(item: ListItem, memberId: string): Promise<void>
   /** Changer le nom d'un article (sa quantité vit dedans : « Lait · 2 »). */
   renameItem(id: string, title: string): Promise<void>
-  deleteItem(id: string): Promise<void>
+  /** Vrai : c'est nous qui l'avons retiré (un proche a pu le faire juste avant). */
+  deleteItem(id: string): Promise<boolean>
   answer(familyId: string, memberId: string, questionKey: string, answer: string, photo?: Blob | null): Promise<void>
   /** un cœur sur la réponse d'un proche (ou on le retire) */
   coeurReponse(familyId: string, answer: Answer, memberId: string, on: boolean): Promise<void>

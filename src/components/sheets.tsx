@@ -33,6 +33,7 @@ import { lienDuLieu, lireNotes } from '../lib/liensNotes'
 import { iconeLien, libelleLien, TexteNotes, versLien } from './notesEvenement'
 import { useLienTaches } from '../lib/lienTaches'
 import { uneParSerie } from '../lib/tachesRepetees'
+import { seulementLeChange } from '../lib/evenementChange'
 import { aussiMaison, decalage, instantA, lireA, villeDe, vuDe } from '../lib/fuseau'
 import { fuseauDici } from '../lib/nuits'
 import { quandCourt } from '../lib/quandEvenement'
@@ -1132,6 +1133,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
   // « Dentiste le 5 janvier à 10 h », noté depuis Bangkok, c'était 4 h du matin au retour : on choisit de quelle heure on parle,
   // et l'autre se lit dessous. Un événement déjà noté s'ouvre à l'heure où il a été dit (celle de la maison, le plus souvent).
   const loin = useAilleurs()
+  /** l'événement tel qu'on l'a ouvert : la maison peut se relire pendant qu'on écrit */
+  const ouvert0 = useRef(event)
   const dejaNote0 = event ?? (modele && state.events.some((x) => x.id === modele.id) ? modele : undefined)
   const [heureDou, setHeureDou] = useState<'ici' | 'maison'>(() => {
     if (!loin || !dejaNote0) return 'ici'
@@ -1509,7 +1512,8 @@ export function EventSheet({ onClose, day, kind: kind0 = 'autre', event, modele,
             const dit = [r.preparatifs_detaches ? `${r.preparatifs_detaches} préparatif${r.preparatifs_detaches > 1 ? 's' : ''} détaché${r.preparatifs_detaches > 1 ? 's' : ''}` : '', r.liens_retires ? `${r.liens_retires > 1 ? 'album et liste' : 'lien'} retiré${r.liens_retires > 1 ? 's' : ''}` : ''].filter(Boolean)
             if (dit.length) toast(`Confidentialité changée · ${dit.join(' · ')}`)
           }
-          await api.updateEvent(event.id, champs)
+          const change = seulementLeChange(ouvert0.current ?? event, champs)
+          if (Object.keys(change).length) await api.updateEvent(event.id, change)
         } else nouveau = await api.addEvent(state.family.id, state.me.id, champs)
       },
     )

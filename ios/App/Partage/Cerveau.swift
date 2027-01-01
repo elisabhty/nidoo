@@ -107,12 +107,13 @@ enum Cerveau {
         return d.string(forKey: "cerveau_version") == version ? d.string(forKey: "cerveau_empreinte") : nil
     }
 
-    /// Une phrase de chaque sorte, et ce qui doit se trouver dans la réponse.
+    /// Une phrase de chaque sorte, et ce qui doit se trouver dans la réponse. (Le jour sans son dernier chiffre : à cet instant-là, demain est
+    /// le 24 à Paris et déjà le 25 à Tokyo ou à Sydney, où l'épreuve ratait : ces iPhone refusaient tous les progrès de Siri, 1er janv.)
     static let epreuves: [(demande: String, attendu: [String])] = [
         (#"{"genre":"auto","texte":"Dentiste demain à 16 h","le":"2026-12-23T15:30:00Z"}"#, [#""genre":"evenement""#, #""titre":"Dentiste""#]),
         (#"{"genre":"course","texte":"une mangue et du lait","le":"2026-12-23T15:30:00Z"}"#, [#""titre":"Mangue""#, #""titre":"Lait""#]),
-        (#"{"genre":"tache","texte":"sortir les poubelles demain","le":"2026-12-23T15:30:00Z"}"#, [#""genre":"tache""#, #""echeance":"2026-12-24""#]),
-        (#"{"genre":"repas","texte":"des lasagnes demain soir","le":"2026-12-23T15:30:00Z"}"#, [#""genre":"repas""#, #""jour":"2026-12-24""#]),
+        (#"{"genre":"tache","texte":"sortir les poubelles demain","le":"2026-12-23T15:30:00Z"}"#, [#""genre":"tache""#, #""echeance":"2026-12-2"#]),
+        (#"{"genre":"repas","texte":"des lasagnes demain soir","le":"2026-12-23T15:30:00Z"}"#, [#""genre":"repas""#, #""jour":"2026-12-2"#]),
         (#"{"genre":"auto","texte":"supprime le dentiste","le":"2026-12-23T15:30:00Z","peut":true}"#, [#""besoin":true"#]),
     ]
 

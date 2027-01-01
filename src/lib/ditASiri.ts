@@ -3,12 +3,12 @@
 import { assignes } from './ajoutTache'
 import { additionner, cle, comprendre, decouperListe, ecrireArticle, lireArticle, memeAchat } from './courses'
 import { presqueMeme } from './orthographe'
-import { memeEvenement } from './phrase'
+import { avecLesMemes, memeEvenement } from './phrase'
 import type { ContexteSiri, LigneSiri } from './siriCerveau'
 import type { FamEvent, FamilyState, ListItem } from './types'
 
 export type DitASiri = { id: string; ligne: string; famille: string }
-type Vu = { items: readonly (Pick<ListItem, 'kind' | 'title' | 'done'> & Partial<Pick<ListItem, 'id' | 'heure' | 'echeance'>>)[]; events: readonly (Pick<FamEvent, 'title' | 'starts_at' | 'kind'> & Partial<Pick<FamEvent, 'all_day'>>)[] }
+type Vu = { items: readonly (Pick<ListItem, 'kind' | 'title' | 'done'> & Partial<Pick<ListItem, 'id' | 'heure' | 'echeance' | 'assigned_to' | 'aussi_a'>>)[]; events: readonly (Pick<FamEvent, 'title' | 'starts_at' | 'kind'> & Partial<Pick<FamEvent, 'all_day' | 'members'>>)[] }
 
 const lire = (d: DitASiri): LigneSiri | null => {
   try {
@@ -25,6 +25,12 @@ export const memeMoment = (a: { starts_at: string; all_day?: boolean }, b: { sta
   jour(a.starts_at) === jour(b.starts_at) && (!!a.all_day || !!b.all_day || Math.abs(new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()) < 10 * 6e4)
 /** Le même jour de l'année : l'anniversaire de Mamie est noté à sa naissance. */
 export const memeFete = (a: string, b: string) => { const [x, y] = [new Date(a), new Date(b)]; return x.getMonth() === y.getMonth() && x.getDate() === y.getDate() }
+/** « Léa range sa chambre », puis « Tom range sa chambre » : deux tâches, la seconde se perdait (1er janv.). Personne de nommé : la même.
+ *  La même règle que public.widget_noter. */
+const pourLesMemes = (dit: readonly string[], i: Partial<Pick<ListItem, 'assigned_to' | 'aussi_a'>>) => {
+  const la = assignes({ assigned_to: i.assigned_to ?? null, aussi_a: i.aussi_a })
+  return !dit.length || (la.length === dit.length && la.every((x) => dit.includes(x)))
+}
 /** Pareilles à leur identifiant près (l'iPhone en donne un neuf à chaque tâche dite). */
 const nue = (l: LigneSiri) => JSON.stringify({ ...l, id: undefined })
 /** La même chose, dite deux fois ou déjà notée. */
@@ -32,7 +38,7 @@ const pareilles = (a: LigneSiri, b: LigneSiri) => {
   // (deux cafés à 3 € le même jour : deux dépenses)
   if (a.genre !== b.genre || a.genre === 'depense') return false
   if (a.genre === 'course') return memeAchat(lireArticle(a.titre).nom, lireArticle(b.titre).nom)
-  if (a.genre === 'evenement' && b.genre === 'evenement') return memeMoment(a, b) && memeEvenement(a.titre, b.titre)
+  if (a.genre === 'evenement' && b.genre === 'evenement') return memeMoment(a, b) && memeEvenement(a.titre, b.titre) && avecLesMemes(a.members, b.members)
   return nue(a) === nue(b)
 }
 
@@ -70,8 +76,8 @@ export function aAjouter(dits: readonly DitASiri[], famille: string, vu: Vu): { 
       }
     }
     const deja = !l
-      || (l.genre === 'tache' && vu.items.some((i) => i.kind === 'tache' && !i.done && (i.heure ?? null) === (l.heure ?? null) && (i.echeance?.slice(0, 10) ?? null) === (l.echeance ?? null) && presqueMeme(i.title, l.titre)))
-      || (l.genre === 'evenement' && vu.events.some((e) => (e.kind === 'anniversaire') === (l.kind === 'anniversaire') && (l.kind === 'anniversaire' ? memeFete(e.starts_at, l.starts_at) : memeMoment(e, l)) && memeEvenement(e.title, l.titre)))
+      || (l.genre === 'tache' && vu.items.some((i) => i.kind === 'tache' && !i.done && (i.heure ?? null) === (l.heure ?? null) && (i.echeance?.slice(0, 10) ?? null) === (l.echeance ?? null) && pourLesMemes(l.qui, i) && presqueMeme(i.title, l.titre)))
+      || (l.genre === 'evenement' && vu.events.some((e) => (e.kind === 'anniversaire') === (l.kind === 'anniversaire') && (l.kind === 'anniversaire' ? memeFete(e.starts_at, l.starts_at) : memeMoment(e, l)) && avecLesMemes(e.members, l.members) && memeEvenement(e.title, l.titre)))
     if (deja) {
       regles.push(d.id)
       continue
