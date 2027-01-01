@@ -12,6 +12,7 @@ export type SeanceLue = {
   /** ce que c'est (genres.ts) */ genre: Genre
   /** toute la journée : `debut` et `fin` disent le premier et le dernier jour, à midi en temps universel (la même date partout) */ journee: boolean
   /** l'heure de l'école : 8 h 30 à Paris se lit 8 h 30, même de Bangkok */ fuseau: string
+  /** Identité d'une occurrence (RFC 5545 RECURRENCE-ID), indépendante de sa nouvelle heure. */ origine?: string | null
 }
 
 /** Les lignes repliées (une longue ligne continue sur la suivante, qui commence par une espace) sont recollées. */
@@ -165,6 +166,8 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options
     const url = `${g.URL?.v ?? ''} ${g.UID.v}`
     const genre: Genre = /assignment|\/mod\/assign|homework/i.test(url) ? 'devoir' : genreDe(`${resume} ${categories}`, journee)
 
+    const recurrence = g['RECURRENCE-ID'] ? instant(g['RECURRENCE-ID']) : NaN
+    const serie = !!g.RRULE || ajouts.length > 0
     const poser = (t: number) => {
       const fin = t + long
       let a = t, b = fin
@@ -180,6 +183,7 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options
         uid: g.UID.v.trim().slice(0, 200), debut: new Date(a).toISOString(), fin: new Date(b).toISOString(), titre,
         salle: g.LOCATION ? decoder(g.LOCATION.v).slice(0, 40) || null : null,
         annule, motif: annule ? (/prof/i.test(motifTexte?.[0] ?? '') ? 'Prof absent' : 'Annulé') : null, genre, journee, fuseau: zone,
+        ...(!journee && (Number.isFinite(recurrence) || serie) ? { origine: new Date(Number.isFinite(recurrence) ? recurrence : t).toISOString() } : {}),
       })
     }
 
