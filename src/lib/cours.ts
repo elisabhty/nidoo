@@ -3,7 +3,6 @@ import { lireLienEcole } from '../../supabase/functions/sync-ical/liens'
 // chaque enfant, qu'on retrouve dans l'agenda (« Emplois du temps ») et dans « À venir » (sa journée, ce qu'il faut glisser
 // dans le sac). Ici, rien que le calcul : les semaines A et B, la journée d'un enfant (les cours de la semaine et les
 // séances lues dans Pronote, cours annulés compris), son résumé, l'emoji et la couleur d'une matière.
-// Sans notification (Elisa, 10 déc.) : un cours annulé se voit dans l'appli, rien n'est envoyé.
 import type { CalendrierEcole } from './calendrierScolaire'
 import { heureLocale } from '../langues/dates'
 import { ailleurs, lireA } from './fuseau'
@@ -105,6 +104,7 @@ export type CoursLu = { jour: number; debut: string; fin: string; titre: string;
 
 /** Une ligne de la journée d'un enfant. */
 export type Creneau = {
+  instants?: { debut: string; fin: string; zone: string }
   cle: string
   member_id: string
   debut: string
@@ -268,7 +268,7 @@ export function creneauxDuJour(d: DonneesCours, memberId: string, jour: Date): C
     const debut = aLEcole(s, s.debut)
     const fin = aLEcole(s, s.fin)
     const h = (x: Date) => `${deux(x.getHours())}:${deux(x.getMinutes())}`
-    return { cle: `s-${s.id}`, member_id: memberId, debut: h(debut), fin: h(fin), titre: s.titre, salle: s.salle, annule: s.annule, motif: s.motif, preparatifs: s.annule ? [] : preparatifsSuggeres(s.titre), pronote: true, ...(s.genre && s.genre !== 'cours' ? { genre: s.genre } : {}) }
+    return { cle: `s-${s.id}`, ...(s.fuseau ? { instants: { debut: s.debut, fin: s.fin, zone: s.fuseau } } : {}), member_id: memberId, debut: h(debut), fin: h(fin), titre: s.titre, salle: s.salle, annule: s.annule, motif: s.motif, preparatifs: s.annule ? [] : preparatifsSuggeres(s.titre), pronote: true, ...(s.genre && s.genre !== 'cours' ? { genre: s.genre } : {}) }
   })
   const sem = semaineDe(jour, enfant?.semaine_a)
   const j = jourSemaine(jour)

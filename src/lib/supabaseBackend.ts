@@ -559,6 +559,12 @@ export function createSupabaseBackend(): Backend {
     },
 
     // ───── Les plannings scolaires (supabase/migrations/20261210050000_cours.sql) ─────
+    // Au démarrage, ne charger ni les séances ni les sept autres tables de l’agenda.
+    async abonnementsCours(fid) {
+      const { data, error } = await sb.from('cours_enfants').select('*').eq('family_id', fid).not('ical_nom', 'is', null)
+      if (error) throw new Error(error.message)
+      return { enfants: (data ?? []) as CoursEnfant[] }
+    },
     async cours(fid) {
       // les séances de Pronote : de lundi dernier à dans trois semaines
       const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
@@ -644,7 +650,7 @@ export function createSupabaseBackend(): Backend {
       return (await lecteur()).lireEmploiIci(image)
     },
     async synchroniserCours(fid, memberId, o = {}) {
-      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, ics: o.ics, nom: o.nom, fuseau: fuseauMaison() ?? fuseauDici() ?? undefined, oublier: o.oublier } })
+      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, auto: o.auto, url: o.url, ics: o.ics, nom: o.nom, fuseau: fuseauMaison() ?? fuseauDici() ?? undefined, oublier: o.oublier } })
       if (error) {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
         throw new Error(raison ?? 'reseau')
@@ -1990,8 +1996,10 @@ export function createSupabaseBackend(): Backend {
       void suivreJetonDirect((direct) => void sb.rpc('enregistrer_direct', { p_jeton: jeton, p_direct: direct }).then(() => undefined, () => undefined))
     },
     async reglagesNotifications() {
-      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean; maisons?: boolean; nuits?: boolean; relais?: boolean; jeux?: boolean; mot?: boolean } | null; error: { code?: string; message: string } | null }
-      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais, jeux, mot').maybeSingle()) as R
+      type R = { data: { cours?: boolean; taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean; maisons?: boolean; nuits?: boolean; relais?: boolean; jeux?: boolean; mot?: boolean } | null; error: { code?: string; message: string } | null }
+      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais, jeux, mot, cours').maybeSingle()) as R
+      const sansCours = !!r.error && colonneAbsente(r.error)
+      if (sansCours) r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais, jeux, mot').maybeSingle()) as R
       // (une base sans …_notifications_textes.sql : pas encore de réglage pour les jeux)
       const sansJeux = !!r.error && colonneAbsente(r.error)
       if (sansJeux) r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais').maybeSingle()) as R
@@ -2002,7 +2010,7 @@ export function createSupabaseBackend(): Backend {
       const sansGestes = !!r.error && colonneAbsente(r.error)
       if (sansGestes) r = (await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()) as R
       if (r.error) return null
-      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }), ...(sansNuits ? {} : { maisons: r.data?.maisons ?? true, nuits: r.data?.nuits ?? true, relais: r.data?.relais ?? false }), ...(sansJeux ? {} : { jeux: r.data?.jeux ?? true, mot: r.data?.mot ?? true }) }
+      return { ...(sansCours ? {} : { cours: r.data?.cours ?? true }), taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }), ...(sansNuits ? {} : { maisons: r.data?.maisons ?? true, nuits: r.data?.nuits ?? true, relais: r.data?.relais ?? false }), ...(sansJeux ? {} : { jeux: r.data?.jeux ?? true, mot: r.data?.mot ?? true }) }
     },
     async reglerNotifications(reglages) {
       check(await sb.from('reglages_notifications').upsert({ ...reglages }, { onConflict: 'user_id' }))

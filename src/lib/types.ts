@@ -494,7 +494,7 @@ export type NewEvent = Partial<Acces> & { sticker?: string | null; title: string
 
 /** Les notifications des proches, sur l'iPhone : quand on me confie une tâche, quand on me répond. */
 /** gestes : un câlin, un bisou, une photo envoyée (absent : la base ne les connaît pas encore) */
-export type ReglagesNotifications = { taches: boolean; reponses: boolean; gestes?: boolean; /** quelqu'un demande à entrer */ demandes?: boolean; /** un enfant qui a deux maisons */ maisons?: boolean; /** les nuits d'un bébé, à ses deux parents */ nuits?: boolean; /** au moment du relais, en pleine nuit : seulement si on le demande */ relais?: boolean; /** une partie en direct */ jeux?: boolean; /** le mot mystère */ mot?: boolean }
+export type ReglagesNotifications = { cours?: boolean; taches: boolean; reponses: boolean; gestes?: boolean; /** quelqu'un demande à entrer */ demandes?: boolean; /** un enfant qui a deux maisons */ maisons?: boolean; /** les nuits d'un bébé, à ses deux parents */ nuits?: boolean; /** au moment du relais, en pleine nuit : seulement si on le demande */ relais?: boolean; /** une partie en direct */ jeux?: boolean; /** le mot mystère */ mot?: boolean }
 
 export type HumeurPrivee = { jour: string; humeur: string; note: string | null }
 
@@ -555,6 +555,7 @@ export interface Backend {
   lirePhoto(image: string): Promise<PhotoLue>
   // ───── Les plannings scolaires (supabase/migrations/20261210050000_cours.sql) ─────
   /** Les cours de la semaine des enfants, les séances lues dans Pronote, ce qui est prêt, la zone des vacances. */
+  abonnementsCours?(familyId: string): Promise<Pick<DonneesCours, 'enfants'>>
   cours(familyId: string): Promise<DonneesCours>
   ajouterCours(familyId: string, c: CoursNouveau[]): Promise<void>
   modifierCours(familyId: string, id: string, patch: Partial<Omit<CoursNouveau, 'member_id'>>): Promise<void>
@@ -582,7 +583,7 @@ export interface Backend {
    *  le retirer ; ics, le texte d'un fichier .ics téléchargé, quand le site de l'école refuse le serveur (lu une fois).
    *  Erreurs : « lien », « injoignable », « perime », « refuse », « pas-calendrier », « trop-gros », « vide »,
    *  « autre-enfant » (ce lien est déjà celui d'un autre enfant de la maison), « reseau ». */
-  synchroniserCours(familyId: string, memberId: string, o?: { url?: string; ics?: string; /** le nom du calendrier (celui de l'iPhone) */ nom?: string; oublier?: boolean }): Promise<void>
+  synchroniserCours(familyId: string, memberId: string, o?: { auto?: boolean; url?: string; ics?: string; /** le nom du calendrier (celui de l'iPhone) */ nom?: string; oublier?: boolean }): Promise<void>
   /** Les nuits des bébés de la maison : les gardes et les réveils des 8 derniers jours (null : la base ne les connaît pas encore). */
   historiqueNuits?(familyId: string, bebe: string, debut: string, fin: string): Promise<Pick<Nuits, 'reveils' | 'changements'>>
   nuits(familyId: string): Promise<Nuits | null>

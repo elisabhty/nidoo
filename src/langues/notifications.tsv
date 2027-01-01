@@ -124,3 +124,8 @@ Tu veilles sur {0} jusqu’à {1}.	You watch over {0} until {1}.	Velas por {0} h
 Tu prends le relais à {0} pour veiller sur {1}.	You take over at {0} to watch over {1}.	Tomas el relevo a las {0} para velar por {1}.	Você assume às {0} para cuidar de {1}.	Dai il cambio alle {0} per vegliare su {1}.	Du übernimmst um {0} und wachst über {1}.
 minuit	midnight	medianoche	meia-noite	mezzanotte	Mitternacht
 Ton enfant	Your child	Tu hijo	Seu filho	Tuo figlio	Dein Kind
+Emploi du temps modifié	Schedule updated	Horario actualizado	Horário atualizado	Orario aggiornato	Stundenplan aktualisiert
+Cours annulé	Class cancelled	Clase cancelada	Aula cancelada	Lezione annullata	Unterricht fällt aus
+Cours déplacé	Class rescheduled	Cambio de horario	Aula remarcada	Lezione spostata	Unterricht verschoben
+Changement de salle	Room change	Cambio de aula	Mudança de sala	Cambio di aula	Raumänderung
+{0} · {1} modifications	{0} · {1} changes	{0} · {1} cambios	{0} · {1} alterações	{0} · {1} modifiche	{0} · {1} Änderungen

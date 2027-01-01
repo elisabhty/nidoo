@@ -43,7 +43,7 @@ import { visioDe, visioMontree } from '../lib/visio'
 import { DIT, ImageSignee, Qui, signeDe } from '../components/signeEvenement'
 import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
+import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, HeureAilleurs, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, FeuillesEnPause, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
 import { GuideMaison } from '../components/guideMaison'
@@ -215,6 +215,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                       <Avatar m={m} size={26} />
                       <span className="min-w-0 flex-1 truncate font-semibold">{m.id === state.me.id ? 'Moi' : m.display_name}</span>
                       <span className="ml-auto whitespace-nowrap tabular-nums">{heureDite(debut)} – {heureDite(fin)}</span>
+                      <span className="w-full text-right"><HeureAilleurs cours={hs.filter(x => x.m.id === m.id).map(x => x.c)} /></span>
                     </button>
                   ))}
                 </div>
@@ -2951,7 +2952,7 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
     setRaccourciBudget(d.seg === 'budget' ? d : undefined)
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
-    if (d.seg === 'agenda') { setVue('liste'); setFiltreAnniv(false) }
+    if (d.seg === 'agenda') { setEnfantDemande(d.planning ?? null); setVue(d.planning ? 'cours' : 'liste'); setFiltreAnniv(false) }
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (d.evt && !e) toast('Cet événement n’est plus disponible.', 'info')
     if (e && d.faire === 'billet') {

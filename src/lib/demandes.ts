@@ -29,6 +29,7 @@ export function commencerWidget() {
 // affiché quand la demande arrive : elle attend qu'il la prenne.
 
 export type DemandeOrganiser = {
+  planning?: string
   seg: 'agenda' | 'tache' | 'course' | 'repas' | 'budget'; evt?: string; tache?: string; recette?: string
   /** le widget « Prochaines dates » (Elisa, 18 déc.) : rejoindre la visio de l'événement, ou y aller, tout de suite */
   faire?: 'rejoindre' | 'aller' | 'billet'

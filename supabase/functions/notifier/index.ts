@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
     const pret = !!(await jetonApple().catch(() => null))
     return new Response(JSON.stringify({ pret }), { headers: { ...APPLI, 'content-type': 'application/json' } })
   }
-  if (!['tache', 'commentaire', 'jeu', 'demande', 'rappel', 'acceptee', 'maisons', 'geste', 'photo', 'fiche', 'correction', 'nuits'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!['tache', 'commentaire', 'jeu', 'demande', 'rappel', 'acceptee', 'maisons', 'geste', 'photo', 'fiche', 'correction', 'cours', 'nuits'].includes(sorte ?? '') || typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
     return new Response(JSON.stringify({ envoye: 0 }), { status: 400 })
   }
   // sans la clé d'Apple, on ne touche à rien : la notification pourra partir au prochain appel
@@ -113,6 +113,8 @@ Deno.serve(async (req) => {
       ? await sb.rpc('notification_acceptee_a_envoyer', { p_id: id })
       : sorte === 'maisons'
       ? await sb.rpc('notification_maisons_a_envoyer', { p_id: id })
+      : sorte === 'cours'
+      ? await sb.rpc('notification_cours_a_envoyer', { p_id: id })
       : sorte === 'nuits'
       ? await sb.rpc('notification_nuits_a_envoyer', { p_id: id })
       : sorte === 'fiche' || sorte === 'correction'
