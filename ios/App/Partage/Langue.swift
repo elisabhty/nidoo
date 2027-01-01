@@ -263,7 +263,7 @@ final class Dictionnaire {
         for p in ["de ", "d’", "que ", "qu’"] where t.hasPrefix(p) && t.count > p.count { return String(t.dropFirst(p.count)) }
         return t
     }
-    private func duree(_ t: String) -> Bool { t.va("^\\d+(?:[.,]\\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|°c|€|%)(?: ?\\d{1,2}(?: ?min)?)?$", true) }
+    private func duree(_ t: String) -> Bool { t.va("^\\d+(?:[.,]\\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|oz|°c|€|%)(?: ?\\d{1,2}(?: ?min)?)?$", true) }
     private func uneHeure(_ t: String) -> Bool { Langue.lireHeure(t) != nil || t.va("^\\d{1,2}[:.]\\d{2}(?:\\s?(?:[ap]\\.?\\s?m\\.?|uhr))?$|^\\d{1,2}\\s?(?:[ap]\\.?\\s?m\\.?|uhr)$", true) }
     private func sur(_ x: String) -> Bool { !lettre(x) || noms.contains(x) || duree(x) || mot(x) != nil || Langue.lireDate(x) != nil }
     /// « Léa, Tom » : rien que des noms.

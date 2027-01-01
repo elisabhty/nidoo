@@ -3308,7 +3308,6 @@ Déroulé de la nuit	How the night went	Cómo fue la noche	Como foi a noite	Com�
 Aucune activité pour l’instant.	Nothing logged yet.	Todavía no hay nada anotado.	Nada anotado por enquanto.	Ancora nessuna attività.	Noch nichts notiert.
 Aucune activité cette nuit-là.	Nothing logged that night.	No hay nada anotado esa noche.	Nada anotado nessa noite.	Nessuna attività quella notte.	In dieser Nacht wurde nichts notiert.
 Modifier l’activité	Edit activity	Editar actividad	Editar atividade	Modifica attività	Aktivität bearbeiten
-Quantité bue (ml){0}	Amount drunk (ml){0}	Cantidad bebida (ml){0}	Quantidade tomada (ml){0}	Quantità bevuta (ml){0}	Getrunkene Menge (ml){0}
 Modification non enregistrée. Réessaie.	Your change wasn’t saved. Try again.	No se ha guardado el cambio. Inténtalo de nuevo.	A alteração não foi salva. Tente de novo.	Modifica non salvata. Riprova.	Änderung nicht gespeichert. Versuch es noch einmal.
 Touche l’heure pour modifier une activité.	Tap the time to edit an activity.	Toca la hora para editar una actividad.	Toque na hora para editar uma atividade.	Tocca l’ora per modificare un’attività.	Tippe auf die Uhrzeit, um eine Aktivität zu bearbeiten.
 Les 7 prochaines nuits	The next 7 nights	Las próximas 7 noches	As próximas 7 noites	Le prossime 7 notti	Die nächsten 7 Nächte
@@ -3339,4 +3338,12 @@ Ton tour	Your turn	Tu turno	Sua vez	Il tuo turno	Du bist dran
 {0}, {1} événements, {2} créneaux d’emploi du temps{3}	{0}, {1} events, {2} timetable slots{3}	{0}, {1} eventos, {2} franjas de horario{3}	{0}, {1} eventos, {2} horários de aula{3}	{0}, {1} eventi, {2} fasce d’orario{3}	{0}, {1} Termine, {2} Stundenplan-Einträge{3}
 {0}, {1} événements, {2} créneau d’emploi du temps{3}	{0}, {1} events, {2} timetable slot{3}	{0}, {1} eventos, {2} franja de horario{3}	{0}, {1} eventos, {2} horário de aula{3}	{0}, {1} eventi, {2} fascia d’orario{3}	{0}, {1} Termine, {2} Stundenplan-Eintrag{3}
 Temps de repos prévu : toi {0}, toi {1}.	Planned rest: you {0}, you {1}.	Descanso previsto: tú {0}, tú {1}.	Descanso previsto: você {0}, você {1}.	Riposo previsto: tu {0}, tu {1}.	Geplante Ruhezeit: du {0}, du {1}.
-Rendormi	Back to sleep	Dormido de nuevo	Voltou a dormir	Riaddormentato	Wieder eingeschlafen
+Rendormi	Back to sleep	Dormido de nuevo	Voltou a dormir	Riaddormentato	Schläft wieder
+Quantité du biberon en onces (facultatif)	Bottle amount in ounces (optional)	Cantidad del biberón en onzas (opcional)	Quantidade da mamadeira em onças (opcional)	Quantità del biberon in once (facoltativa)	Menge der Flasche in Unzen (optional)
+Quantité bue	Amount drunk	Cantidad bebida	Quantidade tomada	Quantità bevuta	Getrunkene Menge
+Unité des biberons	Bottle units	Unidad de los biberones	Unidade das mamadeiras	Unità dei biberon	Einheit für Flaschen
+Millilitres (ml)	Milliliters (ml)	Mililitros (ml)	Mililitros (ml)	Millilitri (ml)	Milliliter (ml)
+Onces (oz)	Ounces (oz)	Onzas (oz)	Onças (oz)	Once (oz)	Unzen (oz)
+Millilitres	Milliliters	Mililitros	Mililitros	Millilitri	Milliliter
+Onces	Ounces	Onzas	Onças	Once	Unzen
+Sur ce téléphone seulement : chacun choisit la sienne.	Only on this phone: everyone picks their own.	Solo en este teléfono: cada uno elige la suya.	Só neste celular: cada um escolhe a sua.	Solo su questo telefono: ognuno sceglie la sua.	Nur auf diesem Handy: Jeder wählt seine eigene.

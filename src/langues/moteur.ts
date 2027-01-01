@@ -101,7 +101,7 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
   const HEURE = /^\d{1,2}\s?h(?:\s?\d{2})?$/
   const uneHeure = (x: string) => HEURE.test(x) || /^\d{1,2}[:.]\d{2}(?:\s?(?:[ap]\.?\s?m\.?|uhr))?$|^\d{1,2}\s?(?:[ap]\.?\s?m\.?|uhr)$/i.test(x) || SEULE.test(x)
   /** « 9 h », « 1 h 20 », « 45 min » : une durée ou une heure, pas un mot. */
-  const duree = (x: string) => /^\d+(?:[.,]\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|°c|€|%)(?: ?\d{1,2}(?: ?min)?)?$/i.test(x) || MONTANT.test(x)
+  const duree = (x: string) => /^\d+(?:[.,]\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|oz|°c|€|%)(?: ?\d{1,2}(?: ?min)?)?$/i.test(x) || MONTANT.test(x)
   const sur = (t: string): boolean => { const x = normal(t.replace(PLACES, ' ')); return !x || !/[a-zA-ZÀ-ÿ]/.test(x) || propres().has(x) || dits().has(x) || duree(x) || mot(x) !== null || reste(x) !== x }
 
   // « Appeler le plombier » n'est pas « Appeler {0} », ni « Depuis le calendrier de ton école » « Depuis le {0} » : un trou
