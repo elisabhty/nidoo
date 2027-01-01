@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
-const { heureDite, jourOuvert, jourTitre, jourVu, lignesDeLaCarte, moment, placeDe, rangerJours } = await loadTs('src/lib/joursAccueil.ts')
+const { heureDite, jourOuvert, journeePassee, jourTitre, jourVu, lignesDeLaCarte, moment, placeDe, rangerJours } = await loadTs('src/lib/joursAccueil.ts')
 // (heures d'ici, quel que soit le fuseau de la machine)
 const a = (j, h = 0, m = 0) => new Date(2026, 11, j, h, m)
 const now = a(25, 14, 7)
@@ -45,8 +45,10 @@ test('la carte « À venir » : trois lignes en tout, jamais plus', () => {
   assert.deepEqual(carte([un(26, 9), un(26, 12), un(26, 15), un(26, 18), un(27)]), [['2026-12-26', 3]])
   // une journée suivante bien remplie reste une seule ligne
   assert.deepEqual(carte([un(26), un(27, 9), un(27, 18), un(28)]), [['2026-12-26', 1], ['2026-12-27', 1], ['2026-12-28', 1]])
-  // le soir, la journée passée garde sa ligne, et demain a les deux autres
-  assert.deepEqual(carte([un(25, 9), un(26, 9), un(26, 12), un(26, 15), un(27)], a(25, 21)), [['2026-12-25', 1], ['2026-12-26', 2]])
+  // le soir, demain passe devant mais la journée passée garde une ligne jusqu'à minuit
+  assert.deepEqual(carte([un(25, 9), un(26, 9), un(26, 12), un(26, 15), un(27)], a(25, 21)), [['2026-12-26', 2], ['2026-12-25', 1]])
+  // même s’il y a trois journées suivantes, on n'éjecte pas celle d'aujourd'hui
+  assert.deepEqual(carte([un(25, 9), un(26), un(27), un(28), un(29)], a(25, 21)), [['2026-12-26', 1], ['2026-12-27', 1], ['2026-12-25', 1]])
   // celui qui s'en va ne compte plus : le suivant prend sa place
   assert.deepEqual(carte([l('film', a(25, 20), {}, true), un(26), un(27), un(28), un(29)]), [['2026-12-26', 1], ['2026-12-27', 1], ['2026-12-28', 1]])
   assert.deepEqual(carte([]), [])
@@ -78,3 +80,24 @@ test('dans la carte, juste son heure : jamais le jour, ni un compte à rebours',
   assert.equal(dit(a(28, 18), { ends_on: '2026-12-31' }), '18h00 · jusqu’au jeu. 31 déc.')
   assert.equal(dit(a(23, 18), { ends_on: '2026-12-27' }), 'Jusqu’au dim. 27 déc.')
 })
+
+
+test('la carte du jour garde les rendez-vous passés jusqu’à 23 h 59, même sans autre rendez-vous, mais pas à minuit', () => {
+  const l = (nom, at, plus = {}) => ({ e: { ...ev(at, plus), nom }, at, part: false })
+  const liste = [l('dentiste', a(25, 9)), l('soir', a(25, 23, 50)), l('marché', a(26, 9)), l('congé', a(24, 9), { all_day: true, ends_on: '2026-12-26' })]
+  const avant = rangerJours(liste, a(25, 23, 59))
+  assert.deepEqual(avant[0].lignes.map(y => [y.e.nom, y.passe]), [['soir', false], ['congé', false], ['dentiste', true]])
+  assert.equal(journeePassee(avant[0]), false)
+  const apres = rangerJours(liste, a(26))
+  assert.deepEqual(apres.flatMap(d => d.lignes.map(y => y.e.nom)), ['marché', 'congé'])
+  assert.equal(rangerJours(liste, a(27)).length, 0)
+  // midi ou toute la journée, il reste visible sans badge jusqu’à la fin du jour
+  const heureux = l('congé', a(25, 9), { all_day: true })
+  assert.equal(journeePassee(rangerJours([heureux], a(25, 23, 59))[0]), false)
+  assert.equal(rangerJours([heureux], a(26)).length, 0)
+  const seul = rangerJours([liste[0]], a(25, 23, 59))
+  assert.equal(seul.length, 1)
+  assert.equal(journeePassee(seul[0]), true)
+  assert.equal(jourOuvert(seul, null), seul[0])
+})
+

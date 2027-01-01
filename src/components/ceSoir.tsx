@@ -1,9 +1,9 @@
 // « Menu du soir » sur la Maison : le repas du moment, et toute la semaine d'un toucher (retours de prototype d'Elisa,
 // 16 déc. : « un point de contrôle rapide de la semaine »). En haut, les sept jours, un point sous chacun (rien, prévu,
 // cuisiné) ; on en touche un, la carte montre son repas. Prévu : le plat, « À faire » / « Fait » écrit en toutes lettres
-// (la coche verte posée sur l'image se lisait comme une décoration), ses courses, ses convives. Vide : une idée de Nidoo
-// pour ce jour-là, la même pour toute la famille et qui va avec les préférences de la maison ; ‹ et › en montrent
-// d'autres, « Mettre au menu » la pose là. Tout le reste (changer, déplacer, garder les restes, retirer) est dans « ⋮ »,
+// (la coche verte posée sur l'image se lisait comme une décoration), ses courses, ses convives. Vide : rien de prévu
+// jusqu’à ce qu’on demande une idée à Nidoo. Les deux repas restent visibles et la suggestion n’est pas encore au menu.
+// ‹ et › montrent d’autres idées ; « Mettre au menu » la pose là. Tout le reste (changer, déplacer, garder les restes, retirer) est dans « ⋮ »,
 // et un seul lien, « Ma semaine », mène à l'onglet « Repas ». Le titre suit l'heure (ce midi, ce soir, demain).
 // La recette et la liste des recettes s'ouvrent ici, sur la Maison ; les courses partent dans la liste et on y va, pour
 // les voir arriver.
@@ -19,10 +19,11 @@ import { demanderOrganiser } from '../lib/demandes'
 import { petille } from '../lib/fete'
 import { choc, select, success, tap, warn } from '../lib/haptic'
 import {
-  estBebe, portionsDe, portionsRemplacement, nombreAuRepas, nbPortions, nomBebe, bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, enOrdre, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, jourDuProchainRepas, lundiDe, noterCoursesEnvoyees, platsDu, principalDe, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
+  estBebe, portionsDe, portionsRemplacement, nombreAuRepas, nbPortions, nomBebe, bouger, coursesDeLaSemaine, coursesEnvoyees, creneauEnClair, creneauxRestes, dateDe, enOrdre, etatCourses, etatDuJour, ideesPourLaMaison, JOURS, JOURS_COURTS, lundiDe, noterCoursesEnvoyees, platsDu, principalDe, prochainRepas, recetteDe, repasAMontrer, repasPasse, resteAFinir, restesPrevus, seGarde, titreRestes, trajets,
   useMenus, type Creneau, type EtatJour, type Menu, type Repas, type Service,
 } from '../lib/menus'
 import { estDeSaison, type Recette } from '../lib/recettes'
+import { ideeDemandee, type ChoixIdee } from '../lib/menuAccueil'
 import { useHome } from '../lib/store'
 import { tomber, voler } from '../lib/mouvement'
 import { hauteurVue, suivreHauteur } from '../lib/hauteurSuivie'
@@ -91,7 +92,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const maintenant = useMaintenant()
   const aujourdHui = isoJour(maintenant)
   // cette semaine et la suivante : le dimanche aussi, on prévoit ce qui vient
-  const lundi = lundiDe(jourDuProchainRepas(maintenant))
+  // même le dimanche après le dîner : le jour d’aujourd'hui reste accessible, et lundi est sur la seconde page.
+  const lundi = lundiDe(maintenant)
   const semaine = useMenus(api, fid, lundi)
   const suivante = useMenus(api, fid, plusJours(lundi, 7))
   // (un plat passé d'une semaine à l'autre est dans les deux le temps que tout se relise)
@@ -118,13 +120,14 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const quand = creneauEnClair({ jour, repas }, maintenant)
   // derrière nous : un jour passé, ou le déjeuner d'aujourd'hui quand on est le soir (Elisa, 17 déc.)
   const passe = repasPasse({ jour, repas }, maintenant)
-  const nomOnglet = cleRepas === `${prochain.jour}|${prochain.repas}` ? prochain.quand : `ce ${repas}`
+  const nomOnglet = quand
   useEffect(() => onQuand?.(nomOnglet), [nomOnglet]) // eslint-disable-line react-hooks/exhaustive-deps
   const [sens, setSens] = useState<1 | -1 | 0>(0)
   const montrer = (c: Creneau) => {
     setSens(c.jour === jour ? (c.repas === 'soir' ? 1 : -1) : c.jour > jour ? 1 : -1)
     setRebonds(0)
     setRecu(null)
+    setChoix(null)
     setChoisi(c)
   }
 
@@ -134,19 +137,19 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const auMenu = menus.map((m) => m.recette).join()
   // (sans savoir ce que la maison ne mange pas, aucune idée : jamais un plat avec un allergène par défaut)
   const idees = useMemo(() => (passe || !connue ? [] : ideesPourLaMaison(jour, repas, prefs, auMenu.split(','))), [jour, repas, prefs, auMenu, passe, connue])
-  // l'idée qu'on regarde : la première est celle du jour ; pour un autre repas, on repart de la sienne
-  const [choix, setChoix] = useState({ repas: cleRepas, n: 0 })
-  const n = choix.repas === cleRepas ? choix.n : 0
-  const r = plat ? recetteDe(plat) : idees.length ? idees[((n % idees.length) + idees.length) % idees.length] : null
+  // Une idée n'est jamais proposée d'office ni transférée sur un autre créneau.
+  const [choix, setChoix] = useState<ChoixIdee | null>(null)
+  const n = choix?.repas === cleRepas ? choix.n : 0
+  const r = plat ? recetteDe(plat) : ideeDemandee(idees, choix, cleRepas)
   const idee = (pas: 1 | -1) => (setSens(pas), setChoix({ repas: cleRepas, n: n + pas }))
+  const generer = () => (tap(), setSens(1), setChoix({ repas: cleRepas, n: 0 }))
+  // Un plat ajouté par un proche clôt lui aussi la suggestion ; elle ne revient pas si le plat est retiré.
+  useEffect(() => { if (plat) setChoix(null) }, [plat?.id])
   const bebe = plat && estBebe(plat)
   const nom = plat ? (bebe ? nomBebe(plat) : nomDe(plat)) : r?.nom ?? ''
   const alerte = plat && r ? avertissement(conflitsDe(r, prefs)) : null
   const personnes = nombreAuRepas(plats, { jour, repas }, ages)
-  // l'autre repas du jour : le midi quand il est prévu ; le soir, tant qu'il est devant nous, quand on regarde le midi
-  const autre: Repas = repas === 'soir' ? 'midi' : 'soir'
-  const platsAutre = platsDu(menus, jour, autre)
-  const ligneAutre = platsAutre.length > 0 || (repas === 'midi' && !repasPasse({ jour, repas: 'soir' }, maintenant))
+  // Les deux repas sont toujours proposés dans l'ordre, même lorsqu'ils sont vides ou déjà passés.
 
   const [ouverte, setOuverte] = useState<{ r: Recette; pour?: number } | null>(null)
   const [toutes, setToutes] = useState(false)
@@ -209,6 +212,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   /** Un plat pour le repas qu'on regarde : il arrive sur la carte, et « Annuler » le reprend. */
   const poserIci = (quoi: Parameters<typeof poser>[1], dit: string) => {
     setChoisi(ici)
+    setChoix(null)
     const [id] = poser(ici, quoi)
     recoit(jour, true)
     proposer(`${dit} au menu ${quand}`, () => (choc(), tomber(image.current), cote(jour).retirer([id]), recoit(jour)))
@@ -353,15 +357,13 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
     : [
         !passe && { label: 'Choisir ou écrire un repas', icone: <Utensils {...ICONE} />, go: () => setFeuille({ k: 'ajouter' }) },
         aFinir && { label: aFinir.jour === jour ? 'Finir les restes de midi' : 'Finir les restes de la veille', icone: <Refrigerator {...ICONE} />, go: () => poserIci({ recette: null, titre: titreRestes(aFinir), portions: aFinir.portions }, 'Les restes') },
-        // (jamais un déjeuner déjà passé : Elisa, 17 déc.)
-        repas === 'soir' && !repasPasse({ jour, repas: 'midi' }, maintenant) && { label: 'Prévoir plutôt le midi', icone: <Sun {...ICONE} />, go: () => montrer({ jour, repas: 'midi' }) },
         { label: 'Toutes les recettes', icone: <BookOpen {...ICONE} />, go: () => setToutes(true) },
       ]).filter(Boolean) as ActionBulle[]
 
   // d'un jour à l'autre, la carte change de hauteur en douceur
   const corps = useRef<HTMLDivElement>(null)
   const avant = useRef<{ cle: string; el: HTMLElement } | null>(null)
-  const cleVue = `${cleRepas}|${plat?.id ?? 'idee'}|${pret}`
+  const cleVue = `${cleRepas}|${plat?.id ?? r?.id ?? 'vide'}|${pret}`
   useLayoutEffect(() => {
     const el = corps.current
     if (!el) return
@@ -411,7 +413,20 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
           </div>
         ) : (
           <>
-            <div key={cleRepas} className={`pt-3 ${choisi && !(n && !plat) ? entree : ''}`}>
+            <div role="group" aria-label="Les repas du jour" className="mt-2 grid grid-cols-2 gap-1.5">
+              {(['midi', 'soir'] as Repas[]).map((creneau) => {
+                const actif = creneau === repas
+                const prevu = platsDu(menus, jour, creneau).length > 0
+                return (
+                  <button key={creneau} type="button" aria-pressed={actif} onClick={() => { if (!actif) { select(); oublier(); montrer({ jour, repas: creneau }) } }}
+                    className={`presse flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1.5 py-1.5 text-center ${actif ? 'bg-teinte-doux text-teinte-fonce ring-1 ring-inset ring-teinte/40' : 'bg-neutre text-encre'}`}>
+                    <span className="flex items-center justify-center gap-1.5 text-note font-bold">{creneau === 'midi' ? <Sun size={15} strokeWidth={2.4} aria-hidden="true" /> : <Moon size={15} strokeWidth={2.4} aria-hidden="true" />}{LIBELLE[creneau]}</span>
+                    <span className="text-mini leading-snug text-brume">{prevu ? 'Au menu' : 'Rien de prévu'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div key={cleRepas} className={`pt-2 ${choisi && !(n && !plat) ? entree : ''}`}>
               {plat ? (
                 // une hauteur qui ne change pas d'un plat à l'autre : rien ne saute dessous ; en très grand texte, la carte peut grandir
                 <div className="flex min-h-[98px] items-center gap-3">
@@ -466,15 +481,14 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   {idees.length > 1 && <button type="button" data-haptique="choix" onClick={() => idee(1)} aria-label="Une autre idée" className={`${FLECHE} -mr-1`}><ChevronRight size={18} strokeWidth={2.6} aria-hidden="true" /></button>}
                 </div>
               ) : (
-                <p className="flex min-h-[98px] items-center text-sous text-brume">{passe ? (jour === aujourdHui ? 'Rien n’était prévu à ce repas.' : 'Rien n’était prévu ce jour-là.') : connue ? 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.' : 'Les suggestions sont en pause tant que Nidoo ne peut pas vérifier les allergies de la maison.'}</p>
-              )}
-              {ligneAutre && (
-                <button type="button" onClick={() => (select(), montrer({ jour, repas: autre }))} className="presse mt-2 flex min-h-11 w-full items-center gap-2 rounded-[14px] bg-teinte-doux/45 pl-3 pr-2.5 text-left text-note">
-                  <span className="shrink-0 text-teinte-fonce" aria-hidden="true">{autre === 'midi' ? <Sun size={15} strokeWidth={2.4} /> : <Moon size={15} strokeWidth={2.4} />}</span>
-                  <b className="shrink-0 font-bold">{LIBELLE[autre]}</b>
-                  <span className="min-w-0 flex-1 truncate text-brume">{platsAutre.length ? enOrdre(platsAutre).map((x) => nomDe(x.m)).join(', ') : 'Rien de prévu'}</span>
-                  <ChevronRight size={15} strokeWidth={2.6} className="shrink-0 text-brume" aria-hidden="true" />
-                </button>
+                <div className="flex min-h-[78px] flex-col items-start justify-center gap-0.5 px-1">
+                  {passe ? <p className="text-sous text-brume">Rien n’était prévu à ce repas.</p> : (
+                    <>
+                      <p className="text-note leading-snug text-brume">{connue ? (idees.length ? 'Pas d’idée pour ce repas ?' : 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.') : 'Les suggestions sont en pause tant que Nidoo ne peut pas vérifier les allergies de la maison.'}</p>
+                      {!!idees.length && !erreur && <button type="button" onClick={() => (tap(), setFeuille({ k: 'ajouter' }))} className="presse min-h-11 text-left text-note font-bold text-teinte-fonce">Choisir ou écrire un repas</button>}
+                    </>
+                  )}
+                </div>
               )}
             </div>
             {rate && <p role="alert" className="secoue mt-2 flex items-center gap-1.5 text-note font-bold text-[#C0392B]"><TriangleAlert size={15} strokeWidth={2.5} className="shrink-0" aria-hidden="true" /> Pas enregistré. Réessaie.</p>}
@@ -490,7 +504,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   <CalendarPlus size={16} strokeWidth={2.3} aria-hidden="true" /> Mettre au menu
                 </button>
               ) : !passe && !erreur ? (
-                <button type="button" onClick={() => (tap(), setFeuille({ k: 'ajouter' }))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte px-3.5 text-note font-bold text-white"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Choisir</button>
+                idees.length ? <button type="button" onClick={generer} className="presse flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-teinte px-3.5 text-left text-note font-bold leading-tight text-white"><Sparkles size={16} strokeWidth={2.3} className="shrink-0" aria-hidden="true" /> Générer une idée</button>
+                : <button type="button" onClick={() => (tap(), setFeuille({ k: 'ajouter' }))} className="presse flex min-h-11 items-center gap-1 rounded-full bg-teinte px-3.5 text-note font-bold text-white"><Plus size={16} strokeWidth={2.7} aria-hidden="true" /> Choisir</button>
               ) : null}
               {geste ? <BoutonAnnuler key={geste.n} dit={geste.dit} duree={duree} className="ml-auto" onClick={() => (oublier(), geste.annuler())} />
               : <button type="button" onClick={maSemaine} className="pile-lien presse ml-auto">Ma semaine <ChevronRight size={14} strokeWidth={2.8} className="mt-px shrink-0" aria-hidden="true" /></button>}
