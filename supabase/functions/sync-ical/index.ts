@@ -22,24 +22,19 @@ const CORS = {
 }
 const rendre = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { ...CORS, 'content-type': 'application/json; charset=utf-8' } })
 
-/** Où en est le lien (ou le fichier) de l'enfant ; un échec se voit dans les journaux de la fonction, sans le lien. */
-async function noter(famille: string, membre: string, etat: Record<string, unknown>): Promise<void> {
-  const { error } = await admin.from('cours_enfants').upsert({ member_id: membre, family_id: famille, ...etat }, { onConflict: 'member_id' })
-  if (error) console.error('cours_enfants', error.message)
-}
-
-/** Les séances de l'enfant remplacées par celles lues ; une même séance (même uid, même heure) une seule fois. */
-async function ranger(famille: string, membre: string, seances: SeanceLue[]): Promise<number> {
-  await admin.from('cours_seances').delete().eq('member_id', membre)
-  const vus = new Set<string>()
-  const lignes = seances
-    .filter((s) => (vus.has(s.uid + s.debut) ? false : (vus.add(s.uid + s.debut), true)))
-    .map((s) => ({ ...s, family_id: famille, member_id: membre }))
-  for (let i = 0; i < lignes.length; i += 500) {
-    const { error } = await admin.from('cours_seances').insert(lignes.slice(i, i + 500))
-    if (error) console.error('cours_seances', error.message)
-  }
-  return lignes.length
+/** Le remplacement du lien, des séances et de l'état est une seule transaction.
+ * Une écriture refusée ne peut ni effacer le planning précédent ni prétendre avoir réussi. */
+async function remplacer(famille: string, membre: string, utilisateur: string, options: {
+  url?: string | null; nom?: string | null; lignes?: SeanceLue[]; fichier?: boolean; oublier?: boolean
+}) {
+  const lignes = [...new Map((options.lignes ?? []).map(s => [s.uid + s.debut, s])).values()]
+  const { data, error } = await admin.rpc('cours_remplacer', {
+    p_famille: famille, p_membre: membre, p_user: utilisateur, p_url: options.url ?? null,
+    p_nom: options.nom ?? null, p_lignes: lignes, p_fichier: options.fichier ?? false, p_oublier: options.oublier ?? false,
+  })
+  if (error || !data) return rendre({ erreur: 'reseau' }, 500)
+  if (data.erreur) return rendre({ erreur: data.erreur }, data.erreur === 'autre-enfant' ? 409 : 403)
+  return rendre(data)
 }
 
 Deno.serve(async (req) => {
@@ -74,10 +69,7 @@ Deno.serve(async (req) => {
   if (!modifie && (corps.oublier || corps.ics !== undefined || corps.url)) return rendre({ erreur: 'proprietaire' }, 403)
 
   if (corps.oublier) {
-    await admin.from('cours_liens').delete().eq('member_id', membre)
-    await admin.from('cours_seances').delete().eq('member_id', membre)
-    await noter(famille, membre, { ical_nom: null, ical_sync: null, ical_erreur: null, ical_fichier: false })
-    return rendre({ ok: true })
+    return remplacer(famille, membre, qui.user.id, { oublier: true })
   }
 
   // Un fichier .ics importé : il remplace le lien (s'il y en avait un) et ne se relit pas ; gardé jusqu'à la fin de
@@ -86,14 +78,11 @@ Deno.serve(async (req) => {
     const ics = corps.ics
     if (typeof ics !== 'string') return rendre({ erreur: 'requete' }, 400)
     if (ics.length > 3_000_000) return rendre({ erreur: 'trop-gros' }, 422)
-    if (!ics.includes('BEGIN:VCALENDAR')) return rendre({ erreur: 'pas-calendrier' }, 422)
+    if (!/^\s*BEGIN:VCALENDAR[ \t]*\r?\n/i.test(ics) || !/\nEND:VCALENDAR\s*$/i.test(ics)) return rendre({ erreur: 'pas-calendrier' }, 422)
     const seances = lireCalendrier(ics, new Date(Date.now() - 7 * 86400000), new Date(Date.now() + 320 * 86400000), { max: 5000, fuseau })
     // un vieux fichier (l'an dernier) : rien n'est remplacé
     if (!seances.some((x) => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
-    await admin.from('cours_liens').delete().eq('member_id', membre)
-    const nb = await ranger(famille, membre, seances)
-    await noter(famille, membre, { ical_nom: nomDonne || (sourceDuCalendrier(ics) ?? 'Fichier de l’école'), ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
-    return rendre({ ok: true, nb })
+    return remplacer(famille, membre, qui.user.id, { lignes: seances, fichier: true, nom: nomDonne || (sourceDuCalendrier(ics) ?? 'Fichier de l’école') })
   }
 
   let url: string | null
@@ -118,13 +107,7 @@ Deno.serve(async (req) => {
     return rendre({ erreur }, 422)
   }
 
-  if (corps.url) {
-    if (!seances.some(x => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
-    const { error } = await admin.from('cours_liens').upsert({ member_id: membre, family_id: famille, url }, { onConflict: 'member_id' })
-    if (error) return rendre({ erreur: 'reseau' }, 500)
-  }
-  const nb = await ranger(famille, membre, seances)
-  const nom = corps.url ? nomDonne || (source ?? 'Calendrier de l’école') : undefined
-  await noter(famille, membre, { ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom, ical_fichier: false } : {}) })
-  return rendre({ ok: true, nb })
+  if (!seances.some(x => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
+  return remplacer(famille, membre, qui.user.id, { url, lignes: seances, nom: nomDonne || (source ?? 'Calendrier de l’école') })
 })
+

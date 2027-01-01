@@ -30,8 +30,26 @@ function requete(table) {
   return b
 }
 let bail = null
+let panneRemplacement = false
 const alertes = []
 async function rpc(n, p) {
+  if (n === 'cours_remplacer') {
+    // Réponse d'une transaction SQL : si elle échoue, aucune de ses écritures n'est visible.
+    if (panneRemplacement) return { error: { message: 'panne de la base' } }
+    const {p_membre: member_id, p_famille: family_id} = p
+    if (p.p_oublier || p.p_fichier) db.cours_liens = db.cours_liens.filter(x=>x.member_id!==member_id)
+    else {
+      db.cours_liens = db.cours_liens.filter(x=>x.member_id!==member_id)
+      db.cours_liens.push({member_id,family_id,url:p.p_url})
+    }
+    db.cours_seances = db.cours_seances.filter(x=>x.member_id!==member_id)
+    if (!p.p_oublier) db.cours_seances.push(...p.p_lignes.map(x=>({...x,member_id,family_id})))
+    const e = db.cours_enfants.find(x=>x.member_id===member_id) ?? {member_id,family_id}
+    if (!db.cours_enfants.includes(e)) db.cours_enfants.push(e)
+    Object.assign(e,{ical_nom:p.p_oublier?null:p.p_nom,ical_sync:p.p_oublier?null:new Date().toISOString(),ical_erreur:null,ical_fichier:!p.p_oublier&&p.p_fichier})
+    if (bail?.member_id===member_id) bail=null
+    return { data: p.p_oublier ? {ok:true} : {ok:true,nb:p.p_lignes.length} }
+  }
   if (n === 'cours_reserver') {
     const l = db.cours_liens.find(x => x.member_id === p.p_membre && x.family_id === p.p_famille)
     if (!l) return { data: { erreur: 'pas-de-lien' } }
@@ -246,4 +264,25 @@ test('un parent et une élève relisent ensemble, une seule requête et une seul
   assert.equal(reponses.filter(x=>x.ok).length,1)
   assert.equal(reponses.filter(x=>x.erreur==='en-cours').length,1)
   assert.deepEqual(alertes.map(x=>x.type),['salle'])
+})
+
+
+test('un remplacement échoué ou un fichier tronqué ne se dit pas réussi et ne touche pas à l’ancien planning', async () => {
+  db.members = [{ id:'parent',family_id:'fam',user_id:'u1' },{ id:'enfant',family_id:'fam',user_id:'u2' }]
+  db.cours_liens = []; db.cours_seances = []; db.cours_enfants = []; bail=null
+  assert.equal((await appeler({url:EDT+'eleve.ics'},'eleve')).nb,2)
+  const avant = structuredClone({lien:db.cours_liens,seances:db.cours_seances,enfant:db.cours_enfants})
+  const intact = () => assert.deepEqual({lien:db.cours_liens,seances:db.cours_seances,enfant:db.cours_enfants},avant)
+  assert.deepEqual(await appeler({ics:ICS.replace(/END:VCALENDAR\s*$/,'')},'eleve'),{statut:422,erreur:'pas-calendrier'})
+  intact()
+  panneRemplacement=true
+  try {
+    for (const corps of [{ics:ICS},{url:EDT+'demenage.ics'},{oublier:true}]) {
+      assert.deepEqual(await appeler(corps,'eleve'),{statut:500,erreur:'reseau'})
+      intact()
+    }
+  } finally { panneRemplacement=false }
+  assert.equal((await appeler({ics:ICS},'eleve')).nb,2)
+  assert.equal(lien(),null)
+  assert.equal(etat().ical_fichier,true)
 })

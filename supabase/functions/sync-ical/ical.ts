@@ -94,11 +94,11 @@ const A_LA_PRONOTE = /\s[-–]\s*(?:M\.|Mme|Mlle|MM\.)\s?\S|\s[-–]\s\p{Lu}{2,}
 const MAX_JOURS = 45
 
 type Evt = { props: Record<string, Valeur>; exclus: Valeur[]; ajouts: Valeur[] }
-type Options = { max?: number; /** l'heure de la maison : pour un calendrier qui ne dit pas la sienne */ fuseau?: string | null }
+type Options = { max?: number; /** l'heure de la maison : pour un calendrier qui ne dit pas la sienne */ fuseau?: string | null; precedentes?: SeanceLue[] }
 
 /** Ce qu'il y a dans un calendrier, entre deux instants : les cours (avec une heure) et les journées entières ; au plus `max`, dans l'ordre. */
 export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options: number | Options = {}): SeanceLue[] {
-  const { max = 1500, fuseau = null } = typeof options === 'number' ? { max: options } : options
+  const { max = 1500, fuseau = null, precedentes = [] } = typeof options === 'number' ? { max: options } : options
   const lignes = deplier(brut), propres = fuseauxDuFichier(lignes)
   const dit = lignes.find((l) => /^X-WR-TIMEZONE[:;]/i.test(l))
   const defaut = (dit && fuseauDit(dit.slice(dit.indexOf(':') + 1), propres)) || (propres.size === 1 ? [...propres.values()][0] : null) || valide(fuseau) || 'Europe/Paris'
@@ -141,11 +141,51 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options
     remplaces.set(cle, l.add(instant(g['RECURRENCE-ID'])))
   }
 
+  // Une notification d'annulation peut ne contenir que UID, RECURRENCE-ID et STATUS:CANCELLED.
+  // Compléter uniquement ces annulations explicites, avec l'occurrence déjà connue ou la série mère.
+  const maitres = new Map<string, Record<string, Valeur> | null>()
+  for (const {props: g} of evts) if (g.UID && !g['RECURRENCE-ID']) {
+    const cle = g.UID.v.trim()
+    maitres.set(cle, maitres.has(cle) ? null : g)
+  }
+  const anciens = new Map<string, SeanceLue | null>()
+  for (const s of precedentes) if (!s.journee) {
+    const cle = JSON.stringify([s.uid, Date.parse(s.origine ?? s.debut)])
+    anciens.set(cle, anciens.has(cle) ? null : s)
+  }
+  const valeurUtc = (t: number): Valeur => ({ v: new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z'), p: {} })
   const res: SeanceLue[] = []
-  for (const { props: g, exclus, ajouts } of evts) {
+  for (const { props: brutEvt, exclus, ajouts } of evts) {
+    let g = brutEvt
+    let zoneConnue: string | null = null
+    const rec = g['RECURRENCE-ID'], recDate = rec && lireMur(rec.v)
+    if (g.UID && rec && recDate && !recDate.jour && (g.STATUS?.v ?? '').trim().toUpperCase() === 'CANCELLED'
+      && (!g.DTSTART || (!g.DTEND && !g.DURATION))) {
+      const origine = instant(rec)
+      const connu = anciens.get(JSON.stringify([g.UID.v.trim().slice(0, 200), origine]))
+      const maitre = maitres.get(g.UID.v.trim())
+      const dureeMaitre = maitre?.DTSTART ? maitre.DTEND ? instant(maitre.DTEND) - instant(maitre.DTSTART) : duree(maitre.DURATION?.v ?? '') : 0
+      const long = connu ? Date.parse(connu.fin) - Date.parse(connu.debut) : dureeMaitre
+      if (Number.isFinite(origine)) {
+        g = { ...g }
+        if (!g.DTSTART) {
+          // Un cours déplacé puis annulé garde sa dernière heure effective, pas celle d'avant le déplacement.
+          g.DTSTART = connu && Number.isFinite(Date.parse(connu.debut)) ? valeurUtc(Date.parse(connu.debut)) : rec
+          zoneConnue = connu?.fuseau ?? null
+        }
+        if (!g.DTEND && !g.DURATION) {
+          if (!(long > 0 && long <= 12 * 3600000)) continue // ni séance connue ni durée fiable
+          g.DURATION = { v: `PT${Math.round(long / 1000)}S`, p: {} }
+        }
+        if (!g.SUMMARY && connu) g.SUMMARY = { v: connu.titre, p: {} }
+        else if (!g.SUMMARY && maitre?.SUMMARY) g.SUMMARY = maitre.SUMMARY
+        if (!g.LOCATION && connu?.salle) g.LOCATION = { v: connu.salle, p: {} }
+        else if (!g.LOCATION && maitre?.LOCATION) g.LOCATION = maitre.LOCATION
+      }
+    }
     const d = g.DTSTART && lireMur(g.DTSTART.v)
     if (!d || !g.UID) continue
-    const zone = d.z ? defaut : fuseauDit(g.DTSTART.p.TZID, propres) ?? defaut
+    const zone = zoneConnue ?? (d.z ? defaut : fuseauDit(g.DTSTART.p.TZID, propres) ?? defaut)
     const debut = instant(g.DTSTART), f = g.DTEND ? instant(g.DTEND) : g.DURATION ? debut + duree(g.DURATION.v) : d.jour ? debut + JOUR : debut
     const long = Math.max(0, (Number.isFinite(f) ? f : debut) - debut)
     // plus de douze heures d'affilée, ou une échéance sans durée (« à rendre pour 23 h 59 ») : une journée, pas un cours
@@ -218,3 +258,4 @@ export function sourceDuCalendrier(brut: string, url = ''): string | null {
   const tete = deplier(brut.slice(0, 4000)).filter((l) => /^(PRODID|X-WR-CALNAME)[:;]/i.test(l)).join(' ')
   return sourceDuLien(url) ?? sourceDuTexte(tete)
 }
+
