@@ -1,3 +1,5 @@
+import { useLangue } from '../langues'
+import { lireTournee } from '../lib/tournee'
 import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -268,6 +270,27 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
     setEnVol(false)
     if (!ok) setOptimiste(null)
   }
+  const lang = useLangue()
+  const table = lireTournee(mo.body, lang)
+  if (table) return (
+    <div className="sondage-bulle w-full" onClick={e => e.stopPropagation()}>
+      {!sansQuestion && <p className="mb-2 font-bold">{table.question}</p>}
+      <div className="space-y-2">
+        {options.map((s, j) => (
+          <button key={j} disabled={envoi} aria-pressed={mien === j} onClick={() => void choisirVote(j)}
+            className={`presse flex min-h-12 w-full items-center gap-2 rounded-[16px] border px-3 py-2 text-left text-sous ${mine ? 'border-white/40 text-white' : 'border-teinte/20 bg-teinte-doux text-encre'}`}>
+            <span className="min-w-0 flex-1 wrap-break-word">
+              <strong>{table.traduire(s)}</strong>
+              <span className="block text-note">{qui[j].map(m => m.display_name).join(', ')}</span>
+            </span>
+            {mien === j && <Check size={18} aria-hidden />}
+            <strong aria-live="polite" className="tabular-nums">× {votes.filter(v => v.option_index === j).length}</strong>
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-note">{mien === undefined ? 'Choisis une réponse' : 'Tu peux changer ton vote'}</p>
+    </div>
+  )
   const vu = mien !== undefined
   return (
     // une largeur fixe : la bulle ne bouge pas quand les pourcentages et « Tu peux changer ton vote » apparaissent
