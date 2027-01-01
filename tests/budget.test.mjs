@@ -48,7 +48,7 @@ test('deux sachets : le bon prix pour un seul, et la quantité dans Excel', asyn
   assert.equal(B.estimerListe(['Fromage râpé · 3', 'Lait · 2 bouteilles'], l), 820)
   assert.equal(B.estimerListe(['Œufs · 6', 'Lait'], l), 310)
   assert.equal(B.combien(l[0].articles), 4)
-  assert.deepEqual(B.rangerArticles([{ n: 'COUCHES T5', p: 3780, q: 2 }], 'courses', []), [{ n: 'COUCHES T5', p: 3780, q: 2, k: 'enfants' }])
+  assert.deepEqual(B.rangerArticles([{ n: 'COUCHES T5', p: 3780, q: 2 }], 'courses', []), [{ n: 'COUCHES T5', p: 3780, q: 2, k: 'bebe' }])
   const E = await loadTs('src/lib/budgetExport.ts'), a = E.pagesDuBudget(l, { du: '2026-01-01', au: '2026-12-31' }, () => '')[2]
   assert.deepEqual(a.lignes.slice(0, 2).map((x) => x.slice(2, 4)), [['Article', 'Quantité'], ['FROMAGE RAPE', 2]])
 })
@@ -141,9 +141,9 @@ test('un long ticket en deux photos : ce qui se répète ne compte qu’une fois
 
 test('à la main : le poste se devine, et se retient', async () => {
   const { posteDit } = await loadTs('src/lib/ticket.ts')
-  assert.deepEqual(['Loyer', 'Cantine de Tom', 'Essence', 'Cadeau de Léa', 'Dentiste', 'Cinéma', 'Boulangerie', 'Truc'].map(posteDit), ['logement', 'enfants', 'transports', 'cadeaux', 'sante', 'sorties', 'courses', null])
+  assert.deepEqual(['Loyer', 'Cantine de Tom', 'Essence', 'Cadeau de Léa', 'Dentiste', 'Cinéma', 'Boulangerie', 'Truc'].map(posteDit), ['logement', 'ecole', 'carburant', 'cadeaux', 'sante', 'sorties', 'courses', null])
   // ce que les testeurs ont écrit (26 déc.) : jamais « Courses » par défaut
-  assert.deepEqual(['Leclerc essence', 'Gasoil', 'Resto', 'McDo', 'Vinted', 'Netflix', 'Assurance', 'Coiffeur', 'Leclerc'].map(posteDit), ['transports', 'transports', 'sorties', 'sorties', null, null, null, null, 'courses'])
+  assert.deepEqual(['Leclerc essence', 'Gasoil', 'Resto', 'McDo', 'Vinted', 'Netflix', 'Assurance', 'Coiffeur', 'Leclerc'].map(posteDit), ['carburant', 'carburant', 'resto', 'resto', 'shopping', 'abonnements', 'assurances', 'beaute', 'courses'])
   assert.equal(B.posteHabituel('le café du coin', [{ ou: 'Le Café du Coin', poste: 'sorties' }]), 'sorties')
   assert.equal(B.posteHabituel('', [{ ou: '', poste: 'sorties' }]), null)
 })
@@ -201,10 +201,10 @@ test('un ticket réparti : les couches comptent dans Enfants, la somme fait touj
 test('les articles se rangent seuls, et comme la dernière fois', () => {
   const lus = [{ n: 'COUCHES T5 X44', p: 1890 }, { n: 'LAIT 1/2 ECR 6X1L', p: 654 }, { n: 'LAIT 2E AGE', p: 1450 }, { n: 'LESSIVE', p: 1679 }, { n: 'REMISE COUCHES', p: -200 }]
   const k = (l) => l.map((a) => a.k ?? null)
-  assert.deepEqual(k(B.rangerArticles(lus, 'courses', [])), ['enfants', null, 'enfants', null, null])
+  assert.deepEqual(k(B.rangerArticles(lus, 'courses', [])), ['bebe', null, 'bebe', null, null])
   assert.deepEqual(k(B.rangerArticles(lus, 'cadeaux', [])), [null, null, null, null, null])
   const avant = [dep('A', 100, '2026-11-01', 'courses', { articles: [{ n: 'Lessive', p: 1, k: 'logement' }, { n: 'couches t5 x44', p: 1, k: 'enfants' }] }), dep('A', 100, '2026-12-01', 'courses', { articles: [{ n: 'couches t5 x44', p: 1 }] })]
-  assert.deepEqual(k(B.rangerArticles(lus, 'courses', avant)), [null, null, 'enfants', 'logement', null], 'le dernier choix l’emporte')
+  assert.deepEqual(k(B.rangerArticles(lus, 'courses', avant)), [null, null, 'bebe', 'logement', null], 'le dernier choix l’emporte')
 })
 test('un remboursement se retire du total et de sa catégorie', () => {
   const l = [dep('Dentiste', 6000, '2026-12-02', 'sante'), dep('Mutuelle', -4500, '2026-12-10', 'sante'), dep('Retour', -2000, '2026-12-11', 'cadeaux')]

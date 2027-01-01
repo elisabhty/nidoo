@@ -158,7 +158,7 @@
   "jour": "2026-12-19",
   "total": 8080,
   "sur": true,
-  "poste": "sorties",
+  "poste": "resto",
   "n": null,
   "contient": []
  },
@@ -177,7 +177,7 @@
   "jour": "2026-12-20",
   "total": 6720,
   "sur": true,
-  "poste": "transports",
+  "poste": "carburant",
   "n": null,
   "contient": []
  },

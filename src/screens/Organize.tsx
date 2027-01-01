@@ -62,7 +62,7 @@ import { creerTimersListe } from '../lib/timersListe'
 import { PLI_MS, REPENTIR, finDuPli, reprendre, retirerPlusTard, useRetraits } from '../lib/repentirs'
 import { cleEvenement, retirerSurPlace } from '../lib/retirer'
 import { BoutonAnnuler, LigneRetiree, Repli } from '../components/gestes'
-import { CategoriesSheet, EtiquetteCategorie, FiltreCategories, useCategoriesTaches } from '../components/categoriesTaches'
+import { CategoriesSheet, EtiquetteCategorie, FiltreCategories, ImageCategorie, useCategoriesTaches } from '../components/categoriesTaches'
 import { Compris } from '../components/compris'
 import { useTachesRepetees } from '../lib/repeter'
 import { dort, jourDit, revientDit, rythmeTache, tachesAFaire } from '../lib/tachesRepetees'
@@ -2254,7 +2254,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
               <FiltreCategories utilisees={categoriesIci} total={choisiesSansCategorie.filter((i) => !retraitDe(i)).length} valeur={categorieVue?.cle ?? null} onChange={(c) => { setTacheRevelee(null); setCategorieFiltre(c) }} onPointerDown={e => { if (document.activeElement === champ.current) garderLeClavier(e) }} />
             )}
             <div className="mt-2 flex min-h-11 items-center justify-between pl-1">
-              <h2 className="text-note font-semibold text-brume">{categorieVue ? `${categorieVue.emoji} ${categorieVue.nom}` : filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Toute la maison'}</h2>
+              <h2 className="flex items-center gap-1.5 text-note font-semibold text-brume">{categorieVue ? <><ImageCategorie emoji={categorieVue.emoji} taille={30} /> {categorieVue.nom}</> : filtre === 'terminees' ? 'Tâches terminées' : filtre === 'moi' ? 'Mes tâches' : 'Toute la maison'}</h2>
               {editing ? (
                 <button onClick={() => (tap(), setEditing(false))} aria-pressed className="presse anim-pop flex min-h-9 items-center rounded-full bg-teinte px-3.5 text-sous font-bold text-white">
                   OK

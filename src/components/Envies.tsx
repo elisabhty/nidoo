@@ -40,21 +40,19 @@ const memeNom = (titre: string, liste: string) => titre.trim().toLowerCase().sta
 const sceneOccasion = (o: string): 'noel' | 'anniversaire' | 'cadeau' => o === 'noel' || o === 'anniversaire' ? o : 'cadeau'
 /** L'image d'une liste : celle qu'on lui a choisie, sinon celle de son occasion (Noël, anniversaire, cadeau). */
 function ImageListe({ cle, className = '' }: { cle: string; className?: string }) {
-  const icone = iconeListe(cle)
-  return icone
-    ? <img src={`./art/${icone.art}.webp`} alt="" draggable={false} className={`select-none object-contain p-[3px] ${className}`} />
-    : <IllustrationEnvie scene={sceneOccasion(cle)} className={`object-cover ${className}`} />
+  const art = iconeListe(cle)?.art ?? { noel: 'mochi/noel', anniversaire: 'mochi/anniversaire', cadeau: 'mochi/cadeaux' }[sceneOccasion(cle)]
+  return <img src={`./art/${art}.webp`} alt="" draggable={false} className={`select-none object-contain p-px ${className}`} />
 }
 /** Le choix de l'image d'une liste : une grille de vignettes, celle choisie entourée. */
 function ChoixIconeListe({ valeur, choisir, disabled }: { valeur: string; choisir: (k: string) => void; disabled?: boolean }) {
   return (
     <div role="radiogroup" aria-label="Image de la liste" className="grid grid-cols-6 gap-1.5">
-      {ICONES_LISTE.map((x) => {
+      {ICONES_LISTE.filter((x) => !x.cache || x.k === valeur).map((x) => {
         const on = x.k === valeur
         return (
           <button key={x.k} type="button" role="radio" aria-checked={on} aria-label={x.label} disabled={disabled} onClick={() => { select(); choisir(x.k) }}
             className={`presse grid aspect-square place-items-center rounded-[14px] transition-[background-color,box-shadow] duration-200 ${on ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_#6840CC]' : 'bg-carte shadow-carte'}`}>
-            <img src={`./art/${x.art}.webp`} alt="" draggable={false} className={`size-[78%] select-none object-contain ${on ? 'anim-pop' : ''}`} />
+            <img src={`./art/${x.art}.webp`} alt="" draggable={false} className={`size-[90%] select-none object-contain ${on ? 'anim-pop' : ''}`} />
           </button>
         )
       })}

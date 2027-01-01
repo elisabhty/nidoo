@@ -169,7 +169,7 @@ extension VuBudget {
     var image: String {
         if let i = b.i, i.hasPrefix("toit:") { return String(i.dropFirst(5)) }
         let n = BudgetRegles.image(b.i)
-        return UIImage(named: n) == nil ? "budget-tirelire" : n
+        return UIImage(named: n) == nil ? "mochi-epargne" : n
     }
 }
 
@@ -354,7 +354,7 @@ struct VueBudget: View {
             } else {
                 VStack(spacing: f.surEcranVerrouille ? 3 : 9) {
                     if !f.surEcranVerrouille {
-                        Art("budget-tirelire").frame(height: f == .systemLarge ? 98 : 46)
+                        Art("mochi-epargne").frame(height: f == .systemLarge ? 98 : 46)
                     }
                     Label { Text("Budget") } icon: { Image(systemName: "lock.fill") }
                         .font(.headline)
@@ -858,7 +858,7 @@ struct VueBudget: View {
                 VStack(alignment: .leading, spacing: 1) { Text("Budget").font(.headline); Text("Touche pour en créer un").font(.caption) }.frame(maxWidth: .infinity, alignment: .leading)
             default:
                 VStack(spacing: 4) {
-                    Art("budget-tirelire").frame(width: f == .systemSmall ? 66 : f == .systemMedium ? 70 : 120, height: f == .systemSmall ? 66 : f == .systemMedium ? 70 : 120)
+                    Art("mochi-epargne").frame(width: f == .systemSmall ? 66 : f == .systemMedium ? 70 : 120, height: f == .systemSmall ? 66 : f == .systemMedium ? 70 : 120)
                     Text("Ton premier budget").font(rond(f == .systemLarge ? 19 : 15, .heavy)).foregroundStyle(encre)
                     Text("Touche pour le créer").font(rond(f == .systemLarge ? 14 : 12, .semibold)).foregroundStyle(brume)
                 }

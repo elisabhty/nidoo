@@ -36,9 +36,17 @@ export const EMOJIS = ['emo-mdr', 'emo-amoureux', 'emo-bisou', 'emo-calin', 'emo
 export const PANDAS = ['panda-rire', 'panda-amour', 'panda-heureux', 'panda-bravo', 'panda-fete', 'panda-serein', 'panda-motive', 'panda-nostalgique', 'panda-fatigue', 'panda-triste', 'panda-stresse']
 
 // Les petits mots ne sont plus proposés, mais ceux déjà collés sur des dessins ou envoyés s'affichent toujours.
+/** Mochi en situation (2 janv.), les images des catégories : « mochi-shopping » est public/art/mochi/shopping.webp. */
+const SITUATIONS: Record<string, string> = {
+  rdv: 'Mochi en retard', anniversaire: 'Mochi souffle ses bougies', repas: 'Mochi à table', fetes: 'Mochi fait la fête', cadeaux: 'Mochi et ses cadeaux', vacances: 'Mochi en vacances', valise: 'Mochi et sa valise', plage: 'Mochi dans le sable', neige: 'Mochi à la neige', noel: 'Mochi à Noël', mariage: 'Mochi se marie', champion: 'Mochi champion', photo: 'Mochi photographe', art: 'Mochi peintre', musique: 'Mochi musicien',
+  shopping: 'Mochi fait du shopping', courses: 'Mochi fait les courses', resto: 'Mochi au resto', cuisine: 'Mochi cuisine', menage: 'Mochi fait le ménage', jardin: 'Mochi jardine', travaux: 'Mochi bricole', deco: 'Mochi décore', demenagement: 'Mochi déménage', quotidien: 'Mochi se lève', sante: 'Mochi est malade', beaute: 'Mochi se fait beau', sport: 'Mochi fait du sport', velo: 'Mochi à vélo', voiture: 'Mochi en voiture', transports: 'Mochi dans le métro',
+  ecole: 'Mochi à l’école', enfants: 'Mochi et les jouets', bebe: 'Mochi et le bébé', animaux: 'Mochi et ses animaux', livres: 'Mochi lit', loisirs: 'Mochi joue', sorties: 'Mochi au cinéma', hightech: 'Mochi et ses écrans', travail: 'Mochi travaille', papiers: 'Mochi et les papiers', telephone: 'Mochi au téléphone', bijoux: 'Mochi couronné', dons: 'Mochi a du cœur', liste: 'Mochi a tout coché', epargne: 'Mochi économise',
+}
+export const MOCHIS = Object.keys(SITUATIONS).map((k) => `mochi-${k}`)
+
 export const CATS: Cat[] = [
   { key: 'emojis', label: 'Émojis', items: EMOJIS },
-  { key: 'panda', label: 'Mochi', items: PANDAS },
+  { key: 'panda', label: 'Mochi', items: [...PANDAS, ...MOCHIS] },
   { key: 'amour', label: 'Amour', items: ['coeur', 'coeurs', 'bisou', 'lettre', 'maison', 'pouce'] },
   { key: 'noel', label: 'Noël', items: ['sapin', 'boule', 'etoile-noel', 'cadeau-noel', 'chaussette', 'sucre-orge', 'pain-epice', 'bonhomme-neige', 'pomme-pin'] },
   { key: 'fete', label: 'Fête', items: ['ballons', 'gateau', 'cadeau', 'chapeau', 'couronne', 'notes', 'cupcake'] },
@@ -63,7 +71,7 @@ export const NOMS: Record<string, string> = {
   sapin: 'Sapin', boule: 'Boule de Noël', 'etoile-noel': 'Étoile du sapin', 'cadeau-noel': 'Cadeau de Noël', chaussette: 'Chaussette de Noël',
   'sucre-orge': 'Sucre d’orge', 'pain-epice': 'Bonhomme en pain d’épice', 'bonhomme-neige': 'Bonhomme de neige', 'pomme-pin': 'Pomme de pin',
 }
-export const nomSticker = (k: string) => (k.startsWith('mot:') ? (MOTS[k.slice(4)]?.t.replace('\n', ' ') ?? 'Petit mot') : (NOMS[k] ?? 'Sticker'))
+export const nomSticker = (k: string) => (k.startsWith('mot:') ? (MOTS[k.slice(4)]?.t.replace('\n', ' ') ?? 'Petit mot') : (NOMS[k] ?? SITUATIONS[k.replace(/^mochi-/, '')] ?? 'Sticker'))
 
 // ───────── Les mots qu'on écrit soi-même ─────────
 
@@ -173,7 +181,7 @@ function fontsReady() {
   return fonts
 }
 
-export const stickerUrl = (k: string) => `./art/stickers/${k}.webp`
+export const stickerUrl = (k: string) => (k.startsWith('mochi-') ? `./art/mochi/${k.slice(6)}.webp` : `./art/stickers/${k}.webp`)
 
 /** L'image d'un sticker si elle est prête ; sinon null, et `onLoad` sera appelé quand elle le sera. */
 export function stickerSrc(k: string, onLoad?: () => void): Src | null {

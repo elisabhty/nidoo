@@ -6,18 +6,34 @@ import type { Acces } from './accesTaches'
 import type { Enveloppe } from './enveloppes'
 import { lireArticle, lireQte } from './courses'
 
-export type Poste = 'courses' | 'logement' | 'enfants' | 'transports' | 'sante' | 'sorties' | 'cadeaux' | 'autres'
-export const POSTES: { k: Poste; nom: string; art: string }[] = [
-  { k: 'courses', nom: 'Courses', art: 'picto-courses' },
-  { k: 'logement', nom: 'Logement', art: 'maison-maison' },
-  { k: 'enfants', nom: 'Enfants', art: 'picto-activite' },
-  { k: 'sorties', nom: 'Sorties', art: 'picto-sortie' },
-  { k: 'transports', nom: 'Transports', art: 'picto-lieu' },
-  { k: 'sante', nom: 'Santé', art: 'courses/pansements' },
-  { k: 'cadeaux', nom: 'Cadeaux', art: 'picto-cadeau' },
-  { k: 'autres', nom: 'Autres', art: 'picto-autre' },
-]
-export const posteDe = (k: Poste) => POSTES.find((p) => p.k === k) ?? POSTES[7]
+/** Les catégories, par familles (Elisa, 2 janv. : « il en faudrait beaucoup plus… genre là c'est shopping »), chacune avec son Mochi en
+ *  situation (« des icônes du panda Mochi avec une tonne de vêtements, un peu humoristique » : public/art/mochi). Les huit premières clés
+ *  datent du 26 décembre : elles ne changent pas, les dépenses déjà notées les gardent. La base les contrôle
+ *  (20270102000000_plus_de_categories.sql). */
+const LISTE = {
+  'Au quotidien': { courses: 'Courses', resto: 'Restos', shopping: 'Shopping', sante: 'Santé', beaute: 'Beauté', animaux: 'Animaux' },
+  'La maison': { logement: 'Logement', energie: 'Énergie', telephone: 'Téléphone', deco: 'Déco', travaux: 'Travaux', jardin: 'Jardin', menage: 'Ménage' },
+  'La famille': { enfants: 'Enfants', bebe: 'Bébé', ecole: 'École', sport: 'Sport', cadeaux: 'Cadeaux', fetes: 'Fêtes' },
+  'Les trajets': { voiture: 'Voiture', carburant: 'Carburant', transports: 'Transports', vacances: 'Vacances' },
+  'Les loisirs': { sorties: 'Sorties', loisirs: 'Loisirs', livres: 'Livres', abonnements: 'Abonnements', hightech: 'High-tech' },
+  'Les papiers': { assurances: 'Assurances', banque: 'Banque', impots: 'Impôts', epargne: 'Épargne', dons: 'Dons', travail: 'Travail', autres: 'Autres' },
+} as const
+type Familles = typeof LISTE
+export type Poste = { [F in keyof Familles]: keyof Familles[F] }[keyof Familles]
+export const FAMILLES_POSTES = Object.entries(LISTE).map(([nom, l]) => ({ nom, postes: Object.entries(l).map(([k, n]) => ({ k: k as Poste, nom: n as string, art: `mochi/${k}` })) }))
+export const POSTES = FAMILLES_POSTES.flatMap((f) => f.postes)
+const AUTRES = POSTES.find((p) => p.k === 'autres')!
+/** (une catégorie plus récente que cette version de l'appli : « Autres ») */
+export const posteDe = (k: Poste) => POSTES.find((p) => p.k === k) ?? AUTRES
+/** Celles qu'on montre d'abord : les plus utilisées ici depuis trois mois, puis les plus courantes ; celle qui est choisie y est toujours. */
+const COURANTES: Poste[] = ['courses', 'shopping', 'resto', 'logement', 'sante', 'enfants', 'voiture', 'sorties', 'ecole', 'beaute', 'cadeaux']
+export function postesFrequents(l: readonly Pick<Depense, 'poste' | 'jour'>[], choisi: Poste | null, combienAuPlus = COURANTES.length): Poste[] {
+  const compte = new Map<Poste, number>(), debut = l.reduce((m, d) => (d.jour > m ? d.jour : m), '').slice(0, 7), depuis = debut ? moisAvant(debut, 2) : ''
+  for (const d of l) if (d.poste !== 'autres' && d.jour >= depuis && POSTES.some((p) => p.k === d.poste)) compte.set(d.poste, (compte.get(d.poste) ?? 0) + 1)
+  const tri = [...new Set([...[...compte].sort((a, b) => b[1] - a[1]).map(([k]) => k), ...COURANTES])].slice(0, combienAuPlus)
+  return choisi && !tri.includes(choisi) ? [...tri.slice(0, -1), choisi] : tri
+}
+const moisAvant = (m: string, n: number) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 - n, 1)).toISOString().slice(0, 7)
 
 /** Une ligne du ticket : ce qui est écrit, et ce qu'on a payé pour elle en centimes ; `q` : on en a pris plusieurs (« 2 x 2,00 » : 2, et
  *  4 € en tout) ; `k` : elle compte dans une autre catégorie que le ticket. */
@@ -87,13 +103,15 @@ export function posteHabituel(ou: string, l: readonly Depense[]): Poste | null {
 }
 
 /** Ce qu'on achète pour un enfant, reconnu sur un ticket de courses. */
-const ENFANT = /COUCHE|PAMPERS|LINGETTES? (?:BB|BEBE)|LAIT (?:[123](?:ER|E|EME)? AGE|CROISS|INFANT|SUITE)|PETITS? POTS?\b|BLEDI|\bBEBE\b|\bBB\b|BIBERON|TETINE|JOUET|CAHIER|CARTABLE|CLASSEUR|NAPP(?:Y|IES)|DIAPER|\bBABY|PACIFIER|\bTOYS?\b|WINDEL|SCHNULLER|SPIELZEUG|SAUGLING|PANAL(?:ES)?\b|CHUPETE|JUGUETE|FRALDA|CHUPETA|MAMADEIRA|BRINQUEDO|PANNOLIN|CIUCCIO|GIOCATTOL|OMOGENEIZZAT/
-/** Les articles rangés tout seuls : comme la dernière fois ; sinon, sur un ticket de courses, ce qui est pour un enfant va dans « Enfants ». */
+const BEBE = /COUCHE|PAMPERS|LINGETTES? (?:BB|BEBE)|LAIT (?:[123](?:ER|E|EME)? AGE|CROISS|INFANT|SUITE)|PETITS? POTS?\b|BLEDI|\bBEBE\b|\bBB\b|BIBERON|TETINE|NAPP(?:Y|IES)|DIAPER|\bBABY|PACIFIER|WINDEL|SCHNULLER|SAUGLING|PANAL(?:ES)?\b|CHUPETE|FRALDA|CHUPETA|MAMADEIRA|PANNOLIN|CIUCCIO|OMOGENEIZZAT/
+const ENFANT = /JOUET|CAHIER|CARTABLE|CLASSEUR|\bTOYS?\b|SPIELZEUG|JUGUETE|BRINQUEDO|GIOCATTOL/
+const pourUnEnfant = (n: string): Poste | null => (BEBE.test(n) ? 'bebe' : ENFANT.test(n) ? 'enfants' : null)
+/** Les articles rangés tout seuls : comme la dernière fois ; sinon, sur un ticket de courses, ce qui est pour un bébé ou un enfant a sa catégorie. */
 export function rangerArticles(articles: readonly ArticleTicket[], poste: Poste, l: readonly Depense[]): ArticleTicket[] {
   const connus = new Map<string, Poste>()
   for (const d of [...l].sort((a, b) => a.jour.localeCompare(b.jour))) if (d.poste === poste) for (const a of lusSurLeTicket(d.articles)) connus.set(plat(a.n), a.k ?? d.poste)
   return articles.map(({ k: _, ...a }) => {
-    const { n, p } = a, k = connus.get(plat(n)) ?? (poste === 'courses' && ENFANT.test(plat(n).toUpperCase()) ? 'enfants' : poste)
+    const { n, p } = a, k = connus.get(plat(n)) ?? ((poste === 'courses' ? pourUnEnfant(plat(n).toUpperCase()) : null) ?? poste)
     return k === poste || p <= 0 ? a : { ...a, k }
   })
 }

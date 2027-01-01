@@ -28,7 +28,7 @@ export const resteDit = (b: BudgetVivant, e: Enveloppe | null) => {
 /** `seul` : personne d'autre ne le voit, un petit cadenas le dit. */
 const Puce = ({ image, nom, dit, on, seul, onClick }: { image: string | null; nom: string; dit?: string | null; on: boolean; seul?: boolean; onClick: () => void }) => (
   <button type="button" aria-pressed={on} onClick={onClick} className={`presse budget-poste flex min-h-[64px] shrink-0 items-center gap-2.5 rounded-[22px] py-1.5 pl-2.5 pr-4 text-left ${on ? 'budget-poste-on' : ''}`}>
-    <span className="relative shrink-0"><ImageBudget image={image} taille={42} />{seul && <span className="absolute -bottom-0.5 -right-1 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Toi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}</span>
+    <span className="relative shrink-0"><ImageBudget image={image} taille={48} />{seul && <span className="absolute -bottom-0.5 -right-1 grid h-[19px] w-[19px] place-items-center rounded-full bg-[#eceaf3] text-[#57506b] shadow-[0_0_0_2px_#fff]" role="img" aria-label="Toi uniquement"><Lock size={11} strokeWidth={2.8} /></span>}</span>
     <span className="whitespace-nowrap"><span className="block text-sous font-bold leading-snug">{nom}</span>{dit && <span className="budget-dit poste-nom block leading-snug! tabular-nums">{dit}</span>}</span>
   </button>
 )
@@ -79,7 +79,7 @@ export function BudgetsRanges({ b, onVoir, onClose }: { b: BudgetVivant; onVoir:
       <div className="budget-carte overflow-hidden">
         {l.map((e) => (
           <button key={e.id} type="button" onClick={() => (tap(), onClose(), onVoir(e.id))} className="budget-ligne presse-ligne flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2 text-left">
-            <ImageBudget image={e.image} taille={40} />
+            <ImageBudget image={e.image} taille={46} />
             <span className="min-w-0 flex-1"><span className="block wrap-break-word text-corps font-semibold leading-snug">{e.nom}</span><span className="budget-dit block">Rangé le {new Date(e.range!).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(e.range!.slice(0, 4) !== todayKey().slice(0, 4) ? { year: 'numeric' } : {}) })}</span></span>
             <span className="shrink-0 text-corps font-bold tabular-nums">{euro(e.total, true)}</span>
           </button>
@@ -149,23 +149,23 @@ export function BudgetSheet({ b, id, onGarde, onClose }: { b: BudgetVivant; /** 
     </>}>
       <div className="flex flex-col items-center">
         <button type="button" aria-expanded={volet === 'image'} aria-label="Changer l’image" onClick={() => void ouvrir('image')} className="presse relative grid h-[104px] w-[104px] place-items-center rounded-full bg-[#f3edff]">
-          <ImageBudget key={f.image} image={f.image} taille={74} className="anim-pop" />
+          <ImageBudget key={f.image} image={f.image} taille={88} className="anim-pop" />
           <span className="absolute -right-0.5 bottom-0.5 grid h-8 w-8 place-items-center rounded-full bg-white text-teinte-fonce shadow-[0_2px_8px_rgba(60,40,110,0.18)]"><PenLine size={15} strokeWidth={2.5} aria-hidden="true" /></span>
         </button>
         <input ref={champ} value={f.nom} onChange={(x) => nommer(x.target.value)} maxLength={NOM_MAX} placeholder="Son nom" aria-label="Le nom du budget" autoCapitalize="sentences" enterKeyHint="done" onKeyDown={(x) => x.key === 'Enter' && x.currentTarget.blur()}
           className="budget-nom mt-3 min-h-[52px] w-full rounded-[18px] px-4 text-center font-rond text-titre2 font-extrabold outline-none" />
       </div>
       <Etage ouvert={volet === 'image'} deborde={4}>
-        <div ref={images} className="mt-3 grid grid-cols-6 gap-1.5" role="radiogroup" aria-label="Son image">
+        <div ref={images} className="mt-3 grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Son image">
           {imagesDeBudget.map((x) => (
-            <button key={x.k} type="button" role="radio" aria-checked={f.image === x.k} aria-label={x.nom} onClick={() => { select(); choisie.current = true; changer({ image: x.k }); window.setTimeout(() => setVolet(null), 160) }} className={`presse grid aspect-square place-items-center rounded-[16px] ${f.image === x.k ? 'budget-choix-on' : 'budget-choix'}`}><img src={`./art/${artDuBudget(x.k)}.webp`} alt="" loading="lazy" draggable={false} className="h-[72%] w-[72%] object-contain" /></button>
+            <button key={x.k} type="button" role="radio" aria-checked={artDuBudget(f.image) === artDuBudget(x.k)} aria-label={x.nom} onClick={() => { select(); choisie.current = true; changer({ image: x.k }); window.setTimeout(() => setVolet(null), 160) }} className={`presse grid aspect-square place-items-center rounded-[16px] ${artDuBudget(f.image) === artDuBudget(x.k) ? 'budget-choix-on' : 'budget-choix'}`}><img src={`./art/${artDuBudget(x.k)}.webp`} alt="" loading="lazy" draggable={false} className="h-[90%] w-[90%] object-contain" /></button>
           ))}
         </div>
       </Etage>
       {!e && (
         <Etage ouvert={!nom && volet !== 'image'} deborde={4}>
           <div className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-0.5" role="group" aria-label="Des idées">
-            {idees(todayKey()).map((x) => <button key={x.nom} type="button" onClick={() => (select(), nommer(tr(x.nom), x.image))} className="presse budget-choix flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2 pr-3.5 text-sous font-semibold"><ImageBudget image={x.image} taille={28} /> {x.nom}</button>)}
+            {idees(todayKey()).map((x) => <button key={x.nom} type="button" onClick={() => (select(), nommer(tr(x.nom), x.image))} className="presse budget-choix flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2 pr-3.5 text-sous font-semibold"><ImageBudget image={x.image} taille={34} /> {x.nom}</button>)}
           </div>
         </Etage>
       )}

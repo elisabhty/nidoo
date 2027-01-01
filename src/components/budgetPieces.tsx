@@ -1,16 +1,48 @@
 // Les petites pièces partagées par les écrans du budget : l'image d'une catégorie, un total qui défile jusqu'à sa valeur.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, House, PenLine } from 'lucide-react'
-import { euro, euroSigne, posteDe, type Poste } from '../lib/budget'
+import { euro, euroSigne, FAMILLES_POSTES, posteDe, postesFrequents, type Depense, type Poste } from '../lib/budget'
 import { artDuBudget } from '../lib/enveloppes'
 import { animationsCalmes } from '../lib/fete'
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
-import { Avatar, choisir } from './ui'
+import { Avatar, choisir, montrerDans } from './ui'
 
 export const ImagePoste = ({ poste, taille, className = '' }: { poste: Poste; taille: number; className?: string }) => (
   <img src={`./art/${posteDe(poste).art}.webp`} alt="" width={taille} height={taille} draggable={false} className={`shrink-0 select-none object-contain ${className}`} style={{ width: taille, height: taille }} />
 )
+
+/** Toutes les catégories (2 janv.) : d'abord les plus utilisées dans cette maison, puis « Tout voir », par familles. Sans `choisi`, ce sont de
+ *  simples boutons (ranger un article ailleurs). `petit` : en bas d'une feuille, où la hauteur est comptée. */
+export function ChoixPoste({ choisi, depenses, sauf = [], petit = false, onChoisir }: { choisi?: Poste; depenses: readonly Depense[]; sauf?: readonly Poste[]; petit?: boolean; onChoisir: (k: Poste) => void }) {
+  const [tout, setTout] = useState(false), boite = useRef<HTMLDivElement>(null)
+  const frequents = postesFrequents(depenses, choisi ?? null, 11 + sauf.length).filter((k) => !sauf.includes(k)).slice(0, petit ? 7 : 11)
+  const autres = FAMILLES_POSTES.flatMap((f) => f.postes).filter((p) => !frequents.includes(p.k) && !sauf.includes(p.k))
+  const grille = 'grid grid-cols-4 gap-x-1 gap-y-1.5', taille = petit ? 46 : 58
+  const nomCase = 'mt-0.5 max-w-full truncate text-[13px] font-semibold text-[#4a4458] max-[359px]:text-[11.5px]'
+  const une = (k: Poste) => (
+    <button key={k} type="button" {...(choisi ? { role: 'radio', 'aria-checked': choisi === k } : {})} onClick={() => onChoisir(k)} className={`presse flex min-w-0 flex-col items-center rounded-[18px] px-0.5 pb-2 pt-1.5 ${choisi === k ? 'budget-choix-on' : ''}`}>
+      <ImagePoste poste={k} taille={taille} /><span className={nomCase}>{posteDe(k).nom}</span>
+    </button>
+  )
+  return (
+    <div ref={boite} {...(choisi ? { role: 'radiogroup' } : { role: 'group' })} aria-label="Pour quoi" className={tout && petit ? 'no-bar -mx-1 max-h-[46vh] overflow-y-auto overscroll-contain px-1' : ''}>
+      {!tout ? (
+        <div className={grille}>
+          {frequents.map(une)}
+          <button type="button" aria-expanded={false} onClick={() => { select(); setTout(true); if (!petit) window.setTimeout(() => montrerDans(boite.current, 'start'), 60) }} aria-label={`Voir les ${frequents.length + autres.length} catégories`} className="presse flex min-w-0 flex-col items-center rounded-[18px] px-0.5 pb-2 pt-1.5">
+            <span className="grid grid-cols-2 place-items-center rounded-[16px] bg-[#f3edff]" style={{ width: taille, height: taille, padding: 3 }} aria-hidden="true">{autres.slice(0, 4).map((p) => <ImagePoste key={p.k} poste={p.k} taille={(taille - 8) / 2} />)}</span>
+            <span className={`${nomCase} text-teinte-fonce!`}>Tout voir</span>
+          </button>
+        </div>
+      ) : (
+        <div className="anim-fondu">
+          {FAMILLES_POSTES.map((f) => { const l = f.postes.filter((p) => !sauf.includes(p.k)); return l.length > 0 && <div key={f.nom} role="group" aria-label={f.nom}><p className="px-1.5 pb-1 pt-2.5 text-note font-bold text-brume" aria-hidden="true">{f.nom}</p><div className={grille}>{l.map((p) => une(p.k))}</div></div> })}
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** Le total, qui défile jusqu'à sa nouvelle valeur : c'est lui qui dit que le ticket est noté. `exact` : avec les centimes ; `signe` :
  *  un remboursement se lit « +25 € », comme dans la liste. */

@@ -113,8 +113,8 @@ export type ListeEnvie = { owner_id: string; cle: string; masquee: boolean
 export type Envies = { wishes: Envie[]; reservations: ReservationEnvie[]; listes?: ListeEnvie[] }
 export const OCCASIONS = [
   { key: 'noel', label: 'Noël', art: 'avent-sapin-mini', color: '#E8F1E7', ink: '#325D49' },
-  { key: 'anniversaire', label: 'Anniversaire', art: 'picto-gateau', color: '#F0E6FA', ink: '#65449A' },
-  { key: 'quotidien', label: 'Toute l’année', art: 'picto-cadeau', color: '#FCEFD9', ink: '#855B29' },
+  { key: 'anniversaire', label: 'Anniversaire', art: 'mochi/anniversaire', color: '#F0E6FA', ink: '#65449A' },
+  { key: 'quotidien', label: 'Toute l’année', art: 'mochi/cadeaux', color: '#FCEFD9', ink: '#855B29' },
 ] as const
 export function lienEnvie(raw: string): string {
   const text = raw.trim()
@@ -145,20 +145,25 @@ export const listeFixe = (cle: string) => cle === 'noel' || cle === 'anniversair
 /** Les images qu'on peut donner à une liste qu'on a créée (Elisa, 14 déc. : « pouvoir changer l'icône de la liste »).
  *  La lettre est gardée au bout de la clé de la liste (« autre:Crémaillère|c ») : la base la contrôle déjà, aucune
  *  table de plus ; sans lettre, l'image du cadeau, comme avant. */
-export const ICONES_LISTE = [
-  { k: 'a', art: 'picto-cadeau', label: 'Cadeau' },
-  { k: 'b', art: 'avent-cadeau', label: 'Paquet' },
-  { k: 'c', art: 'picto-fete', label: 'Fête' },
-  { k: 'd', art: 'picto-gateau', label: 'Gâteau' },
-  { k: 'e', art: 'picto-vacances', label: 'Voyage' },
-  { k: 'f', art: 'picto-couronne', label: 'Couronne' },
-  { k: 'g', art: 'picto-etoile', label: 'Étoile' },
-  { k: 'h', art: 'picto-bravo', label: 'Bravo' },
-  { k: 'i', art: 'picto-activite', label: 'Sport' },
-  { k: 'j', art: 'picto-sortie', label: 'Sortie' },
-  { k: 'k', art: 'picto-photo', label: 'Photo' },
-  { k: 'l', art: 'avent-chaussette', label: 'Chaussette' },
-] as const
+export const ICONES_LISTE: { k: string; art: string; label: string; /** plus proposée, mais toujours lue */ cache?: boolean }[] = [
+  { k: 'a', art: 'mochi/cadeaux', label: 'Cadeau' },
+  { k: 'b', art: 'avent-cadeau', label: 'Paquet', cache: true },
+  { k: 'c', art: 'mochi/fetes', label: 'Fête' },
+  { k: 'd', art: 'mochi/anniversaire', label: 'Gâteau' },
+  { k: 'e', art: 'mochi/vacances', label: 'Voyage' },
+  { k: 'f', art: 'mochi/bijoux', label: 'Bijoux' },
+  { k: 'g', art: 'mochi/champion', label: 'Champion' },
+  { k: 'h', art: 'accueil/mochi-confettis', label: 'Bravo' },
+  { k: 'i', art: 'mochi/sport', label: 'Sport' },
+  { k: 'j', art: 'mochi/sorties', label: 'Sortie' },
+  { k: 'k', art: 'mochi/photo', label: 'Photo' },
+  { k: 'l', art: 'mochi/noel', label: 'Noël' },
+  // (2 janv. : « il en faudrait beaucoup plus, pareil ailleurs » ; la base accepte déjà toutes les lettres)
+  { k: 'm', art: 'mochi/shopping', label: 'Shopping' }, { k: 'n', art: 'mochi/livres', label: 'Livres' }, { k: 'o', art: 'mochi/loisirs', label: 'Jeux' }, { k: 'p', art: 'mochi/hightech', label: 'High-tech' },
+  { k: 'q', art: 'mochi/beaute', label: 'Beauté' }, { k: 'r', art: 'mochi/deco', label: 'Déco' }, { k: 's', art: 'mochi/bebe', label: 'Bébé' }, { k: 't', art: 'mochi/enfants', label: 'Enfants' },
+  { k: 'u', art: 'mochi/animaux', label: 'Animaux' }, { k: 'v', art: 'mochi/jardin', label: 'Jardin' }, { k: 'w', art: 'mochi/cuisine', label: 'Cuisine' }, { k: 'x', art: 'mochi/mariage', label: 'Mariage' },
+  { k: 'y', art: 'mochi/musique', label: 'Musique' }, { k: 'z', art: 'mochi/velo', label: 'Vélo' },
+]
 const SUFFIXE = /\|([a-z])$/
 /** L'image choisie pour une liste (sa lettre), s'il y en a une. */
 export const iconeListe = (cle: string): (typeof ICONES_LISTE)[number] | null => {
@@ -235,9 +240,9 @@ export function formaterPrixEnvie(raw: string): string | null {
 
 /** Les trois univers de la boîte à envies (Elisa, 9 déc.). */
 export const UNIVERS = {
-  cadeau: { label: 'Cadeaux', court: 'Cadeau', art: 'picto-cadeau', fond: '#FCEFD9', encre: '#855B29' },
-  resto: { label: 'Restos', court: 'Resto', art: 'picto-repas', fond: '#FDE6DC', encre: '#8A3F22' },
-  lieu: { label: 'Sorties', court: 'Sortie', art: 'picto-sortie', fond: '#E2F1E4', encre: '#2F6B3F' },
+  cadeau: { label: 'Cadeaux', court: 'Cadeau', art: 'mochi/cadeaux', fond: '#FCEFD9', encre: '#855B29' },
+  resto: { label: 'Restos', court: 'Resto', art: 'mochi/resto', fond: '#FDE6DC', encre: '#8A3F22' },
+  lieu: { label: 'Sorties', court: 'Sortie', art: 'mochi/sorties', fond: '#E2F1E4', encre: '#2F6B3F' },
 } as const
 export type Univers = keyof typeof UNIVERS
 

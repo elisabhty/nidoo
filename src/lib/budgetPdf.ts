@@ -18,7 +18,7 @@ export async function pdfBudget(tout: readonly Depense[], p: Bornes, o: { famill
   const nomme = [o.budget, o.filtre].filter(Boolean).join(' '), l = deLaPeriode(tout, p), mois = moisDe(l), nom = nomDePeriode(p), plusieurs = p.du.slice(0, 7) !== p.au.slice(0, 7)
   const total = l.reduce((s, d) => s + d.total, 0)
   const postes = POSTES.map((x) => ({ ...x, total: mois.reduce((s, m) => s + (parPoste(l, m).find((y) => y.k === x.k)?.total ?? 0), 0) })).filter((x) => x.total !== 0).sort((a, b) => Number(a.k === 'autres') - Number(b.k === 'autres') || b.total - a.total)
-  const [{ jsPDF, polices }, ...images] = await Promise.all([prechargerPdf(), chargerImage(`./art/${o.image ?? 'picto-courses'}.webp`), ...postes.map((x) => chargerImage(`./art/${x.art}.webp`))])
+  const [{ jsPDF, polices }, ...images] = await Promise.all([prechargerPdf(), chargerImage(`./art/${o.image ?? 'mochi/courses'}.webp`), ...postes.map((x) => chargerImage(`./art/${x.art}.webp`))])
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
   POLICES.forEach((x, i) => { doc.addFileToVFS(x.fichier, polices[i]); doc.addFont(x.fichier, x.famille, x.style) })
   const police = (f: 'Titre' | 'Texte' | 'Gras', t: number, c = ENCRE) => { doc.setFont(f === 'Titre' ? 'Titre' : 'Texte', f === 'Texte' ? 'normal' : 'bold'); doc.setFontSize(t); doc.setTextColor(c) }

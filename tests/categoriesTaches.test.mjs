@@ -1,12 +1,20 @@
 // Les catégories des tâches (Elisa, 21 déc.) : devinées d'après le nom, celles de la maison en plus.
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { existsSync } from 'node:fs'
 import { loadTs } from './loadTs.mjs'
 
-const { CATEGORIES_TACHES, toutesCategories, categorieDe, devinerCategorie, categoriesUtilisees, nomCategorie, clePerso } = await loadTs('src/lib/categoriesTaches.ts')
+const { CATEGORIES_TACHES, EMOJIS_CATEGORIE, mochiDe, nomDuMochi, toutesCategories, categorieDe, devinerCategorie, categoriesUtilisees, nomCategorie, clePerso } = await loadTs('src/lib/categoriesTaches.ts')
 
-test('les huit catégories proposées', () => {
-  assert.deepEqual(CATEGORIES_TACHES.map((c) => c.nom), ['Quotidien', 'Ménage', 'Cuisine', 'Enfants', 'Administratif', 'Achats', 'Bricolage', 'Animaux'])
+test('les catégories proposées, et un Mochi pour chaque image', () => {
+  assert.deepEqual(CATEGORIES_TACHES.map((c) => c.nom), ['Quotidien', 'Ménage', 'Cuisine', 'Enfants', 'Administratif', 'Achats', 'Bricolage', 'Animaux', 'Jardin', 'Voiture', 'Santé', 'Beauté', 'Sport', 'Vacances', 'Fêtes', 'Travail'])
+  // celles d'avant le 2 janvier, qu'une maison a pu choisir : toutes ont leur Mochi
+  const avant = ['🏷️', '🧺', '🚗', '💊', '🎒', '📚', '💼', '🏋️', '🎁', '🌱', '🧾', '🧸', '🍼', '💻', '🎉', '✈️', '🏡', '🛒', '💡', '🎨', '⚽', '🎵', '🐶', '❤️']
+  for (const e of [...avant, ...CATEGORIES_TACHES.map((c) => c.emoji), ...EMOJIS_CATEGORIE]) assert.ok(existsSync(`public/art/mochi/${mochiDe(e)}.webp`), e)
+  const m = EMOJIS_CATEGORIE.map(mochiDe)
+  assert.equal(new Set(m).size, m.length, 'pas deux fois le même')
+  assert.deepEqual([mochiDe('🦄'), nomDuMochi('🦄'), nomDuMochi('🌱')], [null, '🦄', 'Jardin'])
+  for (const e of EMOJIS_CATEGORIE) assert.ok(e.length <= 8, e)
 })
 
 test('la catégorie se devine d’après le nom de la tâche', () => {
@@ -17,8 +25,10 @@ test('la catégorie se devine d’après le nom de la tâche', () => {
     'Payer la facture EDF': 'admin', 'Déclarer les impôts': 'admin', 'Renouveler le passeport': 'admin',
     'Acheter le gâteau': 'achats', 'Trouver le cadeau de Papa': 'achats', 'Récupérer le colis': 'achats',
     'Réparer la fuite': 'bricolage', 'Changer l’ampoule du salon': 'bricolage',
-    'Appeler Mamie Jo': 'quotidien', 'Appeler mamie': 'quotidien', 'Prendre rdv chez le coiffeur': 'admin', 'Répondre à Julie': 'quotidien', 'Appeler la banque': 'admin', 'Appeler le plombier': 'bricolage',
+    'Appeler Mamie Jo': 'quotidien', 'Appeler mamie': 'quotidien', 'Prendre rdv chez le coiffeur': 'beaute', 'Répondre à Julie': 'quotidien', 'Appeler la banque': 'admin', 'Appeler le plombier': 'bricolage',
     'Acheter des croquettes': 'animaux', 'Promener le chien': 'animaux', 'Rendez-vous chez le véto': 'animaux',
+    'Tondre la pelouse': 'jardin', 'Arroser les plantes': 'jardin', 'Changer les pneus': 'voiture', 'Faire la vidange': 'voiture', 'Appeler le dentiste': 'sante', 'Acheter les médicaments': 'sante',
+    'Préparer les valises': 'vacances', 'Envoyer les invitations': 'fetes', 'Aller à la gym': 'sport', 'Poser mes congés': 'travail',
   }
   for (const [titre, cle] of Object.entries(cas)) assert.equal(devinerCategorie(titre), cle, titre)
   for (const titre of ['Jsjzjej', 'ok', '']) assert.equal(devinerCategorie(titre), null, titre)
@@ -30,7 +40,7 @@ test('rien d’autre ne parle, mais un petit de la maison est nommé : Enfants',
   assert.equal(devinerCategorie('Coucher Lou', [], petits), 'enfants')
   assert.equal(devinerCategorie('Acheter le cadeau de Noé', [], petits), 'achats')
   assert.equal(devinerCategorie('Appeler Mamie', [], petits), 'quotidien')
-  assert.equal(devinerCategorie('Louer une voiture', [], petits), null)
+  assert.equal(devinerCategorie('Louer une voiture', [], petits), 'voiture')
 })
 
 test('une catégorie de la maison dont le nom est dans la tâche passe avant', () => {
@@ -38,6 +48,8 @@ test('une catégorie de la maison dont le nom est dans la tâche passe avant', (
   assert.equal(devinerCategorie('Arroser le jardin', perso), clePerso('j1'))
   assert.equal(devinerCategorie('Nettoyer le jardin', perso), clePerso('j1'))
   assert.equal(devinerCategorie('Passer l’aspirateur', perso), 'menage')
+  // « Tondre la pelouse » est du jardin : celui que la maison avait déjà créé, pas un deuxième
+  assert.equal(devinerCategorie('Tondre la pelouse', perso), clePerso('j1'))
 })
 
 test('toutes les catégories : les proposées puis celles de la maison ; une retirée n’est plus rien', () => {
@@ -46,7 +58,8 @@ test('toutes les catégories : les proposées puis celles de la maison ; une ret
     { id: 'a', family_id: 'f', nom: 'Jardin', emoji: '', created_by: null, created_at: '2026-12-21T01:00:00Z' },
   ]
   const toutes = toutesCategories(perso)
-  assert.deepEqual(toutes.slice(8).map((c) => [c.cle, c.nom, c.emoji, c.perso]), [['perso:a', 'Jardin', '🏷️', true], ['perso:b', 'Voiture', '🚗', true]])
+  assert.deepEqual(toutes.slice(8, -2).map((c) => c.cle), ['sante', 'beaute', 'sport', 'vacances', 'fetes', 'travail'], 'pas deux « Jardin », ni deux « Voiture »')
+  assert.deepEqual(toutes.slice(-2).map((c) => [c.cle, c.nom, c.emoji, c.perso]), [['perso:a', 'Jardin', '🏷️', true], ['perso:b', 'Voiture', '🚗', true]])
   assert.equal(categorieDe('menage', toutes).nom, 'Ménage')
   assert.equal(categorieDe('perso:zzz', toutes), null)
   assert.equal(categorieDe(null, toutes), null)

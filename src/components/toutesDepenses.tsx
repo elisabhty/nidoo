@@ -63,7 +63,7 @@ export function ToutesDepenses({ b: tous, dans, depart, depenses, partie, membre
           </div>
           {(postes.length > 1 || poste) && (
             <div className="no-bar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 py-0.5" role="group" aria-label="Une catégorie">
-              {postes.map((x) => <button key={x.k} type="button" aria-pressed={poste === x.k} aria-label={`${x.nom}, ${euroSigne(x.total)}`} onClick={() => change(() => (select(), setPoste(poste === x.k ? null : x.k)))} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pl-2 pr-3.5 text-sous font-bold tabular-nums ${poste === x.k ? 'budget-choix-on text-teinte-fonce' : 'budget-choix'}`}><ImagePoste poste={x.k} taille={28} />{euro(x.total, true)}</button>)}
+              {postes.map((x) => <button key={x.k} type="button" aria-pressed={poste === x.k} aria-label={`${x.nom}, ${euroSigne(x.total)}`} onClick={() => change(() => (select(), setPoste(poste === x.k ? null : x.k)))} className={`presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pl-2 pr-3.5 text-sous font-bold tabular-nums ${poste === x.k ? 'budget-choix-on text-teinte-fonce' : 'budget-choix'}`}><ImagePoste poste={x.k} taille={34} />{euro(x.total, true)}</button>)}
             </div>
           )}
           {mois.map((m) => {

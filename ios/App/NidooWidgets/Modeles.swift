@@ -546,9 +546,12 @@ enum Mots {
     /// L'illustration d'un événement, la même que dans l'appli (src/lib/categories.ts).
     static func art(date k: String) -> String {
         switch k {
-        case "anniversaire": return "picto-gateau"
-        case "rdv", "activite", "repas", "sortie", "vacances", "ecole", "autre": return "picto-\(k)"
-        default: return "picto-fete"
+        case "anniversaire": return "mochi-anniversaire"
+        case "rdv", "repas", "vacances", "ecole": return "mochi-\(k)"
+        case "activite": return "mochi-sport"
+        case "sortie": return "mochi-sorties"
+        case "autre": return "mochi-autres"
+        default: return "mochi-fetes"
         }
     }
 

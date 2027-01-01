@@ -4,12 +4,19 @@
 import { RangeeAvecPlus } from './rangee'
 import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, nomCategorie, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
+import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, mochiDe, nomCategorie, nomDuMochi, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
 import { choc, select, success, tap } from '../lib/haptic'
 import { couleurPuce } from '../lib/puces'
 import { useHome } from '../lib/store'
 import { errorText } from '../lib/util'
 import { Btn, confirmer, Sheet, useFocusPose, Volet } from './ui'
+
+/** L'image d'une catégorie : Mochi en situation (2 janv.) ; un émoji qu'on ne connaît pas reste lui-même. */
+export function ImageCategorie({ emoji, taille, className = '' }: { emoji: string; taille: number; className?: string }) {
+  const m = mochiDe(emoji)
+  return m ? <img src={`./art/mochi/${m}.webp`} alt="" width={taille} height={taille} draggable={false} className={`shrink-0 select-none object-contain ${className}`} style={{ width: taille, height: taille }} />
+    : <span aria-hidden="true" className={`grid shrink-0 place-items-center leading-none ${className}`} style={{ width: taille, height: taille, fontSize: taille * 0.72 }}>{emoji}</span>
+}
 
 // ce qu'on a déjà lu, par maison : la barre et les choix sont là tout de suite ; relu au plus toutes les 30 s
 const lues = new Map<string, { l: CategoriePerso[]; t: number }>()
@@ -136,8 +143,8 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
           const t = teinteCategorie(c.cle)
           return (
             <button key={c.cle} type="button" role="radio" aria-checked={on} style={on ? { backgroundColor: t.fond, color: t.texte, boxShadow: `inset 0 0 0 1.5px ${t.texte}` } : undefined} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(c.cle))}
-              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${puce(on, grand)} pl-2.5 pr-3 ${on && devinee ? 'choix-pop' : ''}`}>
-              <span aria-hidden="true">{c.emoji}</span> {c.nom}
+              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${puce(on, grand)} pl-1.5 pr-3 ${on && devinee ? 'choix-pop' : ''}`}>
+              <ImageCategorie emoji={c.emoji} taille={grand ? 32 : 28} className="-my-1" /> {c.nom}
               {on && devinee && <Sparkles size={13} strokeWidth={2.4} className="shrink-0 opacity-85" aria-hidden="true" />}
             </button>
           )
@@ -146,7 +153,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
       <Volet ouvert={nouvelle}>
         <div className="mt-2 rounded-2xl bg-fond p-2.5">
           <div className="flex items-center gap-2">
-            <span key={emoji} className="anim-pop grid size-11 shrink-0 place-items-center rounded-xl bg-teinte-doux text-[22px]" aria-hidden="true">{emoji}</span>
+            <span key={emoji} className="anim-pop grid size-11 shrink-0 place-items-center rounded-xl bg-teinte-doux"><ImageCategorie emoji={emoji} taille={38} /></span>
             <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" disabled={occupe}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (propre && !deja) void valider(); else champ.current?.blur() } }}
               placeholder="Son nom" aria-label="Nom de la nouvelle catégorie"
@@ -158,8 +165,8 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
           {deja && <p role="alert" className="mt-1.5 px-0.5 text-note font-semibold text-peche-fonce">Cette catégorie existe déjà.</p>}
           <div className="no-bar -mx-2.5 mt-2 flex gap-1.5 overflow-x-auto px-2.5 pb-0.5" role="radiogroup" aria-label="Image de la catégorie">
             {EMOJIS_CATEGORIE.map((e) => (
-              <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={e} onPointerDown={onPointerDown} onClick={() => (select(), setEmoji(e))}
-                className={`presse grid size-10 shrink-0 place-items-center rounded-xl text-[19px] transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte'}`}>{e}</button>
+              <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={nomDuMochi(e)} onPointerDown={onPointerDown} onClick={() => (select(), setEmoji(e))}
+                className={`presse grid size-12 shrink-0 place-items-center rounded-xl transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte'}`}><ImageCategorie emoji={e} taille={42} /></button>
             ))}
           </div>
         </div>
@@ -186,8 +193,8 @@ export function FiltreCategories({ utilisees, total, valeur, onChange, onPointer
         return (
           <button key={c.cle} type="button" role="radio" aria-checked={on} onPointerDown={onPointerDown} onClick={() => (select(), onChange(on ? null : c.cle))} aria-label={`${c.nom}, ${n} tâche${n > 1 ? 's' : ''}`}
             style={on ? { backgroundColor: t.fond, color: t.texte, boxShadow: `inset 0 0 0 1.5px ${t.texte}` } : undefined}
-            className={`presse flex h-9 shrink-0 items-center gap-1.5 rounded-full pl-2.5 pr-3 text-note font-bold transition-[background-color,box-shadow,color] duration-200 ${on ? '' : 'bg-carte text-encre shadow-carte'}`}>
-            <span aria-hidden="true" className="text-[15px] leading-none">{c.emoji}</span> {c.nom}
+            className={`presse flex h-9 shrink-0 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-note font-bold transition-[background-color,box-shadow,color] duration-200 ${on ? '' : 'bg-carte text-encre shadow-carte'}`}>
+            <ImageCategorie emoji={c.emoji} taille={28} className="-my-1" /> {c.nom}
             <span className="tabular-nums" style={{ color: on ? t.texte : undefined, opacity: on ? 0.7 : undefined }}>{!on ? <span className="text-brume">{n}</span> : n}</span>
           </button>
         )
@@ -237,7 +244,7 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
         <form className="space-y-4 px-4 pb-4" onSubmit={(e) => { e.preventDefault(); void valider() }}>
           {/* l'aperçu : la puce telle qu'elle sera dans la liste */}
           <div className="flex justify-center pt-1" aria-hidden="true">
-            <span key={emoji} className="anim-pop flex min-h-11 items-center gap-1.5 rounded-full bg-teinte px-4 text-sous font-bold text-white"><span>{emoji}</span> {propre || 'Ma catégorie'}</span>
+            <span key={emoji} className="anim-pop flex min-h-12 items-center gap-2 rounded-full bg-teinte-doux pl-2 pr-4 text-sous font-bold text-teinte-fonce"><ImageCategorie emoji={emoji} taille={42} /> {propre || 'Ma catégorie'}</span>
           </div>
           <label className="block text-sous font-bold">Nom
             <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" placeholder="Ex. : Jardin, Voiture, Santé…" className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
@@ -245,10 +252,10 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
           {deja && <p role="alert" className="-mt-2 px-0.5 text-note font-semibold text-peche-fonce">Cette catégorie existe déjà.</p>}
           <div>
             <p className="mb-2 text-sous font-bold">Image</p>
-            <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Image de la catégorie">
+            <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Image de la catégorie">
               {EMOJIS_CATEGORIE.map((e) => (
-                <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={e} onClick={() => (select(), setEmoji(e))}
-                  className={`presse grid aspect-square place-items-center rounded-xl text-[20px] transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte'}`}>{e}</button>
+                <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={nomDuMochi(e)} onClick={() => (select(), setEmoji(e))}
+                  className={`presse grid aspect-square place-items-center rounded-xl transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte'}`}><ImageCategorie emoji={e} taille={54} /></button>
               ))}
             </div>
           </div>
@@ -262,7 +269,7 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
         <section aria-label="Catégories par défaut">
           <h3 className="mb-2 px-0.5 text-note font-bold text-brume">Catégories par défaut</h3>
           <div className="flex flex-wrap gap-1.5">
-            {CATEGORIES_TACHES.map((c) => <span key={c.cle} className="flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-2.5 pr-3 text-note font-semibold text-encre shadow-carte"><span aria-hidden="true">{c.emoji}</span> {c.nom}</span>)}
+            {CATEGORIES_TACHES.map((c) => <span key={c.cle} className="flex min-h-9 items-center gap-1.5 rounded-full bg-carte pl-1.5 pr-3 text-note font-semibold text-encre shadow-carte"><ImageCategorie emoji={c.emoji} taille={30} /> {c.nom}</span>)}
           </div>
           <p className="mt-2 px-0.5 text-note text-brume">Nidoo attribue automatiquement une catégorie à chaque tâche selon son intitulé. Tu peux la modifier à tout moment.</p>
         </section>
@@ -272,7 +279,7 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
             <ul className="groupe mb-2 divide-y divide-trait shadow-carte">
               {[...perso].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c) => (
                 <li key={c.id} className="flex min-h-[52px] items-center gap-2.5 pl-3.5 pr-1.5">
-                  <span className="text-[20px]" aria-hidden="true">{c.emoji}</span>
+                  <ImageCategorie emoji={c.emoji} taille={40} />
                   <span className="min-w-0 flex-1 truncate text-corps font-semibold">{c.nom}</span>
                   <button type="button" onClick={() => ouvrir(c)} aria-label={`Modifier ${c.nom}`} className="presse grid size-10 place-items-center rounded-full text-teinte-fonce"><Pencil size={17} strokeWidth={2.3} /></button>
                   <button type="button" onClick={() => void retirer(c)} aria-label={`Retirer ${c.nom}`} className="presse grid size-10 place-items-center rounded-full text-rouge"><Trash2 size={17} strokeWidth={2.3} /></button>
@@ -299,8 +306,8 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
 export function EtiquetteCategorie({ c }: { c: CategorieTache }) {
   const t = teinteCategorie(c.cle)
   return (
-    <span className="flex h-[22px] w-fit min-w-0 max-w-full items-center gap-1 rounded-full pl-1.5 pr-2 text-[12.5px] font-bold leading-[1.35]" style={{ backgroundColor: t.fond, color: t.texte }}>
-      <span aria-hidden="true" className="text-[12px] leading-none">{c.emoji}</span> <span className="truncate">{c.nom}</span>
+    <span className="flex h-[24px] w-fit min-w-0 max-w-full items-center gap-1 rounded-full pl-1 pr-2 text-[12.5px] font-bold leading-[1.35]" style={{ backgroundColor: t.fond, color: t.texte }}>
+      <ImageCategorie emoji={c.emoji} taille={22} /> <span className="truncate">{c.nom}</span>
     </span>
   )
 }

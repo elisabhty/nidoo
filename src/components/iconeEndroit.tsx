@@ -1,6 +1,6 @@
 // L'image d'une de nos adresses, devinée à son nom : « École » a son cartable, « Bureau de Papa » sa mallette,
 // « Chez Mamie » un cœur. Personne n'a d'icône à choisir : on écrit le nom, l'image suit.
-import { Baby, Backpack, Briefcase, Heart, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, Video, type LucideIcon } from 'lucide-react'
+import { Baby, Backpack, BookOpen, Briefcase, Car, Heart, Landmark, PawPrint, Scissors, ShoppingBag, Ticket, TreePalm, Utensils, House, MapPin, Music, ShoppingBasket, Stethoscope, TrainFront, Trees, Volleyball, Video, type LucideIcon } from 'lucide-react'
 import { endroitNomme, genreEndroit, nomDuLieu, type GenreEndroit } from '../lib/endroits'
 import { lieuCourt, lieuDansListe, lieuSousTitre } from '../lib/lieuEvenement'
 import { routeEvenement } from '../lib/allerEvenement'
@@ -11,19 +11,29 @@ import { tap } from '../lib/haptic'
 import type { Endroit, FamEvent } from '../lib/types'
 import { Pancarte } from './gestesEvenement'
 
-const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: string }> = {
-  maison: { Icone: House, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce' },
-  ecole: { Icone: Backpack, fond: 'bg-[#FCE6E2]', trait: 'text-[#B5443A]' },
-  creche: { Icone: Baby, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]' },
-  travail: { Icone: Briefcase, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]' },
-  sport: { Icone: Volleyball, fond: 'bg-peche-doux', trait: 'text-peche-fonce' },
-  musique: { Icone: Music, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce' },
-  sante: { Icone: Stethoscope, fond: 'bg-[#E2F6F3]', trait: 'text-[#1F9485]' },
-  courses: { Icone: ShoppingBasket, fond: 'bg-[#FFF3D6]', trait: 'text-[#B5810F]' },
-  transport: { Icone: TrainFront, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]' },
-  nature: { Icone: Trees, fond: 'bg-[#E4F5E4]', trait: 'text-[#3C9645]' },
-  famille: { Icone: Heart, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]' },
-  autre: { Icone: MapPin, fond: 'bg-[#EFEDF4]', trait: 'text-[#5B5670]' },
+/** `art` : Mochi en situation (public/art/mochi), dans la tuile ; l'icône, elle, reste pour une ligne de texte, où il serait trop petit. */
+const IMAGES: Record<GenreEndroit, { Icone: LucideIcon; fond: string; trait: string; art: string }> = {
+  maison: { Icone: House, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce', art: 'logement' },
+  ecole: { Icone: Backpack, fond: 'bg-[#FCE6E2]', trait: 'text-[#B5443A]', art: 'ecole' },
+  creche: { Icone: Baby, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]', art: 'bebe' },
+  travail: { Icone: Briefcase, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]', art: 'travail' },
+  sport: { Icone: Volleyball, fond: 'bg-peche-doux', trait: 'text-peche-fonce', art: 'sport' },
+  musique: { Icone: Music, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce', art: 'musique' },
+  sante: { Icone: Stethoscope, fond: 'bg-[#E2F6F3]', trait: 'text-[#1F9485]', art: 'sante' },
+  courses: { Icone: ShoppingBasket, fond: 'bg-[#FFF3D6]', trait: 'text-[#B5810F]', art: 'courses' },
+  transport: { Icone: TrainFront, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]', art: 'transports' },
+  nature: { Icone: Trees, fond: 'bg-[#E4F5E4]', trait: 'text-[#3C9645]', art: 'jardin' },
+  famille: { Icone: Heart, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]', art: 'dons' },
+  resto: { Icone: Utensils, fond: 'bg-[#FDEBDD]', trait: 'text-[#C25F1C]', art: 'resto' },
+  sortie: { Icone: Ticket, fond: 'bg-teinte-doux', trait: 'text-teinte-fonce', art: 'sorties' },
+  shopping: { Icone: ShoppingBag, fond: 'bg-[#FDE8F1]', trait: 'text-[#D4578C]', art: 'shopping' },
+  beaute: { Icone: Scissors, fond: 'bg-[#F9E5F3]', trait: 'text-[#A8468C]', art: 'beaute' },
+  animaux: { Icone: PawPrint, fond: 'bg-[#F4EADF]', trait: 'text-[#8F6239]', art: 'animaux' },
+  vacances: { Icone: TreePalm, fond: 'bg-[#DDF4F0]', trait: 'text-[#1F9485]', art: 'vacances' },
+  livres: { Icone: BookOpen, fond: 'bg-[#E9EAF4]', trait: 'text-[#565B8C]', art: 'livres' },
+  papiers: { Icone: Landmark, fond: 'bg-[#EFEDF4]', trait: 'text-[#5B5670]', art: 'papiers' },
+  voiture: { Icone: Car, fond: 'bg-[#E2ECFB]', trait: 'text-[#2F66B0]', art: 'voiture' },
+  autre: { Icone: MapPin, fond: 'bg-[#EFEDF4]', trait: 'text-[#5B5670]', art: 'autres' },
 }
 
 /** L'icône seule, à glisser dans une ligne de texte (elle prend la couleur de son genre, sauf `sobre`). */
@@ -37,10 +47,10 @@ export function IconeEndroit({ nom, size = 14, sobre = false, className = '' }: 
  *  confond plus avec un proche. `vivante` : elle saute quand l'image change (on tape le nom). */
 export function PastilleEndroit({ nom, size = 44, vivante = false }: { nom: string; size?: number; vivante?: boolean }) {
   const genre = genreEndroit(nom)
-  const { Icone, fond, trait } = IMAGES[genre]
+  const { Icone, fond, trait, art } = IMAGES[genre]
   return (
     <span key={vivante ? genre : undefined} className={`flex shrink-0 items-center justify-center ${vivante ? 'anim-pop' : ''} ${fond} ${trait}`} style={{ width: size, height: size, borderRadius: Math.round(size * 0.32) }} aria-hidden="true">
-      <Icone size={Math.round(size * 0.48)} strokeWidth={2.3} />
+      {size < 34 ? <Icone size={Math.round(size * 0.48)} strokeWidth={2.3} /> : <img src={`./art/mochi/${art}.webp`} alt="" draggable={false} className="select-none object-contain" style={{ width: size * 0.9, height: size * 0.9 }} />}
     </span>
   )
 }

@@ -66,7 +66,7 @@ test('le mois d’abord en Amérique, le jour d’abord ailleurs', () => {
 test('le ticket espagnol s’appelle « factura simplificada », et reste un ticket ; ce qu’on écrit à la main se range dans sa langue', () => {
   assert.equal(papierDe(['SUPERMERCADO SOL', 'FACTURA SIMPLIFICADA 114', 'PAN  1,20', 'TOTAL  1,20', 'TARJETA  1,20']), 'ticket')
   assert.equal(papierDe(['Fontanería Vega S.L.', 'FACTURA Nº 12', 'Cliente: Ana', 'Total factura  20,00 €']), 'facture')
-  assert.deepEqual(['Miete', 'Rent', 'Alquiler', 'Aluguel', 'Affitto', 'Tankstelle', 'Farmacia', 'Loyer'].map(posteDit), ['logement', 'logement', 'logement', 'logement', 'logement', 'transports', 'sante', 'logement'])
+  assert.deepEqual(['Miete', 'Rent', 'Alquiler', 'Aluguel', 'Affitto', 'Tankstelle', 'Farmacia', 'Loyer'].map(posteDit), ['logement', 'logement', 'logement', 'logement', 'logement', 'carburant', 'sante', 'logement'])
 })
 test('« 288 € » se lit « €288 » en anglais, sans virgule en trop', async () => {
   const { loadTs: charger } = await import('./loadTs.mjs'), { prixLocal, datesDites } = await charger('src/langues/dates.ts')

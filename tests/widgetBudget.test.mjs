@@ -23,12 +23,14 @@ test('la même monnaie dans le widget et dans l’appli', async () => {
 test('chaque image de budget, et chaque catégorie, est dans le widget', async () => {
   const { imagesDeBudget, artDuBudget } = await loadTs('src/lib/enveloppes.ts'), { POSTES } = await loadTs('src/lib/budget.ts'), s = lire(REGLES)
   const la = (n) => assert.ok(existsSync(`ios/App/NidooWidgets/Assets.xcassets/${n}.imageset/${n}.png`), n)
-  for (const { k } of imagesDeBudget) {
-    const nom = new RegExp(`"${k}": "([\\w-]+)"`).exec(/ailleurs = \[([^\]]*)\]/.exec(s)[1])?.[1] ?? `budget-${k}`
-    la(nom)
-    assert.equal(nom.startsWith('picto-') ? nom : nom.replace('budget-sante', 'courses/pansements').replace('budget-', 'budget/'), artDuBudget(k), k)
-  }
-  for (const p of POSTES) { const m = new RegExp(`(?:case "${p.k}"|default): return \\("${p.nom}", "([\\w-]+)"\\)`).exec(s); assert.ok(m, p.k); la(m[1]); assert.equal(m[1].replace('budget-sante', 'courses/pansements'), p.art) }
+  const table = (nom) => Object.fromEntries([...new RegExp(`let ${nom} = \\[([^\\]]*)\\]`).exec(s)[1].matchAll(/"([\w-]+)": "([^"]+)"/g)].map((m) => [m[1], m[2]]))
+  const mochis = table('mochis'), postes = table('postes')
+  for (const k of [null, ...imagesDeBudget.map((i) => i.k)]) { const nom = `mochi-${k ? mochis[k] ?? k : 'logement'}`; la(nom); assert.equal(nom.replace('mochi-', 'mochi/'), artDuBudget(k), k) }
+  assert.deepEqual(postes, Object.fromEntries(POSTES.map((p) => [p.k, p.nom])))
+  for (const p of POSTES) { la(`mochi-${p.k}`); assert.equal(p.art, `mochi/${p.k}`) }
+  // la base accepte les mêmes catégories, ni plus ni moins
+  const sql = lire('supabase/migrations/20270102000000_plus_de_categories.sql')
+  for (const r of [/select p in \(([^)]*)\)/, /check \(poste in \(([^)]*)\)\)/]) assert.deepEqual([...r.exec(sql)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]), POSTES.map((p) => p.k))
 })
 
 test('le lien du widget ouvre ce budget, et de quoi noter une dépense', async () => {

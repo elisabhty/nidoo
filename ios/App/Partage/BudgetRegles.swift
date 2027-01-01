@@ -147,21 +147,26 @@ enum BudgetRegles {
 
     // ───── Les images ─────
 
-    /// Celles qui servent déjà ailleurs dans Nidoo (src/lib/enveloppes.ts) ; les autres s'appellent « budget-montagne ».
-    private static let ailleurs = ["avion": "picto-vacances", "gateau": "picto-gateau", "fete": "picto-fete", "cadeau": "picto-cadeau", "basket": "picto-activite", "panier": "picto-courses", "roue": "picto-sortie", "coeur": "picto-coeur", "etoile": "picto-etoile"]
-    static func image(_ i: String?) -> String { i.map { ailleurs[$0] ?? "budget-\($0)" } ?? "maison-maison" }
+    /// Mochi en situation (2 janv.), comme dans l'appli : public/art/mochi, « mochi-shopping » ici. Un budget garde sa clé d'avant
+    /// (src/lib/enveloppes.ts) : « sapin » montre le Mochi de Noël.
+    private static let mochis = [
+        "avion": "vacances", "montagne": "neige", "sapin": "noel", "gateau": "anniversaire", "fete": "fetes", "cadeau": "cadeaux",
+        "alliances": "mariage", "fauteuil": "deco", "carton": "demenagement", "poussette": "bebe", "cartable": "ecole", "basket": "enfants",
+        "ballon": "sport", "guitare": "musique", "patte": "animaux", "vetements": "shopping", "assiette": "resto", "panier": "courses",
+        "roue": "sorties", "tirelire": "epargne", "coeur": "dons", "etoile": "champion",
+    ]
+    static func image(_ i: String?) -> String { "mochi-\(i.map { mochis[$0] ?? $0 } ?? "logement")" }
 
-    /// Les catégories (POSTES, src/lib/budget.ts).
+    /// Les catégories (LISTE, src/lib/budget.ts) ; une plus récente que ce widget : « Autres ».
+    private static let postes = [
+        "courses": "Courses", "resto": "Restos", "shopping": "Shopping", "sante": "Santé", "beaute": "Beauté", "animaux": "Animaux",
+        "logement": "Logement", "energie": "Énergie", "telephone": "Téléphone", "deco": "Déco", "travaux": "Travaux", "jardin": "Jardin",
+        "menage": "Ménage", "enfants": "Enfants", "bebe": "Bébé", "ecole": "École", "sport": "Sport", "cadeaux": "Cadeaux",
+        "fetes": "Fêtes", "voiture": "Voiture", "carburant": "Carburant", "transports": "Transports", "vacances": "Vacances", "sorties": "Sorties",
+        "loisirs": "Loisirs", "livres": "Livres", "abonnements": "Abonnements", "hightech": "High-tech", "assurances": "Assurances", "banque": "Banque",
+        "impots": "Impôts", "epargne": "Épargne", "dons": "Dons", "travail": "Travail", "autres": "Autres",
+    ]
     static func poste(_ k: String) -> (nom: String, image: String) {
-        switch k {
-        case "courses": return ("Courses", "picto-courses")
-        case "logement": return ("Logement", "maison-maison")
-        case "enfants": return ("Enfants", "picto-activite")
-        case "sorties": return ("Sorties", "picto-sortie")
-        case "transports": return ("Transports", "picto-lieu")
-        case "sante": return ("Santé", "budget-sante")
-        case "cadeaux": return ("Cadeaux", "picto-cadeau")
-        default: return ("Autres", "picto-autre")
-        }
+        postes[k].map { ($0, "mochi-\(k)") } ?? ("Autres", "mochi-autres")
     }
 }

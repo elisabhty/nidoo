@@ -7,6 +7,7 @@ import { ecart, nuit, ouEnEst, plus, type Cote, type Echange, type Garde, type R
 import { aLHeureDe, etatNuit, heureDe, ilYA, nomCote, pourLaReleve, reglageDuMoment, sansTour, type Changement as HeuresChangees, type GenreReveil, type ReglageNuits, type Reveil } from './nuits'
 import { mlEcrits } from './biberons'
 import { POSTES, posteDe, type Poste } from './budget'
+import { affiner } from './postes'
 import { prix } from './devise'
 import { plat } from './orthographe'
 import { deISO, jourDit, jourISO, JOURS, liste, majuscule } from './siriDire'
@@ -63,6 +64,8 @@ const MOTS_POSTES: [Poste, RegExp][] = [
   ['enfants', /\b(?:enfants?|cantine|creche|nounou|ecole|couches)\b/], ['transports', /\b(?:essence|transports?|train|taxi|parking|peage|metro|voiture|billets?)\b/],
   ['sante', /\b(?:pharmacie|sante|medecin|dentiste|mutuelle)\b/], ['sorties', /\b(?:resto|restaurant|cinema|sorties?|vacances|loisirs?)\b/], ['cadeaux', /\bcadeaux?\b/],
 ]
+/** Le grand genre, puis lequel exactement : « 40 € d'essence » est du carburant, « 60 € chez Zara » du shopping. */
+const posteParle = (t: string): Poste | null => { const T = t.toUpperCase(), g = MOTS_POSTES.find(([, x]) => x.test(t))?.[0] ?? null; return affiner(g, T, T) ?? POSTES.find((p) => new RegExp(`\\b${plat(p.nom)}s?\\b`).test(t) && p.k !== 'autres')?.k ?? null }
 export type DepenseDite = { ou: string; total: number; poste: Poste }
 /** « Note une dépense de 35 euros pour les courses », « j'ai dépensé 12,50 € chez Lidl » ; null : pas une dépense, ou pas de montant. */
 export function depenseDite(dite: string): DepenseDite | null {
@@ -74,7 +77,7 @@ export function depenseDite(dite: string): DepenseDite | null {
   if (!total) return null
   const apres = /\s(?:chez|[àa]|au|aux|pour|en|dans)\s+(?:l'|le\s|la\s|les\s|du\s|des\s|mes\s|mon\s|ma\s)?(.+)$/i.exec(t.slice(m.index + m[0].length))
   const nom = (apres?.[1] ?? '').replace(/\s+(?:dans|sur)\s+(?:le|notre|mon)\s+budget.*$/i, '').trim()
-  const poste = MOTS_POSTES.find(([, x]) => x.test(plat(nom || t)))?.[0] ?? 'autres'
+  const poste = posteParle(plat(nom || t)) ?? 'autres'
   return { ou: majuscule(nom).slice(0, 60) || posteDe(poste).nom, total, poste }
 }
 
@@ -183,7 +186,7 @@ export function repondreBudget(t: string, d: BudgetsSiri | null | undefined, q: 
   const ailleurs = b.mois && /\b(?:mois dernier|mois passe|semaine|hier|annee|aujourd hui)\b|\ben (?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/.test(t) ? 'Ici, je ne connais que le mois en cours. ' : ''
   if (/\bderniere depense\b/.test(t)) return b.l ? r('💶', b.l.ou, euros(b.l.t), `La dernière dépense, c’est ${euros(b.l.t)}, ${b.l.ou}, ${jourDit(b.l.j, q.now)}.`) : r('💶', titre, '', 'Aucune dépense n’est notée.')
   // « … pour les courses » : cette catégorie seulement
-  const poste = nomme ? undefined : MOTS_POSTES.find(([, x]) => x.test(t.replace(/\b(?:de|a) la maison\b/, '')))?.[0]
+  const poste = nomme ? undefined : posteParle(t.replace(/\b(?:de|a) la maison\b/, '')) ?? undefined
   if (poste) {
     const p = (b.p ?? []).find((x) => x.k === poste), nom = POSTES.find((x) => x.k === poste)!.nom
     return p ? r('💶', nom, euros(p.t), `${ailleurs}${quand}, pour « ${nom} » : ${euros(p.t)}.`) : r('💶', nom, '', `${ailleurs}« ${nom} » n’est pas dans vos quatre plus grosses dépenses : le détail est dans Nidoo.`)

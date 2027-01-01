@@ -200,11 +200,10 @@ enum Sous {
     static let noter = Theme.aurore
     static let blanc = Color.white.opacity(0.76)
 
-    /// La boulangerie a sa baguette, la cantine son assiette ; sinon, l'image de la catégorie.
+    /// La cantine a Mochi à table ; sinon, l'image de la catégorie.
     static func image(_ h: MoisEtat.Habitude) -> String {
         let n = h.ou.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
-        if ["boulang", "baguette", "bakery", "panader", "padaria", "panific", "panett", "backer"].contains(where: { n.contains($0) }) { return "courses-baguette" }
-        if ["cantine", "canteen", "school lunch", "comedor", "cantina", "almoco na escola", "mensa", "schulessen"].contains(where: { n.contains($0) }) { return "picto-repas" }
+        if ["cantine", "canteen", "school lunch", "comedor", "cantina", "almoco na escola", "mensa", "schulessen"].contains(where: { n.contains($0) }) { return "mochi-repas" }
         return BudgetRegles.poste(h.k).image
     }
 

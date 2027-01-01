@@ -17,18 +17,16 @@ for n in ['coeur', 'calin', 'courage', 'bisou', 'mot']:
     IMAGES[f'geste-{n}'] = (f'geste-{n}', 168)
 for n in ['heureux', 'serein', 'motive', 'fete', 'fatigue', 'stresse', 'nostalgique', 'triste']:
     IMAGES[f'humeur-{n}'] = (f'humeur-{n}', 168)
-for n in ['gateau', 'lieu', 'fete', 'agenda', 'courses', 'missions', 'etoile', 'cadeau', 'bulle', 'repas', 'photo', 'coeur', 'rdv', 'activite', 'sortie', 'vacances', 'ecole', 'autre']:
+for n in ['lieu', 'agenda', 'courses', 'missions', 'etoile', 'bulle', 'repas', 'photo', 'coeur']:
     IMAGES[f'picto-{n}'] = (f'picto-{n}', 150)
 for n in ['maison', 'appartement', 'chalet']:
     IMAGES[f'maison-{n}'] = (f'maison-{n}', 420)
 # (les compagnons, leurs réactions et leurs jouets : scripts/widgets_compagnon.py)
 for n in ['morpion', 'puissance4']:
     IMAGES[f'jeu-{n}'] = (f'jeu-{n}', 150)
-# « Budget » (src/lib/enveloppes.ts ; les autres images des budgets sont des pictos)
-for n in ['alliances', 'assiette', 'ballon', 'cartable', 'carton', 'fauteuil', 'guitare', 'jardin', 'montagne', 'patte', 'plage', 'poussette', 'sapin', 'telephone', 'tirelire', 'travaux', 'valise', 'velo', 'vetements', 'voiture']:
-    IMAGES[f'budget-{n}'] = (f'budget/{n}', 150)
-IMAGES['courses-baguette'] = ('courses/baguette', 150)  # « Noter une dépense » : la boulangerie
-IMAGES['budget-sante'] = ('courses/pansements', 150)
+# Mochi en situation : les catégories du budget, les images des budgets et celles de l'agenda (src/lib/budget.ts, enveloppes.ts, categories.ts)
+for n in sorted(f[:-5] for f in os.listdir(os.path.join(ART, 'mochi')) if f.endswith('.webp')):
+    IMAGES[f'mochi-{n}'] = (f'mochi/{n}', 150)
 IMAGES['friandises'] = ('shop-friandises', 120)
 IMAGES['panda'] = ('../panda', 300)
 IMAGES['panda-photo'] = ('mochi-photo', 400)

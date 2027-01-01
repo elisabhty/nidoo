@@ -17,7 +17,7 @@ export const basculerDans = (ids: readonly string[], id: string) => (ids.include
 const memes = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x))
 
 /** Les tâches de la maison : n'importe qui peut s'en charger. */
-const A_TOUS = new Set(['menage', 'cuisine', 'achats', 'bricolage', 'animaux', 'enfants'])
+const A_TOUS = new Set(['menage', 'cuisine', 'achats', 'bricolage', 'animaux', 'enfants', 'jardin', 'voiture', 'vacances', 'fetes'])
 /** Personne n'est nommé : c'est pour moi (Elisa, 25 déc. : « j'ai dit appeler mamie lundi, normalement il doit reconnaître
  *  que c'est moi »), sauf une tâche de la maison (« Sortir les poubelles »), une de nos catégories à nous, ou un « on ».
  *  « Ranger ma chambre » est pour moi quand même. */

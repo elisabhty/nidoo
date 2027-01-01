@@ -78,13 +78,13 @@ export function gradientOf(id: string): string {
 }
 
 const ARTS: [RegExp, string][] = [
-  [/recett|cuisin|repas|gâteau|gateau|dessert|dîner|diner|resto/i, 'picto-gateau'],
-  [/vacance|voyage|week-?end|plage|séjour|sejour|bretagne|montagne|road|trip|ski/i, 'picto-lieu'],
-  [/surprise|cadeau|noël|noel|liste de souhaits/i, 'picto-cadeau'],
-  [/anniv|fête|fete|soirée|soiree|mariage|baptême|bapteme/i, 'picto-fete'],
-  [/course|achat|liste|magasin/i, 'picto-courses'],
-  [/école|ecole|devoir|agenda|rdv|rendez|planning|santé|sante|médecin|medecin/i, 'picto-agenda'],
-  [/idée|idee|projet|bricol|travaux|mission|maison/i, 'picto-missions'],
+  [/recett|cuisin|repas|gâteau|gateau|dessert|dîner|diner|resto/i, 'mochi/cuisine'],
+  [/vacance|voyage|week-?end|plage|séjour|sejour|bretagne|montagne|road|trip|ski/i, 'mochi/vacances'],
+  [/surprise|cadeau|noël|noel|liste de souhaits/i, 'mochi/cadeaux'],
+  [/anniv|fête|fete|soirée|soiree|mariage|baptême|bapteme/i, 'mochi/fetes'],
+  [/course|achat|liste|magasin/i, 'mochi/shopping'],
+  [/école|ecole|devoir|agenda|rdv|rendez|planning|santé|sante|médecin|medecin/i, 'mochi/ecole'],
+  [/idée|idee|projet|bricol|travaux|mission|maison/i, 'mochi/travaux'],
   [/souvenir|bébé|bebe|enfant|famille|naissance/i, 'geste-coeur'],
 ]
-export const folderArt = (name: string) => ARTS.find(([re]) => re.test(name))?.[1] ?? 'picto-photo'
+export const folderArt = (name: string) => ARTS.find(([re]) => re.test(name))?.[1] ?? 'mochi/photo'

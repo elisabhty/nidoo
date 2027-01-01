@@ -6,6 +6,7 @@ import type { ArticleTicket, Poste } from './budget'
 import { bouts, cleDe, enClair, papierDe, plat, pourQuoi, quiEnvoie, SUITE, type Bout, type Cle, type Papier } from './facture'
 import { DEVISES } from './devises'
 import { deviseDuLieu } from './ticketPays'
+import { affiner } from './postes'
 import { deviseDu, enMotsDeCaisse, moisDe, montantsEntiers, type LangueTicket } from './ticketLangues'
 
 /** Un morceau de texte : `x`, `y` (son milieu), `h` sa hauteur, en points ; `a` : sa pente (une photo prise de travers). */
@@ -87,7 +88,7 @@ const COMPRIS = /\bT\.?T\.?C\b/, PAS_COMPRIS = /PRIX|\bP\.? ?U\b|\bDONT\b|\bA PA
 const PAYE = /\bC\.?B\.?\b|CARTE (?:BANC|BLEUE|EMV|CREDIT)|VISA|MASTERCARD|ESPECES?|CHEQUE|PAIEMENT|REGLEMENT|SANS CONTACT|TITRES?.?REST|TICKET.?RESTAU|^\s*CARTE\s+-?\d|REGLE (?:CE JOUR|PAR)|PAID BY/
 const PAS_ARTICLE = /HTTPS?:\/\/|\bWWW\.|T[O0]TA|TVA|T\.V\.A|\bCB\b|CARTE|VISA|MASTERCARD|ESPECE|RENDU|MONNAIE|PAYER|MONTANT|SIRET|SIREN|\bTEL\b|CLIENT|FIDEL|CAISS|TICKET|TRANSACTION|AUTORIS|NOMBRE|ARTICLES?\s*:|MERCI|BIENVENUE|DUPLICATA|\bVOLUME\b|\bPOMPE\b|PRIX\/L|^PRIX\b|DEBIT|^DONT\b|ECO.?PART|\bA RENDRE\b|\bEUR\/KG|€\/KG|\bTAUX\b|POINTS?\b|CAGNOT|AVANTAGE/
 const REMISE = /REMISE|REDUC|PROMO|\bBON\b|OFFERT|IMMEDIATE/
-const PAS_NOM = /CARTE BANC|CARTE BLEUE|SANS CONTACT|\bEMV\b|COMMERCANT|\b\d{5}\b|\bZAC?\b|CENTRE COM|C\.?CIAL|\bTEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|\bMERCI\b|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|\bTABLE (?:N|\d)|^TABLE$|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI(?!CES?\b)|^SERVICE\b|SERVICE CLIENT|^RECU\b|^RECEIPT\b|^JUSTIF|^VOTRE\b|RETOUR|^EXPLOIT|^(?:MME|MLLE|MR|MONSIEUR|MADAME)\b/
+const PAS_NOM = /\bSPECIMEN\b|\bFICTI(?:F|VE)\b|CARTE BANC|CARTE BLEUE|SANS CONTACT|\bEMV\b|COMMERCANT|\b\d{5}\b|\bZAC?\b|CENTRE COM|C\.?CIAL|\bTEL|SIRET|SIREN|\bTVA\b|\bAPE\b|\bNAF\b|WWW|HTTP|\.FR\b|\.COM\b|BIENVENU|\bMERCI\b|BONJOUR|TICKET|FACTURE|DUPLICATA|CAISS|HORAIRE|OUVERT|LUNDI|\bDU \d|CLIENT|VENDEUR|\bTABLE (?:N|\d)|^TABLE$|COUVERT|CAPITAL|\bRCS\b|\bSAS\b|\bSARL\b|DATE|HEURE|SERVI(?!CES?\b)|^SERVICE\b|SERVICE CLIENT|^RECU\b|^RECEIPT\b|^JUSTIF|^VOTRE\b|RETOUR|^EXPLOIT|^(?:MME|MLLE|MR|MONSIEUR|MADAME)\b/
 
 /** Une adresse : « 4 PLACE DU DONJON », « ROUTE DE CHARTRES » ; mais « CAFE DE LA PLACE » est un nom. */
 const ADRESSE = /^\W*(?:RUE|AVENUE|AV|BOULEVARD|BD|PLACE|ROUTE|CHEMIN|IMPASSE|QUAI)\b|(?=.*\d).*\b(?:RUE|AVENUE|AV|BOULEVARD|BD|PLACE|ROUTE|CHEMIN|IMPASSE)\b/
@@ -147,7 +148,7 @@ const ENSEIGNES: [RegExp, string, Poste][] = [
   [/DECATHLON/, 'Decathlon', 'autres'], [/\bACTION\b/, 'Action', 'autres'], [/\bIKEA\b/, 'Ikea', 'logement'], [/LEROY.?MERLIN/, 'Leroy Merlin', 'logement'], [/CASTORAMA/, 'Castorama', 'logement'], [/TOTAL ?ENERGIES/, 'TotalEnergies', 'transports'], [/\bSNCF\b/, 'SNCF', 'transports'],
 ]
 const GENRES: [RegExp, Poste][] = [
-  [/PHARMACI|PARAPHARM|OPTI(?:C|QUE)|DENTAIRE|LABORATOIRE|MEDECIN/, 'sante'],
+  [/PHARMACI|PARAPHARM|OPTI(?:C|QUE)|DENTAIRE|LABORATOIRE|MEDECIN|PSYCHOMOT|ORTHOPHON/, 'sante'],
   [/\bSTATION|CARBURANT|ESSENCE|GAZOLE|SP9[58]|PARKING|\bPEAGE|AUTOROUTE|GARAGE|\bPNEUS?\b|\bRATP\b|\bTAXI\b|\bTRANSPORTS?\b|\bTRAMWAY\b|\bMETRO\b|\bBUS\b/, 'transports'],
   [/RESTAU(?!RATION SCOL)|BRASSERIE|PIZZ|CAFE|\bBAR\b|SUSHI|BURGER|CREPERIE|CINEMA|THEATRE|MUSEE|PATINOIRE|PISCINE|BOWLING|\bZOO\b|\bPARC\b|TRAITEUR|COUVERTS?\b/, 'sorties'],
   [/JOUET|PUERICULT|\bENFANTS?\b|\bBEBES?\b|\bECOLE\b|SCOLAIRE|CANTINE|CRECHE|PERISCO|LIBRAIRIE|PAPETERIE/, 'enfants'],
@@ -186,16 +187,16 @@ function magasin(lignes: readonly string[], gros: (i: number) => number, cle: Cl
 /** Ce qu'on écrit à la main : « Loyer », « Cantine de Tom », « Leclerc essence ». Rien de reconnu : null, et c'est « Autres »
  *  (surtout pas « Courses » : son total deviendrait faux). */
 const DITS: [RegExp, Poste][] = [
-  [/ESSENCE|GASOIL|GAZOLE|DIESEL|CARBURANT|\bPLEIN\b|\bTRAIN\b|NAVIGO|METRO|\bBUS\b|VOITURE|PNEU|VIDANGE|\bUBER\b(?!.?EAT)|BLABLACAR|\bVELO\b/, 'transports'],
-  [/LOYER|\bEDF\b|ENGIE|ELECTRICITE|\bGAZ\b|\bEAU\b|INTERNET|\bBOX\b|HABITATION|CHARGES|CREDIT IMMO|TAXE FONCIERE|MENAGE/, 'logement'],
+  [/ESSENCE|GASOIL|GAZOLE|DIESEL|CARBURANT|\bPLEIN\b|\bTRAIN\b|NAVIGO|METRO|\bBUS\b|VOITURE|PNEU|VIDANGE|\bUBER\b(?!.?EAT)|BLABLACAR|\bVELO\b|TROTTINETTE/, 'transports'],
+  [/LOYER|\bEDF\b|ENGIE|ELECTRICITE|\bGAZ\b|\bEAU\b|INTERNET|\bBOX\b|HABITATION|CHARGES|CREDIT IMMO|TAXE FONCIERE|MENAGE|PLOMB|CHAUFFAG|CHAUDIERE|SERRUR|ELECTRICIEN|RAMONAGE|TRAVAUX|JARDIN(?!.?D.ENFANT)|MEUBLES?\b|CANAPE|MATELAS|DEMENAG/, 'logement'],
   [/CANTINE|CRECHE|NOUNOU|BABY.?SIT|PERISCO|ECOLE|COLLEGE|LYCEE|JUDO|DANSE|\bFOOT|SCOLAIRE|COUCHES|CENTRE AERE|COLONIE/, 'enfants'],
-  [/CADEAU|ANNIVERSAIRE|\bNOEL\b/, 'cadeaux'],
-  [/VACANCES|HOTEL|SPECTACLE|CONCERT|WEEK.?END|CINE\b|\bRESTO|MC ?DO|\bKFC\b|\bQUICK\b|KEBAB|UBER.?EAT|DELIVEROO|AIRBNB/, 'sorties'],
+  [/CADEAU|ANNIVERSAIRE|\bNOEL\b|\bFLEURS\b|BOUQUET/, 'cadeaux'],
+  [/VACANCES|HOTEL|SPECTACLE|CONCERT|WEEK.?END|\bAVION\b|CINE\b|\bRESTO|MC ?DO|\bKFC\b|\bQUICK\b|KEBAB|UBER.?EAT|DELIVEROO|AIRBNB/, 'sorties'],
   [/DENTISTE|DOCTEUR|KINE|ORTHO|LUNETTES|MUTUELLE/, 'sante'],
   [/\bCOURSES\b|\bDRIVE\b/, 'courses'],
 ]
 export function posteDit(ou: string): Poste | null {
-  const l = plat(ou), dire = (x: string) => DITS.find(([r]) => r.test(x))?.[1] ?? ENSEIGNES.find(([r]) => r.test(x))?.[2] ?? GENRES.find(([r]) => r.test(x))?.[1] ?? null
+  const l = plat(ou), dire = (x: string) => affiner(DITS.find(([r]) => r.test(x))?.[1] ?? ENSEIGNES.find(([r]) => r.test(x))?.[2] ?? GENRES.find(([r]) => r.test(x))?.[1] ?? null, x, x)
   // (« Miete », « Rent », « Alquiler » : dans sa langue, si le français ne dit rien)
   return dire(l) ?? (['en', 'es', 'pt', 'it', 'de'] as const).map((x) => dire(enMotsDeCaisse(l, x))).find(Boolean) ?? null
 }
@@ -264,6 +265,8 @@ function presque(a: number, b: number): boolean {
 }
 /** « 36,87 » peut être 36,07 : tout ce qu'un montant peut vouloir dire si ses zéros se lisent comme des 8. */
 const possibles8 = (n: number) => [...String(n)].reduce<string[]>((l, c, i) => l.flatMap((d) => (c === '8' && i ? [`${d}8`, `${d}0`] : [d + c])), ['']).map(Number)
+/** Les factures dont les lignes peuvent aller dans plusieurs catégories. */
+const A_REPARTIR: Poste[] = ['enfants', 'bebe', 'ecole', 'courses', 'cadeaux', 'shopping', 'deco', 'jardin', 'hightech', 'loisirs', 'livres', 'sport', 'beaute', 'animaux', 'autres']
 export function lireTicket(morceaux: readonly Morceau[] | readonly string[], aujourdhui: string, appli: LangueTicket = 'fr', maison = 'EUR', /** celle qu'on a choisie pour ce ticket */ choisie: string | null = null): TicketLu {
   const brutes = typeof morceaux[0] === 'string' ? (morceaux as readonly string[]) : enLignes(morceaux as readonly Morceau[])
   if (paiementSansJustificatif(brutes)) return { ou: '', jour: null, total: null, sur: false, poste: 'autres', articles: [], papier: 'ticket', devise: null }
@@ -422,14 +425,14 @@ export function lireTicket(morceaux: readonly Morceau[] | readonly string[], auj
     const hauteur = (t: string) => (typeof morceaux[0] === 'string' ? 0 : (morceaux as readonly Morceau[]).find((m) => m.t.trim() === t)?.h ?? 0)
     const tetes: Bout[] = lignes.slice(0, 14).flatMap((l, ligne) => (montants(cle(l)).length ? [] : bouts(l)).map((t, x) => ({ t, h: hauteur(t), ligne, x })))
     const nom = quiEnvoie(lignes, tetes, cle), connue = ENSEIGNES.find(([r]) => r.test(plat(nom)))
-    const ou = connue?.[1] ?? (/\p{Ll}{2}/u.test(nom) ? nom.charAt(0).toUpperCase() + nom.slice(1) : enNom(nom)).slice(0, 60), p = connue?.[2] ?? pourQuoi(lignes, nom, cle) ?? 'autres'
+    const ou = connue?.[1] ?? (/\p{Ll}{2}/u.test(nom) ? nom.charAt(0).toUpperCase() + nom.slice(1) : enNom(nom)).slice(0, 60), p = affiner(connue?.[2] ?? pourQuoi(lignes, nom, cle), plat(nom), lignes.map(cle).join('\n'), cle(nom)) ?? 'autres'
     // ses lignes ne servent que si elles font vraiment le total (sinon, ce sont des prix hors taxes), et si on peut les répartir
-    const utiles = !avoir && total !== null && somme === total && ['enfants', 'courses', 'cadeaux', 'autres'].includes(p)
+    const utiles = !avoir && total !== null && somme === total && A_REPARTIR.includes(p)
     return { ou, jour, total: total !== null && avoir ? -total : total, sur, poste: p, papier, devise, articles: utiles ? ensemble(articles.map((a) => ({ ...a, n: sansColonnes(a.n) }))).slice(0, 200) : [] }
   }
   const place = typeof morceaux[0] === 'string' ? [] : (morceaux as readonly Morceau[])
   const { ou, poste } = magasin(lignes, (i) => place.find((m) => m.t.trim() === bouts(lignes[i])[0])?.h ?? 0, cle)
-  const p: Poste = poste ?? pourQuoi(lignes, ou, cle) ?? (articles.length >= 4 ? 'courses' : 'autres')
+  const grand = poste ?? pourQuoi(lignes, ou, cle), p: Poste = affiner(grand, plat(ou), lignes.map(cle).join('\n'), cle(ou)) ?? (articles.length >= 4 ? 'courses' : 'autres')
   // en pharmacie, le montant suffit : ce qu'on y a pris ne regarde personne
   return { ou, jour, total: total !== null && avoir ? -total : total, sur, poste: p, papier, devise, articles: p === 'sante' || avoir ? [] : ensemble(articles).slice(0, 200) }
 }

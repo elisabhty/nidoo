@@ -233,7 +233,7 @@ struct VueDates: View {
     /// Une seule date à venir : elle prend tout le widget.
     private func seule(_ d: Etat.Jour) -> some View {
         HStack(spacing: 14) {
-            Art(d.k == "anniversaire" ? "picto-gateau" : "picto-agenda").frame(width: 70, height: 70)
+            Art(d.k == "anniversaire" ? "mochi-anniversaire" : "picto-agenda").frame(width: 70, height: 70)
             VStack(alignment: .leading, spacing: 3) {
                 MarqueMaison().padding(.leading, -4)
                 Text(verbatim: d.t).font(rond(19)).foregroundStyle(Theme.texte).lineLimit(2).minimumScaleFactor(0.75)

@@ -153,18 +153,28 @@ export function endroitsQuiCollent(q: string, endroits: readonly Endroit[]): End
 }
 
 /** L'image d'un endroit, devinée à son nom (« École » : un cartable, « Bureau de Papa » : une mallette). */
-export type GenreEndroit = 'maison' | 'ecole' | 'creche' | 'travail' | 'sport' | 'musique' | 'sante' | 'courses' | 'transport' | 'nature' | 'famille' | 'autre'
+export type GenreEndroit = 'maison' | 'ecole' | 'creche' | 'travail' | 'sport' | 'musique' | 'sante' | 'courses' | 'transport' | 'nature' | 'famille' | 'resto' | 'sortie' | 'shopping' | 'beaute' | 'animaux' | 'vacances' | 'livres' | 'papiers' | 'voiture' | 'autre'
 
 // L'ordre compte : « École de danse » est du sport, « Assistante maternelle » une nounou, « Travail de Papa » un
 // travail, « Maison de Mamie » la famille.
 const GENRES: [GenreEndroit, RegExp][] = [
+  // (2 janv. : « il en faudrait beaucoup plus, pareil ailleurs »)
+  ['animaux', /\b(veterinaire|veto|animalerie|toiletteur|refuge|pension canine)\b/],
+  ['livres', /\b(bibliotheque|mediatheque|librairie|ludotheque)\b/],
+  ['beaute', /\b(coiffeur|coiffeuse|salon de coiffure|barbier|institut|esthetique|spa|ongles)\b/],
+  ['resto', /\b(resto|restaurant|pizzeria|creperie|cafe|brasserie|bistrot|mc ?do|burger|salon de the)\b/],
+  ['sortie', /\b(cinema|theatre|musee|zoo|aquarium|bowling|parc d attractions|salle de concert|cirque)\b/],
+  ['papiers', /\b(mairie|banque|poste|prefecture|caf|impots|notaire|assurance)\b/],
+  ['voiture', /\b(garage|garagiste|station service|controle technique)\b/],
+  ['vacances', /\b(hotel|camping|gite|airbnb|vacances|location de vacances)\b/],
   ['musique', /\b(musique|conservatoire|solfege|piano|guitare|violon|batterie|chorale|chant)\b/],
   ['sport', /\b(sport|foot|football|judo|danse|piscine|gym|gymnase|tennis|basket|rugby|natation|stade|equitation|poney|karate|escalade|yoga|boxe|hand|handball|volley|athletisme|patinoire|skate|club|dojo)\b/],
   ['creche', /\b(creche|nounou|nourrice|garderie|assistante maternelle|baby sitter|babysitter)\b/],
   ['ecole', /\b(ecole|college|lycee|maternelle|primaire|fac|universite|campus|classe|periscolaire|centre de loisirs|centre aere|etude|internat|cantine)\b/],
   ['travail', /\b(travail|bureau|boulot|taf|job|boutique|cabinet|atelier|usine|entreprise|chantier|labo|agence|coworking)\b/],
-  ['sante', /\b(medecin|docteur|pediatre|dentiste|hopital|clinique|orthophoniste|orthodontiste|kine|pharmacie|psy|veterinaire|ophtalmo)\b/],
-  ['courses', /\b(courses|supermarche|marche|magasin|carrefour|leclerc|auchan|lidl|intermarche|monoprix|boulangerie|drive|centre commercial)\b/],
+  ['sante', /\b(medecin|docteur|pediatre|dentiste|hopital|clinique|orthophoniste|orthodontiste|kine|pharmacie|psy|ophtalmo)\b/],
+  ['courses', /\b(courses|supermarche|marche|carrefour|leclerc|auchan|lidl|intermarche|monoprix|boulangerie|drive)\b/],
+  ['shopping', /\b(magasin|magasins|centre commercial|galerie marchande|galeries)\b/],
   ['transport', /\b(gare|arret|bus|metro|tram|station|aeroport|parking|rer)\b/],
   ['nature', /\b(parc|jardin|square|aire de jeux|foret|plage|lac|montagne|campagne|bois)\b/],
   ['famille', /\b(mamie|mamy|mami|meme|papi|papy|pepe|grand mere|grand pere|grands parents|tata|tatie|tonton|cousin|cousine|parrain|marraine|papa|maman|copain|copine)\b/],

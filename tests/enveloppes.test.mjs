@@ -30,14 +30,14 @@ test('un seul budget à la fois : rien des vacances dans la maison, rien de la m
 test('l’image suit le nom, dans les six langues ; ce qui précise passe avant « vacances »', () => {
   const vus = { avion: ['Vacances', 'Voyage au Japon', 'Vacation', 'Vacaciones', 'Férias', 'Urlaub', 'Vacanze'], montagne: ['Vacances au ski', 'Ski trip', 'Montaña'], plage: ['Vacances d’été', 'Vacances à la mer', 'Beach holiday', 'Praia'], sapin: ['Noël', 'noel 2026', 'Christmas', 'Navidad', 'Natal', 'Weihnachten'],
     travaux: ['Travaux', 'Travaux salle de bain', 'Rénovation cuisine', 'Reformas'], voiture: ['Voiture', 'Permis de Léa', 'Car', 'Carro'], cartable: ['Rentrée', 'École', 'Back to school', 'Schule'], poussette: ['Bébé', 'Naissance', 'Baby'], gateau: ['Anniversaire de Noé', 'Birthday', 'Geburtstag'],
-    alliances: ['Mariage', 'Wedding', 'Hochzeit'], patte: ['Chat', 'Chien', 'Croquettes', 'Hund'], tirelire: ['Argent de poche', 'Imprévus', 'Taschengeld'], valise: ['Week-end à Rome', 'Weekend'], vetements: ['Vêtements', 'Ropa'], telephone: ['Abonnements', 'Téléphone'], carton: ['Déménagement', 'Umzug'] }
+    alliances: ['Mariage', 'Wedding', 'Hochzeit'], patte: ['Chat', 'Chien', 'Croquettes', 'Hund'], tirelire: ['Argent de poche', 'Imprévus', 'Taschengeld'], valise: ['Week-end à Rome', 'Weekend'], vetements: ['Vêtements', 'Ropa'], telephone: ['Téléphone'], abonnements: ['Abonnements', 'Streaming'], beaute: ['Coiffeur', 'Cils'], logement: ['Loyer'], impots: ['Impôts'], livres: ['Livres'], carton: ['Déménagement', 'Umzug'] }
   for (const [k, l] of Object.entries(vus)) for (const n of l) assert.equal(E.imageDuNom(n), k, n)
   for (const n of ['', 'Projet secret', 'Pour plus tard']) assert.equal(E.imageDuNom(n), null, n)
 })
 
 test('chaque image existe ; une image inconnue montre la tirelire', () => {
   for (const { k } of E.imagesDeBudget) assert.ok(existsSync(new URL(`../public/art/${E.artDuBudget(k)}.webp`, import.meta.url)), k)
-  assert.deepEqual([E.artDuBudget(null), E.artDuBudget('venue-plus-tard')], ['maison-maison', 'budget/tirelire'])
+  assert.deepEqual([E.artDuBudget(null), E.artDuBudget('venue-plus-tard')], ['mochi/logement', 'mochi/epargne'])
   for (const m of ['2026-12-27', '2026-09-01', '2026-03-01']) for (const x of E.idees(m)) assert.ok(E.imagesDeBudget.some((i) => i.k === x.image) && x.nom.length <= E.NOM_MAX, x.nom)
   assert.deepEqual([E.idees('2026-12-27')[0].nom, E.idees('2026-08-27')[0].nom, E.idees('2026-03-27')[0].nom], ['Noël', 'Rentrée', 'Vacances'])
 })
