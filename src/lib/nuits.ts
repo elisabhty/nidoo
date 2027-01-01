@@ -441,3 +441,23 @@ export function ilYA(at: string, now: Date): string {
   return `il y a ${duree(min)}`
 }
 export const nomCote = (c: Cote) => (c === 'g' ? 'gauche' : 'droit')
+
+export type Rythme = 'actuel' | 'fixe' | 'entiere'
+
+export function preparerSemaine(b: ReglageNuits, now: Date, rythme: Rythme) {
+  const ce = etatNuit(b, now)
+  const debut = enJours(ce.cle) + (ce.enCours ? 1 : 0)
+  const dates = Array.from({ length: 7 }, (_, i) => new Date((debut + i) * 86400000).toISOString().slice(0, 10))
+  const [premier, second] = toursDe({ ...b, apart: null }, dates[0])
+  const apart = { ...b.apart }
+  for (const [i, date] of dates.entries()) {
+    if (enSolo(b) || rythme === 'actuel' || apart[date]) continue
+    const parent = i % 2 ? second : premier
+    const tours: [string, string] = rythme === 'fixe' ? [premier, second] : [parent, parent]
+    const normal = toursDe(b, date)
+    if (tours[0] !== normal[0] || tours[1] !== normal[1]) apart[date] = tours
+  }
+  // Ne jamais écraser une date choisie ni retirer la nuit en cours.
+  const planning = rythme === 'actuel' ? b : { ...b, apart }
+  return { planning, dates, plein: Object.keys(apart).length > 10, preserves: dates.filter(date => b.apart?.[date]) }
+}

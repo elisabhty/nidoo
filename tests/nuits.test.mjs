@@ -330,3 +330,30 @@ test('un réveil commencé avant 8 h garde son responsable et sa durée au-delà
   const nouvelle=N.journalDe([debut,v('soir','reveil',21,15)],base,'2026-12-09',le(10,22))
   assert.deepEqual(nouvelle.map(x=>x.id),['debut'])
 })
+
+test('Les sept nuits commencent après la nuit en cours et gardent les dates personnalisées', () => {
+  const special = ['nom:Mamie','nom:Mamie']
+  const r = {...base, apart:{'2026-12-11':special}}
+  const {planning,dates,plein} = N.preparerSemaine(r,le(9,23),'entiere')
+  assert.equal(plein,false)
+  assert.equal(dates.length,7)
+  assert.equal(dates[0],'2026-12-10')
+  assert.deepEqual(N.toursDe(planning,dates[1]),special)
+  assert.deepEqual(N.toursDe(planning,dates[0]),['elisa','elisa'])
+  assert.deepEqual(N.toursDe(planning,dates[3]),['paul','paul'])
+  assert.deepEqual(N.toursDe(planning,'2026-12-17'),N.toursDe(base,'2026-12-17'))
+  assert.deepEqual(r.apart,{'2026-12-11':special})
+})
+test('Les tours fixes passent le nouvel an et le planning initial reste disponible', () => {
+  const r = {...base, apart:{}}
+  const {planning,dates} = N.preparerSemaine(r,le(31,12),'fixe')
+  assert.equal(dates[6],'2027-01-06')
+  for (const date of dates) assert.deepEqual(N.toursDe(planning,date),N.toursDe(r,dates[0]))
+  assert.deepEqual(N.preparerSemaine(r,le(31,12),'actuel').planning,r)
+})
+test('Respecter les dix exceptions sans effacer les nuits déjà organisées', () => {
+  const apart = Object.fromEntries([1,2,3,4].map(i=>['2026-12-0'+i,['paul','paul']]))
+  assert.equal(N.preparerSemaine({...base,apart},le(9,12),'entiere').plein,true)
+  const solo = N.veillerSeul({...base,apart:{}},'elisa')
+  assert.deepEqual(N.preparerSemaine(solo,le(9,12),'entiere').planning.apart,{})
+})
