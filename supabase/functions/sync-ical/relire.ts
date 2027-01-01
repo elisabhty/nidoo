@@ -57,11 +57,22 @@ export async function telecharger(url: string): Promise<string> {
   throw new Error('lien')
 }
 
-export function lireFlux(texte: string, fuseau: string | null) {
+export function lireFlux(texte: string, fuseau: string | null, avant: SeanceLue[] = []) {
   if (!/^\s*BEGIN:VCALENDAR[ \t]*\r?\n/i.test(texte) || !/\nEND:VCALENDAR\s*$/i.test(texte)) throw new Error('pas-calendrier')
   const maintenant = Date.now()
-  const lignes = lireCalendrier(texte, new Date(maintenant - 7 * 86400000), new Date(maintenant + 56 * 86400000), { fuseau })
-  return [...new Map(lignes.map(s => [s.uid + s.debut, s])).values()]
+  const debut = maintenant - 7 * 86400000, fin = maintenant + 56 * 86400000
+  const lignes = lireCalendrier(texte, new Date(debut), new Date(fin), { fuseau, precedentes: avant })
+  // Un fichier de seuls avis d'annulation n'est pas nécessairement un export complet : ne pas effacer les autres cours.
+  // Une séance annulée porte son origine, même si sa dernière heure effective avait changé.
+  if (avant.length && lignes.length && lignes.every(s => s.annule)) {
+    const cle = (s: SeanceLue) => JSON.stringify([s.uid, Date.parse(s.origine ?? s.debut)])
+    const touches = new Set(lignes.map(cle))
+    const auxHeures = new Set(lignes.map(s => JSON.stringify([s.uid, Date.parse(s.debut)])))
+    lignes.push(...avant.filter(s => !touches.has(cle(s)) &&
+      !auxHeures.has(JSON.stringify([s.uid, Date.parse(s.debut)])) &&
+      Date.parse(s.fin) > debut && Date.parse(s.debut) < fin))
+  }
+  return [...new Map(lignes.map(s => [s.uid + s.debut, s])).values()].sort((a,b) => Date.parse(a.debut) - Date.parse(b.debut))
 }
 
 type Lecture = { bail: string; url: string; fuseau: string; avant: SeanceLue[] }
@@ -73,7 +84,7 @@ export async function relire(admin: SupabaseClient, demande: { p_ticket: string 
   const { bail, url, fuseau, avant } = data as Lecture
   let lignes: SeanceLue[]
   try {
-    lignes = lireFlux(await telecharger(url), fuseau)
+    lignes = lireFlux(await telecharger(url), fuseau, avant)
     if (!lignes.length && avant.some(s => Date.parse(s.fin) > Date.now())) throw new Error('vide')
   } catch (e) {
     const erreur = e instanceof Error && ['vide','pas-calendrier','perime','refuse','lien','trop-gros'].includes(e.message) ? e.message : 'injoignable'
@@ -84,3 +95,4 @@ export async function relire(admin: SupabaseClient, demande: { p_ticket: string 
   if (fin.error || !fin.data) return { erreur: 'reseau' }
   return { ok: true, nb: lignes.length }
 }
+
