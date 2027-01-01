@@ -16,6 +16,7 @@
 // personne choisie et ses droits de partage disent ce qu'on voit et ce qu'on change. Un enfant qui a plus tard son
 // téléphone garde le même emploi du temps, rien n'est ressaisi. Dans l'agenda, « Afficher les emplois du temps » glisse
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
+import { lireLienEcole, type LectureLien } from '../../supabase/functions/sync-ical/liens'
 import { MochiVide } from './mochiVide'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { locale, sens } from '../langues/parole'
@@ -53,7 +54,7 @@ import { feriesFrancais, joursAffiches, joursEcole, paysMaison, premierJour, sep
 import { paysDuFuseau, paysEcole, PAYS_ECOLE, PLATEFORMES, plateformesDe, type Moyen, type Plateforme } from '../lib/plateformesEcole'
 import {
   ailleursCeJour, apparence, bornes, chevauche, COULEURS, creneauxDuJour, depuisLecture, dureeDite, enCeMoment, fermee, GENRES, heureDite, inverserSemaines, isoJour, JOURS, JOURS_COURTS, joursOccupes, jourSemaine, journeesDuJour, journeeType, listeDeNoms, lundi, plusJours,
-  lienDuQr, partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, signeDuJour, vacancesDu,
+  partageDit, peutModifierCours, preparatifsSuggeres, prochainJourDecole, resume, semaineDe, semaineDite, signeDuJour, vacancesDu,
   type Cours, type CoursLu, type CoursNouveau, type Creneau, type DonneesCours, type ExceptionCours, type Genre, type ModePartage, type PartageCours, type Seance, type SemaineCours, type Vacances, type Zone,
 } from '../lib/cours'
 import { jeSuisEnCours, lireJournees } from '../lib/installation'
@@ -194,7 +195,7 @@ export function useCours(lectureSeule = false) {
 
 // ───────── Dans l'agenda : « Afficher les emplois du temps » ─────────
 
-const cleHoraires = (fid: string) => `nidoo.agenda.horaires.${fid}`
+const cleHoraires = (fid: string, moi: string) => `nidoo.agenda.horaires.${fid}.${moi}`
 export type HoraireAgenda = { m: Member; c: Creneau }
 /** L'heure qu'il est à l'école : celle de la maison, même vue de l'autre bout du monde (Elisa, 26 déc.). */
 const alEcole = () => aLaMaison(new Date())
@@ -208,31 +209,30 @@ export function useHorairesAgenda() {
   const { state } = useHome()
   const fid = state.family.id
   const { donnees, vacancesDe } = useCours()
-  const [choisis, setChoisis] = useState<string[]>(() => {
+  const cle = cleHoraires(fid, state.me.id)
+  const [choix, setChoix] = useState<{ cle: string; ids: string[] } | null>(null)
+  const choisis = useMemo(() => {
+    if (choix?.cle === cle) return choix.ids
     try {
-      const v = JSON.parse(localStorage.getItem(cleHoraires(fid)) ?? '[]') as unknown
+      const v: unknown = JSON.parse(localStorage.getItem(cle) ?? '[]')
       return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-    } catch {
-      return []
-    }
-  })
+    } catch { return [] }
+  }, [cle, choix])
   const membres = useMemo(() => (donnees ? membresCours(state.members, state.me).filter((m) => aDesCours(donnees, m.id)) : []), [donnees, state.members, state.me])
   const actifs = membres.filter((m) => choisis.includes(m.id))
-  const basculer = (id: string) => {
+  const choisir = (ids: string[]) => {
     select()
-    const l = choisis.includes(id) ? choisis.filter((x) => x !== id) : [...choisis, id]
-    setChoisis(l)
-    try {
-      localStorage.setItem(cleHoraires(fid), JSON.stringify(l))
-    } catch {
-      /* il vaut pour cette fois */
-    }
+    setChoix({ cle, ids })
+    try { localStorage.setItem(cle, JSON.stringify(ids)) } catch { /* pour cette visite */ }
   }
+  const basculer = (id: string) => choisir(choisis.includes(id) ? choisis.filter(x => x !== id) : [...choisis, id])
+  const tous = actifs.length === membres.length
+  const basculerTous = () => choisir(tous ? [] : membres.map(m => m.id))
   const du = (jour: Date): HoraireAgenda[] =>
     !donnees ? [] : actifs
       .flatMap((m) => (vacancesDu(jour, vacancesDe(m)) ? [] : creneauxDuJour(donnees, m.id, jour).filter((c) => !c.annule).map((c) => ({ m, c }))))
       .sort((a, b) => a.c.debut.localeCompare(b.c.debut))
-  return { membres, actifs, basculer, du }
+  return { membres, actifs, basculer, tous, basculerTous, du }
 }
 export type HorairesAgenda = ReturnType<typeof useHorairesAgenda>
 
@@ -251,26 +251,23 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
       <button type="button" onClick={() => (tap(), setTouches([]), setOuvert(true))} aria-haspopup="dialog"
         className={`presse flex min-h-11 max-w-full items-center gap-1.5 rounded-full text-note font-semibold ${actif ? 'bg-teinte-doux py-1 pl-1 pr-3 text-teinte-fonce' : 'bg-carte px-3 text-brume shadow-carte'}`}>
         {actif
-          ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 3).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
+          ? <span className="flex shrink-0 -space-x-2" aria-hidden="true">{h.actifs.slice(0, 5).map((m) => <span key={m.id} className="rounded-full ring-2 ring-teinte-doux"><Avatar m={m} size={24} /></span>)}</span>
           : <CalendarClock size={15} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />}
-        <span className="min-w-0 truncate">{actif ? `Horaires : ${listeDeNoms(noms)}` : 'Afficher les emplois du temps'}</span>
+        <span className="min-w-0 truncate">{noms.length > 1 ? `${noms.length} emplois du temps` : actif ? `Horaires : ${noms[0]}` : 'Afficher les emplois du temps'}</span>
       </button>
       {ouvert && (
-        // les mots d'Elisa (21 déc.)
-        <Sheet title="Quels horaires afficher ?" onClose={() => setOuvert(false)}>
-          <p className="mb-3 text-sous text-brume text-pretty">Choisis les membres de la maison dont tu souhaites voir les horaires dans ton calendrier.</p>
-          {/* la confidentialité, dite (Elisa, 21 déc.) : la base ne rend que les emplois du temps qu'on peut voir
-              (cours_visibles : le mien, ceux des enfants sans téléphone, ceux qu'on m'a montrés), et le choix reste ici */}
-          <div className="-mt-1 mb-3 flex gap-1.5 text-note text-brume text-pretty">
-            <Lock size={14} strokeWidth={2.4} className="mt-[3px] shrink-0" aria-hidden="true" />
-            <p><span className="font-bold text-encre">Confidentialité</span><br />Tu peux afficher ton emploi du temps, celui des enfants sans téléphone et ceux partagés avec toi. Tes choix restent privés et ne modifient pas le calendrier des autres.</p>
+        <Sheet title="Quels horaires afficher ?" onClose={() => setOuvert(false)}
+          footer={<Btn onClick={() => setOuvert(false)}>Fermer</Btn>}>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-note text-brume">Combine les horaires dans ton calendrier.</p>
+            {h.membres.length > 1 && <button type="button" className="presse min-h-11 shrink-0 text-sous font-semibold text-teinte-fonce" onClick={h.basculerTous}>{h.tous ? 'Tout masquer' : 'Tout afficher'}</button>}
           </div>
           <div className="groupe shadow-carte" role="group" aria-label="Les emplois du temps à afficher">
             {h.membres.map((m, i) => {
               const on = h.actifs.includes(m)
               const touche = touches.includes(m.id)
               return (
-                <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => { select(); setTouches((t) => (t.includes(m.id) ? t : [...t, m.id])); h.basculer(m.id) }} className={`presse-ligne flex min-h-[58px] w-full items-center gap-3 px-3.5 text-left ${i < h.membres.length - 1 ? 'border-b border-trait' : ''}`}>
+                <button key={m.id} type="button" role="checkbox" aria-checked={on} onClick={() => { setTouches((t) => (t.includes(m.id) ? t : [...t, m.id])); h.basculer(m.id) }} className={`presse-ligne flex min-h-[58px] w-full items-center gap-3 px-3.5 text-left ${i < h.membres.length - 1 ? 'border-b border-trait' : ''}`}>
                   {/* cochée, la tête fait un petit salut ; la coche se remplit d'un bond */}
                   <span key={touche ? `a-${on}` : 'a-repos'} className={`shrink-0 ${touche && on ? 'saut' : ''}`}><Avatar m={m} size={36} /></span>
                   <span className="min-w-0 flex-1 truncate text-corps font-semibold">{m.id === state.me.id ? 'Le mien' : m.display_name}</span>
@@ -281,6 +278,7 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
               )
             })}
           </div>
+          <p className="mt-3 flex items-start gap-1.5 text-note text-brume"><Lock size={14} className="mt-0.5 shrink-0" />Ces choix ne changent que ton calendrier.</p>
         </Sheet>
       )}
     </div>
@@ -685,9 +683,9 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     try {
       await (duTelephone ? lireCalendrierEcole(api, fid, e.id, duTelephone) : api.synchroniserCours(fid, e.id))
       await recharger()
-      toast(`${etat?.ical_nom ?? 'Pronote'} est à jour`)
+      toast(`${etat?.ical_nom ?? 'Calendrier de l’école'} est à jour`)
     } catch (err) {
-      toast(texteErreurLien(err), 'err')
+      toast(texteErreurLien(err, false, etat?.ical_nom?.toLowerCase() !== 'pronote'), 'err')
       void recharger()
     } finally {
       setRelit(false)
@@ -743,14 +741,21 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
             <button type="button" aria-label="Réglages de cet emploi du temps" aria-expanded={reglages} aria-controls="reglages-cours" onClick={() => (tap(), setReglages(!reglages))} className={`presse cible ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${reglages ? 'bg-teinte-doux text-teinte-fonce' : 'bg-carte text-encre shadow-carte'}`}><SlidersHorizontal size={17} strokeWidth={2.4} /></button>
             <BasculeVue vue={vue} onChange={setVue} />
           </div>
+          {estMoi && (
+            <button type="button" aria-haspopup="dialog" onClick={() => (tap(), setPartageOuvert(true))}
+              className="presse mx-4 mb-3 flex min-h-11 w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-teinte-doux px-3 text-sous font-semibold text-teinte-fonce">
+              <Users size={17} className="shrink-0" />
+              <span className="text-left">{prive ? 'Partager mon emploi du temps' : 'Gérer le partage'}</span>
+              <span className="ml-auto min-w-0 truncate text-note text-brume">{partageTexte}</span>
+              <ChevronRight className="shrink-0" size={16} />
+            </button>
+          )}
           <Volet id="reglages-cours" ouvert={reglages} deborde={12}>
             <div className="groupe mx-4 mb-3 shadow-carte">
               {[
                 // compléter, en haut avec les réglages de cet emploi du temps (Elisa, 19 déc. : « en bas ça fait bizarre ») ; le + d'Organiser fait la même chose
                 modifiable && <Reglage key="plus" Icone={Plus} nom={estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'} onClick={() => (tap(), onAjouter(e.id))} />,
-                // qui voit cet emploi du temps : le mien se règle d'un toucher ; celui d'un autre élève, on sait qu'il nous l'a montré
-                estMoi ? <Reglage key="qui" Icone={prive ? Lock : donnees.partage?.mode === 'famille' ? House : Users} nom="Qui le voit" valeur={partageTexte} onClick={() => (tap(), setPartageOuvert(true))} />
-                  : !modifiable && <Reglage key="qui" Icone={Users} nom={`Partagé par ${e.display_name}`} />,
+                !estMoi && !modifiable && <Reglage key="qui" Icone={Users} nom={`Partagé par ${e.display_name}`} />,
                 // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent (pour qui peut modifier) ; un lien, lui, se relit
                 etat?.ical_nom && (etat.ical_fichier && !duTelephone
                   ? <Reglage key="source" Icone={FileUp} nom={etat.ical_nom} valeur={`Fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`} onClick={modifiable ? () => (tap(), onAjouter(e.id, 'lien')) : undefined} />
@@ -855,7 +860,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
       )}
       {vacancesOuvertes && <VacancesEcole enfant={e} donnees={donnees} eleves={enfantsDe(state.members)} onClose={() => setVacancesOuvertes(false)} onGarde={(l) => { setDonnees({ ...donnees, calendriers: [...(donnees.calendriers ?? []).filter((c) => !l.some((x) => x.member_id === c.member_id)), ...l] }); signalerCours() }} />}
       {partageOuvert && <PartageSheet partage={donnees.partage ?? null} onGarder={(p) => void reglerPartage(p)} onClose={() => setPartageOuvert(false)} />}
-      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} modifiable={modifiable} estMoi={estMoi} source={etat?.ical_nom ?? 'Pronote'} fichier={!!etat?.ical_fichier && !duTelephone} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
+      {fiche && <CoursFiche creneau={fiche.c} date={fiche.date} enfant={e} modifiable={modifiable} estMoi={estMoi} source={etat?.ical_nom ?? 'Calendrier de l’école'} fichier={!!etat?.ical_fichier && !duTelephone} onClose={() => setFiche(null)} estPret={(l) => estPret(e.id, isoJour(fiche.date), l)} cocher={(l, v) => cocher(e.id, isoJour(fiche.date), l, v)} />}
     </div>
   )
 }
@@ -1095,7 +1100,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
       onClose={onClose}
       footer={<Btn onClick={() => onGarder({ mode, avec: mode === 'selection' ? avec : [] })} disabled={personne}>{personne ? 'Choisis au moins une personne' : 'Enregistrer'}</Btn>}
     >
-      <p className="mb-3 text-sous text-brume text-pretty">Les personnes qui le voient peuvent cocher ce qu’il faut glisser dans le sac. Personne d’autre que toi ne peut le modifier.</p>
+      <p className="mb-3 text-sous text-brume text-pretty">Tes proches pourront afficher tes horaires dans leur calendrier. Tu gardes la main sur les modifications.</p>
       <div role="radiogroup" aria-label="Qui le voit" className="flex flex-col gap-2">
         {choix.map(({ k, titre, texte, Icone }) => {
           const actif = mode === k
@@ -1148,7 +1153,7 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
           )}
         </div>
       )}
-      <p className="mt-4 text-note text-pale">Le lien Pronote, lui, n’est montré à personne.</p>
+      <p className="mt-4 text-note text-pale">Le lien du calendrier reste privé.</p>
     </Sheet>
   )
 }
@@ -1507,7 +1512,7 @@ function AjoutPhoto({ enfant, document: unDocument, onClose, onRetour }: { enfan
         toast(`${enfant.id === state.me.id ? 'Ton emploi du temps' : `L’emploi du temps ${elideDe(enfant.display_name)}`} est importé`)
         onClose()
       } catch (e) {
-        setErreur(texteErreurFichier(e, !estEnfant(enfant)))
+        setErreur(texteErreurFichier(e, !estEnfant(enfant) || !enFrance()))
       } finally {
         setLit(false)
       }
@@ -1620,6 +1625,7 @@ function texteErreurLien(e: unknown, ici = false, sansPronote = false): string {
   if (sansPronote && autres[k]) return autres[k]
   return (
     {
+      vide: 'Aucun créneau à venir dans ce calendrier. Vérifie les dates choisies lors de l’export.',
       lien: 'Ce lien ne ressemble pas à un lien de calendrier. Copie le lien entier (il commence par https:// ou webcal://).',
       injoignable: `Le site de l’école ne répond pas. Réessaie dans un instant.${fichier}`,
       perime: 'Ce lien ne marche plus : l’école l’a sans doute changé. Copie le nouveau lien dans Pronote.',
@@ -1659,13 +1665,13 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
   const moi = enfant.id === state.me.id
   // études, formation, reconversion (Elisa, 17 déc.) : le lien vient de l'école ou du centre, pas de Pronote
   const adulte = !estEnfant(enfant)
-  // (le QR code du lien : PRONOTE seulement)
-  const qr = !adulte && (plateforme ? plateforme.id === 'pronote' : enFrance())
+  const pronote = plateforme?.id === 'pronote'
+  const occupe = useRef(false)
   const sonEmploi = moi ? 'Ton emploi du temps' : `L’emploi du temps ${elideDe(enfant.display_name)}`
   const [url, setUrl] = useState('')
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [relie, setRelie] = useState<{ nom: string; fichier: boolean } | null>(null)
+  const [relie, setRelie] = useState<{ nom: string; fichier: boolean } | null | undefined>(undefined)
   const [scan, setScan] = useState(false)
   const champFichier = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -1674,22 +1680,48 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
       setRelie(e?.ical_nom ? { nom: e.ical_nom, fichier: !!e.ical_fichier } : null)
     }, () => undefined)
   }, [api, state.family.id, enfant.id])
-  const relier = async (lien = url) => {
-    if (!lien.trim()) return
+  const lecture = useMemo(() => lireLienEcole(url), [url])
+  const probleme = (code: Extract<LectureLien, { erreur: string }>['erreur']) => {
+    if (code === 'plusieurs') return 'Plusieurs liens trouvés. Colle uniquement celui de l’emploi du temps.'
+    if (code === 'appli') return 'Ce lien sert à te connecter. Copie plutôt le lien d’abonnement iCal.'
+    if (code === 'page') return 'C’est une page à consulter. Cherche « S’abonner » ou « Exporter » et copie le lien iCal.'
+    if (code === 'long') return 'Ce lien est trop long. Importe le fichier .ics.'
+    return texteErreurLien(new Error('lien'), true, true)
+  }
+  const relier = async (lu = lecture) => {
+    if (occupe.current) return
+    if ('erreur' in lu) return setErreur(probleme(lu.erreur))
+    occupe.current = true
     setErreur(null)
     setEnCours(true)
     try {
-      await api.synchroniserCours(state.family.id, enfant.id, { url: lien.trim(), ...(plateforme ? { nom: plateforme.nom } : {}) })
+      const nom = lu.source ?? plateforme?.nom
+      await api.synchroniserCours(state.family.id, enfant.id, { url: lu.lien, ...(nom ? { nom } : {}) })
       garderCalendrier(state.family.id, enfant.id, null)
       success()
       signalerCours()
       toast(`${sonEmploi} est relié`)
       onClose()
     } catch (e) {
-      setErreur(texteErreurLien(e, true, adulte))
+      setErreur(texteErreurLien(e, true, (lu.source ?? plateforme?.nom)?.toLowerCase() !== 'pronote'))
     } finally {
+      occupe.current = false
       setEnCours(false)
     }
+  }
+  const recevoir = (t: string) => {
+    if (occupe.current) return
+    const lu = lireLienEcole(t)
+    if ('erreur' in lu) {
+      warn()
+      setUrl('')
+      setErreur(probleme(lu.erreur))
+      return
+    }
+    setErreur(null)
+    setUrl(lu.lien)
+    // Un lien opaque peut être un abonnement. Le laisser vérifier avant de l’envoyer.
+    if (lu.direct && relie === null) void relier(lu)
   }
   // le secours : le fichier .ics téléchargé dans Pronote ou ÉcoleDirecte, lu par le serveur comme le lien
   const importer = async (f: File | undefined) => {
@@ -1707,33 +1739,19 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
       toast(`${sonEmploi} est importé`)
       onClose()
     } catch (e) {
-      setErreur(texteErreurFichier(e, adulte))
+      setErreur(texteErreurFichier(e, !pronote))
     } finally {
       setEnCours(false)
     }
   }
-  // le QR code de « Export au format iCal », lu sur l'écran de l'ordinateur ; celui « de l'application » (un jeton de
-  // connexion à Pronote) n'est jamais envoyé
   const qrLu = (texte: string) => {
     setScan(false)
-    const r = lienDuQr(texte)
-    if ('lien' in r) {
-      setUrl(r.lien)
-      void relier(r.lien)
-    } else {
-      warn()
-      setErreur(r.erreur === 'appli'
-        ? 'Ce QR code sert à se connecter à Pronote. Scanne celui de « Export au format iCal », juste sous « Copier l’adresse ».'
-        : 'Ce QR code ne contient pas de lien de calendrier. Scanne celui de « Export au format iCal », dans Pronote.')
-    }
+    recevoir(texte)
   }
   const coller = async () => {
     try {
-      const t = (await navigator.clipboard.readText()).trim()
-      if (t) {
-        setUrl(t)
-        void relier(t)
-      }
+      const t = await navigator.clipboard.readText()
+      if (t.trim()) recevoir(t)
     } catch {
       document.getElementById('cours-lien')?.focus()
     }
@@ -1748,13 +1766,13 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
       signalerCours()
       onClose()
     } catch (e) {
-      setErreur(texteErreurLien(e))
+      setErreur(texteErreurLien(e, false, !pronote))
     }
   }
   if (scan) {
     return (
       <Sheet title="Scanner le QR code" onClose={onClose} retour={() => setScan(false)}>
-        <ScanQr consigne={moi ? 'Sur l’ordinateur, dans Pronote : Mes données › Compte › « Export au format iCal ». Vise le QR code dans le cadre.' : `Sur l’ordinateur, dans Pronote : Informations personnelles › Compte › « Export au format iCal », ${enfant.display_name} dans « Données à récupérer ». Vise le QR code dans le cadre.`} onLu={qrLu} />
+        <ScanQr consigne={!pronote ? 'Vise le QR code d’abonnement au calendrier de ton établissement.' : moi ? 'Sur l’ordinateur, dans Pronote : Mes données › Compte › « Export au format iCal ». Vise le QR code dans le cadre.' : `Sur l’ordinateur, dans Pronote : Informations personnelles › Compte › « Export au format iCal », ${enfant.display_name} dans « Données à récupérer ». Vise le QR code dans le cadre.`} onLu={qrLu} />
       </Sheet>
     )
   }
@@ -1763,7 +1781,10 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
       <p className="-mt-1 mb-4 text-center text-sous text-brume">{moi ? 'Pour ton emploi du temps' : `Pour l’emploi du temps ${elideDe(enfant.display_name)}`}</p>
       {/* trois étapes, les mêmes pour tous (Elisa, 20 déc. : « je simplifierais ainsi ») ; les espaces cités suivent qui */}
       <ol className="mb-4 flex flex-col gap-2.5 text-sous">
-        {(plateforme?.etapes ? [...plateforme.etapes, 'Copie le lien et colle-le ici.'] : [
+        {(plateforme?.etapes ? [...(pronote && moi ? [
+          'Sur PRONOTE, ouvre « Mes données › Compte ».',
+          'Dans « Export au format iCal », coche « Votre emploi du temps ».',
+        ] : plateforme.etapes), 'Copie le lien et colle-le ici.'] : [
           `Ouvre ton espace habituel (${estBebe(enfant) ? ESPACES_BEBE : adulte ? ESPACES_ADULTE : enFrance() ? ESPACES_ENFANT : ESPACES_MONDE}).`,
           'Recherche «\u00a0Exporter\u00a0» ou «\u00a0Synchroniser mon calendrier\u00a0».',
           'Copie le lien et colle-le ici.',
@@ -1778,37 +1799,40 @@ function AjoutLien({ enfant, plateforme, onClose, onRetour, onCapture }: { enfan
           </li>
         ))}
       </ol>
-      {plateforme?.datesSeulement && <p className="mb-4 rounded-2xl bg-teinte-doux/60 px-3.5 py-2.5 text-sous leading-snug text-encre text-pretty">Ce lien donne surtout les devoirs, les examens et les événements. Pour les heures de cours, ajoute une photo ou un PDF.</p>}
+      {(plateforme?.datesSeulement || ('source' in lecture && PLATEFORMES.some(p => p.datesSeulement && p.nom === lecture.source))) && <p className="mb-4 rounded-2xl bg-teinte-doux/60 px-3.5 py-2.5 text-sous leading-snug text-encre text-pretty">Ce lien donne surtout les devoirs, les examens et les événements. Pour les heures de cours, ajoute une photo ou un PDF.</p>}
       <p className="mb-1.5 text-note font-semibold text-brume">Lien du calendrier</p>
       <div className="flex items-center gap-2">
-        <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData('text').trim(); if (/^(webcals?|https?):\/\//i.test(t)) { e.preventDefault(); setUrl(t); void relier(t) } }} />
-        <button type="button" aria-label="Coller le lien" onClick={() => void coller()} className="presse flex h-[48px] shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce"><ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Coller</button>
+        <input enterKeyHint="done" id="cours-lien" className="champ min-w-0 flex-1" aria-label="Lien du calendrier" dir="ltr" inputMode="url" disabled={enCours} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="https://…" value={url}
+          onChange={e => { setErreur(null); setUrl(e.target.value) }}
+          onPaste={e => { const t = e.clipboardData.getData('text'); if (t) { e.preventDefault(); recevoir(t) } }} />
+        <button type="button" disabled={enCours} aria-label="Coller le lien" onClick={() => void coller()} className="presse flex h-[48px] shrink-0 items-center gap-1.5 rounded-full bg-teinte-doux px-4 text-sous font-bold text-teinte-fonce"><ClipboardPaste size={16} strokeWidth={2.4} aria-hidden="true" /> Coller</button>
       </div>
+      {url && 'lien' in lecture && !erreur && <p className="mt-2 text-note text-teinte-fonce" role="status">
+        <bdi translate="no">{lecture.source ?? new URL(lecture.lien).hostname}</bdi>
+        {!enCours && <> · <span>{relie ? 'Ce lien remplacera le calendrier actuel.' : 'Touche « Relier » pour vérifier ce lien.'}</span></>}
+      </p>}
       {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
       <div className="groupe mt-3 shadow-carte">
         {/* si le site refuse les serveurs : le fichier .ics, téléchargé au même endroit */}
-        <button type="button" onClick={() => (tap(), champFichier.current?.click())} disabled={enCours} className={`presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-50 ${qr ? 'border-b border-trait' : ''}`}>
+        <button type="button" onClick={() => (tap(), champFichier.current?.click())} disabled={enCours} className="presse-ligne flex min-h-[56px] w-full items-center gap-3 border-b border-trait px-3.5 py-2 text-left disabled:opacity-50">
           <FileUp size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             <span className="block text-sous font-semibold text-teinte-fonce">Importer un fichier .ics</span>
             <span className="block text-note text-brume">Il ne se met pas à jour tout seul.</span>
           </span>
         </button>
-        {/* le QR code de PRONOTE, quand il est ouvert sur un ordinateur */}
-        {qr && (
-          <button type="button" onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours} className="presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-50">
-            <ScanQrCode size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sous font-semibold text-teinte-fonce">Scanner le QR code</span>
-              <span className="block text-note text-brume">PRONOTE ouvert sur un ordinateur.</span>
-            </span>
-          </button>
-        )}
+        <button type="button" onClick={() => (tap(), setErreur(null), setScan(true))} disabled={enCours} className="presse-ligne flex min-h-[56px] w-full items-center gap-3 px-3.5 py-2 text-left disabled:opacity-50">
+          <ScanQrCode size={18} strokeWidth={2.4} className="shrink-0 text-teinte-fonce" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sous font-semibold text-teinte-fonce">Scanner le QR code</span>
+            <span className="block text-note text-brume">{pronote ? 'PRONOTE ouvert sur un ordinateur.' : 'QR code d’abonnement au calendrier'}</span>
+          </span>
+        </button>
       </div>
       <input ref={champFichier} type="file" accept=".ics,text/calendar" hidden onChange={(e) => (void importer(e.target.files?.[0]), (e.target.value = ''))} />
       {/* pas d'export possible : la capture d'écran, plus simple pour les parents et les ados (Elisa, 20 déc.) */}
       <div className="mt-4 rounded-2xl bg-teinte-doux/60 px-3.5 py-3">
-        <p className="text-sous text-encre text-pretty">Certains établissements ne permettent pas l’export de l’emploi du temps{adulte || !enFrance() ? '' : ', notamment sur PRONOTE'}.</p>
+        <p className="text-sous text-encre text-pretty">Certains établissements ne permettent pas l’export de l’emploi du temps{pronote ? ', notamment sur PRONOTE' : ''}.</p>
         <button type="button" onClick={() => (tap(), onCapture())} className="presse mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-carte px-4 text-sous font-semibold text-teinte-fonce shadow-carte">
           <Camera size={17} strokeWidth={2.4} aria-hidden="true" /> Importer depuis une capture d’écran
         </button>

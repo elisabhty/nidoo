@@ -738,6 +738,15 @@ struct Planche: View {
         return x
     }
 
+    /// Une nuit arrangée à part : ce soir, et elle seule.
+    private func aPart(_ h: Int, _ qui: [String]) -> EntreeNuits {
+        var x = nuits(h, repas: "biberon", notes: [(95, "biberon", nil)])
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: x.date)
+        x.etat?.bebes[0].apart = [String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0): qui]
+        x.etat?.bebes[0].autres = qui.filter { $0.hasPrefix("nom:") }.map { .init(id: $0, n: $0.dropFirst(4).replacingOccurrences(of: " ", with: "\u{00A0}"), c: "peche", la: true) }
+        return x
+    }
+
     /// Des jumeaux, chez un parent seul, en journée.
     private var jumeauxSeul: EntreeNuits {
         var x = nuits(14, repas: "biberon", jumeaux: true, notes: [(130, "biberon", nil)], seul: true)
@@ -1679,6 +1688,18 @@ struct Planche: View {
             HStack(spacing: 24) {
                 Cadre(f: .systemSmall) { VueMaison(e: saison("anniversaire-jardin", 3), f: .systemSmall) }
                 Cadre(f: .systemSmall) { VueMaison(e: saison("anniversaire-jardin", 4), f: .systemSmall) }
+            }
+        case 203:
+            // « Qui veille cette nuit ? » (31 déc.) : mamie toute la nuit, le soir puis la nuit ; mamie puis moi
+            Cadre(f: .systemMedium) { VueNuits(e: aPart(17, ["nom:Mamie", "nom:Mamie"]), f: .systemMedium) }
+            Cadre(f: .systemMedium) { VueNuits(e: aPart(23, ["nom:Mamie", "exemple:ex-1"]), f: .systemMedium) }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: aPart(17, ["nom:Mamie", "nom:Mamie"]), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: aPart(23, ["nom:Mamie", "nom:Mamie"]), f: .systemSmall) }
+            }
+            HStack(spacing: 24) {
+                Cadre(f: .systemSmall) { VueNuits(e: aPart(17, ["nom:Tata Lili", "exemple:ex-1"]), f: .systemSmall) }
+                Cadre(f: .systemSmall) { VueNuits(e: aPart(23, ["exemple:ex-1", "nom:Mamie"]), f: .systemSmall) }
             }
         case 179:
             Cadre(f: .systemMedium) { VueMaison(e: maisonA(2), f: .systemMedium) }

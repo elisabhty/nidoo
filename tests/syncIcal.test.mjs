@@ -40,6 +40,9 @@ const ICS = ['BEGIN:VCALENDAR', 'PRODID:-//INDEX EDUCATION//PRONOTE//FR',
   'BEGIN:VEVENT', 'UID:anglais@pronote', `DTSTART;TZID=Europe/Paris:${quand(10)}`, `DTEND;TZID=Europe/Paris:${quand(11)}`, 'SUMMARY:Anglais', 'DESCRIPTION:Prof absent',
   'BEGIN:VALARM', 'UID:rappel', 'DESCRIPTION:Rappel', 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
 const pages = {
+  '/calendar/export_execute.php': () => new Response(Buffer.from(ICS.replace('Anglais', 'Español').replaceAll('VEVENT', 'vevent'), 'latin1'), { headers: { 'content-type': 'text/calendar; charset="ISO-8859-1"' } }),
+  '/vide.ics': () => new Response('BEGIN:VCALENDAR\nEND:VCALENDAR'),
+  '/page.ics': () => new Response('<html>' + ICS + '</html>'),
   '/ical/eleve.ics': () => new Response(ICS, { headers: { 'content-type': 'text/calendar' } }),
   '/ical/demenage.ics': () => new Response(null, { status: 302, headers: { location: 'https://edt.lycee-exemple.fr/ical/eleve.ics' } }),
   '/ical/piege.ics': () => new Response(null, { status: 302, headers: { location: 'https://169.254.169.254/latest/meta-data' } }),
@@ -51,7 +54,7 @@ const requetes = []
 globalThis.fetch = async (url, init) => {
   const u = new URL(url)
   requetes.push({ url: u, init })
-  if (!['0750001a.index-education.net', 'edt.lycee-exemple.fr'].includes(u.hostname)) throw new Error('pas de réseau dans les tests')
+  if (!['0750001a.index-education.net', 'edt.lycee-exemple.fr', 'campus.example.jp'].includes(u.hostname)) throw new Error('pas de réseau dans les tests')
   return (pages[u.pathname] ?? (() => new Response('?', { status: 500 })))()
 }
 
@@ -153,6 +156,19 @@ test('sync-ical : le fichier .ics remplace le lien, puis on délie', async () =>
   assert.equal(lien(), null)
   assert.equal(db.cours_seances.length, 0)
   assert.equal(etat().ical_nom, null)
+})
+
+test('sync-ical : abonnement international signé, puis remplacement impossible', async () => {
+  const url = 'https://campus.example.jp/calendar/export_execute.php?authtoken=' + 'a'.repeat(1500)
+  assert.equal((await appeler({ url })).nb, 2)
+  assert.equal(etat().ical_nom, 'Moodle')
+  assert.ok(db.cours_seances.some(s => s.titre === 'Español'))
+  for (const [fichier, erreur] of [['vide.ics', 'vide'], ['page.ics', 'pas-calendrier']]) {
+    assert.equal((await appeler({ url: 'https://campus.example.jp/' + fichier })).erreur, erreur)
+    assert.equal(lien(), url)
+    assert.equal(db.cours_seances.length, 2)
+  }
+  await appeler({ oublier: true })
 })
 
 test('sync-ical : l’emploi du temps d’une lycéenne qui a son compte est à elle', async () => {

@@ -4,7 +4,8 @@ import { heureLocale } from '../langues/dates'
 import { enviesLieuxConnus, lireEnviesLieux } from '../lib/ficheEvenement'
 import { peutModifierEvenement } from '../lib/droits'
 import { elideDe } from '../lib/elision'
-import { Loader2, Lock, AlignLeft, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
+import { MesHumeurs } from './MesHumeurs'
+import { History, Loader2, Lock, AlignLeft, Ticket, Utensils, FileText, Paperclip, TriangleAlert, Video, Cake, CalendarClock, CalendarDays, CalendarPlus, Camera, Check, Plus, ChevronDown, ChevronRight, Clock, Ellipsis, X, Frame, Images, ListChecks, MapPin, Mic, PenLine, Pencil, Phone, Repeat, Share, SlidersHorizontal, Sticker as StickerIcon, Timer, Trash2, Undo2, Users, House } from 'lucide-react'
 import type { Acces } from '../lib/accesTaches'
 import { creneauxDuJour, vacancesDu } from '../lib/cours'
 import { maisonLoin, useCours } from './cours'
@@ -107,6 +108,7 @@ export function MoodSheet(props: PropsHumeur) {
 function SaisieHumeur({ onClose, who, jour, brouillon }: PropsHumeur & { who: Member; jour: string }) {
   const { state, run } = useHome()
   const mine = who.id === state.me.id
+  const [historique, ouvrir] = useState(false)
   const current = isToday(who.mood_at) ? who.mood : null
   // Une interruption par widget garde la saisie en mémoire pour cette personne et ce jour seulement.
   const b = brouillon?.current
@@ -124,7 +126,7 @@ function SaisieHumeur({ onClose, who, jour, brouillon }: PropsHumeur & { who: Me
   const save = async () => {
     if (busy || jour !== todayKey()) return
     setBusy(true)
-    const ok = await run((api) => api.setMood(who.id, mood, mood ? note.trim() || null : null))
+    const ok = await run((api) => api.setMood(who.id, mood, mood ? note.trim() || null : null, mine ? jour : undefined))
     setBusy(false)
     if (ok) {
       success()
@@ -133,9 +135,24 @@ function SaisieHumeur({ onClose, who, jour, brouillon }: PropsHumeur & { who: Me
     }
   }
 
+  if (mine && historique) return <MesHumeurs jour={jour} retour={() => ouvrir(false)} onClose={onClose} choix={(h, changer, attente) => <ChoixHumeur mood={h} setMood={changer} busy={attente} />} />
+
   return (
     <Sheet title={mine ? 'Comment te sens\u2011tu aujourd’hui\u00A0?' : `Humeur ${elideDe(who.display_name)}`} onClose={onClose}>
+      {mine && <button type="button" disabled={busy} onClick={() => ouvrir(true)} className="presse mx-auto mb-2 flex min-h-11 items-center gap-2 rounded-full bg-teinte-doux px-4 text-note font-bold text-teinte-fonce"><History size={17}/>Historique<ChevronRight size={16}/></button>}
       <UneLigne className="text-center text-sous text-brume">{mine ? 'Partage ton humeur avec tes proches, même sans dire un mot.' : `${who.display_name} n’a pas de téléphone : dis à la famille comment ${sujet({ prenom: who.display_name, avatar: who.avatar })} va aujourd’hui.`}</UneLigne>
+      <ChoixHumeur mood={mood} setMood={setMood} busy={busy} />
+      <input enterKeyHint="done" className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} disabled={busy || (!mood && !!current)} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Btn className="mt-4" onClick={save} disabled={busy} manque={!mood && !current ? (mine ? 'ton humeur' : 'son humeur') : null}>
+        {!mood && current ? 'Effacer l’humeur' : mine ? 'Partager mon humeur' : 'Partager son humeur'}
+      </Btn>
+      {mine && <p className="mt-2 text-center text-legende text-brume">Après minuit, ton humeur et ton petit mot restent dans ton historique privé.</p>}
+    </Sheet>
+  )
+}
+
+function ChoixHumeur({ mood, setMood, busy }: { mood: string | null; setMood: (v: string | null) => void; busy: boolean }) {
+  return (
       <div className="mt-4 grid grid-cols-4 gap-2">
         {MOODS.map((m) => {
           const on = mood === m.key
@@ -163,11 +180,6 @@ function SaisieHumeur({ onClose, who, jour, brouillon }: PropsHumeur & { who: Me
           )
         })}
       </div>
-      <input enterKeyHint="done" className="champ mt-4 bg-carte!" placeholder={'Envie d’en dire un peu plus\u00A0?'} maxLength={80} disabled={busy || (!mood && !!current)} value={note} onChange={(e) => setNote(e.target.value)} />
-      <Btn className="mt-4" onClick={save} disabled={busy} manque={!mood && !current ? (mine ? 'ton humeur' : 'son humeur') : null}>
-        {!mood && current ? 'Effacer l’humeur' : mine ? 'Partager mon humeur' : 'Partager son humeur'}
-      </Btn>
-    </Sheet>
   )
 }
 

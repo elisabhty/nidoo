@@ -94,7 +94,7 @@ test('les mots : heures et durées', () => {
   assert.equal(N.duree(270), '4 h 30')
   assert.equal(N.duree(45), '45 min')
   assert.equal(N.ilYA(le(10, 1, 40).toISOString(), le(10, 3)), 'il y a 1 h 20')
-  assert.deepEqual(N.genresPour('mixte'), ['tetee', 'biberon', 'couche', 'calin'])
+  assert.deepEqual(N.genresPour('mixte'), ['tetee', 'biberon', 'couche', 'rendormi'])
 })
 
 const reveil = (id, qui, at, kind = 'tetee', cote = 'g') => ({ id, family_id: 'f', bebe_id: 'lou', member_id: qui, kind, cote, at: at.toISOString() })
@@ -234,6 +234,56 @@ test('historique : le 31 au soir et le 1er au matin forment une seule nuit, sans
   assert.equal(N.journalDe(notes, base, '2027-01-01', le(35, 10)).length, 1)
 })
 
+test('« Qui veille cette nuit ? » : mamie pour une nuit, le planning ne bouge pas (31 déc.)', () => {
+  const m = N.cleDuNom('  Mamie '), r = N.arranger({ ...base, apart: {} }, '2026-12-09', [m, m])
+  assert.equal(m, 'nom:Mamie')
+  assert.equal(N.nomLibre(m), 'Mamie')
+  assert.equal(N.nomLibre('elisa'), null)
+  let e = N.etatNuit(r, le(9, 23))
+  assert.deepEqual([e.garde, e.entiere, e.avantReleve, N.heureDe(e.jusqua)], [m, true, false, N.heureDe(e.fin)])
+  assert.equal(N.etatNuit(r, le(10, 3)).garde, m)
+  // le lendemain : comme si de rien n'était
+  assert.deepEqual(N.toursDe(r, '2026-12-10'), N.toursDe(base, '2026-12-10'))
+  assert.deepEqual([r.premier, r.ref, r.parents], [base.premier, base.ref, base.parents])
+  // deux tours, inversés, puis le planning habituel
+  const d = N.arranger(r, '2026-12-09', [m, 'elisa'])
+  assert.deepEqual(N.toursDe(N.echanger(d, '2026-12-09'), '2026-12-09'), ['elisa', m])
+  assert.equal(N.echanger(d, '2026-12-09').premier, base.premier)
+  assert.deepEqual(N.arranger(d, '2026-12-09', null).apart, {})
+  assert.deepEqual(N.arranger(d, '2026-12-09', ['paul', 'elisa']).apart, {})
+  // les vieilles nuits s'oublient ; les prénoms déjà venus se proposent
+  assert.deepEqual(Object.keys(N.arranger(d, '2026-12-20', [m, m]).apart), ['2026-12-20'])
+  assert.deepEqual(N.prenomsDejaVenus(d), ['Mamie'])
+  // un parent seul : mamie prend un tour, cette nuit-là seulement
+  const seul = N.arranger({ ...N.veillerSeul(base, 'elisa'), apart: {} }, '2026-12-09', [m, 'elisa'])
+  assert.equal(N.sansTour(seul, '2026-12-09'), false)
+  assert.equal(N.sansTour(seul, '2026-12-10'), true)
+  assert.equal(N.etatNuit(seul, le(10, 3)).garde, 'elisa')
+  // quelqu'un ne partage plus ces nuits : les nuits à part où il veillait partent avec lui
+  assert.deepEqual(N.veillerSeul(N.arranger({ ...base, apart: {} }, '2026-12-09', ['paul', m]), 'elisa').apart, {})
+})
+
+const geste = (kind, min, member_id = 'elisa') => ({ kind, at: le(10, 1, min).toISOString(), member_id, bebe_id: 'lou' })
+test('un réveil suivi reste ouvert pendant les soins, même après 30 minutes', () => {
+  const debut = geste('reveil', 0)
+  const soins = [geste('couche', 39), { ...geste('biberon', 8), ml: 110, commentaire: 'A bu doucement' }, debut]
+  assert.deepEqual(N.bilanNuit(soins), { nombre: 1, temps: 0, mesurees: 0, enCours: debut })
+  const fini = [geste('rendormi', 43, 'paul'), ...soins]
+  assert.deepEqual(N.bilanNuit(fini), { nombre: 1, temps: 43 * 60000, mesurees: 1, enCours: null })
+  assert.equal(N.compterRepas(fini), '1 biberon')
+  assert.equal(N.pourLaReleve(fini, 'lou', le(10, 2)).repas.commentaire, 'A bu doucement')
+})
+test('un autre réveil rapproché après Rendormi compte séparément', () => {
+  const liste = [geste('reveil', 0), geste('rendormi', 10), geste('reveil', 15), geste('rendormi', 19)]
+  assert.deepEqual(N.bilanNuit(liste.reverse()), { nombre: 2, temps: 840000, mesurees: 2, enCours: null })
+})
+test('un oubli ou deux prises en charge simultanées ne gonflent pas le bilan', () => {
+  assert.equal(N.compterReveils([geste('rendormi', 1)]), 0)
+  assert.equal(N.bilanNuit([geste('calin', 0), geste('rendormi', 55)]).mesurees, 0)
+  assert.equal(N.compterReveils([geste('reveil', 0), geste('reveil', 0, 'paul')]), 1)
+  assert.equal(N.compterReveils([geste('couche', 0), geste('couche', 31)]), 2)
+})
+
 test('les activités du jour restent lisibles après le coucher et après minuit, sans doublons', () => {
   const v=(id,d)=>({id,family_id:'f',bebe_id:'lou',member_id:'elisa',kind:'tetee',cote:null,at:d.toISOString()})
   const soir={...base,debut:21*60,fin:7*60,releve:2*60}
@@ -265,4 +315,18 @@ test('une tétée et une couche notées rapidement : l’échec de la première 
   assert.deepEqual(donnees.reveils.map(x=>x.id),['couche'])
   assert.equal(f.active(),false)
   assert.equal(relues,1)
+})
+
+test('un réveil commencé avant 8 h garde son responsable et sa durée au-delà du tampon', () => {
+  const v=(id,kind,h,m,member_id='elisa')=>({id,kind,member_id,bebe_id:'lou',at:le(10,h,m).toISOString()})
+  const debut=v('debut','reveil',7,55), fin=v('fin','rendormi',8,5,'paul'), couche=v('couche','couche',8,2), repas=v('repas','biberon',9,0)
+  const ouvert=N.journalDe([debut,couche],base,'2026-12-09',le(10,8,3))
+  assert.equal(N.bilanNuit(ouvert).enCours.member_id,'elisa')
+  const rows=[repas,fin,couche,debut]
+  const nuit=N.journalDe(rows,base,'2026-12-09',le(10,10)), jour=N.journeeDe(rows,base,le(10,10))
+  assert.deepEqual(nuit.map(x=>x.id),['fin','couche','debut'])
+  assert.deepEqual(N.bilanNuit(nuit),{nombre:1,mesurees:1,temps:600000,enCours:null})
+  assert.deepEqual(jour.map(x=>x.id),['repas'])
+  const nouvelle=N.journalDe([debut,v('soir','reveil',21,15)],base,'2026-12-09',le(10,22))
+  assert.deepEqual(nouvelle.map(x=>x.id),['debut'])
 })

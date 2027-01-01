@@ -660,7 +660,7 @@ export function createSupabaseBackend(): Backend {
     async historiqueNuits(fid, bebe, debut, fin) {
       const reveils: Reveil[] = []
       for (;;) {
-        const { data, error } = await sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at')
+        const { data, error } = await sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at, commentaire, ml')
           .eq('family_id', fid).eq('bebe_id', bebe).gte('at', debut).lt('at', fin)
           .order('at').order('id').range(reveils.length, reveils.length + 399)
         if (error) throw error
@@ -680,7 +680,7 @@ export function createSupabaseBackend(): Backend {
       const neuve = nuitsEnTrace !== false
       const [r, v, p, c] = await Promise.all([
         sb.from('nuits').select('*').eq('family_id', fid),
-        sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at').eq('family_id', fid).gte('at', depuis).order('at', { ascending: false }).limit(400),
+        sb.from('nuit_reveils').select('id, family_id, bebe_id, member_id, kind, cote, at, commentaire, ml').eq('family_id', fid).gte('at', depuis).order('at', { ascending: false }).limit(400),
         neuve ? sb.rpc('nuits_prises', { p_family: fid }) : null,
         neuve ? sb.from('nuit_changements').select('id, bebe_id, par, at, avant, apres').eq('family_id', fid).order('at', { ascending: false }).limit(30) : null,
       ])
@@ -1423,7 +1423,19 @@ export function createSupabaseBackend(): Backend {
       }
     },
 
-    async setMood(memberId, mood, note) {
+    async mesHumeurs(membre, debut, fin) {
+      return check(await sb.from('humeurs_privees').select('jour,humeur,note').eq('membre', membre).gte('jour', debut).lt('jour', fin)) ?? []
+    },
+    async humeurPassee(membre, jour, humeur, note) {
+      if (jour >= todayKey()) throw new Error('HUMEUR_DATE')
+      if (humeur) check(await sb.from('humeurs_privees').upsert({ membre, jour, humeur, note }))
+      else check(await sb.from('humeurs_privees').delete().eq('membre', membre).eq('jour', jour))
+    },
+    async setMood(memberId, mood, note, jourPersonnel) {
+      if (jourPersonnel) {
+        check(await sb.rpc('partager_mon_humeur', { p_membre: memberId, p_jour: jourPersonnel, p_humeur: mood, p_note: note }))
+        return
+      }
       const membre = check(await sb.from('members').update({ mood, mood_note: mood ? note : null })
         .eq('id', memberId).select('id').maybeSingle())
       if (!membre) throw new Error('HUMEUR_NON_ENREGISTREE')

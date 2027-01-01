@@ -5,7 +5,7 @@
 import { heureLocale } from '../langues/dates'
 
 export type Repas = 'sein' | 'biberon' | 'mixte'
-export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin'
+export type GenreReveil = 'tetee' | 'biberon' | 'couche' | 'calin' | 'rendormi' | 'reveil'
 export type Cote = 'g' | 'd'
 
 /** Les réglages des nuits d'un bébé (une ligne par bébé). Les heures sont en minutes depuis minuit. */
@@ -27,6 +27,10 @@ export type ReglageNuits = {
   allaite: string | null
   /** où dort le bébé : ses heures se lisent dans ce fuseau, même quand un parent est loin (absent : celui du téléphone) */
   fuseau?: string | null
+  /** les nuits à part (Elisa, 31 déc. : « si mamie est à la maison ») : le soir « AAAA-MM-JJ » → qui veille avant et après le relais.
+   *  Deux fois la même personne : toute la nuit. Un membre de la maison (son id), ou un prénom : « nom:Mamie ». Le lendemain, le
+   *  planning habituel reprend tout seul. (Absent : la base ne le connaît pas encore.) */
+  apart?: Record<string, [string, string]> | null
 }
 
 export type Reveil = {
@@ -35,6 +39,8 @@ export type Reveil = {
   bebe_id: string
   member_id: string
   kind: GenreReveil
+  commentaire?: string | null
+  ml?: number | null
   cote: Cote | null
   at: string
 }
@@ -123,13 +129,40 @@ export function quiCommence(r: Pick<ReglageNuits, 'parents' | 'premier' | 'ref'>
   return Math.abs(joursEntre(r.ref, cle)) % 2 === 0 ? r.premier : autre(r, r.premier)
 }
 
+/** Quelqu'un qui n'est pas dans la maison : on ne garde que son prénom. */
+const NOM = 'nom:'
+export const cleDuNom = (nom: string) => NOM + nom.replace(/\s+/g, ' ').trim().slice(0, 24)
+export const nomLibre = (id: string) => (id.startsWith(NOM) ? id.slice(NOM.length) : null)
+/** La nuit `cle` a-t-elle été arrangée à part ? */
+export const nuitApart = (r: Pick<ReglageNuits, 'apart'>, cle: string) => r.apart?.[cle] ?? null
+/** Les deux tours de la nuit `cle` : ceux qu'on a choisis pour elle seule, sinon ceux du planning. */
+export function toursDe(r: Pick<ReglageNuits, 'parents' | 'premier' | 'ref' | 'apart'>, cle: string): [string, string] {
+  const x = nuitApart(r, cle)
+  if (x) return x
+  const premier = quiCommence(r, cle)
+  return [premier, autre(r, premier)]
+}
+/** Personne à qui passer le relais cette nuit : ni tour, ni frise (un parent seul, sans nuit à part). */
+export const sansTour = (r: Pick<ReglageNuits, 'parents' | 'apart'>, cle: string) => enSolo(r) && !nuitApart(r, cle)
+/** Choisir qui veille la nuit `cle`, et elle seule ; comme d'habitude (ou `null`) : plus rien à part. Les vieilles nuits s'oublient. */
+export function arranger(r: ReglageNuits, cle: string, tours: [string, string] | null): ReglageNuits {
+  const apart = Object.fromEntries(Object.entries(r.apart ?? {}).filter(([k]) => k !== cle && joursEntre(k, cle) <= 7))
+  const habituel = toursDe({ ...r, apart: null }, cle)
+  if (tours && (tours[0] !== habituel[0] || tours[1] !== habituel[1])) apart[cle] = tours
+  return { ...r, apart }
+}
+/** Ceux qu'on a déjà appelés à la rescousse, les plus récents d'abord. */
+export const prenomsDejaVenus = (r: Pick<ReglageNuits, 'apart'>) => [...new Set(Object.entries(r.apart ?? {}).sort(([a], [b]) => b.localeCompare(a)).flatMap(([, t]) => t).flatMap((id) => nomLibre(id) ?? []))]
+/** Quelqu'un ne partage plus ces nuits : les nuits à part où il veillait s'en vont. */
+const sansApart = (r: ReglageNuits, parti: readonly string[]): ReglageNuits => (r.apart ? { ...r, apart: Object.fromEntries(Object.entries(r.apart).filter(([, t]) => !t.some((id) => parti.includes(id)))) } : r)
+
 export type Gardes = { cle: string; premier: string; second: string; debut: Date; releve: Date; fin: Date }
 export function gardesDe(r: ReglageNuits, cle: string): Gardes {
-  const premier = quiCommence(r, cle)
+  const [premier, second] = toursDe(r, cle)
   return {
     cle,
     premier,
-    second: autre(r, premier),
+    second,
     debut: aLaNuit(cle, r.debut, 0),
     releve: aLaNuit(cle, r.debut, premiereGarde(r)),
     fin: aLaNuit(cle, r.debut, longueur(r)),
@@ -144,15 +177,19 @@ export type EtatNuit = Gardes & {
   jusqua: Date | null
   /** la garde en cours est la première (avant la relève) */
   avantReleve: boolean
+  /** la même personne du soir au matin : pas de relais */
+  entiere: boolean
 }
 export function etatNuit(r: ReglageNuits, now: Date): EtatNuit {
   const { cle, enCours } = nuitConcernee(r, now)
   const g = gardesDe(r, cle)
-  const avantReleve = enCours && now < g.releve
+  const entiere = g.premier === g.second && !!nuitApart(r, cle)
+  const avantReleve = enCours && !entiere && now < g.releve
   return {
     ...g,
     enCours,
     avantReleve,
+    entiere,
     garde: enCours ? (avantReleve ? g.premier : g.second) : null,
     jusqua: enCours ? (avantReleve ? g.releve : g.fin) : null,
   }
@@ -229,7 +266,7 @@ export function remplacer(r: ReglageNuits, ancien: string, nouveau: string): Reg
   if (ancien === nouveau) return r
   const m = (id: string) => (id === ancien ? nouveau : id)
   // (qui allaitait n'est plus là : on le redemande, on ne le devine pas)
-  return { ...r, parents: r.parents.map(m), premier: m(r.premier), allaite: r.allaite === ancien ? null : r.allaite }
+  return { ...sansApart(r, [ancien]), parents: r.parents.map(m), premier: m(r.premier), allaite: r.allaite === ancien ? null : r.allaite }
 }
 
 /** Les réglages de départ : 21 h – 7 h, relève à 2 h (5 h chacun). Au sein, l'autre parent prend la première
@@ -246,10 +283,14 @@ export function partager(r: ReglageNuits, moi: string, avec: string, now: Date):
   return ajuster({ ...r, parents: d.parents, premier: d.premier, ref: d.ref, allaite: d.allaite })
 }
 /** Juste moi : plus de tour ni de relais. */
-export const veillerSeul = (r: ReglageNuits, moi: string): ReglageNuits => ({ ...r, parents: [moi], premier: moi, allaite: r.repas === 'biberon' ? null : moi })
+export const veillerSeul = (r: ReglageNuits, moi: string): ReglageNuits => ({ ...sansApart(r, r.parents.filter((p) => p !== moi)), parents: [moi], premier: moi, allaite: r.repas === 'biberon' ? null : moi })
 
 /** Échanger cette nuit : l'autre commence, et on alterne de nouveau à partir d'elle. */
-export const echanger = (r: ReglageNuits, cle: string): ReglageNuits => ({ ...r, premier: autre(r, quiCommence(r, cle)), ref: cle })
+export function echanger(r: ReglageNuits, cle: string): ReglageNuits {
+  // une nuit à part : on inverse celle-là, le planning ne bouge pas
+  const x = nuitApart(r, cle)
+  return x ? arranger(r, cle, [x[1], x[0]]) : { ...r, premier: autre(r, quiCommence(r, cle)), ref: cle }
+}
 
 /** Ce qui a changé, en mots : « le relais à 3 h (avant : 2 h) ». */
 export function direChangement(c: Pick<Changement, 'avant' | 'apres'>, nom: (id: string) => string): string[] {
@@ -283,18 +324,33 @@ export function reveilsEntre(liste: Reveil[], bebe: string, de: Date, a: Date): 
   const d = de.getTime(), f = a.getTime()
   return liste.filter((x) => x.bebe_id === bebe && Date.parse(x.at) >= d && Date.parse(x.at) <= f).sort(parDate)
 }
-/** Le journal d'une nuit : de 1 h avant son début à 1 h après sa fin (une tétée juste avant d'aller au lit compte). */
-export function journalDe(liste: Reveil[], r: ReglageNuits, cle: string, now: Date): Reveil[] {
+/** Une prise en charge ouverte dans le journal doit pouvoir se terminer après l'heure tampon.
+ *  Elle ne peut pas absorber la nuit suivante si le parent a oublié de noter Rendormi. */
+function finJournal(liste: Reveil[], r: ReglageNuits, cle: string, now: Date): number {
   const g = gardesDe(r, cle)
-  const fin = new Date(Math.min(g.fin.getTime() + 3600000, now.getTime() + 60000))
-  return reveilsEntre(liste, r.bebe_id, new Date(g.debut.getTime() - 3600000), fin)
+  const tampon = g.fin.getTime() + 3600000
+  const maintenant = now.getTime() + 60000
+  if (maintenant <= tampon) return maintenant
+  const debut = new Date(g.debut.getTime() - 3600000)
+  const active = bilanNuit(reveilsEntre(liste, r.bebe_id, debut, new Date(tampon))).enCours
+  if (!active) return tampon
+  const lendemain = new Date(g.debut.getFullYear(), g.debut.getMonth(), g.debut.getDate() + 1, 0, r.debut)
+  const limite = Math.max(tampon, Math.min(maintenant, lendemain.getTime() - 3600000 - 1))
+  const fin = reveilsEntre(liste, r.bebe_id, new Date(tampon + 1), new Date(limite))
+    .filter(x => x.kind === 'rendormi').pop()
+  return fin ? Date.parse(fin.at) : limite
 }
 
-/** La journée : ce qui est noté depuis la fin de la nuit dernière (elle garde une heure de plus), jusqu'à maintenant. Une tétée
- *  notée à 14 h n'était nulle part : on ne pouvait ni la relire, ni la corriger. */
+/** Le journal d'une nuit : de 1 h avant son début à 1 h après sa fin, ou jusqu'au Rendormi d'un réveil déjà ouvert. */
+export function journalDe(liste: Reveil[], r: ReglageNuits, cle: string, now: Date): Reveil[] {
+  const g = gardesDe(r, cle)
+  return reveilsEntre(liste, r.bebe_id, new Date(g.debut.getTime() - 3600000), new Date(finJournal(liste, r, cle, now)))
+}
+
+/** La journée : les activités qui suivent le journal de la nuit dernière. Une tétée à 14 h doit rester consultable. */
 export function journeeDe(liste: Reveil[], r: ReglageNuits, now: Date, precedente: ReglageNuits = r): Reveil[] {
   const n = nuitConcernee(r, now)
-  const fin = gardesDe(precedente, nuitDerniere(r, now)).fin.getTime() + 3600000
+  const fin = finJournal(liste, precedente, nuitDerniere(r, now), now)
   // Une fois la nuit ouverte, son journal reprend ce qui a été noté dans l'heure avant son début.
   const jusqua = n.enCours ? Math.min(now.getTime() + 60000, gardesDe(r, n.cle).debut.getTime() - 3600000 - 1) : now.getTime() + 60000
   return reveilsEntre(liste, r.bebe_id, new Date(fin + 1), new Date(jusqua))
@@ -307,12 +363,37 @@ export function compterRepas(liste: readonly Reveil[]): string | null {
   return t && b ? `${n} repas` : t ? `${n} tétée${n > 1 ? 's' : ''}` : `${n} biberon${n > 1 ? 's' : ''}`
 }
 
-/** Combien de fois le bébé s'est réveillé : ce qui se suit à moins de 30 min près est un seul réveil. */
+/** Les heures explicites servent au chronométrage. Les anciens journaux
+ * sans début de réveil conservent le regroupement à 30 minutes. */
+export function bilanNuit(liste: readonly Reveil[]) {
+  // L’affichage peut être décalé dans le fuseau de la maison.
+  const instantDe = (x: Reveil & { atReel?: string }) => Date.parse(x.atReel ?? x.at)
+  const ordre = (x: Reveil) => x.kind === 'reveil' ? 0 : x.kind === 'rendormi' ? 2 : 1
+  const gestes = [...liste].sort((a, b) => instantDe(a) - instantDe(b) || ordre(a) - ordre(b))
+  let dernier: number | null = null
+  let enCours: Reveil | null = null
+  let nombre = 0, mesurees = 0, temps = 0
+  for (const x of gestes) {
+    const instant = instantDe(x)
+    if (x.kind === 'rendormi') {
+      if (enCours) {
+        temps += instant - instantDe(enCours)
+        mesurees++
+      }
+      dernier = null
+      enCours = null
+      continue
+    }
+    if (enCours) continue
+    if (dernier === null || instant - dernier > 30 * 60000) nombre++
+    if (x.kind === 'reveil') enCours = x
+    dernier = instant
+  }
+  return { nombre, mesurees, temps, enCours }
+}
+
 export function compterReveils(liste: Reveil[]): number {
-  const t = liste.map((x) => Date.parse(x.at)).sort((a, b) => a - b)
-  let n = 0
-  for (let i = 0; i < t.length; i++) if (i === 0 || t[i] - t[i - 1] > 30 * 60000) n++
-  return n
+  return bilanNuit(liste).nombre
 }
 
 export type Releve = {
@@ -332,7 +413,7 @@ export function pourLaReleve(liste: Reveil[], bebe: string, now: Date): Releve {
 
 /** Les boutons du journal, selon ce que boit le bébé. */
 export const genresPour = (repas: Repas): GenreReveil[] =>
-  repas === 'sein' ? ['tetee', 'couche', 'calin'] : repas === 'biberon' ? ['biberon', 'couche', 'calin'] : ['tetee', 'biberon', 'couche', 'calin']
+  repas === 'sein' ? ['tetee', 'couche', 'rendormi'] : repas === 'biberon' ? ['biberon', 'couche', 'rendormi'] : ['tetee', 'biberon', 'couche', 'rendormi']
 
 // ───── Les mots ─────
 

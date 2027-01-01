@@ -25,7 +25,8 @@ import { MenusSemaine } from '../components/menus'
 import { IconeArticle, useIconesPretes } from '../components/iconeArticle'
 import { PastilleRayon, RayonsSheet } from '../components/rayons'
 import { IdeeSiri } from '../components/siri'
-import { isoJour } from '../lib/cours'
+import { isoJour, heureDite } from '../lib/cours'
+import { bornesParPersonne } from '../lib/horairesCombines'
 import { enRetard, ordonnerTaches, regrouperTaches } from '../lib/ordreTaches'
 import { BoutonPlus, MenuPlus, MotsGris } from '../components/ajoutCourses'
 import { aProposer, direRythme, pasMaintenant, reprisesDe } from '../lib/rythmeCourses'
@@ -125,6 +126,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
   /** un enfant qui change de maison ce jour-là */ changements?: Changement[]; onChangement?: (enfant: string) => void
 }) {
   const { state } = useHome()
+  const [details, setDetails] = useState<string[]>([])
   const retraits = useRetraits()
   // à la première fois : tout ce qui existe déjà est connu ; ensuite, un événement nouveau s'éclaire une fois
   if (!evtsInit && state.events.length) {
@@ -170,10 +172,14 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
         const ligne = `flex w-full scroll-mt-[110px] ${n ? 'border-t border-trait' : ''} ${now ? 'jour-ajd bg-teinte-doux/40' : ''}`
         // les créneaux des emplois du temps affichés, chacun à son heure : avant le premier rendez-vous qui commence après
         const hs = horaires?.(day) ?? []
+        const plages = bornesParPersonne(hs)
+        const combine = plages.length > 1
+        const deplie = details.includes(k)
+        const visibles = combine && !deplie ? [] : hs
         const minutesDe = (x: Ouvert) => (x.e.all_day || x.e.kind === 'anniversaire' ? -1 : x.at.getHours() * 60 + x.at.getMinutes())
         const hm = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5))
         const cs = (changements ?? []).filter((c) => c.jour === k)
-        const rangees: ({ t: 'e'; x: Ouvert } | { t: 'h'; h: HoraireAgenda } | { t: 'c'; c: Changement })[] = [...cs.map((c) => ({ t: 'c' as const, c, k: c.at.getHours() * 60 + c.at.getMinutes() + 0.2 })), ...list.map((x) => ({ t: 'e' as const, x, k: minutesDe(x) })), ...hs.map((h) => ({ t: 'h' as const, h, k: hm(h.c.debut) + 0.5 }))]
+        const rangees: ({ t: 'e'; x: Ouvert } | { t: 'h'; h: HoraireAgenda } | { t: 'c'; c: Changement })[] = [...cs.map((c) => ({ t: 'c' as const, c, k: c.at.getHours() * 60 + c.at.getMinutes() + 0.2 })), ...list.map((x) => ({ t: 'e' as const, x, k: minutesDe(x) })), ...visibles.map((h) => ({ t: 'h' as const, h, k: hm(h.c.debut) + 0.5 }))]
           .sort((a, b) => a.k - b.k)
         // un jour vide (à venir) : toute la ligne ajoute un événement ce jour-là
         if (!list.length && !hs.length && !cs.length && !past)
@@ -196,6 +202,23 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
             {/* (passé : l'image pâlit, le texte reste lisible, comme sur l'accueil) */}
             <div className={`min-w-0 flex-1 ${past ? 'jour-passe' : ''}`}>
               {ferieLigne}
+              {combine && (
+                <div className="my-2 rounded-2xl bg-teinte-doux/60 px-2.5">
+                  <button type="button" aria-expanded={deplie} onClick={() => { select(); setDetails(ds => deplie ? ds.filter(x => x !== k) : [...ds, k]) }}
+                    className="presse flex min-h-11 w-full items-center justify-between gap-1 text-left text-note font-bold text-teinte-fonce">
+                    {deplie ? 'Voir les horaires résumés' : 'Voir le détail des horaires'}
+                    <ChevronDown size={16} className={deplie ? 'rotate-180' : ''} />
+                  </button>
+                  {!deplie && plages.map(({ m, debut, fin }) => (
+                    <button key={m.id} type="button" onClick={() => onVoirHoraire?.(m.id)}
+                      className="presse flex min-h-11 w-full flex-wrap items-center gap-x-1.5 border-t border-trait py-1 text-left text-note">
+                      <Avatar m={m} size={26} />
+                      <span className="min-w-0 flex-1 truncate font-semibold">{m.id === state.me.id ? 'Moi' : m.display_name}</span>
+                      <span className="ml-auto whitespace-nowrap tabular-nums">{heureDite(debut)} – {heureDite(fin)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {rangees.length ? (
                 rangees.map((r, i) => {
                   // (la première s'en va : la suivante n'a plus rien au-dessus d'elle)
@@ -238,7 +261,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                   </Repli>
                   )
                 })
-              ) : ferieLigne ? null : (
+              ) : ferieLigne || combine ? null : (
                 <p className="flex min-h-[60px] items-center text-sous text-pale">Rien ce jour-là</p>
               )}
             </div>

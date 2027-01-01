@@ -152,3 +152,20 @@ test('le format réel de Pronote : la matière, pas le statut ; annulé seulemen
   // en UTC dans le fichier : 7 h Z = 8 h à Paris en hiver
   assert.equal(new Date(s[0].debut).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris' }), '08:00:00')
 })
+
+test('iCloud : une séance exclue par EXDATE sans RRULE disparaît, les autres restent', () => {
+  const seance = (uid, exclusion) => [
+    'BEGIN:VEVENT', 'UID:' + uid, 'SUMMARY:Design',
+    'DTSTART;TZID=Europe/Berlin:20261030T140000',
+    'DTEND;TZID=Europe/Berlin:20261030T170000',
+    'EXDATE;TZID=Europe/Berlin:20261204T140000', exclusion, 'END:VEVENT',
+  ]
+  const ics = ['BEGIN:VCALENDAR',
+    ...seance('retire', 'EXDATE;TZID=Europe/Berlin:20261030T140000'),
+    ...seance('utc', 'EXDATE:20261030T130000Z'),
+    ...seance('jour', 'EXDATE;VALUE=DATE:20261030'),
+    ...seance('maintenu', 'EXDATE;TZID=Europe/Berlin:20261030T150000'),
+    'END:VCALENDAR'].join('\r\n')
+  const cours = lireCalendrier(ics, new Date('2026-10-01'), new Date('2026-11-01'))
+  assert.deepEqual(cours.map(c => c.uid), ['maintenu'])
+})

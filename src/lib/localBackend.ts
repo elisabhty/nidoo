@@ -1,3 +1,5 @@
+import { lireLienEcole } from '../../supabase/functions/sync-ical/liens'
+import type { HumeurPrivee } from './types'
 import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
 import { peutModifierEvenement } from './droits'
 import { auVraiJour } from './fuseau'
@@ -9,7 +11,7 @@ import { prochaineFois } from './tachesRepetees'
 import { creneauxDuJour, isoJour, lundi, peutModifierCours, peutVoirCours, plusJours, type Cours, type CoursEnfant, type CoursNouveau, type ExceptionCours, type PartageCours, type Pret, type Seance, type Zone } from './cours'
 import type { CalendrierEcole } from './calendrierScolaire'
 import { demoAgir, demoCalendrier, demoFuseau, demoHistorique, demoDocument, demoCopies, demoEffacerCopie, demoApercu, demoListe, demoRejoindre, demoRelier } from './deuxDemo'
-import { etatNuit, fuseauDici, gardesDe, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
+import { etatNuit, fuseauDici, gardesDe, nomLibre, nuitDerniere, pourMoi, type Nuits, type Reveil } from './nuits'
 import type { Menu } from './menus'
 import { aReporter, depenseVisible, peutCorriger, peutRetirer, regleBudget, voitBudget, type Depense, type Mensuelle, type Poste } from './budget'
 import { NOM_MAX, type SaisieEnveloppe } from './enveloppes'
@@ -47,7 +49,7 @@ const lecteur = () => import('./lecture/lecteur')
 
 /** Un budget à part, comme la base le garde (20261227170000_plusieurs_budgets.sql). */
 type EnveloppeGardee = Omit<SaisieEnveloppe, 'acces'> & { par: string | null; acces: Acces; range: string | null }
-type Raw = { categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; enveloppes?: EnveloppeGardee[]; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
+type Raw = { journalHumeurs?: Record<string, HumeurPrivee[]>; categoriesTaches?: CategoriePerso[]; envies?: Envies; lieux?: EnvieLieu[]; nuits?: Nuits; recettes?: RecetteAjoutee[]; menus?: Menu[]; budget?: { repere: number | null; par: string | null; acces: Acces } | null; enveloppes?: EnveloppeGardee[]; depenses?: (Depense & { serie?: string })[]; mensuelles?: Mensuelle[]; cuisine?: PrefsCuisine; allergies?: FicheAllergies[]; habitudes?: FicheHabitudes[]; partages?: PartageDemo[] } & Omit<FamilyState, 'me' | 'weekly' | 'houseSince' | 'mot' | 'flags' | 'advent' | 'positions' | 'endroits' | 'endroitsPartages'> & { houseSince?: Record<string, string>; advent?: AdventDoor[] }
   & { endroits?: Endroit[]; numerosDemo?: boolean; bloquees?: PersonneBloquee[]; demandesPassees?: DemandePassee[] }
   & { caches?: Record<string, Cache>; motDemo?: MotMaison } & { dossiersDemo?: boolean; enfantsDemo?: boolean; commentairesDemo?: boolean; weeklyClaims?: Record<string, string>; aventDemo?: number }
   & { jeuxDemo?: boolean; decks?: Record<string, { deck: number[]; pending: number | null }> } & { accesDemo?: boolean }
@@ -1233,14 +1235,15 @@ export function createLocalBackend(): Backend {
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
         Object.assign(e, { ical_nom: /ecole.?directe/i.test(o.ics.slice(0, 4000)) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
       } else if (o.url) {
-        if (!/^(webcals?|https?):\/\/[^\s/]+\.[^\s/]+\/\S+/i.test(o.url.trim())) throw new Error('lien')
-        if (c.liens?.[o.url.trim()] && c.liens[o.url.trim()] !== memberId) throw new Error('autre-enfant')
-        c.liens = { ...c.liens, [o.url.trim()]: memberId }
+        const lu = lireLienEcole(o.url)
+        if ('erreur' in lu) throw new Error('lien')
+        if (c.liens?.[lu.lien] && c.liens[lu.lien] !== memberId) throw new Error('autre-enfant')
+        c.liens = { ...c.liens, [lu.lien]: memberId }
         const siens = c.cours.filter((x) => x.member_id === memberId)
         if (!siens.length) throw new Error('pas-calendrier')
         c.pronote[memberId] = siens
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
-        Object.assign(e, { ical_nom: o.nom || (/ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote'), ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
+        Object.assign(e, { ical_nom: o.nom || lu.source || 'Calendrier de l’école', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
       }
       save()
     },
@@ -1518,7 +1521,7 @@ export function createLocalBackend(): Backend {
       const f = fam(fid)
       const n = f.nuits ?? { reglages: [], reveils: [] }
       // les mêmes règles que la base : ses deux parents, personne d'autre
-      return pourMoi({ reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents] })), reveils: n.reveils.map((r) => ({ ...r })), changements: [...(n.changements ?? [])], trace: true }, myId(f))
+      return pourMoi({ reglages: n.reglages.map((r) => ({ ...r, parents: [...r.parents], apart: r.apart ?? {} })), reveils: n.reveils.map((r) => ({ ...r })), changements: [...(n.changements ?? [])], trace: true }, myId(f))
     },
     async reglerNuits(fid, r) {
       const f = fam(fid)
@@ -1527,6 +1530,8 @@ export function createLocalBackend(): Backend {
       const ancien = f.nuits?.reglages.find((x) => x.bebe_id === r.bebe_id)
       if (!bebe || !parents.length || parents.length > 2 || parents.length !== r.parents.length || parents[0] === parents[1] || !parents.includes(r.premier) || !parents.includes(myId(f)) || (ancien && !ancien.parents.includes(myId(f)))) throw new Error('Non autorisé')
       f.nuits ??= { reglages: [], reveils: [] }
+      // les mêmes règles que la base : deux noms par nuit, des membres de la maison ou un prénom
+      for (const t of Object.values(r.apart ?? {})) if (t.length !== 2 || t.some((id) => !nomLibre(id) && !f.members.some((m) => m.id === id && m.id !== r.bebe_id))) throw new Error('Non autorisé')
       const premiere = !ancien
       if (ancien) {
         const net = ({ parents, debut, releve, fin, premier, ref, repas, allaite }: typeof r) => ({ parents: [...parents], debut, releve, fin, premier, ref, repas, allaite })
@@ -1964,6 +1969,7 @@ export function createLocalBackend(): Backend {
       const avecUrl = (m: Moment) => ({ ...m, image_url: m.image_path, audio_url: m.audio_path ?? null, video_url: m.video_path ?? null, poster_url: m.poster_path ?? null, ...(m.photos?.length ? { photo_urls: m.photos } : {}) })
       return structuredClone({
         ...f,
+        journalHumeurs: undefined,
         me,
         requests: me.role === 'responsable' ? f.requests.filter((r) => r.status === 'attente') : [],
         weekly: { counts: weeklyCounts(f), claimed: f.weeklyClaims?.[weekKey()] ?? null },
@@ -2023,9 +2029,21 @@ export function createLocalBackend(): Backend {
       listeners.add(onChange)
       return () => void listeners.delete(onChange)
     },
+    async mesHumeurs(membre, debut, fin) {
+      const f = famOfMember(membre)
+      if (myId(f) !== membre) return []
+      return structuredClone((f.journalHumeurs?.[membre] ?? []).filter(x => x.jour >= debut && x.jour < fin))
+    },
+    async humeurPassee(membre, jour, humeur, note) {
+      const f = famOfMember(membre)
+      if (myId(f) !== membre || jour >= todayKey()) throw new Error('HUMEUR_DATE')
+      garderHumeur(f, membre, jour, humeur, note)
+      save()
+    },
     async setMood(memberId, mood, note) {
       const f = famOfMember(memberId)
       const m = f.members.find((x) => x.id === memberId)!
+      if (myId(f) === memberId) garderHumeur(f, memberId, todayKey(), mood, note)
       m.mood = mood
       m.mood_note = mood ? note : null
       m.mood_at = new Date().toISOString()
@@ -3038,4 +3056,11 @@ export function createLocalBackend(): Backend {
       save()
     },
   }
+}
+
+function garderHumeur(f: Raw, membre: string, jour: string, humeur: string | null, note: string | null) {
+  f.journalHumeurs ??= {}
+  const liste = (f.journalHumeurs[membre] ?? []).filter(x => x.jour !== jour)
+  if (humeur) liste.push({ jour, humeur, note })
+  f.journalHumeurs[membre] = liste
 }
