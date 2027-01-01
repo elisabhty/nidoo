@@ -599,7 +599,7 @@ function Commentaire({ valeur, changer, bloque = false }: { valeur: string; chan
     onChange={ev => changer(ev.currentTarget.value)}
     aria-label="Commentaire facultatif pour cette activité"
     placeholder="Commentaire pour cette activité (facultatif)"
-    className="my-2 block min-h-11 w-full resize-none field-sizing-content max-h-32 rounded-2xl border-2 border-dashed border-white/30 bg-transparent px-3 py-2 text-base nuit-clair placeholder:text-white/65 focus:border-amber-200" />
+    className="my-2 block min-h-11 w-full resize-none field-sizing-content max-h-32 rounded-2xl border-2 border-dashed border-white/30 bg-transparent px-3 py-2 text-[16px] nuit-clair placeholder:text-white/65 focus:border-amber-200" />
 }
 
 function DetailActivite({ x }: { x: Reveil }) {
@@ -730,7 +730,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
               <label className="nuit-pilule flex min-h-11 items-center gap-1 rounded-full px-3 text-note">
                 <input inputMode="numeric" aria-label="Quantité du biberon en millilitres (facultatif)" placeholder="—" value={volume}
                   onChange={ev => saisirVolume(ev.currentTarget.value.replace(/\D/g, '').slice(0, 4))}
-                  className="w-12 bg-transparent text-right text-base" /> ml
+                  className="w-12 bg-transparent text-right text-[16px]" /> ml
               </label>
             </div>
           ) : (
@@ -1184,7 +1184,7 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
         {!valide && <p className="mt-2 nuit-doux">Choisis une heure passée de cette nuit, dans les 36 dernières heures.</p>}
         {erreur && <p role="alert" className="nuit-ambre">Cette activité n’a pas pu être enregistrée. Réessaie.</p>}
         {edition.kind === 'biberon' && <label className="mt-3 flex items-center justify-between">Quantité (ml)
-          <input inputMode="numeric" className="nuit-pilule min-h-11 w-24 rounded-full px-3 text-center text-base" value={edition.volume ?? ''} disabled={envoi}
+          <input inputMode="numeric" className="nuit-pilule min-h-11 w-24 rounded-full px-3 text-center text-[16px]" value={edition.volume ?? ''} disabled={envoi}
             onChange={ev => modifier({...edition, volume: ev.currentTarget.value.replace(/\D/g, '').slice(0,4)})} />
         </label>}
         <Commentaire valeur={edition.commentaire ?? ''} changer={commentaire => modifier({...edition, commentaire})} bloque={envoi} />

@@ -1,3 +1,4 @@
+import { lireLienEcole } from '../../supabase/functions/sync-ical/liens'
 import type { HumeurPrivee } from './types'
 import { accesCreation, evenementVisible, preparatifAutorise } from './accesAgenda'
 import { peutModifierEvenement } from './droits'
@@ -1234,14 +1235,15 @@ export function createLocalBackend(): Backend {
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
         Object.assign(e, { ical_nom: /ecole.?directe/i.test(o.ics.slice(0, 4000)) ? 'ÉcoleDirecte' : 'Pronote', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: true })
       } else if (o.url) {
-        if (!/^(webcals?|https?):\/\/[^\s/]+\.[^\s/]+\/\S+/i.test(o.url.trim())) throw new Error('lien')
-        if (c.liens?.[o.url.trim()] && c.liens[o.url.trim()] !== memberId) throw new Error('autre-enfant')
-        c.liens = { ...c.liens, [o.url.trim()]: memberId }
+        const lu = lireLienEcole(o.url)
+        if ('erreur' in lu) throw new Error('lien')
+        if (c.liens?.[lu.lien] && c.liens[lu.lien] !== memberId) throw new Error('autre-enfant')
+        c.liens = { ...c.liens, [lu.lien]: memberId }
         const siens = c.cours.filter((x) => x.member_id === memberId)
         if (!siens.length) throw new Error('pas-calendrier')
         c.pronote[memberId] = siens
         c.cours = c.cours.filter((x) => x.member_id !== memberId)
-        Object.assign(e, { ical_nom: o.nom || (/ecoledirecte/i.test(o.url) ? 'ÉcoleDirecte' : 'Pronote'), ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
+        Object.assign(e, { ical_nom: o.nom || lu.source || 'Calendrier de l’école', ical_sync: new Date().toISOString(), ical_erreur: null, ical_fichier: false })
       }
       save()
     },

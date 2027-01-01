@@ -59,10 +59,15 @@ async function telecharger(url: string): Promise<string> {
       const tout = new Uint8Array(total)
       let k = 0
       for (const m of morceaux) (tout.set(m, k), (k += m.length))
-      return new TextDecoder().decode(tout)
+      const annonce = r.headers.get('content-type')?.match(/charset\s*=\s*["']?([\w.-]+)/i)?.[1]
+      const encodage = tout[0] === 255 && tout[1] === 254 ? 'utf-16le'
+        : tout[0] === 254 && tout[1] === 255 ? 'utf-16be'
+        : tout[0] === 239 && tout[1] === 187 && tout[2] === 191 ? 'utf-8' : annonce
+      try { return new TextDecoder(encodage).decode(tout) }
+      catch { return new TextDecoder().decode(tout) }
     } catch (e) {
       if (e instanceof Error && ['lien', 'perime', 'refuse', 'trop-gros'].includes(e.message)) throw e
-      console.error('sync-ical', new URL(ici).hostname, String(e).slice(0, 120))
+      console.error('sync-ical', new URL(ici).hostname, e instanceof Error ? e.name : 'réseau')
       throw new Error('injoignable')
     } finally {
       clearTimeout(minuterie)
@@ -167,7 +172,7 @@ Deno.serve(async (req) => {
   let seances, source: string | null = null
   try {
     const texte = await telecharger(url)
-    if (!texte.includes('BEGIN:VCALENDAR')) throw new Error('pas-calendrier')
+    if (!/^\s*BEGIN:VCALENDAR[ \t]*\r?\n/i.test(texte) || !/\nEND:VCALENDAR\s*$/i.test(texte)) throw new Error('pas-calendrier')
     seances = lireCalendrier(texte, depuis, jusqua, { fuseau })
     source = sourceDuCalendrier(texte, url)
   } catch (e) {
@@ -177,7 +182,11 @@ Deno.serve(async (req) => {
     return rendre({ erreur }, 422)
   }
 
-  if (corps.url) await admin.from('cours_liens').upsert({ member_id: membre, family_id: famille, url }, { onConflict: 'member_id' })
+  if (corps.url) {
+    if (!seances.some(x => new Date(x.fin).getTime() > Date.now())) return rendre({ erreur: 'vide' }, 422)
+    const { error } = await admin.from('cours_liens').upsert({ member_id: membre, family_id: famille, url }, { onConflict: 'member_id' })
+    if (error) return rendre({ erreur: 'reseau' }, 500)
+  }
   const nb = await ranger(famille, membre, seances)
   const nom = corps.url ? nomDonne || (source ?? 'Calendrier de l’école') : undefined
   await noter(famille, membre, { ical_sync: new Date().toISOString(), ical_erreur: null, ...(nom ? { ical_nom: nom, ical_fichier: false } : {}) })

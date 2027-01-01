@@ -1,3 +1,4 @@
+import { lireLienEcole } from '../../supabase/functions/sync-ical/liens'
 // Les plannings scolaires (Elisa, 10 déc. : sa maquette « Organiser · Plannings scolaires ») : l'emploi du temps de
 // chaque enfant, qu'on retrouve dans l'agenda (« Emplois du temps ») et dans « À venir » (sa journée, ce qu'il faut glisser
 // dans le sac). Ici, rien que le calcul : les semaines A et B, la journée d'un enfant (les cours de la semaine et les
@@ -413,22 +414,10 @@ export function chevauche(a: Pick<Cours, 'jour' | 'debut' | 'fin' | 'semaine'>, 
   return minutes(a.debut) < minutes(b.fin) && minutes(b.debut) < minutes(a.fin)
 }
 
-/** Ce que contient un QR code scanné dans « Relier Pronote » : le lien du calendrier (Pronote : « Export au format
- *  iCal »), ou pourquoi ce n'en est pas un. Le QR « de l'application » de Pronote (un jeton de connexion, en JSON) ou
- *  l'adresse du site lui-même ne partent jamais au serveur. */
+/** Le QR ne transporte jamais d’identifiants de connexion. */
 export function lienDuQr(texte: string): { lien: string } | { erreur: 'appli' | 'pas-lien' } {
+  const lu = lireLienEcole(texte)
+  if ('erreur' in lu) return { erreur: lu.erreur === 'appli' ? 'appli' : 'pas-lien' }
   const t = texte.trim()
-  if (t.startsWith('{')) {
-    try {
-      const j = JSON.parse(t) as Record<string, unknown> | null
-      if (j && typeof j === 'object' && ('jeton' in j || 'login' in j || 'url' in j)) return { erreur: 'appli' }
-    } catch {
-      /* pas du JSON */
-    }
-    return { erreur: 'pas-lien' }
-  }
-  if (!/^(webcals?|https?):\/\/\S+$/i.test(t) || t.length > 1000) return { erreur: 'pas-lien' }
-  // le site de Pronote (« eleve.html », « mobile.parent.html ») : de quoi se connecter, pas le calendrier
-  if (/\/pronote\/(mobile\.)?[a-z.]*\.html(?:[?#]|$)/i.test(t)) return { erreur: 'appli' }
-  return { lien: t }
+  return { lien: /^webcals?:/i.test(t) && t.replace(/^webcals?:/i, 'https:') === lu.lien ? t : lu.lien }
 }

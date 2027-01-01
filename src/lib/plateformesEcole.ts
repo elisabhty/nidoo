@@ -21,6 +21,8 @@ export const PLATEFORMES: readonly Plateforme[] = [
   // ───── Partout ─────
   { id: 'managebac', nom: 'ManageBac', pays: [], moyen: 'lien', etapes: [`Sur l’ordinateur, ouvre ${g('My Workspace')}, puis ${g('View All')} sur le calendrier du jour.`, `Touche ${g('Subscribe to Calendar')}.`], source: 'https://help.managebac.com/hc/en-us/articles/360018804712' },
   { id: 'veracross', nom: 'Veracross', pays: [], moyen: 'lien', etapes: [`Ouvre le portail des parents, puis ${g('Calendar Subscriptions')}.`, 'Copie le lien de l’emploi du temps de ton enfant.'], source: 'https://support.blakeschool.org/hc/en-us/articles/360049114492-Calendar-Subscriptions-in-the-myBlake-Portal' },
+  { id: 'timeedit', nom: 'TimeEdit', pays: ['SE', 'NO', 'DK', 'NL'], moyen: 'lien', etapes: ['Ouvre ton emploi du temps dans TimeEdit.', 'Choisis « Subscribe ».'], source: 'https://internt.slu.se/globalassets/mw/stod-serv/utbildning/ld/system/timeedit/manual-te-viewer-view-schedules-and-make-reservations-students-eng.pdf#page=11' },
+  { id: 'mytimetable', nom: 'MyTimetable', pays: ['NL', 'GB'], moyen: 'lien', etapes: ['Ouvre ton emploi du temps dans MyTimetable.', 'Choisis « Connect an external calendar ».'], source: 'https://manuals.uu.nl/en/manual/mytimetable-koppelen-aan-office-365/' },
   { id: 'moodle', nom: 'Moodle', pays: [], moyen: 'lien', datesSeulement: true, etapes: ['Ouvre le calendrier de Moodle et descends tout en bas.', `Touche ${g('Export calendar')}, puis ${g('Get calendar URL')}.`], source: 'https://docs.moodle.org/en/Calendar_export' },
   { id: 'finalsite', nom: 'Finalsite', pays: [], moyen: 'lien', datesSeulement: true, etapes: ['Ouvre le calendrier sur le site de l’école.', `Touche l’icône d’abonnement et choisis ${g('Standard iCal URL')}.`], source: 'https://www.chca-oh.org/my-all-school/ical-feed' },
   { id: 'canvas', nom: 'Canvas', pays: [], moyen: 'lien', datesSeulement: true, etapes: [`Ouvre ${g('Calendar')} dans le menu.`, `Touche ${g('Calendar Feed')}, à droite.`], source: 'https://community.canvaslms.com/docs/DOC-10691' },
@@ -69,11 +71,15 @@ const DOM: Record<string, string> = { GP: 'FR', GF: 'FR', MQ: 'FR', RE: 'FR', NC
 export const paysEcole = (code: string | null | undefined) => DOM[code ?? ''] ?? code ?? ''
 export const PAYS_ECOLE = [...new Set(PLATEFORMES.flatMap((p) => p.pays))]
 
+const alias: Record<string, string[]> = {
+  google: ['Google Calendar', 'Google Kalender', 'Google カレンダー', 'Google 日历', 'تقويم Google', 'calendariodegoogle'],
+  outlook: ['microsoft365', 'Office 365'], canvas: ['Instructure'], brightspace: ['D2L', 'Desire2Learn'],
+}
 const nu = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 /** Celles du pays (un lien d'abord), puis celles qu'on trouve partout ; une recherche regarde dans toutes. */
 export function plateformesDe(pays: string, recherche = ''): { ici: Plateforme[]; partout: Plateforme[] } {
   const q = nu(recherche), rang = { lien: 0, agenda: 1, document: 2 }
-  if (q) return { ici: PLATEFORMES.filter((p) => nu(p.nom).includes(q)), partout: [] }
+  if (q) return { ici: PLATEFORMES.filter((p) => [p.nom, ...(alias[p.id] ?? [])].some(n => nu(n).includes(q))), partout: [] }
   return {
     ici: PLATEFORMES.filter((p) => p.pays.includes(paysEcole(pays))).sort((a, b) => rang[a.moyen] - rang[b.moyen]),
     partout: PLATEFORMES.filter((p) => !p.pays.length),

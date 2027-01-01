@@ -1,3 +1,5 @@
+import { sourceDuLien, sourceDuTexte } from './liens.ts'
+export { lienValide } from './liens.ts'
 // Lire un calendrier iCal (RFC 5545) d'emploi du temps, d'où qu'il vienne : Pronote, ÉcoleDirecte, Skolengo, mais aussi WebUntis, ManageBac,
 // Canvas, Moodle, Google Agenda ou Outlook (Elisa, 28 déc. : « un moteur universel, plutôt qu'un connecteur par pays »). Rien que du texte,
 // sans Deno : testé à part (tests/ical.test.mjs, tests/icalMonde.test.mjs).
@@ -111,9 +113,9 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options
       else if (/^END:/i.test(ligne)) imbrique--
       continue
     }
-    if (ligne === 'BEGIN:VEVENT') ev = { props: {}, exclus: [], ajouts: [] }
+    if (/^BEGIN:VEVENT\s*$/i.test(ligne)) ev = { props: {}, exclus: [], ajouts: [] }
     else if (ev && /^BEGIN:/i.test(ligne)) imbrique = 1
-    else if (ligne === 'END:VEVENT') (ev && evts.push(ev), ev = null)
+    else if (/^END:VEVENT\s*$/i.test(ligne)) (ev && evts.push(ev), ev = null)
     else if (ev) {
       // (un « : » dans un réglage entre guillemets, « TZID="(UTC+01:00) Paris" », ne compte pas)
       const i = ligne.search(/:(?=(?:[^"]*"[^"]*")*[^"]*$)/)
@@ -181,7 +183,8 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options
       })
     }
 
-    if (!g.RRULE && !ajouts.length) { poser(debut); continue }
+    // Les exports iCloud peuvent garder des EXDATE après suppression de la règle.
+    if (!g.RRULE && !ajouts.length && !exclus.length) { poser(debut); continue }
     const sauf = new Set(exclus.map(instant)), autres = g['RECURRENCE-ID'] ? undefined : remplaces.get(g.UID.v.trim())
     // (« EXDATE:20261214 », sans heure, pour un cours à 9 h : ce jour-là)
     const saufJours = new Set(exclus.filter((x) => lireMur(x.v)?.jour).map((x) => x.v.trim()))
@@ -206,38 +209,8 @@ export function lireCalendrier(brut: string, depuis: Date, jusqua: Date, options
   return res.sort((a, b) => a.debut.localeCompare(b.debut)).slice(0, max)
 }
 
-/** D'où vient un calendrier : ce que dit son adresse, puis ce qu'il dit de lui (PRODID, X-WR-CALNAME) ; null si on ne sait pas. */
-const SOURCES: [RegExp, string][] = [
-  [/index.?education|pronote|hyperplanning/i, 'Pronote'], [/ecole.?directe|aplim/i, 'ÉcoleDirecte'], [/skolengo|kdecole/i, 'Skolengo'],
-  [/webuntis|untis/i, 'WebUntis'], [/schulmanager/i, 'Schulmanager'], [/iserv/i, 'IServ'], [/managebac|faria/i, 'ManageBac'], [/schoology/i, 'Schoology'], [/instructure|\bcanvas\b/i, 'Canvas'],
-  [/powerschool/i, 'PowerSchool'], [/parentsquare/i, 'ParentSquare'], [/veracross/i, 'Veracross'], [/finalsite/i, 'Finalsite'], [/blackbaud|myschoolapp/i, 'Blackbaud'], [/itslearning/i, 'itslearning'],
-  [/brightspace|desire2learn|\bd2l\b/i, 'Brightspace'], [/moodle/i, 'Moodle'], [/\btoddle/i, 'Toddle'], [/compass(?:.education|\.school)/i, 'Compass'], [/smartschool/i, 'Smartschool'], [/\barbor\b/i, 'Arbor'],
-  [/calendar\.google|google inc|google calendar/i, 'Google Agenda'], [/outlook|office365|microsoft/i, 'Outlook'], [/icloud|apple inc|mac os x|\bios\b/i, 'Calendrier Apple'],
-]
 const FRANCAISES = new Set(['Pronote', 'ÉcoleDirecte', 'Skolengo'])
 export function sourceDuCalendrier(brut: string, url = ''): string | null {
   const tete = deplier(brut.slice(0, 4000)).filter((l) => /^(PRODID|X-WR-CALNAME)[:;]/i.test(l)).join(' ')
-  let site = ''
-  try { site = url ? new URL(url).hostname : '' } catch { /* pas une adresse */ }
-  // (un fichier téléchargé d'une école, puis passé par l'agenda d'Apple, reste celui de l'école)
-  for (const t of [site, tete]) { const s = t && SOURCES.find(([r]) => r.test(t)); if (s) return s[1] }
-  return null
-}
-
-/** Un lien collé : webcal:// devient https:// ; seulement un vrai nom de site (pas une adresse IP ni le réseau local). */
-export function lienValide(brut: string): string | null {
-  let s = brut.trim()
-  if (!s || s.length > 1000) return null
-  s = s.replace(/^webcals?:\/\//i, 'https://').replace(/^http:\/\//i, 'https://')
-  let u: URL
-  try {
-    u = new URL(s)
-  } catch {
-    return null
-  }
-  if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return null
-  const h = u.hostname.toLowerCase()
-  if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':') || h.startsWith('[')) return null
-  if (/(^|\.)(localhost|local|internal|lan|home|arpa)$/.test(h)) return null
-  return u.toString()
+  return sourceDuLien(url) ?? sourceDuTexte(tete)
 }

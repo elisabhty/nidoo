@@ -154,7 +154,7 @@ export function repondreNuits(t: string, d: NuitsSiri | null | undefined, q: Qui
   return r('🌙', b.n, `Relève à ${re}`, `Cette nuit, c’est ${nom(e.premier)} de ${de} à ${re}, puis ${nom(e.second)} jusqu’à ${a}.`)
 }
 
-const REVEILS: Record<GenreReveil, string> = { biberon: 'un biberon', tetee: 'une tétée', couche: 'une couche', calin: 'un câlin' }
+const REVEILS: Record<GenreReveil, string> = { biberon: 'un biberon', tetee: 'une tétée', couche: 'une couche', calin: 'un câlin', reveil: 'un réveil', rendormi: 'un retour au sommeil' }
 export function noterReveil(x: NonNullable<ReturnType<typeof reveilDit>>, t: string, d: NuitsSiri | null | undefined, q: Qui): ReponseMaison {
   const l = d?.bebes ?? [], nommes = l.filter((b) => new RegExp(`(?:^| )${plat(b.n)}(?: |$)`).test(t)), b = nommes[0] ?? (l.length === 1 ? l[0] : null)
   if (!l.length) return r('🍼', 'Rien n’a changé', '', 'Je ne vois pas de nuits de bébé ici : elles ne sont visibles que par ses deux parents.')
