@@ -18,6 +18,8 @@
 // les horaires choisis entre les rendez-vous (éteint au départ) : pour voir qui est libre avant de prendre un rendez-vous.
 import { lireLienEcole, type LectureLien } from '../../supabase/functions/sync-ical/liens'
 import { MochiVide } from './mochiVide'
+import { prendrePhoto } from './appareil'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { locale, sens } from '../langues/parole'
 import { enBase64 } from '../lib/documentALire'
@@ -1539,6 +1541,12 @@ function AjoutPhoto({ enfant, document: unDocument, onClose, onRetour }: { enfan
       setLit(false)
     }
   }
+  const photographier = async () => {
+    const r = await prendrePhoto({ titre: 'Photographier l’emploi du temps', consigne: 'Pose la feuille bien à plat, avec toute la semaine dans la photo.', galerie: true, document: true })
+    if (r instanceof File) await lire(r)
+    else if (r === 'galerie') ouvrirChoixPhoto(galerie.current)
+    else if (r === 'natif') champ.current?.click()
+  }
   const gardes = (lus ?? []).filter((x) => x.garde)
   const valider = async () => {
     setEnCours(true)
@@ -1605,8 +1613,8 @@ function AjoutPhoto({ enfant, document: unDocument, onClose, onRetour }: { enfan
         </p>
         {erreur && <p role="alert" className="mt-3 rounded-2xl bg-peche-doux px-3.5 py-2.5 text-sous text-peche-fonce">{erreur}</p>}
         <div className="mt-5 w-full">
-          <Btn onClick={() => (tap(), champ.current?.click())} disabled={lit}>{unDocument ? <FileUp size={18} strokeWidth={2.4} /> : <Camera size={18} strokeWidth={2.4} />} {lit ? 'Lecture…' : unDocument ? (erreur ? 'Un autre fichier' : 'Choisir le document') : erreur ? 'Une autre photo' : 'Prendre la photo'}</Btn>
-          {!unDocument && !lit && <button type="button" onClick={() => (tap(), galerie.current?.click())} className="presse mt-1.5 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-teinte-fonce">Choisir une photo déjà prise</button>}
+          <Btn onClick={() => (tap(), unDocument ? champ.current?.click() : void photographier())} disabled={lit}>{unDocument ? <FileUp size={18} strokeWidth={2.4} /> : <Camera size={18} strokeWidth={2.4} />} {lit ? 'Lecture…' : unDocument ? (erreur ? 'Un autre fichier' : 'Choisir le document') : erreur ? 'Une autre photo' : 'Prendre la photo'}</Btn>
+          {!unDocument && !lit && <button type="button" onClick={() => (tap(), ouvrirChoixPhoto(galerie.current))} className="presse mt-1.5 flex min-h-11 w-full items-center justify-center text-sous font-semibold text-teinte-fonce">Choisir une photo déjà prise</button>}
         </div>
         <p className="mt-3 text-note text-pale text-balance">Une photo ou un PDF reste sur ton téléphone : on n’y lit que les horaires.</p>
         <input ref={champ} type="file" accept={unDocument ? '.ics,text/calendar,application/pdf,image/*' : 'image/*'} {...(unDocument ? {} : { capture: 'environment' as const })} hidden onChange={(e) => (void lire(e.target.files?.[0]), (e.target.value = ''))} />

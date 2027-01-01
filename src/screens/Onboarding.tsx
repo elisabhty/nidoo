@@ -15,6 +15,7 @@ import { lookPropose as lookDe, Ressemblance, type Onglet } from '../components/
 import { Present, Scene, vueFenetre, type Vue } from '../components/scene'
 import { TourneCle } from '../components/tourneCle'
 import { Avatar, Sheet } from '../components/ui'
+import { choisirPhotoNidoo } from '../components/choisirPhotoNidoo'
 import { PASSER_POUR_LE_TEST } from '../config'
 import { ageProfil, groupeAge } from '../lib/ageProfil'
 import { motAnniversaire } from '../lib/arrivee'
@@ -1070,7 +1071,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
         // revient au choix, et en relisant ses réponses, le lien le fait. Pas encore de personnage : le bouton ouvre les photos
         return persoPret
           ? { label: suite, ok: !lit, go: avecTap(suivant), ...(correction ? { second: { label: 'Choisir un autre personnage', icone: <Sparkles aria-hidden="true" />, off: lit, go: avecTap(() => { setLecture(null); setPersoPret(false) }) } } : { mot: 'Tu pourras personnaliser ton personnage plus tard.' }) }
-          : { label: lit ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: !lit, icone: lit ? null : <Camera aria-hidden="true" />, go: avecTap(() => champPhoto.current?.click()), second: choisir }
+          : { label: lit ? 'Mochi crée ton personnage…' : 'Choisir une photo', ok: !lit, icone: lit ? null : <Camera aria-hidden="true" />, go: avecTap(() => void choisirPhotoNidoo(champPhoto)), second: choisir }
       }
       case 'choix':
         return { label: 'Continuer', ok: !!path, go: avecTap(suivant) }
@@ -1289,7 +1290,7 @@ export default function Onboarding({ onCancel }: { onCancel?: () => void }) {
           ) : !persoPret && <Bulle key={lecture?.msg ?? 'photo'} className="sv-bulle sv-bulle-droite" texte={lecture?.etat === 'erreur' ? lecture.msg ?? '' : 'Montre-moi une photo, et je crée ton personnage !'} />}
         </div>
         {persoPret && !enLecture && (
-          <Ressemblance avatar={avatar} propositions={proches} photo={lecture?.photo} depuis={lecture?.depuis} onglet={ongletVu} ouvrir={setOnglet} choisir={choisirProche} regler={reglerPerso} lunettes={mettreLunettes} reprendre={() => champPhoto.current?.click()} />
+          <Ressemblance avatar={avatar} propositions={proches} photo={lecture?.photo} depuis={lecture?.depuis} onglet={ongletVu} ouvrir={setOnglet} choisir={choisirProche} regler={reglerPerso} lunettes={mettreLunettes} reprendre={() => void choisirPhotoNidoo(champPhoto)} />
         )}
         <input ref={champPhoto} type="file" accept="image/*" hidden onChange={(e) => (void lirePhoto(e.target.files?.[0]), (e.target.value = ''))} />
         {galerieOuverte && (

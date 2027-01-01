@@ -18,6 +18,7 @@ import { decrire, figurinesPour, touches, type Presentation, type Proposee } fro
 import { useStore } from '../lib/store'
 import { VISAGES } from '../lib/visages'
 import { Character } from './Character'
+import { choisirPhotoNidoo } from './choisirPhotoNidoo'
 import './ressemblance.css'
 
 /** Une figurine proposée, sur ce qu'on avait déjà (ses habits de la boutique restent), avec ses petites touches. */
@@ -174,7 +175,7 @@ export function DepuisPhoto({ avatar, choisir, autre = false }: { avatar: string
   const moi = persoOf(lookOf(avatar)).id
   return (
     <div className="dp" aria-live="polite">
-      <button type="button" className="dp-ligne presse" disabled={etat === 'lit'} onClick={() => { tap(); champ.current?.click() }}>
+      <button type="button" className="dp-ligne presse" disabled={etat === 'lit'} onClick={() => { tap(); void choisirPhotoNidoo(champ) }}>
         <span className="dp-rond" data-lit={etat === 'lit' || undefined}>{photo ? <img src={photo} alt="" draggable={false} /> : <Camera aria-hidden="true" />}</span>
         <span className="min-w-0 flex-1">
           <b>{etat === 'lit' ? (autre ? 'Je regarde la photo…' : 'Je regarde ta photo…') : etat === 'ok' ? (autre ? 'Ils lui ressemblent' : 'Ils te ressemblent') : 'Partir d’une photo'}</b>

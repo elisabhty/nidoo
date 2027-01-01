@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { placePrenom } from '../lib/elision'
 import { Check, ChevronDown, ChevronRight, ExternalLink, Eye, EyeOff, Gift, Heart, Trash2, ImagePlus, Images, Link, LockKeyhole, MessageCircleHeart, MoreHorizontal, Pencil, Plus, RotateCcw, ScanBarcode, Tag, X, type LucideIcon } from 'lucide-react'
 import { accompagnerDepli, Art, AuDessus, Avatar, Btn, confirmer, Sheet, Etage } from './ui'
+import { choisirPhotoNidoo } from './choisirPhotoNidoo'
 import { Rangee, RangeeAvecPlus } from './rangee'
 import { couleurPuce } from '../lib/puces'
 import { useHome } from '../lib/store'
@@ -1261,7 +1262,7 @@ function EnvieSheet({ initial, brouillon, ownerId, occasion, autresOccasions, li
         </div>
         {optionsPhoto && <div className="anim-fondu mt-2 rounded-2xl bg-carte px-3 shadow-carte">
           <div className="flex flex-wrap items-center justify-between gap-x-3 text-note font-semibold text-teinte-fonce">
-            <button type="button" disabled={occupe} onClick={() => input.current?.click()} className="presse min-h-11">{photoValide ? 'Changer la photo' : 'Choisir une photo'}</button>
+            <button type="button" disabled={occupe} onClick={() => void choisirPhotoNidoo(input)} className="presse min-h-11">{photoValide ? 'Changer la photo' : 'Choisir une photo'}</button>
             <button type="button" disabled={occupe} aria-expanded={urlPhotoOuverte} onClick={() => setUrlPhotoOuverte((v) => !v)} className="presse min-h-11">À partir d’un lien</button>
             {photo && <button type="button" aria-label="Retirer la photo" disabled={occupe} className="presse min-h-11 text-[#A53F65]" onClick={() => {
               choixPhoto.current++

@@ -19,13 +19,13 @@ import { cq } from '../lib/vieilIphone'
 /** La photo prise ; « galerie » : la personne préfère sa photothèque ; « natif » : pas de caméra possible ici,
  *  on passe par l'appareil du téléphone ; null : fermé sans photo. */
 export type ReponseAppareil = File | 'galerie' | 'natif' | null
-type Options = { titre?: string; consigne?: string; galerie?: boolean; /** Préparer l'éditeur derrière le viseur, avant de le fermer. */ preparerPhoto?: (file: File) => Promise<boolean> }
-type Demande = Options & { video?: { maxS: number }; resolve: (r: ReponseAppareil) => void }
+export type OptionsAppareil = { titre?: string; consigne?: string; galerie?: boolean; /** Pour lire un document, garder davantage de détails sans changer le viseur. */ document?: boolean; /** Préparer l'éditeur derrière le viseur, avant de le fermer. */ preparerPhoto?: (file: File) => Promise<boolean> }
+type Demande = OptionsAppareil & { video?: { maxS: number }; resolve: (r: ReponseAppareil) => void }
 
 let ouvrir: ((d: Demande) => void) | null = null
 
 /** Ouvre l'appareil photo de Nidoo, par-dessus tout le reste. */
-export function prendrePhoto(o: Options = {}): Promise<ReponseAppareil> {
+export function prendrePhoto(o: OptionsAppareil = {}): Promise<ReponseAppareil> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return Promise.resolve('natif')
   return new Promise((resolve) => (ouvrir ? ouvrir({ ...o, resolve }) : resolve('natif')))
 }
@@ -35,7 +35,7 @@ const FORMATS_VIDEO = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=
 const formatVideo = () => (typeof MediaRecorder === 'undefined' ? null : FORMATS_VIDEO.find((f) => MediaRecorder.isTypeSupported?.(f)) ?? '')
 
 /** Filme une vidéo avec l'appareil de Nidoo (maxS secondes au plus). */
-export function filmerVideo(o: Options & { maxS: number }): Promise<ReponseAppareil> {
+export function filmerVideo(o: OptionsAppareil & { maxS: number }): Promise<ReponseAppareil> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || formatVideo() === null) return Promise.resolve('natif')
   const { maxS, ...reste } = o
   return new Promise((resolve) => (ouvrir ? ouvrir({ ...reste, video: { maxS }, resolve }) : resolve('natif')))
@@ -167,7 +167,7 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
       const s = await navigator.mediaDevices.getUserMedia({
         // une vidéo : le son aussi, et une image plus légère (elle part dans le fil)
         audio: filmer,
-        video: filmer ? { facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } : { facingMode: { ideal: f }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+        video: filmer ? { facingMode: { ideal: f }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } : { facingMode: { ideal: f }, width: { ideal: demande.document ? 2560 : 1920 }, height: { ideal: demande.document ? 1920 : 1440 } },
       })
       if (!vivant.current || generation !== demandeFlux.current) return s.getTracks().forEach((t) => t.stop())
       flux.current = s
@@ -345,8 +345,8 @@ function Appareil({ demande, fin }: { demande: Demande; fin: (r: ReponseAppareil
     const vw = v.videoWidth
     const vh = v.videoHeight
     const { sx, sy, sw, sh } = rectangleCadre(vw, vh, LARGEUR_SUR_HAUTEUR, { z: zoomNatif ? 1 : zoom, x: 0, y: 0 })
-    // La photo finale de Nidoo fait au plus 1280 px : inutile de créer une seconde grande image.
-    const k = Math.min(1, 1280 / Math.max(sw, sh))
+    // Les souvenirs restent légers. Les documents gardent plus de pixels pour la reconnaissance de texte.
+    const k = Math.min(1, (demande.document ? 2048 : 1280) / Math.max(sw, sh))
     const cw = Math.max(1, Math.round(sw * k))
     const ch = Math.max(1, Math.round(sh * k))
     const c = document.createElement('canvas')

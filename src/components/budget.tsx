@@ -12,6 +12,8 @@ import { duMoisAuMois, finDuMois, type Bornes } from '../lib/periode'
 import { listeDeNoms } from '../lib/cours'
 import { choc, select, success, tap } from '../lib/haptic'
 import { ouvrirImage } from '../lib/ouvrirImage'
+import { ouvrirChoixPhoto } from '../lib/phototheque'
+import { prendrePhoto } from './appareil'
 import { redessiner } from '../lib/redessiner'
 import { pont, pontSait, type TicketPhoto } from '../lib/pont'
 import { finDuPli, useRetraits } from '../lib/repentirs'
@@ -61,13 +63,13 @@ const enTicket = (r: TicketPhoto): Omit<Depart, 'n'> => {
 /** Ses articles, dans la monnaie de la maison. */
 const chezNous = (lu: TicketLu): ArticleTicket[] => lu.articles.map((a) => ({ ...a, p: convertir(a.p, lu.devise || devise()) }))
 
-/** Une photo déjà là, un ticket reçu en PDF : on les choisit, Mochi les lit. `photo` : l'appareil photo, quand l'iPhone n'a pas son scanner. */
-const Fichiers = ({ onFichiers, photo = false, nom, className = '', children }: { onFichiers: (l: File[], photo: boolean) => void; photo?: boolean; nom?: string; className?: string; children: ReactNode }) => {
+/** Une photo déjà là ou un ticket reçu en PDF : on les choisit, Mochi les lit. */
+const Fichiers = ({ onFichiers, nom, className = '', children }: { onFichiers: (l: File[], photo: boolean) => void; nom?: string; className?: string; children: ReactNode }) => {
   useLecteurPret('mots')
   return (
     <label className={`presse flex cursor-pointer items-center justify-center gap-2 ${className}`}>
       {children}
-      <input type="file" aria-label={nom} accept={photo ? 'image/*' : 'image/*,application/pdf'} multiple={!photo} capture={photo ? 'environment' : undefined} className="sr-only" onClick={() => tap()} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l, photo) }} />
+      <input type="file" aria-label={nom} accept="image/*,application/pdf" multiple className="sr-only" onClick={() => tap()} onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; onFichiers(l, false) }} />
     </label>
   )
 }
@@ -80,8 +82,7 @@ function Ajouter({ ajout, explique }: { ajout: ReturnType<typeof useAjoutDepense
   const photo = <><Camera size={20} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="text-balance text-center">Prendre une photo</span></>
   return (
     <div className={explique ? 'grid gap-1' : 'mt-3 grid grid-cols-2 gap-2'}>
-      {ajout.scanne ? <button type="button" onClick={ajout.ticket} className={`presse flex items-center justify-center gap-2 ${plein}`}>{photo}</button>
-        : <Fichiers photo onFichiers={ajout.fichiers} className={plein}>{photo}</Fichiers>}
+      <button type="button" onClick={ajout.ticket} className={`presse flex items-center justify-center gap-2 ${plein}`}>{photo}</button>
       <button type="button" onClick={ajout.main} className={`presse flex items-center justify-center gap-2 font-bold text-teinte-fonce ${explique ? 'min-h-[48px] w-full rounded-full px-3 text-corps' : `bg-teinte-doux ${forme}`}`}><PenLine size={explique ? 18 : 20} strokeWidth={2.4} className="shrink-0" aria-hidden="true" /> <span className="text-balance text-center">Écrire ou importer</span></button>
     </div>
   )
@@ -91,20 +92,19 @@ const Accueil = () => <>
   <p className="budget-dit mx-auto mb-4 mt-1.5 max-w-[34ch]"><span className="block text-balance">Ticket, facture, reçu… Mochi repère les informations importantes pour toi.</span> <span className="mt-0.5 block text-balance">Il ne te reste plus qu’à vérifier et valider !</span></p>
 </>
 
-/** Ajouter une dépense, de la page Budget ou de la fin des courses : le scanner de l'iPhone puis le ticket lu ; sans lui, à la main. */
+/** Ajouter une dépense depuis Budget ou Courses : appareil Nidoo, puis lecture du ticket ; le scanner système reste un secours. */
 export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => void, /** le budget qu'on regarde (null : la maison) */ dans: string | null = null) {
   const { toast } = useHome()
+  useLecteurPret('mots')
   const [depart, setDepart] = useState<Depart | null>(null)
   const n = useRef(0), occupe = useRef(false), [note, setNote] = useState<Depense | SaisieDepense | null>(null)
   const poser = (d: Omit<Depart, 'n'>) => setDepart({ ...d, n: ++n.current })
   const main = () => (tap(), poser({ etat: 'main', lu: null, vue: null }))
   const rembourser = (d: Depense) => (tap(), poser({ etat: 'main', lu: null, vue: null, rembourse: d }))
   const scanne = pontSait('ticketScanner')
-  const ticket = async () => {
-    if (!scanne || !pont) return main()
-    if (occupe.current) return
-    occupe.current = true
-    tap()
+  const camera = useRef<HTMLInputElement>(null), galerie = useRef<HTMLInputElement>(null)
+  const scannerNatif = async () => {
+    if (!scanne || !pont) { camera.current?.click(); return }
     // (sans l'attendre : le scanner s'ouvre tout de suite)
     const pris = pont.addListener('ticketPris', () => poser({ etat: 'lit', lu: null, vue: null }))
     try {
@@ -116,7 +116,6 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       poser({ etat: 'main', lu: null, vue: null })
       toast(errorText(e), 'err')
     } finally {
-      occupe.current = false
       redessiner()
       void pris.then((p) => p.remove()).catch(() => undefined)
     }
@@ -145,12 +144,25 @@ export function useAjoutDepense(b: BudgetVivant, onNote?: (d: SaisieDepense) => 
       poser({ etat: 'lu', facture: !photo, lu: null, vue: null, souci: SOUCIS_DOCUMENT[e instanceof Error ? e.message : ''] })
     }
   }
+  const ticket = async () => {
+    if (occupe.current) return
+    occupe.current = true
+    tap()
+    try {
+      const r = await prendrePhoto({ titre: 'Une dépense à ajouter ?', consigne: 'Pose la feuille bien à plat et prends le document en entier.', galerie: true, document: true })
+      if (r instanceof File) await fichiers([r], true)
+      else if (r === 'galerie') ouvrirChoixPhoto(galerie.current)
+      else if (r === 'natif') await scannerNatif()
+    } finally { occupe.current = false }
+  }
   const fermer = () => setDepart(null)
   const feuille = <>
-    {depart && <DepenseSheet b={b} dans={dans} depart={depart} onClose={fermer} onReprendre={scanne ? () => void ticket() : undefined} onFichiers={(l) => void fichiers(l)}
+    <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; void fichiers(l, true) }} />
+    <input ref={galerie} type="file" accept="image/*" hidden onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ''; void fichiers(l, true) }} />
+    {depart && <DepenseSheet b={b} dans={dans} depart={depart} onClose={fermer} onReprendre={() => void ticket()} onFichiers={(l) => void fichiers(l)}
       onNote={(d) => { fermer(); setNote(d); onNote?.(d) }} />}
   </>
-  return { ticket: () => void ticket(), main, fichiers: (l: File[], photo?: boolean) => void fichiers(l, photo), rembourser, scanne, note, feuille }
+  return { ticket: () => void ticket(), main, fichiers: (l: File[], photo?: boolean) => void fichiers(l, photo), rembourser, note, feuille }
 }
 
 // ───── La page ─────
@@ -439,7 +451,7 @@ export function TicketDesCourses() {
   return (
     <div className="pb-2">
       {ajout.note ? <p role="status" className="anim-fondu flex min-h-[52px] items-center justify-center gap-2 text-corps font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-vert text-white"><Check size={14} strokeWidth={3.4} aria-hidden="true" /></span> {euro(ajout.note.total)} dans le budget</p>
-        : <Btn kind="teinte" onClick={ajout.ticket}>{ajout.scanne ? <><Camera size={19} strokeWidth={2.4} aria-hidden="true" /> Ajouter le ticket</> : <><PenLine size={18} strokeWidth={2.4} aria-hidden="true" /> Noter le total</>}</Btn>}
+        : <><Btn kind="teinte" onClick={ajout.ticket}><Camera size={19} strokeWidth={2.4} aria-hidden="true" /> Ajouter le ticket</Btn><button type="button" onClick={ajout.main} className="presse flex min-h-11 w-full items-center justify-center text-note font-semibold text-teinte-fonce">Noter le total</button></>}
       {ajout.feuille}
     </div>
   )

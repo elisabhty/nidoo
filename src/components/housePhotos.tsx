@@ -6,6 +6,7 @@ import { accrocherPhoto, housePhotoSlots, housePhotoSources } from '../lib/house
 import { useHome } from '../lib/store'
 import { errorText, uid } from '../lib/util'
 import { Btn, Sheet, apresClavier } from './ui'
+import { choisirPhotoNidoo } from './choisirPhotoNidoo'
 import { ComposeSheet } from './sheets'
 
 /** Un souvenir dans la maison (Elisa, 21 novembre : une petite fenêtre qui s'adapte au contenu, une seule action
@@ -72,7 +73,7 @@ export function HousePhotosSheet({ mode, index, onClose, onAttached }: { onAttac
         <Recadrer
           fichier={fichier}
           busy={busy}
-          onAutre={() => (tap(), apresClavier(() => input.current?.click()))}
+          onAutre={() => (tap(), apresClavier(() => void choisirPhotoNidoo(input)))}
           onValider={(blob) => (select(), setPhoto(blob))}
           libelle="Décorer la photo"
         />
@@ -105,10 +106,10 @@ export function HousePhotosSheet({ mode, index, onClose, onAttached }: { onAttac
           {full ? (
             <p className="mt-4 rounded-[18px] bg-doux p-4 text-sous text-brume">La corde est pleine : touche une photo de la maison pour la remplacer ou la décrocher.</p>
           ) : (
-            <button disabled={busy} onClick={() => (tap(), apresClavier(() => input.current?.click()))} className="presse mt-3 flex w-full flex-col items-center gap-1 rounded-[22px] bg-teinte-doux px-4 py-5 disabled:opacity-50">
+            <button disabled={busy} onClick={() => (tap(), apresClavier(() => void choisirPhotoNidoo(input)))} className="presse mt-3 flex w-full flex-col items-center gap-1 rounded-[22px] bg-teinte-doux px-4 py-5 disabled:opacity-50">
               <ImagePlus size={30} strokeWidth={2} className="text-teinte" />
               <span className="mt-1 text-corps font-bold text-encre">Choisir une photo</span>
-              <span className="text-note text-brume">Depuis ta galerie</span>
+              <span className="text-note text-brume">Photo ou photothèque</span>
             </button>
           )}
           {/* ou une photo déjà dans le fil : une rangée de vignettes, sans agrandir la fenêtre */}
