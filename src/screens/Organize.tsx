@@ -1002,9 +1002,13 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     return e ? nextOccurrence(e).getTime() : 0
   }
   // (Elisa, 29 déc.) ce qui est en retard passe devant tout, puis le même ordre que l'accueil et le widget
-  const aujourdhui = isoJour(new Date())
-  const tardive = (t: ListItem) => enRetard(t, aujourdhui)
-  const enCours = tache ? ordonnerTaches(todoAvecRetires, quandEvt, aujourdhui, (t) => fraiches.includes(cleDe(t))) : todoAvecRetires
+  const maintenantTaches = new Date()
+  const aujourdhui = isoJour(maintenantTaches)
+  // Un événement encore en cours (plusieurs jours) ou récurrent dont la prochaine occurrence n’est pas passée n’est pas en retard.
+  const finsEvenements = new Map(state.events.map(e => [e.id, isoJour(finDe(e, nextOccurrence(e, false, maintenantTaches)))]))
+  const finEvt = (t: ListItem) => t.event_id ? finsEvenements.get(t.event_id) ?? null : null
+  const tardive = (t: ListItem) => enRetard(t, aujourdhui, finEvt(t))
+  const enCours = tache ? ordonnerTaches(todoAvecRetires, quandEvt, aujourdhui, (t) => fraiches.includes(cleDe(t)), finEvt) : todoAvecRetires
   const choisiesSansCategorie = filtre === 'terminees' ? done : enCours.filter((i) => filtre === 'toutes' || tachePourMoi(i, me.id))
   // la barre des catégories : celles qui ont des tâches ici (celle qu'on regarde reste, même vide)
   const categoriesIci = tache ? categoriesUtilisees(choisiesSansCategorie.filter((i) => !retraitDe(i)).map((i) => categorieTache(i.categorie, categories)?.cle), categories) : []
@@ -2423,8 +2427,8 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
                           {restantes === 0 ? (
                             <span key="fait" className="anim-pop flex items-center gap-1 text-mini font-bold text-vert-fonce"><Check size={12} strokeWidth={3.2} aria-hidden="true" /> Tout est fait</span>
                           ) : (
-                            <span className="block text-mini font-semibold text-teinte-fonce">
-                              {jourCourt(nextOccurrence(e))} · {retards > 0 ? `${retards} en retard` : <>{restantes} restante{restantes > 1 ? 's' : ''}</>}
+                            <span className={`block text-mini font-semibold ${retards > 0 ? 'text-peche-fonce' : 'text-teinte-fonce'}`}>
+                              {jourCourt(nextOccurrence(e))}{retards > 0 && ` ${nextOccurrence(e).toLocaleDateString('fr-FR', { month: 'short' })}`} · {retards > 0 ? `${retards} en retard` : <>{restantes} restante{restantes > 1 ? 's' : ''}</>}
                               {retards === 0 && progression && ` · ${Math.min(progression.total, progression.faites + enCoursDeCocher)}/${progression.total} faites`}
                             </span>
                           )}
@@ -2617,6 +2621,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
                         <span className="block text-corps first-letter:uppercase">{quand.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
                         <span className="block wrap-break-word text-note text-brume">
                           {titreCalendrier(evt)}
+                          {!i.echeance && !i.done && tardive(i) && <span className="font-semibold text-peche-fonce"> · En retard</span>}
                           {dans !== null && dans >= 0 && ` · ${dans === 0 ? 'aujourd’hui' : dans === 1 ? 'demain' : `dans ${dans} jours`}`}
                         </span>
                       </span>

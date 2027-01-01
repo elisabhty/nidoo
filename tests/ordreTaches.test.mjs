@@ -56,3 +56,27 @@ test('la vue En cours affiche son nombre, sur les tâches restant à faire (pas 
   assert.match(code, /key: 'toutes', label: <>En cours[^\n]*<Nombre n=\{todo\.length\} \/>/)
   assert.match(code, /todo = todo\.filter\(\(i\) => !retraitDe\(i\)\)/)
 })
+
+
+test('les préparatifs non datés d’un événement terminé sont en retard, sans modifier la tâche', () => {
+  const fin = '2026-12-20'
+  const sansDate = t('préparatif', null, '2026-12-01', { event_id: 'fete' })
+  assert.equal(enRetard(sansDate, AJD, fin), true)
+  assert.equal(enRetard(sansDate, AJD, AJD), false)
+  assert.equal(enRetard(sansDate, AJD, '2027-01-02'), false)
+  assert.equal(enRetard(sansDate, AJD, null), false)
+  assert.equal(enRetard({ echeance: '2027-01-02' }, AJD, fin), false)
+  assert.equal(enRetard({ echeance: fin }, AJD, '2027-01-02'), true)
+  const l = [t('libre', null, '7'), t('retard', '2026-12-24', '9'), sansDate, t('futur', null, '5', { event_id: 'autre' })]
+  const dateEvt = x => x.event_id === 'fete' ? fin : x.event_id === 'autre' ? '2027-01-02' : null
+  assert.deepEqual(ordonnerTaches(l, x => x.event_id ? 100 : 0, AJD, () => false, dateEvt).map(x => x.id), ['préparatif', 'retard', 'libre', 'futur'])
+  assert.equal(sansDate.echeance, null)
+})
+
+test('la carte utilise la fin de l’événement pour le retard et affiche le mois', () => {
+  const code = readFileSync(new URL('../src/screens/Organize.tsx', import.meta.url), 'utf8')
+  assert.match(code, /isoJour\(finDe\(e, nextOccurrence\(e, false, maintenantTaches\)\)\)/)
+  assert.match(code, /enRetard\(t, aujourdhui, finEvt\(t\)\)/)
+  assert.match(code, /retards > 0 && .*month: 'short'/)
+  assert.match(code, /retards > 0 \? 'text-peche-fonce'/)
+})
