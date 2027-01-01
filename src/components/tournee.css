@@ -1,0 +1,32 @@
+.tournee-demo {
+  background: linear-gradient(120deg,#f3ebff,#fff2e6);
+  color:#47316e;
+  border-radius:22px;
+  padding:12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-evenly;
+  gap:6px;
+}
+.tournee-demo span {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  border-radius:14px;
+  padding:4px 10px;
+  background:#fff;
+  box-shadow:0 2px 6px #64317a0b;
+  font-size:14px;
+  font-weight:700;
+}
+.tournee-demo b {font-size:21px}
+@media (prefers-reduced-motion:no-preference) {
+  .tournee-demo span {animation: choix-table .45s backwards}
+  .tournee-demo span:nth-child(2) {animation-delay:.4s}
+  .tournee-demo span:nth-child(3) {animation-delay:.8s}
+  .tournee-demo strong {animation: choix-table .5s 1.2s backwards}
+  .tournee-demo aside span {animation: servir-table .6s 1.55s backwards}
+  .tournee-demo aside span+span {animation-delay:1.95s}
+}
+@keyframes choix-table {from {opacity:0;transform:translateY(6px) scale(.93)}}
+@keyframes servir-table {from {opacity:0;transform:translateX(-22px) scale(.85)} 70% {transform:scale(1.055)}}

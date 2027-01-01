@@ -1,3 +1,4 @@
+import { Tournee } from './tournee'
 // « Ma semaine » : les menus de la semaine, pour toute la famille (Elisa, 14 déc.). Les jours, le midi et le soir ;
 // un plat se pose depuis les recettes (de Nidoo ou ajoutées par la famille), se remplace par une autre idée, se
 // déplace vers un autre repas (« Déplacer », ou un appui long et un glissé : deplacerRepas.tsx). « Composer ma
@@ -556,6 +557,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         ))}
       </div>
 
+      <Tournee />
       {change?.haut && <div className="mt-2.5">{panneauChange}</div>}
       {/* une allergie notée après coup : les plats de la semaine qui en contiennent, et de quoi les remplacer */}
       {allergiques.length > 0 && (
