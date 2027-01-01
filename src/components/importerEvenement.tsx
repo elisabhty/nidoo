@@ -10,6 +10,7 @@ import { surEcran } from './surEcran'
 import { billetDuFichier } from './billets'
 import { ScanQr } from './scanQr'
 import { Sheet } from './ui'
+import { choisirPhotoNidoo } from './choisirPhotoNidoo'
 import { useLecteurPret } from '../lib/lecture/preparer'
 import { useHome } from '../lib/store'
 import { animationsCalmes } from '../lib/fete'
@@ -245,7 +246,7 @@ export function ImporterEvenementSheet({ lien: lienDepart, onClose, onLu }: { /*
       window.setTimeout(() => champ.current?.focus(), 60)
     }
   }
-  const choisir = (r: 'photo' | 'pdf' | 'qr') => (tap(), r === 'qr' ? setEtape({ e: 'qr' }) : (r === 'pdf' ? pdf : photo).current?.click())
+  const choisir = (r: 'photo' | 'pdf' | 'qr') => (tap(), r === 'qr' ? setEtape({ e: 'qr' }) : r === 'pdf' ? pdf.current?.click() : void choisirPhotoNidoo(photo, { document: true }))
   const revenir = () => { tap(); tour.current++; billet.current = null; setTexte(''); setEtape({ e: 'choix' }) }
   const choisi = (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void fichier(f) }
 

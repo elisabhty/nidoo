@@ -18,6 +18,7 @@ import { useHome } from '../lib/store'
 import { exact } from '../langues/parole'
 import type { RecetteAjoutee, RecetteEcrite } from '../lib/types'
 import { photoDuLien } from './importerLien'
+import { prendrePhoto } from './appareil'
 import { ScanQr } from './scanQr'
 import { useTraduction } from '../lib/traduction'
 import { LigneTraduction } from './traduite'
@@ -251,7 +252,15 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
     tap()
     ajout.current = enPlus
     source.current = champ
-    ouvrirChoixPhoto(champ.current)
+    if (champ !== appareil) { ouvrirChoixPhoto(champ.current); return }
+    setScan(false)
+    void (async () => {
+      const r = await prendrePhoto({ titre: 'Photographier', consigne: 'La photo doit montrer les ingrédients et les étapes.', galerie: true, document: true })
+      if (!vivant.current) return
+      if (r instanceof File) await lirePages([r], enPlus ? pages : [])
+      else if (r === 'galerie') { source.current = photos; ouvrirChoixPhoto(photos.current) }
+      else if (r === 'natif') ouvrirChoixPhoto(appareil.current)
+    })()
   }
   const choisis = (e: ChangeEvent<HTMLInputElement>) => {
     const fichiers = [...(e.target.files ?? [])]
@@ -359,8 +368,8 @@ export function ImporterRecetteSheet({ depart, lien: lienDepart, onAilleurs, onC
   // un souci une fois la recette lue (l'enregistrement, une page de plus) se dit au-dessus d'elle, sans la perdre
   const enRevue = !!b && (etape.k === 'revue' || etape.k === 'souci')
   const sources = [
-    // sur un ordinateur, « Photographier » n'ouvrirait que les fichiers : les photos suffisent
-    ...(window.matchMedia('(pointer: coarse)').matches ? [{ champ: appareil, Icone: Camera, label: 'Photographier' }] : []),
+    // La caméra Nidoo est aussi disponible avec une webcam ; le fichier reste un secours.
+    ...(window.matchMedia('(pointer: coarse)').matches || typeof navigator.mediaDevices?.getUserMedia === 'function' ? [{ champ: appareil, Icone: Camera, label: 'Photographier' }] : []),
     { champ: photos, Icone: Images, label: 'Mes photos' },
     { champ: pdf, Icone: FileText, label: 'PDF' },
   ]

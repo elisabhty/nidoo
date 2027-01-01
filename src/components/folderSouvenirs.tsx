@@ -9,6 +9,7 @@ import type { Folder } from '../lib/types'
 import { compressImage, errorText } from '../lib/util'
 import { PhotoEditeur } from './photoEditeur'
 import { Art, Avatar, Btn, Sheet, apresClavier } from './ui'
+import { choisirPhotoNidoo } from './choisirPhotoNidoo'
 import { ApercuVideo, CoupeVideo, useVideoAPreparer } from './videos'
 import { prendreLeMicro } from '../lib/sons'
 
@@ -51,7 +52,7 @@ export function PhotosDuFil({ folder, onClose, onSaved }: { folder: Folder; onCl
     <p className="mb-4 text-sous text-brume">{source === 'phone' ? 'Choisis des photos de ta photothèque, même si elles ne sont pas dans le fil. Tu peux les décorer avant de les ajouter.' : 'Sélectionne les photos du fil familial à garder ici. Le fil reste inchangé.'}</p>
     <input ref={input} type="file" accept="image/*" multiple hidden onChange={e => { const incoming = Array.from(e.target.files ?? []); e.target.value=''; setFiles(current => [...current,...incoming.map(file => ({id:crypto.randomUUID(),file}))]) }} />
     {source === 'phone' ? <>
-      <button onClick={() => apresClavier(() => input.current?.click())} className="presse mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce"><Upload size={19} />Choisir dans la photothèque</button>
+      <button onClick={() => apresClavier(() => void choisirPhotoNidoo(input))} className="presse mb-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-teinte-doux px-4 text-sous font-semibold text-teinte-fonce"><Upload size={19} />Ajouter des photos</button>
       <div className="grid grid-cols-2 gap-3">{previews.map(f => <div key={f.id} className="relative overflow-hidden rounded-[18px] bg-carte shadow-carte"><img src={f.url} alt="Photo à ajouter" className="aspect-square w-full object-cover" /><button onClick={() => setFiles(current => current.filter(x => x.id !== f.id))} aria-label="Retirer cette sélection" className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-rouge"><X size={19} /></button><button onClick={() => setEditing(f.id)} className="min-h-11 w-full px-2 text-note font-semibold text-teinte-fonce">Cadres, stickers et dessin</button></div>)}</div>
     </> : !photos.length ? <div className="py-8 text-center"><Art name="picto-photo" size={80} className="mx-auto" /><h3 className="mt-4 font-rond text-titre2">Le fil n’a pas encore de photo</h3><p className="mt-2 text-sous text-brume">Tu peux en ajouter depuis ton téléphone.</p><button onClick={() => setSource('phone')} className="mt-3 min-h-11 font-semibold text-teinte-fonce">Depuis le téléphone</button></div> : <div className="grid grid-cols-3 gap-2">{photos.map((p,index) => {
       const on = selected.includes(p.id), exists = already.has(p.id)

@@ -4,6 +4,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FileText, Images, QrCode, X } from 'lucide-react'
 import { ScanQr } from './scanQr'
+import { choisirPhotoNidoo } from './choisirPhotoNidoo'
 import { accompagnerDepli, Etage } from './ui'
 import { tap } from '../lib/haptic'
 
@@ -19,7 +20,7 @@ export function SourcesDocument({ onFichier, onQr, disabled = false, consigneQr,
     if (f) { setScan(false); onFichier(f) }
   }
   const tuiles = [
-    { k: 'photo', Icone: Images, label: compact ? 'Photo' : 'Photo ou capture', onClick: () => photo.current?.click() },
+    { k: 'photo', Icone: Images, label: compact ? 'Photo' : 'Photo ou capture', onClick: () => { setScan(false); void choisirPhotoNidoo(photo, { document: true }) } },
     { k: 'pdf', Icone: FileText, label: compact ? 'PDF' : 'Fichier PDF', onClick: () => pdf.current?.click() },
     { k: 'qr', Icone: compact && scan ? X : QrCode, label: compact && scan ? 'Fermer' : 'QR code', onClick: () => setScan(!scan) },
   ]
