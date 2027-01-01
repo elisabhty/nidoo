@@ -97,7 +97,7 @@ enum Pile {
         let n = grand ? toutes.count : ps.count
         guard !ps.isEmpty, n > 1 else { return 0 }
         if let q = Temps.date(ps[0].q), date.timeIntervalSince(q) < 6 * 3600 { return 0 }
-        if (9..<12).contains(Calendar.current.component(.hour, from: date)),
+        if (9..<12).contains(Calendar.nidoo.component(.hour, from: date)),
            let i = ps.firstIndex(where: { souvenir($0, date) }) { return i }
         return Int(date.timeIntervalSince1970 / (3 * 3600)) % n
     }

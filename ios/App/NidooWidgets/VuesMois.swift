@@ -119,7 +119,7 @@ struct FournisseurMois: TimelineProvider {
 
     /// Il change tout seul : à minuit (un jour de moins, ou un mois tout neuf), et quand « Annuler » s'en va.
     static func suite(_ base: EntreeMois) -> Timeline<EntreeMois> {
-        let cal = Calendar.current, ici = base.date, minuit = cal.startOfDay(for: ici)
+        let cal = Calendar.nidoo, ici = base.date, minuit = cal.startOfDay(for: ici)
         var instants = (1...6).compactMap { cal.date(byAdding: .day, value: $0, to: minuit)?.addingTimeInterval(1) }
         if let n = base.note, n.visible(ici) { instants.append(n.fin) }
         let entrees = [base] + instants.sorted().map { d in
@@ -217,7 +217,7 @@ enum Sous {
 
     /// D'aujourd'hui à la fin du mois, aujourd'hui compris.
     static func jours(_ d: Date) -> Int {
-        let c = Calendar.current
+        let c = Calendar.nidoo
         return (c.range(of: .day, in: .month, for: d)?.count ?? 30) - c.component(.day, from: d) + 1
     }
 }
@@ -736,7 +736,7 @@ extension EntreeMois {
 
     /// Dans la galerie des widgets : le milieu du mois.
     static var exemple: EntreeMois {
-        let c = Calendar.current
+        let c = Calendar.nidoo
         return exemple(c.date(bySetting: .day, value: 16, of: c.dateInterval(of: .month, for: Date())?.start ?? Date()) ?? Date())
     }
 }

@@ -270,9 +270,10 @@ export const VERDICTS: { cle: Verdict; emoji: string; label: string; fond: strin
 export const enviesDe = (x: Pick<EnvieLieu, 'added_by' | 'aussi'>): string[] => [...new Set([x.added_by, ...(x.aussi ?? [])].filter((v): v is string => !!v))]
 /** Le même endroit (pour ne pas l'ajouter deux fois) : le nom sans « le », « chez », « restaurant »… */
 export const memeNom = (a: string, b: string) => {
-  const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(le|la|les|l|chez|restaurant|resto|cafe|bar|paris)\b/g, ' ').replace(/[^a-z0-9]+/g, '')
+  const n = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(le|la|les|l|chez|restaurant|resto|cafe|bar|paris)\b/g, ' ').replace(/[^\p{L}\p{N}]+/gu, '')
   const x = n(a), y = n(b)
-  return x.length >= 4 && x === y
+  // (« 寿司大 » dit déjà tout en trois signes)
+  return x.length >= (/[^a-z0-9]/.test(x) ? 2 : 4) && x === y
 }
 
 /** Complète le nom de l’occasion, sans afficher de décompte si la date est inconnue. */

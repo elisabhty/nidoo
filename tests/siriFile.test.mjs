@@ -6,6 +6,9 @@ import { build } from 'esbuild'
 import { resolve } from 'node:path'
 import { loadTs } from './loadTs.mjs'
 
+// (15 h en temps universel, c'est déjà le lendemain à Tokyo)
+if (/^(?:Asia|Australia|Pacific)/.test(process.env.TZ ?? '')) process.env.TZ = 'Europe/Paris'
+
 const { aAjouter, contexteSiri, quantiteApres } = await loadTs('src/lib/ditASiri.ts', { sansReact: true })
 
 // l'iPhone et son plugin, remplacés

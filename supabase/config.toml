@@ -1,0 +1,3 @@
+# L'horloge utilise un ticket UUID aléatoire valable une seule fois, contrôlé par cours_reserver.
+[functions.actualiser-cours]
+verify_jwt = false

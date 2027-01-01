@@ -108,10 +108,10 @@ export function chercher(q: string, l: readonly Depense[], prenom: (id: string) 
     const mois = new Date(`${d.jour}T12:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), abs = Math.abs(d.total)
     const nom = plat(d.ou), dits = [nom, ...parts(d).map((p) => plat(posteDe(p.k).nom)), plat(mois), d.par ? plat(prenom(d.par) ?? '') : '', d.total < 0 ? 'remboursement' : '', d.mensuel ? 'chaque mois' : ''].join(' ')
     const montant = `${Math.trunc(abs / 100)},${String(abs % 100).padStart(2, '0')}`
-    const colle = (m: string) => dits.split(/[^a-z0-9]+/).some((x) => x.startsWith(m)) || (m.length > 3 && dits.includes(m)) || (/^\d+(,\d*)?$/.test(m) && montant.startsWith(m) && (m.includes(',') || montant.split(',')[0] === m))
+    const colle = (m: string) => dits.split(/[^\p{L}\p{M}\p{N}]+/u).some((x) => x.startsWith(m)) || (m.length > 3 && dits.includes(m)) || (/^\d+(,\d*)?$/.test(m) && montant.startsWith(m) && (m.includes(',') || montant.split(',')[0] === m))
     const reste = voulus.filter((m) => !colle(m))
     if (!reste.length) return [{ d }]
-    const article = lusSurLeTicket(d.articles).find((a) => reste.every((m) => plat(a.n).split(/[^a-z0-9]+/).some((x) => x.length > 1 && (x.startsWith(m) || (x.length > 2 && un(m).startsWith(x))))))
+    const article = lusSurLeTicket(d.articles).find((a) => reste.every((m) => plat(a.n).split(/[^\p{L}\p{M}\p{N}]+/u).some((x) => x.length > 1 && (x.startsWith(m) || (x.length > 2 && un(m).startsWith(x))))))
     return article ? [{ d, article }] : []
   })
 }
@@ -157,7 +157,7 @@ const DETAIL = new Set('bio frais fraiche plein air demi ecreme entier entiere n
 /** « pomme » n'est pas « pomme de terre » : ce mot en plus sur le ticket en fait autre chose. */
 const AUTRE_CHOSE: Record<string, string[]> = { pomme: ['terre', 'compote', 'jus'], lait: ['coco', 'corp', 'demaquillant', 'chocolat', 'amande', 'soja', 'avoine'], pain: ['epice', 'mie', 'burger', 'chocolat'], beurre: ['cacahuete', 'cacah'], haricot: [], orange: ['jus'], citron: ['jus'], tomate: ['sauce', 'concentre', 'ketchup', 'soupe'], poulet: ['bouillon', 'nugget'], creme: ['solaire', 'main', 'dessert', 'marron'], riz: ['lait'], eau: ['javel', 'toilette'] }
 const un = (m: string) => (m.length > 3 ? m.replace(/(?:s|x)$/, '') : m)
-const mots = (t: string) => plat(t).split(/[^a-z]+/).filter((m) => m.length > 1 && !RIEN.has(m)).map(un)
+const mots = (t: string) => plat(t).split(/[^\p{L}\p{M}]+/u).filter((m) => m.length > 1 && !RIEN.has(m)).map(un)
 /** « tom » et « yaou » sur le ticket disent « tomate » et « yaourt ». */
 const pareil = (voulu: string, ecrit: string) => voulu === ecrit || (ecrit.length >= 3 && voulu.startsWith(ecrit)) || (voulu.length >= 4 && ecrit.startsWith(voulu) && ecrit.length - voulu.length <= 2)
 

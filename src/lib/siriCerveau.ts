@@ -20,7 +20,7 @@ import { chezNousDit, fuseauDit } from './fuseauDit'
 import { fuseauDici } from './nuits'
 import { coursesDeLaSemaine, type Menu } from './menus'
 import { plat } from './orthographe'
-import { dernierPareil, lirePhrase, memeEvenement, titreCourtRdv, type Phrase } from './phrase'
+import { dernierPareil, lirePhrase, avecLesMemes, memeEvenement, titreCourtRdv, type Phrase } from './phrase'
 import { recetteDe, type Recette } from './recettes'
 import { aProposer, type Reprise } from './rythmeCourses'
 import { depenseDite, noterNuit, sourcePour, changerCe, intentionDe, JE_NE_SAIS_PAS, repondre, secret, type Changement, type Intention } from './siriDemande'
@@ -365,7 +365,7 @@ function evenement(texte: string, d: DemandeSiri, ctx: ContexteSiri, now: Date, 
   }
   const leJour = (ctx.evenements ?? []).filter((e) => jourDe(e) === jour)
   // (l'anniversaire de Mamie est noté à sa naissance : c'est le jour de l'année qui compte)
-  const memes = (fete ? (ctx.evenements ?? []).filter((e) => jourDe(e).slice(5) === jour.slice(5)) : leJour).filter((e) => (e.kind === 'anniversaire') === fete && memeEvenement(e.title, titre))
+  const memes = (fete ? (ctx.evenements ?? []).filter((e) => jourDe(e).slice(5) === jour.slice(5)) : leJour).filter((e) => (e.kind === 'anniversaire') === fete && avecLesMemes(e.members, membres) && memeEvenement(e.title, titre))
   // le même, à la même heure (ou toute la journée) : déjà noté. À une autre heure, c'en est un autre (28 déc. : le dentiste de 16 h se
   // perdait quand il y en avait un à 9 h) : il se note, et Siri dit qu'il y en a deux.
   const ecart = (e: { starts_at: string }) => Math.abs(new Date(e.starts_at).getTime() - debut.getTime())

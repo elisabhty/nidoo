@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { loadTs } from './loadTs.mjs'
 
+// (ces histoires se passent en France : lancé de Tokyo ou des Samoa, « demain » n'y était plus demain)
+process.env.TZ = 'Europe/Paris'
+
 const { homeStories } = await loadTs('src/lib/homeStories.ts')
 const now = new Date('2026-11-18T12:00:00Z')
 const members = [

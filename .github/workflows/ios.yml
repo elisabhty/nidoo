@@ -53,6 +53,16 @@ jobs:
         run: swiftc ios/App/Partage/DeuxRegles.swift ci/deux/essais.swift -parse-as-library -o "$RUNNER_TEMP/deux" && TZ=Europe/Paris "$RUNNER_TEMP/deux" ci/deux/cas.json
       - name: Le widget et l'appli disent la même chose des budgets
         run: swiftc ios/App/Partage/BudgetRegles.swift ci/budget/essais.swift -parse-as-library -o "$RUNNER_TEMP/budget" && TZ=Europe/Paris "$RUNNER_TEMP/budget" ci/budget/cas.json
+      - name: Un iPhone au calendrier bouddhiste, persan ou japonais voit les mêmes jours
+        run: |
+          { echo "import Foundation"; sed -n '/^enum Temps {/,/^}/p' ios/App/NidooWidgets/Modeles.swift; } > "$RUNNER_TEMP/temps.swift"
+          swiftc ios/App/Partage/Langue.swift ios/App/Partage/DeuxRegles.swift "$RUNNER_TEMP/temps.swift" ci/calendriers/essais.swift -parse-as-library -o "$RUNNER_TEMP/calendriers"
+          AVANT=$(defaults read -g AppleLocale)
+          for c in gregorian buddhist persian japanese islamic-umalqura hebrew; do
+            defaults write -g AppleLocale "en_TH@calendar=$c"
+            TZ=Asia/Bangkok "$RUNNER_TEMP/calendriers" "$c" || { defaults write -g AppleLocale "$AVANT"; exit 1; }
+          done
+          defaults write -g AppleLocale "$AVANT"
       - name: Deux maisons ne se mélangent jamais dans l'iPhone
         run: swiftc ios/App/Partage/Maisons.swift ci/maisons/essais.swift -parse-as-library -o "$RUNNER_TEMP/maisons" && "$RUNNER_TEMP/maisons"
       - name: « Partager › NIDOO » trouve le bon lien

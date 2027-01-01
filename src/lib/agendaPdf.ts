@@ -2,6 +2,7 @@
 // chaque événement avec sa petite image, son heure et son nom en entier. L'écriture rapetisse un peu quand le mois est chargé ; si un
 // jour déborde quand même, une deuxième page dit tout ce qu'il contient. Rien n'est coupé sans le dire. Ce qui dure (des vacances, un
 // week-end) est un ruban qui traverse ses jours : il ne s'écrit pas quatorze fois.
+import { depuisLe, joursEcole, premierJour, septJours } from './semainePays'
 import type { jsPDF as JsPDF } from 'jspdf'
 import { titreCalendrier } from './calendrierMots'
 import { categorieDe } from './categories'
@@ -15,16 +16,17 @@ const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 
 const SEMAINE = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
 
 export type Fait = { id: string; titre: string; heure: string; art: string; qui: string; lieu: string }
-/** Un ruban d'une semaine : de la colonne `de` à la colonne `a` (0 = lundi), sur sa ligne ; `suite` : commencé avant, `encore` : continue après. */
+/** Un ruban d'une semaine : de la colonne `de` à la colonne `a` (0 = le premier jour de la semaine), sur sa ligne ; `suite` : commencé avant, `encore` : continue après. */
 export type Ruban = { fait: Fait; de: number; a: number; ligne: number; suite: boolean; encore: boolean }
 export type Case = { jour: Date; ici: boolean; faits: Fait[] }
 export type Semaine = { cases: Case[]; rubans: Ruban[] }
 /** au-delà, un ruban de plus prendrait toute la case : il s'écrit alors jour par jour */
 const LIGNES_RUBANS = 3
 
-/** Les semaines du mois, du lundi de la première au dimanche de la dernière. */
-export function semainesDuMois(events: readonly FamEvent[], annee: number, mois: number, membres: readonly Pick<Member, 'id' | 'display_name'>[] = []): Semaine[] {
-  const premier = new Date(annee, mois, 1), avant = (premier.getDay() + 6) % 7, nb = Math.ceil((avant + new Date(annee, mois + 1, 0).getDate()) / 7)
+/** Les semaines du mois, du premier jour de la première au dernier de la dernière. `ouvre` : le jour où s'ouvre la semaine, comme dans le
+ *  calendrier de l'appli (1 le lundi, 7 le dimanche aux États-Unis ou au Brésil ; src/lib/semainePays.ts). */
+export function semainesDuMois(events: readonly FamEvent[], annee: number, mois: number, membres: readonly Pick<Member, 'id' | 'display_name'>[] = [], ouvre = 1): Semaine[] {
+  const premier = new Date(annee, mois, 1), avant = (premier.getDay() - ouvre + 7) % 7, nb = Math.ceil((avant + new Date(annee, mois + 1, 0).getDate()) / 7)
   const lire = (e: FamEvent, at: Date): Fait => {
     const titre = titreCalendrier(e), noms = (e.members ?? []).map((id) => membres.find((m) => m.id === id)?.display_name).filter((x): x is string => !!x && !titre.toLowerCase().includes(x.toLowerCase()))
     return { id: e.id, titre, heure: e.all_day ? '' : timeLabel(at), art: categorieDe(e.kind).art, qui: noms.length > 3 ? '' : noms.join(', '), lieu: e.lieu?.split('\n')[0]?.trim() ?? '' }
@@ -70,7 +72,8 @@ async function images(arts: string[]): Promise<Map<string, string>> {
 }
 
 export async function pdfAgenda(events: readonly FamEvent[], o: { annee: number; mois: number; famille?: string; membres?: readonly Pick<Member, 'id' | 'display_name'>[] }): Promise<File> {
-  const semaines = semainesDuMois(events, o.annee, o.mois, o.membres), titreMois = `${MOIS[o.mois]} ${o.annee}`, maison = propre(o.famille ?? '')
+  const ouvre = premierJour(), ecole = joursEcole(), repos = septJours(ouvre).map((j) => !ecole.includes(j))
+  const semaines = semainesDuMois(events, o.annee, o.mois, o.membres, ouvre), titreMois = `${MOIS[o.mois]} ${o.annee}`, maison = propre(o.famille ?? '')
   const [{ jsPDF, polices }, vues] = await Promise.all([prechargerPdf(), images(semaines.flatMap((s) => [...s.rubans.map((r) => r.fait.art), ...s.cases.flatMap((c) => c.faits.map((f) => f.art))]))])
   const doc: JsPDF = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape', compress: true })
   POLICES.forEach((p, i) => { doc.addFileToVFS(p.fichier, polices[i]); doc.addFont(p.fichier, p.famille, p.style) })
@@ -123,12 +126,12 @@ export async function pdfAgenda(events: readonly FamEvent[], o: { annee: number;
     police('Gras', 9.5, BRUME); if (sous) doc.text(sous, L - M, 20, { align: 'right' })
   }
   entete(maison)
-  SEMAINE.forEach((s, i) => { police('Gras', 9.4, i > 4 ? VIOLET : BRUME); doc.text(s, M + i * LARGE + LARGE / 2, HAUT + 2.6, { align: 'center' }) })
+  depuisLe(SEMAINE, ouvre).forEach((s, i) => { police('Gras', 9.4, repos[i] ? VIOLET : BRUME); doc.text(s, M + i * LARGE + LARGE / 2, HAUT + 2.6, { align: 'center' }) })
 
   // ───── les fonds et le quadrillage, puis les rubans et les jours par-dessus ─────
   const deborde: Case[] = [], y0 = debutDe(0)
   semaines.forEach((s, n) => s.cases.forEach((c, i) => {
-    if (!c.ici || i > 4) { doc.setFillColor(c.ici ? '#FBF9FF' : '#F7F6FA'); doc.rect(M + i * LARGE, debutDe(n), LARGE, hautes[n], 'F') }
+    if (!c.ici || repos[i]) { doc.setFillColor(c.ici ? '#FBF9FF' : '#F7F6FA'); doc.rect(M + i * LARGE, debutDe(n), LARGE, hautes[n], 'F') }
   }))
   doc.setDrawColor(TRAIT); doc.setLineWidth(0.3)
   for (let i = 1; i < 7; i++) doc.line(M + i * LARGE, y0, M + i * LARGE, y0 + TOTAL)
@@ -154,7 +157,7 @@ export async function pdfAgenda(events: readonly FamEvent[], o: { annee: number;
     })
     s.cases.forEach((c, i) => {
       const x = M + i * LARGE, prend = bandes.prend(i)
-      police('Titre', 12.5, c.ici ? (i > 4 ? VIOLET : ENCRE) : '#C9C4D8'); doc.text(String(c.jour.getDate()), x + 1.8, y + 5.2)
+      police('Titre', 12.5, c.ici ? (repos[i] ? VIOLET : ENCRE) : '#C9C4D8'); doc.text(String(c.jour.getDate()), x + 1.8, y + 5.2)
       let yy = y + 7 + prend
       const trop = veut(c, k, prend) > HAUTE + 0.01, reste = [...c.faits]
       while (reste.length) {

@@ -82,7 +82,8 @@ type FeaturePhoton = Geo & { properties: { name?: string; housenumber?: string; 
 
 const ABREGES: Record<string, string> = { av: 'avenue', ave: 'avenue', bd: 'boulevard', bld: 'boulevard', blvd: 'boulevard', pl: 'place', ch: 'chemin', all: 'allee', imp: 'impasse', rte: 'route', sq: 'square', st: 'saint', ste: 'sainte', dr: 'docteur', gal: 'general', mal: 'marechal' }
 const VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'et', 'a', 'au', 'aux', 'en', 'cedex', 'france'])
-const mots = (x: string) => sansAccents(x).split(/[^a-z0-9]+/).filter(Boolean).map((m) => ABREGES[m] ?? m)
+/** (toutes les écritures : deux adresses en grec ou en arabe ne sont pas « la même » parce qu'il n'y reste pas une lettre à nous) */
+const mots = (x: string) => sansAccents(x).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((m) => ABREGES[m] ?? m)
 /** Une faute de frappe (« barragant ») ne cache pas la rue. */
 function presque(a: string, b: string): boolean {
   const max = a.length >= 8 ? 2 : a.length >= 5 ? 1 : 0

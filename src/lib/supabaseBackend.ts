@@ -559,6 +559,12 @@ export function createSupabaseBackend(): Backend {
     },
 
     // ───── Les plannings scolaires (supabase/migrations/20261210050000_cours.sql) ─────
+    // Au démarrage, ne charger ni les séances ni les sept autres tables de l’agenda.
+    async abonnementsCours(fid) {
+      const { data, error } = await sb.from('cours_enfants').select('*').eq('family_id', fid).not('ical_nom', 'is', null)
+      if (error) throw new Error(error.message)
+      return { enfants: (data ?? []) as CoursEnfant[] }
+    },
     async cours(fid) {
       // les séances de Pronote : de lundi dernier à dans trois semaines
       const depuis = new Date(Date.now() - 8 * 86400000).toISOString()
@@ -644,7 +650,7 @@ export function createSupabaseBackend(): Backend {
       return (await lecteur()).lireEmploiIci(image)
     },
     async synchroniserCours(fid, memberId, o = {}) {
-      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, url: o.url, ics: o.ics, nom: o.nom, fuseau: fuseauMaison() ?? fuseauDici() ?? undefined, oublier: o.oublier } })
+      const { data, error } = await sb.functions.invoke('sync-ical', { body: { famille: fid, membre: memberId, auto: o.auto, url: o.url, ics: o.ics, nom: o.nom, fuseau: fuseauMaison() ?? fuseauDici() ?? undefined, oublier: o.oublier } })
       if (error) {
         const raison = await (error as { context?: Response }).context?.json?.().then((j: { erreur?: string }) => j?.erreur, () => undefined)
         throw new Error(raison ?? 'reseau')
@@ -1927,19 +1933,21 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('categories_taches').delete().eq('family_id', fid).eq('id', id))
     },
     async updateTask(id, patch) {
-      const { heure, ...reste } = patch, ecrire = (h: boolean) => sb.from('list_items').update({ ...reste, ...(h && heure !== undefined ? { heure } : {}), title: patch.title.trim().slice(0, 80) }).eq('id', id).eq('kind', 'tache').select('id')
+      if (!Object.keys(patch).length) return
+      const { heure, ...reste } = patch, ecrire = (h: boolean) => sb.from('list_items').update({ ...reste, ...(h && heure !== undefined ? { heure } : {}), ...(patch.title !== undefined ? { title: patch.title.trim().slice(0, 80) } : {}) }).eq('id', id).eq('kind', 'tache').select('id')
       let r = await ecrire(!sansHeure)
       if (r.error && heure !== undefined && !sansHeure && colonneAbsente(r.error)) (sansHeure = true, r = await ecrire(false))
       check(r)
       if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
     },
     async toggleItem(item, memberId) {
-      const operation = sb.from('list_items').update({ done: !item.done, done_by: item.done ? null : memberId }).eq('id', item.id)
-      if (item.kind === 'tache') {
-        const r = await operation.select('id')
-        check(r)
-        if (!r.data?.length) throw new Error('Cette tâche n’est plus disponible.')
-      } else check(await operation)
+      // un proche vient de la cocher, et ce téléphone ne le savait pas encore : c'est lui qui l'a faite (1er janv.)
+      const r = await sb.from('list_items').update({ done: !item.done, done_by: item.done ? null : memberId }).eq('id', item.id).eq('done', item.done).select('id')
+      check(r)
+      if (r.data?.length || item.kind !== 'tache') return
+      const la = await sb.from('list_items').select('id').eq('id', item.id)
+      check(la)
+      if (!la.data?.length) throw new Error('Cette tâche n’est plus disponible.')
     },
     async linkItem(id, eventId) {
       check(await sb.from('list_items').update({ event_id: eventId }).eq('id', id))
@@ -1968,7 +1976,9 @@ export function createSupabaseBackend(): Backend {
       check(await sb.from('list_items').update({ title: title.trim().slice(0, 80) }).eq('id', id))
     },
     async deleteItem(id) {
-      check(await sb.from('list_items').delete().eq('id', id))
+      const r = await sb.from('list_items').delete().eq('id', id).select('id')
+      check(r)
+      return !!r.data?.length
     },
 
     async answer(fid, memberId, questionKey, answer, photo) {
@@ -1990,8 +2000,10 @@ export function createSupabaseBackend(): Backend {
       void suivreJetonDirect((direct) => void sb.rpc('enregistrer_direct', { p_jeton: jeton, p_direct: direct }).then(() => undefined, () => undefined))
     },
     async reglagesNotifications() {
-      type R = { data: { taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean; maisons?: boolean; nuits?: boolean; relais?: boolean; jeux?: boolean; mot?: boolean } | null; error: { code?: string; message: string } | null }
-      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais, jeux, mot').maybeSingle()) as R
+      type R = { data: { cours?: boolean; taches: boolean; reponses: boolean; gestes?: boolean; demandes?: boolean; maisons?: boolean; nuits?: boolean; relais?: boolean; jeux?: boolean; mot?: boolean } | null; error: { code?: string; message: string } | null }
+      let r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais, jeux, mot, cours').maybeSingle()) as R
+      const sansCours = !!r.error && colonneAbsente(r.error)
+      if (sansCours) r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais, jeux, mot').maybeSingle()) as R
       // (une base sans …_notifications_textes.sql : pas encore de réglage pour les jeux)
       const sansJeux = !!r.error && colonneAbsente(r.error)
       if (sansJeux) r = (await sb.from('reglages_notifications').select('taches, reponses, gestes, demandes, maisons, nuits, relais').maybeSingle()) as R
@@ -2002,7 +2014,7 @@ export function createSupabaseBackend(): Backend {
       const sansGestes = !!r.error && colonneAbsente(r.error)
       if (sansGestes) r = (await sb.from('reglages_notifications').select('taches, reponses').maybeSingle()) as R
       if (r.error) return null
-      return { taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }), ...(sansNuits ? {} : { maisons: r.data?.maisons ?? true, nuits: r.data?.nuits ?? true, relais: r.data?.relais ?? false }), ...(sansJeux ? {} : { jeux: r.data?.jeux ?? true, mot: r.data?.mot ?? true }) }
+      return { ...(sansCours ? {} : { cours: r.data?.cours ?? true }), taches: r.data?.taches ?? true, reponses: r.data?.reponses ?? true, ...(sansGestes ? {} : { gestes: r.data?.gestes ?? true, demandes: r.data?.demandes ?? true }), ...(sansNuits ? {} : { maisons: r.data?.maisons ?? true, nuits: r.data?.nuits ?? true, relais: r.data?.relais ?? false }), ...(sansJeux ? {} : { jeux: r.data?.jeux ?? true, mot: r.data?.mot ?? true }) }
     },
     async reglerNotifications(reglages) {
       check(await sb.from('reglages_notifications').upsert({ ...reglages }, { onConflict: 'user_id' }))

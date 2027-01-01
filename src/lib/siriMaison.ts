@@ -5,6 +5,7 @@
 // l'appli, Siri ne le voit pas non plus. Pur, comme siriDemande.ts.
 import { ecart, nuit, ouEnEst, plus, type Cote, type Echange, type Garde, type Rythme, type Vacance } from './garde'
 import { aLHeureDe, etatNuit, heureDe, ilYA, nomCote, pourLaReleve, reglageDuMoment, sansTour, type Changement as HeuresChangees, type GenreReveil, type ReglageNuits, type Reveil } from './nuits'
+import { mlEcrits } from './biberons'
 import { POSTES, posteDe, type Poste } from './budget'
 import { prix } from './devise'
 import { plat } from './orthographe'
@@ -39,16 +40,20 @@ export function sourceDe(t: string, enfants: readonly string[]): SourceSiri | nu
 }
 
 /** Un repas ou une couche du bébé à noter maintenant (ou à l'heure dite). */
-export function reveilDit(t: string): { kind: GenreReveil; cote: 'g' | 'd' | null; ml: number | null } | null {
+export function reveilDit(t: string): { kind: GenreReveil; cote: 'g' | 'd' | null; ml: number | null; /** « 120 millilitres », « 4 onces » : comme on l'a dit */ combien: string } | null {
   const m = REVEIL.exec(t)
   // (« une couche de peinture », « il a la tête qui tourne »)
   if (!m || !/^(?: (?:a|vers|il y a|de \d.*|de lait|pour|cote|sein|du (?:cote|sein|biberon)|gauche|droite?|maintenant|ce matin|cette nuit|hier|tout a l heure|\d+)(?: .*)?)?$/.test(m[2]) || (m[1] === 'tete' && /\b(?:la|une|sa|le) tete\b/.test(t))) return null
   if (/\b(?:courses|liste|paquets?|acheter|achats?)\b/.test(t)) return null
   const kind: GenreReveil = m[1] === 'biberon' ? 'biberon' : m[1] === 'couche' ? 'couche' : 'tetee'
-  const ml = /(\d{2,3}) ?(?:ml|millilitres?|cc)\b/.exec(m[2]), cl = /(\d{1,2}) ?(?:cl|centilitres?)\b/.exec(m[2])
+  const ml = /(\d{1,3}) ?(?:ml|millilitres?|cc)\b/.exec(m[2]), cl = /(\d{1,2}) ?(?:cl|centilitres?)\b/.exec(m[2])
+  // « 4 onces », « 3,5 oz », « 3 onces et demie » : gardées en millilitres, comme les autres (lib/biberons.ts)
+  const oz = /\b(\d{1,2}|une)(?:[.,](\d))? ?(?:oz|onces?)\b( et demie?)?/.exec(m[2])
+  const onces = oz ? `${oz[1] === 'une' ? 1 : Number(oz[1])}.${oz[3] ? 5 : oz[2] ?? 0}` : ''
+  const volume = kind !== 'biberon' ? null : mlEcrits(oz ? onces : ml ? ml[1] : cl ? String(Number(cl[1]) * 10) : '', oz ? 'oz' : 'ml')
   // « ajoute un biberon » : à acheter, sauf s'il est rempli
-  if (/^r?ajoute/.test(t) && kind !== 'tetee' && !ml && !cl) return null
-  return { kind, cote: kind !== 'tetee' ? null : /\bgauche\b/.test(m[2]) ? 'g' : /\bdroite?\b/.test(m[2]) ? 'd' : null, ml: ml ? Number(ml[1]) : cl ? Number(cl[1]) * 10 : null }
+  if (/^r?ajoute/.test(t) && kind !== 'tetee' && !ml && !cl && !oz) return null
+  return { kind, cote: kind !== 'tetee' ? null : /\bgauche\b/.test(m[2]) ? 'g' : /\bdroite?\b/.test(m[2]) ? 'd' : null, ml: volume, combien: !volume ? '' : oz ? `${Number(onces).toString().replace('.', ',')} once${Number(onces) >= 2 ? 's' : ''}` : `${volume} millilitre${volume > 1 ? 's' : ''}` }
 }
 
 // ───────── Une dépense ─────────
@@ -163,8 +168,8 @@ export function noterReveil(x: NonNullable<ReturnType<typeof reveilDit>>, t: str
   const h = q.heure(t), at = new Date(q.now)
   if (h) { at.setHours(Number(h.slice(0, 2)), Number(h.slice(3)), 0, 0); if (at.getTime() > q.now.getTime() + 5 * 6e4) at.setDate(at.getDate() - 1) }
   const cote = x.cote ? `, côté ${nomCote(x.cote)}` : ''
-  return r('🍼', b.n, majuscule(REVEILS[x.kind]), `C’est noté pour ${b.n} : ${REVEILS[x.kind]}${cote}, à ${heureDe(aLHeureDe(at, b.fuseau))}.${x.ml ? ' La quantité, elle, ne se garde pas dans Nidoo.' : ''}`,
-    [{ fonction: 'widget_nuit_noter', args: { p_id: 'UUID', p_bebe: b.id, p_kind: x.kind, p_cote: x.cote, p_at: at.toISOString() } }])
+  return r('🍼', b.n, majuscule(REVEILS[x.kind]), `C’est noté pour ${b.n} : ${REVEILS[x.kind]}${x.combien ? ` de ${x.combien}` : ''}${cote}, à ${heureDe(aLHeureDe(at, b.fuseau))}.`,
+    [{ fonction: 'widget_nuit_noter', args: { p_id: 'UUID', p_bebe: b.id, p_kind: x.kind, p_cote: x.cote, p_at: at.toISOString(), ...(x.ml ? { p_ml: String(x.ml) } : {}) } }])
 }
 
 // ───────── Le budget ─────────

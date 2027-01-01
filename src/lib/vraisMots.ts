@@ -4,6 +4,8 @@
 // Tirée des 60 000 mots les plus courants (l'épreuve du 22 déc., refaite le 23 avec 3 200 articles) : ceux que la correction changeait, sous leur forme plate
 // (orthographe.ts). Un mot mal tapé (« dentite », « carrote ») n'y est pas : il se corrige toujours. Quelques vrais mots n'y
 // sont pas exprès, parce que dans une liste de courses ce sont des fautes : « petits poids », « pattes », « basilique ».
+import { MOTS_AILLEURS } from './motsAilleurs'
+
 export const VRAIS_MOTS: ReadonlySet<string> = new Set(
   `
   abandonnee abats abba abel able abois aboli abolis abondant abondante abondantes abondants abordons aboutissant aboutissants abreuver abri abris absente
@@ -391,5 +393,5 @@ export const VRAIS_MOTS: ReadonlySet<string> = new Set(
   vitrolles vitry vivez vivres vocal vocaux voeu voire voisin voisines voitures volage volant volants volatile voltaire votation votes votons votre votres
   voulu voulue voyagent voyager voyageur voyagez vraie vraies vrais vrille wales wallon wallonie wallonne wallonnes wallons wanna watch welle welles while
   whiskey willi williamson willis witch witness wrap write yacine yaourts yassine yates yoghourt yogourt ypres zappe zones
-  `.trim().split(/\s+/),
+  `.trim().concat(' ', MOTS_AILLEURS).split(/\s+/),
 )

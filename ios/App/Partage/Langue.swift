@@ -3,6 +3,17 @@ import Foundation
 import Intents
 #endif
 
+extension Calendar {
+    /// Le calendrier de Nidoo : celui du serveur (« 2027-01-05 »), à l'heure d'ici. Celui de l'iPhone peut être bouddhiste (d'office en
+    /// Thaïlande), persan ou japonais : 2027 y devient l'an 1484, et tous les rendez-vous disparaissaient des widgets (l'essai
+    /// international du 1er janv.). Ne pas lire un jour du serveur avec `Calendar.current`.
+    static let nidoo: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .autoupdatingCurrent
+        return c
+    }()
+}
+
 /// La langue de NIDOO, pour ce que l'iPhone dessine lui-même : les widgets, les activités en direct, l'île dynamique et Siri.
 /// Celle choisie dans l'appli (réglage « langue », donné par la page : src/lib/langueIphone.ts) ; tant qu'elle n'a rien dit, celle
 /// du téléphone. Le code écrit ses textes en français, comme la page ; `tr` les dit dans la langue, avec les dictionnaires
@@ -79,6 +90,7 @@ enum Langue {
         guard let d = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 1, day: 5, hour: h % 24, minute: m)) else { return "\(h):\(m)" }
         let f = DateFormatter()
         f.locale = locale
+        f.calendar = .nidoo
         f.setLocalizedDateFormatFromTemplate("jmm")
         // (« 3:00 », comme dans l'appli, plutôt que « 03:00 »)
         f.dateFormat = f.dateFormat.replacingOccurrences(of: "HH", with: "H")
@@ -88,6 +100,7 @@ enum Langue {
     static func date(_ d: Date, _ modele: String) -> String {
         let f = DateFormatter()
         f.locale = locale
+        f.calendar = .nidoo
         if francais { f.dateFormat = modele } else if modele == "EEEE d", code == "de" { f.dateFormat = "EEEE, d." } else { f.setLocalizedDateFormatFromTemplate(modele.replacingOccurrences(of: " ", with: "")) }
         return f.string(from: d)
     }
@@ -250,7 +263,7 @@ final class Dictionnaire {
         for p in ["de ", "d’", "que ", "qu’"] where t.hasPrefix(p) && t.count > p.count { return String(t.dropFirst(p.count)) }
         return t
     }
-    private func duree(_ t: String) -> Bool { t.va("^\\d+(?:[.,]\\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|°c|€|%)(?: ?\\d{1,2}(?: ?min)?)?$", true) }
+    private func duree(_ t: String) -> Bool { t.va("^\\d+(?:[.,]\\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|oz|°c|€|%)(?: ?\\d{1,2}(?: ?min)?)?$", true) }
     private func uneHeure(_ t: String) -> Bool { Langue.lireHeure(t) != nil || t.va("^\\d{1,2}[:.]\\d{2}(?:\\s?(?:[ap]\\.?\\s?m\\.?|uhr))?$|^\\d{1,2}\\s?(?:[ap]\\.?\\s?m\\.?|uhr)$", true) }
     private func sur(_ x: String) -> Bool { !lettre(x) || noms.contains(x) || duree(x) || mot(x) != nil || Langue.lireDate(x) != nil }
     /// « Léa, Tom » : rien que des noms.

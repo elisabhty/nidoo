@@ -43,7 +43,7 @@ struct FournisseurDeux: TimelineProvider {
     /// Le widget change tout seul, une semaine durant, même sans réseau : à minuit (« demain » devient « aujourd'hui »), à cinq
     /// heures (la nuit d'hier est finie), et à l'heure de chaque relais.
     static func suite(_ base: EntreeDeux) -> Timeline<EntreeDeux> {
-        let ici = base.date, cal = Calendar.current
+        let ici = base.date, cal = Calendar.nidoo
         var instants: Set<Date> = []
         let gardes = (base.etat?.enfants ?? []).compactMap { Deux.Garde($0) }
         if !gardes.isEmpty {
@@ -88,7 +88,7 @@ struct GroupeDeux: Identifiable {
     /// le relais d'aujourd'hui, encore à venir
     var relaisDuJour: Deux.Passage? { m?.prochain.flatMap { $0.jour == auj ? $0 : nil } }
 
-    static func de(_ e: DeuxEtat, _ date: Date, _ cal: Calendar = .current) -> [GroupeDeux] {
+    static func de(_ e: DeuxEtat, _ date: Date, _ cal: Calendar = .nidoo) -> [GroupeDeux] {
         let auj = Deux.jour(date, cal)
         var cles: [String] = [], l: [String: [DeuxEtat.Enfant]] = [:]
         for x in e.enfants {
@@ -641,7 +641,7 @@ extension DeuxEtat {
 extension EntreeDeux {
     /// Dans la galerie des widgets : il est chez moi, encore trois jours.
     static var exemple: EntreeDeux {
-        let d = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
+        let d = Calendar.nidoo.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
         return EntreeDeux(date: d, etat: .exemple(d))
     }
 }

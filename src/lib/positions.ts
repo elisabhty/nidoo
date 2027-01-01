@@ -14,7 +14,7 @@ export function ilYA(quand: string, maintenant = Date.now()): string {
   const auj = new Date(maintenant)
   const memeJour = (a: Date, b: Date) => a.toDateString() === b.toDateString()
   if (min < 6 * 60 || memeJour(d, auj)) return `il y a ${h} h`
-  const hier = new Date(maintenant - 86400000)
+  const hier = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - 1)
   const heure = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   if (memeJour(d, hier)) return `hier à ${heure}`
   return `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`

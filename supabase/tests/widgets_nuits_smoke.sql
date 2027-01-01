@@ -6,7 +6,7 @@ do $test$
 declare
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); uc uuid := gen_random_uuid(); uz uuid := gen_random_uuid();
   f uuid; f2 uuid; ma uuid; mb uuid; mc uuid; mz uuid; bebe uuid; autre uuid;
-  ka text; kb text; kc text; kz text; w jsonb; r1 uuid := gen_random_uuid(); r2 uuid := gen_random_uuid(); refus text; n int;
+  ka text; kb text; kc text; kz text; w jsonb; r1 uuid := gen_random_uuid(); r2 uuid := gen_random_uuid(); r3 uuid; refus text; n int;
 begin
   insert into auth.users(id, email) select x, 'nuit-test-' || x || '@example.invalid' from unnest(array[ua, ub, uc, uz]) x;
   insert into public.families(name, invite_code, created_by) values ('Nuits test', left(floor(random() * 1e12)::text || '000000', 6), ua) returning id into f;
@@ -44,6 +44,18 @@ begin
   if jsonb_array_length(w #> '{bebes,0,reveils}') <> 1 or w #>> '{bebes,0,reveils,0,c}' <> 'd' then raise exception 'Compté deux fois : %', w; end if;
   if public.widget_nuits(kb) #>> '{bebes,0,reveils,0,de}' <> ma::text then raise exception 'Papa ne voit pas la tétée'; end if;
   perform public.widget_nuit_noter(kb, r2, bebe, 'couche', null, now());
+
+  -- un biberon avec sa quantité (20270101150000_biberon_siri.sql) ; une tétée n'en a pas
+  r3 := gen_random_uuid();
+  perform public.widget_nuit_noter(ka, r3, bebe, 'biberon', null, now(), 120);
+  perform set_config('role', 'postgres', true);
+  if (select v.ml from public.nuit_reveils v where v.id = r3) is distinct from 120 then raise exception 'La quantité du biberon est perdue'; end if;
+  delete from public.nuit_reveils v where v.id = r3;
+  perform set_config('role', 'anon', true);
+  refus := null; begin perform public.widget_nuit_noter(ka, gen_random_uuid(), bebe, 'tetee', 'g', now(), 120); exception when others then refus := sqlerrm; end;
+  if refus is distinct from 'REVEIL_INVALIDE' then raise exception 'Une tétée de 120 ml (%)', refus; end if;
+  refus := null; begin perform public.widget_nuit_noter(ka, gen_random_uuid(), bebe, 'biberon', null, now(), 0); exception when others then refus := sqlerrm; end;
+  if refus is distinct from 'REVEIL_INVALIDE' then raise exception 'Un biberon vide (%)', refus; end if;
 
   -- ce qui se refuse
   refus := null; begin perform public.widget_nuit_noter(kc, gen_random_uuid(), bebe, 'couche', null, now()); exception when others then refus := sqlerrm; end;

@@ -13,7 +13,7 @@ import { ABREGES, ALIAS, ALIAS_PLUS, ARTICLES, AVEC, PLUS } from './coursesDonne
 import { COINS, ICONES_ARTICLES, ICONES_RAYONS } from './coursesIcones'
 import { MARQUES } from './coursesMarques'
 import { sansBesoin } from './besoin'
-import { autreMot, fautes, fautesMot, plat, plusProche, Vocabulaire } from './orthographe'
+import { autreMot, fautes, fautesMot, lettresSoeurs, nomNu, PAS_UNE_LETTRE, plat, plusProche, Vocabulaire } from './orthographe'
 import { recollerQuantites } from './ponctuation'
 import { VRAIS_MOTS } from './vraisMots'
 
@@ -35,7 +35,7 @@ export function ecrireArticle(a: Article): string {
   return (q && q !== '1' ? `${nom} · ${q}` : nom).slice(0, 80)
 }
 
-const sansAccent = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae')
+const sansAccent = (s: string) => lettresSoeurs(s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
 /** Les mots dont l'accent change tout : « pâté » n'est pas « pâtes », ni « sablé » du « sable », « rosé » des « roses »,
  *  « poiré » une « poire ». */
 const ACCENTS = /(^|[^a-zà-ÿ])(p[âa]t|sabl|ros|poir)és?(?![a-zà-ÿ])/g
@@ -45,7 +45,7 @@ export const cle = (nom: string) =>
   sansAccent(nom.toLowerCase().normalize('NFC').replace(ACCENTS, (_, avant: string, mot: string) => `${avant}${mot.startsWith('p') && mot.endsWith('t') ? 'pat' : mot}eh`))
     .replace(/['’]s\b/g, 's')
     .replace(/['’-]/g, ' ')
-    .replace(/[^a-z0-9 ]/g, '')
+    .replace(PAS_UNE_LETTRE, '')
     .replace(/(eau|eu|ou)x\b/g, '$1')
     .replace(/([a-z0-9]{2})s\b/g, '$1')
     .replace(/\bst(e?)\b/g, 'saint$1')
@@ -189,7 +189,7 @@ export function fiche(nom: string): Fiche | null {
   if (cache.has(k)) return cache.get(k)!
   // (« manzana » : une pomme en espagnol, une liqueur ailleurs)
   let f = lexique && (!connuTelQuel(k) || MARQUES_VERS.has(k)) ? ficheAutreLangue(lexique, nom, k) ?? ficheExacte(k) : ficheExacte(k)
-  if (!f && !lexique && !motDeRayon(k)) {
+  if (!f && !lexique && !motDeRayon(k) && !D_AILLEURS.test(nom)) {
     // une faute de frappe : le nom corrigé d'abord (« Epinnards »), sinon un mot qui ressemble
     const mieux = cle(corrigerArticle(nom))
     f = (mieux !== k ? ficheExacte(mieux) : null) ?? ficheFloue(k)
@@ -248,7 +248,7 @@ const marqueNue = (m: string) => m.replace(/^(?:la|le|les|l) /, '').replace(/^co
 export function memeArticle(a: string, b: string): boolean {
   const x = cle(a)
   const y = cle(b)
-  if (x === y) return true
+  if (x === y) return nomNu(x, a) === nomNu(y, b)
   // deux marques d'un même produit ne se remplacent pas (« Coca », « Pepsi »)
   const mx = MARQUES_VERS.has(x) || !connuTelQuel(x) ? marqueDevant(x) : null
   const my = MARQUES_VERS.has(y) || !connuTelQuel(y) ? marqueDevant(y) : null
@@ -302,6 +302,8 @@ export function corrigerArticle(nom: string): string {
   corrections.set(brut, bon)
   return bon
 }
+/** Des lettres que le français n'a pas. */
+const D_AILLEURS = /[áíóúñãõìòäößøåłąęśźżćńčšžřěůđğışőűțșăā]/i
 function trouverCorrection(brut: string): string {
   const k = cle(brut)
   if (!k) return brut
@@ -310,6 +312,8 @@ function trouverCorrection(brut: string): string {
   if (connuTelQuel(k)) return brut
   // dans une autre langue, les fautes de français n'en sont pas : son nom français s'il est connu, sinon comme on l'a écrit
   if (lexique) return majuscule(lexique.vers(brut) ?? brut)
+  // « Sandía », « Öl », « Maçã » : écrit dans une autre langue, ce n'est pas du français mal écrit (1er janv.)
+  if (D_AILLEURS.test(brut)) return brut
   // un vrai mot n'est pas une faute : « Magazine » n'est pas « Margarine »
   if (!plat(brut).split(' ').some((m) => VRAIS_MOTS.has(m))) {
     const proche = plusProche(k, FICHES.entries(), ([c]) => c, (a, b) => a[1] === b[1])

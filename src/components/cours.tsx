@@ -24,6 +24,8 @@ import { enBase64 } from '../lib/documentALire'
 import { useLecteurPret } from '../lib/lecture/preparer'
 import { elideDe, placePrenom } from '../lib/elision'
 import { ailleurs, aLaMaison, aVille } from '../lib/fuseau'
+import { verifierPlannings, synchroniserPlanning } from '../lib/synchroCours'
+import { deuxHeures, autreHoraire } from '../lib/heuresEcole'
 import { useAilleurs } from './fuseau'
 import { ArrowLeftRight, CalendarClock, CalendarDays, CalendarSync, Backpack, Camera, Check, ChevronDown, ChevronLeft, ChevronRight, ClipboardPaste, FileUp, House, Link, Link2, List, Lock, Pencil, PenLine, Plus, RefreshCw, RotateCcw, Rows3, ScanQrCode, School, Search, Send, SlidersHorizontal, TreePalm, Trash2, Users, X, type LucideIcon, Link2Off } from 'lucide-react'
 import { Art, Avatar, Btn, choisir, confirmer, Segments, Sheet, Switch, Volet } from './ui'
@@ -111,7 +113,7 @@ function retenirLien(lecteur: string, d: DonneesCours) {
 }
 export const useLienScolaire = (lecteur: string) => useSyncExternalStore((f) => (ecoutesLien.add(f), () => void ecoutesLien.delete(f)), () => lecteurLien === lecteur ? lienScolaire : null)
 
-/** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; Pronote relu s'il date de plus de 2 h. */
+/** Les plannings de la maison : relus toutes les 20 s et au retour dans l'appli ; liens relus après 15 minutes. */
 const coursLus = new Map<string, DonneesCours>()
 const vacancesLues = new Map<string, Vacances[]>()
 /** Les vacances de chaque enfant : la seule source pour ses jours de classe, le sac à préparer, l'agenda et les créneaux qui se croisent. */
@@ -131,7 +133,6 @@ export function useCours(lectureSeule = false) {
     if (donnees) coursLus.set(cle, donnees)
   }, [cle, donnees])
   const req = useRef(0)
-  const relus = useRef(new Set<string>())
   const recharger = useCallback(async () => {
     const v = ++req.current
     try {
@@ -146,20 +147,7 @@ export function useCours(lectureSeule = false) {
       if (lectureSeule) return
       // les dates publiques de chaque enfant, une fois par semaine
       if (d.calendriers?.length) void relireCalendriers(api, fid, d, state.members, state.me).then((c) => { if (c) void recharger() })
-      // Pronote : relu une fois par visite s'il date de plus de deux heures (rien ne part tout seul ailleurs) ; un
-      // fichier .ics importé ne se relit pas
-      for (const e of d.enfants) {
-        // choisi dans le calendrier de ce téléphone : il se relit d'ici, sans bruit
-        const duTelephone = e.ical_fichier && agendaPossible() ? calendrierDe(fid, e.member_id) : null
-        if (duTelephone && !relus.current.has(e.member_id) && Date.now() - duTelephone.lu > 2 * 3600000) {
-          relus.current.add(e.member_id)
-          void lireCalendrierEcole(api, fid, e.member_id, duTelephone).then(() => recharger(), () => undefined)
-        }
-        if (!e.ical_nom || e.ical_fichier || relus.current.has(e.member_id)) continue
-        if (e.ical_sync && Date.now() - new Date(e.ical_sync).getTime() < 2 * 3600000) continue
-        relus.current.add(e.member_id)
-        void api.synchroniserCours(fid, e.member_id).then(() => recharger(), () => recharger())
-      }
+      void verifierPlannings(api, fid, d).then(lu => { if (lu && v === req.current) void recharger() })
     } catch {
       if (v === req.current) {
         coursLus.delete(cle)
@@ -290,7 +278,8 @@ export function FiltreHoraires({ h, className = '' }: { h: HorairesAgenda; class
 export function LigneHoraire({ h, moi, onVoir, className = '' }: { h: HoraireAgenda; moi: string; onVoir?: () => void; className?: string }) {
   const qui = h.m.id === moi ? 'Moi' : h.m.display_name
   // en voyage : ces heures-là sont celles de la maison
-  const loin = useAilleurs(), ou = loin ? ` ${aVille(loin.maison)}` : ''
+  const double = deuxHeures(h.c), loin = useAilleurs()
+  const ou = double ? ` ${double.ecole} · ${double.autre}` : loin && !h.c.instants ? ` ${aVille(loin.maison)}` : ''
   return (
     <button type="button" onClick={() => (tap(), onVoir?.())} className={`presse-ligne presse-gauche flex min-h-[52px] w-full items-center gap-2.5 py-2 pr-2 text-left ${className}`}
       aria-label={`${h.c.titre}, ${qui === 'Moi' ? 'mon emploi du temps' : `emploi du temps ${elideDe(qui)}`}, de ${heureDite(h.c.debut)} à ${heureDite(h.c.fin)}${ou}`}>
@@ -444,7 +433,7 @@ export function CartesCoursAVenir({ onVoir }: { onVoir: (memberId: string) => vo
                       <li key={c.cle} className={`flex items-center gap-2.5 text-sous ${c.annule ? 'text-pale' : ''}`}>
                         <span className="w-[44px] shrink-0 text-right text-note tabular-nums text-brume">{heureDite(c.debut)}</span>
                         <Pastille titre={c.titre} taille={26} annule={c.annule} />
-                        <span className={`min-w-0 flex-1 wrap-break-word ${c.annule ? 'line-through' : ''}`}>{c.titre}</span>
+                        <span className={`min-w-0 flex-1 wrap-break-word ${c.annule ? 'line-through' : ''}`}>{c.titre}<HeureAilleurs cours={[c]} /></span>
                         {c.annule && <span className="shrink-0 text-note font-semibold text-peche-fonce">{c.motif ?? 'Annulé'}</span>}
                       </li>
                     ))}
@@ -678,10 +667,11 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     if (ordre.includes(jourSemaine(auj))) setJour(jourSemaine(auj))
   }
   const relire = async () => {
+    if (relit) return
     tap()
     setRelit(true)
     try {
-      await (duTelephone ? lireCalendrierEcole(api, fid, e.id, duTelephone) : api.synchroniserCours(fid, e.id))
+      await synchroniserPlanning(api, fid, e.id, !!etat?.ical_fichier)
       await recharger()
       toast(`${etat?.ical_nom ?? 'Calendrier de l’école'} est à jour`)
     } catch (err) {
@@ -699,6 +689,19 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
     <div data-corps-cours="" className="pb-4">
       {/* toute la famille : moi d'abord, puis chacun, et ⊕ pour un enfant sans compte */}
       {rangee}
+      {etat?.ical_nom && (!etat.ical_fichier || duTelephone) && (
+        <div className="mx-4 mb-2 flex items-center justify-between gap-2">
+          <span className="min-w-0 text-note text-brume" role="status">
+            <span className="block truncate font-semibold">{etat.ical_nom}</span>
+            {etat.ical_erreur ? 'Synchronisation impossible' : depuisQuand(etat.ical_sync)}
+          </span>
+          <button type="button" disabled={relit} aria-busy={relit} onClick={() => void relire()}
+            className="presse flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-carte px-3 text-note font-semibold text-teinte-fonce shadow-carte">
+            <RefreshCw size={15} className={relit ? 'animate-spin' : ''} />
+            {relit ? 'En cours…' : 'Synchroniser'}
+          </button>
+        </div>
+      )}
 
       {vide && !modifiable ? (
         // l'emploi du temps de quelqu'un qui a son compte : vide, ou pas montré (on ne dit pas lequel des deux)
@@ -757,9 +760,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                 modifiable && <Reglage key="plus" Icone={Plus} nom={estMoi ? 'Compléter mon emploi du temps' : 'Compléter l’emploi du temps'} onClick={() => (tap(), onAjouter(e.id))} />,
                 !estMoi && !modifiable && <Reglage key="qui" Icone={Users} nom={`Partagé par ${e.display_name}`} />,
                 // un fichier importé ne se relit pas : toucher mène à l'import d'un plus récent (pour qui peut modifier) ; un lien, lui, se relit
-                etat?.ical_nom && (etat.ical_fichier && !duTelephone
-                  ? <Reglage key="source" Icone={FileUp} nom={etat.ical_nom} valeur={`Fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`} onClick={modifiable ? () => (tap(), onAjouter(e.id, 'lien')) : undefined} />
-                  : !etat.ical_erreur && <Reglage key="source" Icone={RefreshCw} tourne={relit} nom={etat.ical_nom} valeur={depuisQuand(etat.ical_sync)} onClick={relit ? undefined : () => void relire()} />),
+                etat?.ical_nom && etat.ical_fichier && !duTelephone && <Reglage key="source" Icone={FileUp} nom={etat.ical_nom} valeur={`Fichier du ${etat.ical_sync ? new Date(etat.ical_sync).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '…'}`} onClick={modifiable ? () => (tap(), onAjouter(e.id, 'lien')) : undefined} />,
                 // son calendrier à lui : un frère, une sœur peuvent être dans une autre école, un autre pays
                 estEnfant(e) && (ecole || modifiable) && <Reglage key="vacances" Icone={TreePalm} nom="Vacances scolaires" valeur={ecole ? direEcole(ecole) : 'À choisir'} onClick={modifiable ? () => (tap(), setVacancesOuvertes(true)) : undefined} />,
                 alterne && modifiable && <Reglage key="ab" Icone={ArrowLeftRight} nom={`Semaine ${lettre}`} valeur="Inverser" onClick={() => void inverser()} />,
@@ -767,7 +768,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
             </div>
           </Volet>
           {/* ce qui demande qu'on s'en occupe reste visible */}
-          {((!ecole && estEnfant(e) && modifiable) || (etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone))) && (
+          {(!ecole && estEnfant(e) && modifiable) && (
             <div data-glisse="reglages" className="mx-4 mb-3 flex flex-wrap items-center gap-1.5">
               {!ecole && estEnfant(e) && modifiable && (
                 // tant qu'on ne sait pas où est son école, on le demande : sans ça, pas de vacances dans l'emploi du temps
@@ -775,11 +776,7 @@ function CorpsCours({ enfant0, onAjouter, onEnfant, onRaccourci, onPetit }: Prop
                   <span aria-hidden="true">🏖️</span> Ajouter ses vacances scolaires
                 </button>
               )}
-              {etat?.ical_nom && etat.ical_erreur && !(etat.ical_fichier && !duTelephone) && (
-                <button type="button" onClick={() => void relire()} disabled={relit} className="presse flex min-h-9 items-center gap-1 rounded-full bg-peche-doux px-3 text-note font-semibold text-peche-fonce">
-                  <RefreshCw size={13} strokeWidth={2.6} className={relit ? 'animate-spin' : ''} aria-hidden="true" /> {`${etat.ical_nom} ne répond plus`}
-                </button>
-              )}
+
             </div>
           )}
 
@@ -917,11 +914,11 @@ function RangeeMembres({ membres, choisi, moi, arrive: arrivant = null, onChoisi
 
 function depuisQuand(iso: string | null): string {
   if (!iso) return 'jamais lu'
-  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-  if (min < 2) return 'à jour'
-  if (min < 60) return `lu il y a ${min} min`
-  const h = Math.round(min / 60)
-  return h < 24 ? `lu il y a ${h} h` : `lu le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+  const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
+  if (min < 1) return 'Mis à jour à l’instant'
+  if (min < 60) return `Mis à jour il y a ${min} min`
+  const h = Math.floor(min / 60)
+  return h < 24 ? `Mis à jour il y a ${h} h` : `Mis à jour le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
 }
 
 /** Une ligne des réglages repliés : ce que c'est, où on en est. */
@@ -985,7 +982,7 @@ function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, 
     <BandeauJournee l={journees} className="mx-4 mb-2" />
     <ol data-liste-cours="" className="mx-4 flex flex-col gap-2" aria-label={`Les cours ${elideDe(prenom)}, ${nomJour(date)}`}>
       {creneaux.map((c, i) => {
-        const coul = COULEURS[apparence(c.titre, c.genre).couleur], actuel = enCeMoment(c, date, maintenant)
+        const coul = COULEURS[apparence(c.titre, c.genre).couleur], actuel = c.instants ? !c.annule && Date.parse(c.instants.debut) <= Date.now() && Date.now() < Date.parse(c.instants.fin) : enCeMoment(c, date, maintenant)
         // la couleur de fond est pour ce qui sort de l'ordinaire ; une matière la garde dans sa pastille
         const fond = c.annule ? '#F7F6FA' : c.genre ? coul.fond : '#FFFFFF'
         const trait = actuel ? `2px ${coul.plein}` : `1px ${c.genre && !c.annule ? coul.trait : 'var(--color-trait)'}`
@@ -1009,6 +1006,7 @@ function ListeDuJour({ creneaux, journees, date, maintenant, cascade, vacances, 
               <span className="min-w-0 flex-1">
                 {dit && <span className={`block text-note font-bold leading-snug ${c.annule ? 'text-peche-fonce' : ''}`} style={c.annule ? undefined : { color: coul.texte }}>{dit}</span>}
                 <span className={`block wrap-break-word text-corps font-semibold leading-snug ${c.annule ? 'text-pale line-through' : ''}`}>{c.titre}</span>
+                <HeureAilleurs cours={[c]} />
                 {(actuel || (c.salle && !c.annule) || (c.cours && c.cours.semaine !== 'toutes')) && (
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-note text-brume">
                     {actuel && (
@@ -1160,6 +1158,12 @@ function PartageSheet({ partage, onGarder, onClose }: { partage: PartageCours | 
 
 /** Toute la semaine, un jour par ligne : de quand à quand, ce qu'il y a, et ce qui sort de l'ordinaire en toutes lettres (28 déc., avec un
  *  œil de designer : cinq colonnes de 60 px coupaient les matières et cachaient l'heure de fin). */
+export function HeureAilleurs({ cours }: { cours: Creneau[] }) {
+  const double = cours.length === 1 ? deuxHeures(cours[0]) : autreHoraire(cours)
+  if (!double) return null
+  return <span className="block text-note font-medium tabular-nums text-teinte-fonce">{double.ecole} · {double.autre}</span>
+}
+
 function LaSemaine({ dates, creneauxDe, journeesDe, enVacances, ouvrir }: { dates: Date[]; creneauxDe: (d: Date) => Creneau[]; journeesDe: (d: Date) => Seance[]; enVacances: (d: Date) => boolean; ouvrir: (i: number) => void }) {
   const auj = isoJour(alEcole())
   return (
@@ -1183,6 +1187,7 @@ function LaSemaine({ dates, creneauxDe, journeesDe, enVacances, ouvrir }: { date
                 {examen && <span className="rounded-full px-2 py-0.5 text-mini font-semibold" style={{ background: COULEURS.miel.fond, color: COULEURS.miel.texte, boxShadow: `inset 0 0 0 1px ${COULEURS.miel.trait}` }}><span aria-hidden="true">📝 </span>Examen</span>}
                 {annule && h && <span className="rounded-full bg-peche-doux px-2 py-0.5 text-mini font-semibold text-peche-fonce">Annulé</span>}
               </span>
+              {h && <HeureAilleurs cours={l} />}
               {titres.length > 0 && <span className="mt-0.5 line-clamp-2 text-note leading-snug text-brume">{titres.map((x, k) => <span key={k}><span className={x.annule ? 'line-through' : ''}>{x.titre}</span>{k < titres.length - 1 && '\u00a0· '}</span>)}</span>}
             </span>
             <ChevronRight size={17} strokeWidth={2.4} className="shrink-0 text-pale" aria-hidden="true" />
@@ -1264,6 +1269,7 @@ function CoursFiche({ creneau, date, enfant, modifiable, estMoi, source, fichier
           <Pastille titre={c.titre} genre={c.genre} taille={56} annule={c.annule} />
           <div className="min-w-0 flex-1">
             <p className="text-corps font-semibold" style={{ color: c.annule ? undefined : COULEURS[a.couleur].texte }}><span className="suite-de-mots"><span>{quandJour(date)}</span><span className="whitespace-nowrap">{heureDite(c.debut)} – {heureDite(c.fin)}</span></span></p>
+            <HeureAilleurs cours={[c]} />
             <p className="text-sous text-brume">{[c.annule ? '' : dureeDite(c.debut, c.fin), c.salle, c.cours && c.cours.semaine !== 'toutes' ? `Semaine ${c.cours.semaine} seulement` : '', c.pronote ? (fichier ? 'Fichier importé' : `Lu dans ${source}`) : ''].filter(Boolean).join(' · ') || enfant.display_name}</p>
           </div>
         </div>
@@ -1625,6 +1631,8 @@ function texteErreurLien(e: unknown, ici = false, sansPronote = false): string {
   if (sansPronote && autres[k]) return autres[k]
   return (
     {
+    'patiente': 'Réessaie dans une minute.',
+    'en-cours': 'Synchronisation déjà en cours.',
       vide: 'Aucun créneau à venir dans ce calendrier. Vérifie les dates choisies lors de l’export.',
       lien: 'Ce lien ne ressemble pas à un lien de calendrier. Copie le lien entier (il commence par https:// ou webcal://).',
       injoignable: `Le site de l’école ne répond pas. Réessaie dans un instant.${fichier}`,

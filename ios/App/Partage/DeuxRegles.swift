@@ -153,7 +153,10 @@ enum Deux {
 
     /// Le jour d'un instant, là où est ce téléphone.
     static func jour(_ d: Date, _ cal: Calendar) -> Int {
-        let c = cal.dateComponents([.year, .month, .day], from: d)
+        // (un iPhone au calendrier bouddhiste ou persan : on compte quand même comme le serveur)
+        var g = Calendar(identifier: .gregorian)
+        g.timeZone = cal.timeZone
+        let c = g.dateComponents([.year, .month, .day], from: d)
         return num(String(format: "%04d-%02d-%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1)) ?? 0
     }
 

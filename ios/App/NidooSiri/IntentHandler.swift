@@ -68,10 +68,11 @@ final class IntentHandler: INExtension, INAddTasksIntentHandling, INCreateNoteIn
     /// tâche s'appelait « Sortir les poubelles à 7h00 » (essayé sur iOS 26.2 le 26 déc.). L'heure se redit telle qu'elle a été dite :
     /// si Siri a compris lui-même « heure de Paris », on lui laisse son fuseau, écrit à la suite (src/lib/fuseauDit.ts).
     private func moment(_ intent: INAddTasksIntent) -> String? {
-        guard let plage = intent.temporalEventTrigger?.dateComponentsRange, let c = plage.startDateComponents, let d = Calendar.current.date(from: c) else { return nil }
-        let fin = plage.endDateComponents.flatMap { Calendar.current.date(from: $0) }
+        guard let plage = intent.temporalEventTrigger?.dateComponentsRange, let c = plage.startDateComponents, let d = (c.calendar ?? .nidoo).date(from: c) else { return nil }
+        let fin = plage.endDateComponents.flatMap { ($0.calendar ?? .nidoo).date(from: $0) }
         let f = DateFormatter()
         f.locale = Locale(identifier: "fr_FR")
+        f.calendar = .nidoo
         let zone = c.timeZone ?? .current
         f.timeZone = zone
         let sansHeure = c.hour == nil || (c.hour == 7 && (c.minute ?? 0) == 0)

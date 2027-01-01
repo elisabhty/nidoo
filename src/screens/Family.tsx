@@ -1212,6 +1212,7 @@ function NotificationsSheet({ onClose }: { onClose: () => void }) {
   const { nuits } = useNuits()
   const bebes = (nuits?.reglages ?? []).filter((r) => r.parents.length > 1).flatMap((r) => state.members.find((m) => m.id === r.bebe_id)?.display_name ?? [])
   const enfants: { cle: string; titre: string; detail: string; on: boolean; changer: (v: boolean) => void }[] = [
+    ...(proches?.cours !== undefined ? [{ cle: 'cours', titre: 'Emplois du temps', detail: 'Cours annulé, horaire ou salle modifiés', on: proches.cours, changer: (v: boolean) => regler({ ...proches, cours: v }) }] : []),
     ...(miens.length ? [{
       cle: 'maisons', titre: 'Ses deux maisons', on: maisons && proches?.maisons !== false,
       detail: `La veille d’une arrivée ou d’un départ, les vacances, et les demandes de ${[...new Set(miens.map((x) => x.autre))].join(' et ')}`,

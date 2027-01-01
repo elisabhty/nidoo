@@ -8184,3 +8184,10 @@ Départ dans {0} h {1}	Departure in {0} h {1} min	Salida en {0} h {1} min	Saída
 {0} créneaux d’emploi du temps	{0} timetable slots	{0} franjas del horario	{0} horários de aula	{0} fasce orarie	{0} Stundenplan-Zeitfenster
 Autre proposition	Another suggestion	Otra propuesta	Outra proposta	Altra proposta	Anderer Vorschlag
 Autres dates	Other dates	Otras fechas	Outras datas	Altre date	Andere Termine
+Synchronisation impossible	Sync failed	Error al sincronizar	Falha na sincronização	Sincronizzazione non riuscita	Synchronisierung fehlgeschlagen
+Mis à jour à l’instant	Updated just now	Actualizado ahora	Atualizado agora	Aggiornato ora	Gerade aktualisiert
+Mis à jour il y a {0} min	Updated {0} min ago	Actualizado hace {0} min	Atualizado há {0} min	Aggiornato {0} min fa	Vor {0} Min. aktualisiert
+Mis à jour il y a {0} h	Updated {0} h ago	Actualizado hace {0} h	Atualizado há {0} h	Aggiornato {0} h fa	Vor {0} Std. aktualisiert
+Mis à jour le {0}	Updated on {0}	Actualizado el {0}	Atualizado em {0}	Aggiornato il {0}	Am {0} aktualisiert
+Synchronisation déjà en cours.	Sync already in progress.	Sincronización en curso.	Sincronização em andamento.	Sincronizzazione in corso.	Synchronisierung läuft bereits.
+Cours annulé, horaire ou salle modifiés	Class cancellations, time or room changes	Clases canceladas, cambios de hora o aula	Aulas canceladas, mudanças de horário ou sala	Lezioni annullate, cambi di orario o aula	Unterrichtsausfall, Zeit- oder Raumänderungen

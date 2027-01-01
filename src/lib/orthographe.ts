@@ -10,16 +10,22 @@
 
 import { VRAIS_MOTS } from './vraisMots'
 
+/** Ce qui reste d'un nom quand on ne garde que ses lettres et ses chiffres, dans toutes les écritures (l'essai international du
+ *  1er janv. : « حليب » et « خبز », « Молоко » et « Хлеб », ne laissaient rien, donc se ressemblaient tous, et la liste de courses n'en
+ *  gardait qu'un). Les signes des autres écritures comptent (« が » n'est pas « か ») ; les voyelles de l'arabe, qu'on écrit ou pas, non. */
+export const PAS_UNE_LETTRE = /[^\p{L}\p{M}\p{N} ]|[\u064b-\u065f\u0670\u0640]/gu
+/** Un nom fait seulement d'émojis ou de signes (« 🍎 ») n'a pas de lettres : il ne se compare qu'à lui-même. */
+export const nomNu = (propre: string, brut: string) => propre || brut.trim().toLowerCase()
+
+/** Les lettres latines que l'accent ne dit pas (« Weißbrot » et « Weissbrot », « Smør », « Masło ») : ramenées aux nôtres. */
+const SOEURS: Record<string, string> = { ß: 'ss', œ: 'oe', æ: 'ae', ø: 'o', ł: 'l', đ: 'd', ı: 'i', þ: 'th', ð: 'd' }
+export const lettresSoeurs = (s: string) => s.replace(/[ßœæøłđıþð]/g, (x) => SOEURS[x])
+
 /** Minuscules, sans accents ni ligatures, sans ponctuation : « Fromage Râpé ! » → « fromage rape ». */
 export function plat(s: string): string {
-  return s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/œ/g, 'oe')
-    .replace(/æ/g, 'ae')
+  return lettresSoeurs(s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
     .replace(/['’\-_/]/g, ' ')
-    .replace(/[^a-z0-9 ]/g, '')
+    .replace(PAS_UNE_LETTRE, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -67,6 +73,8 @@ const sansDoubles = (s: string) => s.replace(/(.)\1+/g, '$1')
 export function fautesMot(a: string, b: string): number | null {
   if (a === b) return 0
   if (/\d/.test(a) || /\d/.test(b)) return null // « 2 » n'est pas « 3 »
+  // une autre écriture : on n'a pas ses mots pour savoir si c'est une faute (« малина » la framboise, « калина » la viorne)
+  if (/[^a-z]/.test(a) || /[^a-z]/.test(b)) return null
   const t = tolerance(Math.max(a.length, b.length))
   if (!t) return inversion(a, b) ? 1 : null
   const doubles = sansDoubles(a) !== a || sansDoubles(b) !== b ? ecart(sansDoubles(a), sansDoubles(b), t) + 1 : Infinity
@@ -98,7 +106,7 @@ export function autreMot(a: string, b: string): boolean {
 
 /** Le même nom, à quelques fautes de frappe près. */
 export const presqueMeme = (a: string, b: string) => {
-  const [x, y] = [plat(a), plat(b)]
+  const [x, y] = [nomNu(plat(a), a), nomNu(plat(b), b)]
   return fautes(x, y) !== null && !autreMot(x, y)
 }
 

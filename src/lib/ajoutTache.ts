@@ -29,9 +29,10 @@ export function pourMoiParDefaut(phrase: string, categorie: string | null): bool
   return !categorie || (!A_TOUS.has(categorie) && !categorie.startsWith('perso:'))
 }
 
-/** Une heure sans jour (« à 20 h ») : aujourd'hui, ou demain si elle est passée. */
+/** Une heure sans jour (« à 20 h ») : aujourd'hui, ou demain si elle est passée. Demain est le jour suivant du calendrier, pas 24 h plus
+ *  tard : la veille du passage à l'heure d'été, à 23 h 30, « à 8 h » sautait au surlendemain (1er janv.). */
 export const jourDeLHeure = (heure: string, now = new Date()): string =>
-  isoDe(new Date(now.getTime() + (heure <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` ? 864e5 : 0)))
+  isoDe(new Date(now.getFullYear(), now.getMonth(), now.getDate() + (heure <= `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` ? 1 : 0)))
 
 const heureDe = (c: ContexteTache) => c.heure?.slice(0, 5) ?? null
 const visibiliteDe = (c: ContexteTache) => c.visibilite ?? 'famille'
@@ -63,6 +64,17 @@ export function doublonTache<T extends Tache>(items: readonly T[], titre: string
 export function correspondAjout(i: ListItem, a: ListItem & { connus: Set<string> }): boolean {
   return !a.connus.has(i.id) && i.kind === a.kind && i.title === a.title && (i.created_by ?? null) === (a.created_by ?? null) && (a.kind !== 'tache' ||
     (memes(assignes(i), assignes(a)) && memeOccurrence(i, a)))
+}
+
+/** Ce qu'on a vraiment changé dans la fiche d'une tâche, depuis qu'on l'a ouverte. Le reste ne part pas : pendant ce temps, un proche
+ *  a pu se la confier, la renommer ou changer son jour, et l'enregistrer tout entière remettait ce qu'elle était avant (1er janv.). */
+export function seulementChange<P extends { title: string; assigned_to: string | null; aussi_a?: string[]; event_id?: string | null } & Partial<Pick<ListItem, 'visibilite' | 'visible_par'>>>(avant: Pick<ListItem, 'title' | 'assigned_to' | 'aussi_a'> & ContexteTache, p: P): Partial<P> {
+  const r: Partial<P> = { ...p }
+  if (p.title === avant.title) delete r.title
+  if (memes(assignes(p), assignes(avant))) { delete r.assigned_to; delete r.aussi_a }
+  if (p.event_id !== undefined && p.event_id === (avant.event_id ?? null)) delete r.event_id
+  if (p.visibilite !== undefined && p.visibilite === visibiliteDe(avant) && memes(p.visible_par ?? [], avant.visible_par ?? [])) { delete r.visibilite; delete r.visible_par }
+  return r
 }
 
 /** Les tâches communes sont aussi à faire pour moi, comme les tâches attribuées personnellement. */

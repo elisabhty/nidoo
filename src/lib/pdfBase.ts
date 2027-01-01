@@ -23,9 +23,13 @@ export function telQuel<T>(f: () => T): T {
   dejaDit = true
   try { return f() } finally { dejaDit = avant }
 }
+/** Une lettre d'une autre écriture (l'arabe, le cyrillique, le chinois) : nos polices ne l'ont pas, l'iPhone la dessine (1er janv. : une
+ *  liste de courses en arabe sortait avec ses cases et pas un mot). */
+const AUTRE_ECRITURE = /[\p{L}\p{M}\p{N}]/u
+const aDessiner = (t: string) => typeof document !== 'undefined' && [...t].some((c) => !ECRIT.test(c) && AUTRE_ECRITURE.test(c))
 export const propre = (t: string) =>
   [...dit(t).normalize('NFC').replace(/[\u202F\u2009]/g, '\u00A0').replace(/'/g, '’')]
-    .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('')))
+    .map((c) => (ECRIT.test(c) ? c : [...c.normalize('NFD')].filter((x) => ECRIT.test(x)).join('') || (typeof document !== 'undefined' && AUTRE_ECRITURE.test(c) ? c : '')))
     .join('')
     .replace(/ {2,}/g, ' ')
     .trim()
@@ -60,14 +64,57 @@ export const chargerImage = (src: string) =>
     i.src = src
   })
 
-/** Les mots écrits directement dans un PDF (« Ingrédients », « Liste de courses ») sortent dans la langue de l'appli. */
+/** De quoi dessiner une ligne que les polices du PDF ne savent pas écrire : quatre points d'écran par point d'imprimerie. */
+const FIN = 4
+let toile: CanvasRenderingContext2D | null = null
+function pinceau(doc: JsPDF, t: string) {
+  toile ??= document.createElement('canvas').getContext('2d')
+  if (!toile) return null
+  const pt = doc.getFontSize(), { fontName, fontStyle } = doc.getFont(), k = doc.internal.scaleFactor
+  const police = `${fontName === 'Titre' ? 800 : fontStyle === 'bold' ? 700 : 500} ${pt * FIN}px "Plus Jakarta Sans Variable", -apple-system, system-ui, "Noto Sans", sans-serif`
+  toile.font = police
+  return { police, px: pt * FIN, unite: 1 / FIN / k, large: toile.measureText(t).width }
+}
+function dessinerLigne(doc: JsPDF, t: string, x: number, y: number, align?: string) {
+  const p = pinceau(doc, t), c = document.createElement('canvas')
+  if (!p) return
+  const haut = p.px * 1.15
+  c.width = Math.max(1, Math.ceil(p.large) + 4)
+  c.height = Math.ceil(p.px * 1.65)
+  const z = c.getContext('2d')
+  if (!z) return
+  z.font = p.police
+  z.fillStyle = doc.getTextColor()
+  z.textBaseline = 'alphabetic'
+  // (un nom en arabe se lit de droite à gauche, mais il part du même bord que les autres)
+  z.textAlign = 'left'
+  z.fillText(t, 2, haut)
+  const large = c.width * p.unite, gauche = align === 'right' ? x - large : align === 'center' ? x - large / 2 : x
+  doc.addImage(c.toDataURL('image/png'), 'PNG', gauche, y - haut * p.unite, large, c.height * p.unite, undefined, 'FAST')
+}
+
+/** Les mots écrits directement dans un PDF (« Ingrédients », « Liste de courses ») sortent dans la langue de l'appli ; ce que la famille
+ *  écrit dans une autre écriture est dessiné. */
 function danslaLangue(J: typeof JsPDF): typeof JsPDF {
   return class extends J {
     constructor(...o: ConstructorParameters<typeof JsPDF>) {
       super(...o)
-      const { text, getTextWidth } = this
-      this.text = ((t: string | string[], ...r: [number, number]) => text.call(this, Array.isArray(t) ? t.map(dit) : dit(t), ...r)) as typeof text
-      this.getTextWidth = (t: string) => getTextWidth.call(this, dit(t))
+      const { text, getTextWidth, splitTextToSize } = this
+      this.text = ((t: string | string[], ...r: [number, number, { align?: string }?]) => {
+        const l = Array.isArray(t) ? t.map(dit) : [dit(t)]
+        if (!l.some(aDessiner)) return text.call(this, Array.isArray(t) ? l : l[0], ...(r as [number, number]))
+        const pas = (this.getFontSize() * this.getLineHeightFactor()) / this.internal.scaleFactor
+        l.forEach((x, i) => (aDessiner(x) ? dessinerLigne(this, x, r[0], r[1] + i * pas, r[2]?.align) : text.call(this, x, r[0], r[1] + i * pas, r[2] as never)))
+        return this
+      }) as typeof text
+      this.getTextWidth = (t: string) => { const x = dit(t), p = aDessiner(x) ? pinceau(this, x) : null; return p ? p.large * p.unite : getTextWidth.call(this, x) }
+      // (le chinois n'a pas d'espaces : une ligne se coupe entre deux signes)
+      this.splitTextToSize = ((t: string, large: number, ...r: []) => {
+        if (!aDessiner(t)) return splitTextToSize.call(this, t, large, ...r)
+        const lignes = ['']
+        for (const c of t) { const n = lignes[lignes.length - 1] + c; if (lignes[lignes.length - 1] && this.getTextWidth(n) > large) lignes.push(c); else lignes[lignes.length - 1] = n }
+        return lignes
+      }) as typeof splitTextToSize
     }
   } as unknown as typeof JsPDF
 }

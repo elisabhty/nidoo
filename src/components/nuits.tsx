@@ -3,6 +3,9 @@
 // Une feuille de nuit, tamisée (rien de blanc qui éblouisse à 3 h) : qui est de garde, noter un réveil d'un toucher,
 // et ce que celui qui prend le relais doit savoir, sans réveiller l'autre. Zéro bandeau ; la nuit, rien ne sonne chez
 // celui qui dort (les notifications des nuits viennent de la base : qui veille ce soir, un tour ou une heure qui change).
+import { chiffresBiberon, mlEcrits, mlEnChangeant, quantiteDite, saisieBiberon, type UniteBiberon } from '../lib/biberons'
+import { choisirUnite, useUniteBiberon } from '../lib/uniteBiberon'
+import { premierJour, septJours } from '../lib/semainePays'
 import { locale } from '../langues/parole'
 import { instantA } from '../lib/fuseau'
 import { CalendarDays, ChevronLeft, ArrowLeftRight, Check, ChevronRight, createLucideIcon, Droplet, Heart, History, Minus, Moon, Plus, SlidersHorizontal, Sparkles, UserRoundPlus, X } from 'lucide-react'
@@ -642,9 +645,45 @@ function Commentaire({ valeur, changer, bloque = false }: { valeur: string; chan
     className="my-2 block min-h-11 w-full resize-none field-sizing-content max-h-32 rounded-2xl border-2 border-dashed border-white/30 bg-transparent px-3 py-2 text-[16px] nuit-clair placeholder:text-white/65 focus:border-amber-200" />
 }
 
+/** Le nombre, et son unité à côté : d'un toucher, des millilitres ou des onces (retenu sur ce téléphone). */
+function Quantite({ ml, changer, place, bloque = false }: { ml: number | null; changer: (ml: number | null) => void; place?: string; bloque?: boolean }) {
+  const unite = useUniteBiberon()
+  // ce qu'on tape reste tel quel (« 3, »), tant que c'est la même quantité dans la même unité
+  const [saisie, saisir] = useState<{ t: string; ml: number | null; u: UniteBiberon } | null>(null)
+  const tape = saisie && saisie.ml === ml && saisie.u === unite ? saisie.t : null
+  const texte = tape ?? (ml == null ? '' : chiffresBiberon(ml, unite))
+  return (
+    <div className="nuit-pilule flex min-h-11 shrink-0 items-center gap-1 rounded-full pl-2 pr-1 text-note focus-within:ring-2 focus-within:ring-amber-200/80">
+      <input inputMode={unite === 'oz' ? 'decimal' : 'numeric'} enterKeyHint="done" disabled={bloque} placeholder={place} value={texte}
+        aria-label={unite === 'oz' ? 'Quantité du biberon en onces (facultatif)' : 'Quantité du biberon en millilitres (facultatif)'}
+        onChange={ev => {
+          const t = saisieBiberon(ev.currentTarget.value, unite), n = mlEcrits(t, unite)
+          saisir({ t, ml: n, u: unite })
+          changer(n)
+        }}
+        // le nombre d'avant se remplace, il ne s'allonge pas (105 puis 150 donnait 1051)
+        onFocus={ev => { const c = ev.currentTarget; requestAnimationFrame(() => c.select()) }}
+        className="h-11 w-12 bg-transparent text-right text-[16px] tabular-nums outline-none placeholder:tracking-tighter" />
+      <div className="nuit-deux flex rounded-full p-0.5" role="group" aria-label="Unité des biberons">
+        {(['ml', 'oz'] as const).map(u => (
+          <button key={u} type="button" disabled={bloque} aria-pressed={unite === u} aria-label={u === 'ml' ? 'Millilitres' : 'Onces'}
+            onClick={() => {
+              if (u === unite) return
+              select()
+              changer(tape === null ? ml : mlEnChangeant(tape, unite, u))
+              choisirUnite(u)
+            }}
+            className="presse cible h-9 w-9 rounded-full text-note font-bold">{u}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function DetailActivite({ x }: { x: Reveil }) {
+  const unite = useUniteBiberon()
   return <>
-    {x.ml != null && <span> · {x.ml} ml</span>}
+    {x.ml != null && <span> · {quantiteDite(x.ml, unite)}</span>}
     {x.commentaire && <span translate="no" className="mt-1 block whitespace-pre-wrap text-note nuit-doux [overflow-wrap:anywhere]">{x.commentaire}</span>}
   </>
 }
@@ -667,7 +706,8 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
   const { state, api } = useHome()
   const fid = state.family.id
   const [commentaire, commenter] = useState('')
-  const [volume, saisirVolume] = useState('')
+  const [volume, saisirVolume] = useState<number | null>(null)
+  const unite = useUniteBiberon()
   const [envoi, envoyer] = useState(false)
   const nuit = etatNuit(r, now)
   const cleSuivie = nuit.enCours ? nuit.cle : nuitDerniere(r, now)
@@ -702,7 +742,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
     setSouci(0)
     success()
     const x: Reveil = { id: uid(), family_id: fid, bebe_id: r.bebe_id, member_id: state.me.id, kind, cote,
-      commentaire: commentaire.trim() || null, ml: kind === 'biberon' && Number(volume) > 0 ? Number(volume) : null, at: new Date().toISOString() }
+      commentaire: commentaire.trim() || null, ml: kind === 'biberon' ? volume : null, at: new Date().toISOString() }
     const cle = kind + (cote ?? '')
     setFait(cle)
     window.clearTimeout(minuterie.current)
@@ -716,7 +756,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
     envoyer(false)
     if (ok) {
       commenter('')
-      if (kind === 'biberon' || kind === 'rendormi') saisirVolume('')
+      if (kind === 'biberon' || kind === 'rendormi') saisirVolume(null)
     } else {
       warn()
       setFait(null)
@@ -742,7 +782,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
                 <I size={17} className="nuit-ambre mt-0.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <strong>{NOMS[x.kind]}</strong>
-                  {x.ml != null && ` · ${x.ml} ml`}{x.cote && ` · côté ${nomCote(x.cote)}`}
+                  {x.ml != null && ` · ${quantiteDite(x.ml, unite)}`}{x.cote && ` · côté ${nomCote(x.cote)}`}
                   <span className="block text-legende nuit-doux">{auteur(x)} · {ilYA(x.at, now)}</span>
                   {x.commentaire && <details className="mt-1">
                     <summary className="cursor-pointer break-words nuit-ambre">Commentaire</summary>
@@ -785,16 +825,12 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
               ))}
             </div>
           ) : k === 'biberon' ? (
-            <div key={k} className="nuit-tuile col-span-2 flex items-center gap-2 pr-3">
+            <div key={k} className="nuit-tuile col-span-2 flex items-center gap-1 pr-2">
               <button type="button" onClick={() => void noter(k)} data-fait={fait === k}
                 className="presse flex min-h-[64px] flex-1 items-center justify-center gap-2 font-extrabold">
                 <Icone fait={fait === k}><Biberon size={25} /></Icone>Biberon
               </button>
-              <label className="nuit-pilule flex min-h-11 items-center gap-1 rounded-full px-3 text-note">
-                <input inputMode="numeric" aria-label="Quantité du biberon en millilitres (facultatif)" placeholder="Qté" value={volume}
-                  onChange={ev => saisirVolume(ev.currentTarget.value.replace(/\D/g, '').slice(0, 4))}
-                  className="w-12 bg-transparent text-right text-[16px]" /> ml
-              </label>
+              <Quantite ml={volume} changer={saisirVolume} place="Qté" bloque={envoi} />
             </div>
           ) : (
             <button
@@ -852,7 +888,7 @@ function Journal({ bilanMatin, ouvrir, r, base, changements, now, reveils, bruts
   // la ligne qu'on retire glisse avant de partir
   const [partants, setPartants] = useState<string[]>([])
   const [sauvegarde, sauvegarder] = useState(false)
-  const [corrige, setCorrige] = useState<{ id: string; minutes: number; commentaire: string; volume: string } | null>(null)
+  const [corrige, setCorrige] = useState<{ id: string; minutes: number; commentaire: string; volume: number | null } | null>(null)
   const [souci, setSouci] = useState(0)
   // la journée aussi : ce qui est noté depuis ce matin se relit et se corrige
   const journee = journeeDe(reveils, r, now, reglageDeLaNuit(base, changements, nuitDerniere(r, now)))
@@ -876,7 +912,7 @@ function Journal({ bilanMatin, ouvrir, r, base, changements, now, reveils, bruts
     const avant = bruts.find((x) => x.id === id)
     if (!avant) return
     const commentaire = corrige.commentaire.trim() || null
-    const ml = avant.kind === 'biberon' && Number(corrige.volume) > 0 ? Number(corrige.volume) : null
+    const ml = avant.kind === 'biberon' ? corrige.volume : null
     if (!minutes && commentaire === (avant.commentaire ?? null) && ml === (avant.ml ?? null)) {
       setCorrige(null)
       return
@@ -917,7 +953,7 @@ function Journal({ bilanMatin, ouvrir, r, base, changements, now, reveils, bruts
               <li key={x.id} className={`nuit-entree ${neuf ? 'nuit-arrive' : ''} ${partants.includes(x.id) ? 'nuit-part-retire' : ''}`}>
                 <div className="flex min-h-[52px] items-center gap-3 pl-4 pr-1">
                   {recent ? (
-                    <button type="button" disabled={sauvegarde} aria-expanded={ouvert} aria-label={`Modifier ${NOMS[x.kind]} à ${heureDe(vu)}`} onClick={() => (tap(), setCorrige(ouvert ? null : { id: x.id, minutes: 0, commentaire: x.commentaire ?? '', volume: String(x.ml ?? '') }))} className={`presse -mx-2 flex h-11 w-[80px] shrink-0 items-center rounded-full px-2 text-left text-sous font-bold tabular-nums ${ouvert ? 'nuit-ambre' : ''}`}>
+                    <button type="button" disabled={sauvegarde} aria-expanded={ouvert} aria-label={`Modifier ${NOMS[x.kind]} à ${heureDe(vu)}`} onClick={() => (tap(), setCorrige(ouvert ? null : { id: x.id, minutes: 0, commentaire: x.commentaire ?? '', volume: x.ml ?? null }))} className={`presse -mx-2 flex h-11 w-[80px] shrink-0 items-center rounded-full px-2 text-left text-sous font-bold tabular-nums ${ouvert ? 'nuit-ambre' : ''}`}>
                       <span className="nuit-heure whitespace-nowrap">{heureDe(vu)}</span>
                     </button>
                   ) : <span className="w-[64px] shrink-0 whitespace-nowrap text-sous font-bold tabular-nums">{heureDe(vu)}</span>}
@@ -948,10 +984,9 @@ function Journal({ bilanMatin, ouvrir, r, base, changements, now, reveils, bruts
                       <button key={d} type="button" disabled={d > 0 && vu.getTime() >= now.getTime() - 60000} onClick={() => reculer(d)} className="nuit-pilule presse min-h-11 flex-1 whitespace-nowrap rounded-full px-1 text-note font-bold tabular-nums max-[359px]:text-legende disabled:opacity-35" aria-label={`${Math.abs(d)} minutes plus ${d < 0 ? 'tôt' : 'tard'}`}>{d < 0 ? '−' : '+'}&nbsp;{Math.abs(d)} min</button>
                     ))}
                     </div>
-                    {x.kind === 'biberon' && <label className="mt-2 flex items-center justify-between text-note">Quantité bue (ml)
-                      <input inputMode="numeric" className="nuit-pilule min-h-11 w-24 rounded-full px-3 text-center text-[16px]" value={corrige.volume}
-                        onChange={ev => setCorrige({...corrige, volume: ev.currentTarget.value.replace(/\D/g, '').slice(0,4)})} />
-                    </label>}
+                    {x.kind === 'biberon' && <div className="mt-2 flex items-center justify-between gap-2 px-1 text-note">Quantité bue
+                      <Quantite ml={corrige.volume} changer={volume => setCorrige(c => c && { ...c, volume })} bloque={sauvegarde} />
+                    </div>}
                     <Commentaire valeur={corrige.commentaire} changer={commentaire => setCorrige({...corrige, commentaire})} />
                     <div className="flex gap-2">
                       <button type="button" className="min-h-11 flex-1" onClick={() => setCorrige(null)}>Annuler</button>
@@ -1009,6 +1044,7 @@ function Semaine({ semaine, rythme, choisir, me, members }: {
 
 function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onInviter, onChange }: { depart: boolean; b: ReglageNuits; /** ce qui est enregistré */ avant?: ReglageNuits; nom: string; me: Member; members: Member[]; /** ceux qui ont leur téléphone, les adultes d'abord */ proches: Member[]; now: Date; /** la base garde les anciennes heures : la nuit en cours ne bouge pas */ trace: boolean; onInviter: () => void; onChange: (r: ReglageNuits) => void }) {
   const changer = (patch: Partial<ReglageNuits>) => onChange({ ...b, ...patch })
+  const unite = useUniteBiberon()
   const seul = enSolo(b)
   const partenaire = seul ? null : b.parents.find((p) => p !== me.id) ?? b.parents[1]
   // un personnage d'enfant ou d'ado : on ne le propose pas d'emblée, mais on peut (un dessin ne dit pas l'âge)
@@ -1070,6 +1106,14 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
           </div>
         )}
       </Bloc>
+
+      {b.repas !== 'sein' && <Bloc titre="Unité des biberons">
+        <div className="grid grid-cols-2 gap-2">
+          <Choix actif={unite === 'ml'} onClick={() => choisirUnite('ml')} centre>Millilitres (ml)</Choix>
+          <Choix actif={unite === 'oz'} onClick={() => choisirUnite('oz')} centre>Onces (oz)</Choix>
+        </div>
+        <p className="mt-2.5 px-1 text-note nuit-doux">Sur ce téléphone seulement : chacun choisit la sienne.</p>
+      </Bloc>}
 
       {/* un parent seul, la première fois : une seule question, et on note */}
       {!(seul && depart) && <Bloc titre={seul ? 'La nuit' : 'Horaires habituels'}>
@@ -1197,7 +1241,7 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
     return journalDe(source.reveils, reglage, j, now)
   }
   const liste = journal(cle)
-  const [edition, modifier] = useState<{ x?: Reveil; commentaire?: string; volume?: string; heure: string; kind: GenreReveil; cote: Cote | null } | null>(null)
+  const [edition, modifier] = useState<{ x?: Reveil; commentaire?: string; volume?: number | null; heure: string; kind: GenreReveil; cote: Cote | null } | null>(null)
   const [envoi, envoyer] = useState(false)
   const [erreur, signaler] = useState(false)
   const formulaire = useRef<HTMLDivElement>(null)
@@ -1225,12 +1269,15 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
   const valide = (!edition?.x || liste.some(x => x.id === edition.x?.id))
     && instant.getTime() >= limite && instant.getTime() <= Date.now() && horloge(local) === heureSaisie
     && local.getTime() >= debut.getTime() - 3600000 && local.getTime() <= fin.getTime() + 3600000
+  // l'heure n'a pas bougé : on la garde à la seconde près, et il suffit d'avoir changé la quantité ou le commentaire
+  const memeHeure = !!edition?.x && heureSaisie === horloge(new Date(edition.x.at))
+  const inchange = memeHeure && (edition!.commentaire?.trim() || null) === (edition!.x!.commentaire ?? null) && (edition!.volume ?? null) === (edition!.x!.ml ?? null)
   async function sauver() {
-    if (!edition || !valide || envoi) return
+    if (!edition || !valide || envoi || inchange) return
     const ancien = edition.x
-    const x: Reveil = { id: uid(), family_id: fid, bebe_id: bebe, member_id: me.id, at: instant.toISOString(), kind: edition.kind, cote: edition.cote,
+    const x: Reveil = { id: uid(), family_id: fid, bebe_id: bebe, member_id: me.id, at: ancien && memeHeure ? ancien.at : instant.toISOString(), kind: edition.kind, cote: edition.cote,
       commentaire: edition.commentaire?.trim() || null,
-      ml: edition.kind === 'biberon' && Number(edition.volume) > 0 ? Number(edition.volume) : null }
+      ml: edition.kind === 'biberon' ? edition.volume ?? null : null }
     envoyer(true)
     const ok = await ecrire(n => ({ ...n, reveils: [x, ...n.reveils.filter(y => y.id !== ancien?.id)] }), async () => {
       await api.noterReveil(fid, x)
@@ -1262,11 +1309,11 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
     {ville && <p className="text-center text-note nuit-doux">{ville}</p>}
     {(cal || cle !== derniere) && <button className="presse mx-auto block min-h-11 text-note font-bold nuit-ambre" disabled={envoi} onClick={() => aller(derniere)}>{e.enCours ? 'Revenir à cette nuit' : 'Revenir à la dernière nuit'}</button>}
     {cal && <div className="nuit-carte mt-2 grid grid-cols-7 p-2 text-center text-note">
-      {Array.from({ length: 7 }, (_,i) => <span className="nuit-doux py-2" key={i}>{midi(plus('2026-01-05', i)).toLocaleDateString(locale(), { weekday: 'short' })}</span>)}
+      {septJours(premierJour()).map((j) => <span className="nuit-doux py-2" key={j}>{midi(plus('2026-01-04', j)).toLocaleDateString(locale(), { weekday: 'short' })}</span>)}
       {Array.from({ length: midi(plus(suivant,-1)).getDate() }, (_,i) => {
         const j = plus(mois, i), note = j <= derniere && journal(j).length > 0
         return <button key={j} aria-pressed={j === cle} disabled={j > derniere} aria-label={date.format(midi(j)) + (note ? ' ✓' : '')}
-          style={i ? undefined : {gridColumnStart: (premier.getDay() + 6) % 7 + 1}}
+          style={i ? undefined : {gridColumnStart: (premier.getDay() - premierJour() + 7) % 7 + 1}}
           className={`presse relative h-11 rounded-full disabled:opacity-25 ${j === cle ? 'nuit-bouton font-bold' : ''}`} onClick={() => aller(j)}>
           {i+1}{note && <span className={`absolute bottom-1 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-current ${j === cle ? '' : 'nuit-ambre'}`}/>}
         </button>
@@ -1282,7 +1329,7 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
             const m = members.find(y => y.id === x.member_id), I = ICONES[x.kind], d = new Date(x.at)
             const editable = x.member_id === me.id && Date.parse(nuits.reveils.find(y => y.id === x.id)?.at ?? '') >= limite
             return <li key={x.id} className="nuit-entree flex min-h-14 items-center gap-2 px-3 text-note">
-              <button disabled={!editable || envoi} className="min-h-11 w-16 shrink-0 text-left font-bold tabular-nums enabled:underline enabled:decoration-dotted enabled:underline-offset-4" onClick={() => { signaler(false); modifier({ x, commentaire: x.commentaire ?? '', volume: String(x.ml ?? ''), heure: horloge(d), kind: x.kind, cote: x.cote }) }}>{heureDe(d)}</button>
+              <button disabled={!editable || envoi} className="min-h-11 w-16 shrink-0 text-left font-bold tabular-nums enabled:underline enabled:decoration-dotted enabled:underline-offset-4" onClick={() => { signaler(false); modifier({ x, commentaire: x.commentaire ?? '', volume: x.ml ?? null, heure: horloge(d), kind: x.kind, cote: x.cote }) }}>{heureDe(d)}</button>
               <I size={17} className="nuit-ambre shrink-0"/><span className="min-w-0 flex-1 py-2">{NOMS[x.kind]}{x.cote && ' · ' + nomCote(x.cote)}<DetailActivite x={x} /></span>
               {m && <><Avatar m={m} size={22}/><span className="max-w-16 truncate nuit-doux">{m.id === me.id ? 'Toi' : prenom(m)}</span></>}
             </li>
@@ -1296,12 +1343,11 @@ function Historique({ base, r, now, nuits, ecrire, ville }: {
         {!edition.x && edition.kind === 'tetee' && <div className="mt-2 flex gap-2">{(['g','d'] as const).map(cote => <button key={cote} className={`min-h-11 rounded-full px-3 ${edition.cote === cote ? 'nuit-bouton' : 'nuit-pilule'}`} onClick={() => modifier({...edition, cote})}>{nomCote(cote)}</button>)}</div>}
         {!valide && <p className="mt-2 nuit-doux">Choisis une heure passée de cette nuit, dans les 36 dernières heures.</p>}
         {erreur && <p role="alert" className="nuit-ambre">Cette activité n’a pas pu être enregistrée. Réessaie.</p>}
-        {edition.kind === 'biberon' && <label className="mt-3 flex items-center justify-between">Quantité (ml)
-          <input inputMode="numeric" className="nuit-pilule min-h-11 w-24 rounded-full px-3 text-center text-[16px]" value={edition.volume ?? ''} disabled={envoi}
-            onChange={ev => modifier({...edition, volume: ev.currentTarget.value.replace(/\D/g, '').slice(0,4)})} />
-        </label>}
+        {edition.kind === 'biberon' && <div className="mt-3 flex items-center justify-between gap-2">Quantité bue
+          <Quantite ml={edition.volume ?? null} changer={volume => modifier(v => v && { ...v, volume })} bloque={envoi} />
+        </div>}
         <Commentaire valeur={edition.commentaire ?? ''} changer={commentaire => modifier({...edition, commentaire})} bloque={envoi} />
-        <div className="mt-3 flex gap-2"><button className="min-h-11 flex-1" disabled={envoi} onClick={() => modifier(null)}>Annuler</button><button className="nuit-bouton min-h-11 flex-1 rounded-full" disabled={envoi || !valide || (edition.x && heureSaisie === horloge(new Date(edition.x.at))) || (edition.kind === 'tetee' && !edition.cote)} onClick={() => void sauver()}>Enregistrer</button></div>
+        <div className="mt-3 flex gap-2"><button className="min-h-11 flex-1" disabled={envoi} onClick={() => modifier(null)}>Annuler</button><button className="nuit-bouton min-h-11 flex-1 rounded-full" disabled={envoi || !valide || inchange || (edition.kind === 'tetee' && !edition.cote)} onClick={() => void sauver()}>Enregistrer</button></div>
       </div> : possible && <button className="nuit-pilule presse mx-auto mt-4 flex min-h-11 items-center gap-2 rounded-full px-4 text-note font-bold" onClick={() => { signaler(false); modifier({heure: horloge(e.enCours && cle === derniere ? now : fin), kind: genresPour(base.repas)[0], cote: null}) }}><Plus size={16}/>Ajouter un oubli</button>}
     </>}
   </div>

@@ -48,7 +48,8 @@ import { SuiviSiri } from './components/siri'
 import { MessageFuseau } from './components/fuseau'
 import { OUVRIR_SIRI } from './lib/siri'
 import { SiriSeul } from './screens/Eveil'
-import { enfantsDe } from './components/cours'
+import { enfantsDe, signalerCours } from './components/cours'
+import { verifierPlannings } from './lib/synchroCours'
 import { lireInstallation, preparerInstallation, reprendreInstallation, suspendreInstallation } from './lib/installation'
 import { planifierRappelsTaches } from './lib/rappelsTaches'
 import { pieceDeCarte } from './lib/piecesAgenda'
@@ -384,6 +385,20 @@ export default function App() {
   const moiId = state?.me.id
   const maisonId = state?.family.id
   useEffect(() => {
+    if (!maisonId || status !== 'ready') return
+    let actif = true
+    const verifier = async () => {
+      if (document.hidden) return
+      try {
+        const d = await (api.abonnementsCours?.(maisonId) ?? api.cours(maisonId))
+        if (actif && await verifierPlannings(api, maisonId, d) && actif) signalerCours()
+      } catch { /* Hors ligne : le prochain retour dans l’appli réessaiera. */ }
+    }
+    void verifier()
+    document.addEventListener('visibilitychange', verifier)
+    return () => { actif = false; document.removeEventListener('visibilitychange', verifier) }
+  }, [api, maisonId, status, state?.me.id])
+  useEffect(() => {
     if (!pret || !maisonId || !moiId) return
     const t = window.setTimeout(() => prechargerFiche(api, maisonId, moiId), 700)
     return () => window.clearTimeout(t)
@@ -564,6 +579,9 @@ export default function App() {
       // l'autre parent d'un enfant propose, ou répond : ses deux maisons
       navigate('maison')
       recevoirEnfant({ enfant: o.enfant })
+    } else if (o.ecran === 'cours' && o.enfant && state && o.maison === state.family.id) {
+      demanderOrganiser({ seg: 'agenda', planning: o.enfant })
+      navigate('organiser')
     } else if (o.ecran === 'nuits' && (!state || o.maison === state.family.id)) {
       // les nuits partagées avec l'autre parent : la feuille de nuit de ce bébé
       navigate('maison')

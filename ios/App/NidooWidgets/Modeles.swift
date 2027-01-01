@@ -58,7 +58,7 @@ struct Etat: Codable {
         var fini: Date? {
             guard let h, j == f, let jour = Temps.jour(j) else { return nil }
             let p = h.split(separator: ":").compactMap { Int($0) }
-            guard p.count >= 2, let debut = Calendar.current.date(bySettingHour: p[0], minute: p[1], second: 0, of: jour) else { return nil }
+            guard p.count >= 2, let debut = Calendar.nidoo.date(bySettingHour: p[0], minute: p[1], second: 0, of: jour) else { return nil }
             return debut.addingTimeInterval(3 * 3600)
         }
     }
@@ -230,7 +230,7 @@ struct Etat: Codable {
 
     /// Les heures où ce qu'on montre change tout seul : la fin d'un rendez-vous d'aujourd'hui, et celle des repas s'il y en a.
     func passages(_ date: Date) -> [Date] {
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         let repas = (menus ?? []).filter { Temps.dans($0.j, depuis: date) == 0 }.compactMap { m in
             Self.repasPasse[m.r].flatMap { cal.date(bySettingHour: $0, minute: 0, second: 1, of: date) }
         }
@@ -372,7 +372,7 @@ enum Memoire {
         let le = Partage.reglages.double(forKey: "etat_le")
         guard Date().timeIntervalSince1970 - le < age, let d = Partage.reglages.data(forKey: "etat") else { return nil }
         var e = try? JSONDecoder().decode(Etat.self, from: d)
-        if !Calendar.current.isDateInToday(Date(timeIntervalSince1970: le)) { e?.effacerHumeurs() }
+        if !Calendar.nidoo.isDateInToday(Date(timeIntervalSince1970: le)) { e?.effacerHumeurs() }
         if let e { noms(e) }
         return e
     }
@@ -411,7 +411,7 @@ enum Temps {
         let min = max(0, Int((maintenant.timeIntervalSince(d) / 60).rounded()))
         if min < 2 { return "à l’instant" }
         if min < 60 { return "il y a \(min) min" }
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         if min < 6 * 60 || cal.isDate(d, inSameDayAs: maintenant) { return "il y a \(Int((Double(min) / 60).rounded())) h" }
         if let hier = cal.date(byAdding: .day, value: -1, to: maintenant), cal.isDate(d, inSameDayAs: hier) { return "hier" }
         return Langue.francais ? "le \(Langue.date(d, "d MMM"))" : Langue.date(d, "d MMM")
@@ -427,13 +427,13 @@ enum Temps {
     static func jour(_ texte: String) -> Date? {
         let p = texte.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3 else { return nil }
-        return Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
+        return Calendar.nidoo.date(from: DateComponents(year: p[0], month: p[1], day: p[2]))
     }
 
     /// Dans combien de jours (0 : aujourd'hui ; négatif : déjà commencé).
     static func dans(_ texte: String, depuis: Date) -> Int {
         guard let j = jour(texte) else { return 0 }
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         return cal.dateComponents([.day], from: cal.startOfDay(for: depuis), to: j).day ?? 0
     }
 
@@ -451,7 +451,7 @@ enum Temps {
 
     /// « 18 h 30 », « 19 h »
     static func heure(_ d: Date) -> String {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+        let c = Calendar.nidoo.dateComponents([.hour, .minute], from: d)
         let h = c.hour ?? 0, m = c.minute ?? 0
         if !Langue.francais { return Langue.heure(h, m) }
         return m == 0 ? "\(h)\u{00A0}h" : String(format: "%d\u{00A0}h\u{00A0}%02d", h, m)
@@ -467,7 +467,7 @@ enum Temps {
 
     static func numero(_ texte: String) -> String {
         guard let j = jour(texte) else { return "" }
-        return String(Calendar.current.component(.day, from: j))
+        return String(Calendar.nidoo.component(.day, from: j))
     }
 
     /// « nov. »
@@ -483,7 +483,7 @@ enum Temps {
         if s < 90 { return "à l’instant" }
         if s < 3600 { return "il y a \(Int(s / 60)) min" }
         if s < 86400 { return "il y a \(Int(s / 3600)) h" }
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         if let hier = cal.date(byAdding: .day, value: -1, to: depuis), cal.isDate(d, inSameDayAs: hier) { return "hier" }
         return Langue.date(d, "EEE d MMM")
     }

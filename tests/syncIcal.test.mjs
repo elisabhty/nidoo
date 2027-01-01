@@ -29,7 +29,32 @@ function requete(table) {
   }
   return b
 }
-globalThis.__fauxSupabase = () => ({ auth: { getUser: async (j) => ({ data: { user: j === 'jeton' ? { id: 'u1' } : j === 'eleve' ? { id: 'u2' } : null } }) }, from: requete })
+let bail = null
+const alertes = []
+async function rpc(n, p) {
+  if (n === 'cours_reserver') {
+    const l = db.cours_liens.find(x => x.member_id === p.p_membre && x.family_id === p.p_famille)
+    if (!l) return { data: { erreur: 'pas-de-lien' } }
+    if (bail) return { data: { erreur: 'en-cours' } }
+    const e = db.cours_enfants.find(x => x.member_id === l.member_id)
+    if (Date.now() - Date.parse(e?.ical_sync) < (p.p_auto ? 900000 : 60000)) return { data: null }
+    bail = l
+    return { data: { bail: l.member_id, url: l.url, avant: db.cours_seances.filter(x => x.member_id === l.member_id), fuseau: 'Europe/Paris' } }
+  }
+  assert.equal(n, 'cours_terminer')
+  assert.equal(p.p_bail, bail.member_id)
+  const { member_id, family_id } = bail
+  bail = null
+  const e = db.cours_enfants.find(x => x.member_id === member_id)
+  e.ical_erreur = p.p_erreur ?? null
+  if (p.p_lignes) {
+    e.ical_sync = new Date().toISOString()
+    db.cours_seances = [...db.cours_seances.filter(x => x.member_id !== member_id), ...p.p_lignes.map(x => ({ ...x, member_id, family_id }))]
+    alertes.push(...p.p_avis)
+  }
+  return { data: true }
+}
+globalThis.__fauxSupabase = () => ({ auth: { getUser: async (j) => ({ data: { user: j === 'jeton' ? { id: 'u1' } : j === 'eleve' ? { id: 'u2' } : null } }) }, from: requete, rpc })
 
 // ───── un faux serveur d'école ─────
 const p2 = (n) => String(n).padStart(2, '0')
@@ -198,4 +223,27 @@ test('sync-ical : l’emploi du temps d’une lycéenne qui a son compte est à 
   // elle, depuis son compte : elle délie
   assert.deepEqual(await appeler({ oublier: true }, 'eleve'), { statut: 200, ok: true })
   assert.equal(lien(), null)
+})
+
+test('un parent et une élève relisent ensemble, une seule requête et une seule alerte de salle', async () => {
+  db.members = [{ id:'parent',family_id:'fam',user_id:'u1' },{ id:'enfant',family_id:'fam',user_id:'u2' }]
+  db.cours_partages = [{ member_id:'enfant',family_id:'fam',mode:'famille',avec:[] }]
+  db.cours_liens = []
+  db.cours_seances = []
+  db.cours_enfants = []
+  alertes.length = 0
+  pages['/commun.ics'] = () => new Response(ICS)
+  assert.equal((await appeler({url:'https://edt.lycee-exemple.fr/commun.ics'},'eleve')).nb,2)
+  etat().ical_sync = new Date(Date.now()-3600000).toISOString()
+  let lectures = 0
+  pages['/commun.ics'] = async () => {
+    lectures++
+    await new Promise(resolve => setImmediate(resolve))
+    return new Response(ICS.replace('SUMMARY:MATHEMATIQUES','SUMMARY:MATHEMATIQUES\nLOCATION:B12'))
+  }
+  const reponses = await Promise.all([appeler({auto:true}),appeler({},'eleve')])
+  assert.equal(lectures,1)
+  assert.equal(reponses.filter(x=>x.ok).length,1)
+  assert.equal(reponses.filter(x=>x.erreur==='en-cours').length,1)
+  assert.deepEqual(alertes.map(x=>x.type),['salle'])
 })

@@ -63,6 +63,7 @@ enum Rdv {
         guard Langue.francais else { return Temps.heure(d) }
         let f = DateFormatter()
         f.locale = Temps.fr
+        f.calendar = .nidoo
         f.dateFormat = "H'\u{00A0}h\u{00A0}'mm"
         return f.string(from: d)
     }

@@ -46,7 +46,7 @@ const sansPluriel = (m: string, l: Langue) => (l === 'en' ? m.replace(/(x|ch|sh|
 
 /** Ce qui sert à comparer deux mots d'une langue : sans accents, sans pluriel. */
 export function racine(t: string, l: Langue): string {
-  return t.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim().split(/\s+/).map((m) => {
+  return t.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{M}\p{N} ]+/gu, ' ').trim().split(/\s+/).map((m) => {
     if (m.length < 4) return m
     if (l === 'en') return m.replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/(ch|sh|ss|x)es$/, '$1').replace(/([^s])s$/, '$1')
     if (l === 'es') return m.replace(/ces$/, 'z').replace(/([lnrdj])es$/, '$1').replace(/([aeiou])s$/, '$1')

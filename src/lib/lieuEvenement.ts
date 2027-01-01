@@ -41,7 +41,7 @@ export function lieuCourt(texte: string | null | undefined): string {
   return l.nom || l.adresse.split(',')[0].trim() || l.complement
 }
 
-const plat = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\d]+/g, ' ').trim()
+const plat = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 /** La ville d'une adresse (« …, 77127 Lieusaint » → « Lieusaint ») ; '' si on ne la trouve pas. */
 export function villeDe(adresse: string): string {

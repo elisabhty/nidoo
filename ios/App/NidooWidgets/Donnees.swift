@@ -64,7 +64,7 @@ struct Entree: EntreeChez {
     var date: Date {
         didSet {
             // Les entrées futures sont construites à partir de la même copie, même hors ligne.
-            if !Calendar.current.isDate(date, inSameDayAs: oldValue) {
+            if !Calendar.nidoo.isDate(date, inSameDayAs: oldValue) {
                 etat?.effacerHumeurs()
                 local.pageHumeur = nil
             }
@@ -126,7 +126,7 @@ enum Source {
         if let v = base.local.validation { instants.append(Date(timeIntervalSince1970: v.le + Local.dureeConfirmation)) }
         if let le = base.local.erreurLe { instants.append(Date(timeIntervalSince1970: le + Local.dureeErreur)) }
         // à minuit, « demain » devient « aujourd'hui »
-        if let demain = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: maintenant)) {
+        if let demain = Calendar.nidoo.date(byAdding: .day, value: 1, to: Calendar.nidoo.startOfDay(for: maintenant)) {
             instants.append(demain)
         }
         // un rendez-vous ou un repas est passé
@@ -253,7 +253,7 @@ struct FournisseurListe: AppIntentTimelineProvider {
 extension Etat {
     /// La famille d'exemple (galerie des widgets, aperçus) : les personnages sont dans le catalogue d'images.
     static var exemple: Etat {
-        let cal = Calendar.current
+        let cal = Calendar.nidoo
         let auj = cal.startOfDay(for: Date())
         func jour(_ n: Int) -> String {
             let d = cal.date(byAdding: .day, value: n, to: auj) ?? auj

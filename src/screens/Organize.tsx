@@ -43,7 +43,7 @@ import { visioDe, visioMontree } from '../lib/visio'
 import { DIT, ImageSignee, Qui, signeDe } from '../components/signeEvenement'
 import { lireNotes } from '../lib/liensNotes'
 import { EventDetailSheet, EventSheet, EventIcon } from '../components/sheets'
-import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
+import { AjoutCoursSheet, CartesCoursAVenir, elevesDe, enfantsDe, FiltreHoraires, HeureAilleurs, LigneHoraire, useHorairesAgenda, useLienScolaire, VueCours, type HoraireAgenda, type Mode as ModeAjoutCours } from '../components/cours'
 import { BilletDirect, useBilletsMaison } from '../components/billets'
 import { Art, FeuillesEnPause, AuDessus, Avatar, Btn, choisir, montrerDans, Nombre, BoutonRetour, type Retour, Rond, Screen, Segments, Sheet, Volet, Etage } from '../components/ui'
 import { GuideMaison } from '../components/guideMaison'
@@ -72,7 +72,8 @@ import { useChangements, type Changement } from '../lib/useDeux'
 import { quand as quandChange } from '../lib/garde'
 import { evenementDont, lirePhrase, phraseComprise, type Phrase } from '../lib/phrase'
 import { categorieDe as categorieTache, categoriesUtilisees, devinerCategorie } from '../lib/categoriesTaches'
-import { annulerApresValidation, assignes, correspondAjout, doublonTache, jourDeLHeure, versAssignes, effacerAnnulationTache, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
+import { appliquerRangement, rangerCourses } from '../lib/nettoyageCourses'
+import { annulerApresValidation, assignes, correspondAjout, doublonTache, jourDeLHeure, versAssignes, effacerAnnulationTache, seulementChange, tachePourMoi, verrouillerTaches, type AnnulationTache, pourMoiParDefaut } from '../lib/ajoutTache'
 import { estNoel } from '../lib/liensEvenements'
 import { useLiensEvenements } from '../lib/useLiensEvenements'
 import { demanderAlbum, demanderEnvies, demanderLieuEnvie, demanderOrganiser, segmentDemande, useAvantWidget, useDemandeOrganiser, type DemandeOrganiser } from '../lib/demandes'
@@ -215,6 +216,7 @@ function JoursAgenda({ jours: tous, onOpen, onAdd, sansPasseVide = false, horair
                       <Avatar m={m} size={26} />
                       <span className="min-w-0 flex-1 truncate font-semibold">{m.id === state.me.id ? 'Moi' : m.display_name}</span>
                       <span className="ml-auto whitespace-nowrap tabular-nums">{heureDite(debut)} – {heureDite(fin)}</span>
+                      <span className="w-full text-right"><HeureAilleurs cours={hs.filter(x => x.m.id === m.id).map(x => x.c)} /></span>
                     </button>
                   ))}
                 </div>
@@ -975,40 +977,18 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
   const done = items.filter((i) => i.done)
   // les fautes déjà dans la liste de courses (Elisa, 3 déc. : « au lieu de fromage râpe, mettre fromage râpé et
   // fusionner tout ») : une ligne mal écrite prend le bon nom, et deux lignes du même article n'en font plus qu'une
-  // (leurs quantités s'ajoutent quand elles le peuvent). Une seule fois par ligne, en arrière-plan.
+  // (leurs quantités s'ajoutent quand elles le peuvent). Une seule fois par ligne, en arrière-plan (lib/nettoyageCourses.ts).
   const nettoyes = useRef(new Set<string>())
   const lignesCourses = tache ? [] : todo.filter((i) => !i.id.startsWith('attente-') && !changes[i.id])
   const signatureCourses = lignesCourses.map((i) => `${i.id}:${i.title}`).join('|')
   useEffect(() => {
     if (tache || editing || !lignesCourses.length) return
-    const gardees: { id: string; nom: string; qte: string; titre: string }[] = []
-    const ops: (() => Promise<unknown>)[] = []
-    for (const i of lignesCourses) {
-      const a = lireArticle(i.title)
-      const marque = `${i.id}:${i.title}`
-      const double = gardees.find((g) => memeArticle(g.nom, a.nom))
-      if (double) {
-        if (nettoyes.current.has(marque)) continue
-        nettoyes.current.add(marque)
-        const qte = additionner(double.qte || '1', a.qte || '1') ?? double.qte
-        const titre = ecrireArticle({ nom: corrigerArticle(double.nom), qte })
-        double.qte = qte
-        double.titre = titre
-        const id = double.id
-        ops.push(() => api.renameItem(id, titre), () => api.deleteItem(i.id))
-        continue
-      }
-      const bon = corrigerArticle(a.nom)
-      gardees.push({ id: i.id, nom: bon, qte: a.qte, titre: i.title })
-      if (bon !== a.nom && !nettoyes.current.has(marque)) {
-        nettoyes.current.add(marque)
-        ops.push(() => api.renameItem(i.id, ecrireArticle({ nom: bon, qte: a.qte })))
-      }
-    }
+    const ops = rangerCourses(lignesCourses, me.id, nettoyes.current)
+    for (const op of ops) nettoyes.current.add(op.marque)
     if (!ops.length) return
     void (async () => {
       try {
-        for (const op of ops) await op()
+        await appliquerRangement(ops, { renommer: api.renameItem, retirer: api.deleteItem })
       } catch {
         /* un proche l'a peut-être déjà fait : la liste se recharge de toute façon */
       }
@@ -1435,7 +1415,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
           setTitle('')
           oublierRythme()
           marquerArrivee(pareille.title)
-          void fond(() => api.updateTask(pareille.id, { title: pareille.title, ...versAssignes(assignes(pareille)), echeance: jour, repete: rythmeChoisi }), () => undefined, () => undefined)
+          void fond(() => api.updateTask(pareille.id, { echeance: jour, repete: rythmeChoisi }), () => undefined, () => undefined)
             .then((ok) => { if (ok && jour) toast(`Déjà dans la liste : elle revient maintenant ${rythmeTache(rythmeChoisi, jour).replace(/^./, (c) => c.toLowerCase())}`, 'info') })
           return
         }
@@ -1633,7 +1613,7 @@ function Liste({ kind, actif, vue = true, repas = false, onVoirCourses, raccourc
     setChanges(c => ({ ...c, [i.id]: { ...c[i.id], titre: patch.title, assigned_to: patch.assigned_to, aussi_a: patch.aussi_a, ...(peutLier && !auteurSeul ? { event_id: editEvt } : {}), ...('categorie' in patch ? { categorie: patch.categorie } : {}), ...(reglage ?? {}) } }))
     let ok = false
     try {
-      ok = await fond(() => api.updateTask(i.id, patch), () => oublier(i.id), () => oublierQuandVu(i.id))
+      ok = await fond(() => api.updateTask(i.id, seulementChange(i, patch)), () => oublier(i.id), () => oublierQuandVu(i.id))
     } finally {
       editionVerrou.current = false
       libererTaches([i.id])
@@ -2951,7 +2931,7 @@ export default function Organize({ retour, actif = true }: { actif?: boolean; /*
     setRaccourciTaches(d.seg === 'tache' ? d : undefined)
     setRaccourciBudget(d.seg === 'budget' ? d : undefined)
     setRaccourciCourses((d.seg === 'course' && (d.recette || d.ajouter || d.partage)) || (d.seg === 'repas' && d.jour) ? d : undefined)
-    if (d.seg === 'agenda') { setVue('liste'); setFiltreAnniv(false) }
+    if (d.seg === 'agenda') { setEnfantDemande(d.planning ?? null); setVue(d.planning ? 'cours' : 'liste'); setFiltreAnniv(false) }
     const e = d.evt ? state.events.find((x) => x.id === d.evt) : undefined
     if (d.evt && !e) toast('Cet événement n’est plus disponible.', 'info')
     if (e && d.faire === 'billet') {

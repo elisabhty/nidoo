@@ -101,7 +101,7 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
   const HEURE = /^\d{1,2}\s?h(?:\s?\d{2})?$/
   const uneHeure = (x: string) => HEURE.test(x) || /^\d{1,2}[:.]\d{2}(?:\s?(?:[ap]\.?\s?m\.?|uhr))?$|^\d{1,2}\s?(?:[ap]\.?\s?m\.?|uhr)$/i.test(x) || SEULE.test(x)
   /** « 9 h », « 1 h 20 », « 45 min » : une durée ou une heure, pas un mot. */
-  const duree = (x: string) => /^\d+(?:[.,]\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|°c|€|%)(?: ?\d{1,2}(?: ?min)?)?$/i.test(x) || MONTANT.test(x)
+  const duree = (x: string) => /^\d+(?:[.,]\d+)? ?(?:h|min|s|j|kg|g|km|m|cm|l|ml|cl|dl|oz|°c|€|%)(?: ?\d{1,2}(?: ?min)?)?$/i.test(x) || MONTANT.test(x)
   const sur = (t: string): boolean => { const x = normal(t.replace(PLACES, ' ')); return !x || !/[a-zA-ZÀ-ÿ]/.test(x) || propres().has(x) || dits().has(x) || duree(x) || mot(x) !== null || reste(x) !== x }
 
   // « Appeler le plombier » n'est pas « Appeler {0} », ni « Depuis le calendrier de ton école » « Depuis le {0} » : un trou
@@ -173,6 +173,9 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
     if (v.length > 1 && v.length < 12) {
       // « Papa, demain, 18 h » : tout doit être connu (une phrase avec des virgules n'est pas une liste)
       const r = v.map((x) => (/^\d+$|^[A-Z]$|^\d{1,2}[:.]\d{2}(?:\s?[AP]M)?$/.test(x) || propres().has(x) ? x : /^(?:[6-9]|1\d|2[0-3]) ?h(?: ?\d{2})?$/.test(x) ? reste(x, true) : duree(x) ? reste(x) : chercher(x, fond + 1, true) ?? (dits().has(x) ? x : null)))
+      // « Juste toi et moi pour organiser, je te laisse choisir les dates » : un message, pas une liste. Une moitié qu'on ne sait pas dire,
+      // et il reste entier dans ses mots (1er janv. ; « Chez Mamie, Annecy » se dit quand même)
+      if (deQuelquun && r.some((x, i) => x === v[i] && /^[a-zà-ÿœ]/.test(v[i]) && DU_FRANCAIS.test(v[i]) && !propres().has(v[i]))) return null
       if (r.every((x) => x !== null) && r.some((x, i) => x !== v[i])) return r.join(', ')
       // « Tu préfères ?, Deux choix, un seul possible. » : un morceau peut avoir sa propre virgule
       if (r[0] !== null && v.length > 2) {
@@ -198,8 +201,15 @@ export function traducteur(dico: Dico, propres: () => ReadonlySet<string>, reste
     return a && a.every((y) => y !== null) ? ET.replace('{0}', () => a.join(', ')).replace('{1}', () => b!) : null
   }
 
+  /** On est dans ce que quelqu'un a écrit : ses morceaux aussi. */
+  let deQuelquun = false
   /** `net` : seulement si tout est connu (un morceau d'une liste), jamais une traduction à moitié. */
   function chercher(t: string, fond = 0, net = false): string | null {
+    const avant = deQuelquun
+    if (t.length > 24 && dits().has(t)) deQuelquun = true
+    try { return trouver(t, fond, net) } finally { deQuelquun = avant }
+  }
+  function trouver(t: string, fond: number, net: boolean): string | null {
     if (/^\d[\d ]*,\d+(?: ?%)?$/.test(t) || MONTANT.test(t)) { const d = reste(t); return d !== t ? d : null }   // « 1,5 » : « 1.5 » en anglais
     if (!t || !/[a-zA-ZÀ-ÿ]/.test(t)) return null
     // « 0 vote » (singulier en français) : « 0 votes » ailleurs
