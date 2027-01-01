@@ -602,7 +602,7 @@ function Commentaire({ valeur, changer, bloque = false }: { valeur: string; chan
   return <textarea value={valeur} maxLength={500} rows={1} disabled={bloque}
     onChange={ev => changer(ev.currentTarget.value)}
     aria-label="Commentaire facultatif pour cette activité"
-    placeholder="Commentaire pour cette activité (facultatif)"
+    placeholder="Commentaire facultatif"
     className="my-2 block min-h-11 w-full resize-none field-sizing-content max-h-32 rounded-2xl border-2 border-dashed border-white/30 bg-transparent px-3 py-2 text-[16px] nuit-clair placeholder:text-white/65 focus:border-amber-200" />
 }
 
@@ -692,7 +692,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
         {enCours ? <div role="status" aria-live="polite" className="nuit-carte mb-2.5 flex min-h-14 flex-wrap items-center justify-center gap-x-2 px-3 py-2 text-center">
           <strong className="nuit-ambre">{enCours.member_id === state.me.id ? 'Tu t’en occupes' : parent ? prenom(parent) + ' s’en occupe' : 'Réveil en cours'}</strong>
           <div className="text-note nuit-doux">Depuis {heureDe(new Date(enCours.at))}{minutes > 0 && ' · ' + duree(minutes)}</div>
-        </div> : <button type="button" className="nuit-bouton presse mb-2.5 min-h-14 w-full rounded-full font-bold" onClick={() => void noter('reveil')}>Je m’en occupe</button>}
+        </div> : <button type="button" className="nuit-bouton presse mb-2.5 min-h-14 w-full rounded-full font-bold" onClick={() => void noter('reveil')}>Je prends ce réveil</button>}
         {(rel.repas || rel.couche) && (
           <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 px-1 text-note nuit-doux">
             {rel.repas && <li>{rel.repas.kind === 'tetee' ? 'Tétée' : 'Biberon'} {ilYA(rel.repas.at, now)}{rel.repas.ml != null && ` · ${rel.repas.ml} ml`}{rel.repas.cote && ` · côté ${nomCote(rel.repas.cote)}`}</li>}
@@ -700,7 +700,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
           </ul>
         )}
       <div role="status" className="mb-1 flex min-h-11 items-center justify-between">
-        {dernier ? <button key={dernier.id} type="button" disabled={envoi} onClick={() => void annuler()} className="presse flex min-h-11 items-center gap-1.5 px-2 text-note font-bold nuit-clair">
+        {dernier && reveils.some(x => x.id === dernier.id) ? <button key={dernier.id} type="button" disabled={envoi} onClick={() => void annuler()} className="presse flex min-h-11 items-center gap-1.5 px-2 text-note font-bold nuit-clair">
           <Check size={15} strokeWidth={3} className="nuit-ambre" aria-hidden="true" />{NOMS[dernier.kind]} · Annuler
         </button> : <span className="px-1 text-note font-bold nuit-doux">Noter une activité</span>}
       </div>
@@ -733,7 +733,7 @@ function Noter({ r, nom, now, reveils, ecrire }: { r: ReglageNuits; nom: string;
                 <Icone fait={fait === k}><Biberon size={25} /></Icone>Biberon
               </button>
               <label className="nuit-pilule flex min-h-11 items-center gap-1 rounded-full px-3 text-note">
-                <input inputMode="numeric" aria-label="Quantité du biberon en millilitres (facultatif)" placeholder="—" value={volume}
+                <input inputMode="numeric" aria-label="Quantité du biberon en millilitres (facultatif)" placeholder="Qté" value={volume}
                   onChange={ev => saisirVolume(ev.currentTarget.value.replace(/\D/g, '').slice(0, 4))}
                   className="w-12 bg-transparent text-right text-[16px]" /> ml
               </label>
@@ -793,7 +793,8 @@ function Journal({ ouvrir, r, base, changements, now, reveils, bruts, ecrire }: 
   const liste = journalDe(reveils, e.enCours ? r : reglageDeLaNuit(base, changements, cle), cle, now)
   // la ligne qu'on retire glisse avant de partir
   const [partants, setPartants] = useState<string[]>([])
-  const [corrige, setCorrige] = useState<{ id: string; minutes: number } | null>(null)
+  const [sauvegarde, sauvegarder] = useState(false)
+  const [corrige, setCorrige] = useState<{ id: string; minutes: number; commentaire: string; volume: string } | null>(null)
   const [souci, setSouci] = useState(0)
   // la journée aussi : ce qui est noté depuis ce matin se relit et se corrige
   const journee = journeeDe(reveils, r, now, reglageDeLaNuit(base, changements, nuitDerniere(r, now)))
@@ -810,17 +811,28 @@ function Journal({ ouvrir, r, base, changements, now, reveils, bruts, ecrire }: 
     setPartants((p) => p.filter((id) => id !== x.id))
     if (!ok) warn()
   }
-  const corriger = async (id: string, minutes: number) => {
-    setCorrige(null)
+  const corriger = async () => {
+    if (!corrige || sauvegarde) return
+    const { id, minutes } = corrige
     const avant = bruts.find((x) => x.id === id)
-    if (!avant || !minutes) return
-    const apres: Reveil = { ...avant, id: uid(), at: decaler(avant.at, minutes, new Date()) }
+    if (!avant) return
+    const commentaire = corrige.commentaire.trim() || null
+    const ml = avant.kind === 'biberon' && Number(corrige.volume) > 0 ? Number(corrige.volume) : null
+    if (!minutes && commentaire === (avant.commentaire ?? null) && ml === (avant.ml ?? null)) {
+      setCorrige(null)
+      return
+    }
+    sauvegarder(true)
+    const apres: Reveil = { ...avant, id: uid(), commentaire, ml, at: minutes ? decaler(avant.at, minutes, new Date()) : avant.at }
     select()
     setSouci(0)
     // noté à la bonne heure d'abord, l'ancien retiré ensuite : si le réseau coupe, rien ne se perd
     const ok = await ecrire((v) => ({ ...v, reveils: [apres, ...v.reveils.filter((y) => y.id !== id)] }), async () => { await api.noterReveil(fid, apres); await api.retirerReveil(fid, id) })
-    if (ok) success()
-    else (warn(), setSouci((s) => s + 1))
+    sauvegarder(false)
+    if (ok) {
+      setCorrige(null)
+      success()
+    } else (warn(), setSouci((s) => s + 1))
   }
   return (
     <>
@@ -846,7 +858,7 @@ function Journal({ ouvrir, r, base, changements, now, reveils, bruts, ecrire }: 
               <li key={x.id} className={`nuit-entree ${neuf ? 'nuit-arrive' : ''} ${partants.includes(x.id) ? 'nuit-part-retire' : ''}`}>
                 <div className="flex min-h-[52px] items-center gap-3 pl-4 pr-1">
                   {recent ? (
-                    <button type="button" aria-expanded={ouvert} aria-label={`Corriger l’heure : ${NOMS[x.kind]} à ${heureDe(vu)}`} onClick={() => (tap(), setCorrige(ouvert ? null : { id: x.id, minutes: 0 }))} className={`presse -mx-2 flex h-11 w-[80px] shrink-0 items-center rounded-full px-2 text-left text-sous font-bold tabular-nums ${ouvert ? 'nuit-ambre' : ''}`}>
+                    <button type="button" disabled={sauvegarde} aria-expanded={ouvert} aria-label={`Modifier ${NOMS[x.kind]} à ${heureDe(vu)}`} onClick={() => (tap(), setCorrige(ouvert ? null : { id: x.id, minutes: 0, commentaire: x.commentaire ?? '', volume: String(x.ml ?? '') }))} className={`presse -mx-2 flex h-11 w-[80px] shrink-0 items-center rounded-full px-2 text-left text-sous font-bold tabular-nums ${ouvert ? 'nuit-ambre' : ''}`}>
                       <span className="nuit-heure whitespace-nowrap">{heureDe(vu)}</span>
                     </button>
                   ) : <span className="w-[64px] shrink-0 whitespace-nowrap text-sous font-bold tabular-nums">{heureDe(vu)}</span>}
@@ -871,12 +883,22 @@ function Journal({ ouvrir, r, base, changements, now, reveils, bruts, ecrire }: 
                   )}
                 </div>
                 {ouvert && (
-                  <div className="anim-fondu flex items-center gap-2 px-3 pb-3 pt-1" role="group" aria-label="Corriger l’heure">
+                  <fieldset disabled={sauvegarde} className="anim-fondu min-w-0 px-3 pb-3 pt-1" aria-label="Modifier l’activité">
+                    <div className="flex items-center gap-2">
                     {([-30, -5, 5] as const).map((d) => (
                       <button key={d} type="button" disabled={d > 0 && vu.getTime() >= now.getTime() - 60000} onClick={() => reculer(d)} className="nuit-pilule presse min-h-11 flex-1 whitespace-nowrap rounded-full px-1 text-note font-bold tabular-nums max-[359px]:text-legende disabled:opacity-35" aria-label={`${Math.abs(d)} minutes plus ${d < 0 ? 'tôt' : 'tard'}`}>{d < 0 ? '−' : '+'}&nbsp;{Math.abs(d)} min</button>
                     ))}
-                    <button type="button" onClick={() => void corriger(x.id, corrige.minutes)} className="nuit-bouton presse grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label="Garder cette heure"><Check size={19} strokeWidth={3} /></button>
-                  </div>
+                    </div>
+                    {x.kind === 'biberon' && <label className="mt-2 flex items-center justify-between text-note">Quantité bue (ml)
+                      <input inputMode="numeric" className="nuit-pilule min-h-11 w-24 rounded-full px-3 text-center text-[16px]" value={corrige.volume}
+                        onChange={ev => setCorrige({...corrige, volume: ev.currentTarget.value.replace(/\D/g, '').slice(0,4)})} />
+                    </label>}
+                    <Commentaire valeur={corrige.commentaire} changer={commentaire => setCorrige({...corrige, commentaire})} />
+                    <div className="flex gap-2">
+                      <button type="button" className="min-h-11 flex-1" onClick={() => setCorrige(null)}>Annuler</button>
+                      <button type="button" onClick={() => void corriger()} className="nuit-bouton presse min-h-11 flex-1 rounded-full font-bold">Enregistrer</button>
+                    </div>
+                  </fieldset>
                 )}
               </li>
             )
@@ -885,8 +907,8 @@ function Journal({ ouvrir, r, base, changements, now, reveils, bruts, ecrire }: 
           )}
         </section>
       ))}
-      {souci > 0 && <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">L’heure n’a pas pu être modifiée. Réessaie.</p>}
-      {!corrige && [...journee, ...liste].some((x) => x.member_id === me.id && Date.parse(x.at) >= now.getTime() - 12 * 3600000) && <p className="mt-2 px-1 text-legende nuit-doux">Noté en retard ? Touche l’heure pour la corriger.</p>}
+      {souci > 0 && <p key={souci} className="secoue mt-2 text-center text-note font-semibold nuit-ambre" role="status">Modification non enregistrée. Réessaie.</p>}
+      {!corrige && [...journee, ...liste].some((x) => x.member_id === me.id && Date.parse(x.at) >= now.getTime() - 12 * 3600000) && <p className="mt-2 px-1 text-legende nuit-doux">Touche l’heure pour modifier une activité.</p>}
     </>
   )
 }
@@ -923,7 +945,7 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
       {depart && <Accroche nom={nom} seul={seul} />}
 
       {(proches.length > 0 || depart) && (
-        <Bloc titre={proches.length ? 'Avec qui ?' : 'Qui veille la nuit ?'}>
+        <Bloc titre={proches.length ? 'Avec qui te relaies-tu ?' : 'Qui veille la nuit ?'}>
           <div className="flex flex-wrap gap-2">
             {/* seul la première fois : « Juste moi » d'abord, déjà choisi */}
             {!proches.length && <Choix actif={seul} onClick={() => undefined}>Juste moi</Choix>}
@@ -940,7 +962,7 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
         </Bloc>
       )}
 
-      <Bloc titre={`Comment nourris-tu ${nom} ?`}>
+      <Bloc titre={`Les repas ${de(nom)}`}>
         <div className="grid grid-cols-3 gap-2">
           {REPAS.map((x) => (
             <Choix key={x.k} actif={b.repas === x.k} onClick={() => changer({ repas: x.k, allaite: x.k === 'biberon' ? null : seul ? me.id : b.allaite })} centre>
@@ -964,7 +986,7 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
       </Bloc>
 
       {/* un parent seul, la première fois : une seule question, et on note */}
-      {!(seul && depart) && <Bloc titre={seul ? 'La nuit' : 'Les heures'}>
+      {!(seul && depart) && <Bloc titre={seul ? 'La nuit' : 'Horaires habituels'}>
         <div className="nuit-carte px-4">
           <Pas label="Début de nuit" valeur={heure(b.debut)} moins={b.debut > DEBUTS[0] ? () => changer({ debut: b.debut - 30 }) : undefined} plus={b.debut < DEBUTS[DEBUTS.length - 1] && nuitPossible({ debut: b.debut + 30, fin: b.fin }) ? () => changer({ debut: b.debut + 30 }) : undefined} />
           {!seul && <Pas label="Heure du relais" valeur={heure(b.releve)} moins={i > 0 ? () => changer({ releve: releves[i - 1] }) : undefined} plus={i < releves.length - 1 ? () => changer({ releve: releves[i + 1] }) : undefined} fort />}
@@ -974,7 +996,7 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
           {court
             ? `${court === me.id ? 'Ton repos prévu' : `Repos prévu pour ${nomDe(court)}`} : ${duree(court === premiers.a ? bl.premier : bl.second)}. Tu peux déplacer le relais pour allonger ce temps.`
             : bl.premier === bl.second
-              ? `Chacun dispose de ${duree(bl.premier)} pour se reposer.`
+              ? `Repos prévu pour chacun · ${duree(bl.premier)}`
               : `Temps de repos prévu : ${premiers.a === me.id ? 'toi' : nomDe(premiers.a)} ${duree(bl.premier)}, ${premiers.b === me.id ? 'toi' : nomDe(premiers.b)} ${duree(bl.second)}.`}
         </p>}
       </Bloc>}
@@ -995,7 +1017,7 @@ function Reglages({ depart, b, avant, nom, me, members, proches, now, trace, onI
             </Choix>
           ))}
         </div>
-        <p className="mt-2.5 px-1 text-note nuit-doux">Ensuite, on alterne chaque soir : personne ne fait toujours la même moitié de nuit.</p>
+        <p className="mt-2.5 px-1 text-note nuit-doux">Vous changez de tour chaque soir.</p>
       </Bloc>}
     </>
   )
