@@ -1178,7 +1178,7 @@ function RepasBebeSheet({ quand, retour, onClose, choisir, ecrire }: { quand: st
   )
 }
 
-export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [], onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; /** les mots déjà posés à ce repas (« Pain ») : on ne les repropose pas */ deja?: string[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+export function AjouterRepasSheet({ titre, quand, idee, generation, restes, avec, deja = [], onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** sur l’accueil, générer une suggestion sans la poser au menu */ generation?: { disponible: boolean; raison: string }; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; /** les mots déjà posés à ce repas (« Pain ») : on ne les repropose pas */ deja?: string[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
   const [t, setT] = useState('')
   const [bebe, setBebe] = useState(false)
   if (bebe && onAvec) return <RepasBebeSheet quand={quand} retour={() => setBebe(false)} onClose={onClose} choisir={onAvec} ecrire={onEcrire} />
@@ -1193,12 +1193,12 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [],
           <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-white/18" aria-hidden="true"><BookOpen size={23} strokeWidth={2.3} /></span>
           <span className="text-sous font-bold leading-snug">Choisir une recette<span className="mt-0.5 block text-note font-medium text-white/85">Selon tes préférences</span></span>
         </button>
-        <button type="button" disabled={!idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[148px] flex-col items-start justify-between gap-3 rounded-[22px] bg-carte p-4 text-left shadow-[inset_0_0_0_2px_#B9A6F5] disabled:opacity-50">
+        <button type="button" disabled={generation ? !generation.disponible : !idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[148px] flex-col items-start justify-between gap-3 rounded-[22px] bg-carte p-4 text-left shadow-[inset_0_0_0_2px_#B9A6F5] disabled:opacity-50">
           <span className="relative" aria-hidden="true">
             {idee ? <Vignette r={idee} taille={48} grand /> : <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-teinte-doux text-teinte-fonce"><Sparkles size={22} strokeWidth={2.3} /></span>}
             {idee && <span className="absolute -bottom-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-teinte text-white ring-2 ring-carte"><Sparkles size={13} strokeWidth={2.6} /></span>}
           </span>
-          <span className="min-w-0 max-w-full text-sous font-bold leading-snug">{avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block text-note font-semibold text-teinte-fonce">{idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
+          <span className="min-w-0 max-w-full text-sous font-bold leading-snug">{generation ? 'Générer une idée' : avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block text-note font-semibold text-teinte-fonce">{generation ? (generation.disponible ? 'Selon tes préférences' : generation.raison) : idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
         </button>
       </div>
       {!!avec?.length && (
