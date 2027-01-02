@@ -697,9 +697,9 @@ struct Planche: View {
 
     /// « Qui veut quoi ? » : plusieurs réponses par personne (2 janv.).
     private func quiVeutQuoi(_ grand: Bool = false) -> Entree {
-        var x = six
+        var x = grand ? dix : six
         let m = x.etat?.membres.map(\.id) ?? [], moi = x.etat?.moi ?? "moi", autres = m.filter { $0 != moi }
-        let ids = [[moi] + autres.prefix(1), autres.dropFirst(1).prefix(1) + [], [moi] + autres.prefix(3), autres.prefix(1) + [], [], []].prefix(grand ? 6 : 4).map { Array($0) }
+        let ids = [[moi] + autres.prefix(1), autres.dropFirst(1).prefix(1) + [], [moi] + autres.prefix(grand ? 9 : 4), autres.prefix(1) + [], [], []].prefix(grand ? 6 : 4).map { Array($0) }
         x.etat?.sondage = Etat.Sondage(id: "s-quoi", q: "🌅 Petit-déjeuner · Qui veut quoi ?", de: moi,
             choix: Array(["☕ Cappuccino", "☕ Expresso", "🥐 Croissant", "🍞 Tartine de Mamie", "🍵 Thé", "🥞 Crêpes"].prefix(grand ? 6 : 4)), voix: ids.map(\.count),
             moi: 0, votants: ids, plusieurs: true, mes: [0, 2], gens: Set(ids.flatMap { $0 }).count)

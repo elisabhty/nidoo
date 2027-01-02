@@ -14,6 +14,7 @@ test('le widget Sondage montre les votants par réponse sans casser les anciens 
   for (const x of ['plusieurs: Bool?', 'mes: [Int]?', 'gens: Int?']) assert.ok(modeles.includes(`var ${x} = nil`), x)
   assert.match(orga, /s\.miennes\.contains\(i\)/)
   assert.doesNotMatch(orga, /s\.moi == i/)
+  assert.match(orga, /max: s\.plusieurs == true \? 6 : 3\)/)
 })
 test('le gyrophare revient uniquement sur l’écran verrouillé sans changer le lien urgences', () => {
   const code = lire('ios/App/NidooWidgets/VuesUrgences.swift')

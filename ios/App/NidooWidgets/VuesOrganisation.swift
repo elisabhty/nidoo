@@ -774,7 +774,7 @@ struct VueSondage: View {
                         Text(verbatim: miens.joined(separator: ", ")).lineLimit(1).foregroundStyle(Theme.violetFonce)
                     }
                 }
-                .font(Txt.lien).foregroundStyle(Theme.brume)
+                .font(Txt.lien).foregroundStyle(Theme.brume).padding(.top, 5)
             }
         }
     }
@@ -799,8 +799,9 @@ struct VueSondage: View {
                     if mienne { Image(systemName: s.plusieurs == true ? "checkmark.square.fill" : "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
                     Text(verbatim: choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(serre || haut < 32 ? 1 : 2).minimumScaleFactor(0.8)
                     Spacer(minLength: 2)
-                    portraitsVotants(personnes, taille: serre ? 15 : 18)
-                    if (grand || !serre && choix.count <= 18 && personnes.isEmpty) && voix > 0 {
+                    // « Qui veut quoi ? » : on prépare, donc chaque tête compte, et un pourcentage n'aide pas (Elisa, 2 janv.)
+                    portraitsVotants(personnes, taille: serre ? 15 : 18, max: s.plusieurs == true ? 6 : 3)
+                    if s.plusieurs != true && (grand || !serre && choix.count <= 18 && personnes.isEmpty) && voix > 0 {
                         Text(Double(voix) / Double(total), format: .percent.precision(.fractionLength(0)))
                             .font(Txt.lien).foregroundStyle(Theme.brume).fixedSize()
                     }
@@ -818,10 +819,10 @@ struct VueSondage: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(mienne ? .isSelected : [])
     }
-    /// Même principe que le fil : trois têtes au plus, puis un +N sans déplacer le compteur.
-    @ViewBuilder private func portraitsVotants(_ personnes: [Etat.Membre], taille: CGFloat) -> some View {
+    /// Même principe que le fil : `max` têtes au plus, puis un +N sans déplacer le compteur.
+    @ViewBuilder private func portraitsVotants(_ personnes: [Etat.Membre], taille: CGFloat, max: Int = 3) -> some View {
         if !personnes.isEmpty {
-            let visibles = Array(personnes.prefix(personnes.count > 3 ? 2 : 3))
+            let visibles = Array(personnes.prefix(personnes.count > max ? max - 1 : max))
             let reste = personnes.count - visibles.count
             HStack(spacing: -3) {
                 ForEach(visibles, id: \.id) { m in
