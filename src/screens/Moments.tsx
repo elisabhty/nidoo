@@ -17,7 +17,7 @@ import { apercuMedia, apercuPersonnalise, extraireLienMedia, liensMedia, masqueL
 import { ApercuLienCompose, CarteLienFil } from '../components/CarteLienFil'
 import { texteLong } from '../lib/suite'
 import { useHome } from '../lib/store'
-import type { Member, Moment } from '../lib/types'
+import { reponsesDe, type Member, type Moment } from '../lib/types'
 
 // Ce qui fait une publication du fil : le texte et ses liens, l'aperçu du premier lien, les vocaux, les sondages, la
 // photo ; et l'enregistreur de vocaux. Le fil lui-même (un fil d'actualité, façon Facebook, depuis le 27 novembre) est
@@ -219,6 +219,7 @@ export function Vocal({ mo, mine }: { mo: Moment; mine: boolean }) {
 }
 
 
+const AUCUNE: readonly number[] = []
 /** Un sondage fait partie de la conversation, avec les résultats partagés en direct.
  *  Le vote s'affiche tout de suite (sans attendre le serveur) et les barres glissent : rien ne clignote. */
 export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false }: { mo: Moment; mine: boolean; envoi?: boolean; /** dans une publication : toute la largeur */ pleine?: boolean; /** la question est déjà écrite au-dessus de la photo */ sansQuestion?: boolean }) {
@@ -227,52 +228,59 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   const lien = apercuMedia(mo.body ?? '', mo.apercu_lien_masque)
   const metaLien = apercuPersonnalise(lien, mo.apercu_lien)
   const moi = state.me.id
+  const lang = useLangue()
+  const table = lireTournee(mo.body, lang)
+  // « Qui veut quoi ? » : un cappuccino et un croissant (Elisa, 2 janv.) ; un sondage ordinaire garde une seule réponse
+  const plusieurs = !!table
   const duServeur = state.pollVotes.filter((v) => v.moment_id === mo.id)
-  const serveur = duServeur.find((v) => v.member_id === moi)?.option_index
+  const monVote = duServeur.find((v) => v.member_id === moi)
+  const serveur = monVote ? reponsesDe(monVote) : AUCUNE
   // mon choix, affiché dès le toucher ; il s'efface quand plus rien n'est en route et que le serveur dit la même chose
   // (ou en cas d'erreur)
-  const [optimiste, setOptimiste] = useState<number | null>(null)
+  const [optimiste, setOptimiste] = useState<readonly number[] | null>(null)
   const [enVol, setEnVol] = useState(false)
+  const pareil = optimiste != null && serveur.join() === optimiste.join()
   useEffect(() => {
-    if (!enVol && optimiste != null && serveur === optimiste) setOptimiste(null)
-  }, [serveur, optimiste, enVol])
+    if (!enVol && pareil) setOptimiste(null)
+  }, [pareil, enVol])
   const mien = optimiste ?? serveur
-  const votes = optimiste == null ? duServeur : [...duServeur.filter((v) => v.member_id !== moi), { member_id: moi, option_index: optimiste }]
+  const votes = (optimiste == null ? duServeur : [...duServeur.filter((v) => v.member_id !== moi), { member_id: moi, option_index: -1, choix: [...optimiste] }]).filter((v) => reponsesDe(v).length)
   const total = votes.length
   // qui a voté quoi (le plus récent devant) : on voit les portraits à côté de chaque réponse
-  const qui = options.map((_, i) => votes.filter((v) => v.option_index === i).map((v) => state.members.find((m) => m.id === v.member_id)).filter((m): m is NonNullable<typeof m> => !!m))
+  const qui = options.map((_, i) => votes.filter((v) => reponsesDe(v).includes(i)).map((v) => state.members.find((m) => m.id === v.member_id)).filter((m): m is NonNullable<typeof m> => !!m))
   // Chaque toucher compte, même pendant l'envoi du vote d'avant (Elisa, 29 nov. : « ça ne répond pas bien ») :
   // le choix s'affiche aussitôt, et seul le dernier part au serveur, une fois le précédent arrivé.
-  const voulu = useRef<number | null>(null)
+  const voulu = useRef<readonly number[] | null>(null)
   const enCours = useRef(false)
   const [rebond, setRebond] = useState(0)
   const choisirVote = async (index: number) => {
     if (envoi) return
-    if (mien === index) {
+    const deja = mien.includes(index)
+    if (deja && !plusieurs) {
       // déjà ma réponse : la coche rebondit, pour dire « c'est bien celle-là »
       tap()
       setRebond((n) => n + 1)
       return
     }
-    select()
-    setOptimiste(index)
-    voulu.current = index
+    if (deja) tap()
+    else select()
+    const suite = !plusieurs ? [index] : deja ? mien.filter((i) => i !== index) : [...mien, index].sort((a, b) => a - b)
+    setOptimiste(suite)
+    voulu.current = suite
     if (enCours.current) return
     enCours.current = true
     setEnVol(true)
     let ok = true
     while (ok && voulu.current != null) {
-      const i = voulu.current
+      const l: readonly number[] = voulu.current
       voulu.current = null
-      ok = await run((api) => api.votePoll(mo, moi, i))
+      ok = await run((api) => api.votePoll(mo, moi, plusieurs ? l : l[0]))
     }
     voulu.current = null
     enCours.current = false
     setEnVol(false)
     if (!ok) setOptimiste(null)
   }
-  const lang = useLangue()
-  const table = lireTournee(mo.body, lang)
   if (table) return (
     <div className="sondage-bulle w-full" onClick={e => e.stopPropagation()}>
       {!sansQuestion && <div className="mb-3 flex items-center gap-2.5">
@@ -281,25 +289,27 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
       </div>}
       <div className="space-y-2">
         {options.map((s, j) => {
-          const selected = mien === j
-          const nb = votes.filter(v => v.option_index === j).length, idee = table.lire(s)
+          const selected = mien.includes(j)
+          const nb = votes.filter(v => reponsesDe(v).includes(j)).length, idee = table.lire(s)
           return (
             <button type="button" key={j} disabled={envoi} aria-pressed={selected} onClick={() => void choisirVote(j)}
               aria-label={`${idee.nom}, ${nb} vote${nb > 1 ? 's' : ''}${qui[j].length ? ' : ' + qui[j].map(m => m.display_name).join(', ') : ''}`}
               className={`presse flex min-h-12 w-full items-center gap-2 rounded-[15px] border px-2.5 py-2 max-[359px]:gap-1.5 max-[359px]:px-2 text-left text-sous ${mine ? (selected ? 'border-white/75 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/65 bg-teinte-doux text-encre' : 'border-teinte/15 bg-carte text-encre'}`}>
-              <span className={`grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] ${selected ? 'border-teinte bg-teinte text-white' : mine ? 'border-white/55 text-transparent' : 'border-teinte/35 text-transparent'}`} aria-hidden="true"><Check size={11} strokeWidth={4} /></span>
+              {/* un carré à cocher : il y en a plusieurs possibles (un rond : une seule) */}
+              <span className={`grid size-[19px] shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors duration-150 motion-reduce:transition-none ${selected ? 'border-teinte bg-teinte text-white' : mine ? 'border-white/55 text-transparent' : 'border-teinte/35 text-transparent'}`} aria-hidden="true"><Check size={11} strokeWidth={4} /></span>
               <ImageIdee idee={idee} taille={36} className={idee.image ? '-my-1' : 'scale-[.84] -my-1'} />
-              <span className="min-w-0 flex-1 wrap-break-word font-semibold">{idee.nom}</span>
-              <Votants qui={qui[j]} mine={mine} max={pleine && qui[j].length > 1 ? 2 : 1} />
+              <span className={`min-w-0 flex-1 wrap-break-word hyphens-auto font-semibold ${/\S{10}/.test(idee.nom) ? 'max-[359px]:text-note' : ''}`}>{idee.nom}</span>
+              {/* (sur un iPhone SE, une seule tête puis « +2 » : « Cappuccino » reste entier) */}
+              <Votants qui={qui[j]} mine={mine} max={pleine && qui[j].length > 1 && window.innerWidth >= 360 ? 2 : 1} />
               <span className={`grid min-w-8 shrink-0 place-items-center rounded-full px-1.5 py-1 text-note font-bold tabular-nums ${selected ? 'bg-teinte text-white' : mine ? 'bg-white/15 text-white' : 'bg-remplissage text-brume'}`} aria-hidden="true"><Nombre n={nb} /></span>
             </button>
           )
         })}
       </div>
-      <p className={`mt-2 text-note ${mine ? 'text-white/80' : 'text-brume'}`}>{total} vote{total > 1 ? 's' : ''}{mien === undefined ? ' · Choisis une réponse' : ' · Tu peux changer ton vote'}</p>
+      <p className={`mt-2 text-note ${mine ? 'text-white/80' : 'text-brume'}`}>{total > 1 ? `${total} ont répondu · ` : total ? '1 a répondu · ' : ''}{'Coche tout ce que tu veux'}</p>
     </div>
   )
-  const vu = mien !== undefined
+  const vu = mien.length > 0
   return (
     // une largeur fixe : la bulle ne bouge pas quand les pourcentages et « Tu peux changer ton vote » apparaissent
     <div className="sondage-bulle" style={{ width: pleine ? '100%' : 'min(62vw, 300px)' }} onClick={(e) => e.stopPropagation()}>
@@ -312,9 +322,9 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
       )}
       <div className="space-y-2">
         {options.map((option, index) => {
-          const nb = votes.filter((v) => v.option_index === index).length
+          const nb = votes.filter((v) => reponsesDe(v).includes(index)).length
           const pct = total ? Math.round((nb / total) * 100) : 0
-          const selected = mien === index
+          const selected = mien.includes(index)
           return (
             <button
               key={index}

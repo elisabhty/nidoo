@@ -40,6 +40,7 @@ import type { AdventDoor, AppFlag, Backend, Billet, DemandePassee, PersonneBloqu
 import { blobToDataUrl, compressImage, daysAgoKey, todayKey, uid } from './util'
 import { challenge, nextReward, WEEKLY, weekIndex, weekKey, weekStart, type WeeklyCounts, type WeeklyKey } from './weekly'
 import { evenementDuLienAgenda } from './agendaLu'
+import { lireTournee } from './tournee'
 
 /** Ce qui lit les photos et les documents dans le téléphone, chargé à la première lecture. */
 const lecteur = () => import('./lecture/lecteur')
@@ -2148,11 +2149,12 @@ export function createLocalBackend(): Backend {
       } else if (!m.pollOptions) repondre(fid, m.video ? 'video' : m.audio ? 'vocal' : m.blob ? 'photo' : m.sticker ? 'sticker' : 'texte', moment.id)
       else {
         // un sondage : les proches de la démo votent, l'un après l'autre
-        const votants = f.members.filter((x) => x.user_id && x.user_id !== db.userId)
+        const votants = f.members.filter((x) => x.user_id && x.user_id !== db.userId), n = m.pollOptions.length, plusieurs = !!lireTournee(moment.body, 'fr')
         votants.forEach((v, k) => {
           window.setTimeout(() => {
             f.pollVotes = f.pollVotes.filter((x) => !(x.moment_id === moment.id && x.member_id === v.id))
-            f.pollVotes.push({ moment_id: moment.id, member_id: v.id, family_id: fid, option_index: Math.floor(Math.random() * m.pollOptions!.length) })
+            const i = Math.floor(Math.random() * n), choix = k % 2 ? [i] : [i, (i + 1) % n].sort((a, b) => a - b)
+            f.pollVotes.push({ moment_id: moment.id, member_id: v.id, family_id: fid, option_index: i, ...(plusieurs ? { choix, option_index: choix[0] } : {}) })
             save()
           }, 2200 + k * 1700)
         })
@@ -2175,12 +2177,13 @@ export function createLocalBackend(): Backend {
       ecrivains.add(f)
       return () => void ecrivains.delete(f)
     },
-    async votePoll(moment, memberId, optionIndex) {
+    async votePoll(moment, memberId, choix) {
       const f = fam(moment.family_id)
-      const poll = f.moments.find((m) => m.id === moment.id)
-      if (!poll?.poll_options || optionIndex < 0 || optionIndex >= poll.poll_options.length || !f.members.some((m) => m.id === memberId)) throw new Error('SONDAGE_INVALIDE')
-      f.pollVotes = f.pollVotes.filter((v) => !(v.moment_id === moment.id && v.member_id === memberId))
-      f.pollVotes.push({ moment_id: moment.id, member_id: memberId, family_id: moment.family_id, option_index: optionIndex })
+      const n = f.moments.find((m) => m.id === moment.id)?.poll_options?.length ?? 0, liste = typeof choix === 'number' ? [choix] : [...choix]
+      if (!n || liste.some((i) => !(i >= 0 && i < n)) || !f.members.some((m) => m.id === memberId)) throw new Error('SONDAGE_INVALIDE')
+      const avant = f.pollVotes.find((v) => v.moment_id === moment.id && v.member_id === memberId)
+      f.pollVotes = f.pollVotes.filter((v) => v !== avant)
+      if (liste.length || avant) f.pollVotes.push({ moment_id: moment.id, member_id: memberId, family_id: moment.family_id, option_index: liste[0] ?? avant!.option_index, ...(typeof choix === 'number' ? {} : { choix: liste }) })
       save()
     },
     async jeter(table, id) {

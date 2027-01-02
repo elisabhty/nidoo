@@ -153,7 +153,9 @@ export type Moment = {
 /** Toutes les photos d'une publication (la première, puis les autres), avec leur lien. */
 export const photosDe = (m: Pick<Moment, 'image_url' | 'photo_urls'>): string[] => [m.image_url, ...(m.photo_urls ?? [])].filter((u): u is string => !!u)
 
-export type PollVote = { moment_id: string; member_id: string; family_id: string; option_index: number }
+/** `choix` : toutes les réponses à un « Qui veut quoi ? » (vide : retirées). Absent : une seule, `option_index`. */
+export type PollVote = { moment_id: string; member_id: string; family_id: string; option_index: number; choix?: number[] | null }
+export const reponsesDe = (v: Pick<PollVote, 'option_index' | 'choix'>): readonly number[] => v.choix ?? [v.option_index]
 
 /** Ce qu'un proche est en train de faire dans le fil (« écrit… », « enregistre un vocal… »). */
 export type Ecrit = 'texte' | 'vocal' | 'photo' | 'sticker'
@@ -721,8 +723,8 @@ export interface Backend {
   /** Mettre à la corbeille (30 jours), ou en sortir. Effacer pour de bon : deleteMoment, deleteFolderItem, deleteFolder. */
   jeter(table: Jetable, id: string): Promise<void>
   restaurer(table: Jetable, id: string): Promise<void>
-  /** Un membre peut modifier son vote ; la base n'autorise qu'un vote par sondage. */
-  votePoll(moment: Moment, memberId: string, optionIndex: number): Promise<void>
+  /** Un membre peut modifier son vote. Un nombre : sa seule réponse ; une liste : toutes ses réponses à un « Qui veut quoi ? » (vide : plus rien). */
+  votePoll(moment: Moment, memberId: string, choix: number | readonly number[]): Promise<void>
   // Dossiers
   createFolder(familyId: string, f: { name: string; parentId?: string | null; memberIds?: string[]; /** pas pour toute la maison : moi et memberIds */ reserve?: boolean }): Promise<string>
   renameFolder(id: string, name: string): Promise<void>

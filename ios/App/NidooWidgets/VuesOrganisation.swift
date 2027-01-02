@@ -739,7 +739,7 @@ struct VueSondage: View {
         let cle = "sondage-\(grand ? "grand" : "moyen")-\(s.id)", page = e.local.page(cle, sur: pages, e.date)
         let montres = Array(Array(s.choix.enumerated()).dropFirst(page * place).prefix(place))
         let serre = !grand && place >= 4
-        let total = max(1, s.voix.reduce(0, +))
+        let total = max(1, s.personnes)
         // peu de choix : des barres plus hautes (en grand, à trois, la moitié du widget restait vide ; Elisa, 25 déc.)
         // (en moyen, elles prennent la hauteur qu'il y a, d'un petit iPhone à un grand)
         let hauts: ClosedRange<CGFloat> = serre ? 18...24 : montres.count <= 2 ? 32...46 : 20...31
@@ -765,13 +765,13 @@ struct VueSondage: View {
             .layoutPriority(grand ? 0 : 1)
             Spacer(minLength: 0)
             if grand {
-                let votes = s.voix.reduce(0, +)
+                let votes = s.personnes, miens = s.miennes.compactMap { s.choix[sur: $0] }
                 HStack(spacing: 5) {
-                    Image(systemName: s.moi == nil ? "person.2.fill" : "checkmark.circle.fill")
-                    Text(votes == 0 ? "Pas encore de vote : sois le premier" : votes == 1 ? "1 vote" : "\(votes) votes")
+                    Image(systemName: miens.isEmpty ? "person.2.fill" : "checkmark.circle.fill")
+                    Text(votes == 0 ? "Pas encore de vote : sois le premier" : s.plusieurs == true ? (votes == 1 ? "1 a répondu" : "\(votes) ont répondu") : votes == 1 ? "1 vote" : "\(votes) votes").lineLimit(1).layoutPriority(1)
                     Spacer(minLength: 0)
-                    if let i = s.moi, let choix = s.choix[sur: i] {
-                        Text(verbatim: choix).lineLimit(1).foregroundStyle(Theme.violetFonce)
+                    if !miens.isEmpty {
+                        Text(verbatim: miens.joined(separator: ", ")).lineLimit(1).foregroundStyle(Theme.violetFonce)
                     }
                 }
                 .font(Txt.lien).foregroundStyle(Theme.brume)
@@ -781,21 +781,22 @@ struct VueSondage: View {
 
     private func barre(_ etat: Etat, _ s: Etat.Sondage, _ i: Int, _ choix: String, total: Int, grand: Bool, serre: Bool, haut: CGFloat) -> some View {
         let voix = s.voix[sur: i] ?? 0
-        let ids = (s.votants?[sur: i] ?? (s.moi == i ? [etat.moi] : []))
+        let mienne = s.miennes.contains(i)
+        let ids = (s.votants?[sur: i] ?? (mienne ? [etat.moi] : []))
         let personnes = ids.compactMap { etat.membre($0) }
         let part = CGFloat(voix) / CGFloat(total)
         let coin: CGFloat = haut > 45 ? (grand ? 17 : 14) : 11
         let taille: CGFloat = haut > 45 ? 17 : 14.5
-        return BoutonChez(intent: Voter(id: s.id, c: i)) {
+        return BoutonChez(intent: Voter(id: s.id, c: i, v: !mienne || s.plusieurs != true)) {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: coin, style: .continuous).fill(Color.white.opacity(0.85))
                 GeometryReader { g in
                     RoundedRectangle(cornerRadius: coin, style: .continuous)
-                        .fill((s.moi == i ? Theme.violet : Theme.violet.opacity(0.45)).opacity(0.38))
+                        .fill((mienne ? Theme.violet : Theme.violet.opacity(0.45)).opacity(0.38))
                         .frame(width: max(voix > 0 ? 22 : 0, g.size.width * part))
                 }
                 HStack(spacing: 5) {
-                    if s.moi == i { Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
+                    if mienne { Image(systemName: s.plusieurs == true ? "checkmark.square.fill" : "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.violetFonce) }
                     Text(verbatim: choix).font(grand ? rond(taille, .semibold) : Txt.ligne).foregroundStyle(Theme.encre).lineLimit(serre || haut < 32 ? 1 : 2).minimumScaleFactor(0.8)
                     Spacer(minLength: 2)
                     portraitsVotants(personnes, taille: serre ? 15 : 18)
@@ -809,13 +810,13 @@ struct VueSondage: View {
                 .padding(.horizontal, grand ? (haut > 45 ? 16 : 12) : 10)
             }
             .overlay {
-                if s.moi == i {
+                if mienne {
                     RoundedRectangle(cornerRadius: coin, style: .continuous).strokeBorder(Theme.violetFonce, lineWidth: 1.5)
                 }
             }
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(s.moi == i ? .isSelected : [])
+        .accessibilityAddTraits(mienne ? .isSelected : [])
     }
     /// Même principe que le fil : trois têtes au plus, puis un +N sans déplacer le compteur.
     @ViewBuilder private func portraitsVotants(_ personnes: [Etat.Membre], taille: CGFloat) -> some View {

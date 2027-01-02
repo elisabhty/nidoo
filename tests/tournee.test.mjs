@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -66,9 +66,22 @@ test('une recette se propose sous son nom, et se retrouve avec son image', () =>
 test('ce qu’il y a à préparer, le plus demandé d’abord', () => {
   const v = (i) => ({ option_index: i })
   assert.deepEqual(comptes(['☕ Expresso', '☕ Cappuccino', '🥐 Croissant'], [v(1), v(0), v(1)], 'en').map((x) => [x.idee.nom, x.n]), [['Cappuccino', 2], ['Espresso', 1]])
+  // un cappuccino et un croissant pour la même personne ; une liste vide ne demande plus rien, même si `option_index` reste
+  const w = (...choix) => ({ option_index: choix[0] ?? 0, choix })
+  assert.deepEqual(comptes(['☕ Expresso', '☕ Cappuccino', '🥐 Croissant'], [w(1, 2), v(1), w()], 'fr').map((x) => [x.idee.nom, x.n]), [['Cappuccino', 2], ['Croissant', 1]])
 })
 
-test('une réponse par proche, changement de choix et relecture depuis le fil', async () => {
+test('la base reconnaît les mêmes demandes que l’appli (le widget y ajoute ou retire une réponse)', () => {
+  const sql = readFileSync('supabase/migrations/20270102100000_plusieurs_reponses.sql', 'utf8'), f = sql.slice(sql.indexOf('create function private.qui_veut_quoi'), sql.indexOf('revoke all on function private.qui_veut_quoi'))
+  const [titres, types] = [...f.matchAll(/array\[([^\]]+)\]/g)].map((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]))
+  for (const l of LANGUES) for (const t of tournee(l).types) {
+    const [type, titre] = t.question.split(' · ')
+    assert.ok(titres.includes(titre) && types.includes(type), t.question)
+  }
+  for (const titre of titres) for (const type of types) assert.ok(lireTournee(`${type} · ${titre}`, 'fr'), `${type} · ${titre}`)
+})
+
+test('les réponses des proches, changement de choix et relecture depuis le fil', async () => {
   const dossier = await mkdtemp(join(tmpdir(), 'nidoo-tournee-'))
   try {
     await build({ entryPoints: ['src/lib/localBackend.ts'], outfile: join(dossier, 'b.mjs'), bundle: true, format: 'esm', platform: 'node', logLevel: 'silent' })
@@ -92,6 +105,13 @@ test('une réponse par proche, changement de choix et relecture depuis le fil', 
     const votes = (await api.load(fid)).pollVotes.filter(v => v.moment_id === m.id)
     assert.equal(votes.length, 3)
     assert.deepEqual(choix.map((_,j) => votes.filter(v => v.option_index === j).length), [1,2,0])
+
+    // plusieurs réponses, une de moins, puis plus aucune
+    const miennes = async () => { const v = (await api.load(fid)).pollVotes.filter(v => v.moment_id === m.id && v.member_id === me); assert.equal(v.length, 1); return v[0].choix }
+    await api.votePoll(m, me, [0, 2]); assert.deepEqual(await miennes(), [0, 2])
+    await api.votePoll(m, me, [2]); assert.deepEqual(await miennes(), [2])
+    await api.votePoll(m, me, []); assert.deepEqual(await miennes(), [])
+    await assert.rejects(api.votePoll(m, me, [0, 9]))
   } finally {
     await rm(dossier, { recursive:true, force:true })
   }

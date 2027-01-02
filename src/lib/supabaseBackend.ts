@@ -1030,7 +1030,7 @@ export function createSupabaseBackend(): Backend {
         sb.rpc('weekly_challenge', { p_family: fid }),
         // les publications et leurs commentaires (le fil façon Facebook) : un peu plus qu'avant
         sb.from('moments').select('*').eq('family_id', fid).order('created_at', { ascending: false }).limit(200),
-        sb.from('poll_votes').select('moment_id, member_id, family_id, option_index').eq('family_id', fid),
+        sb.from('poll_votes').select('moment_id, member_id, family_id, option_index, choix').eq('family_id', fid),
         sb.from('folders').select('*').eq('family_id', fid).order('created_at'),
         sb.from('folder_members').select('folder_id, member_id').eq('family_id', fid),
         sb.from('folder_items').select('*').eq('family_id', fid).order('created_at').limit(2000),
@@ -1584,9 +1584,11 @@ export function createSupabaseBackend(): Backend {
         throw new Error(r.error.message)
       }
     },
-    async votePoll(moment, memberId, optionIndex) {
-      if (!moment.poll_options || optionIndex < 0 || optionIndex >= moment.poll_options.length) throw new Error('SONDAGE_INVALIDE')
-      check(await sb.from('poll_votes').upsert({ moment_id: moment.id, family_id: moment.family_id, member_id: memberId, option_index: optionIndex }, { onConflict: 'moment_id,member_id' }))
+    async votePoll(moment, memberId, choix) {
+      const n = moment.poll_options?.length ?? 0, liste = typeof choix === 'number' ? [choix] : choix
+      if (!n || liste.some((i) => !(i >= 0 && i < n))) throw new Error('SONDAGE_INVALIDE')
+      if (!liste.length) return void check(await sb.from('poll_votes').update({ choix: [] }).eq('moment_id', moment.id).eq('member_id', memberId))
+      check(await sb.from('poll_votes').upsert({ moment_id: moment.id, family_id: moment.family_id, member_id: memberId, option_index: liste[0], ...(typeof choix === 'number' ? {} : { choix }) }, { onConflict: 'moment_id,member_id' }))
     },
     ecrit(fid, memberId, quoi) {
       void canalFamille(fid)

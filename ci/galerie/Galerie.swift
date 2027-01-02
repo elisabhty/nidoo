@@ -695,6 +695,17 @@ struct Planche: View {
         return x
     }
 
+    /// « Qui veut quoi ? » : plusieurs réponses par personne (2 janv.).
+    private func quiVeutQuoi(_ grand: Bool = false) -> Entree {
+        var x = six
+        let m = x.etat?.membres.map(\.id) ?? [], moi = x.etat?.moi ?? "moi", autres = m.filter { $0 != moi }
+        let ids = [[moi] + autres.prefix(1), autres.dropFirst(1).prefix(1) + [], [moi] + autres.prefix(3), autres.prefix(1) + [], [], []].prefix(grand ? 6 : 4).map { Array($0) }
+        x.etat?.sondage = Etat.Sondage(id: "s-quoi", q: "🌅 Petit-déjeuner · Qui veut quoi ?", de: moi,
+            choix: Array(["☕ Cappuccino", "☕ Expresso", "🥐 Croissant", "🍞 Tartine de Mamie", "🍵 Thé", "🥞 Crêpes"].prefix(grand ? 6 : 4)), voix: ids.map(\.count),
+            moi: 0, votants: ids, plusieurs: true, mes: [0, 2], gens: Set(ids.flatMap { $0 }).count)
+        return x
+    }
+
     /// Le budget choisi dans « Modifier le widget » (28 déc.)
     private func unBudget(_ id: String?, _ change: (inout EntreeMois) -> Void = { _ in }) -> EntreeMois {
         let b = budget(7)
@@ -2094,6 +2105,10 @@ struct Planche: View {
                 Cadre(f: .accessoryCircular) { VueGestes(e: seulChezSoi, f: .accessoryCircular) }
                 Cadre(f: .accessoryRectangular) { VueGestes(e: invitationGestes(mixte: false), f: .accessoryRectangular) }
             }
+        case 157:
+            // « Qui veut quoi ? », plusieurs réponses par personne (Elisa, 2 janv.).
+            Cadre(f: .systemMedium) { VueSondage(e: quiVeutQuoi(), f: .systemMedium) }
+            Cadre(f: .systemLarge) { VueSondage(e: quiVeutQuoi(true), f: .systemLarge) }
         case 156:
             Cadre(f: .systemMedium) { VueSondage(e: sondageVotants(), f: .systemMedium) }
             Cadre(f: .systemMedium) { VueSondage(e: sondageVotants(true), f: .systemMedium) }

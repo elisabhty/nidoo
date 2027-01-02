@@ -121,6 +121,13 @@ struct Etat: Codable {
         var moi: Int?
         /// Identifiants des votants, par choix. Absent sur un ancien état ou serveur.
         var votants: [[String]]? = nil
+        /// « Qui veut quoi ? » accepte plusieurs réponses : toutes les miennes, et combien de personnes ont répondu. Absents sur un ancien état.
+        var plusieurs: Bool? = nil
+        var mes: [Int]? = nil
+        var gens: Int? = nil
+
+        var miennes: [Int] { mes ?? moi.map { [$0] } ?? [] }
+        var personnes: Int { gens ?? voix.reduce(0, +) }
     }
 
     /// « Photos et dessins » : une photo du fil ou du défi, une photo, un dessin ou une carte reçus (l'image vient à part, voir PhotoWidget).

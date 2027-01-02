@@ -2,6 +2,7 @@ import type { Langue } from '../langues/moteur'
 import { cle } from './courses'
 import { photoDe, platDe, recetteNommee, type Recette } from './recettes'
 import { CARTES, IDEES, TITRES } from './tourneeIdees'
+import { reponsesDe, type PollVote } from './types'
 
 // Le titre reste lisible dans les notifications et sur les anciennes versions. Les propositions de Nidoo changent de langue ; le texte
 // libre reste tel quel.
@@ -58,8 +59,8 @@ export function lireTournee(body: string | null, lang: Langue) {
 }
 
 /** Ce que les proches ont choisi, le plus demandé d'abord : de quoi préparer d'un coup d'œil. */
-export function comptes(options: readonly string[], votes: readonly { option_index: number }[], lang: Langue): { idee: Idee; n: number }[] {
-  return options.map((o, j) => ({ idee: lireIdee(o, lang), n: votes.filter((v) => v.option_index === j).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
+export function comptes(options: readonly string[], votes: readonly Pick<PollVote, 'option_index' | 'choix'>[], lang: Langue): { idee: Idee; n: number }[] {
+  return options.map((o, j) => ({ idee: lireIdee(o, lang), n: votes.filter((v) => reponsesDe(v).includes(j)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
 }
 
 /** Une demande par page, sélection ancrée sur son identifiant même si un proche en publie une autre. */

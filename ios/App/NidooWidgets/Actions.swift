@@ -308,11 +308,15 @@ struct Voter: AppIntent, IntentChez {
     var id: String
     @Parameter(title: "Choix")
     var c: Int
+    /// « Qui veut quoi ? » : cocher ou décocher cette réponse (un sondage ordinaire n'en garde qu'une)
+    @Parameter(title: "Choisi", default: true)
+    var v: Bool
 
     init() {}
-    init(id: String, c: Int) {
+    init(id: String, c: Int, v: Bool = true) {
         self.id = id
         self.c = c
+        self.v = v
     }
 
     func perform() async throws -> some IntentResult {
@@ -321,6 +325,6 @@ struct Voter: AppIntent, IntentChez {
     }
 
     private func faire() async {
-        await Action.faire("vote", ["id": id, "c": c])
+        await Action.faire("vote", ["id": id, "c": c, "v": v])
     }
 }

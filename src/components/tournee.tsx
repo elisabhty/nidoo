@@ -10,6 +10,7 @@ import { select, tap } from '../lib/haptic'
 import { chercherRecettes, ideesDuSoir, type Recette } from '../lib/recettes'
 import { useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { useHome } from '../lib/store'
+import { reponsesDe } from '../lib/types'
 import { comptes, ideeDeRecette, lireIdee, lireTournee, pageTournee, sansEmoji, tournee, type Idee } from '../lib/tournee'
 import { Sondage } from '../screens/Moments'
 import { ImageIdee } from './imageIdee'
@@ -44,7 +45,7 @@ export function Tournee({ prevus = [], va = () => true }: { prevus?: (Recette | 
   // la demande du jour, dans le cadre : ce qu'il y a à préparer, sans rien ouvrir
   const jour = recents[0] && Date.now() - Date.parse(recents[0].created_at) < 18 * 3600_000 ? recents[0] : null
   const typeJour = jour ? lireTournee(jour.body, lang) : null
-  const votesJour = jour ? state.pollVotes.filter((v) => v.moment_id === jour.id) : []
+  const votesJour = jour ? state.pollVotes.filter((v) => v.moment_id === jour.id && reponsesDe(v).length) : []
   const aPreparer = jour ? comptes(jour.poll_options!, votesJour, lang) : []
 
   const choix = brouillons[k] ?? []
@@ -119,8 +120,11 @@ export function Tournee({ prevus = [], va = () => true }: { prevus?: (Recette | 
         <button type="button" onClick={() => { tap(); choisirDemande(jour.id); ouvrir('liste') }} className="presse anim-entre mt-2.5 block w-full rounded-[18px] bg-carte p-2.5 text-left text-encre">
           <span className="flex items-center gap-2">
             <img src={typeJour.art} alt="" width={34} height={34} draggable={false} className="size-[34px] shrink-0 select-none object-contain" />
-            <span className="min-w-0 flex-1 truncate text-sous font-bold">{typeJour.nom}</span>
-            <span className="shrink-0 text-note font-semibold text-brume">{votesJour.length ? `${votesJour.length} réponse${votesJour.length > 1 ? 's' : ''}` : 'Pas encore de réponse'}</span>
+            {/* (le compte passe sous le nom quand les deux ne tiennent pas : « Frühstück, 2 haben geantwortet ») */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
+              <span className="max-w-full truncate text-sous font-bold">{typeJour.nom}</span>
+              <span className="text-note font-semibold text-brume">{votesJour.length > 1 ? `${votesJour.length} ont répondu` : votesJour.length ? '1 a répondu' : 'Pas encore de réponse'}</span>
+            </span>
           </span>
           {aPreparer.length > 0 && (
             <span className="mt-2 flex flex-wrap gap-1.5">
