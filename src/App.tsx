@@ -236,7 +236,7 @@ export default function App() {
     | { k: 'fil' | 'attention' | 'geste' }
     | { k: 'agenda'; demande: DemandeOrganiser }
   ) & { id: string; lu?: boolean } | null>(null)
-  const [publication, setPublication] = useState<{ maison: string; id: string } | null>(null)
+  const [publication, setPublication] = useState<{ maison: string; id: string; retour?: 'maison' | 'organiser' } | null>(null)
   const raccourciFil = tab === 'fil' && publication?.maison === state?.family.id ? publication : null
   const panes = useRef<HTMLDivElement>(null)
   /** Le haut d'un onglet (Elisa, 21 novembre : « à chaque appui, que les onglets reviennent en haut »). */
@@ -438,17 +438,17 @@ export default function App() {
     if (g === 'recus') {setAttention({}); return}
     navigate(g, remonter, g === 'organiser' || g === 'famille' ? 'pousse' : 'onglet')
   }
-  const ouvrirPublication = (id: string) => {
+  const ouvrirPublication = (id: string, retour: 'maison' | 'organiser' = 'maison') => {
     if (!state) return
     // gardée hors du fil : elle s'ouvre dans les photos du jour, là où sont ses cœurs (Elisa, 25 déc.)
     if (state.moments.some((m) => m.id === id && m.hors_fil && m.challenge)) {
       navigate('maison', false)
       return demanderPhoto({ k: 'defi', id })
     }
-    setPublication({ maison: state.family.id, id })
+    setPublication({ maison: state.family.id, id, retour })
     navigate('fil', false)
   }
-  useAllerALaPublication(ouvrirPublication)
+  useAllerALaPublication(id => ouvrirPublication(id, tab === 'organiser' ? 'organiser' : 'maison'))
   // une photo touchée dans le widget « Photos et dessins », ou une notification : elle, et pas une autre. Le widget en sait parfois plus
   // que l'appli, qui dormait : si elle n'y est pas encore, on relit la maison d'abord (Elisa, 27 déc. : « on tombe pas sur le bon truc »)
   const relit = useRef<typeof aVoir>(null)
@@ -792,9 +792,10 @@ export default function App() {
     setInstallation(state.family.id)
   }
   const allerFixe = useFixe(go), publicationFixe = useFixe(ouvrirPublication), installerFixe = useFixe(installer), guider = useFixe(() => setGuide(true))
-  const quitterRaccourci = useFixe(() => navigate('maison', false))
+  const quitterRaccourci = useFixe(() => navigate(raccourciFil?.retour ?? 'maison', false))
   const raccourciId = raccourciFil?.id
-  const raccourciFixe = useMemo(() => (raccourciId ? { id: raccourciId, onClose: quitterRaccourci, onFil: () => setPublication(null) } : undefined), [raccourciId, quitterRaccourci])
+  const retourRaccourci = raccourciFil?.retour === 'organiser' ? 'Organiser' : 'Maison'
+  const raccourciFixe = useMemo(() => (raccourciId ? { id: raccourciId, retour: retourRaccourci, onClose: quitterRaccourci, onFil: () => setPublication(null) } : undefined), [raccourciId, retourRaccourci, quitterRaccourci])
   const fermerInstallation = () => {
     closeGuide()
     if (!maison || !nidADecouvrir(maison)) return setInstallation(null)

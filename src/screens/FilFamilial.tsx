@@ -60,7 +60,7 @@ import { DrawSheet } from '../components/planche'
 // ═════════════════════════ L'onglet : le fil, la liste des albums, un album ═════════════════════════
 
 type Vue = { k: 'fil' } | { k: 'albums' } | { k: 'album'; id: string; depuis: 'fil' | 'albums' | 'evenement' }
-type RaccourciFil = { id: string; onClose: () => void; onFil: () => void }
+type RaccourciFil = { id: string; retour?: string; onClose: () => void; onFil: () => void }
 const NIVEAU = { fil: 0, albums: 1, album: 2 }
 const cleVue = (v: Vue) => (v.k === 'album' ? `album:${v.id}` : v.k)
 
@@ -610,18 +610,18 @@ function Fil({ onAlbum, onAlbums, raccourci }: { onAlbum: (id: string) => void; 
     </div>
 
       {raccourci && (
-        <Page title="Dans le fil" back="Maison" onClose={raccourci.onClose}>
+        <Page title="Dans le fil" back={raccourci.retour ?? "Maison"} onClose={raccourci.onClose}>
           <div className="px-4">
             {publicationVisee ? cartePublication(publicationVisee, true) : (
               <p role="status" className="groupe p-4 text-sous text-brume">Cette publication n’est plus disponible.</p>
             )}
             {/* lui répondre, à lui seul, comme pour une attention (Elisa, 27 déc. : « la page de réponse à la personne ») */}
-            {auteurVise && (
+            {auteurVise && raccourci.retour !== 'Organiser' && (
               <Btn className="mt-4" onClick={() => (tap(), setRepondreA(auteurVise.id))}>
                 <Pencil size={17} strokeWidth={2.4} /> Répondre à {auteurVise.display_name}
               </Btn>
             )}
-            <Btn kind="gris" className={auteurVise ? 'mt-2.5' : 'mt-4'} onClick={raccourci.onFil}>Ouvrir le fil</Btn>
+            <Btn kind="gris" className={auteurVise && raccourci.retour !== 'Organiser' ? 'mt-2.5' : 'mt-4'} onClick={raccourci.onFil}>Ouvrir le fil</Btn>
           </div>
         </Page>
       )}
