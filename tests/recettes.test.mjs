@@ -6,8 +6,8 @@ const { estVague, fiche, iconeDe, pourAllerAvec, precisions, souvent } = await l
 const r = (id) => LES_RECETTES.find((x) => x.id === id)
 const ligne = (res, nom) => res.lignes.find((l) => l.nom === nom)
 
-test('245 recettes et 6 listes, chaque ingrédient connu du référentiel, aucun nom vague', () => {
-  assert.equal(LES_RECETTES.filter((x) => x.cat !== 'liste').length, 245)
+test('257 recettes et 6 listes, chaque ingrédient connu du référentiel, aucun nom vague', () => {
+  assert.equal(LES_RECETTES.filter((x) => x.cat !== 'liste').length, 257)
   assert.equal(new Set(LES_RECETTES.map((x) => x.id)).size, LES_RECETTES.length)
   for (const x of LES_RECETTES) for (const i of x.ingredients) assert.ok(!estVague(i.nom), `${x.nom} : ${i.nom} est trop vague`)
   assert.equal(LES_RECETTES.filter((x) => x.cat === 'liste').length, 6)
@@ -56,7 +56,7 @@ test('par occasion : Noël, Nouvel An, Épiphanie, rangés entrées, plats, dess
   const noel = recettesDe('noel')
   assert.ok(noel.length >= 10)
   assert.ok(noel.some((x) => x.id === 'F01') && noel.some((x) => x.id === 'D14') && noel.some((x) => x.id === 'E01'))
-  const rang = (x) => (x.cat === 'entree' ? 0 : x.cat === 'dessert' ? 2 : 1)
+  const rang = (x) => (x.cat === 'entree' ? 0 : x.cat === 'dessert' ? 2 : x.cat === 'boisson' ? 3 : 1)
   assert.deepEqual(noel.map(rang), [...noel.map(rang)].sort())
   assert.ok(recettesDe('epiphanie').some((x) => x.id === 'D12'))
   assert.ok(recettesDe('nouvelan').length >= 8)

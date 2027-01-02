@@ -19,7 +19,7 @@ export type PlatPdf = { nom: string; recette: Recette | null; titre: string | nu
 export type RepasPdf = { plat: PlatPdf; /** il n'y a que le plat du bébé */ bebe: boolean; avec: { mot: string; nom: string }[]; /** les allergies de la maison qu'il y a dans ce repas */ contient: string[] }
 export type JourPdf = { jour: string; nom: string; n: number; midi: RepasPdf | null; soir: RepasPdf | null }
 
-const MOTS: Partial<Record<Service, string>> = { entree: 'Entrée', dessert: 'Dessert' }
+const MOTS: Partial<Record<Service, string>> = { entree: 'Entrée', dessert: 'Dessert', boisson: 'Boisson' }
 const nomDe = (m: Menu) => (estBebe(m) ? nomBebe(m) : recetteDe(m)?.nom ?? m.titre ?? '')
 function repasPdf(plats: Menu[], allergies: CleAllergie[]): RepasPdf | null {
   const l = plats.filter((m) => nomDe(m).trim()), famille = l.filter(pourLaFamille), bebes = l.filter(estBebe)

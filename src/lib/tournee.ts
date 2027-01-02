@@ -1,35 +1,65 @@
 import type { Langue } from '../langues/moteur'
+import { cle } from './courses'
+import { photoDe, platDe, recetteNommee, type Recette } from './recettes'
+import { CARTES, IDEES, TITRES } from './tourneeIdees'
 
-// Le titre reste lisible dans les notifications et sur les anciennes versions.
-// Seules les propositions intégrées changent de langue. Le texte libre reste tel quel.
-const langues: Langue[] = ['fr','en','es','pt','it','de']
-const titres = ['Qui veut quoi ?', 'Who wants what?', '¿Quién quiere qué?', 'Quem quer o quê?', 'Chi vuole cosa?', 'Wer möchte was?']
-const cartes = [
-  ['🍽️','Repas','Meal','Comida','Refeição','Pasto','Essen'],
-  ['🥤','Boissons','Drinks','Bebidas','Bebidas','Bevande','Getränke'],
-  ['🍪','Goûter','Snack','Merienda','Lanche','Merenda','Snack'],
-  ['🌅','Petit-déjeuner','Breakfast','Desayuno','Pequeno-almoço','Colazione','Frühstück'],
-]
-const menus = [
-  ['🍕 Pizza|🥗 Salade|🍜 Nouilles','🍕 Pizza|🥗 Salad|🍜 Noodles','🍕 Pizza|🥗 Ensalada|🍜 Fideos','🍕 Pizza|🥗 Salada|🍜 Massa','🍕 Pizza|🥗 Insalata|🍜 Noodles','🍕 Pizza|🥗 Salat|🍜 Nudeln'],
-  ['☕ Café|🍵 Thé|🧃 Jus','☕ Coffee|🍵 Tea|🧃 Juice','☕ Café|🍵 Té|🧃 Zumo','☕ Café|🍵 Chá|🧃 Sumo','☕ Caffè|🍵 Tè|🧃 Succo','☕ Kaffee|🍵 Tee|🧃 Saft'],
-  ['🍎 Pomme|🍪 Cookie|🍌 Banane','🍎 Apple|🍪 Cookie|🍌 Banana','🍎 Manzana|🍪 Galleta|🍌 Plátano','🍎 Maçã|🍪 Bolacha|🍌 Banana','🍎 Mela|🍪 Biscotto|🍌 Banana','🍎 Apfel|🍪 Keks|🍌 Banane'],
-  ['🥐 Croissant|🥣 Céréales|🍳 Œufs','🥐 Croissant|🥣 Cereal|🍳 Eggs','🥐 Cruasán|🥣 Cereales|🍳 Huevos','🥐 Croissant|🥣 Cereais|🍳 Ovos','🥐 Cornetto|🥣 Cereali|🍳 Uova','🥐 Croissant|🥣 Müsli|🍳 Eier'],
-]
+// Le titre reste lisible dans les notifications et sur les anciennes versions. Les propositions de Nidoo changent de langue ; le texte
+// libre reste tel quel.
+const LANGUES: Langue[] = ['fr', 'en', 'es', 'pt', 'it', 'de']
+/** `nom` : sans l'émoji ; `image` : une adresse à montrer ; `dit` : ce qui part dans la demande (« ☕ Cappuccino »). */
+export type Idee = { emoji: string; nom: string; image: string | null; dit: string }
+type Ligne = { emoji: string; art: string; noms: string[]; proposee: boolean }
+
+const LISTES: { titre: string[]; l: Ligne[] }[][] = IDEES.map((t) => {
+  const g: { titre: string[]; l: Ligne[] }[] = []
+  for (const x of t.trim().split('\n')) {
+    if (x.startsWith('# ')) { g.push({ titre: x.slice(2).split('|'), l: [] }); continue }
+    const proposee = !x.startsWith('-'), [emoji, art, ...noms] = (proposee ? x : x.slice(1)).split('|')
+    g[g.length - 1].l.push({ emoji, art, noms, proposee })
+  }
+  return g
+})
+/** « ☕ Cappuccino » → « Cappuccino » */
+export const sansEmoji = (t: string) => t.replace(/^[^\p{L}\p{N}]+/u, '').trim()
+const dire = (emoji: string, nom: string) => `${emoji ? `${emoji} ` : ''}${nom}`.slice(0, 80).trim()
+const enIdee = (x: Ligne, i: number): Idee => ({ emoji: x.emoji, nom: x.noms[i], image: `./art/${x.art}.webp`, dit: dire(x.emoji, x.noms[i]) })
+
+// chaque nom, dans chaque langue, retrouve sa ligne ; la même chose dans deux listes n'a qu'une entrée
+const PAR_NOM = new Map<string, Ligne>()
+for (const proposee of [true, false]) for (const g of LISTES.flat()) for (const x of g.l) if (x.proposee === proposee) for (const n of x.noms) { const k = cle(n); if (!PAR_NOM.has(k)) PAR_NOM.set(k, x) }
+
 export function tournee(lang: Langue) {
-  const i = langues.indexOf(lang)
-  const titre = titres[i]
-  const types = cartes.map(([icone,...noms], k) => ({
-    icone, nom: noms[i], question: icone+' '+noms[i]+' · '+titre, choix: menus[k][i].split('|'),
-  }))
+  const i = Math.max(0, LANGUES.indexOf(lang)), titre = TITRES[i]
+  const types = CARTES.map(({ icone, art, noms, courts }, k) => {
+    const groupes = LISTES[k].map((g) => ({ titre: g.titre[i], l: g.l.filter((x) => x.proposee).map((x) => enIdee(x, i)) }))
+    return { icone, art: `./art/mochi/${art}.webp`, nom: noms[i], court: courts?.[i] ?? noms[i], question: `${icone} ${noms[i]} · ${titre}`, groupes }
+  })
   return { titre, types, i }
 }
-const questions = new Map(langues.flatMap(l => tournee(l).types.map((t,k) => [t.question, { k, choix:t.choix }] as const)))
+
+/** Une recette comme proposition ; `traduire` : son nom dans la langue de l'appli. */
+export const ideeDeRecette = (r: Recette, traduire: (t: string) => string | null = () => null): Idee => {
+  const nom = traduire(r.nom) ?? r.nom
+  return { emoji: r.emoji, nom, image: photoDe(r) ?? platDe(r), dit: dire(r.emoji, nom) }
+}
+
+/** Ce qu'une réponse veut dire : son nom dans la langue de celui qui lit, et son image si Nidoo la connaît. */
+export function lireIdee(dit: string, lang: Langue): Idee {
+  const i = Math.max(0, LANGUES.indexOf(lang)), nu = sansEmoji(dit), x = PAR_NOM.get(cle(nu)), r = nu ? recetteNommee(nu) : null
+  // (« Crêpes » est la recette, « Crêpe » le goûter)
+  if (nu && x && (r?.nom !== nu || x.noms.includes(nu))) return { ...enIdee(x, i), dit }
+  return { emoji: nu && nu !== dit.trim() ? dit.slice(0, dit.indexOf(nu)).trim() : '', nom: r?.nom ?? (nu || dit), image: r ? photoDe(r) ?? platDe(r) : null, dit }
+}
+
+const QUESTIONS = new Map<string, number>(TITRES.flatMap((t) => CARTES.flatMap((c, k) => [...c.noms, ...(c.anciens ?? [])].map((n) => [`${c.icone} ${n} · ${t}`, k] as const))))
 export function lireTournee(body: string | null, lang: Langue) {
-  const original = questions.get(body ?? '')
-  if (!original) return null
-  const type = tournee(lang).types[original.k]
-  return { ...type, traduire: (s: string) => type.choix[original.choix.indexOf(s)] ?? s }
+  const k = QUESTIONS.get(body ?? '')
+  return k === undefined ? null : { ...tournee(lang).types[k], k, lire: (s: string) => lireIdee(s, lang) }
+}
+
+/** Ce que les proches ont choisi, le plus demandé d'abord : de quoi préparer d'un coup d'œil. */
+export function comptes(options: readonly string[], votes: readonly { option_index: number }[], lang: Langue): { idee: Idee; n: number }[] {
+  return options.map((o, j) => ({ idee: lireIdee(o, lang), n: votes.filter((v) => v.option_index === j).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
 }
 
 /** Une demande par page, sélection ancrée sur son identifiant même si un proche en publie une autre. */

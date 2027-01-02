@@ -1041,7 +1041,7 @@ Sucre 100 g P
 Cannelle P
 Sucre vanillé P
 
-# D18 | Chocolat chaud | dessert | pers | 11-2 | ☕ | chocolat chaud, chocolat viennois | noel,epiphanie
+# D18 | Chocolat chaud | boisson | pers | 11-2 | ☕ | chocolat chaud, chocolat viennois | noel,epiphanie
 Lait 25 cl
 Chocolat pâtissier 25 g
 Crème chantilly 2 cl

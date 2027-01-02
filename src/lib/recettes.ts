@@ -8,12 +8,13 @@ import { FORMATS, PIECES, PORTIONS, RECETTES } from './recettesDonnees'
 import { joursSpeciaux } from './joursSpeciaux'
 import { ETIQUETTES_EXISTANTES, RECETTES_REGIMES } from './recettesRegimes'
 import { RECETTES_TENDANCES } from './recettesTendances'
+import { RECETTES_BOISSONS } from './recettesBoissons'
 import { BRUNCH, etiquettes, grossesseDe, regimesDeduits, type Objectif, type Regime } from './regimes'
 import { preparationDe, tempsDe } from './etapes'
 
 export type Unite = 'g' | 'kg' | 'cl' | 'ml' | 'l' | 'pce' | 'tranche' | 'gousse' | 'botte' | 'rouleau' | 'boule' | 'pot' | 'cas' | 'cac' | 'boite' | 'sachet' | 'paquet' | 'barquette' | 'bouteille' | 'pincee'
 export type Ingredient = { nom: string; qty?: number; unit?: Unite; placard?: boolean; base?: boolean; parTete?: boolean }
-export type Categorie = 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete' | 'liste' | 'bebe'
+export type Categorie = 'quotidien' | 'weekend' | 'entree' | 'dessert' | 'fete' | 'liste' | 'bebe' | 'boisson'
 export type Occasion = 'noel' | 'nouvelan' | 'epiphanie' | 'chandeleur' | 'saintvalentin' | 'mardigras' | 'paques' | 'parents' | 'halloween' | 'anniversaire'
 export type Recette = {
   id: string; nom: string; cat: Categorie; parts: number | null; mois: number[]; emoji: string; mots: string[]; occasions: Occasion[]; pays: string[]; ingredients: Ingredient[]
@@ -30,6 +31,7 @@ export const FONDS_PLATS: Record<Categorie, [string, string]> = {
   fete: ['#FFF8E5', '#FBE2A9'],
   liste: ['#F6F4FB', '#E5E0F1'],
   bebe: ['#EFF9F6', '#CDE9E2'],
+  boisson: ['#FBF3EA', '#EFD9C3'],
 }
 
 export const CATEGORIES: { key: Categorie; label: string }[] = [
@@ -38,6 +40,7 @@ export const CATEGORIES: { key: Categorie; label: string }[] = [
   { key: 'entree', label: 'Entrées et apéros' },
   { key: 'dessert', label: 'Desserts et goûters' },
   { key: 'fete', label: 'Plats de fête' },
+  { key: 'boisson', label: 'Cafés, thés et boissons' },
 ]
 
 /** Les cuisines du monde (Elisa, 21 novembre : « marocaines, algériennes, tunisiennes, françaises, belges, allemandes,
@@ -102,7 +105,7 @@ function mois(t: string): number[] {
 const SANS_ASSAISONNEMENT = new Set(['W08', 'W09', 'F02', 'F04', 'F05', 'F06', 'E02'])
 function assaisonner(r: Recette): Recette {
   // pour bébé : ni sel ni poivre (Santé publique France : pas de sel ajouté)
-  if (r.cat === 'liste' || r.cat === 'bebe' || SANS_ASSAISONNEMENT.has(r.id)) return r
+  if (r.cat === 'liste' || r.cat === 'bebe' || r.cat === 'boisson' || SANS_ASSAISONNEMENT.has(r.id)) return r
   const a = (nom: string) => r.ingredients.some((i) => cle(i.nom) === cle(nom))
   const pate = r.ingredients.some((i) => /^(farine|pate)/.test(cle(i.nom)))
   const plus: Ingredient[] = []
@@ -111,7 +114,7 @@ function assaisonner(r: Recette): Recette {
   return plus.length ? { ...r, ingredients: [...r.ingredients, ...plus] } : r
 }
 
-export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES.trim()}\n\n${RECETTES_TENDANCES.trim()}`
+export const LES_RECETTES: Recette[] = `${RECETTES.trim()}\n\n${RECETTES_REGIMES.trim()}\n\n${RECETTES_TENDANCES.trim()}\n\n${RECETTES_BOISSONS.trim()}`
   .split(/\n(?=# )/)
   .map((bloc) => {
     const [tete, ...lignes] = bloc.trim().split('\n')
@@ -519,13 +522,13 @@ export function occasionsAVenir(d = new Date()): OccasionDatee[] {
   }).sort((a, b) => (a.dans ?? 1e9) - (b.dans ?? 1e9))
 }
 
-const ORDRE_SERVICE: Record<Categorie, number> = { entree: 0, fete: 1, weekend: 1, quotidien: 1, dessert: 2, liste: 3, bebe: 3 }
+const ORDRE_SERVICE: Record<Categorie, number> = { entree: 0, fete: 1, weekend: 1, quotidien: 1, dessert: 2, liste: 3, bebe: 3, boisson: 2.5 }
 /** Le menu d'une occasion : les entrées et apéros, puis les plats, puis les desserts. */
 export function recettesDe(o: Occasion): Recette[] {
   return LES_RECETTES.filter((r) => r.occasions.includes(o)).sort((a, b) => ORDRE_SERVICE[a.cat] - ORDRE_SERVICE[b.cat])
 }
 /** Ce que c'est dans le menu. */
-export const service = (r: Recette) => (r.cat === 'entree' ? 'Entrées et apéros' : r.cat === 'dessert' ? 'Desserts' : r.cat === 'liste' ? 'Listes' : 'Plats')
+export const service = (r: Recette) => (r.cat === 'entree' ? 'Entrées et apéros' : r.cat === 'dessert' ? 'Desserts' : r.cat === 'boisson' ? 'Boissons' : r.cat === 'liste' ? 'Listes' : 'Plats')
 
 /** « Préparons Noël », « Préparons la Chandeleur »… (la carte de la fête qui approche). */
 export function preparons(o: { key: Occasion; label: string }): string {
@@ -542,6 +545,16 @@ export const inscrireAjoutees = (rs: { recette: Recette; image: string | null }[
   AJOUTEES.clear()
   for (const x of rs) AJOUTEES.set(x.recette.id, x)
 }
+/** La recette qui porte exactement ce nom, le sien ou celui de la langue de l'appli, ou une de la maison (« Qui veut quoi ? »). */
+export function recetteNommee(nom: string): Recette | null {
+  const k = cle(nom)
+  if (!parNom || parNom.plats !== plats) {
+    parNom = { plats, m: new Map() }
+    for (const r of LES_RECETTES) if (r.cat !== 'liste') for (const n of [r.nom, plats?.dit(r.nom)]) if (n && !parNom.m.has(cle(n))) parNom.m.set(cle(n), r)
+  }
+  return parNom.m.get(k) ?? [...AJOUTEES.values()].find((x) => cle(x.recette.nom) === k)?.recette ?? null
+}
+let parNom: { plats: PlatsDits | null; m: Map<string, Recette> } | null = null
 export const estAjoutee = (r: Recette) => r.id.startsWith('ajout-')
 export const trouverRecette = (id: string): Recette | undefined => AJOUTEES.get(id)?.recette ?? LES_RECETTES.find((r) => r.id === id)
 /** La photo d'une recette ajoutée par la famille (null : elle n'en a pas, ou c'est une des nôtres). */
@@ -558,8 +571,9 @@ export const estRapide = (r: Recette) => {
 }
 /** Les rapides : les plats d'abord, puis les entrées, puis les desserts. */
 export function recettesRapides(): Recette[] {
-  const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3, bebe: 3 }
-  return LES_RECETTES.filter((r) => r.cat !== 'bebe' && estRapide(r)).sort((a, b) => ordre[a.cat] - ordre[b.cat])
+  const ordre: Record<Categorie, number> = { quotidien: 0, weekend: 0, fete: 0, entree: 1, dessert: 2, liste: 3, bebe: 3, boisson: 2.5 }
+  // (un expresso n'est pas un repas rapide)
+  return LES_RECETTES.filter((r) => r.cat !== 'bebe' && r.cat !== 'boisson' && estRapide(r)).sort((a, b) => ordre[a.cat] - ordre[b.cat])
 }
 
 // ───────── « Ce soir, on mange quoi ? » ─────────

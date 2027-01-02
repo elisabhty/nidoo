@@ -7,7 +7,7 @@
 import { preparationDe } from './etapes'
 import { LES_RECETTES, type Recette } from './recettes'
 
-export type CleCollection = 'vite' | 'reseaux' | 'ensemble' | 'enfants' | 'budget' | 'dimanche' | 'reconfort' | 'desserts' | 'entrees'
+export type CleCollection = 'vite' | 'reseaux' | 'ensemble' | 'enfants' | 'budget' | 'dimanche' | 'reconfort' | 'desserts' | 'entrees' | 'boissons'
 
 export const COLLECTIONS: { key: CleCollection; titre: string; ids?: string[]; filtre?: (r: Recette) => boolean }[] = [
   {
@@ -31,6 +31,8 @@ export const COLLECTIONS: { key: CleCollection; titre: string; ids?: string[]; f
   { key: 'reconfort', titre: 'Les repas réconfortants', ids: ['W07', 'W18', 'Q25', 'W08', 'W09', 'Q12', 'W17', 'Q10', 'W06', 'MA1', 'E09', 'D06', 'D18'] },
   { key: 'desserts', titre: 'Desserts et goûters', filtre: (r) => r.cat === 'dessert' },
   { key: 'entrees', titre: 'Entrées et apéros', filtre: (r) => r.cat === 'entree' },
+  // (Elisa, 2 janv. : « expresso, cappuccino dans les recettes »)
+  { key: 'boissons', titre: 'Cafés, thés et boissons', filtre: (r) => r.cat === 'boisson' },
 ]
 
 const deSaison = (r: Recette, m: number) => r.mois.includes(m)

@@ -1,5 +1,5 @@
 """Les Mochi des catégories (Elisa, 2 janv. : « des icônes du panda Mochi avec une tonne de vêtements, un peu humoristique ») : découpe une
-planche ElevenLabs à fond transparent (grille 3 x 3) en carrés de 256 px, dans public/art/mochi.
+planche ElevenLabs à fond transparent (grille 3 x 3, ou 2 x 2) en carrés de 256 px, dans public/art/mochi.
 usage : python3 scripts/mochis_planche.py planche.png nom1,nom2,…,nom9   (« - » : rien dans cette case)"""
 import os, sys
 import numpy as np
@@ -8,14 +8,14 @@ from scipy import ndimage
 
 T, MARGE = 256, 4
 src, noms = sys.argv[1], sys.argv[2].split(',')
-assert len(noms) == 9
+N = {9: 3, 4: 2}[len(noms)]  # 3 x 3, ou 2 x 2
 im = np.array(Image.open(src).convert('RGBA')).astype(np.float32)
 H, W = im.shape[:2]
 im[..., 3] = np.where(im[..., 3] < 14, 0, im[..., 3])
 # chaque morceau (le panda, une étincelle, un confetti) va dans la case où il est le plus
 lab, n = ndimage.label(im[..., 3] > 40)
-cases = np.minimum(np.arange(H) * 3 // H, 2)[:, None] * 3 + np.minimum(np.arange(W) * 3 // W, 2)[None, :]
-compte = np.zeros((n + 1, 9))
+cases = np.minimum(np.arange(H) * N // H, N - 1)[:, None] * N + np.minimum(np.arange(W) * N // W, N - 1)[None, :]
+compte = np.zeros((n + 1, N * N))
 np.add.at(compte, (lab.ravel(), np.broadcast_to(cases, (H, W)).ravel()), 1)
 case_de, taille = compte.argmax(1), compte.sum(1)
 sortie = os.path.join(os.path.dirname(__file__), '..', 'public', 'art', 'mochi')

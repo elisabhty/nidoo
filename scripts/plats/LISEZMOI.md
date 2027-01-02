@@ -29,12 +29,13 @@ de 4 × 3. Les planches ne sont pas dans le dépôt (9 Mo chacune) : elles sont 
 - P21 `is5Sa8MpurL2DvX0q7UP` : DV08 DV09 DV10 DV11 DV12 L01 L02 L03 L04 L05 L06
 - P22 `qFQRnKCqFH3p17dlpR00` : BE3, refait seul (Elisa, 27 déc. : « elles ont l'air énormes, fais attention aux proportions »). L'image (1024 × 768,
   237 crédits) est posée dans la première case d'une planche vide.
+- P23 `emzThQvIF7YGN2FCip4Y` : BO01 BO02 BO03 BO04 BO05 BO06 BO07 BO08 BO09 BO10 BO11 BO12, les boissons (Elisa, 2 janv. ; 2048 × 1536, 422 crédits).
 
 **Les proportions** : dans la description, dire la taille du plat (« a full-size 27 cm dinner plate ») et celle de l'aliment par rapport à lui (« one fifth
 of the plate's width »). Sans ça, le dessin grossit les petites choses.
 
 Une nouvelle recette : la dessiner dans le même style (« needle-felted wool… same three-quarter angle… transparent background »), poser la
-planche dans `$PLATS/src/P23.png`, ajouter sa ligne dans `planches.json`, puis `python3 scripts/plats/decoupe.py P23` et copier
+planche dans `$PLATS/src/P24.png`, ajouter sa ligne dans `planches.json`, puis `python3 scripts/plats/decoupe.py P24` et copier
 `$PLATS/out/<id>.webp` dans `public/art/plats`. `tests/grains.test.mjs` vérifie qu'aucune recette n'est sans plat.
 
 `purees.py` : sur les purées et compotes des bébés de moins d'un an, rien n'est posé (ni pomme crue, ni petits pois entiers).

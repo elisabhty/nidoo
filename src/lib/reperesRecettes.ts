@@ -287,6 +287,13 @@ Riz à sushi|350|7|78|0.6|4|
 Chocolat au lait|540|7|57|31|10|
 Croissants|410|8|46|21|12|50
 Sirop d’érable|260|0|67|0|22|
+Café moulu|25|1.5|3|0.2|14|
+Thé vert|0|0|0|0|40|
+Thé noir|0|0|0|0|35|
+Thé matcha|300|30|38|5|180|
+Caramel liquide|310|0.5|76|0.3|8|
+Glaçons|0|0|0|0|0.5|20
+Guimauves|330|3|79|0.2|10|5
 `
 
 type Valeurs = { kcal: number; p: number; g: number; l: number; prix: number; piece?: number }

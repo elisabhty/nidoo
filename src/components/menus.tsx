@@ -27,7 +27,7 @@ import {
 import { Btn, choisir, focusSansDefiler, Nombre, Segments, Sheet, Switch } from './ui'
 import { Ronds } from './ronds'
 import { FONDS, RecettesPage, useConvives } from './recettes'
-import { APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, type PrefsCuisine, type Style } from '../lib/cuisine'
+import { APPAREILS, avertissement, conflitsDe, direAllergies, labelEviter, nomAllergie, personnesDe, quiEnClair, REGIMES_MAISON, resume, useCuisine, vaALaMaison, type PrefsCuisine, type Style } from '../lib/cuisine'
 import { direAbsents, useTablee } from '../lib/useTablee'
 import { avecPersonnes, sansPersonnes } from '../lib/allergies'
 import { partagerFichier } from '../lib/pdfPartage'
@@ -140,6 +140,9 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
   const [annuler, setAnnuler] = useState<{ ids: string[]; n: number; /** quand : un nouveau « Composer » repart d'un anneau plein */ t: number } | null>(null)
   const [arrive, setArrive] = useState<string[]>([])
   const aujourdHui = isoJour(maintenant)
+  // « Qui veut quoi ? » propose d'abord ce qui est déjà au menu : aujourd'hui, puis les jours d'après
+  const prevusAuMenu = useMemo(() => deux.filter((m) => m.jour >= aujourdHui && pourLaFamille(m) && !m.titre?.startsWith('Restes')).sort((a, b) => a.jour.localeCompare(b.jour) || (a.repas === b.repas ? a.ordre - b.ordre : a.repas === 'midi' ? -1 : 1))
+    .map((m) => recetteDe(m) ?? m.titre?.trim() ?? '').filter(Boolean), [deux, aujourdHui])
   const cetteSemaine = isoJour(lundiDe()) === jours[0]
   const bilan = bilanDe(menus.map((m) => ({ ...m, portions: quantite(m) })), personnes)
 
@@ -567,7 +570,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
         ))}
       </div>
 
-      <Tournee />
+      <Tournee prevus={prevusAuMenu} va={(r) => vaALaMaison(r, prefs)} />
       {change?.haut && <div className="mt-2.5">{panneauChange}</div>}
       {/* une allergie notée après coup : les plats de la semaine qui en contiennent, et de quoi les remplacer */}
       {allergiques.length > 0 && (
@@ -636,7 +639,7 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
           // ce qui va avec, le fromage ; le dessert. Chaque moment a son nom, dès qu'il y en a deux.
           const principal = principalDe(plats)
           const ranges = enOrdre(plats)
-          const moments = ([['Entrée', ['entree']], ['Plat', ['plat', 'avec', 'fromage']], ['Dessert', ['dessert']]] as [string, Service[]][])
+          const moments = ([['Entrée', ['entree']], ['Plat', ['plat', 'avec', 'fromage']], ['Dessert', ['dessert']], ['Boisson', ['boisson']]] as [string, Service[]][])
             .map(([nom, services]) => ({ nom, plats: ranges.filter((x) => services.includes(x.service)).map((x) => x.m) }))
             .filter((x) => x.plats.length)
           const remplacable = principal && recetteDe(principal) && !(principal.batch && principal.pret) && plats.filter((m) => m.recette && serviceDe(m) === 'plat').length < 2 ? principal : null

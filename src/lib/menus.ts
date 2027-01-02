@@ -289,8 +289,8 @@ export function nombreAuRepas(menus: Menu[], c: Creneau, ages: Ages) {
 // « je ne comprends pas l'ordre ». Un repas se lit comme on le mange : l'entrée, le plat et ce qui va avec, le fromage, le
 // dessert ; pas dans l'ordre où on l'a ajouté. Un mot (« Yaourt ») sait aussi où il va.
 
-export type Service = 'entree' | 'plat' | 'avec' | 'fromage' | 'dessert'
-const RANG: Record<Service, number> = { entree: 0, plat: 1, avec: 2, fromage: 3, dessert: 4 }
+export type Service = 'entree' | 'plat' | 'avec' | 'fromage' | 'dessert' | 'boisson'
+const RANG: Record<Service, number> = { entree: 0, plat: 1, avec: 2, fromage: 3, dessert: 4, boisson: 5 }
 const MOT_DESSERT = /^(yaourt|yahourt|fruit|salade de fruit|compote|glace|sorbet|gateau|dessert|mousse|flan|biscuit|cookie|creme (dessert|brulee|caramel)|fromage blanc|petit suisse|riz au lait|chocolat|pomme$|poire|banane|orange|clementine|mandarine|kiwi|raisin|ananas|mangue|fraise|framboise|tarte aux? (pomme|poire|fruit|citron|fraise|chocolat))/
 const MOT_FROMAGE = /^(fromage|plateau de fromage|camembert|comte|chevre|brie|roquefort|emmental)/
 const MOT_ENTREE = /^(entree|crudite|charcuterie|salade de |salade compose|carotte rapee|betterave|radis|melon|avocat|oeuf mimosa|taboule)/
@@ -299,7 +299,7 @@ const MOT_SOUPE = /^(soupe|veloute|potage|bouillon)/
 /** Ce qu'est un plat dans son repas. */
 export function serviceDe(m: Menu): Service {
   const r = recetteDe(m)
-  if (r) return r.cat === 'entree' || r.cat === 'dessert' ? r.cat : 'plat'
+  if (r) return r.cat === 'entree' || r.cat === 'dessert' || r.cat === 'boisson' ? r.cat : 'plat'
   const k = cle(m.titre ?? '')
   return MOT_DESSERT.test(k) ? 'dessert' : MOT_FROMAGE.test(k) ? 'fromage' : MOT_ENTREE.test(k) ? 'entree' : MOT_AVEC.test(k) ? 'avec' : 'plat'
 }
@@ -416,7 +416,7 @@ export type Bilan = {
 }
 export function bilanDe(menus: Menu[], personnes: number): Bilan {
   menus = menus.filter(pourLaFamille)
-  const rs = menus.map((m) => ({ m, r: recetteDe(m) })).filter((x): x is { m: Menu; r: Recette } => !!x.r && x.r.cat !== 'dessert' && x.r.cat !== 'entree')
+  const rs = menus.map((m) => ({ m, r: recetteDe(m) })).filter((x): x is { m: Menu; r: Recette } => !!x.r && x.r.cat !== 'dessert' && x.r.cat !== 'entree' && x.r.cat !== 'boisson')
   const reps = rs.map((x) => ({ ...x, rep: reperesSurs(x.r) }))
   const avecKcal = reps.filter((x) => x.rep)
   const p = (r: Recette) => proteineDe(r)

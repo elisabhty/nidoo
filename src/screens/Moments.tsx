@@ -1,5 +1,6 @@
 import { useLangue } from '../langues'
 import { lireTournee } from '../lib/tournee'
+import { ImageIdee } from '../components/imageIdee'
 import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -275,20 +276,21 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   if (table) return (
     <div className="sondage-bulle w-full" onClick={e => e.stopPropagation()}>
       {!sansQuestion && <div className="mb-3 flex items-center gap-2.5">
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-teinte-doux text-[23px]">{table.icone}</span>
+        <img src={table.art} alt="" width={46} height={46} draggable={false} className="-my-1 size-[46px] shrink-0 select-none object-contain" />
         <div className="min-w-0 flex-1"><p className="font-rond text-titre3 leading-tight">{table.nom}</p><p className="text-note text-brume">{table.question.replace(table.icone+' '+table.nom+' · ', '')}</p></div>
       </div>}
       <div className="space-y-2">
         {options.map((s, j) => {
           const selected = mien === j
-          const nb = votes.filter(v => v.option_index === j).length
+          const nb = votes.filter(v => v.option_index === j).length, idee = table.lire(s)
           return (
             <button type="button" key={j} disabled={envoi} aria-pressed={selected} onClick={() => void choisirVote(j)}
-              aria-label={`${table.traduire(s)}, ${nb} vote${nb > 1 ? 's' : ''}${qui[j].length ? ' : ' + qui[j].map(m => m.display_name).join(', ') : ''}`}
-              className={`presse flex min-h-12 w-full items-center gap-2 rounded-[15px] border px-2.5 py-2 text-left text-sous ${mine ? (selected ? 'border-white/75 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/65 bg-teinte-doux text-encre' : 'border-teinte/15 bg-carte text-encre'}`}>
+              aria-label={`${idee.nom}, ${nb} vote${nb > 1 ? 's' : ''}${qui[j].length ? ' : ' + qui[j].map(m => m.display_name).join(', ') : ''}`}
+              className={`presse flex min-h-12 w-full items-center gap-2 rounded-[15px] border px-2.5 py-2 max-[359px]:gap-1.5 max-[359px]:px-2 text-left text-sous ${mine ? (selected ? 'border-white/75 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/65 bg-teinte-doux text-encre' : 'border-teinte/15 bg-carte text-encre'}`}>
               <span className={`grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] ${selected ? 'border-teinte bg-teinte text-white' : mine ? 'border-white/55 text-transparent' : 'border-teinte/35 text-transparent'}`} aria-hidden="true"><Check size={11} strokeWidth={4} /></span>
-              <span className="min-w-0 flex-1 wrap-break-word font-semibold">{table.traduire(s)}</span>
-              <Votants qui={qui[j]} mine={mine} max={pleine ? 2 : 1} />
+              <ImageIdee idee={idee} taille={36} className={idee.image ? '-my-1' : 'scale-[.84] -my-1'} />
+              <span className="min-w-0 flex-1 wrap-break-word font-semibold">{idee.nom}</span>
+              <Votants qui={qui[j]} mine={mine} max={pleine && qui[j].length > 1 ? 2 : 1} />
               <span className={`grid min-w-8 shrink-0 place-items-center rounded-full px-1.5 py-1 text-note font-bold tabular-nums ${selected ? 'bg-teinte text-white' : mine ? 'bg-white/15 text-white' : 'bg-remplissage text-brume'}`} aria-hidden="true"><Nombre n={nb} /></span>
             </button>
           )
@@ -370,7 +372,7 @@ function Votants({ qui, mine, max }: { qui: Member[]; mine: boolean; max: number
           <Avatar m={m} size={24} />
         </span>
       ))}
-      {reste > 0 && <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-white px-1 text-[11.5px] font-extrabold tabular-nums text-teinte-fonce" style={{ marginLeft: -8, ...rond }}>+{reste}</span>}
+      {reste > 0 && <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-white px-1 text-[11.5px] font-extrabold tabular-nums text-teinte-fonce" style={{ marginLeft: -8, position: 'relative', zIndex: max + 1, ...rond }}>+{reste}</span>}
     </span>
   )
 }

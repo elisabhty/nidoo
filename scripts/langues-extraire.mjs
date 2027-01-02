@@ -9,9 +9,9 @@ import { resolve } from 'node:path'
 
 const RACINE = resolve(fileURLToPath(import.meta.url), '../..')
 /** Ce qui ne s'affiche jamais : les mots que l'appli comprend (et ne dit pas), la maison d'essai, les bancs d'essai. */
-export const JAMAIS = [/^lib\/lecture\//, /^lib\/(siriDemande|siriCerveau|siriMaison|siriNaturel|phrase|phraseFetes|fetes|orthographe|coursesIcones|localBackend|demos|telephone|fuseaux|siri|supabaseBackend|biscuitsCles|voixDites)\.ts$/, /^banc\.tsx$/, /^langues\//, /exemple\.ts$/, /^lib\/typo\//]
+export const JAMAIS = [/^lib\/lecture\//, /^lib\/(siriDemande|siriCerveau|siriMaison|siriNaturel|phrase|phraseFetes|fetes|orthographe|coursesIcones|localBackend|demos|telephone|fuseaux|siri|supabaseBackend|biscuitsCles|voixDites|tourneeIdees)\.ts$/, /^banc\.tsx$/, /^langues\//, /exemple\.ts$/, /^lib\/typo\//]
 /** Lus à part : de longues listes dans un seul texte (recettes, courses, étapes…). */
-export const LISTES = [/^lib\/(recettesDonnees|recettesTendances|recettesAjoutees|recettesRegimes|coursesDonnees)\.ts$/, /^lib\/etapes\//]
+export const LISTES = [/^lib\/(recettesDonnees|recettesTendances|recettesAjoutees|recettesRegimes|recettesBoissons|coursesDonnees)\.ts$/, /^lib\/etapes\//]
 
 const PAS_DU_TEXTE = new Set(['className', 'class', 'd', 'viewBox', 'fill', 'stroke', 'src', 'href', 'id', 'type', 'key', 'style', 'role', 'name', 'inputMode', 'autoComplete', 'target', 'rel', 'transform', 'points', 'htmlFor', 'mode', 'strokeLinecap', 'strokeLinejoin', 'preserveAspectRatio', 'enterKeyHint', 'poster', 'data-visee', 'gradientTransform', 'clipPath', 'mask', 'filter', 'offset', 'stopColor', 'aria-haspopup', 'aria-live', 'aria-controls', 'aria-labelledby', 'aria-describedby', 'classe', 'ton', 'ease', 'pattern', 'sizes', 'accept', 'loading', 'decoding'])
 const CSS = /(^|\s)-?(flex|grid|text-|bg-|p[xytblr]?-|m[xytblr]?-|rounded|absolute|relative|shrink-|[wh]-|items-|font-|border|opacity|anim-|translate|scale|z-|inset|top-|left-|right-|bottom-|justify|truncate|sr-only|overflow|leading-|gap-|min-|max-|shadow|transition|duration|ease|cubic|drop-|hover:|active:|motion|pointer|select-|space-|divide|outline|ring|animate|rotate|origin|sticky|fixed)/

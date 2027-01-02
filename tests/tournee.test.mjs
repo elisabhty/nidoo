@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
+import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,21 +15,57 @@ Object.assign(globalThis, {
 })
 
 
-const { tournee, lireTournee } = await loadTs('src/lib/tournee.ts')
+const { tournee, lireTournee, lireIdee, ideeDeRecette, comptes, sansEmoji } = await loadTs('src/lib/tournee.ts')
+const { LES_RECETTES } = await loadTs('src/lib/recettes.ts')
+const LANGUES = ['fr', 'en', 'es', 'pt', 'it', 'de'], idees = (t) => t.groupes.flatMap((g) => g.l)
 test('les quatre demandes restent lisibles dans les six langues et respectent les choix libres', () => {
-  const langues = ['fr','en','es','pt','it','de']
-  for (const depart of langues) for (const arrivee of langues) {
+  for (const depart of LANGUES) for (const arrivee of LANGUES) {
     const types = tournee(depart).types
     assert.equal(types.length, 4)
     types.forEach((t, i) => {
-      const lu = lireTournee(t.question, arrivee)
-      const attendu = tournee(arrivee).types[i]
+      const lu = lireTournee(t.question, arrivee), attendu = tournee(arrivee).types[i]
       assert.equal(lu.question, attendu.question)
-      assert.deepEqual(t.choix.map(lu.traduire), attendu.choix)
-      assert.equal(lu.traduire('شاي بالنعناع'), 'شاي بالنعناع')
+      // chaque proposition, écrite dans une langue, se lit dans l'autre (un « Cappuccino » est le même partout)
+      idees(t).forEach((x, j) => assert.equal(lu.lire(x.dit).nom, idees(attendu)[j].nom, `${depart} → ${arrivee} : ${x.dit}`))
+      assert.equal(lu.lire('شاي بالنعناع').nom, 'شاي بالنعناع')
+      assert.equal(lu.lire('Le gâteau de Mamie').nom, 'Le gâteau de Mamie')
     })
     assert.equal(lireTournee('Sortie dimanche ?', arrivee), null)
   }
+})
+test('les demandes publiées avant le 2 janvier se lisent toujours', () => {
+  assert.equal(lireTournee('🌅 Petit-déjeuner · Qui veut quoi ?', 'en').nom, 'Breakfast')
+  assert.equal(lireTournee('🌅 Pequeno-almoço · Quem quer o quê?', 'fr').nom, 'Petit-déjeuner')
+  const en = (x) => lireIdee(x, 'en').nom
+  assert.deepEqual(['☕ Café', '🍵 Thé', '🧃 Jus', '🍎 Pomme', '🍪 Cookie', '🍌 Banane', '🥐 Croissant', '🥣 Céréales', '🍳 Œufs', '🍕 Pizza', '🥗 Salade', '🍜 Nouilles'].map(en), ['Coffee', 'Tea', 'Juice', 'Apple', 'Cookie', 'Banana', 'Croissant', 'Cereal', 'Eggs', 'Pizza', 'Salad', 'Noodles'])
+  assert.deepEqual(['🧃 Sumo', '🍪 Bolacha', '🥣 Cereais', '🍪 Keks'].map((x) => lireIdee(x, 'fr').nom), ['Jus', 'Cookie', 'Céréales', 'Cookie'])
+})
+test('le petit-déj a ses cafés, le goûter ses biscuits, et chaque proposition a son image', () => {
+  const [repas, boissons, gouter, matin] = tournee('fr').types, noms = (t) => idees(t).map((x) => x.nom)
+  for (const n of ['Cappuccino', 'Expresso', 'Café latte', 'Croissant', 'Tartines']) assert.ok(noms(matin).includes(n), n)
+  for (const n of ['Cookie', 'Petit LU', 'Prince', 'Madeleine', 'Compote']) assert.ok(noms(gouter).includes(n), n)
+  for (const n of ['Cappuccino', 'Chocolat chaud', 'Citronnade maison', 'Eau']) assert.ok(noms(boissons).includes(n), n)
+  for (const l of LANGUES) for (const t of tournee(l).types) {
+    assert.ok(existsSync(`public/${t.art.slice(2)}`), t.art)
+    assert.equal(new Set(idees(t).map((x) => x.nom)).size, idees(t).length, `${l} ${t.nom} : pas deux fois la même`)
+    for (const x of idees(t)) { assert.ok(x.nom && existsSync(`public/${x.image.slice(2)}`), `${l} ${x.nom}`); assert.ok(x.dit.length <= 80); assert.equal(sansEmoji(x.dit), x.nom) }
+  }
+  assert.ok(noms(repas).includes('Pizza'))
+})
+test('une recette se propose sous son nom, et se retrouve avec son image', () => {
+  for (const r of LES_RECETTES) if (r.cat !== 'liste') {
+    const i = ideeDeRecette(r)
+    assert.ok(i.dit.length >= 3 && i.dit.length <= 80 && i.dit.endsWith(r.nom), r.nom)
+    const lu = lireIdee(i.dit, 'fr')
+    assert.equal(lu.nom, r.nom)
+    assert.ok(lu.image, r.nom)
+  }
+  assert.deepEqual(lireIdee('Le gâteau de Mamie', 'fr'), { emoji: '', nom: 'Le gâteau de Mamie', image: null, dit: 'Le gâteau de Mamie' })
+  assert.equal(lireIdee('🎉', 'fr').nom, '🎉')
+})
+test('ce qu’il y a à préparer, le plus demandé d’abord', () => {
+  const v = (i) => ({ option_index: i })
+  assert.deepEqual(comptes(['☕ Expresso', '☕ Cappuccino', '🥐 Croissant'], [v(1), v(0), v(1)], 'en').map((x) => [x.idee.nom, x.n]), [['Cappuccino', 2], ['Espresso', 1]])
 })
 
 test('une réponse par proche, changement de choix et relecture depuis le fil', async () => {
@@ -44,8 +81,8 @@ test('une réponse par proche, changement de choix et relecture depuis le fil', 
     const papa = state.members.find((m) => m.display_name === 'Papa')
     const jo = state.members.find((m) => m.display_name === 'Mamie Jo')
 
-    const t = tournee('fr').types[1]
-    await api.postMoment(fid, me, {body:t.question, pollOptions:t.choix})
+    const t = tournee('fr').types[1], choix = idees(t).slice(0, 3).map((x) => x.dit)
+    await api.postMoment(fid, me, {body:t.question, pollOptions:choix})
     const m = (await api.load(fid)).moments.find(m => m.body === t.question)
     await api.votePoll(m, me, 0)
     await api.votePoll(m, papa.id, 0)
@@ -54,7 +91,7 @@ test('une réponse par proche, changement de choix et relecture depuis le fil', 
     await assert.rejects(api.votePoll(m, me, 9))
     const votes = (await api.load(fid)).pollVotes.filter(v => v.moment_id === m.id)
     assert.equal(votes.length, 3)
-    assert.deepEqual(t.choix.map((_,j) => votes.filter(v => v.option_index === j).length), [1,2,0])
+    assert.deepEqual(choix.map((_,j) => votes.filter(v => v.option_index === j).length), [1,2,0])
   } finally {
     await rm(dossier, { recursive:true, force:true })
   }

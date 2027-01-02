@@ -230,6 +230,8 @@ const PRECAUTION_GROSSESSE: Record<string, string> = {
   F09: 'fais cuire le filet à cœur, sans le laisser rosé',
   TK01: 'choisis une mozzarella au lait pasteurisé', TK06: VIANDE_CUITE, TK10: OEUFS_CUITS, TK14: OEUFS_CUITS,
   TK19: 'laisse cuire 20 secondes de plus, pour que l’œuf soit cuit à cœur',
+  // (Efsa, 2015 : 200 mg de caféine par jour au plus pendant la grossesse ; un expresso en a environ 80)
+  ...Object.fromEntries(['BO01', 'BO02', 'BO03', 'BO04', 'BO05', 'BO06', 'BO08', 'BO09', 'BO10'].map((id) => [id, 'café et thé compris, pas plus de 200 mg de caféine par jour, soit environ deux expressos'])),
   Q22: 'râpe toi-même un comté ou un emmental plutôt qu’un fromage râpé en sachet',
 }
 // l'alcool qu'on peut retirer ou remplacer
@@ -258,6 +260,6 @@ export function grossesseDe(r: { id: string; cat: string; ingredients: { nom: st
  *  la table d'un brunch, et le brunch tout prêt. */
 export const BRUNCH = new Set([
   'F04', 'D01', 'D02', 'D04', 'D11', 'D18', 'D19', 'D21', 'D27', 'VG13', 'VG14', 'VG15', 'EQ04', 'BB07',
-  'TK10', 'TK14', 'TK18', 'TK20', 'TK21',
+  'TK10', 'TK14', 'TK18', 'TK20', 'TK21', 'BO02', 'BO03', 'BO04', 'BO09', 'BO12',
   'Q05', 'Q40', 'Q06', 'Q07', 'Q28', 'Q29', 'Q20', 'E03', 'E08', 'ES1', 'TN3', 'KT04', 'KT07',
 ])
