@@ -274,21 +274,27 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   const table = lireTournee(mo.body, lang)
   if (table) return (
     <div className="sondage-bulle w-full" onClick={e => e.stopPropagation()}>
-      {!sansQuestion && <p className="mb-2 font-bold">{table.question}</p>}
+      {!sansQuestion && <div className="mb-3 flex items-center gap-2.5">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[13px] bg-teinte-doux text-[23px]">{table.icone}</span>
+        <div className="min-w-0 flex-1"><p className="font-rond text-titre3 leading-tight">{table.nom}</p><p className="text-note text-brume">{table.question.replace(table.icone+' '+table.nom+' · ', '')}</p></div>
+      </div>}
       <div className="space-y-2">
-        {options.map((s, j) => (
-          <button key={j} disabled={envoi} aria-pressed={mien === j} onClick={() => void choisirVote(j)}
-            className={`presse flex min-h-12 w-full items-center gap-2 rounded-[16px] border px-3 py-2 text-left text-sous ${mine ? 'border-white/40 text-white' : 'border-teinte/20 bg-teinte-doux text-encre'}`}>
-            <span className="min-w-0 flex-1 wrap-break-word">
-              <strong>{table.traduire(s)}</strong>
-              <span className="block text-note">{qui[j].map(m => m.display_name).join(', ')}</span>
-            </span>
-            {mien === j && <Check size={18} aria-hidden />}
-            <strong aria-live="polite" className="tabular-nums">× {votes.filter(v => v.option_index === j).length}</strong>
-          </button>
-        ))}
+        {options.map((s, j) => {
+          const selected = mien === j
+          const nb = votes.filter(v => v.option_index === j).length
+          return (
+            <button type="button" key={j} disabled={envoi} aria-pressed={selected} onClick={() => void choisirVote(j)}
+              aria-label={`${table.traduire(s)}, ${nb} vote${nb > 1 ? 's' : ''}${qui[j].length ? ' : ' + qui[j].map(m => m.display_name).join(', ') : ''}`}
+              className={`presse flex min-h-12 w-full items-center gap-2 rounded-[15px] border px-2.5 py-2 text-left text-sous ${mine ? (selected ? 'border-white/75 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/65 bg-teinte-doux text-encre' : 'border-teinte/15 bg-carte text-encre'}`}>
+              <span className={`grid size-[18px] shrink-0 place-items-center rounded-full border-[1.5px] ${selected ? 'border-teinte bg-teinte text-white' : mine ? 'border-white/55 text-transparent' : 'border-teinte/35 text-transparent'}`} aria-hidden="true"><Check size={11} strokeWidth={4} /></span>
+              <span className="min-w-0 flex-1 wrap-break-word font-semibold">{table.traduire(s)}</span>
+              <Votants qui={qui[j]} mine={mine} max={pleine ? 2 : 1} />
+              <span className={`grid min-w-8 shrink-0 place-items-center rounded-full px-1.5 py-1 text-note font-bold tabular-nums ${selected ? 'bg-teinte text-white' : mine ? 'bg-white/15 text-white' : 'bg-remplissage text-brume'}`} aria-hidden="true"><Nombre n={nb} /></span>
+            </button>
+          )
+        })}
       </div>
-      <p className="mt-2 text-note">{mien === undefined ? 'Choisis une réponse' : 'Tu peux changer ton vote'}</p>
+      <p className={`mt-2 text-note ${mine ? 'text-white/80' : 'text-brume'}`}>{total} vote{total > 1 ? 's' : ''}{mien === undefined ? ' · Choisis une réponse' : ' · Tu peux changer ton vote'}</p>
     </div>
   )
   const vu = mien !== undefined
@@ -314,7 +320,7 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
               aria-pressed={selected}
               onClick={() => void choisirVote(index)}
               className={`relative flex min-h-[46px] w-full items-center overflow-hidden rounded-[14px] border px-3 py-2 text-left text-sous transition-[transform,scale,background-color,border-color] duration-200 active:scale-[0.98] ${
-                mine ? (selected ? 'border-white/70 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/50 bg-teinte-doux text-encre' : 'border-teinte/20 bg-teinte-doux/60 text-encre'
+                mine ? (selected ? 'border-white/70 bg-white/15 text-white' : 'border-white/30 bg-white/10 text-white') : selected ? 'border-teinte/50 bg-teinte-doux text-encre' : 'border-teinte/20 bg-carte text-encre'
               }`}
               aria-label={`${option}${vu ? `, ${pct} %` : ''}${qui[index].length ? ` : ${qui[index].map((m) => (m.id === moi ? 'toi' : m.display_name)).join(', ')}` : ''}`}
             >

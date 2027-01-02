@@ -31,3 +31,9 @@ export function lireTournee(body: string | null, lang: Langue) {
   const type = tournee(lang).types[original.k]
   return { ...type, traduire: (s: string) => type.choix[original.choix.indexOf(s)] ?? s }
 }
+
+/** Une demande par page, sélection ancrée sur son identifiant même si un proche en publie une autre. */
+export function pageTournee<T extends { id: string }>(demandes: readonly T[], id: string | null) {
+  const index = Math.max(0, demandes.findIndex(m => m.id === id))
+  return { index, actuelle: demandes[index] ?? null, recente: demandes[index - 1] ?? null, ancienne: demandes[index + 1] ?? null }
+}

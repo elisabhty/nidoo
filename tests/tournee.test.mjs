@@ -59,3 +59,13 @@ test('une réponse par proche, changement de choix et relecture depuis le fil', 
     await rm(dossier, { recursive:true, force:true })
   }
 })
+
+test('les flèches parcourent les demandes sans mélange, même après une nouvelle publication ou suppression', async () => {
+  const { pageTournee } = await loadTs('src/lib/tournee.ts')
+  const a = { id: 'repas' }, b = { id: 'boissons' }, c = { id: 'gouter' }
+  assert.deepEqual(pageTournee([b,a], null), { index: 0, actuelle: b, recente: null, ancienne: a })
+  assert.deepEqual(pageTournee([b,a], 'repas'), { index: 1, actuelle: a, recente: b, ancienne: null })
+  assert.deepEqual(pageTournee([c,b,a], 'boissons'), { index: 1, actuelle: b, recente: c, ancienne: a })
+  assert.deepEqual(pageTournee([c,a], 'boissons'), { index: 0, actuelle: c, recente: null, ancienne: a })
+  assert.deepEqual(pageTournee([], 'boissons'), { index: 0, actuelle: null, recente: null, ancienne: null })
+})

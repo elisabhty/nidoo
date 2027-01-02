@@ -38,7 +38,7 @@ import { ecouterMinuteurs } from './lib/minuteurs'
 import { effacer, finirEntrees } from './lib/mouvement'
 import { fenetreOuverte, noterDepart } from './lib/sousLaFeuille'
 import { suivreGestes } from './lib/gesteDirect'
-import { commencerWidget, demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences, type DemandeOrganiser } from './lib/demandes'
+import { commencerWidget, demanderAlbum, demanderCompagnon, demanderInviter, demanderNuits, demanderOrganiser, demanderPhoto, demandeDuChemin, nuitsDuChemin, photoDuChemin, publicationDuChemin, useAllerALEvenementVue, useAllerALaPublication, useDemandeAlbumVue, useDemandeEnviesVue, useDemandeLieuEnvieVue, useDemandeUrgences, type DemandeOrganiser } from './lib/demandes'
 import { urgenceDuChemin, type ModeUrgences } from './lib/urgences'
 import { partagerAuWidgetUrgences } from './lib/urgencesWidget'
 import { FinDuPartage } from './components/finDuPartage'
@@ -448,6 +448,7 @@ export default function App() {
     setPublication({ maison: state.family.id, id })
     navigate('fil', false)
   }
+  useAllerALaPublication(ouvrirPublication)
   // une photo touchée dans le widget « Photos et dessins », ou une notification : elle, et pas une autre. Le widget en sait parfois plus
   // que l'appli, qui dormait : si elle n'y est pas encore, on relit la maison d'abord (Elisa, 27 déc. : « on tombe pas sur le bon truc »)
   const relit = useRef<typeof aVoir>(null)

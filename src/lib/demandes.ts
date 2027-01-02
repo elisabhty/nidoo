@@ -404,3 +404,18 @@ export function useDemandeLieuEnvie(f: (d: DemandeLieuEnvie) => void) {
     }
   }, [])
 }
+
+// Depuis une demande « Qui veut quoi ? », retrouver sa propre publication, jamais le fil général.
+const ecoutesPublication = new Set<(id: string) => void>()
+export function allerALaPublication(id: string) {
+  for (const f of ecoutesPublication) f(id)
+}
+export function useAllerALaPublication(f: (id: string) => void) {
+  const actuelle = useRef(f)
+  actuelle.current = f
+  useEffect(() => {
+    const voir = (id: string) => actuelle.current(id)
+    ecoutesPublication.add(voir)
+    return () => { ecoutesPublication.delete(voir) }
+  }, [])
+}
