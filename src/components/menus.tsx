@@ -20,7 +20,7 @@ import { LES_RECETTES, photoDe, platDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, moinsDe, reperesSurs } from '../lib/reperesRecettes'
 import {
   estBebe, nomBebe, nbPortions, nombreAuRepas, portionsDe, portionsRemplacement, pourLaFamille, PREFIXE_BEBE,
-  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
+  autrePlat, bilanDe, composer, repasAComposer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
   bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service, type Ages,
 } from '../lib/menus'
@@ -383,8 +383,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     }
     setQuestions('parcours')
   }, [cuisine.charge, prefs.fait, fid])
+  const compositionEnCours = useRef(false)
+  useEffect(() => { compositionEnCours.current = false }, [menus])
   const composerSemaine = (styles: Style[], c: Creneaux, batch: boolean, base: PrefsCuisine = prefs, garderFeuille = false, memoriser = true) => {
-    if (pasEncore()) return
+    if (pasEncore() || compositionEnCours.current) return
+    if (!semaine.charge || semaine.erreur) { toast('Impossible de vérifier les repas de la semaine. Réessaie dans un instant.', 'err'); return }
     const p: PrefsCuisine = { ...base, styles, batch }
     if (p.styles.join() !== prefs.styles.join() || p.batch !== prefs.batch) void cuisine.garder(p).catch(() => undefined)
     // les repas qu'on planifie se retiennent quand on les a choisis dans « Composer » ; pas quand le batch ne
@@ -393,10 +396,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       setCreneaux(c)
       garderCreneaux(fid, c)
     }
+    const nbLibres = repasAComposer(jours, menus, c).length
     const props = composer(jours, menus, { profils: p.styles as Profil[], creneaux: c, batch, personnes: p.fait ? personnesDe(p) : personnes, prefs: p })
+    if (!props.length) {
+      choc()
+      toast(nbLibres ? 'Aucun autre plat ne correspond à tes préférences.' : 'Tous ces repas sont déjà prévus.')
+      return
+    }
+    compositionEnCours.current = true
     if (!garderFeuille) setFeuille(null)
-    if (!props.length) return choc()
     const ids = semaine.poser(props, moi)
+    if (props.length < nbLibres) toast('Certains repas restent vides : pas assez de plats différents compatibles.')
     success()
     setArrive(ids)
     setAnnuler({ ids, n: ids.length, t: Date.now() })
@@ -1071,7 +1081,7 @@ function ComposerSheet({ prefs, creneaux: c0, onClose, onComposer, onPreferences
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF1E6] text-[#C2562C]"><CookingPot size={20} strokeWidth={2.3} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-bold">Batch cooking</span>
-          <span className="block text-note leading-snug text-brume">Trois plats qui se gardent, cuisinés le dimanche, pour les soirs de la semaine.</span>
+          <span className="block text-note leading-snug text-brume">Cuisine à l’avance. Chaque plat sera servi deux fois au maximum.</span>
         </span>
         <Switch on={batch} onChange={(v) => (select(), setBatch(v))} label="Batch cooking" />
       </div>
@@ -1168,7 +1178,7 @@ function RepasBebeSheet({ quand, retour, onClose, choisir, ecrire }: { quand: st
   )
 }
 
-export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [], onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; /** les mots déjà posés à ce repas (« Pain ») : on ne les repropose pas */ deja?: string[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
+export function AjouterRepasSheet({ titre, quand, idee, generation, restes, avec, deja = [], onAvec, onClose, onEcrire, onRecettes, onIdee }: { titre: string; quand: string; idee: Recette | null; /** sur l’accueil, générer une suggestion sans la poser au menu */ generation?: { disponible: boolean; raison: string }; /** « Restes : … », le plat du repas d'avant */ restes?: string; /** le repas a déjà son plat : une entrée, des desserts pour le compléter */ avec?: Recette[]; /** les mots déjà posés à ce repas (« Pain ») : on ne les repropose pas */ deja?: string[]; onAvec?: (r: Recette) => void; onClose: () => void; onEcrire: (t: string) => void; onRecettes: () => void; onIdee: () => void }) {
   const [t, setT] = useState('')
   const [bebe, setBebe] = useState(false)
   if (bebe && onAvec) return <RepasBebeSheet quand={quand} retour={() => setBebe(false)} onClose={onClose} choisir={onAvec} ecrire={onEcrire} />
@@ -1183,12 +1193,12 @@ export function AjouterRepasSheet({ titre, quand, idee, restes, avec, deja = [],
           <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-white/18" aria-hidden="true"><BookOpen size={23} strokeWidth={2.3} /></span>
           <span className="text-sous font-bold leading-snug">Choisir une recette<span className="mt-0.5 block text-note font-medium text-white/85">Selon tes préférences</span></span>
         </button>
-        <button type="button" disabled={!idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[148px] flex-col items-start justify-between gap-3 rounded-[22px] bg-carte p-4 text-left shadow-[inset_0_0_0_2px_#B9A6F5] disabled:opacity-50">
+        <button type="button" disabled={generation ? !generation.disponible : !idee} onClick={() => (tap(), onIdee())} className="presse flex min-h-[148px] flex-col items-start justify-between gap-3 rounded-[22px] bg-carte p-4 text-left shadow-[inset_0_0_0_2px_#B9A6F5] disabled:opacity-50">
           <span className="relative" aria-hidden="true">
             {idee ? <Vignette r={idee} taille={48} grand /> : <span className="grid h-12 w-12 place-items-center rounded-[15px] bg-teinte-doux text-teinte-fonce"><Sparkles size={22} strokeWidth={2.3} /></span>}
             {idee && <span className="absolute -bottom-1.5 -right-1.5 grid h-6 w-6 place-items-center rounded-full bg-teinte text-white ring-2 ring-carte"><Sparkles size={13} strokeWidth={2.6} /></span>}
           </span>
-          <span className="min-w-0 max-w-full text-sous font-bold leading-snug">{avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block text-note font-semibold text-teinte-fonce">{idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
+          <span className="min-w-0 max-w-full text-sous font-bold leading-snug">{generation ? 'Générer une idée' : avec ? (idee?.cat === 'entree' ? 'Une idée d’entrée' : idee ? 'Une idée de dessert' : 'Une idée de Nidoo') : 'Une idée de Nidoo'}<span className="mt-0.5 line-clamp-2 block text-note font-semibold text-teinte-fonce">{generation ? (generation.disponible ? 'Selon tes préférences' : generation.raison) : idee ? idee.nom : avec ? 'Le repas est complet' : 'Plus d’idée pour ce repas'}</span></span>
         </button>
       </div>
       {!!avec?.length && (

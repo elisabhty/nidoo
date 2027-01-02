@@ -143,6 +143,8 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
   const r = plat ? recetteDe(plat) : ideeDemandee(idees, choix, cleRepas)
   const idee = (pas: 1 | -1) => (setSens(pas), setChoix({ repas: cleRepas, n: n + pas }))
   const generer = () => (tap(), setSens(1), setChoix({ repas: cleRepas, n: 0 }))
+  const peutGenerer = !plat && !passe && !erreur && idees.length > 0
+  const demanderIdee = () => { if (peutGenerer) { if (r) { tap(); idee(1) } else generer() } }
   // Un plat ajouté par un proche clôt lui aussi la suggestion ; elle ne revient pas si le plat est retiré.
   useEffect(() => { if (plat) setChoix(null) }, [plat?.id])
   const bebe = plat && estBebe(plat)
@@ -356,6 +358,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
       ]
     : [
         !passe && { label: 'Choisir ou écrire un repas', icone: <Utensils {...ICONE} />, go: () => setFeuille({ k: 'ajouter' }) },
+        peutGenerer && { label: 'Générer une idée', icone: <Sparkles {...ICONE} />, go: demanderIdee },
         aFinir && { label: aFinir.jour === jour ? 'Finir les restes de midi' : 'Finir les restes de la veille', icone: <Refrigerator {...ICONE} />, go: () => poserIci({ recette: null, titre: titreRestes(aFinir), portions: aFinir.portions }, 'Les restes') },
         { label: 'Toutes les recettes', icone: <BookOpen {...ICONE} />, go: () => setToutes(true) },
       ]).filter(Boolean) as ActionBulle[]
@@ -553,10 +556,10 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
           />
         )}
         {feuille?.k === 'ajouter' && (
-          <AjouterRepasSheet onAvec={(x) => (fermer(), mettreAuMenu(x))} titre={`Ajouter au ${repas === 'midi' ? 'déjeuner' : 'dîner'}`} quand={quand} idee={r} restes={aFinir ? titreRestes(aFinir) : undefined} onClose={fermer}
+          <AjouterRepasSheet onAvec={(x) => (fermer(), mettreAuMenu(x))} titre={`Ajouter au ${repas === 'midi' ? 'déjeuner' : 'dîner'}`} quand={quand} idee={null} generation={{ disponible: peutGenerer, raison: !connue ? 'Préférences indisponibles' : 'Aucune recette compatible' }} restes={aFinir ? titreRestes(aFinir) : undefined} onClose={fermer}
             onEcrire={(t) => (fermer(), poserIci({ recette: null, titre: t }, t))}
             onRecettes={() => setFeuille({ k: 'recettes', remplace: null })}
-            onIdee={() => (fermer(), r && mettreAuMenu(r))} />
+            onIdee={() => (fermer(), demanderIdee())} />
         )}
         {feuille?.k === 'recettes' && (
           <RecettesPage choix titre={feuille.remplace ? 'Remplacer par…' : 'Choisir un plat'} retour="Maison" onClose={fermer}

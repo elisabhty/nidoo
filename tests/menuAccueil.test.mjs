@@ -33,3 +33,14 @@ test('le lien pour choisir ou écrire un repas montre un chevron, comme Ma semai
   const source = readFileSync(new URL('../src/components/ceSoir.tsx', import.meta.url), 'utf8')
   assert.match(source, /<span>Choisir ou écrire un repas<\/span><ChevronRight[^>]*aria-hidden="true"/)
 })
+
+test('le menu trois points et la fiche permettent de générer sans ajouter au menu', () => {
+  const source = readFileSync(new URL('../src/components/ceSoir.tsx', import.meta.url), 'utf8')
+  const fiche = readFileSync(new URL('../src/components/menus.tsx', import.meta.url), 'utf8')
+  assert.match(source, /const peutGenerer = !plat && !passe && !erreur && idees.length > 0/)
+  assert.match(source, /peutGenerer && \{ label: 'Générer une idée'.*go: demanderIdee/)
+  assert.match(source, /idee=\{null\} generation=\{\{ disponible: peutGenerer/)
+  assert.match(source, /onIdee=\{\(\) => \(fermer\(\), demanderIdee\(\)\)\}/)
+  assert.match(fiche, /disabled=\{generation \? !generation.disponible : !idee\}/)
+  assert.match(fiche, /generation \? 'Générer une idée'/)
+})

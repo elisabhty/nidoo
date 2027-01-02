@@ -442,34 +442,41 @@ export function bilanDe(menus: Menu[], personnes: number): Bilan {
 
 /** `prefs` : les préférences cuisine de la maison (allergies, aliments évités, régimes, appareils) : rien de ce qui
  *  ne leur convient n'est proposé. */
-export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine; /** des recettes à ne pas proposer */ sans?: (string | null)[] }
+export type Demande = { profils: Profil[]; creneaux: Creneaux; batch: boolean; personnes: number; prefs?: PrefsCuisine; /** des recettes à ne pas proposer */ sans?: (string | null)[]; /** des titres saisis à la main à ne pas reproposer */ sansNoms?: string[]; /** pour remplacer un plat sans consommer d’autres créneaux */ seulement?: Creneau }
 export type Proposition = Omit<Menu, 'id' | 'family_id' | 'added_by'>
+
+/** Les créneaux réellement libres de la semaine, sans compter les repas de bébé comme des repas familiaux. */
+export function repasAComposer(jours: string[], deja: Menu[], creneaux: Creneaux, maintenant = new Date()): (Creneau & { semaine: boolean })[] {
+  const famille = deja.filter(pourLaFamille)
+  const libres: (Creneau & { semaine: boolean })[] = []
+  jours.forEach((jour, i) => {
+    for (const repas of ['midi', 'soir'] as Repas[]) {
+      if (!repasPasse({ jour, repas }, maintenant) && creneauOuvert(creneaux, i, repas) && !platsDu(famille, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
+    }
+  })
+  return libres
+}
 
 /**
  * Remplit les créneaux vides de la semaine : des plats de saison qui conviennent à tous les profils choisis, variés
  * (pas deux fois la même viande d'affilée, pas deux fois le même plat), rapides les soirs de semaine. « Repas
  * équilibrés » vise au moins deux fois du poisson, deux plats avec des légumineuses et pas plus de deux viandes rouges
- * (repères du PNNS). En batch cooking : trois plats qui se gardent, cuisinés le dimanche, chacun pour deux repas.
+ * (repères du PNNS). En batch cooking seulement, les plats peuvent servir deux fois au maximum, jamais à la suite.
  */
 export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Math.random): Proposition[] {
   const maintenant = new Date()
   deja = deja.filter(pourLaFamille)
-  const mois = maintenant.getMonth() + 1
   // des enfants à table : d'office, rien de piquant ni de cru ; un tout-petit : pas de fruits à coque entiers non plus
   const enfants = d.prefs ? d.prefs.enfants + d.prefs.petits > 0 : false
   const petits = !!d.prefs?.petits
   const candidats = LES_RECETTES.filter(
     (r) => PLATS.includes(r.cat) && convientAuxProfils(r, d.profils) && (!d.prefs || convientALaMaison(r, d.prefs)) && (!enfants || douxPourEnfants(r)) && (!petits || pourToutPetits(r)),
   )
-  const libres: { jour: string; repas: Repas; semaine: boolean }[] = []
-  jours.forEach((jour, i) => {
-    for (const repas of ['midi', 'soir'] as Repas[]) {
-      // les repas déjà passés ne se remplissent pas (ni le déjeuner d'aujourd'hui, le soir)
-      if (!repasPasse({ jour, repas }, maintenant) && creneauOuvert(d.creneaux, i, repas) && !platsDu(deja, jour, repas).length) libres.push({ jour, repas, semaine: i < 5 })
-    }
-  })
+  const libres = repasAComposer(jours, deja, d.creneaux, maintenant).filter((l) => !d.seulement || (l.jour === d.seulement.jour && l.repas === d.seulement.repas))
   if (!libres.length || !candidats.length) return []
   const pris = new Set([...deja.map((m) => m.recette), ...(d.sans ?? [])].filter(Boolean) as string[])
+  // Un plat écrit à la main, ou importé sous un autre identifiant, doit aussi compter dans la variété.
+  const prisNoms = new Set([...deja.map((m) => recetteDe(m)?.nom ?? m.titre ?? ''), ...(d.sans ?? []).map((id) => id ? trouverRecette(id)?.nom ?? '' : ''), ...(d.sansNoms ?? [])].map(cle).filter(Boolean))
   const compte = { poisson: 0, 'viande-rouge': 0, legumineuses: 0 } as Record<string, number>
   for (const m of deja) {
     const r = recetteDe(m)
@@ -478,13 +485,13 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
     if (avecLegumineuses(r)) compte.legumineuses++
   }
   const equilibre = d.profils.includes('equilibre')
-  const score = (r: Recette, l: { semaine: boolean }, precedente: Proteine | null) => {
+  const score = (r: Recette, l: { semaine: boolean; jour: string }, precedente: Proteine | null) => {
+    const mois = dateDe(l.jour).getMonth() + 1
     let s = hasard() * 3
     if (r.mois.length < 12 && r.mois.includes(mois)) s += 2.5
     else if (!r.mois.includes(mois)) s -= 4
     const min = minutesDe(r) ?? 45
     if (l.semaine) s += min <= 30 ? 2 : min <= 45 ? 0.5 : -3
-    if (l.semaine && d.profils.includes('rapide') && min > 30) s -= 20
     const p = proteineDe(r)
     if (p === precedente) s -= 3
     if (equilibre) {
@@ -498,11 +505,13 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
     if (d.profils.includes('budget')) s += 2 - (reperesSurs(r)?.prix ?? 2)
     return s
   }
-  const choisir = (pool: Recette[], l: { semaine: boolean }, precedente: Proteine | null) => {
+  const choisir = (pool: Recette[], l: { semaine: boolean; jour: string }, precedente: Proteine | null) => {
     let mieux: Recette | null = null
     let max = -Infinity
     for (const r of pool) {
-      if (pris.has(r.id)) continue
+      if (pris.has(r.id) || prisNoms.has(cle(r.nom))) continue
+      // « 30 min au plus » est un filtre, pas un score : un créneau peut rester vide si rien ne convient.
+      if (l.semaine && d.profils.includes('rapide') && (minutesDe(r) ?? Infinity) > 30) continue
       const s = score(r, l, precedente)
       if (s > max) {
         max = s
@@ -511,6 +520,7 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
     }
     if (mieux) {
       pris.add(mieux.id)
+      prisNoms.add(cle(mieux.nom))
       const p = proteineDe(mieux)
       compte[p] = (compte[p] ?? 0) + 1
       if (avecLegumineuses(mieux)) compte.legumineuses++
@@ -520,12 +530,10 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
 
   const props: Proposition[] = []
   let restants = libres
-  // le batch cooking : les repas de semaine qu'on planifie, midi comme soir (Elisa, 14 déc. : « pourquoi il n'y a que
-  // le dîner ? On prévoit à l'avance : midi et soir, en fonction de ce qu'on a défini »), avec des plats qui se
-  // gardent, chacun servi deux fois ou un peu plus (trois plats pour cinq repas, quatre au-delà)
+  // Le batch concerne midi et soir en semaine. Prévoir assez de plats différents pour ne jamais dépasser deux services.
   if (d.batch) {
     const soirs = libres.filter((l) => l.semaine)
-    const nb = Math.min(soirs.length > 5 ? 4 : 3, Math.ceil(soirs.length / 2))
+    const nb = Math.ceil(soirs.length / 2)
     // une session de batch reste raisonnable : pas de plat de plus de 2 h 30 (s'il reste assez de choix)
     const quiSeGardent = candidats.filter(seGarde)
     const courts = quiSeGardent.filter((r) => (minutesDe(r) ?? 60) <= 150)
@@ -535,19 +543,29 @@ export function composer(jours: string[], deja: Menu[], d: Demande, hasard = Mat
       // un plat servi deux fois compte double : en « repas équilibrés », pas de viande rouge pour ceux-là
       const deuxFois = soirs.length - i > nb
       const sansRouge = equilibre && deuxFois ? pool.filter((r) => proteineDe(r) !== 'viande-rouge') : pool
-      const r = choisir(sansRouge, { semaine: false }, plats[i - 1] ? proteineDe(plats[i - 1]) : null) ?? choisir(pool, { semaine: false }, null)
+      const l = { semaine: false, jour: soirs[i].jour } // cuisiné à l’avance, pas un repas à préparer en semaine
+      const r = choisir(sansRouge, l, plats[i - 1] ? proteineDe(plats[i - 1]) : null) ?? choisir(pool, l, null)
       if (r) plats.push(r)
     }
-    // A B C A B : jamais deux fois le même plat deux repas de suite
-    soirs.forEach((l, i) => {
-      const r = plats[i % Math.max(1, plats.length)]
-      if (r && i >= plats.length) {
+    // Une seconde tournée seulement, et uniquement s'il y a de la variété. Un seul plat compatible ne devient pas dix repas.
+    const ordre = [...plats]
+    if (plats.length > 1) for (const r of plats) {
+      if (ordre.length >= soirs.length) break
+      if (ordre[ordre.length - 1]?.id === r.id || (equilibre && proteineDe(r) === 'viande-rouge')) continue
+      ordre.push(r)
+    }
+    const affectes = new Set<Creneau>()
+    soirs.slice(0, ordre.length).forEach((l, i) => {
+      const r = ordre[i]
+      if (i >= plats.length) {
         compte[proteineDe(r)] = (compte[proteineDe(r)] ?? 0) + 1
         if (avecLegumineuses(r)) compte.legumineuses++
       }
-      if (r) props.push({ jour: l.jour, repas: l.repas, recette: r.id, titre: null, ordre: 0, portions: null, batch: true })
+      props.push({ jour: l.jour, repas: l.repas, recette: r.id, titre: null, ordre: 0, portions: null, batch: true })
+      affectes.add(l)
     })
-    restants = libres.filter((l) => !soirs.includes(l) || !plats.length)
+    // Les autres places restent disponibles pour un plat frais différent ; sinon, elles restent à prévoir.
+    restants = libres.filter((l) => !affectes.has(l))
   }
   let precedente: Proteine | null = null
   for (const l of restants) {
@@ -588,6 +606,8 @@ export function autrePlat(jours: string[], menus: Menu[], m: Menu, profils: Prof
     prefs,
     // jamais le plat qu'on change, ni un autre de ce même repas
     sans: menus.map((x) => x.recette),
+    sansNoms: menus.map((x) => x.titre ?? ''),
+    seulement: { jour: m.jour, repas: m.repas },
   })
   const p = props.find((x) => x.jour === m.jour && x.repas === m.repas)
   return p?.recette ? trouverRecette(p.recette) ?? null : null
