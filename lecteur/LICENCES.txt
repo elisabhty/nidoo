@@ -1,0 +1,3 @@
+Le lecteur de Nidoo utilise : ONNX Runtime Web (MIT, Microsoft) ; PaddleOCR PP-OCRv6 (Apache 2.0, PaddlePaddle) ; YuNet (MIT, Shiqi Yu, OpenCV Zoo) ;
+TinyCLIP (MIT, Microsoft) ; pdf.js (Apache 2.0, Mozilla) ; fflate (MIT, Arjun Barrett).
+Appris en partie avec FairFace (Kimmo Kärkkäinen et Jungseock Joo, CC BY 4.0).
