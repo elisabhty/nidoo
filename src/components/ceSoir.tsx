@@ -485,7 +485,7 @@ export function CeSoir({ go, onQuand }: { go: (t: Go) => void; /** de quel repas
                   {passe ? <p className="text-sous text-brume">Rien n’était prévu à ce repas.</p> : (
                     <>
                       <p className="text-note leading-snug text-brume">{connue ? (idees.length ? 'Pas d’idée pour ce repas ?' : 'Aucune idée ne convient à toute la maison. Choisis parmi toutes les recettes.') : 'Les suggestions sont en pause tant que Nidoo ne peut pas vérifier les allergies de la maison.'}</p>
-                      {!!idees.length && !erreur && <button type="button" onClick={() => (tap(), setFeuille({ k: 'ajouter' }))} className="presse min-h-11 text-left text-note font-bold text-teinte-fonce">Choisir ou écrire un repas</button>}
+                      {!!idees.length && !erreur && <button type="button" onClick={() => (tap(), setFeuille({ k: 'ajouter' }))} className="presse inline-flex min-h-11 items-center gap-1 text-left text-note font-bold text-teinte-fonce"><span>Choisir ou écrire un repas</span><ChevronRight size={14} strokeWidth={2.8} className="shrink-0" aria-hidden="true" /></button>}
                     </>
                   )}
                 </div>

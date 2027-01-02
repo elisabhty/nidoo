@@ -28,3 +28,8 @@ test('la Maison propose toujours midi et soir, état tiré du menu réel, et la 
   assert.match(source, /const lundi = lundiDe\(maintenant\)/)
   assert.doesNotMatch(source, /ligneAutre/)
 })
+
+test('le lien pour choisir ou écrire un repas montre un chevron, comme Ma semaine', () => {
+  const source = readFileSync(new URL('../src/components/ceSoir.tsx', import.meta.url), 'utf8')
+  assert.match(source, /<span>Choisir ou écrire un repas<\/span><ChevronRight[^>]*aria-hidden="true"/)
+})
