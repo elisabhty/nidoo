@@ -2,14 +2,13 @@
 // choix sous « Pour qui ? » (devinée d'après le nom, changée d'un toucher), la barre des filtres au-dessus de la liste,
 // et la feuille où la maison crée, renomme et retire les siennes.
 import { RangeeAvecPlus } from './rangee'
-import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Minus, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CATEGORIES_TACHES, EMOJIS_CATEGORIE, MAX_CATEGORIES_PERSO, clePerso, mochiDe, nomCategorie, nomDuMochi, teinteCategorie, toutesCategories, type CategoriePerso, type CategorieTache } from '../lib/categoriesTaches'
 import { choc, select, success, tap } from '../lib/haptic'
-import { couleurPuce } from '../lib/puces'
 import { useHome } from '../lib/store'
 import { errorText } from '../lib/util'
-import { Btn, confirmer, Sheet, useFocusPose, Volet } from './ui'
+import { ajusterNom, Btn, confirmer, Sheet, useFocusPose, Volet } from './ui'
 
 /** L'image d'une catégorie : Mochi en situation (2 janv.) ; un émoji qu'on ne connaît pas reste lui-même. */
 export function ImageCategorie({ emoji, taille, className = '' }: { emoji: string; taille: number; className?: string }) {
@@ -86,9 +85,6 @@ function useGererCategories() {
   return { creer, modifier, retirer }
 }
 
-const puce = (on: boolean, grand: boolean) =>
-  `presse cible flex ${grand ? 'min-h-11' : 'min-h-[38px]'} shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full text-sous font-semibold transition-colors duration-150 motion-reduce:transition-none ${couleurPuce(on)}`
-
 /** « Catégorie » : aucune, une des proposées, une des nôtres, ou « Nouvelle ». `devinee` : la catégorie choisie toute
  *  seule d'après le nom (une petite étincelle le dit, tant qu'on n'a pas choisi soi-même). */
 export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, grand = false, disabled = false, onPointerDown }: {
@@ -131,21 +127,28 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
       fermer()
     }
   }
+  // (2 janv. : chacune avec son Mochi au-dessus de son nom ; toujours sur une ligne, le + à portée du pouce)
+  const une = 'presse flex w-[74px] shrink-0 flex-col items-center rounded-[18px] px-px pb-2 pt-1.5 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none'
+  const nomCase = 'mt-0.5 max-w-full truncate text-[13px] font-semibold'
   const bord = grand ? '-mx-4 px-4 py-1.5' : '-mx-3 my-[-3px] px-3 pb-[5px] pt-[3px]'
   return (
     <>
       <RangeeAvecPlus choisi={valeur ?? ''} contenuCle={toutes.map((c) => c.cle).join('|')} nom="Catégorie" className={bord}
         ajout={plein && !nouvelle ? undefined : { nom: 'Nouvelle catégorie', ferme: 'Ne pas créer de catégorie', actif: nouvelle, disabled: disabled || occupe, onPointerDown, onClick: ouvrir }}>
-        <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${puce(!valeur, grand)} px-3`}>Aucune</button>
+        <button type="button" role="radio" aria-checked={!valeur} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(null))} className={`${une} ${valeur ? '' : 'bg-teinte-doux shadow-[inset_0_0_0_1.5px_var(--color-teinte)]'}`}>
+          <span className="grid size-[52px] place-items-center" aria-hidden="true"><span className="grid size-9 place-items-center rounded-full border-2 border-dashed border-[#c9c1dd] text-[#8b82a3]"><Minus size={17} strokeWidth={2.6} /></span></span>
+          <span ref={ajusterNom} className={`${nomCase} text-[#4a4458]`}>Aucune</span>
+        </button>
         {toutes.map((c) => {
           const on = valeur === c.cle
           // la choisie à sa couleur, celle de son étiquette dans la liste
           const t = teinteCategorie(c.cle)
           return (
-            <button key={c.cle} type="button" role="radio" aria-checked={on} style={on ? { backgroundColor: t.fond, color: t.texte, boxShadow: `inset 0 0 0 1.5px ${t.texte}` } : undefined} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(c.cle))}
-              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${puce(on, grand)} pl-1.5 pr-3 ${on && devinee ? 'choix-pop' : ''}`}>
-              <ImageCategorie emoji={c.emoji} taille={grand ? 32 : 28} className="-my-1" /> {c.nom}
-              {on && devinee && <Sparkles size={13} strokeWidth={2.4} className="shrink-0 opacity-85" aria-hidden="true" />}
+            <button key={c.cle} type="button" role="radio" aria-checked={on} style={on ? { backgroundColor: t.fond, boxShadow: `inset 0 0 0 1.5px ${t.texte}` } : undefined} disabled={disabled} onPointerDown={onPointerDown} onClick={() => (select(), onChange(c.cle))}
+              aria-label={on && devinee ? `${c.nom}, devinée d’après le nom` : c.nom} className={`${une} relative ${on && devinee ? 'choix-pop' : ''}`}>
+              <ImageCategorie emoji={c.emoji} taille={52} />
+              <span ref={ajusterNom} className={nomCase} style={{ color: on ? t.texte : '#4a4458' }}>{c.nom}</span>
+              {on && devinee && <Sparkles size={14} strokeWidth={2.4} className="absolute right-1.5 top-1.5" style={{ color: t.texte }} aria-hidden="true" />}
             </button>
           )
         })}
@@ -163,7 +166,7 @@ export function ChoixCategorie({ valeur, devinee = false, onChange, toutes, gran
 
           </div>
           {deja && <p role="alert" className="mt-1.5 px-0.5 text-note font-semibold text-peche-fonce">Cette catégorie existe déjà.</p>}
-          <div className="no-bar -mx-2.5 mt-2 flex gap-1.5 overflow-x-auto px-2.5 pb-0.5" role="radiogroup" aria-label="Image de la catégorie">
+          <div className="no-bar -mx-2.5 mt-2 grid auto-cols-max grid-flow-col grid-rows-2 gap-1.5 overflow-x-auto px-2.5 pb-0.5" role="radiogroup" aria-label="Image de la catégorie">
             {EMOJIS_CATEGORIE.map((e) => (
               <button key={e} type="button" role="radio" aria-checked={emoji === e} aria-label={nomDuMochi(e)} onPointerDown={onPointerDown} onClick={() => (select(), setEmoji(e))}
                 className={`presse grid size-12 shrink-0 place-items-center rounded-xl transition-[background-color,box-shadow] duration-150 ${emoji === e ? 'bg-teinte-doux shadow-[inset_0_0_0_2px_var(--color-teinte)]' : 'bg-carte'}`}><ImageCategorie emoji={e} taille={42} /></button>
@@ -247,7 +250,7 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
             <span key={emoji} className="anim-pop flex min-h-12 items-center gap-2 rounded-full bg-teinte-doux pl-2 pr-4 text-sous font-bold text-teinte-fonce"><ImageCategorie emoji={emoji} taille={42} /> {propre || 'Ma catégorie'}</span>
           </div>
           <label className="block text-sous font-bold">Nom
-            <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" placeholder="Ex. : Jardin, Voiture, Santé…" className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
+            <input ref={champ} value={nom} onChange={(e) => setNom(e.target.value)} maxLength={24} enterKeyHint="done" placeholder="Ex. : Potager, Piano, Nounou…" className="mt-2 h-12 w-full rounded-2xl bg-carte px-3.5 text-corps font-medium outline-hidden ring-1 ring-trait focus:ring-2 focus:ring-teinte/40" />
           </label>
           {deja && <p role="alert" className="-mt-2 px-0.5 text-note font-semibold text-peche-fonce">Cette catégorie existe déjà.</p>}
           <div>
@@ -294,7 +297,7 @@ export function CategoriesSheet({ onClose, onCree, depart }: { onClose: () => vo
                 <Plus size={17} strokeWidth={2.6} aria-hidden="true" /> Créer une catégorie
               </button>
             )}
-          {!perso.length && <p className="mt-2 px-0.5 text-note text-brume">Jardin, Voiture, Santé… Toute la maison les voit et peut les utiliser.</p>}
+          {!perso.length && <p className="mt-2 px-0.5 text-note text-brume">Potager, Piano, Nounou… Toute la maison les voit et peut les utiliser.</p>}
         </section>
       </div>
     </Sheet>

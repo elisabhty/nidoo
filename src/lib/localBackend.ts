@@ -602,7 +602,7 @@ export function createLocalBackend(): Backend {
       const debut = `${todayKey().slice(0, 7)}-01`
       const d = (n: number, ou: string, total: number, poste: Poste, par: string, articles: [string, number][] = [], prive = false, serie?: string): Depense & { serie?: string } => ({ id: uid(), ou, total, jour: daysAgoKey(n) < debut && n < 12 ? debut : daysAgoKey(n), poste, articles: articles.map(([a, p]) => ({ n: a, p })), prive, mensuel: !!serie, serie, par, le: new Date(Date.now() - n * 86400000).toISOString() })
       const elec = uid()
-      f.mensuelles = [{ id: elec, ou: 'Électricité', total: 6200, poste: 'logement', prive: false, jour: Number(daysAgoKey(11).slice(8)), par: moi, dernier: todayKey().slice(0, 7) }]
+      f.mensuelles = [{ id: elec, ou: 'Électricité', total: 6200, poste: 'energie', prive: false, jour: Number(daysAgoKey(11).slice(8)), par: moi, dernier: todayKey().slice(0, 7) }]
       f.budget = { repere: 60000, par: moi, acces: { visibilite: 'selection', visible_par: [autre.id] } }
       f.depenses = [
         d(0, 'Boulangerie des Lilas', 1240, 'courses', moi),
@@ -610,14 +610,14 @@ export function createLocalBackend(): Backend {
         d(3, 'Le Grand Panier', 7265, 'courses', autre.id, [['LAIT 1/2 ECR 6X1L', 654], ['OEUFS PLEIN AIR X12', 389], ['PATES PENNE 500G', 175], ['TOM GRAPPE', 298], ['YAOURT NATURE X12', 320], ['POULET FERMIER', 940], ['PAIN DE MIE', 189], ['BEURRE DOUX', 265], ['BANANES', 212], ['COUCHES T5', 1899], ['FROMAGE RAPE', 245], ['LESSIVE LIQUIDE', 1679]]),
         d(7, 'Patinoire', 3200, 'sorties', moi),
         d(10, 'Le Grand Panier', 9410, 'courses', moi, [['LAIT 1/2 ECR 6X1L', 654], ['RIZ BASMATI', 315], ['SAUMON', 1299], ['POMMES GALA', 289]]),
-        d(9, 'Chaussures de Noé', 3900, 'enfants', autre.id),
-        d(11, 'Électricité', 6200, 'logement', moi, [], false, elec),
-        d(34, 'Le Grand Panier', 11830, 'courses', autre.id), d(38, 'Électricité', 6200, 'logement', moi, [], false, elec), d(41, 'Pharmacie du Marché', 1865, 'sante', moi), d(44, 'Anniversaire de Léa', 7450, 'cadeaux', autre.id),
+        d(9, 'Chaussures de Noé', 3900, 'shopping', autre.id),
+        d(11, 'Électricité', 6200, 'energie', moi, [], false, elec),
+        d(34, 'Le Grand Panier', 11830, 'courses', autre.id), d(38, 'Électricité', 6200, 'energie', moi, [], false, elec), d(41, 'Pharmacie du Marché', 1865, 'sante', moi), d(44, 'Anniversaire de Léa', 7450, 'cadeaux', autre.id),
       ]
       // un budget à part, pour montrer qu'on peut en avoir plusieurs
       const ski = uid()
       f.enveloppes = [{ id: ski, nom: 'Vacances au ski', image: 'montagne', montant: 180000, mensuel: false, par: moi, acces: { visibilite: 'selection', visible_par: [autre.id] }, range: null }]
-      f.depenses.push(...[d(5, 'Location du chalet', 74000, 'logement', moi), d(8, 'Forfaits de ski', 28600, 'sorties', autre.id), d(12, 'Train aller-retour', 19640, 'transports', moi)].map((x) => ({ ...x, enveloppe: ski })))
+      f.depenses.push(...[d(5, 'Location du chalet', 74000, 'vacances', moi), d(8, 'Forfaits de ski', 28600, 'sport', autre.id), d(12, 'Train aller-retour', 19640, 'transports', moi)].map((x) => ({ ...x, enveloppe: ski })))
     }
     save()
     return f

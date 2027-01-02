@@ -29,6 +29,17 @@ export function Art({ name, size, className = '', alt = '' }: { name: string; si
   return <img src={`./art/${name}.webp`} alt={alt} width={size} height={size} draggable={false} decoding="async" className={`select-none object-contain ${className}`} style={size ? { width: size, height: size } : undefined} />
 }
 
+/** Un nom entier sous son image : « Abonnements », « Versicherung » se serrent un peu plutôt que d'être coupés. */
+export const ajusterNom = (el: HTMLElement | null) => {
+  if (!el) return
+  el.style.fontSize = ''
+  // (scrollWidth arrondit : « Administratif » y tenait à un demi-point près, et finissait en « Administra… »)
+  const r = document.createRange()
+  r.selectNodeContents(el)
+  const texte = r.getBoundingClientRect().width, place = el.parentElement!.getBoundingClientRect().width - 3
+  if (place > 20 && texte > place) el.style.fontSize = `${Math.max(10.5, Math.floor((parseFloat(getComputedStyle(el).fontSize) * place * 9.9) / texte) / 10)}px`
+}
+
 /** Le personnage d'un proche en pastille ronde ; avec mood, son visage prend son humeur du jour. */
 export function Avatar({ m, size = 44, mood = false, ring = false }: { m: Pick<Member, 'avatar' | 'color'> & Partial<Member>; size?: number; mood?: boolean; ring?: boolean }) {
   const c = COLORS[m.color] ?? COLORS.lavande

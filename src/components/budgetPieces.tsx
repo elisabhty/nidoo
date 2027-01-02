@@ -6,7 +6,7 @@ import { artDuBudget } from '../lib/enveloppes'
 import { animationsCalmes } from '../lib/fete'
 import { select } from '../lib/haptic'
 import type { Member } from '../lib/types'
-import { Avatar, choisir, montrerDans } from './ui'
+import { ajusterNom, Avatar, choisir, montrerDans } from './ui'
 
 export const ImagePoste = ({ poste, taille, className = '' }: { poste: Poste; taille: number; className?: string }) => (
   <img src={`./art/${posteDe(poste).art}.webp`} alt="" width={taille} height={taille} draggable={false} className={`shrink-0 select-none object-contain ${className}`} style={{ width: taille, height: taille }} />
@@ -18,11 +18,11 @@ export function ChoixPoste({ choisi, depenses, sauf = [], petit = false, onChois
   const [tout, setTout] = useState(false), boite = useRef<HTMLDivElement>(null)
   const frequents = postesFrequents(depenses, choisi ?? null, 11 + sauf.length).filter((k) => !sauf.includes(k)).slice(0, petit ? 7 : 11)
   const autres = FAMILLES_POSTES.flatMap((f) => f.postes).filter((p) => !frequents.includes(p.k) && !sauf.includes(p.k))
-  const grille = 'grid grid-cols-4 gap-x-1 gap-y-1.5', taille = petit ? 46 : 58
-  const nomCase = 'mt-0.5 max-w-full truncate text-[13px] font-semibold text-[#4a4458] max-[359px]:text-[11.5px]'
+  const grille = 'grid grid-cols-4 gap-x-1 gap-y-1.5 max-[359px]:grid-cols-3', taille = petit ? 46 : 58
+  const nomCase = 'mt-0.5 max-w-full truncate text-[13px] font-semibold text-[#4a4458]'
   const une = (k: Poste) => (
-    <button key={k} type="button" {...(choisi ? { role: 'radio', 'aria-checked': choisi === k } : {})} onClick={() => onChoisir(k)} className={`presse flex min-w-0 flex-col items-center rounded-[18px] px-0.5 pb-2 pt-1.5 ${choisi === k ? 'budget-choix-on' : ''}`}>
-      <ImagePoste poste={k} taille={taille} /><span className={nomCase}>{posteDe(k).nom}</span>
+    <button key={k} type="button" {...(choisi ? { role: 'radio', 'aria-checked': choisi === k } : {})} onClick={() => onChoisir(k)} className={`presse flex min-w-0 flex-col items-center rounded-[18px] px-px pb-2 pt-1.5 ${choisi === k ? 'budget-choix-on' : ''}`}>
+      <ImagePoste poste={k} taille={taille} /><span ref={ajusterNom} className={nomCase}>{posteDe(k).nom}</span>
     </button>
   )
   return (
