@@ -20,7 +20,7 @@ import { LES_RECETTES, photoDe, platDe, type Recette } from '../lib/recettes'
 import { euros, minutesDe, moinsDe, reperesSurs } from '../lib/reperesRecettes'
 import {
   estBebe, nomBebe, nbPortions, nombreAuRepas, portionsDe, portionsRemplacement, pourLaFamille, PREFIXE_BEBE,
-  autrePlat, bilanDe, composer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
+  autrePlat, bilanDe, composer, repasAComposer, couvertsDu, creneauxEnClair, emojiDuMot, enOrdre, etatDuJour, EVT_MENUS, ideesDuGenre, noterCoursesEnvoyees, idMenu, coursesDeLaSemaine, creneauOuvert, dateDe, garderCreneaux, JOURS, JOURS_COURTS, lireCreneaux, lundiDe, platsDu,
   recetteDe, seGarde, sessionBatch, titreSemaine, useMenus, type Creneaux, type Menu, type Profil, type Repas, platsAllergie,
   bouger, creneauEnClair, creneauxRestes, joursOuPoser, premierJourOuvert, principalDe, repasPasse, resteAFinir, restesPrevus, titreRestes, serviceDe, trajets, type Creneau, type Service, type Ages,
 } from '../lib/menus'
@@ -383,8 +383,11 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
     }
     setQuestions('parcours')
   }, [cuisine.charge, prefs.fait, fid])
+  const compositionEnCours = useRef(false)
+  useEffect(() => { compositionEnCours.current = false }, [menus])
   const composerSemaine = (styles: Style[], c: Creneaux, batch: boolean, base: PrefsCuisine = prefs, garderFeuille = false, memoriser = true) => {
-    if (pasEncore()) return
+    if (pasEncore() || compositionEnCours.current) return
+    if (!semaine.charge || semaine.erreur) { toast('Impossible de vérifier les repas de la semaine. Réessaie dans un instant.', 'err'); return }
     const p: PrefsCuisine = { ...base, styles, batch }
     if (p.styles.join() !== prefs.styles.join() || p.batch !== prefs.batch) void cuisine.garder(p).catch(() => undefined)
     // les repas qu'on planifie se retiennent quand on les a choisis dans « Composer » ; pas quand le batch ne
@@ -393,10 +396,17 @@ export function MenusSemaine({ ouvrirRecette, onCourses, demande }: { /** la Mai
       setCreneaux(c)
       garderCreneaux(fid, c)
     }
+    const nbLibres = repasAComposer(jours, menus, c).length
     const props = composer(jours, menus, { profils: p.styles as Profil[], creneaux: c, batch, personnes: p.fait ? personnesDe(p) : personnes, prefs: p })
+    if (!props.length) {
+      choc()
+      toast(nbLibres ? 'Aucun autre plat ne correspond à tes préférences.' : 'Tous ces repas sont déjà prévus.')
+      return
+    }
+    compositionEnCours.current = true
     if (!garderFeuille) setFeuille(null)
-    if (!props.length) return choc()
     const ids = semaine.poser(props, moi)
+    if (props.length < nbLibres) toast('Certains repas restent vides : pas assez de plats différents compatibles.')
     success()
     setArrive(ids)
     setAnnuler({ ids, n: ids.length, t: Date.now() })
@@ -1071,7 +1081,7 @@ function ComposerSheet({ prefs, creneaux: c0, onClose, onComposer, onPreferences
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#FFF1E6] text-[#C2562C]"><CookingPot size={20} strokeWidth={2.3} /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sous font-bold">Batch cooking</span>
-          <span className="block text-note leading-snug text-brume">Trois plats qui se gardent, cuisinés le dimanche, pour les soirs de la semaine.</span>
+          <span className="block text-note leading-snug text-brume">Cuisine à l’avance. Chaque plat sera servi deux fois au maximum.</span>
         </span>
         <Switch on={batch} onChange={(v) => (select(), setBatch(v))} label="Batch cooking" />
       </div>
