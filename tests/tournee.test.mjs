@@ -69,6 +69,8 @@ test('ce qu’il y a à préparer, le plus demandé d’abord', () => {
   // un cappuccino et un croissant pour la même personne ; une liste vide ne demande plus rien, même si `option_index` reste
   const w = (...choix) => ({ option_index: choix[0] ?? 0, choix })
   assert.deepEqual(comptes(['☕ Expresso', '☕ Cappuccino', '🥐 Croissant'], [w(1, 2), v(1), w()], 'fr').map((x) => [x.idee.nom, x.n]), [['Cappuccino', 2], ['Croissant', 1]])
+  // et pour qui (Elisa, 2 janv. : « voir qui a choisi quoi pour faire la préparation »)
+  assert.deepEqual(comptes(['☕ Cappuccino', '🥐 Croissant'], [{ ...w(0, 1), member_id: 'moi' }, { ...w(0), member_id: 'papa' }], 'fr').map((x) => [x.idee.nom, x.qui]), [['Cappuccino', ['moi', 'papa']], ['Croissant', ['moi']]])
 })
 
 test('la base reconnaît les mêmes demandes que l’appli (le widget y ajoute ou retire une réponse)', () => {

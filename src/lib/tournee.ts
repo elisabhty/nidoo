@@ -58,9 +58,9 @@ export function lireTournee(body: string | null, lang: Langue) {
   return k === undefined ? null : { ...tournee(lang).types[k], k, lire: (s: string) => lireIdee(s, lang) }
 }
 
-/** Ce que les proches ont choisi, le plus demandé d'abord : de quoi préparer d'un coup d'œil. */
-export function comptes(options: readonly string[], votes: readonly Pick<PollVote, 'option_index' | 'choix'>[], lang: Langue): { idee: Idee; n: number }[] {
-  return options.map((o, j) => ({ idee: lireIdee(o, lang), n: votes.filter((v) => reponsesDe(v).includes(j)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
+/** Ce que les proches ont choisi et qui le veut, le plus demandé d'abord : de quoi préparer d'un coup d'œil. */
+export function comptes(options: readonly string[], votes: readonly (Pick<PollVote, 'option_index' | 'choix'> & { member_id?: string })[], lang: Langue): { idee: Idee; n: number; qui: string[] }[] {
+  return options.map((o, j) => { const l = votes.filter((v) => reponsesDe(v).includes(j)); return { idee: lireIdee(o, lang), n: l.length, qui: l.flatMap((v) => v.member_id ?? []) } }).filter((x) => x.n).sort((a, b) => b.n - a.n)
 }
 
 /** Une demande par page, sélection ancrée sur son identifiant même si un proche en publie une autre. */

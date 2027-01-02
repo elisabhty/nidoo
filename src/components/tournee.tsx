@@ -12,7 +12,7 @@ import { useRecettesAjoutees } from '../lib/recettesAjoutees'
 import { useHome } from '../lib/store'
 import { reponsesDe } from '../lib/types'
 import { comptes, ideeDeRecette, lireIdee, lireTournee, pageTournee, sansEmoji, tournee, type Idee } from '../lib/tournee'
-import { Sondage } from '../screens/Moments'
+import { Sondage, Votants } from '../screens/Moments'
 import { ImageIdee } from './imageIdee'
 import { RecettesPage } from './recettes'
 import { surEcran } from './surEcran'
@@ -127,12 +127,17 @@ export function Tournee({ prevus = [], va = () => true }: { prevus?: (Recette | 
             </span>
           </span>
           {aPreparer.length > 0 && (
-            <span className="mt-2 flex flex-wrap gap-1.5">
-              {aPreparer.slice(0, 4).map(({ idee, n }) => (
-                <span key={idee.dit} className="flex min-w-0 max-w-full items-center gap-1 rounded-full bg-remplissage py-0.5 pl-1 pr-2.5 text-note font-semibold">
-                  <ImageIdee idee={idee} taille={26} /><span className="font-bold tabular-nums text-teinte-fonce">{`${n} ×`}</span><span className="truncate">{idee.nom}</span>
-                </span>
-              ))}
+            <span className="mt-1.5 block space-y-0.5">
+              {aPreparer.map(({ idee, n, qui }) => {
+                const gens = qui.flatMap((id) => state.members.find((m) => m.id === id) ?? [])
+                return (
+                  <span key={idee.dit} className="flex min-h-9 items-center gap-1.5 text-sous font-semibold">
+                    <ImageIdee idee={idee} taille={32} /><span className="shrink-0 font-bold tabular-nums text-teinte-fonce">{`${n} ×`}</span><span className="min-w-0 flex-1 truncate">{idee.nom}</span>
+                    <Votants qui={gens} mine={false} max={Math.max(1, Math.min(gens.length, window.innerWidth < 360 ? 3 : 5))} />
+                    <span className="sr-only">{gens.map((m) => m.display_name).join(', ')}</span>
+                  </span>
+                )
+              })}
             </span>
           )}
         </button>
@@ -167,7 +172,7 @@ export function Tournee({ prevus = [], va = () => true }: { prevus?: (Recette | 
             <time className="block text-mini text-brume" dateTime={actuelle.created_at}>{new Date(actuelle.created_at).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}</time>
           </div>
         </div>
-        <Sondage key={actuelle.id} mo={actuelle} mine={false} pleine sansQuestion />
+        <Sondage key={actuelle.id} mo={actuelle} mine={false} pleine sansQuestion detaille />
         <button type="button" onClick={() => { tap(); ouvrir(null); allerALaPublication(actuelle.id) }} className="presse mt-3 flex min-h-11 w-full items-center gap-2 border-t border-teinte/12 pt-2 text-left text-note font-bold text-teinte-fonce"><MessageCircle size={17} strokeWidth={2.3} aria-hidden /><span className="flex-1">Voir dans le fil</span><ChevronRight size={17} strokeWidth={2.5} aria-hidden /></button>
       </section> : <p className="rounded-[20px] bg-carte p-4 text-center text-sous text-brume">Aucune demande pour le moment.</p> : <fieldset disabled={envoi} className="min-w-0">
         <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={titre}>

@@ -1,5 +1,5 @@
 import { useLangue } from '../langues'
-import { lireTournee } from '../lib/tournee'
+import { lireTournee, type Idee } from '../lib/tournee'
 import { ImageIdee } from '../components/imageIdee'
 import { ChartNoAxesColumn, Check, ChevronDown, ImagePlus, Pause, Play, Plus, Video, X } from 'lucide-react'
 import { ouvrirChoixPhoto } from '../lib/phototheque'
@@ -222,7 +222,7 @@ export function Vocal({ mo, mine }: { mo: Moment; mine: boolean }) {
 const AUCUNE: readonly number[] = []
 /** Un sondage fait partie de la conversation, avec les résultats partagés en direct.
  *  Le vote s'affiche tout de suite (sans attendre le serveur) et les barres glissent : rien ne clignote. */
-export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false }: { mo: Moment; mine: boolean; envoi?: boolean; /** dans une publication : toute la largeur */ pleine?: boolean; /** la question est déjà écrite au-dessus de la photo */ sansQuestion?: boolean }) {
+export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false, detaille = false }: { mo: Moment; mine: boolean; envoi?: boolean; /** dans une publication : toute la largeur */ pleine?: boolean; /** la question est déjà écrite au-dessus de la photo */ sansQuestion?: boolean; /** « Qui a choisi quoi » déjà ouvert (la page Repas : on est là pour préparer) */ detaille?: boolean }) {
   const { state, run } = useHome()
   const options = mo.poll_options ?? []
   const lien = apercuMedia(mo.body ?? '', mo.apercu_lien_masque)
@@ -298,15 +298,15 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
               {/* un carré à cocher : il y en a plusieurs possibles (un rond : une seule) */}
               <span className={`grid size-[19px] shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors duration-150 motion-reduce:transition-none ${selected ? 'border-teinte bg-teinte text-white' : mine ? 'border-white/55 text-transparent' : 'border-teinte/35 text-transparent'}`} aria-hidden="true"><Check size={11} strokeWidth={4} /></span>
               <ImageIdee idee={idee} taille={36} className={idee.image ? '-my-1' : 'scale-[.84] -my-1'} />
-              <span className={`min-w-0 flex-1 wrap-break-word hyphens-auto font-semibold ${/\S{10}/.test(idee.nom) ? 'max-[359px]:text-note' : ''}`}>{idee.nom}</span>
-              {/* (sur un iPhone SE, une seule tête puis « +2 » : « Cappuccino » reste entier) */}
-              <Votants qui={qui[j]} mine={mine} max={pleine && qui[j].length > 1 && window.innerWidth >= 360 ? 2 : 1} />
+              <span className={`min-w-0 flex-1 wrap-break-word hyphens-auto font-semibold ${/\S{10}/.test(idee.nom) ? 'max-[359px]:text-[13px] max-[359px]:tracking-tight' : ''}`}>{idee.nom}</span>
+              <Votants qui={qui[j]} mine={mine} max={Math.max(1, Math.min(qui[j].length, !pleine ? 1 : window.innerWidth < 360 ? 2 : 3))} />
               <span className={`grid min-w-8 shrink-0 place-items-center rounded-full px-1.5 py-1 text-note font-bold tabular-nums ${selected ? 'bg-teinte text-white' : mine ? 'bg-white/15 text-white' : 'bg-remplissage text-brume'}`} aria-hidden="true"><Nombre n={nb} /></span>
             </button>
           )
         })}
       </div>
       <p className={`mt-2 text-note ${mine ? 'text-white/80' : 'text-brume'}`}>{total > 1 ? `${total} ont répondu · ` : total ? '1 a répondu · ' : ''}{'Coche tout ce que tu veux'}</p>
+      {total > 0 && <QuiQuoi options={options.map(table.lire)} votes={votes} mine={mine} ouvert={detaille} />}
     </div>
   )
   const vu = mien.length > 0
@@ -370,9 +370,54 @@ export function Sondage({ mo, mine, envoi, pleine = false, sansQuestion = false 
   )
 }
 
+/** « Qui a choisi quoi » (Elisa, 2 janv. : « l'idée c'est de voir qui a choisi quoi pour faire la préparation ») : chaque proche, tout ce
+ *  qu'il veut, puis ceux qu'on attend encore. Dans le fil, un toucher l'ouvre. */
+function QuiQuoi({ options, votes, mine, ouvert }: { options: Idee[]; votes: { member_id: string; option_index: number; choix?: number[] | null }[]; mine: boolean; ouvert: boolean }) {
+  const { state } = useHome()
+  const [deplie, deplier] = useState(ouvert)
+  const lignes = votes.flatMap((v) => { const m = state.members.find((x) => x.id === v.member_id); return m ? [{ m, l: reponsesDe(v).flatMap((i) => options[i] ?? []) }] : [] })
+  // (un enfant sans téléphone ne répond pas lui-même : on ne l'attend pas)
+  const attendus = state.members.filter((m) => m.user_id && !votes.some((v) => v.member_id === m.id))
+  const doux = mine ? 'text-white/80' : 'text-brume'
+  return (
+    <div className={`mt-2 border-t pt-1 ${mine ? 'border-white/25' : 'border-teinte/12'}`}>
+      {ouvert ? <p className="py-1.5 text-sous font-bold">Qui a choisi quoi</p> : (
+        <button type="button" aria-expanded={deplie} onClick={() => { tap(); deplier(!deplie) }} className="presse flex min-h-11 w-full items-center justify-between gap-2 text-left text-sous font-bold">
+          <span>Qui a choisi quoi</span><ChevronDown size={18} aria-hidden="true" className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${deplie ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+      {deplie && (
+        <ul className="space-y-2.5 pb-1">
+          {lignes.map(({ m, l }) => (
+            <li key={m.id} className="flex items-start gap-2.5">
+              <Avatar m={m} size={34} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sous font-semibold leading-tight">{m.id === state.me.id ? 'Toi' : m.display_name}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {l.map((idee) => (
+                    <span key={idee.dit} className={`flex min-w-0 max-w-full items-center gap-1 rounded-full py-0.5 pl-1 pr-2.5 text-note font-semibold ${mine ? 'bg-white/15' : 'bg-remplissage text-encre'}`}>
+                      <ImageIdee idee={idee} taille={24} /><span className="min-w-0 truncate">{idee.nom}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </li>
+          ))}
+          {attendus.length > 0 && (
+            <li className="flex items-center gap-2.5">
+              <span className="flex shrink-0 opacity-55" aria-hidden="true">{attendus.slice(0, 3).map((m, k) => <span key={m.id} className="rounded-full" style={{ marginLeft: k ? -10 : 0 }}><Avatar m={m} size={26} /></span>)}</span>
+              <p className={`min-w-0 flex-1 text-note ${doux}`}><span className="font-semibold">Pas encore répondu</span><br />{attendus.map((m) => m.display_name).join(', ')}</p>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 /** Qui a choisi cette réponse : des têtes de la même taille, l'une sur l'autre, sur la ligne. Au-delà de `max`, la dernière
  *  devient « +3 » : il compte des personnes, comme les têtes. */
-function Votants({ qui, mine, max }: { qui: Member[]; mine: boolean; max: number }) {
+export function Votants({ qui, mine, max }: { qui: Member[]; mine: boolean; max: number }) {
   const reste = qui.length > max ? qui.length - max + 1 : 0
   const rond = { boxShadow: `0 0 0 1.5px ${mine ? 'var(--color-teinte)' : '#fff'}` }
   return (
